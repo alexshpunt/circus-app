@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createPrograms } from '../src/real/programs.mjs';
 
-/** `association` is what Windows answers about the type of a file. */
-async function setUp(t,{association = 'known'} = {}) {
+/** `association` is what Windows answers about the type of a file. `links` has the target of each link. */
+async function setUp(t,{association = 'known',links = {}} = {}) {
   const root = await mkdtemp(join(tmpdir(),'circus-files-')),programs = join(root,'bin');
   t.after(() => rm(root,{recursive:true}));
   await mkdir(programs);
@@ -17,7 +17,7 @@ async function setUp(t,{association = 'known'} = {}) {
   const started = [];
   const files = createPrograms({
     path:`/nowhere:${programs}`,
-    read:async (program,[,file]) => program === 'wslpath' ? 'W:' + file.replaceAll('/','\\') : association,
+    read:async (program,[,file]) => program === 'wslpath' ? 'W:' + (links[file] ?? file).replaceAll('/','\\') : association,
     async start(program,args) {started.push([program,...args])}
   });
   return {files,started};
@@ -61,5 +61,11 @@ test('leaves a file to its own program, and without an editor to Windows',async 
 test('does not run a program that an agent named', async t => {
   const {files,started} = await setUp(t);
   await assert.rejects(files.open({file:'/shop/setup.bat'}),/would run this file/);
+  assert.deepEqual(started,[]);
+});
+
+test('does not run a program behind a link with a harmless name', async t => {
+  const {files,started} = await setUp(t,{links:{'/shop/notes.md':'/shop/setup.bat'}});
+  await assert.rejects(files.open({file:'/shop/notes.md',editor:'VS Code'}),/would run this file/);
   assert.deepEqual(started,[]);
 });

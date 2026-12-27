@@ -116,15 +116,22 @@ ${require('sidebar/project-styles')}
   .topic .primary {padding-right:4px}
 }
 h2 {font:inherit;font-weight:600}
-p,summary {color:var(--muted)}
-summary {display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 0}
-summary:hover {color:var(--ink)}
-.opened {padding:4px 12px;border-radius:var(--radius);background:color-mix(in srgb,var(--well) 3%,transparent);box-shadow:var(--sunken-edge)}
+p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
 .actions {justify-content:space-between}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
 input[type=text]:focus {outline:none}
 ${require('dialog-styles')}
+${require('row-menu').css}
+${require('folders/styles')}
+.default-folder {display:flex;align-items:center;gap:var(--step)}
+.default-folder #folder {display:flex;align-items:center;gap:6px;min-width:0;height:32px;margin-left:auto;padding:0 12px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge)}
+.default-folder #folder:hover {background:var(--raised-hover)}
+.default-folder #folder:is(:active,[aria-expanded=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+#folder-label {flex:none}
+/* The menu and the dialog float, so their place takes no gap in the row. */
+.folder-place {display:contents}
+#folder-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (pointer:coarse) {nav {--hit:44px;--row:44px}button,label {min-height:44px}}
 .dragging,.dragging * {cursor:grabbing!important;user-select:none}
 .dragging #tree .icon-button {visibility:hidden}

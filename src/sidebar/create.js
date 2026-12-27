@@ -13,36 +13,24 @@ function startChat(parent) {
   chat.fresh = true;
   selectTopic(chat);
 }
-function folderInput(path) {
-  return `<label>Folder path<input type="text" id="folder" value="${esc(path)}" placeholder="Automatic" list="samples" autocomplete="off"></label>
-    <datalist id="samples">${sampleFolders.map(folder => `<option>${folder}</option>`).join('')}</datalist>`;
-}
-function checkFolder(form) {
-  const input = form.querySelector('#folder');
-  const path = input.value.trim();
-  if (!path || /^(?:[a-z]:)?[\\/]/i.test(path)) return path;
-  input.closest('details')?.setAttribute('open','');
-  form.querySelector('#validation').textContent = 'Enter a full path such as /work/design or leave it empty.';
-  input.focus();
-  return null;
-}
 const formEnd = label => `<div id="validation" class="error" role="alert"></div>
   <div class="actions">${cancel}<button>${label}</button></div>`;
+const createFolderMenu = require('folders/index');
 function createProject(parent) {
   const draft = {parent};
+  let path = '';
   showDialog(creationLabel('New project',parent), `<label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
     ${appearanceControls(draft)}
-    <details><summary><span>Default folder</span>${chevron()}</summary>
-      <div class="opened">${folderInput('')}<p>Optional. Only new chats in this project use this folder.</p></div>
-    </details>${formEnd('Create')}`, () => {
+    <div class="default-folder"><span id="folder-label">Default folder</span>
+      <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name" title="Only new chats in this project use this folder"><span id="folder-name">Automatic</span>${chevron()}</button>
+      <div class="folder-place"></div></div>${formEnd('Create')}`, pressed => {
+    if (pressed) return;
     const name = $('#new-name').value.trim();
     if (!name) {
       $('#validation').textContent = 'Enter a name.';
       $('#new-name').focus();
       return;
     }
-    const path = checkFolder(dialog);
-    if (path === null) return;
     const project = group(name);
     project.appearance = readAppearance();
     dialog.close();
@@ -50,9 +38,11 @@ function createProject(parent) {
     render(attach(parent,project));
   });
   previewAppearance(draft);
-  $('#folder').oninput = event => {
-    const path = event.target.value.trim();
-    dialog.querySelector('summary span').textContent = 'Default folder' + (path ? ' · '+path : '');
-  };
+  // The dialog is modal, so the menu stands in it. A press on a row is no press on a button of the dialog.
+  const place = $('.folder-place'),pickFolder = createFolderMenu({root:place,page:shell.page,folders}),button = $('#folder');
+  place.onclick = event => event.stopPropagation();
+  button.onclick = () => pickFolder({at:button,button,machine:machineOf(draft),automatic:true,current:path,choose(chosen) {
+    path = chosen;
+    $('#folder-name').textContent = path || 'Automatic';
+  }});
 }
-watch(dialog);

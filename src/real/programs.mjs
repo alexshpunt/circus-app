@@ -2,7 +2,7 @@
 // its Windows form for them.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { basename, delimiter, join } from 'node:path';
+import { delimiter, join, win32 } from 'node:path';
 
 // Each of them has a command that also opens a file of WSL.
 const EDITORS = {'VS Code':'code',Cursor:'cursor',Zed:'zed'};
@@ -46,10 +46,11 @@ $answer = $shell::AssocQueryString($IgnoreUnknown, $ProgId, $extension, $null, (
 if ($answer -eq $NoAssociation) { 'none' } else { 'known' }`;
 
 export function createPrograms({start = launch,read = run,path = process.env.PATH ?? ''} = {}) {
+  // Of a link this is the path of its target.
   const windowsPath = file => read('wslpath',['-w',file]);
   const edit = (editor,{file,line}) => start(EDITORS[editor],line ? ['--goto',`${file}:${line}`] : [file]);
   async function hasProgram(file) {
-    const extension = basename(file).match(/\.[^.]+$/)?.[0];
+    const extension = win32.basename(file).match(/\.[^.]+$/)?.[0];
     if (!extension) return false;
     const script = Buffer.from(associationScript(extension),'utf16le').toString('base64');
     return await read('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',script]) !== 'none';
@@ -60,9 +61,11 @@ export function createPrograms({start = launch,read = run,path = process.env.PAT
     /** Without `app` the file opens in its program of Windows. `editor` opens it when Windows has none. */
     async open({file,app,line,editor}) {
       if (app) return edit(app,{file,line});
-      if (PROGRAMS.test(file)) throw new Error('Windows would run this file instead of showing it');
-      if (editor && !await hasProgram(file)) return edit(editor,{file,line});
-      return start('explorer.exe',[await windowsPath(file)]);
+      // Windows gets the target of a link, so the name of the link does not say what would start.
+      const target = await windowsPath(file);
+      if ([file,target].some(name => PROGRAMS.test(name))) throw new Error('Windows would run this file instead of showing it');
+      if (editor && !await hasProgram(target)) return edit(editor,{file,line});
+      return start('explorer.exe',[target]);
     },
     async show({file}) {
       // Two arguments: a path with a space gets quotes, and File Explorer does not take them around /select.

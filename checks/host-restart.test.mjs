@@ -85,7 +85,7 @@ class FakeHost {
       return response.writeHead(204).end();
     }
     if (request.url === '/helpers') return this.helpers ? response.end(JSON.stringify(this.helpers)) : response.writeHead(404).end();
-    if (request.url === '/folders?within=dev') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
+    if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
     if (request.url === '/journal?native=false') {
       response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal});
       response.write(': open\n\n');
@@ -347,7 +347,7 @@ test('a chat on another machine talks with the host there',async () => {
   const {agents,answers} = await openWindow('far');
   assert.equal(answers(),'There');
   assert.deepEqual([here.received,far.received],[[],['session/resume']]);
-  assert.deepEqual(agents.on('far').folders(),['~/dev/app']);
+  assert.equal(agents.on('far').home(),'/home/user');
   await until(() => agents.machines().length);
   assert.deepEqual(agents.machines(),[{name:'far'},{name:'old',problem:'Its Circus Core is too old. Run: hc machine update old'},{name:'new'}]);
 });

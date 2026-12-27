@@ -1,5 +1,4 @@
 const samples = require('agents/samples');
-const sampleFolders = ['/work/website','/work/api','/work/design'];
 // These chats came with the states of the agents, so an older saved tree gets them too.
 function sampleAgents(root) {
   const {releaseNotes,trialPeriods,hosting,invoices} = samples.turns;

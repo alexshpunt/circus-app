@@ -28,6 +28,7 @@ export const standIns = {
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
   // The Windows app and the host of the agents have these.
+  'folders/samples.js':'',
   'updates/source.js':'module.exports=host=>host.updates??(host.noUpdates??=connectUpdates(()=>{}));',
   'passwords/source.js':'module.exports=host=>host.passwords??null;',
   'settings/source.js':'module.exports=host=>host.agents;',

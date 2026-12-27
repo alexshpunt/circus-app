@@ -101,8 +101,9 @@ function revive(saved) {
   return {root,selected,answered:saved.answered ?? {}};
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source}) {
   shell = frames;
+  folders = source;
   lastAnywhere = lastLaunch;
   workspace = require('workspace')({shell,chats:{
     describe(id) {
@@ -201,6 +202,9 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       showAgents();
     },
     chats:() => topics(state.root),
+    // Where the chats of the user run on a machine. A helper is no choice of the user.
+    folders:machine => topics(state.root).filter(chat => !ownerOf(chat)).map(shell.sessionOf)
+      .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
     asks,setAsks,

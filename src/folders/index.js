@@ -1,0 +1,43 @@
+// The one way to choose a folder: for a new chat, for a project and for a new project. A menu with the last folders on
+// the machine, and below them the dialog that finds any other one.
+const createRowMenu = require('row-menu');
+const createDialog = require('folders/dialog');
+const GAP = 4,EDGE = 8;
+
+// Below the element. Without room there, above it.
+function placeAt(element, page) {
+  return menu => {
+    const scale = menu.currentCSSZoom || 1,at = element.getBoundingClientRect(),{width,height} = menu.getBoundingClientRect();
+    const below = at.bottom + GAP + height <= page.innerHeight - EDGE || at.top < height + GAP + EDGE;
+    menu.style.left = Math.max(EDGE,Math.min(at.left,page.innerWidth - width - EDGE)) / scale + 'px';
+    menu.style.top = (below ? at.bottom + GAP : at.top - GAP - height) / scale + 'px';
+  };
+}
+
+/**
+ * root: the place of the menu and the dialog. page: its window. folders: see folders/source.
+ * Returns open({at,button,machine,current,automatic,choose}). at: the element that the menu stands at. button: the
+ * same when a press on it opened the menu, so that the next press closes it. automatic: the first row lets Circus
+ * choose the folder, and choose() gets '' then.
+ */
+module.exports = function createFolderMenu({root,page = window,folders}) {
+  const menu = createRowMenu({root,name:'folder-menu'}),find = createDialog({root,folders});
+
+  return function open({at,button,machine = folders.here,current,automatic,choose}) {
+    if (menu.isOpen()) return menu.close();
+    const take = path => {
+      folders.use(machine,path);
+      choose(path);
+    };
+    const recent = folders.recent(machine).filter(path => !automatic || path !== '~');
+    // A folder that was set long ago is not among the last ones.
+    if (current && !recent.includes(current)) recent.unshift(current);
+    menu.open([
+      ...(automatic ? [{name:'Automatic',chosen:!current,run:() => choose('')}] : []),
+      ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
+      ...(automatic || recent.length ? [{}] : []),
+      {name:'Choose Folder…',run:() => find({machine,current,choose:take})}
+    ],placeAt(at,page),button);
+  };
+};
+module.exports.css = require('folders/styles');

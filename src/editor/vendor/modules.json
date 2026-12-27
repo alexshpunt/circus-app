@@ -396,6 +396,24 @@
   "row-menu": [
     "../../row-menu.js"
   ],
+  "folders/index": [
+    "../../folders/index.js"
+  ],
+  "folders/dialog": [
+    "../../folders/dialog.js"
+  ],
+  "folders/paths": [
+    "../../folders/paths.js"
+  ],
+  "folders/source": [
+    "../../folders/source.js"
+  ],
+  "folders/samples": [
+    "../../folders/samples.js"
+  ],
+  "folders/styles": [
+    "../../folders/styles.js"
+  ],
   "tabs": [
     "../../tabs/index.js"
   ],

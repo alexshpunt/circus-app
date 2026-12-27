@@ -10,8 +10,6 @@ const JOURNAL_HEADER = 'circus-journal';
 const CAUGHT_UP = ': caught up';
 /** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
 const HELPERS_CHANGED = '_circus/helpers_changed';
-/** The projects of the user, in the home of the machine. */
-const PROJECTS = 'dev';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 
@@ -27,7 +25,6 @@ export class AgentHost {
   #pages = new Set();
   #agents = [];
   #home = '';
-  #folders = [];
   /** What the pages know about the extensions. */
   #described = [];
   /** The chats that agents started for their own work. */
@@ -108,7 +105,7 @@ export class AgentHost {
 
   #introduction() {
     const agents = this.#agents.map(agent => ({...agent,...this.#index.facts(agent.id)}));
-    return {op:'ready',agents,home:this.#home,folders:this.#folders,extensions:this.#described,helpers:this.#helpers,...this.#settings,...(this.#isReading && {reading:true})};
+    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,...this.#settings,...(this.#isReading && {reading:true})};
   }
   #broadcast(message) {
     for (const send of this.#pages) this.#tell(send,message);
@@ -119,9 +116,9 @@ export class AgentHost {
 
   async #start() {
     await this.#connect();
-    const {home,folders} = await this.#connection.ask(`/folders?within=${PROJECTS}`);
+    // The answer also names the folders in the home. The page asks for those of any folder with /files.
+    const {home} = await this.#connection.ask('/folders?within=');
     this.#home = home;
-    this.#folders = folders.map(name => `~/${PROJECTS}/${name}`);
     this.#follow();
   }
   /** Circus Core starts the host when it does not run. */

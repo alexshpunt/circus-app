@@ -1,5 +1,5 @@
 // One tree per test window. It stands in the window, next to the workspace with the chats.
-let state, workspace, shell, displayed;
+let state, workspace, shell, folders, displayed;
 const mount = document.createElement('div');
 mount.id = 'projects';
 const view = () => mount.ownerDocument.defaultView;

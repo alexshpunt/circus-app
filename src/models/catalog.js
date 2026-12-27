@@ -1,4 +1,4 @@
-// Samples of what a chat finds on each machine: folders, agents and their models. A real chat fills them itself.
+// Samples of what a chat finds on each machine: agents and their models. A real chat fills them itself.
 const MACHINES = [
   { id: "laptop-wsl", name: "laptop · WSL", here: "WSL", desc: "Ubuntu on this laptop", ok: true },
   { id: "laptop-win", name: "laptop · Windows", here: "", desc: "This laptop", ok: true },
@@ -6,12 +6,6 @@ const MACHINES = [
   { id: "vps", name: "vps", desc: "SSH · not reachable", ok: false },
 ];
 MACHINES.forEach((machine,index)=>{machine.name=host.machineLabels?.[index]??machine.name});
-const FOLDERS = {
-  "laptop-wsl": ["~/dev/circus", "~/dev/shop", "~/dev/website", "~/dev/notes"],
-  "laptop-win": ["C:\\dev\\playground", "C:\\Users\\demo\\Documents"],
-  "remote-wsl": ["~/dev/shop", "~/dev/renderer"],
-  "vps": [],
-};
 // Harnesses found on the machine; models per harness.
 const sharedLevels = ["low","medium","high","xhigh","max"];
 const codexModels = [{"id":"gpt-6.3-astra","levels":["low","medium","high","xhigh","max","ultra","persistent"],"default":"medium"},{"id":"gpt-6.2-astra","levels":["low","medium","high","xhigh","max","ultra"],"default":"low"},{"id":"gpt-6.2-sol","levels":["low","medium","high","xhigh","max","ultra"],"default":"low"},{"id":"gpt-6.1-terra","levels":["low","medium","high","xhigh","max","ultra"],"default":"low"},{"id":"gpt-6.1-sol","levels":["low","medium","high","xhigh","max","ultra"],"default":"low"},{"id":"gpt-6-astra","levels":["low","medium","high","xhigh","max","ultra"],"default":"medium"},{"id":"gpt-6-sol","levels":["low","medium","high","xhigh","max","ultra"],"default":"medium"},{"id":"gpt-6-luna","levels":["low","medium","high","xhigh","max"],"default":"medium"},{"id":"gpt-5.6-luna","levels":["low","medium","high","xhigh","max"],"default":"medium"}];

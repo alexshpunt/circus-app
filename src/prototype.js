@@ -5,6 +5,9 @@ const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
+const folderSource=require('folders/source')({
+  host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
+});
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
@@ -134,6 +137,7 @@ function startWith(choice){
 }
 function reportLaunch(){
   const {machine,folder,harness,model,level}=st;
+  folderSource.use(machine,folder);
   host.launched(window,{machine,folder,harness,model,level,levels:real?.levels(),from:'last'});
 }
 const choices=new Map(), preference=new Map();
@@ -168,11 +172,13 @@ function configure(h){
   chooseModel(choices.get(h.id)??(h.models.includes(st.model)?st.model:h.models[0]));
   context();
 }
-$('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id===st.machine})),m=>{if(real)return chooseMachine(m);st.machine=m.id;st.folder=FOLDERS[m.id][0]||'~';configure(HARNESSES[m.id]?.find(h=>!h.missing)||HARNESSES['laptop-wsl'][0])});
-$('folder').onclick=()=>menu($('folder'),[...(cfg.synthetic&&!real?[{name:'Automatic',automatic:true,current:st.folder==='~'}]:[]),...FOLDERS[st.machine].map(name=>({name,current:name===st.folder})),{name:'Enter path…',custom:true}],i=>{
-  if(i.custom)dialog('Folder path',st.folder,chooseFolder);
-  else chooseFolder(i.automatic?'~':i.name);
-},true);
+$('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id===st.machine})),m=>{if(real)return chooseMachine(m);st.machine=m.id;st.folder=folderSource.recent(m.id)[0]??'~';configure(HARNESSES[m.id]?.find(h=>!h.missing)||HARNESSES['laptop-wsl'][0])});
+const pickFolder=require('folders/index')({root:document.body,folders:folderSource});
+$('folder').onclick=()=>{
+  const automatic=cfg.synthetic&&!real;
+  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic,
+    current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
+};
 $('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);
 $('attach').onclick=()=>draftEditor.addMenu();
 // On the filled button the icon is a white line. The color set would bring a plate of its own.

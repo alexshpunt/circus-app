@@ -28,7 +28,7 @@ function showMachines(){
   const known=host.agents.machines(),isKnown=st.machine===MACHINES[0].id||known.some(({name})=>name===st.machine);
   const far=isKnown?known:[...known,{name:st.machine,problem:'Not in Circus Core'}];
   MACHINES.splice(1,Infinity,...far.map(({name,problem})=>({id:name,name,off:!!problem,desc:problem??''})));
-  for(const {name} of far){HARNESSES[name]??=[];FOLDERS[name]??=[]}
+  for(const {name} of far)HARNESSES[name]??=[]
 }
 // start: the choices that the chat opened with.
 async function meetHost(start){
@@ -105,7 +105,6 @@ async function openReal(start){
   const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
   if(!installed)st.harness=agents[0].id;
   if(!cfg.real){
-    checkFolder();
     real.prepare(installed?start:undefined);
     return showRealAgents();
   }
@@ -125,19 +124,13 @@ async function openReal(start){
   context();
   showRealAgents();showReal();
 }
-// A default folder can be a sample. A folder that the user chose or used can be outside the list.
-function checkFolder(){
-  if(!st.from&&!host.agents.on(st.machine).folders().includes(st.folder))st.folder='~';
-}
 function startRealWith(choice){
-  checkFolder();
   real.changeAgent(st.harness,choice);
 }
 function showRealAgents(){
   if(!real)return;
   const agents=real.harnesses();
   HARNESSES[st.machine].splice(0,Infinity,...agents);
-  FOLDERS[st.machine].splice(0,Infinity,...host.agents.on(st.machine).folders());
   require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
   $('agent').textContent=HH().name;
   $('folder').querySelector('.path').textContent=st.folder;
