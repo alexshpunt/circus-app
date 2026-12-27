@@ -27,8 +27,6 @@ const withoutComments = source => source.replace(/^\s*\/\/.*\n/gm, '');
 
 /** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
 export function assemble(read, fixture, scenario = 'demo', validate) {
-  // The watcher of an app from before 2026-12-27 asks for this page. Remove the line when all apps are newer.
-  if (process.argv[1]?.endsWith('windows-preview.mjs')) return assembleApp(read, validate);
   // Only enrich the matching fixture. A different recording can still play as-is.
   const samples = JSON.parse(read('replay-samples.json'))[scenario];
   const matches = samples.length === fixture.turns.length && samples.every(({beforeTool}, i) =>
