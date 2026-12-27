@@ -5,6 +5,8 @@ const HALF = 7 * DAY;
 /** How much more a page counts when its site starts with the typed text. */
 const AT_START = 4;
 const SHOWN = 8;
+/** So many bookmarks stand above the visited pages. More of them take their place among the others. */
+const SAVED_FIRST = 4;
 /** Visits of a site after which the field completes its address. */
 const OFTEN = 3;
 
@@ -20,11 +22,23 @@ const siteOf = url => new URL(url).host.replace(/^www\./,'');
 const searchText = (address, title) => `${address}\n${title}`.toLowerCase();
 
 const weigh = ({count,last}, now) => count / (1 + Math.max(0,now - last) / HALF);
-/** pages: [{url, title, site, count, last}] that have all the words. */
-function rank(pages, text, now) {
+/** A page without a title gets its whole address as the title, and the secret with it. Such a title is none. */
+function cleanTitle(url, title) {
+  const name = title.trim(),plain = name.replace(/^https?:\/\//i,''),[host] = plain.split(/[/?#]/);
+  return host !== plain && URL.canParse('http://' + host) && siteOf('http://' + host) === siteOf(url) ? '' : name;
+}
+/**
+ * pages: [{url, title, site, count, last}] that have all the words. saved: the bookmarks that have them, also with page,
+ * the address of the same page in the history. A bookmark takes the place of this page and has isSaved.
+ */
+function rank(pages, saved, text, now) {
   const {rest} = splitTyped(text.toLowerCase().trim());
   const score = page => weigh(page,now) * (rest && page.site.startsWith(rest) ? AT_START : 1);
-  return pages.map(page => ({page,score:score(page)})).sort((a,b) => b.score - a.score).slice(0,SHOWN).map(({page}) => page);
+  const taken = new Set(saved.map(({page}) => page));
+  const sorted = [...saved.map(page => ({...page,isSaved:true})),...pages.filter(({url}) => !taken.has(url))]
+    .map(page => ({page,score:score(page)})).sort((a,b) => b.score - a.score).map(({page}) => page);
+  const first = sorted.filter(({isSaved}) => isSaved).slice(0,SAVED_FIRST);
+  return [...first,...sorted.filter(page => !first.includes(page))].slice(0,SHOWN);
 }
 /** sites: [{site, url, count}] that start with the typed text. Returns the one to complete, if the user is there often. */
 function complete(sites, text) {
@@ -33,4 +47,4 @@ function complete(sites, text) {
   const best = sites.filter(({count}) => count >= OFTEN).sort((a,b) => b.count - a.count || a.site.length - b.site.length)[0];
   return best ? {text:text + best.site.slice(rest.length),url:new URL(best.url).origin + '/'} : null;
 }
-module.exports = {DAY,HALF,AT_START,rank,complete,splitTyped,wordsOf,siteOf,searchText};
+module.exports = {DAY,HALF,AT_START,rank,complete,splitTyped,wordsOf,siteOf,searchText,cleanTitle};

@@ -1,4 +1,4 @@
-// The list of visits in a tab of the browser: by days, with a search. It takes the place of the page.
+// The list of visits or bookmarks in a tab of the browser, with a search. It takes the place of the page. Visits stand by days.
 const PART = 100;
 const NEAR = 600; // px before the end, where the next part comes
 const DATE = new Intl.DateTimeFormat('en',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -13,31 +13,42 @@ function nameOfDay(time) {
 
 /**
  * root: the tab of the browser. visit(url) opens a page in this tab, openNew(url) in a new one. repaint(): the list came
- * or went. leave(): the user closed it, and the page wants the focus. Returns {isOpen(), open(), close(), toggle()}.
+ * or went. leave(): the user closed it, and the page wants the focus. A kind is 'history' or 'bookmarks'.
+ * Returns {isOpen(), title(), open(kind), toggle(kind), dismiss(), close(), refresh()}. dismiss(): the user closes the list.
+ * refresh(): the bookmarks changed.
  */
-module.exports = function createHistoryView({root,history,kit,readableUrl,visit,openNew,repaint,leave}) {
+module.exports = function createHistoryView({root,history,bookmarks,kit,readableUrl,visit,openNew,repaint,leave}) {
   const {esc,icon,textIcon,menu} = kit;
+  const kinds = {
+    history:{title:'Browsing history',subject:'The history',search:'Search history',label:'Search the browsing history',place:'history',sign:'browser',
+      none:'No visited page matches.',empty:'No visited pages yet.',list:history.list,remove:({id}) => history.removeVisit(id)},
+    bookmarks:{title:'Bookmarks',subject:'The list of bookmarks',search:'Search bookmarks',label:'Search the bookmarks',place:'bookmarks',sign:'star',
+      none:'No bookmark matches.',empty:'No bookmarks yet. Ctrl+D saves the open page.',list:bookmarks?.list,remove:({url}) => bookmarks.remove(url)}
+  };
   const box = document.createElement('div');
   box.className = 'visits';
   box.hidden = true;
-  box.innerHTML = `<div class="visits-head"><input class="pop-filter" aria-label="Search the browsing history" placeholder="Search history" autocomplete="off" spellcheck="false">
+  box.innerHTML = `<div class="visits-head"><input class="pop-filter" autocomplete="off" spellcheck="false">
       <button class="minibtn" data-do="clear">Clear all…</button></div>
     <div class="visits-list" tabindex="-1"></div>`;
   const field = box.querySelector('input'),clear = box.querySelector('[data-do=clear]'),list = box.querySelector('.visits-list');
-  // number: of the last question. isWhole: no older visits are left.
-  let visits = new Map(),last,number = 0,isLoading = false,isWhole = false;
+  // visits: the shown rows, also bookmarks. number: of the last question. isWhole: no older rows are left.
+  let kind = kinds.history,visits = new Map(),last,number = 0,isLoading = false,isWhole = false,isRemoving = false;
 
-  const rowHtml = ({id,time,url,title}) => `<li data-visit="${id}"><button class="visit" title="${esc(readableUrl(url))}"><time>${TIME.format(time)}</time>${icon('browser')}
-    <span class="name">${esc(title || readableUrl(url))}</span>${title ? `<span class="desc">${esc(readableUrl(url))}</span>` : ''}</button>
-    <button class="visit-remove" title="Remove from history" aria-label="Remove ${esc(title || readableUrl(url))} from history">${textIcon('close')}</button></li>`;
+  function rowHtml({id,time,url,title}) {
+    const address = esc(readableUrl(url)),name = esc(title) || address;
+    return `<li data-visit="${id}"><button class="visit" title="${address}">${time ? `<time>${TIME.format(time)}</time>` : ''}${icon(kind.sign)}
+    <span class="name">${name}</span>${title ? `<span class="desc">${address}</span>` : ''}</button>
+    <button class="visit-remove" title="Remove from ${kind.place}" aria-label="Remove ${name} from ${kind.place}">${textIcon('close')}</button></li>`;
+  }
   function add(part) {
     for (const visit of part) {
-      const day = new Date(visit.time).toDateString();
+      const day = visit.time ? new Date(visit.time).toDateString() : '';
       let section = list.lastElementChild;
       if (section?.dataset.day !== day) {
         section = document.createElement('section');
         section.dataset.day = day;
-        section.innerHTML = `<h3>${esc(nameOfDay(visit.time))}</h3><ul></ul>`;
+        section.innerHTML = (day && `<h3>${esc(nameOfDay(visit.time))}</h3>`) + '<ul></ul>';
         list.append(section);
       }
       section.lastElementChild.insertAdjacentHTML('beforeend',rowHtml(visit));
@@ -47,30 +58,33 @@ module.exports = function createHistoryView({root,history,kit,readableUrl,visit,
   function say(text, action = '') {
     list.innerHTML = `<p role="status">${esc(text)}</p>${action}`;
   }
-  const sayEmpty = () => say(field.value.trim() ? 'No visited page matches.' : 'No visited pages yet.');
+  const sayEmpty = () => say(field.value.trim() ? kind.none : kind.empty);
 
-  async function load(isNew) {
+  /** isNew: from the first row. keeps: the list stays at its place. */
+  async function load(isNew, keeps) {
     if (!isNew && (isLoading || isWhole)) return;
     const own = ++number;
     isLoading = true;
     try {
-      const part = await history.list({search:field.value,after:isNew ? undefined : last,limit:PART});
+      const limit = keeps ? Math.max(PART,visits.size) : PART,top = keeps ? list.scrollTop : 0;
+      const part = await kind.list({search:field.value,after:isNew ? undefined : last,limit});
       if (own !== number) return;
       if (isNew) {
         visits = new Map();
+        if (list.contains(document.activeElement)) list.focus({preventScroll:true});
         list.replaceChildren();
-        list.scrollTop = 0;
       }
       add(part);
+      if (isNew) list.scrollTop = top;
       last = part.at(-1) ?? last;
-      isWhole = part.length < PART;
+      isWhole = part.length < limit;
       if (!visits.size) sayEmpty();
       clear.disabled = !visits.size && !field.value.trim();
     } catch (error) {
       if (own !== number) return;
       isWhole = true;
       visits = new Map();
-      say('The history did not open: ' + error.message,'<button class="minibtn" data-do="again">Try again</button>');
+      say(kind.subject + ' did not open: ' + error.message,'<button class="minibtn" data-do="again">Try again</button>');
     } finally {
       if (own === number) isLoading = false;
     }
@@ -78,19 +92,23 @@ module.exports = function createHistoryView({root,history,kit,readableUrl,visit,
   function loadNear() {
     if (list.scrollTop + list.clientHeight > list.scrollHeight - NEAR) load();
   }
-  /** Runs a change of the history. Returns whether it worked. */
+  /** Runs a change of the list. Returns whether it worked. */
   async function change(run) {
     try {
       await run();
       return true;
     } catch (error) {
-      kit.toast('The history did not change: ' + error.message);
+      kit.toast(kind.subject + ' did not change: ' + error.message);
       return false;
     }
   }
   async function remove(row) {
     const {visit:id} = row.dataset;
-    if (!visits.has(id) || !await change(() => history.removeVisit(Number(id))) || !row.isConnected) return;
+    if (!visits.has(id)) return;
+    isRemoving = true;
+    const isDone = await change(() => kind.remove(visits.get(id)));
+    isRemoving = false;
+    if (!isDone || !row.isConnected) return;
     visits.delete(id);
     // The next visit takes the focus.
     const buttons = [...list.querySelectorAll('.visit-remove')],place = buttons.indexOf(row.querySelector('.visit-remove'));
@@ -124,25 +142,38 @@ module.exports = function createHistoryView({root,history,kit,readableUrl,visit,
     if (row && button === 1) openNew(visits.get(row.dataset.visit).url);
   };
   const isOpen = () => !box.hidden;
-  function show(on) {
-    if (on === isOpen()) return;
-    box.hidden = !on;
-    root.classList.toggle('with-visits',on);
+  function open(name = 'history') {
+    if (isOpen() && kind === kinds[name]) return;
+    kind = kinds[name];
+    field.placeholder = kind.search;
+    field.setAttribute('aria-label',kind.label);
+    clear.hidden = kind !== kinds.history;
+    list.replaceChildren();
+    visits = new Map();
+    box.hidden = false;
+    root.classList.add('with-visits');
     repaint();
-    if (!on) return;
     field.value = '';
     load(true);
     field.focus({preventScroll:true});
   }
+  function close() {
+    if (!isOpen()) return;
+    box.hidden = true;
+    root.classList.remove('with-visits');
+    repaint();
+  }
+  function dismiss() {
+    close();
+    leave();
+  }
   root.append(box);
   return {
-    isOpen,
-    open:() => show(true),
-    close:() => show(false),
-    toggle() {
-      if (!isOpen()) return show(true);
-      show(false);
-      leave();
+    isOpen,open,close,dismiss,
+    title:() => kind.title,
+    toggle:name => isOpen() && kind === kinds[name] ? dismiss() : open(name),
+    refresh() {
+      if (isOpen() && kind === kinds.bookmarks && !isRemoving) load(true,true);
     }
   };
 };

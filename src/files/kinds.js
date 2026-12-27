@@ -5,7 +5,7 @@ const {wholePage,showPage} = require('files/html');
 const lineOf = require('links/line');
 const pathFrom = require('links/path');
 
-const kindOf = ({path,pages,sheet,picture,film,sound,model,source}) => pages ? 'pages' : sheet ? 'sheet' : picture || film ? 'picture' :
+const kindOf = ({kind,path,pages,sheet,picture,film,sound,model,source}) => kind ? kind : pages ? 'pages' : sheet ? 'sheet' : picture || film ? 'picture' :
   sound ? 'sound' : model ? 'model' : source ? 'page' : /\.(md|markdown)$/i.test(path) ? 'markdown' : 'text';
 
 // The path of a file that a document names.

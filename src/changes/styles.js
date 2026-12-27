@@ -13,10 +13,10 @@ module.exports = `
 #main .diff-page .code-row {position:relative}
 #main .diff-page .code-row .number {cursor:pointer}
 #main .diff-page .code-row .number:hover {color:var(--panel-accent);opacity:1;font-weight:600}
-#main .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {outline:none;border-radius:0}
-#main .diff-page :is(.code-row.picked,.code-row.review-current)::after {content:'';position:absolute;inset:0;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 14%,transparent)}
-#main .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {box-shadow:inset 3px 0 var(--panel-accent)}
-#main .diff-page .code-row.review-target {cursor:pointer}
+:is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {outline:none;border-radius:0}
+:is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current)::after {content:'';position:absolute;inset:0;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 14%,transparent)}
+:is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {box-shadow:inset 3px 0 var(--panel-accent)}
+:is(#main,.window-page) .diff-page .code-row.review-target {cursor:pointer}
 
 /* The button of a block shows while the pointer is over the block, and on focus. Its line keeps the place for it. */
 #main .code-row:has(>.change-note) code {padding-right:32px}
@@ -24,7 +24,7 @@ module.exports = `
   position:absolute;z-index:1;top:-2px;right:4px;width:26px;height:22px;display:grid;place-items:center;opacity:0;
   border-radius:6px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge);
 }
-#main .change-note svg {width:14px;height:14px}
+#main .change-note :is(.ico,svg) {width:14px;height:14px}
 #main .change-note:hover {background:var(--raised-hover)}
 #main :is(.code-row.hot>.change-note,.change-note:focus-visible) {opacity:1}
 

@@ -6,12 +6,12 @@ const EVENTS = ['entries','draft'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
- * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft: from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, comments, fileKinds, passwords, databases, isSample}.
+ * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, passwords, databases, isSample}.
  */
-module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft}) {
+module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,comments,fileKinds,passwords,databases,isSample} = parts;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,passwords,databases,isSample} = parts;
   let kinds = 0,hasComments = false;
   const undo = take => {own.undo.push(take)};
   const guardAll = options => Object.fromEntries(Object.entries(options)
@@ -29,9 +29,9 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft}
     /** Shows what draw(box) puts into the box. Returns {update()}, which draws again. */
     addView:(place, draw) => showView(own,place,draw),
     /**
-     * Draws the code blocks of this language in the answers of the agent. draw(box, {source, before, reply})
-     * runs again in the same box when the reply changes. before: the text of the answer above the block. reply: the
-     * next message of the user, absent while there is none.
+     * Draws the code blocks of this language in the answers of the agent. draw(box, {info, source, before, reply})
+     * runs again in the same box when the reply changes. info: the words after the language. before: the text of the
+     * answer above the block. reply: the next message of the user, absent while there is none.
      */
     addBlock(language, draw) {
       blocks.add(own,language,draw);
@@ -58,6 +58,23 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft}
       undo(settings.add({id,group:'App',name:label,icon,box,paint:guard(paint),known:() => true}));
       return {open:() => settings.open(id)};
     },
+    /**
+     * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. open() of the
+     * window half opens it, and its rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
+     * Returns {view, head, open(id), close(), isOpen(), update()}. update() draws the rows again.
+     */
+    addPage({title,rows,choose,takeEscape}) {
+      const show = guard(choose),{remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape)});
+      undo(remove);
+      own.page = {...page,open(id) {
+        show(id);
+        // An error in choose() took the page away.
+        if (!own.error) open();
+      }};
+      return own.page;
+    },
+    /** Calls run(value) with the value that the half in the window gave with toChats(), now or when it comes. */
+    fromWindow:run => followWindow(own,guard(run)),
     /** Adds CSS to the chat. */
     addStyles(text) {
       const style = Object.assign(document.createElement('style'),{textContent:text});
@@ -131,6 +148,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft}
       own.listeners.push({event,run});
     },
     chat:{
+      /** The ID of the chat, as the half in the window knows it. Undefined in a page with one chat. */
+      get id() {return chat.id},
       /** A chat without a real agent. */
       isDemo:chat.isDemo,
       /** Returns the data that the half in the agent stored in the session under this type. */

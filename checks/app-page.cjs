@@ -58,7 +58,7 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   await opened.locator('#chat').getByText('Reply').first().waitFor();
   await chat.keyboard.press('Control+j');
   await opened.locator('#docNew .view-row').first().waitFor();
-  assert.deepEqual(await opened.locator('#docNew .view-row span:not(.ico)').allInnerTexts(),['Files','Browser','History']);
+  assert.deepEqual(await opened.locator('#docNew .view-row span:not(.ico)').allInnerTexts(),['Files','Browser','Questions','History']);
   await shot(chat,'views');
   assert.deepEqual(errors,[]);
   await browser.close();

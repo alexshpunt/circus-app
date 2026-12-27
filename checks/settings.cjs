@@ -163,7 +163,7 @@ async function checkNarrow({page,app}) {
   assert.equal(await app.locator('#projects').first().isVisible(),false,'the sidebar covers the settings');
   const page_ = app.locator('.settings-page');
   assert.ok(await page_.evaluate(box => box.scrollWidth <= box.clientWidth),'the settings are wider than the window');
-  await app.locator('.settings-head button').click();
+  await app.locator('#settings .page-back').click();
   assert.equal(await app.locator('#settings').isVisible(),false);
 }
 

@@ -24,6 +24,8 @@ module.exports = function createExtensions(host) {
   let kept = {};
   // What the rest of the chat gives, see api.js. Nothing starts before it is there.
   let parts;
+  // The other half of the extensions, next to the sidebar. It comes after the chat. Without a sidebar there is none.
+  let windowHalves;
   const isRunning = own => running.get(own.extension.name) === own && !own.error;
   const list = () => [...builtIn,...host.list().filter(({name}) => !builtIn.some(own => own.name === name))];
 
@@ -45,6 +47,17 @@ module.exports = function createExtensions(host) {
     }
     update();
     return {update};
+  }
+  /** Calls run(value) for each value from the half in the window, see window.js. */
+  function followWindow(own, run) {
+    own.follows.push(run);
+    if (windowHalves) meet(own,run);
+  }
+  function meet(own, run) {
+    const leave = windowHalves.follow(own.extension.name,{run,failed:error => fail(own,error)});
+    own.undo.push(leave);
+    // The window outlives its chats.
+    window.addEventListener('pagehide',leave);
   }
   const draft = {
     get:({extension}) => kept[extension.name]?.value,
@@ -82,13 +95,13 @@ module.exports = function createExtensions(host) {
   });
 
   function start(extension) {
-    const own = {extension,views:[],listeners:[],undo:[]};
+    const own = {extension,views:[],listeners:[],follows:[],undo:[]};
     running.set(extension.name,own);
     // An error of the extension must not stop the work of the chat that called it.
     const guard = run => run && ((...values) => {
       try { return run(...values); } catch (error) { fail(own,error); }
     });
-    const connect = () => createApi(own,{host,parts,guard,showView,blocks,draft});
+    const connect = () => createApi(own,{host,parts,guard,showView,blocks,draft,followWindow});
     if (extension.source) guard(() => {
       new Function('circus',`${extension.source}\n//# sourceURL=/extensions/${extension.name}/index.js`)(connect());
     })();
@@ -146,6 +159,13 @@ module.exports = function createExtensions(host) {
       parts = given;
       sync();
     },
+    /** halves: see window.js. */
+    meetWindow(halves) {
+      windowHalves = halves;
+      for (const own of [...running.values()]) for (const run of own.follows) if (isRunning(own)) meet(own,run);
+    },
+    /** id: goes to choose() of the page. */
+    openPage:(name, id) => running.get(name)?.page?.open(id),
     /** What the comments of the message need from the views of extensions. */
     reviews:() => parts?.comments.reviews() ?? [],
     /** What the user typed and chose and did not send, for restore() after a start of the window. */

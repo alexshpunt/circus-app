@@ -2,8 +2,8 @@
 // The plate is 26px, the icon box 16px, and the icon is in the center. A place sets only the room around
 // the plate, with --plate-x and --plate-y, never the size of the plate or of the icon.
 
-// Buttons that hold more than an icon have the same plate, but a width of their own.
-const raised=':is(.icon-button,#updateButton,#menuBtn,#paneTitle:enabled,#ownerButton,#giveBack,.head-name,.review-bar button)';
+// Buttons that hold more than an icon have the same plate, but a width of their own. A button inside a field is flat.
+const raised=':is(.icon-button,#updateButton,#menuBtn,#paneTitle:enabled,#ownerButton,#giveBack,.head-name,.review-bar button:not(.address-box *))';
 
 // The doubled class wins over the general button and icon rules of the containers.
 exports.css=`

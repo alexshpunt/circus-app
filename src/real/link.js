@@ -1,8 +1,11 @@
   // The connections of the page to the agent hosts: one for this computer and one for each machine that a chat uses.
   function connectAgents({post,listen}){
     const THIS_COMPUTER='laptop-wsl',far=new Map(),watchers=new Set();
-    let machines=[];
-    const here=connectHost(post);
+    let machines=[],brought;
+    // Those who want to know that something happened in a session, also in one that no chat follows.
+    const sessionWatchers=new Set();
+    const hearFrom=machine=>(agent,session)=>{for(const watcher of sessionWatchers)watcher({agent,session,machine})};
+    const here=connectHost(post,hearFrom());
     // Watches the helpers of each machine that a chat uses.
     const helperWatchers=new Set();
     function watchHelpersOf({api:link},machine){
@@ -14,13 +17,18 @@
         for(const watcher of helperWatchers)watcher(helpers,machine);
       });
     }
+    // Who needs the host tells the user when it is not there.
+    function bringTo({api:link}){
+      if(brought)link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
+    }
     watchHelpersOf(here);
     // Connects again after a failure.
     function on(machine){
       if(!machine||machine===THIS_COMPUTER)return api;
       if(!far.has(machine)){
-        far.set(machine,connectHost(message=>post({...message,machine})));
+        far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine)));
         watchHelpersOf(far.get(machine),machine);
+        bringTo(far.get(machine));
         post({op:'connect',machine});
       }
       return far.get(machine).api;
@@ -47,12 +55,19 @@
         for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine);
         return ()=>helperWatchers.delete(watcher);
       },
-      watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)}
+      watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
+      // watcher gets {agent, session, machine} with each line of a session.
+      watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
+      // Tells the host of each machine which extensions come with Circus: [{name, instructions}]. Its agents need them.
+      bring(extensions){
+        brought=extensions;
+        for(const link of [here,...far.values()])bringTo(link);
+      }
     };
     return api;
   }
   // Each chat follows its own session.
-  function connectHost(post){
+  function connectHost(post,heard){
     const waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
     let agents=[],home='',folders=[],extensions=[],helpers,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
@@ -88,7 +103,10 @@
         for(const watcher of watchers)watcher();
       },
       line({agent,session,line}){
-        if(session)deliver(place(agent,session),line);
+        if(session){
+          deliver(place(agent,session),line);
+          heard(agent,session);
+        }
         const {id,method,error,result}=line.message||{};
         if(line.direction==='from_agent'&&!method)settle(id,error&&(error.data?.message??error.message),result);
       },
@@ -157,6 +175,10 @@
       },
       // A part of our own history: before this place, or the end. It does not need the agent.
       page:(agent,session,before)=>ask({op:'page',agent,session,before}),
+      // The stored messages with a code block of this language in sessions: [{agent, session}], and those of the user
+      // after them: [{agent, session, messages: [{from_user, id, text, time}]}].
+      blocks:(language,sessions)=>ask({op:'blocks',language,sessions}),
+      bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{
           histories.set(place(agent,session),resolve);

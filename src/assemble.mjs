@@ -100,7 +100,7 @@ function build(read, {samples, kitOf, validate}) {
     SESSION: read('sandbox/session.js'),
   });
   const frame = fill(session, {KIT: kitOf(session)});
-  const desktop = fill(read('desktop.html'), {
+  const desktop = fill(withoutComments(read('desktop.html')), {
     FRAME: embedded(frame),
     REVIEW_CSS: read('review/bar.css'),
     REVIEW_HTML: read('review/bar.html'),
@@ -108,7 +108,7 @@ function build(read, {samples, kitOf, validate}) {
     SAMPLES: withoutComments(samples),
     WINDOWS: withoutComments(read('windows.js')),
     AGENTS: withoutComments(read('real/link.js') + read('updates/link.js')),
-    SANDBOX: read('sandbox/desktop.js'),
+    SANDBOX: withoutComments(read('sandbox/desktop.js')),
   });
   validate?.(frame, desktop);
   return desktop;

@@ -1,0 +1,123 @@
+// What a window gives to the extensions: buttons next to the name of the app, and the chats of the sidebar without the
+// archive. See extensions/window.js.
+const NEWS = 1000;
+const chatWatchers = new Set(),changedChats = new Set(),changedPlaces = new Set();
+const placeKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine ?? '']);
+let newsTimer, listed = new Set();
+
+// An agent that writes tells about itself many times in a second.
+function tellSoon() {
+  if (!chatWatchers.size) return;
+  newsTimer ??= setTimeout(() => {
+    newsTimer = undefined;
+    const ids = topics(state.root).filter(item => {
+      const place = changedPlaces.size && shell.sessionOf(item);
+      return changedChats.has(item.id) || place && changedPlaces.has(placeKey(place));
+    }).map(({id}) => id);
+    const gone = [...changedChats].some(id => !ids.includes(id));
+    changedChats.clear();
+    changedPlaces.clear();
+    if (ids.length || gone) for (const run of [...chatWatchers]) run(ids);
+  },NEWS);
+}
+function chatChanged({id}) {
+  changedChats.add(id);
+  tellSoon();
+}
+// A chat came to the sidebar, or left it for the archive.
+function listChats() {
+  const ids = new Set(topics(state.root).map(({id}) => id)),moved = [...ids.symmetricDifference(listed)];
+  listed = ids;
+  for (const id of moved) chatChanged({id});
+}
+
+// The messages of a chat of the samples. Its history is in the page.
+function sampleMessages(item) {
+  return (shell.historyOf(item) ?? []).flatMap(({user,t,responses = []}) => [
+    ...user ? [{from_user:true,text:user,time:t}] : [],
+    ...responses.map(({text,rt}) => ({from_user:false,text,time:rt}))
+  ]);
+}
+// run(found) runs for each machine, so one that is slow holds up nobody else. After a failure its chats count as changed.
+const TRY_AGAIN = 30000;
+function findBlocks(language, run, ids) {
+  const chats = topics(state.root).filter(({id}) => !ids || ids.includes(id)).map(item => ({item,place:shell.sessionOf(item)}));
+  const samples = chats.filter(({place}) => !place).map(({item}) => ({chat:item.id,messages:sampleMessages(item)}));
+  if (samples.length) run(samples);
+  for (const [machine,own] of Map.groupBy(chats.filter(({place}) => place && shell.agents),({place}) => place.machine)) {
+    findOn(machine,own).then(run,error => {
+      console.warn('The messages of a machine did not come:',error);
+      setTimeout(() => own.forEach(({item}) => chatChanged(item)),TRY_AGAIN);
+    });
+  }
+  async function findOn(machine, own) {
+    const link = shell.agents.on(machine);
+    await link.opened;
+    const found = await link.blocks(language,own.map(({place:{agent,session}}) => ({agent,session})));
+    return own.map(({item,place:{agent,session}}) => ({chat:item.id,
+      messages:found.find(chat => chat.agent === agent && chat.session === session)?.messages ?? []}));
+  }
+}
+
+// Chats whose session opened or failed to open. Before that a message would come in front of the history.
+const openedChats = new Set(),openWaiters = new Map();
+function chatOpened({id}) {
+  openedChats.add(id);
+  openWaiters.get(id)?.resolve();
+  openWaiters.delete(id);
+}
+async function writeToChat(id, text) {
+  const item = get(id);
+  if (!item || item.gone) throw new Error('This chat is not there any more.');
+  if (!shell.frame(id)) openedChats.delete(id);
+  shell.open(id);
+  if (!openedChats.has(id)) {
+    if (!openWaiters.has(id)) openWaiters.set(id,Promise.withResolvers());
+    await openWaiters.get(id).promise;
+  }
+  await shell.frame(id).contentWindow.demo.write(text);
+}
+
+function addHeadButton({name,icon,press}) {
+  const button = document.createElement('button');
+  Object.assign(button,{type:'button',className:'icon-button head-count',title:name,onclick:press});
+  button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${icon}"/></svg><span></span>`;
+  button.setAttribute('aria-label',name);
+  head.querySelector('.back').before(button);
+  return {
+    /** count: 0 shows no number. tone: "calls", "urgent" or nothing. */
+    update({count,title = name,tone}) {
+      // Without a number it is a button with an icon as all others.
+      button.className = `${count ? 'head-name' : 'icon-button'} head-count`;
+      button.querySelector('span').textContent = count || '';
+      button.title = title;
+      button.setAttribute('aria-label',title);
+      if (tone) button.dataset.tone = tone;
+      else delete button.dataset.tone;
+    },
+    remove:() => button.remove()
+  };
+}
+
+function connectExtensions(switches) {
+  shell.agents?.watchSessions(place => {
+    if (!chatWatchers.size) return;
+    changedPlaces.add(placeKey(place));
+    tellSoon();
+  });
+  return require('extensions/window')({builtIn:require('extensions/built-in'),switches,agents:shell.agents,addButton:addHeadButton,
+    openPage:(name, id) => chat().demo.openPage(name,id),
+    chats:{
+      list:() => topics(state.root).map(({id}) => id),
+      describe(id) {
+        const item = get(id),{machine,folder} = item && shell.sessionOf(item) || {};
+        return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};
+      },
+      findBlocks,write:writeToChat,
+      open:id => requestTopic(get(id)),
+      watch(run) {
+        chatWatchers.add(run);
+        return () => chatWatchers.delete(run);
+      }
+    }});
+}

@@ -35,7 +35,7 @@
   pointer-events:none;
   border-radius:inherit;
 }
-.tab-focus #main .draft-shell:has(:is(#input,.answer-input,.ProseMirror):focus)::after{
+.tab-focus :is(#main,.window-page) .draft-shell:has(:is(#input,.answer-input,.ProseMirror):focus)::after{
   outline:2px solid var(--row-focus);
   outline-offset:-2px;
 }
@@ -79,9 +79,9 @@
 @media(max-width:680px){#main .composer :is(#send,#sendTake,#endCall){width:41px}}
 
 /* Draft layout. Rich editing and voice keep their own control row. */
-#main .draft-shell .composer{border-radius:inherit;padding:21px 8px 8px 19px;gap:14.5px}
+:is(#main,.window-page) .draft-shell .composer{border-radius:inherit;padding:21px 8px 8px 19px;gap:14.5px}
 #main .composer .crow{margin-left:-11px;gap:8px}
-:is(body:not(.markdown) #main .composer,body #main .answer-field):not(.recording){
+:is(body:not(.markdown) #main .composer,body :is(#main,.window-page) .answer-field):not(.recording){
   display:grid;
   grid-template-columns:33px minmax(0,1fr) 33px auto;
   align-items:center;
@@ -92,7 +92,7 @@
 #main #dictate[hidden]{display:none}
 body:not(.markdown) #main .composer:has(#dictate[hidden]):not(.recording,.answer-field){grid-template-columns:33px minmax(0,1fr) auto}
 /* An answer inside another block goes away with the others, so its field has no voice and no Send. */
-body #main .draft-shell .composer.answer-field:not(.recording){grid-template-columns:33px minmax(0,1fr)}
+body :is(#main,.window-page) .draft-shell .composer.answer-field:not(.recording){grid-template-columns:33px minmax(0,1fr)}
 :is(body:not(.markdown) .composer:not(.recording),.answer-field) .crow{display:contents}
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}

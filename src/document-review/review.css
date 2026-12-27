@@ -20,7 +20,7 @@
 .review-list [aria-current=true] {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 @container (max-width:355px) {
   .review-bar button {padding-inline:5px;gap:4px}
-  .review-file>.ico:first-child,.review-bar .inspect-name {display:none}
+  .review-bar .inspect-name {display:none}
 }
 /* The drawing tools are a second bar. A picture has it always. Over other content it lies on the top of the view,
    so that nothing moves when the drawing starts or stops. */

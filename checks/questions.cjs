@@ -1,0 +1,309 @@
+// The questions of all agents: in the chat, in the tab Questions and in the Inbox. One chat sleeps on another machine, so
+// its questions come from the history, and an answer wakes its agent.
+const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openView} = require('./lib/panel.cjs');
+const {reloadNative} = require('./lib/native.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const uneven = require('./lib/gaps.cjs');
+const {remember,lost} = require('./lib/kept.cjs');
+
+const SHOP = '/home/ada/shop',SITE = '/srv/site',shots = process.env.SHOTS;
+const PLAN = '# Payments\n\nThe ledger keeps each entry for ten years.\n\nThe webhook tells us about a payment in a second.\n';
+const block = (...lines) => ['```question' + lines[0],...lines.slice(1),'```'].join('\n');
+const PAY = 'Which way to pay?',PLANS = 'Which plans get it?',NAME = 'What do we call the third plan?',OLD = 'May I delete the old site?';
+const at = time => `2026-12-27T${time}:00.000Z`;
+const talks = {
+  shop:[{from_user:true,text:'Plan the payments',time:at('09:00')},{from_user:false,time:at('09:10'),text:['There are **two** ways. The ledger is safer.',
+    block('',PAY,'Context: plan.md','- Ledger | keeps each entry (recommended)','- Webhook | faster'),
+    block('',PLANS,'- [ ] Start','- [ ] Team','- [ ] Pair'),
+    block(' background',NAME,'For now: I write Team')].join('\n\n')}],
+  site:[{from_user:true,text:'Move the site',time:at('10:00')},{from_user:false,time:at('10:20'),text:['The new site works. The old one costs money until it is gone.',
+    block(' background',OLD,'Urgent: the lease ends tonight','Context: notes.md','- Yes | nothing links to it','- No')].join('\n\n')}]
+};
+
+let failed;
+(async () => {
+  const photo = execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc=size=320x240','-frames:v','1','-f','image2pipe','-c:v','png','-']);
+  const disks = {'':createDisk(SHOP,{'plan.md':PLAN,'photo.png':photo}),far:createDisk(SITE,{'notes.md':'# Old site\n\nNobody opened it in a month.\n'})};
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const page = await browser.newPage({viewport:{width:1500,height:950},reducedMotion:'reduce'}),errors = [];
+  page.setDefaultTimeout(15000);
+  page.on('pageerror',error => errors.push(error.stack));
+  const app = appOf(page),find = selector => app.locator(selector);
+  const shot = async name => {if (shots) await page.screenshot({path:`${shots}/questions-${name}.png`})};
+  // The same view in the dark theme and in a narrow window.
+  async function looks(name) {
+    if (!shots) return;
+    await shot(name);
+    const paint = theme => Promise.all([page,app].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+    await paint('ink');
+    await shot(name + '-dark');
+    await paint('paper');
+    await page.setViewportSize({width:620,height:950});
+    await shot(name + '-narrow');
+    await page.setViewportSize({width:1500,height:950});
+  }
+  // Nothing disappears in a narrow window, as in checks/narrow.cjs. The window is high, so the chat does not scroll below its field.
+  async function keepsAll(selector) {
+    const body = find('body'),problems = [];
+    await page.mouse.move(1498,948);
+    assert.ok(await remember(body,selector),selector + ' shows something');
+    for (const width of [1000,800,680,560,480,420,380,340]) {
+      await page.setViewportSize({width,height:2000});
+      await page.waitForTimeout(150);
+      problems.push(...(await lost(body)).map(text => `${text} at ${width}`));
+    }
+    await page.setViewportSize({width:1500,height:950});
+    await page.waitForTimeout(150);
+    assert.deepEqual(problems,[]);
+  }
+  failed = async () => {
+    await shot('failed');
+    console.error(errors.join('\n'));
+  };
+  const lastOf = session => page.evaluate(session => talks[session].at(-1),session);
+  const answered = (session, words) => page.waitForFunction(([session,words]) => talks[session].at(-1).from_user && talks[session].at(-1).text.includes(words),[session,words]);
+
+  await openWithDisks(page,{disks,talks});
+  await openChat(page,{title:'Old site',session:'site',folder:SITE,machine:'far'});
+  await find('#chat .reply').first().waitFor();
+  await openChat(page,{title:'Payments',session:'shop',folder:SHOP});
+  await find('#chat .reply',{hasText:'The ledger is safer'}).first().waitFor();
+  await page.evaluate(() => {
+    const {captureSession} = window;
+    window.captureSession = () => JSON.parse(JSON.stringify(captureSession(),(_,value) => value?.name === 'Old site' ? {...value,awake:false} : value));
+  });
+  await page.waitForTimeout(600);
+  await reloadNative(page);
+
+  // The agents know how to ask, and the button counts the groups of all chats.
+  const inbox = page.locator('#projects .head-count');
+  await inbox.filter({hasText:'3'}).waitFor();
+  assert.equal(await inbox.getAttribute('title'),'Inbox: 1 urgent, 1 waits for you, 1 when you have time');
+  assert.equal(await inbox.getAttribute('data-tone'),'urgent');
+  assert.equal(await inbox.evaluate(button => Math.round(button.getBoundingClientRect().left - button.parentElement.querySelector('.circus-brand').getBoundingClientRect().right)),0,'the plates stand 4px apart');
+  assert.match(JSON.stringify(await page.evaluate(() => brought)),/```question background/);
+  const resumed = () => page.evaluate(() => messages.filter(({type,message}) => type === 'agents' && message.message?.method === 'session/resume').map(({message}) => message.message.params.sessionId));
+  assert.deepEqual(await resumed(),['shop'],'the agent on the other machine sleeps');
+
+  // The questions stand in the text of the agent. One button sends those that belong together.
+  const chat = find('#chat'),ask = (place, words) => place.locator('.ask',{hasText:words});
+  await ask(chat,PAY).waitFor();
+  assert.equal(await chat.locator('.ask').count(),3);
+  assert.match(await ask(chat,NAME).innerText(),/Until you answer:\s*I write Team/);
+  assert.ok(await chat.getByRole('button',{name:'Send answer'}).first().isDisabled());
+  await ask(chat,PAY).getByRole('radio',{name:/Ledger/}).click();
+  await ask(chat,PLANS).getByRole('checkbox',{name:/Start/}).click();
+  await ask(chat,PLANS).getByRole('checkbox',{name:/Pair/}).click();
+  await chat.getByRole('button',{name:'Send 2 answers'}).waitFor();
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('chat');
+  await keepsAll('#chat');
+
+  // The row over the message field opens the tab with the same answers.
+  const tab = find('#docExtension-questions'),row = find('.ask-call');
+  assert.match(await row.innerText(),/3 open/);
+  await row.click();
+  await ask(tab,NAME).waitFor();
+  await looks('tab');
+  await keepsAll('#docExtension-questions');
+  await ask(chat,PAY).getByRole('button',{name:'Open in Questions'}).click();
+  await ask(tab,PAY).locator('[role=radio][aria-checked=true]',{hasText:'Ledger'}).waitFor();
+  await tab.getByRole('button',{name:'All',exact:true}).click();
+  assert.match(await tab.locator('.ask-list').innerText(),/Waits for you[^]*Ledger · not sent[^]*Start, Pair · not sent[^]*When you have time[^]*for now: I write Team/);
+  await shot('all');
+
+  // The Inbox: the urgent one is first, with the message of the agent and the file of its machine.
+  await inbox.click();
+  const view = find('.ask-inbox'),rows = page.locator('#sections [data-section]'),context = view.locator('.ask-context');
+  await ask(view,OLD).waitFor();
+  assert.deepEqual((await rows.allInnerTexts()).map(words => words.split('\n')[0]),[OLD,PAY,NAME]);
+  assert.match(await rows.first().innerText(),/Old site · the lease ends tonight/);
+  await context.getByText('The new site works.').waitFor();
+  await shot('inbox');
+  await context.getByRole('button',{name:'notes.md'}).click();
+  await context.getByText('Nobody opened it in a month.').waitFor();
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+
+  // A comment alone is an answer. One on the message and one on the file go together.
+  const popup = context.locator('.review-thread');
+  async function writeIn(note) {
+    await popup.waitFor();
+    if (!await popup.locator('textarea').isVisible()) await popup.locator('[data-act=comment]').click();
+    await popup.locator('textarea').fill(note);
+  }
+  async function comment(words, note, press = 'Add to answer') {
+    await context.locator('.review-page:not([hidden])').getByText(words).first().click({clickCount:3});
+    await writeIn(note);
+    await popup.getByRole('button',{name:press}).click();
+    await popup.waitFor({state:'hidden'});
+  }
+  await comment('Nobody opened it','Not even a robot?');
+  await context.getByRole('button',{name:'Message'}).click();
+  await comment('The new site works.','On phones too?');
+  await view.locator('.annotations',{hasText:'2 annotations'}).waitFor();
+  await looks('comments');
+  await keepsAll('.ask-inbox');
+
+  // A message that does not arrive keeps the answer.
+  await page.evaluate(() => {window.fails = 'No connection'});
+  await view.getByRole('button',{name:'Send answer'}).click();
+  const fault = view.locator('.launch-error');
+  await fault.waitFor();
+  assert.match(await fault.innerText(),/No connection/);
+  assert.match(await rows.first().innerText(),/Failed/);
+  await shot('failed-answer');
+  await page.evaluate(() => {window.fails = ''});
+  await fault.getByRole('button',{name:'Try again'}).click();
+  await answered('site',OLD);
+  const {text:first} = await lastOf('site');
+  for (const words of [`**${OLD}**`,'Not even a robot?','On phones too?','notes.md']) assert.ok(first.includes(words),`${words} is not in:\n${first}`);
+
+  // The next question comes up with what the user chose in the chat. Enter sends, and the background question stays.
+  await ask(view,PAY).waitFor();
+  // The way back takes the place of the button while the page is open.
+  await inbox.filter({hasText:'2'}).waitFor({state:'attached'});
+  assert.equal(await inbox.getAttribute('data-tone'),'calls');
+  assert.equal(await view.getByRole('radio',{name:/Ledger/}).getAttribute('aria-checked'),'true');
+  await page.keyboard.press('2');
+  await view.locator('[role=radio][aria-checked=true]',{hasText:'Webhook'}).waitFor();
+  await shot('second');
+  await page.keyboard.press('Enter');
+  await answered('shop',PAY);
+  assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook\n\n**${PLANS}** Start, Pair`);
+  await ask(view,NAME).waitFor();
+  assert.equal(await inbox.textContent(),'1');
+
+  // "Not needed" goes to the agent. Another agent asks meanwhile, and the view of the user stays.
+  await page.evaluate(([words]) => say('site',words,'far'),['Done.\n\n' + block('','Shall I tell the team?','Context: notes.md')]);
+  await rows.filter({hasText:'Shall I tell the team?'}).waitFor();
+  assert.ok(await ask(view,NAME).isVisible());
+  await ask(view,NAME).getByRole('button',{name:'Not needed'}).click();
+  await view.getByRole('button',{name:'Send answer'}).click();
+  await answered('shop',NAME);
+  assert.equal((await lastOf('shop')).text,`**${NAME}** Not needed`);
+
+  // "Send now" sends the comment at once, and the question is over.
+  await ask(view,'Shall I tell the team?').waitFor();
+  await context.getByRole('button',{name:'notes.md'}).click();
+  await comment('Nobody opened it','Tell them this','Send now');
+  await answered('site','Tell them this');
+  await view.getByText('No open questions').waitFor();
+  assert.equal(await inbox.textContent(),'');
+  await shot('empty');
+
+  // Esc leads back to the chat. A background question outlives another message, an ordinary one does not.
+  await page.keyboard.press('Escape');
+  await view.waitFor({state:'hidden'});
+  await page.evaluate(words => say('shop',words),[block('','Now or later?'),block(' background','Which color?')].join('\n\n'));
+  await inbox.filter({hasText:'2'}).waitFor();
+  await find('#input').fill('Something else');
+  await find('#input').press('Enter');
+  await inbox.filter({hasText:'1'}).waitFor();
+  assert.equal(await ask(chat,'Which color?').count(),1);
+  assert.equal(await ask(chat,'Now or later?').count(),0);
+  await tab.locator('.ask-list').getByText('Now or later?').waitFor();
+  const list = tab.locator('.ask-list');
+  assert.match(await list.innerText(),/No answer\s*Clear[^]*Now or later\?\s*Answer[^]*Answered\s*Clear[^]*Webhook[^]*Not needed/);
+  assert.match(await row.innerText(),/1 open · 1 without answer · 3 answered/);
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('over');
+  await keepsAll('#docExtension-questions');
+
+  // The user can still answer it, from the list and from the chat, also when another message came between.
+  await list.getByRole('button',{name:/Now or later/}).click();
+  await ask(tab,'Now or later?').locator('.answer-input').fill('Later');
+  await find('#input').fill('One more thing');
+  await find('#input').press('Enter');
+  await ask(chat,'Now or later?').waitFor({state:'detached'});
+  assert.match(await list.innerText(),/Now or later\?\s*Later · not sent/);
+  await shot('over-chat');
+  await chat.getByRole('button',{name:'Answer',exact:true}).click();
+  await ask(chat,'Now or later?').locator('..').getByRole('button',{name:'Send answer'}).click();
+  await answered('shop','**Now or later?** Later');
+
+  // Cleared questions leave the list, and Undo brings them back.
+  await list.getByText('Webhook').waitFor();
+  await list.getByRole('button',{name:'Clear'}).click();
+  await list.getByText('Webhook').waitFor({state:'detached'});
+  await shot('cleared');
+  await list.getByRole('button',{name:'Undo'}).click();
+  await list.getByText('Webhook').waitFor();
+  await list.getByRole('button',{name:'Clear'}).click();
+  await row.filter({hasText:/^\s*Questions\s*1 open\s*$/}).waitFor();
+
+  // The page of a new tab has it too, and the text of the user is there after a restart.
+  await ask(chat,'Which color?').locator('.answer-input').fill('Coral');
+  await openView(app,'Questions');
+  await page.waitForTimeout(600);
+  await reloadNative(page);
+  await ask(chat,'Which color?').waitFor();
+  assert.equal(await ask(chat,'Which color?').locator('.answer-input').inputValue(),'Coral');
+
+  // A comment on a picture from before a restart still has its picture, also when the chat sends it.
+  await page.evaluate(words => say('shop',words),block(' background','Is this the logo?','Context: photo.png'));
+  await inbox.click();
+  await ask(view,'Which color?').waitFor();
+  await rows.filter({hasText:'Is this the logo?'}).click();
+  await context.getByRole('button',{name:'photo.png'}).click();
+  async function onPhoto(note) {
+    await context.locator('.review-page:not([hidden]) img').first().click();
+    await writeIn(note);
+  }
+  await onPhoto('Move it up');
+  // Esc closes the comment first, and the page stays.
+  await page.keyboard.press('Escape');
+  await popup.waitFor({state:'hidden'});
+  assert.ok(await view.isVisible());
+  await onPhoto('Move it up');
+  await popup.getByRole('button',{name:'Add to answer'}).click();
+  await view.locator('.annotations',{hasText:'1 annotation'}).waitFor();
+  await shot('picture');
+  await page.waitForTimeout(600);
+  await reloadNative(page);
+  await ask(chat,'Is this the logo?').locator('.annotations',{hasText:'1 annotation'}).waitFor();
+  await ask(chat,'Is this the logo?').locator('..').getByRole('button',{name:'Send answer'}).click();
+  await answered('shop','Move it up');
+  const kinds = await page.evaluate(() => messages.findLast(({type,message}) => type === 'agents' && message.message?.method === 'session/prompt').message.message.params.prompt.map(({type,data}) => type + (data?.length > 1000 ? ' with data' : '')));
+  assert.ok(kinds.includes('image with data'),'the picture goes with the comment: ' + kinds);
+
+  // The same question again has the new message of the agent above it.
+  const again = block(' background','Which one stays?');
+  await page.evaluate(words => say('shop',words),'The red one is gone.\n\n' + again);
+  await inbox.click();
+  await rows.filter({hasText:'Which one stays?'}).click();
+  await context.getByText('The red one is gone.').waitFor();
+  await page.evaluate(words => say('shop',words),'The blue one is gone too.\n\n' + again);
+  await context.getByText('The blue one is gone too.').waitFor();
+  // Without files the question follows a short message, and the message has room for a comment.
+  await comment('The blue one is gone too.','And the green one?');
+  await view.locator('.annotations',{hasText:'1 annotation'}).waitFor();
+  await looks('message');
+  // A long message scrolls, and the question stays in the window.
+  await page.evaluate(words => say('shop',words),Array.from({length:80},(_,index) => `Reason ${index + 1}.`).join('\n\n') + '\n\n' + again);
+  await context.getByText('Reason 80.').click({trial:true});
+  const end = await view.getByRole('button',{name:'Not needed'}).boundingBox();
+  assert.ok(end.y + end.height <= 950,'the question is below the window');
+  await shot('long-message');
+  await page.keyboard.press('Escape');
+  await view.waitFor({state:'hidden'});
+
+  // Off: the open question is a text in the chat, and nothing else is left.
+  await find('body').evaluate(() => window.demo.openSettings('extensions'));
+  await find('[data-extension=questions]').uncheck();
+  await inbox.waitFor({state:'detached'});
+  await find('body').evaluate(() => window.demo.pages.close());
+  assert.ok(await chat.locator('.reply pre',{hasText:'Which color?'}).count());
+  for (const rest of ['.ask','.ask-call','.ask-inbox','#docExtension-questions']) assert.equal(await find(rest).count(),0,rest + ' stays');
+  await shot('off');
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  console.log('The questions of all agents wait in one Inbox, and each answer reaches its chat.');
+})().catch(async error => {
+  console.error(error);
+  await failed?.();
+  process.exit(1);
+});

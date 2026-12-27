@@ -100,7 +100,7 @@ const PAIRS = [['#attach','.attach'],['#attach .ico','.attach .ico'],['#attach s
   assert.ok(await app.locator('.reply pre',{hasText:'Which one?'}).count());
   await toggle.check();
   await block.locator('.poll').waitFor({state:'attached'});
-  await app.locator('body').evaluate(() => window.demo.closeSettings());
+  await app.locator('body').evaluate(() => window.demo.pages.close());
 
   // The message closes the tab, and the block knows the reply.
   await page.evaluate(() => {window.fails = ''});

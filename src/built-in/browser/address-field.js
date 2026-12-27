@@ -17,14 +17,15 @@ module.exports = function createAddressField({field,history,kit,urlOf,searchUrl,
   let popup,text = '',answer = NOTHING,rows = [],at = 0,mayComplete = false,asked = 0,asking = false;
 
   const isOpen = () => !!popup?.isOpen();
+  const signOf = page => icon(page?.isSaved ? 'star' : 'browser');
   function rowsOf() {
     const {pages,completed} = answer,url = urlOf(text),search = {url:searchUrl(text),name:text.trim(),note:'Search the web',icon:icon('find'),fill:text};
     const isSearch = !completed && url === search.url;
     const first = completed ? {url:completed.url,name:completed.text,fill:completed.text} : {url,name:text.trim(),fill:text};
     const known = pages.find(page => page.url === first.url);
     return [
-      isSearch ? search : {...first,note:known?.title ?? '',icon:icon('browser'),page:known},
-      ...pages.filter(page => page !== known).map(page => ({url:page.url,name:page.title || readableUrl(page.url),note:page.title && readableUrl(page.url),icon:icon('browser'),fill:shownUrl(page.url),page})),
+      isSearch ? search : {...first,note:known?.title ?? '',icon:signOf(known),page:known},
+      ...pages.filter(page => page !== known).map(page => ({url:page.url,name:page.title || readableUrl(page.url),note:page.title && readableUrl(page.url),icon:signOf(page),fill:shownUrl(page.url),page})),
       ...isSearch ? [] : [search]
     ];
   }
@@ -115,13 +116,14 @@ module.exports = function createAddressField({field,history,kit,urlOf,searchUrl,
     field.blur();
     openNew(url);
   }
-  async function forget({url}) {
-    answer = {pages:answer.pages.filter(page => page.url !== url),completed:null};
+  // A bookmark stays. Only its visits go.
+  async function forget(page) {
+    answer = {pages:answer.pages.filter(other => other !== page || page.isSaved),completed:null};
     mayComplete = false;
     const next = Math.min(at,rowsOf().length - 1);
     draw();
     select(next);
-    try { await history.remove(url); } catch (error) { kit.toast('The page was not removed: ' + error.message); }
+    try { await history.remove(page.isSaved ? page.page : page.url); } catch (error) { kit.toast('The page was not removed: ' + error.message); }
     if (isOpen()) ask();
   }
   /** Returns whether the list used the key. */

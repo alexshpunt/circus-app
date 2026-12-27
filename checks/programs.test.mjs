@@ -7,7 +7,8 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createPrograms } from '../src/real/programs.mjs';
 
-async function setUp(t) {
+/** `association` is what Windows answers about the type of a file. */
+async function setUp(t,{association = 'known'} = {}) {
   const root = await mkdtemp(join(tmpdir(),'circus-files-')),programs = join(root,'bin');
   t.after(() => rm(root,{recursive:true}));
   await mkdir(programs);
@@ -16,7 +17,7 @@ async function setUp(t) {
   const started = [];
   const files = createPrograms({
     path:`/nowhere:${programs}`,
-    read:async (_,[,file]) => 'W:' + file.replaceAll('/','\\'),
+    read:async (program,[,file]) => program === 'wslpath' ? 'W:' + file.replaceAll('/','\\') : association,
     async start(program,args) {started.push([program,...args])}
   });
   return {files,started};
@@ -40,6 +41,21 @@ test('opens a file where the user wants it', async t => {
     ['code','--goto',file + ':7'],['code',file],['explorer.exe',windows],['explorer.exe','/select,',windows],
     ['OpenWith.exe',windows]
   ]);
+});
+
+test('opens a file without a program of its own in the editor',async t => {
+  const {files,started} = await setUp(t,{association:'none'});
+  await files.open({file:'/shop/Cart.tsx',editor:'VS Code',line:7});
+  await files.open({file:'/shop/Makefile',editor:'VS Code'});
+  assert.deepEqual(started,[['code','--goto','/shop/Cart.tsx:7'],['code','/shop/Makefile']]);
+});
+
+test('leaves a file to its own program, and without an editor to Windows',async t => {
+  const known = await setUp(t),unknown = await setUp(t,{association:'none'});
+  await known.files.open({file:'/shop/plan.pdf',editor:'VS Code'});
+  await unknown.files.open({file:'/shop/Cart.tsx'});
+  assert.deepEqual(known.started,[['explorer.exe','W:\\shop\\plan.pdf']]);
+  assert.deepEqual(unknown.started,[['explorer.exe','W:\\shop\\Cart.tsx']]);
 });
 
 test('does not run a program that an agent named', async t => {

@@ -40,6 +40,7 @@ async function meetHost(start){
     if(machine===st.machine)await openReal(start);
   }catch(error){
     if(machine!==st.machine)return;
+    host.opened(window);
     // The connection to this computer comes with the page.
     const isFar=machine!==MACHINES[0].id;
     status(error.message,isFar?[['Try again',()=>{status('');meetHost(start)}]]:[]);
@@ -52,18 +53,25 @@ function chooseMachine({id}){
   meetHost();
 }
 const answerField=changed=>require('editor/answer-field')({draftEditor,composerIcon,autoGrow,changed});
+// Fails when the message did not arrive.
+function writeToAgent(text){
+  if(!cfg.live)return noAgent();
+  agentTurn.wake();followLatest($('chat'));
+  return real.send(text,{returns:false});
+}
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
+const CHAT_ID=window.frameElement?.topic?.id;
 // Every chat has the built-in extensions. Those of the machine need the agent host.
 const extensions=require('extensions/index')({
   builtIn:require('extensions/built-in'),
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent}:{
-    isDemo:false,
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent}:{
+    isDemo:false,id:CHAT_ID,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
-    write(text){agentTurn.wake();followLatest($('chat'));return real.send(text,{returns:false})},
+    write:writeToAgent,
     readPicture:file=>real.readPicture(file)
   },
   kit:{

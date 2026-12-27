@@ -45,6 +45,8 @@ class FakeHost {
   searches = 0;
   /** The requests that gave a helper back to its owner. */
   givenBack = [];
+  /** The extensions of each window that came. */
+  brought = [];
 
   constructor(journal, answer) {
     this.journal = journal;
@@ -97,6 +99,14 @@ class FakeHost {
     let body = '';
     for await (const part of request.setEncoding('utf8')) body += part;
     if (request.url === '/settings') return this.#changeSettings(JSON.parse(body),response);
+    if (request.url === '/extensions') {
+      this.brought.push(JSON.parse(body));
+      return response.writeHead(204).end();
+    }
+    if (request.url === '/blocks') {
+      const {language,sessions} = JSON.parse(body);
+      return response.end(JSON.stringify(sessions.map(place => ({...place,messages:[{from_user:false,id:'a1',text:language}]}))));
+    }
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
     response.writeHead(202).end();
     this.#take(JSON.parse(body));
@@ -303,6 +313,23 @@ test('the window learns which chats the agents of each machine started',async ()
   // A host from before the helpers still works.
   const {answers} = await openWindow('far');
   assert.equal(answers(),far.answer);
+});
+
+test('the host of each machine learns the extensions of Circus and finds the blocks of its chats',async () => {
+  const here = await new FakeHost('inbox','Hi').listen(),far = await new FakeHost('far inbox','Hi').listen('far');
+  const agents = await openAgents(),extensions = [{name:'notes',instructions:['Write notes']}],heard = [];
+  agents.watchSessions(place => heard.push(place));
+  agents.bring(extensions);
+  await agents.on('far').opened;
+  await until(() => here.brought.length && far.brought.length);
+  assert.deepEqual([here.brought,far.brought],[[extensions],[extensions]]);
+
+  const place = {agent:'pi',session:SESSION},messages = [{from_user:false,id:'a1',text:'notes'}];
+  assert.deepEqual(await agents.on('far').blocks('notes',[place]),[{...place,messages}]);
+  // No chat follows this session.
+  far.say('a2','News');
+  await until(() => heard.length);
+  assert.deepEqual(heard,[{...place,machine:'far'}]);
 });
 
 test('a chat goes on after a break in the connection to the same host',async () => {

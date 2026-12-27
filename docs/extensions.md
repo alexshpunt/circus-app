@@ -45,6 +45,15 @@ For files and comments there are these calls:
 - `addComments().createTarget` is a place that collects comments, such as an answer. Without it the comments go into the message.
 - A tab of an extension that does not call `addComments` gets the comments from Circus. The extension can draw its content again at any time: each comment looks for its words, and stays in the list without them. The words in a block of `addBlock` take comments as the other words of the answer.
 
+The questions of all chats in one Inbox added these on 2026-12-27:
+
+- `circus.window` in `package.json` names a second script. It runs once in each window, next to the sidebar, and gets [its own `circus`](../src/extensions/window.js). It can add a button with a number next to the name Circus, find the messages with a code block in all chats of the sidebar, keep plain data on this computer, and send a message to a chat that is not open. Only built-in extensions have it until a package needs it.
+- `fromWindow` gives the chat the value that this script made with `toChats`. So all chats of a window share one state. An error in the window script turns the extension off in all chats.
+- `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. [The same module](../src/window-pages/index.js) shows Settings.
+- `addBlock` also gets the words after the name of the block, such as `background`, and `chat.id` is the ID of the chat in the window.
+- `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. An extension can put its own buttons in the bar of the view.
+- `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
@@ -70,6 +79,17 @@ The browser suggests visited pages in its address field and has a list of the vi
 
 The alternative to SQLite was IndexedDB in the page. A search in 100,000 visits there needs all of them in the memory of each chat.
 
+### The bookmarks
+
+A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` opens the list. An empty tab shows the bookmarks, and the address field suggests them.
+
+- **They are in the database of the extension, in a table of their own.** All chats and projects share them. **Clear all** of the history and its limit of 90 days do not touch them.
+- **A bookmark keeps the exact address, also its anchor and parameters.** The history cuts secrets, but a cut address may not open, and here the user saves it on purpose.
+- **A bookmark stands above visited pages in the suggestions**, at most four of them, so that visited pages keep some room. `Shift+Delete` there removes only the visits. The star and the list remove the bookmark.
+- **The keys are those of Chrome.** So a site does not get `Ctrl+D` and `Ctrl+Shift+O`.
+- **Agents get nothing of them**, as with the history.
+- **Left out:** folders, new names, a bar of bookmarks, import from another browser, and sync.
+
 ## What the agent has to know
 
 `circus.instructions` in `package.json` is a list of lines that Circus adds to the instructions of each agent while the extension is on. An extension that draws a block needs it, because no agent writes a block that it does not know. In a check with Pi, Codex and Claude Code, a skill was not enough: the agents did not open it, or did not know that they run in Circus.
@@ -80,25 +100,18 @@ The watcher and the host look for the extensions again with each new page. So an
 
 ## The questions of an agent
 
-The form belongs to the package of `ask_user`.
+The built-in extension [Questions and Inbox](../src/built-in/questions/index.js) has the form. The page **Questions and Inbox** of [the map](./architecture/map/questions.drawio) shows it.
 
-- **An agent asks in two ways:** with the tool `ask_user`, or in the text of its answer with a `question` block. The block is Markdown and no tool, so it works with every agent. The answers to blocks go to the agent as a message of the user.
-- **Both kinds are in the tab Questions of the side panel.** A question in the text also stands in its place in the chat, and its arrow opens it in the tab. A request of the tool is one row above the message field.
-- **The context takes all the height, and the question stands below it** at its smallest size. The user often reviews a whole plan there. The line between them can be dragged.
-- **A choice does not go to the next question.** Enter or Next does. An own text next to a choice is a note, alone it is the answer. Pictures go with it. "Not needed" is an answer too, with an optional reason.
-- **The last page lists all answers with one Send.** Questions that do not wait any more leave the tab, and the tab closes with the last one. They stay in the chat. If sending fails, the answers stay, with **Try again**.
-- **Nothing about questions in the text is stored.** They wait until the next message of the user, and the chat reads the answers from that message.
-
-### Planned: a separate extension with an Inbox
-
-The page **Questions and Inbox** of [the map](./architecture/map/questions.drawio) shows the plan.
-
-- The form becomes an extension of its own. The agent writes each question in its answer, so it works the same with every agent.
-- A question is an ordinary or a background one. An ordinary question is over when the user writes something else. Background questions collect in a queue.
-- An Inbox shows the open questions of all chats, ordinary and background ones. The user answers there or in the chat. The tab **Questions** stays for the questions of one chat.
-- A line `Urgent: <reason>` puts a question first. Without a reason nothing is urgent.
-- Each line `Context: <path>` adds a file above the form. The user can comment on it, and the comments go to the agent as the answer.
-- "Not needed" goes to the agent as a message and wakes it.
+- **An agent asks with a `question` block in its answer.** The block is Markdown and no tool, so it works the same with every agent that takes instructions. The answers go to the agent as a message of the user. While the extension is on, `ask_user` of Pi tells the agent to ask with a block.
+- **A question is an ordinary or a background one.** An ordinary question is over when the user writes something else. A tool can also write in the name of the user, so the user can still answer it from the list or from the chat, with what they began. A background question says what the agent does until the answer, and stays open until the user answers it.
+- **An agent can say how urgent a question is, only with a reason.** A line `Urgent: <reason>` puts a question first. Without a reason nothing is urgent.
+- **The Inbox shows the open questions of all chats.** Its icon next to Circus has their number. The user answers there, in the chat or in the tab Questions, and all three show the same answer.
+- **The tab Questions has all questions of one chat**, also those without an answer and the answered ones. One that the agent asked several times is there once. **Clear** takes a list away, with **Undo** in its place, and the questions stay in the chat. A row above the message field opens the tab.
+- **The context takes all the height, and the question stands below it** and does not fold. The context is the message above the question and the files of its `Context: <path>` lines, one at a time. The line between them can be dragged.
+- **What Circus can open, the user can annotate.** **Add to answer** collects the comments above the answer field, and a comment alone is an answer. **Send now** sends the answer at once, and the question is over.
+- **A choice does not go to the next question.** Enter or Next does. An own text next to a choice is a note, alone it is the answer. Pictures go with it. "Not needed" is an answer too, with an optional reason, and wakes the agent.
+- **Questions that belong together have one Send.** If sending fails, the answers stay, with **Try again**.
+- **Nothing about questions is stored a second time.** They come from the stored chats, and the answers from the messages of the user. Only two things are kept on this computer, also when the extension goes off: an answer that the user began, without its attached files, and which questions the user cleared.
 
 ### Files and comments
 

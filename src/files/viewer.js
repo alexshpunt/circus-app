@@ -9,8 +9,11 @@ const createGoneText = require('document-review/gone-text');
 // How often a viewer looks for changes of what it shows. The agent, the user and other programs can change it.
 const LOOK_MS = 2000;
 
-/** `disk` has the files of a real chat (files/disk.js). Without it a viewer shows only the files that it gets. */
-module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,composerIcon,steps,snapshots,documentMark,restoreDocumentNote,openWith,...services}) {
+/**
+ * `disk` has the files of a real chat (files/disk.js). Without it a viewer shows only the files that it gets.
+ * diskOf({machine, folder}): the files of another place.
+ */
+module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,reviewThread,Pop,composerIcon,steps,snapshots,documentMark,restoreDocumentNote,openWith,...services}) {
   const {fileName,esc} = steps;
   // Changes, Files and the tabs of extensions share these. The app can have no Changes, so they come from here.
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('changes/styles') + require('files/tree-styles')}));
@@ -32,9 +35,10 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
   /**
    * root: has the elements of markup(). feedback: where the comments go, by default into the message.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
-   * counted(): the comments changed. looked(): runs with each look at the disk.
+   * place: {machine, folder} of the files, by default those of this chat. counted(): the comments changed. looked(): runs with each look at the disk.
    */
-  function create({root,feedback = message,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},isHome = false}) {
+  function create({root,feedback = message,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},place,isHome = false}) {
+    const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
     const inspect = find('.inspect'),counter = find('.review-count'),stage = find('.review-stage');
     const docs = [];
@@ -61,6 +65,10 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
     function fileAt(path) {
       if (!diskFiles.has(path)) diskFiles.set(path,{path,disk:true});
       return diskFiles.get(path);
+    }
+    /** A text in Markdown that is in no file, such as a message. */
+    function addText(name,text) {
+      addDoc({path:name,text,kind:'markdown'}).isText = true;
     }
     const docOf = file => docs.find(entry => entry.file === file) ?? addDoc(file);
     const docAt = name => docs.find(entry => entry.name === name) ?? (disk && docOf(fileAt(name)));
@@ -149,13 +157,13 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
         close();
         passages.pick(false);
         doc?.image?.player?.pause();
-        doc = disk ? next : ready(next);
+        doc = disk && !next.isText ? next : ready(next);
         for (const entry of docs) entry.page.hidden = entry !== doc;
       }
       bring(doc);
       refreshHead();
       refresh();
-      if (disk) content.load(doc).then(() => arrive(next,line));
+      if (disk && !doc.isText) content.load(doc).then(() => arrive(next,line));
       else arrive(next,line);
     }
     function arrive(next,line) {
@@ -177,18 +185,19 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
     }
     function take(entry) {
       for (const mark of documents.entries()) {
-        if (!mark.disk || mark.artifact !== entry.name || notes.has(mark)) continue;
+        if (!mark.disk && !entry.isText || mark.artifact !== entry.name || notes.has(mark)) continue;
         const other = viewers.find(viewer => viewer.has(mark));
         if (!other || other.release(mark)) content.wait(entry,mark);
       }
     }
     // A comment from an earlier start, or from a viewer that is gone.
     function keep(mark) {
-      if (!mark.disk) return;
-      const entry = docAt(mark.artifact),{shot,number,strokes} = mark.anchor;
+      const text = docs.find(entry => entry.isText && entry.name === mark.artifact);
+      if (!disk || !text && !mark.disk) return;
+      const entry = text ? ready(text) : docAt(mark.artifact),{shot,number,strokes} = mark.anchor;
       content.wait(entry,mark);
       // The message takes the picture of a mark at once, so it has to be here.
-      if (!mark.sent && !shot && (number || strokes)) content.load(entry);
+      if (!text && !mark.sent && !shot && (number || strokes)) content.load(entry);
     }
 
     // The viewer follows the disk while the user sees it.
@@ -199,7 +208,7 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
       try {
         if (doc) {
           take(doc);
-          await (doc.kind ? content.renew(doc) : content.load(doc));
+          if (!doc.isText) await (doc.kind ? content.renew(doc) : content.load(doc));
         }
         await looked();
       } finally {
@@ -222,7 +231,10 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
     sizes.observe(root);
 
     const viewer = {
-      root,notes,drawing,docs,addDoc,docOf,docAt,fileAt,fileOf,ready,open,refreshHead,keep,release,look,
+      root,notes,drawing,docs,addDoc,addText,
+      /** A comment or a drawing is open, so it takes Esc first. */
+      isBusy:() => !!notes.active() || root.classList.contains('picking') || !!root.querySelector('.drawing'),
+      docOf,docAt,fileAt,fileOf,ready,open,refreshHead,keep,release,look,
       current:() => doc,
       has:notes.has,sync:notes.sync,
       /** Shows a comment, also one that another viewer has. */
@@ -236,6 +248,20 @@ module.exports = function createViewers({disk,feedback:message,reviewThread,Pop,
         const isElsewhere = !notes.has(mark) && viewers.some(viewer => viewer.has(mark));
         const picture = !isElsewhere && entry?.image?.marked(marks);
         return picture && {...picture,name:fileName(picture.name)};
+      },
+      /**
+       * Resolves when the message can take the pictures of these comments. The file of one that no view opened since the
+       * start loads for it.
+       */
+      loadPictures:marks => Promise.all(marks.filter(mark => mark.disk && mark.picture && !mark.anchor.shot).map(mark => {
+        if (!viewers.some(other => other.has(mark))) keep(mark);
+        return viewers.find(other => other.has(mark))?.load(mark.artifact);
+      })),
+      async load(name) {
+        const entry = docAt(name);
+        await content?.load(entry);
+        // The drawing of a picture uses its element in the page.
+        await Promise.all([...entry.page.querySelectorAll('img')].map(image => image.decode().catch(() => {})));
       },
       stale(matches) {
         for (const entry of docs) if (entry.kind && matches(entry.name)) entry.stale = true;

@@ -37,7 +37,7 @@ function uneven() {
       const icon = el.querySelector('svg,img')?.getBoundingClientRect(),edge = painted(el);
       if (icon && Math.abs(icon.left-edge.left-icon.top+edge.top) > .6) problems.push(`${name(el)}: the icon is ${round(icon.left-edge.left)} from the left and ${round(icon.top-edge.top)} from the top`);
     }
-    if (el.matches('button') && el.checkVisibility() && !el.innerText.trim() && !el.closest('[title]')) problems.push(`${name(el)}: an icon without a tooltip, ${el.getAttribute('aria-label')}`);
+    if (el.matches('button') && el.checkVisibility({visibilityProperty:true}) && !el.innerText.trim() && !el.closest('[title]')) problems.push(`${name(el)}: an icon without a tooltip, ${el.getAttribute('aria-label')}`);
     if (!el.matches('button') || !raised(el) || !el.checkVisibility({visibilityProperty:true,opacityProperty:true})) continue;
     // An icon alone in a button is in the center of its plate. In .icon-button the plate and the icon have one size everywhere.
     const icons = [...el.querySelectorAll('svg,img')].filter(icon => icon.checkVisibility());

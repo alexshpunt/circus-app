@@ -1,7 +1,7 @@
 function requestTopic(item) {
   if (item.forking) return;
   if (state.selected === item) {
-    chat().demo.closeSettings();
+    chat().demo.pages.close();
     if (overlayMode()) {
       showPanel(false);
       chat().demo.focusDraft();
@@ -52,6 +52,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
+  if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
   // A new row is selected before its chat document finishes loading.
   if (session !== chat() || displayed !== state.selected) {
@@ -100,7 +101,7 @@ function revive(saved) {
   return {root,selected,answered:saved.answered ?? {}};
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches}) {
   shell = frames;
   lastAnywhere = lastLaunch;
   workspace = require('workspace')({shell,chats:{
@@ -118,7 +119,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     sidebarHidden:() => mount.hidden,
     sidebarDocked:() => !mount.hidden && !overlayMode(),
-    settings:showSections,
+    page:showSections,
     changed:() => {if (state) patchAgents()}
   }});
   setAgents({piLogo,harnesses});
@@ -167,7 +168,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   root.addEventListener('keydown',event => {
     if (!dialog.open && event.key === 'Escape') {
       if (overlayMode()) togglePanel();
-      else chat().demo.closeSettings();
+      else chat().demo.pages.close();
     }
     if (dialog.open || event.key === 'Escape') event.stopPropagation();
   });
@@ -175,9 +176,12 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   workspace.restore(restore?.groups,known);
   attachPanel();
   attachMenus();
-  return {main,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
+  const extensions = connectExtensions(extensionSwitches);
+  return {main,extensions,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);
+      // Only the session of a real agent opens later.
+      if (!shell.isReal(item)) chatOpened(item);
       setTimeout(openNext);
     },
     opened:sessionOpened,

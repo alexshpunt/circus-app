@@ -1,18 +1,7 @@
 // The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
 module.exports = `
-#settings {
-  position:absolute;inset:33px 0 0;display:flex;flex-direction:column;container-type:inline-size;
-  background:var(--bg);color:var(--text);font:14px/20px 'Segoe UI',system-ui,sans-serif;outline:none;
-}
-#settings[hidden] {display:none}
-.tabbed #settings {inset:0}
-.settings-open #main {visibility:hidden}
-#settings .settings-head {flex:none;gap:8px;border-bottom:1px solid var(--sidebar-rule)}
-.settings-head h1 {margin:0;font-size:14px;line-height:20px;font-weight:600}
-#settings .settings-head:not(.sections-outside *) {padding-left:calc(var(--edge-gap) - 2px)}
-.room-left #settings .settings-head {padding-left:calc(var(--edge-gap) + 28px)}
-/* The sidebar of the window has the sections and the way back. */
-.sections-outside :is(#settings nav,.settings-head button) {display:none}
+/* The sidebar of the window has the sections. */
+.sections-outside #settings nav {display:none}
 .sections-outside .settings-body.settings-body {grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .settings-body {flex:1;min-height:0;display:grid;grid-template-columns:clamp(160px,24cqi,220px) minmax(0,1fr)}
 #settings nav {padding:12px 8px;border-right:1px solid var(--divider)}

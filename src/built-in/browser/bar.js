@@ -10,7 +10,7 @@ const bar = (textIcon,menu = '') => `<div class="review-bar">
   <button data-go="back" title="Back (Alt+←)" aria-label="Back">${textIcon('send')}</button>
   <button data-go="forward" title="Forward (Alt+→)" aria-label="Forward">${textIcon('send')}</button>
   <button data-go="reload" title="Reload (Ctrl+R)" aria-label="Reload">${textIcon('reload')}</button>
-  <span class="address-box"><input class="address pop-filter" aria-label="Address or search" placeholder="Address or search" autocomplete="off" autocapitalize="off" spellcheck="false"></span>
+  <span class="address-box"><input class="address pop-filter" aria-label="Address or search" placeholder="Address or search" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="bookmark" hidden></button></span>
   ${menu}
 </div>`;
 

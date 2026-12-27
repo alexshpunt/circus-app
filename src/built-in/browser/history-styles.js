@@ -1,4 +1,4 @@
-// The list under the address field and the list of visits.
+// The list under the address field and the list of visits or bookmarks.
 module.exports = `
 .pop.address-list {min-width:0;max-width:none}
 .address-list .pop-row {gap:8px;padding-block:5px}
@@ -10,6 +10,7 @@ module.exports = `
 .browser.with-visits>:is(.review-stage,.review-list),.browser.with-visits .note-bar {display:none}
 .visits:not([hidden]) {display:flex;flex:1;flex-direction:column;min-height:0;container-type:inline-size}
 .visits-head {display:flex;align-items:center;gap:8px;padding:8px 12px}
+.visits-head [hidden] {display:none}
 .visits-head .pop-filter {flex:1;min-width:0;margin:0;font-size:13.2px}
 .visits-list {flex:1;min-height:0;padding:0 12px 16px;overflow:auto;overscroll-behavior:contain;outline:none}
 .visits-list h3 {margin:16px 8px 4px;font-size:13px;font-weight:600;color:var(--muted)}
@@ -31,5 +32,7 @@ module.exports = `
   .visit :is(time,.ico) {grid-row:1 / 3}
   .visit :is(.name,.desc) {grid-column:3}
   .visit .name:last-child {grid-row:1 / 3}
+  .visit:not(:has(time)) {grid-template-columns:auto minmax(0,1fr)}
+  .visit:not(:has(time)) :is(.name,.desc) {grid-column:2}
 }
 `;

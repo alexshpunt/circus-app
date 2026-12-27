@@ -1,0 +1,76 @@
+// The half of an extension that a window has once: it follows the switch, meets the half in each chat and fails with it.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const source = readFileSync(new URL('../src/extensions/window.js',import.meta.url),'utf8');
+
+/** Starts the window halves with one extension. Returns what the window got and the switch. */
+function openWindow(script) {
+  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set();
+  let isOn = true,tell;
+  new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
+  const halves = module.exports({
+    builtIn:[{name:'notes',window:script,instructions:['Write notes']},{name:'plain'}],
+    switches:{isOn:() => isOn,watch(run) {tell = run}},
+    agents:{bring:extensions => brought.push(extensions)},
+    addButton(button) {
+      buttons.add(button);
+      return {update(facts) {Object.assign(button,facts)},remove:() => buttons.delete(button)};
+    },
+    openPage() {},
+    chats:{watch(run) {
+      watchers.add(run);
+      return () => watchers.delete(run);
+    }}
+  });
+  return {halves,brought,buttons,watchers,listeners,turn(on) {isOn = on;tell()}};
+}
+const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new Error('No page')}});
+circus.chats.watch(ids => button.update({count:ids.length}));
+circus.toChats({greeting:'Hi'});`;
+
+test('the agents get the instructions of the extensions that have some',() => {
+  assert.deepEqual(openWindow(SCRIPT).brought,[[{name:'notes',instructions:['Write notes']}]]);
+});
+
+test('off takes back all that the window half added, and on starts it again',() => {
+  const {buttons,watchers,turn} = openWindow(SCRIPT);
+  for (const run of watchers) run(['n1','n2']);
+  assert.equal([...buttons][0].count,2);
+  turn(false);
+  assert.deepEqual([buttons.size,watchers.size],[0,0]);
+  turn(true);
+  assert.deepEqual([buttons.size,watchers.size],[1,1]);
+});
+
+test('a chat gets the value of the window half, also when it opens later or the extension starts again',() => {
+  const {halves,turn} = openWindow(SCRIPT),got = [];
+  const leave = halves.follow('notes',{run:value => got.push(value.greeting),failed:assert.fail});
+  assert.deepEqual(got,['Hi']);
+  turn(false);
+  turn(true);
+  assert.deepEqual(got,['Hi','Hi']);
+  leave();
+  turn(false);
+  turn(true);
+  assert.equal(got.length,2);
+});
+
+test('an error of the window half turns the extension off in each chat',() => {
+  const {halves,buttons} = openWindow(SCRIPT),failures = [];
+  const chat = {run() {},failed:error => failures.push(error.message)};
+  halves.follow('notes',chat);
+  [...buttons][0].press();
+  assert.deepEqual([buttons.size,failures],[0,['No page']]);
+  halves.follow('notes',chat);
+  assert.deepEqual(failures,['No page','No page']);
+});
+
+test('an error in later work of the window half is found by its address',() => {
+  const {listeners,buttons} = openWindow(SCRIPT);
+  listeners.error({filename:'https://circus.invalid/extensions/notes/index.js',error:new Error('In the chat')});
+  assert.equal(buttons.size,1);
+  listeners.unhandledrejection({reason:Object.assign(new Error('Late'),{stack:'at /extension-windows/notes/index.js:3'})});
+  assert.equal(buttons.size,0);
+});

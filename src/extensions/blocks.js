@@ -19,22 +19,22 @@ module.exports = function createBlocks({fail}) {
     },
     /** The Markdown engine calls it for each code block of an answer. html: the ordinary code block. */
     markup({info,map,content}, source, html) {
-      const language = info.trim().split(/\s+/)[0];
+      const [language,...words] = info.trim().split(/\s+/);
       if (!drawers.has(language)) return html;
       const lines = source.split('\n'),[from,to] = map;
       const closed = to - from > 1 && END_OF_BLOCK.test(lines[to-1]);
-      const data = {language,source:content.trimEnd(),before:lines.slice(0,from).join('\n')};
+      const data = {language,info:words.join(' '),source:content.trimEnd(),before:lines.slice(0,from).join('\n')};
       return `<div class="reply-block" ${closed ? '' : 'data-open '}${Object.entries(data).map(([key,value]) => `data-${key}="${escape(value)}"`).join(' ')}></div>`;
     },
     /** reply: the next message of the user, or undefined. A block draws again only when it changes. */
     paint(root, {reply,isRunning}) {
       for (const box of root.querySelectorAll('.reply-block')) {
-        const {language,source,before,open} = box.dataset,drawer = drawers.get(language);
+        const {language,info,source,before,open} = box.dataset,drawer = drawers.get(language);
         // The agent still writes this block.
         if (!drawer || open !== undefined && isRunning) continue;
         if (shown.has(box) && shown.get(box) === reply) continue;
         shown.set(box,reply);
-        try { drawer.draw(box,{source,before,reply}); } catch (error) { fail(drawer.own,error); }
+        try { drawer.draw(box,{info,source,before,reply}); } catch (error) { fail(drawer.own,error); }
       }
     }
   };

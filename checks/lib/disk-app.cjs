@@ -44,10 +44,18 @@ function createDisk(folder,files) {
 }
 
 // Runs in the page. The programs of the user are on this computer only.
-function playApp({reply,extensions}) {
+function playApp({reply,extensions,talks:first}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   window.asked = [];
+  const talks = JSON.parse(sessionStorage.getItem('talks')) ?? first;
+  const text = text => [{type:'text',text}];
+  function addTo(session, isUser, words) {
+    talks[session].push({from_user:isUser,text:words,time:new Date().toISOString()});
+    sessionStorage.setItem('talks',JSON.stringify(talks));
+  }
+  const toUpdate = ({from_user:isUser,text:words},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content:text(words)});
+  window.talks = talks;
   let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
     const {machine} = message;
@@ -64,6 +72,11 @@ function playApp({reply,extensions}) {
     }
     if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
+    if (message.op === 'bring') {
+      window.brought = message.extensions;
+      send({op:'done',id:message.id});
+    }
+    if (message.op === 'blocks') send({op:'done',id:message.id,result:message.sessions.map(({agent,session}) => ({agent,session,messages:talks[session] ?? []}))});
     if (message.op === 'file') {
       asked.push(machine ? {...message.file,machine} : message.file);
       const {result,error} = await answerDisk(machine ?? '',message.file);
@@ -71,13 +84,18 @@ function playApp({reply,extensions}) {
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
     if (message.op !== 'send' || !message.message.id) return;
-    const {id,method,params} = message.message,session = params.sessionId ?? 'empty';
+    const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
+    // The chat shows the message before the failure comes.
+    if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32000,message}}),300,window.fails);
     line(session,'to_agent',message.message);
     if (method === 'session/resume') for (const update of [
-      {sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Where is it?'}]},
-      {sessionUpdate:'agent_message',messageId:'a1',content:[{type:'text',text:reply}]},
+      ...(talk ?? [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}]).map(toUpdate),
       {sessionUpdate:'replay_complete'}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
+    if (method === 'session/prompt' && talk) {
+      addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''));
+      line(session,'from_agent',{method:'session/update',params:{sessionId:session,update:toUpdate(talk.at(-1),talk.length - 1)}});
+    }
     line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
   }
   webview.postMessage = message => {
@@ -85,17 +103,25 @@ function playApp({reply,extensions}) {
     if (message.type === 'agents') setTimeout(answer,0,message.message);
   };
   window.playApp = answer;
+  window.say = (session, words, machine) => {
+    addTo(session,false,words);
+    const update = toUpdate(talks[session].at(-1),talks[session].length - 1);
+    fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
+      message:{method:'session/update',params:{sessionId:session,update}}}}});
+  };
 }
 
 /**
  * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
- * extension by its name. It plays again after a reload. `session` is the chat that the window itself starts with, so the
+ * extension by its name. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
+ * window.talks, say(session, text, machine) lets the agent write, and while window.fails has a text, no message arrives.
+ * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent.
  */
-async function openWithDisks(page,{disks,reply,extensions = {},session}) {
+async function openWithDisks(page,{disks,reply,extensions = {},talks = {},session}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
-  const played = {reply,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
+  const played = {reply,talks,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
   await page.exposeFunction('answerDisk',(machine,request) => {
     try {
       return {result:disks[machine].answer(request)};

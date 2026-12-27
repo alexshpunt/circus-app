@@ -230,6 +230,7 @@ function connectChat(frame){
     owner.projects.zoom(percent);
     for(const f of frames.keys())if(f.owner===owner&&api(f)?.projects&&api(f).zoom.percent!==percent)api(f).zoom.restore(percent);
   };
+  demo.meetWindow(owner.projects.extensions);
   demo.showLook();
 }
 function enableProjects(owner,initial){
@@ -257,7 +258,7 @@ function enableProjects(owner,initial){
   const sessionOf=item=>frames.get(chatFrame(item.id))??owner.savedChats[initial.id+':'+item.id]?.session??item.stored;
   // What the sidebar and the workspace need from the page.
   const shell={
-    box:owner.box,page:window,followLastLaunch,frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
+    box:owner.box,page:window,agents:runner.agents,followLastLaunch,frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
     // Without a frame, api() would answer for the window in front.
     ready(id){
       const frame=chatFrame(id);
@@ -271,10 +272,12 @@ function enableProjects(owner,initial){
       if(real&&runner.agents)await runner.agents.on(state.machine).request(state.harness,'session/close',{sessionId:real.session});
     },
     isReal:item=>!!sessionOf(item)?.real,
+    // The turns of a chat of the samples.
+    historyOf:item=>sessionOf(item)?.history??item.history,
     // Where the agent of a chat keeps its session.
     sessionOf(item){
       const {real,state}=sessionOf(item)??{};
-      return real&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine)};
+      return real&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
     async giveBack(item){
       const {real,state}=sessionOf(item);

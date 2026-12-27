@@ -77,7 +77,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 
 /* A button of the interface is raised, and pressing it pushes it in. The plate is smaller than the
    hit area, so neighbors keep a gap. It is in icon-button.js. Buttons next to text stay flat lines. */
-#main .review-bar button:is(:hover, :active), #titlebar #menuBtn:is(:hover, :active) { background: none; }
+:is(#main, .window-page) .review-bar button:is(:hover, :active), #titlebar #menuBtn:is(:hover, :active) { background: none; }
 
 /* Buttons of one kind form one plate, as in the footer of the composer. Every cell is a raised button of its own:
    the cells touch, a line divides them, and the one in use is pushed in. The empty selector with ids only raises

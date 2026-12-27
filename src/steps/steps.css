@@ -65,10 +65,4 @@
 #main .call-content .k {font-weight:400}
 #main .code-note {color:var(--muted);font-style:italic}
 
-/* In a narrow column the size of a change matters more than its milliseconds. */
 #main .work-list {container:steps / inline-size}
-@container steps (max-width:420px) {
-  #main .call>summary:has(>.change-count)>time:nth-of-type(2),
-  #main .action-row :has(>.change-count)>time,
-  #main .action-row summary:has(>.change-count)>time {display:none}
-}

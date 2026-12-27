@@ -21,7 +21,8 @@ main() {
   fi
 
   CIRCUS_COMMIT=$commit
-  CIRCUS_VERSION="0.1.$(git -C "$checkout" rev-list --count "$commit")"
+  # 0.1 counted the commits of an earlier repository, so 0.2 keeps the new numbers above the old ones.
+  CIRCUS_VERSION="0.2.$(git -C "$checkout" rev-list --count "$commit")"
   export CIRCUS_COMMIT CIRCUS_VERSION
   renice -n 19 $$ >/dev/null
 

@@ -1,26 +1,28 @@
-// The settings take the place of the chats. The sections are in the sidebar of the window. Without a sidebar next to
-// them they are here, above or next to the chosen one. The chat stays below as it was, and its agent works on.
-const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/;
+// The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
+// above or next to the chosen one.
+const LOOKS = {
+  Chat:{icon:'M2 2.5h12V11H7.5l-3 3v-3H2Z',color:'Violet',tint:true},
+  Sidebar:{icon:'M1.5 2.5h13v11h-13ZM6 2.5v11',color:'Teal',tint:true},
+  App:{icon:'M1.5 3h13v10h-13ZM1.5 6h13',color:'Amber',tint:true}
+};
 
 /**
- * sections: [{id,group,name,icon,box,paint()}], icon: a name from chat-icons.js. shown: tells the window that the settings opened, show another section or closed.
+ * sections: [{id,group,name,icon,box,paint()}], icon: a name from chat-icons.js.
  * last: the section stays below those that come later.
  * known: whether the settings came from the agent host. A section with a known() of its own does not need that host.
  */
-module.exports = function createSettings({sections:first,known,toast,backIcon,Pop,shown,focusChat}) {
+module.exports = function createSettings({sections:first,known,toast,pages}) {
   const sections = [...first];
-  const view = document.createElement('section');
-  view.id = 'settings';
-  view.hidden = true;
-  view.tabIndex = -1;
-  view.setAttribute('aria-label','Settings');
+  const page = pages.add({id:'settings',title:'Settings',choose:open,rows:() => ({
+    groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
+      .map(section => ({id:section.id,name:section.name,icon:section.icon,chosen:section === current}))}))
+  })});
+  const {view} = page;
   const groups = () => [...new Set(sections.map(({group}) => group))];
   const items = group => sections.filter(section => section.group === group)
     .map(({id,name}) => `<button class="pop-row" data-section="${id}">${name}</button>`).join('');
-  view.innerHTML = `<header class="pane-head settings-head"><button class="icon-button" title="Back to the chat (Esc)" aria-label="Back to the chat">${backIcon}</button><h1>Settings</h1></header>
-    <div class="settings-body"><nav aria-label="Sections"></nav><div class="settings-page"></div></div>`;
-  document.body.append(view);
-  view.querySelector('.settings-head button').onclick = close;
+  page.head.insertAdjacentHTML('beforeend','<h1>Settings</h1>');
+  view.insertAdjacentHTML('beforeend','<div class="settings-body"><nav aria-label="Sections"></nav><div class="settings-page"></div></div>');
   view.querySelector('nav').onclick = event => {
     const {section} = event.target.closest('button')?.dataset ?? {};
     if (section) open(section);
@@ -44,39 +46,19 @@ module.exports = function createSettings({sections:first,known,toast,backIcon,Po
     view.querySelector('.settings-page').replaceChildren(current.box);
     current.paint();
   }
-  function setOpen(open) {
-    view.hidden = !open;
-    document.body.classList.toggle('settings-open',open);
-    shown(open);
-  }
   const isKnown = section => (section.known ?? known)();
   function open(id = [current,...sections].find(section => section && isKnown(section))?.id) {
     const section = sections.find(section => section.id === id);
     if (!section || !isKnown(section)) return toast('The settings come from the agent host, and it does not answer yet.');
-    Pop.close();
     choose(id);
-    setOpen(true);
-    window.focus();
-    view.focus({preventScroll:true});
+    page.open();
   }
-  function leave() {
-    if (view.hidden) return;
-    // A text that is still in the field is a change too.
-    if (view.contains(document.activeElement)) document.activeElement.blur();
-    setOpen(false);
-  }
-  function close() {
-    if (view.hidden) return;
-    leave();
-    focusChat();
-  }
-  // The window lists the sections too.
   function redraw() {
     drawNav();
-    if (!view.hidden) shown(true);
+    page.update();
   }
   return {
-    open,close,leave,
+    open,
     /** Returns the function that takes the section away. */
     add(section) {
       const last = sections.findIndex(({last}) => last);
@@ -86,21 +68,11 @@ module.exports = function createSettings({sections:first,known,toast,backIcon,Po
         sections.splice(sections.indexOf(section),1);
         if (current === section) {
           current = undefined;
-          if (!view.hidden) choose(sections.find(isKnown).id);
+          if (page.isOpen()) choose(sections.find(isKnown).id);
         }
         redraw();
       };
     },
-    sections:() => sections.map(({id,group,name,icon}) => ({id,group,name,icon,chosen:id === current.id})),
-    isOpen:() => !view.hidden,
-    paint() { if (!view.hidden) current.paint(); },
-    // The shortcuts of the chat wait. Those of the window go on. Returns whether the key ends here.
-    takeKey(event, name) {
-      if (view.hidden) return false;
-      if (name !== 'Esc') return !PASSED.test(name);
-      event.preventDefault();
-      close();
-      return true;
-    }
+    paint() { if (page.isOpen()) current.paint(); }
   };
 };

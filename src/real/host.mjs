@@ -78,7 +78,7 @@ export class AgentHost {
   }
 
   /** Does what a page asks for. `send` answers only this page. */
-  async receive({op,agent,session,before,message,settings,file,id = message?.id}, send) {
+  async receive({op,agent,session,before,message,settings,file,extensions,language,sessions,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -86,6 +86,11 @@ export class AgentHost {
         reply({op,agent,session,lines:this.#index.history(agent,session)});
       } else if (op === 'send') await this.#send(agent,message);
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
+      else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
+      else if (op === 'bring') {
+        await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
+        reply({op:'done',id});
+      }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
       else if (op === 'give_back') {
         await this.#post(`/helpers/${encodeURIComponent(session)}/give-back`,{});

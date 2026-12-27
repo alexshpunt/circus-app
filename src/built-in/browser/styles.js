@@ -1,7 +1,12 @@
 // The bar of the browser and the look of its pages.
 module.exports = `
-.browser .address-box {display:flex;flex:1;min-width:60px;margin:0 4px}
+.browser .address-box {position:relative;display:flex;flex:1;min-width:60px;margin:0 4px}
 .browser .address {height:26px;margin:0;font-size:13.2px}
+.browser .address-box:has(.bookmark:not([hidden])) .address {padding-right:28px}
+.browser .address-box .bookmark {position:absolute;inset:2px 2px 2px auto;zoom:1;width:22px;min-width:0;height:22px;padding:0;color:var(--icon)}
+.browser .address-box .bookmark:hover {color:var(--icon-hover)}
+/* The typed text is not the open page. */
+.browser .address[aria-expanded=true]+.bookmark {visibility:hidden}
 .browser [data-go=back] svg {rotate:-90deg}
 .browser [data-go=forward] svg {rotate:90deg}
 .browser .review-bar button:disabled {color:var(--muted);opacity:.55}
@@ -9,11 +14,16 @@ module.exports = `
 /* The Windows app paints a page above the window, also above the line that resizes the panel. So the page starts beside it. */
 .site-stage {margin-left:var(--grip-room)}
 .site-place {position:absolute;inset:0;background:0 0 / 100% auto no-repeat}
-.browser-start:not([hidden]) {display:flex;flex-direction:column;align-items:center;height:100%;padding:16px 12px;overflow:auto}
+/* It is opaque: a picture of the empty page can lie under it. */
+.browser-start:not([hidden]) {position:relative;background:var(--bg);display:flex;flex-direction:column;align-items:center;height:100%;padding:16px 12px;overflow:auto}
 .browser-start::before {content:'';flex:2}
 .browser-start::after {content:'';flex:3}
+.browser-start .view-rows:empty {display:none}
+.browser-start .view-rows+.view-rows {margin-top:6px}
 .browser-start .view-row span:not(.ico) {flex:1 0 auto}
 .browser-start .view-row small {flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.browser-start .bookmark-rows span:not(.ico) {flex-shrink:1}
+.browser-start .bookmark-rows small {flex-shrink:0;max-width:45%}
 @container (max-width:570px) {
   .browser .inspect-name {display:none}
 }

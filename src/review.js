@@ -32,14 +32,14 @@ function showRecents(){
   Pop.showChild(Pop.items.findIndex(i=>i.submenu===recentMenu));
 }
 window.demo={
-  showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
+  showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,extensionSwitches,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   setTextWidth:require('text-width')({chat:$('chat'),fit(){fitDraftToColumns();followColumns()}}),
   focusDraft:()=>draftEditor.focus(),
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,logo:require('circus').logo,
-  openSettings:id=>appSettings.open(id),closeSettings:()=>appSettings.close(),settingsSections:appSettings.sections,updates,
+  openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow:extensions.meetWindow,updates,
   // With the tree, one troupe serves the rows and the chat.
   perform:paused=>{if(!window.demo.projects)agentTurn.perform(paused)},
   simulateAgent:event=>agentTurn.simulate(event),
@@ -51,7 +51,7 @@ window.demo={
     if(real)await sleepReal();
   },
   // The microphone stays with the chat on the screen. The agent works on.
-  leave(){if(speechMode)leaveSpeech();appSettings.leave()},
+  leave(){if(speechMode)leaveSpeech();windowPages.leave()},
   // With what the user typed in the views of extensions.
   draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
   restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,

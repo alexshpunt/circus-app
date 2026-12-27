@@ -10,7 +10,7 @@ let groups = [];
 // The chats in the order of their use, the last one at the end.
 const used = [];
 const typeAhead = require('workspace/type-ahead')();
-// The chat with the open settings. They take the place of all chats of the window.
+// The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
 let update, textWidth;
 
@@ -67,7 +67,7 @@ function stripAt(x, y) {
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.
 function forwardKey(event) {
   if (event.target.closest?.('dialog')) return;
-  if (covered && event.key === 'Escape') return shell.current().demo.closeSettings();
+  if (covered && event.key === 'Escape') return shell.current().demo.pages.close();
   const command = !covered && tabCommand(event);
   if (command && !event.defaultPrevented) {
     event.preventDefault();
@@ -115,10 +115,10 @@ function commit() {
 }
 function loaded(id) {
   const frame = shell.frame(id),chat = frame.contentWindow,doc = chat.document;
-  // A page that loads again starts without its settings.
+  // A chat that loads again starts without its page.
   if (covered === id) {
     covered = undefined;
-    chats.settings();
+    chats.page();
   }
   typeAhead.listen(doc);
   doc.body.classList.add('tabbed');
@@ -137,11 +137,12 @@ function loaded(id) {
   },true);
   doc.addEventListener('focusin',use);
   chat.demo.look.shown = open => tabOf(id)?.classList.toggle('open',open);
-  chat.demo.look.settings = open => {
+  chat.demo.look.page = open => {
     if (!open && covered !== id) return;
+    const isNew = !open || covered !== id;
     covered = open ? id : undefined;
-    chats.settings(open && chat.demo.settingsSections());
-    place();
+    chats.page(open && chat.demo.pages.rows());
+    if (isNew) place();
   };
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));

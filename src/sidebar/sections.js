@@ -1,36 +1,38 @@
-// While the settings are open, the sidebar shows their sections instead of the tree. The tree stays below as it was.
-// A group of sections is the same card as a project, and a section the same card as a chat.
+// While a page of the window is open, such as the settings, the sidebar shows its rows instead of the tree. The tree
+// stays below as it was. A group is the same card as a project, and a row the same card as a chat.
 const sections = $('#sections');
-const groupLooks = {
-  Chat:{icon:'M2 2.5h12V11H7.5l-3 3v-3H2Z',color:'Violet',tint:true},
-  Sidebar:{icon:'M1.5 2.5h13v11h-13ZM6 2.5v11',color:'Teal',tint:true},
-  App:{icon:'M1.5 3h13v10h-13ZM1.5 6h13',color:'Amber',tint:true}
-};
 const folded = new Set();
-let chosenSection;
-const inSettings = () => nav.classList.contains('in-settings');
+let chosenRow;
+const onPage = () => nav.classList.contains('on-page');
 
-function sectionRow({id,name,icon,chosen}) {
-  return `<div class="entry"><div class="row section ${chosen ? 'current' : ''}"><button class="primary" data-section="${id}"
-    ${chosen ? 'aria-current="true"' : ''}>${chatIcon({appearance:{icon}})}${text('name',name)}</button></div></div>`;
+function pageRow({id,name,about,icon,chat:owner,state:mark,word,title = '',chosen}) {
+  const classes = ['row section',about && 'two-lines',chosen && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
+  const lines = about ? `<span class="lines">${text('name',name)}<small>${esc(about)}</small></span>` : text('name',name);
+  return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
+    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon}})}${lines}${word ? text('word',word) : ''}</button></div></div>`;
 }
-function sectionGroup(name, items) {
-  const look = projectAppearance({appearance:groupLooks[name]}),open = !folded.has(name);
-  return `<div class="entry project" ${projectStyle(look)}>
-    <div class="row group"><button class="primary" data-group="${esc(name)}" aria-expanded="${open}">${projectIcon(look)}${text('name',name)}${chevron()}</button></div>
-    <div class="children" ${open ? '' : 'hidden'}>${items.map(sectionRow).join('')}</div></div>`;
+function pageGroup({name,look,note,rows}) {
+  const shown = projectAppearance({appearance:look}),open = !folded.has(name);
+  return `<div class="entry project" ${projectStyle(shown)}>
+    <div class="row group"><button class="primary" data-group="${esc(name)}" aria-expanded="${open}">${projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button></div>
+    <div class="children" ${open ? '' : 'hidden'}>${rows.map(pageRow).join('')}</div></div>`;
 }
-/** list: the sections of the open settings, or nothing after they closed. */
-function showSections(list) {
-  nav.classList.toggle('in-settings',!!list);
-  nav.setAttribute('aria-label',list ? 'Settings' : 'Projects and chats');
-  if (!list) return;
-  if (overlayMode()) showPanel(false);
-  // A section that opens from a menu must be in sight.
-  const {id,group} = list.find(({chosen}) => chosen);
-  if (chosenSection !== id) folded.delete(group);
-  chosenSection = id;
-  sections.innerHTML = [...Map.groupBy(list,section => section.group)].map(([name,items]) => sectionGroup(name,items)).join('');
+/** page: the rows of the open page, see window-pages/index.js, or nothing after it closed. */
+function showSections(page) {
+  const isNew = page && nav.getAttribute('aria-label') !== page.title;
+  nav.classList.toggle('on-page',!!page);
+  nav.setAttribute('aria-label',page ? page.title : 'Projects and chats');
+  if (!page) return;
+  // A row that opens from a menu must be in sight.
+  const group = page.groups.find(({rows}) => rows.some(({chosen}) => chosen)),id = group?.rows.find(({chosen}) => chosen).id;
+  if (overlayMode() && (isNew || chosenRow !== id)) showPanel(false);
+  if (chosenRow !== id) folded.delete(group?.name);
+  chosenRow = id;
+  // The rows change also while the user is in them.
+  const {section,group:name} = root.activeElement?.dataset ?? {},had = sections.contains(root.activeElement),top = isNew ? 0 : sections.scrollTop;
+  sections.innerHTML = page.groups.map(pageGroup).join('') || `<div class="empty">${esc(page.empty ?? '')}</div>`;
+  sections.scrollTop = top;
+  if (had) (sectionButtons().find(({dataset}) => section !== undefined ? dataset.section === section : dataset.group === name) ?? chosenButton() ?? $('.back')).focus();
 }
 function foldGroup(button, open = button.getAttribute('aria-expanded') !== 'true') {
   if (open) folded.delete(button.dataset.group);
@@ -39,18 +41,21 @@ function foldGroup(button, open = button.getAttribute('aria-expanded') !== 'true
   button.closest('.project').querySelector('.children').hidden = !open;
 }
 const sectionButtons = () => [...sections.querySelectorAll('button')].filter(button => button.checkVisibility());
+const chosenButton = () => sectionButtons().find(button => button.matches('[aria-current]'));
 function focusSection() {
-  (sectionButtons().find(button => button.matches('[aria-current]')) ?? sectionButtons()[0]).focus();
+  (chosenButton() ?? sectionButtons()[0] ?? $('.back')).focus();
 }
 nav.addEventListener('click',({target}) => {
-  if (target.closest('.back')) return chat().demo.closeSettings();
+  if (target.closest('.back')) return chat().demo.pages.close();
   const group = target.closest('[data-group]'),row = target.closest('[data-section]');
   if (group) foldGroup(group);
-  if (row) chat().demo.openSettings(row.dataset.section);
+  if (!row) return;
+  if (overlayMode()) showPanel(false);
+  chat().demo.pages.choose(row.dataset.section);
 });
-// The arrows walk over the way back, the groups and the sections, and fold a group, as they do in the tree.
+// The arrows walk over the way back, the groups and the rows, and fold a group, as they do in the tree.
 nav.addEventListener('keydown',event => {
-  if (!inSettings()) return;
+  if (!onPage()) return;
   const button = root.activeElement,open = {ArrowRight:true,ArrowLeft:false}[event.key];
   const step = {ArrowDown:1,ArrowUp:-1}[event.key];
   if (step) {

@@ -253,7 +253,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       delete current?.starting;
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
       const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
-      const goesBack = session && conversation.isLocal(id) && hasOthers;
+      const goesBack = session && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error.message);
       // The line below the chat tells why an agent did not come.

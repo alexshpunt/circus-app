@@ -2,15 +2,16 @@
 const FOLDER = 'built-in/';
 
 /**
- * read: reads a file of src. Returns [{name, title, source}]. The source is the body of a function that gets `circus`.
- * Its require() knows only the files of the extension, so an extension cannot reach into Circus.
+ * read: reads a file of src. Returns [{name, title, source, window, instructions}]. source is the body of a function
+ * that gets `circus` in each chat. window is one for the window, or undefined. instructions: lines for the agents, or
+ * undefined. The require() of a script knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
-    const {circus: {name, title, extensions}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
+    const {circus: {name, title, extensions, window, instructions}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
     const factories = files.map(file =>
       JSON.stringify(file) + ':function(module,exports,require){\n' + read(`${FOLDER}${folder}/${file}`) + '\n}');
-    return {name, title, source: `const files={${factories.join(',')}},loaded={};
+    const sourceOf = scripts => `const files={${factories.join(',')}},loaded={};
 function load(file,from){
   const path=new URL(file,'file:///'+from).pathname.slice(1),name=path.endsWith('.js')?path:path+'.js';
   if(!/^\\.\\.?\\//.test(file)||!Object.hasOwn(files,name))throw new Error('The extension has no file "'+file+'". It gets the rest from circus.');
@@ -20,6 +21,7 @@ function load(file,from){
   }
   return loaded[name].exports;
 }
-for(const script of ${JSON.stringify(extensions)})load(script,'')(circus);`};
+for(const script of ${JSON.stringify(scripts)})load(script,'')(circus);`;
+    return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]), instructions};
   });
 }

@@ -12,7 +12,7 @@ const coverTab = require('extensions/tab-comments');
  * comment as the message keeps it.
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,anchorOf,documentMark,restoreNote}) {
+module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,createShelf,anchorOf,documentMark,restoreNote}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
@@ -47,17 +47,30 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
          */
         createTarget:options => createTarget({...guardAll(options),format:feedback.format}),
         /**
-         * Shows files of the chat with comments in the box: {box, into, bring()}. bring() makes the box visible.
-         * Returns {open(path, {line}), reveal(mark), close()}. The box has to be in the page.
+         * The list of the comments of a target, as over the message field. jump(mark): goes to a comment.
+         * Returns {element, update()}.
          */
-        addFiles({box,into,bring}) {
+        createShelf:(target, {jump}) => createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
+        /**
+         * Shows files with comments in the box: {box, into, bring()}. bring() makes the box visible. The box has to be in
+         * the page. place: of describe() in the window half, for the files of another chat. texts: [{name, text}] in
+         * Markdown, which are in no file. head: an element in place of the name of the file. shown(name) runs when another
+         * file or text shows. Returns {open(name, {line}), reveal(mark), isBusy(), ready(), close()}. isBusy(): a comment is open.
+         * ready() resolves when text() of the target can have the pictures of all its comments.
+         */
+        addFiles({box,into,bring,place,texts = [],head,shown}) {
           const root = document.createElement('section'),{markup,create} = viewers();
           root.className = 'review-frame file-view';
           root.innerHTML = markup('<b class="review-file"></b>');
           box.append(root);
           const title = root.querySelector('.review-file');
-          const viewer = create({root,feedback:into,changed:file => {Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''})},bring:bring && guard(bring),isShown:() => root.getClientRects().length > 0});
+          if (head) title.replaceWith(head);
+          const viewer = create({root,feedback:into,place,changed(file) {
+            if (file) shown?.(file.name);
+            Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''});
+          },bring:bring && guard(bring),isShown:() => root.getClientRects().length > 0});
           files.push(viewer);
+          for (const {name,text} of texts) viewer.addText(name,text);
           for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
           function close() {
             if (!files.includes(viewer)) return;
@@ -71,7 +84,7 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
               if (!file) throw new Error(`There is no file "${path}"`);
               viewer.open(file,options);
             },
-            reveal:viewer.reveal,close
+            reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(into?.documents.entries() ?? []),close
           };
         },
         /** The pen. It draws over all of a view, see snapshots/index.js. */

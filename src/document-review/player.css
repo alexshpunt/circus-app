@@ -28,8 +28,9 @@
 @container (max-width:460px) {
   .film-bar {--main-cell:44px}
   .film-bar [data-run] {min-width:28px}
-}
-@container (max-width:355px) {
-  .film-time {margin-left:4px}
-  .film-frame {display:none}
+  /* The bar takes a second row for all that is not the playback and the speed. */
+  .film-bar .review-bar {flex-wrap:wrap;row-gap:4px}
+  .film-bar .review-bar::after {content:'';order:1;flex-basis:100%}
+  :is(.film-time,.film-frame) {order:2}
+  .film-time {margin-left:0}
 }

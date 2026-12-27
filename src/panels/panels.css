@@ -1,6 +1,6 @@
 /* The header and both scrollports share the same two column tracks. */
-#main { --panel-accent:#265cae; --rule:var(--sidebar-rule) }
-[data-theme=ink] #main { --panel-accent:var(--accent) }
+:is(#main,.window-page) { --panel-accent:#265cae; --rule:var(--sidebar-rule) }
+[data-theme=ink] :is(#main,.window-page) { --panel-accent:var(--accent) }
 body:not(.home) #main {
   display:grid;
   grid-template-rows:auto minmax(0,1fr);

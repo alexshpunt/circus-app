@@ -20,7 +20,8 @@
 #dictation:not([data-phase=failed]) #retryTake,#dictation[data-phase=failed] :is(#keepTake,#sendTake){display:none}
 #dictation:not([data-phase=recording]) .take-wave{opacity:.45}
 #dictation[data-phase=failed] .note{color:var(--err)}
-@media(max-width:680px){#dictation[data-phase=failed]{.take-wave,.time{display:none} .note{flex:1}}}
+/* In a narrow window the reason stands below the row, with its full text. */
+@media(max-width:680px){#dictation[data-phase=failed]{flex-wrap:wrap;.note{order:1;flex-basis:100%;margin-left:11px;white-space:normal}}}
 
 /* No button on the left, so the wave starts where the text of the draft starts. */
 #call:not([hidden]){margin-left:0;outline:none}

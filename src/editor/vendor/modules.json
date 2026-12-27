@@ -489,7 +489,20 @@
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",
     "../../sidebar/sections.js",
+    "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
+  ],
+  "annotations/shelf": [
+    "../../annotations/shelf.js"
+  ],
+  "window-pages/index": [
+    "../../window-pages/index.js"
+  ],
+  "window-pages/styles": [
+    "../../window-pages/styles.js"
+  ],
+  "extensions/window": [
+    "../../extensions/window.js"
   ],
   "sidebar/helper-styles": [
     "../../sidebar/helper-styles.js"

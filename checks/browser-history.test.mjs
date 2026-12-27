@@ -203,7 +203,9 @@ test('answers fast with 100,000 visits',async context => {
     {sql:`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
       INSERT INTO pages (url, title, site, text) SELECT 'https://' || site || path, title, site, site || path || char(10) || lower(title)
       FROM (SELECT 'site' || (i % 900) || '.example' AS site, '/page/' || i AS path, 'Page ' || i || ' of the harbor' AS title FROM n)`,values:[pages]},
-    {sql:'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO visits (page, time) SELECT 1 + (i * 7919) % ?, ? - i * 60000 FROM n',values:[count,pages,clock.now]}
+    {sql:'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?) INSERT INTO visits (page, time) SELECT 1 + (i * 7919) % ?, ? - i * 60000 FROM n',values:[count,pages,clock.now]},
+    {sql:`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+      INSERT INTO bookmarks (url, title, site, text, page) SELECT url, title, site, text, url FROM pages WHERE id IN (SELECT i * 20 FROM n)`}
   ]);
   const measure = async (name, run) => {
     const times = [];

@@ -68,7 +68,7 @@ function treeGaps(tree) {
     }),[8,8,8],'The gap from the cards to the edges of the sidebar');
     // The focus ring takes half of the gap, so it does not touch the next button.
     await row('Marketing').hover();
-    for (const buttons of [row('Marketing').locator('.icon-button'),tree.locator('.sidebar-head .icon-button')]) {
+    for (const buttons of [row('Marketing').locator('.icon-button'),tree.locator('.sidebar-head .create .icon-button')]) {
       // The ring shows only when the last input was a key.
       await buttons.nth(1).focus();
       await page.keyboard.press('Shift');

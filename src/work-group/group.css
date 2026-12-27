@@ -22,6 +22,3 @@
 #main .work-progress{display:flex;align-items:center;gap:9px;padding-inline:3px;color:var(--muted);height:27px;line-height:18.7px;font-variant-numeric:tabular-nums}
 #main .work-progress span{width:7px;text-align:center}
 #main .work-progress em{font-weight:700}
-@media(max-width:680px){
-  #main .work-progress time{display:none}
-}

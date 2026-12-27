@@ -43,6 +43,9 @@ const REPLY = 'See [the plan](docs/plan.md), `src/pay.js:12`, `npm test`, src/pa
   assert.equal((await pick('Show in File Explorer')).action,'show');
   await link('the plan').click({button:'right'});
   assert.equal((await pick('Other program…')).action,'choose');
+  // Windows can have no program for the file. Then the editor of the user opens it.
+  await link('the plan').click({button:'right'});
+  assert.deepEqual(await pick('Default app'),{action:'open',file:FOLDER + '/docs/plan.md',editor:'VS Code'});
   await link('the plan').click({button:'right'});
   await app.locator('.pop.show .pop-row').filter({hasText:'Copy path'}).click();
   await toast('Copied');

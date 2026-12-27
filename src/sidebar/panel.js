@@ -23,8 +23,8 @@ function togglePanel() {
   const opening = mount.hidden;
   if (!overlayMode()) collapsed = !opening;
   showPanel(opening);
-  if (opening) return inSettings() ? focusSection() : focusItem(state.selected);
-  if (inSettings()) chat().demo.openSettings();
+  if (opening) return onPage() ? focusSection() : focusItem(state.selected);
+  if (onPage()) chat().demo.pages.focus();
   else chat().demo.focusDraft();
 }
 

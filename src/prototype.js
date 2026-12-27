@@ -5,10 +5,11 @@ const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('settings/styles')}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const appSettings=require('settings/index')({
-  backIcon:ICONS.back,Pop,toast,known:()=>!!settingsSource.settings(),shown:open=>chatLook.settings?.(open),focusChat:()=>draftEditor.focus(),
+  pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[require('settings/summaries')({
     source:settingsSource,Pop,chevron,esc,toast,harnessIcon:require('agents/icon').harnessIcon,
     pickers:{model:modelPicker,level:levelPicker},
@@ -361,7 +362,7 @@ function actions(){const busy=!sessionIdle();return {
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
   Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send or steer\nAlt+Enter: queue\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
 }}
-function palette(){const entries=actions();Pop.open({anchor:$('titlebar'),width:520,filter:true,placeholder:'Type a command',items:[...entries.Session,...entries.File,...entries.View,...entries.Edit,...entries.Help].filter(i=>!i.off&&i.run!==palette),onPick:i=>{appSettings.leave();i.run()}});Pop.el.classList.add('commands');Pop.el.querySelector('input').focus()}
+function palette(){const entries=actions();Pop.open({anchor:$('titlebar'),width:520,filter:true,placeholder:'Type a command',items:[...entries.Session,...entries.File,...entries.View,...entries.Edit,...entries.Help].filter(i=>!i.off&&i.run!==palette),onPick:i=>{windowPages.leave();i.run()}});Pop.el.classList.add('commands');Pop.el.querySelector('input').focus()}
 function mainMenuButton(){
   return $('menuBtn').offsetWidth?$('menuBtn'):$('menubar').firstElementChild;
 }
@@ -410,7 +411,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySel
     if(!e.repeat)window.demo.projects.toggle();
     return;
   }
-  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key);if(appSettings.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
+  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key);if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
 document.addEventListener('keydown',e=>{
   if(!Pop.isOpen()||!Pop.el.classList.contains('desktop')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const buttons=[...$('menubar').children],index=buttons.indexOf(Pop.anchor);
@@ -475,24 +476,25 @@ if(panels&&(cfg.synthetic||real)){
   // The examples know only the files of the sample project.
   const sampleFile=name=>projectFiles.find(({path})=>path===name||path.endsWith('/'+name));
   // The files of a chat are on its machine, which a new chat can still change.
-  const system=cfg.live&&host.agents&&{async file(...request){
-    const files=host.agents.on(st.machine);
+  const systemOn=machine=>cfg.live&&host.agents&&{async file(...request){
+    const files=host.agents.on(machine());
     await files.opened;
     return files.file(...request);
   }};
+  const system=systemOn(()=>st.machine);
   const openReal=system&&require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder,system});
   const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
-  fileViewers=require('files/viewer')({disk,players:documentPlayers,feedback,reviewThread,Pop,composerIcon,
+  fileViewers=require('files/viewer')({disk,diskOf:system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine})),players:documentPlayers,feedback,reviewThread,Pop,composerIcon,
     steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,snapshots,documentMark,restoreDocumentNote,
     openWith:openReal||openWith,openLink:require('links/index').open});
   fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
 }
 extensions.begin({
-  panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,
+  panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,feedback,snapshots,reviewThread,panels,Pop,anchorOf:documentAnchor,documentMark,restoreNote:restoreDocumentNote})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options}),anchorOf:documentAnchor,documentMark,restoreNote:restoreDocumentNote})
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;

@@ -30,8 +30,9 @@ module.exports=`
 .sound-bar .sound-volume{width:70px;margin-left:6px}
 .sound-bar .sound-now button,.sound-bar .sound-level button{min-width:28px;padding:0}
 @container (max-width:460px){
-  .sound-bar .sound-volume{display:none}
-  .sound-now{margin-left:5px}
-  .sound-bar .film-time{margin-left:4px;font-size:11px}
+  :is(.sound-now,.sound-level,.sound-volume){order:2}
+  .sound-now{margin-inline:5px 4px}
+  .sound-bar .sound-volume{flex:1 1 40px;min-width:0;max-width:70px}
+  .film-bar.sound-bar .button-plate:last-child{margin-left:auto}
 }
 `;

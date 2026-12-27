@@ -15,5 +15,8 @@ module.exports=`
 .model-bar :is([data-run=fit],[data-run=wires],[data-run=grid]){padding:0}
 .model-facts{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .model-page .picture-hint{text-align:center;margin-top:6px}
-@container (max-width:420px){.model-facts{display:none}}
+@container (max-width:420px){
+  .model-bar{flex-wrap:wrap}
+  .model-facts{flex-basis:100%;text-align:center}
+}
 `;

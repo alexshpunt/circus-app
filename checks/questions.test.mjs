@@ -1,0 +1,226 @@
+// The questions of all chats as text and as one list: what is open, in which order, and what the agent gets back.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+
+const FOLDER = new URL('../src/built-in/questions/',import.meta.url),loaded = new Map();
+// The files are scripts for the page, and Node would read them as modules.
+function load(name) {
+  if (!loaded.has(name)) {
+    const module = {exports:{}};
+    loaded.set(name,module);
+    new Function('module','exports','require',readFileSync(new URL(name + '.js',FOLDER),'utf8'))(module,module.exports,file => load(file.slice(2)));
+  }
+  return loaded.get(name).exports;
+}
+const {findBlocks,parseQuestion,buildMessage,findAnswer,toRow} = load('text'),createStore = load('store');
+
+const block = (lines, info = '') => ['```question' + info,...[lines].flat(),'```'].join('\n');
+const agent = (text, time = '09:00') => ({from_user:false,text,time}),user = (text, time = '09:05') => ({from_user:true,text,time});
+
+/**
+ * Opens the store on these chats: {id: [message]}. Messages can be added later, and tell() says what changed.
+ * later: gets the answers of the machine as functions, for a slow one.
+ */
+function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later} = {}) {
+  let tell;
+  const store = createStore({changed,storage:{get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
+    chats:{list:() => Object.keys(chats),watch(run) {tell = run},write,
+      describe:id => ({name:id}),
+      findBlocks(_, run, ids) {
+        const found = ids.map(chat => ({chat,messages:chats[chat]}));
+        if (later) later.push(() => run(found));
+        else run(found);
+      }}});
+  store.read();
+  return {store,kept,tell:ids => tell(ids),prompts:() => store.groups().map(({questions}) => questions.map(({prompt}) => prompt))};
+}
+
+test('a question is a block with an end, outside of other blocks',() => {
+  const text = ['Two ways.',block('Which one?'),'More.','````markdown',block('An example?'),'````',block('Which one?',' background'),'```question','Not ready'].join('\n');
+  assert.deepEqual(findBlocks(text).map(({source,info,number}) => [source,info,number]),[['Which one?','',0],['Which one?','background',1]]);
+  // The text above has the example, but not the question before it.
+  assert.deepEqual(findBlocks(text).map(({before}) => before),['Two ways.',['Two ways.','More.','````markdown',block('An example?'),'````'].join('\n')]);
+});
+
+test('the lines of a block are the question, its facts and its options',() => {
+  assert.deepEqual(parseQuestion('When?\nUrgent: the release\nFor now: Sunday\nContext: a.md\nContext: b.md\nContext: a.md\n- [ ] Now | fast (recommended)\n- [ ] Later'),{
+    prompt:'When?',multi:true,urgent:'the release',now:'Sunday',files:['a.md','b.md'],
+    options:[{label:'Now',about:'fast',recommended:true},{label:'Later',about:'',recommended:false}]
+  });
+});
+
+test('each answer comes back from the message that has it',() => {
+  const questions = [{prompt:'Which?'},{prompt:'Why?'},{prompt:'When?'}],none = {picked:[],text:'',files:[],comments:[],skip:false};
+  const message = buildMessage(questions,[{...none,picked:['A'],text:'One.\n\n**Bold** words'},none,{...none,skip:true}]);
+  assert.equal(message,'**Which?** A — One.\n\n**Bold** words\n\n**When?** Not needed');
+  assert.deepEqual(questions.map(question => findAnswer(question,message,questions)),['A — One.\n\n**Bold** words',undefined,'Not needed']);
+});
+
+test('an answer with a picture is found in the stored message, which has no pictures',() => {
+  const questions = [{prompt:'Which?'},{prompt:'Why?'}];
+  // The host joins the texts around a picture.
+  assert.deepEqual(questions.map(question => findAnswer(question,'**Which?****Why?** Faster',questions)),['','Faster']);
+  assert.deepEqual(questions.map(question => findAnswer(question,'**Which?** A**Why?** Faster',questions)),['A','Faster']);
+  assert.equal(findAnswer(questions[0],'> **Which?** is unclear\n\nExplain **Which?**'),undefined);
+  assert.deepEqual(['','![Attachment](attachment:a1)','A\n\n![Attachment](attachment:a1)'].map(toRow),['A picture','A picture','A']);
+});
+
+test('a comment alone is an answer',() => {
+  assert.equal(buildMessage([{prompt:'Which?'}],[{picked:[],text:'',files:[],comments:[{}],skip:false,words:'> plan.md\n\nToo long'}]),'**Which?** \n\n> plan.md\n\nToo long');
+});
+
+test('an ordinary question is over after any message, a background question only after its answer',() => {
+  const chats = {a:[agent([block('Now?'),block('Some day?',' background')].join('\n'))]},{store,tell,prompts} = openStore(chats);
+  assert.deepEqual(prompts(),[['Now?'],['Some day?']]);
+  chats.a.push(user('Something else'));
+  tell(['a']);
+  assert.deepEqual(prompts(),[['Some day?']]);
+  chats.a.push(user('**Some day?** Yes'));
+  tell(['a']);
+  assert.deepEqual(prompts(),[]);
+  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['No answer','Yes']);
+});
+
+test('the urgent ones go first, then those that wait, then the older ones',() => {
+  const {prompts} = openStore({
+    a:[agent(block('Later?',' background'),'08:00'),agent(block(['Quick?','Urgent: the release'],' background'),'09:30')],
+    b:[agent(block('Second?') + '\n' + block('Third?'),'09:10')],c:[agent(block('First?'),'09:00')]
+  });
+  assert.deepEqual(prompts(),[['Quick?'],['First?'],['Second?','Third?'],['Later?']]);
+});
+
+test('an answer that did not arrive stays, and the next try sends it',async () => {
+  let isBroken = true;
+  const got = [],{store,prompts} = openStore({a:[agent(block(['Which?','- A','- B']))]},{async write(...message) {
+    if (isBroken) throw new Error('No connection');
+    got.push(message);
+  }});
+  const [group] = store.groups();
+  store.pick(group.questions[0],1);
+  await store.send(group);
+  assert.deepEqual([store.faultOf(group),store.wordsOf(group.questions[0]),prompts()],['No connection','B',[['Which?']]]);
+  isBroken = false;
+  await store.send(group);
+  assert.deepEqual([got,prompts()],[[['a','**Which?** B']],[]]);
+  // The chat has the question, but not yet the message with the answer.
+  store.read();
+  assert.deepEqual([prompts(),store.closedOf('a')[0].answer],[[],'B']);
+});
+
+test('all answers go also when a message ends the questions meanwhile',async () => {
+  const got = [],chats = {a:[agent([block('Which?'),block('Why?')].join('\n'))]};
+  const {store,tell} = openStore(chats,{async write(_, message) {got.push(message)}}),[group] = store.groups();
+  group.questions.forEach(question => store.change(question,{text:'Yes'}));
+  await store.send(group,async () => {
+    chats.a.push(user('Something else'));
+    tell(['a']);
+    return {};
+  });
+  assert.deepEqual(got,['**Which?** Yes\n\n**Why?** Yes']);
+});
+
+test('the same question later in the chat is a new one',async () => {
+  const chats = {a:[agent(block('Go on?'),'09:00')]},{store,tell,prompts} = openStore(chats);
+  store.change(store.groups()[0].questions[0],{text:'Yes'});
+  await store.send(store.groups()[0]);
+  chats.a.push(user('**Go on?** Yes'),agent(block('Go on?'),'09:10'));
+  tell(['a']);
+  assert.deepEqual([prompts(),store.wordsOf(store.groups()[0].questions[0])],[[['Go on?']],'']);
+});
+
+test('an error of an answer does not come back with the same question',async () => {
+  const chats = {a:[agent(block('Go on?'),'09:00')]},{store,tell} = openStore(chats,{async write() {throw new Error('No connection')}});
+  store.change(store.groups()[0].questions[0],{text:'Yes'});
+  await store.send(store.groups()[0]);
+  chats.a.push(user('Wait'));
+  tell(['a']);
+  chats.a.push(agent(block('Go on?'),'09:10'));
+  tell(['a']);
+  assert.equal(store.faultOf(store.groups()[0]),undefined);
+});
+
+test('a background question that the agent asks again is one question',() => {
+  const {prompts} = openStore({a:[agent(block('Which?',' background'),'09:00'),agent(block('Which?',' background'),'09:10')]});
+  assert.deepEqual(prompts(),[['Which?']]);
+});
+
+test('a question that a message ended can still be answered, with what the user began',async () => {
+  const got = [],chats = {a:[agent([block(['Which?','- A','- B']),block('Why?')].join('\n'))]};
+  const {store,tell,prompts} = openStore(chats,{async write(_, message) {got.push(message)}});
+  store.change(store.groups()[0].questions[0],{text:'Perhaps'});
+  // A tool can write to the chat in the name of the user.
+  chats.a.push(user('Review: approved'));
+  tell(['a']);
+  assert.deepEqual(prompts(),[]);
+  store.reopen(store.closedOf('a')[0].question);
+  assert.deepEqual([prompts(),store.wordsOf(store.groups()[0].questions[0])],[[['Which?']],'Perhaps']);
+  await store.send(store.groups()[0]);
+  assert.deepEqual([got,prompts()],[['**Which?** Perhaps'],[]]);
+  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['Perhaps','No answer']);
+});
+
+test('the next message ends an opened question again',() => {
+  const chats = {a:[agent(block('Which?')),user('Wait')]},{store,tell,prompts} = openStore(chats);
+  store.reopen(store.closedOf('a')[0].question);
+  chats.a.push(user('Something else'));
+  tell(['a']);
+  assert.deepEqual([prompts(),store.closedOf('a').map(({answer}) => answer)],[[],['No answer']]);
+});
+
+test('a question that the agent asked again is once in the list, with its last state',() => {
+  const chats = {a:[agent(block('Go on?'),'09:00'),user('Wait'),agent(block('Go on?'),'09:10'),agent(block('Go on?'),'09:20')]};
+  const {store,tell,prompts} = openStore(chats);
+  assert.deepEqual([prompts(),store.closedOf('a')],[[['Go on?']],[]]);
+  chats.a.push(user('**Go on?** Yes'));
+  tell(['a']);
+  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['Yes']);
+});
+
+test('cleared questions leave the list, also after a restart, and later ones come into it',() => {
+  const chats = {a:[agent([block('One?'),block('Later?',' background')].join('\n'),'09:00'),user('**One?** Yes')]},{store,kept} = openStore(chats);
+  const listed = store => store.listOf('a').map(({question}) => question.prompt);
+  const undo = store.clear(store.listOf('a'));
+  assert.deepEqual([listed(store),store.closedOf('a').length],[[],1]);
+  undo();
+  assert.deepEqual(listed(store),['One?']);
+  store.clear(store.listOf('a'));
+  // It is from the same message, but it was still open.
+  chats.a.push(user('**Later?** No'));
+  assert.deepEqual(listed(openStore(chats,{kept}).store),['Later?']);
+});
+
+test('a machine that answers slowly still shows its questions, and an old answer does not come back',() => {
+  const later = [],chats = {a:[agent(block('First?',' background'))]},{tell,prompts} = openStore(chats,{later});
+  chats.a = [agent(block('Second?',' background'))];
+  tell(['a']);
+  later[0]();
+  assert.deepEqual(prompts(),[['First?']]);
+  later[1]();
+  later[0]();
+  assert.deepEqual(prompts(),[['Second?']]);
+});
+
+test('nothing is drawn again while an agent only writes',() => {
+  let changes = 0;
+  const {tell} = openStore({a:[agent(block('Which?'))]},{changed() {changes++}});
+  tell(['a']);
+  const before = changes;
+  tell(['a']);
+  assert.equal(changes,before);
+});
+
+test('a line that starts with code in it opens no block',() => {
+  assert.deepEqual(findBlocks('```npm test``` runs all.\n' + block('Now?')).map(({source}) => source),['Now?']);
+});
+
+test('what the user began comes back after a restart, and a chat in the archive has no open question',() => {
+  const chats = {a:[agent(block('Which?'))]},{store,kept,tell,prompts} = openStore(chats);
+  store.change(store.groups()[0].questions[0],{text:'Perhaps'});
+  const next = openStore(chats,{kept}).store;
+  assert.equal(next.wordsOf(next.groups()[0].questions[0]),'Perhaps');
+  delete chats.a;
+  tell([]);
+  assert.deepEqual(prompts(),[]);
+});

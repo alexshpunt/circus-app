@@ -17,7 +17,9 @@ function openNext() {
   shell.open(item.id);
 }
 // The session of a chat opened or failed to open.
-function sessionOpened({id}) {
+function sessionOpened(item) {
+  const {id} = item;
+  chatOpened(item);
   if (opening.delete(id)) openNext();
 }
 function openLater(chats) {

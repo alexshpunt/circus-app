@@ -304,6 +304,7 @@ function textIcon(name) {
     'draw-pen':'<path d="m4 20 1.200-4.800L16 4.400a2 2 0 0 1 2.800 0l.8.8a2 2 0 0 1 0 2.800L8.800 18.800ZM13.500 7l3.500 3.500" stroke-width="1.7"/>',
     'draw-arrow':'<path d="M5 19 19 5M9.500 5H19v9.500" stroke-width="1.9"/>',
     menu:'<path d="M4 6.500h16M4 12h16M4 17.500h16" stroke-width="1.9"/>',
+    star:'<path d="m12 3 2.750 5.700 6.250.850-4.550 4.350 1.120 6.200L12 17.100l-5.570 3 1.120-6.200L3 9.550l6.250-.850Z" stroke-width="1.7"/>',
     outside:'<path d="M13.500 4H20v6.500M20 4l-9 9M9.500 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.500" stroke-width="1.8"/>',
     'draw-box':'<rect x="3.500" y="5.500" width="17" height="13" rx="1" stroke-width="1.9"/>',
     'draw-oval':'<ellipse cx="12" cy="12" rx="9" ry="6.500" stroke-width="1.9"/>',
@@ -535,7 +536,7 @@ $("levelChip").onclick = pickLevel;
 const paneZoom=()=>Number(getComputedStyle(document.body).zoom)||1;
 const panels=host.hasProjects?.(window)?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
-  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>appSettings.isOpen()});
+  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
 const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   get title(){return cfg.title},
   set title(title){cfg.title=title;renderCaption()},

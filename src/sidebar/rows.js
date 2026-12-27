@@ -86,6 +86,7 @@ function render(focus, action) {
   tree.scrollLeft = left;
   if (focus) focusItem(focus,action);
   showAgents();
+  listChats();
 }
 function toggle(item,action) {
   if (item.type === 'history') item.parent.archiveOpen = !item.parent.archiveOpen;

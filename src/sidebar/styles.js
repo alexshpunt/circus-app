@@ -42,7 +42,17 @@ nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);
   height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--rule);user-select:none;
 }
 .create {display:flex;margin-left:auto}
-nav.in-settings :is(.circus-brand,.create,#tree),nav:not(.in-settings) :is(.back,#sections) {display:none}
+nav.on-page :is(.circus-brand,.head-count,.create,#tree),nav:not(.on-page) :is(.back,#sections) {display:none}
+/* A button of an extension next to the name of the app. */
+nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
+.head-count span:empty {display:none}
+.head-count[data-tone=calls] {--raised-fill:color-mix(in srgb,#ffb52e 34%,var(--bg));--raised-hover:color-mix(in srgb,#ffb52e 24%,var(--bg))}
+.head-count[data-tone=urgent] {--raised-fill:color-mix(in srgb,#ee6a42 38%,var(--bg));--raised-hover:color-mix(in srgb,#ee6a42 28%,var(--bg))}
+.row.two-lines {min-height:46px}
+.lines {display:grid;flex:1}
+.lines>* {overflow:hidden;line-height:17px;text-overflow:ellipsis;white-space:nowrap}
+.lines small {font-size:12px;color:var(--muted)}
+.current .lines small {color:inherit}
 #tree,#sections {
   /* The cards keep the gap of the header buttons to every edge, so they end in one line. At the sides the scrollbar
      has a part of it. */

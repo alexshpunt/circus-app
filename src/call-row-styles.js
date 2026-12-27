@@ -54,13 +54,15 @@ module.exports=`
 @container steps (max-width:360px) {
   #main summary>.argument {min-width:0}
   #main summary:is(:hover,:focus-visible,:has(:focus-visible))>.call-actions button {background:var(--hover)}
-}
-@container steps (max-width:300px) {
-  #main .step-failed+.change-count {display:none}
+  /* A failure takes the room of the argument, so the argument and the duration go to a second line. */
+  #main .call>summary:has(>.step-failed) {flex-wrap:wrap}
+  #main .call>summary>.step-failed {margin-left:auto}
+  #main .call>summary:has(>.step-failed)>.argument {order:3;flex-basis:60%}
+  #main .call>summary:has(>.step-failed)>.call-actions {order:4}
+  #main .call>summary:has(>.step-failed)>time:nth-of-type(2) {order:5}
 }
 @media(max-width:680px) {
   #main :is(.call,.thought)>summary {gap:4px}
-  #main :is(.call,.thought)>summary>time:first-child {display:none}
   #main :is(.call,.thought)>summary>.chevron {margin-left:0}
   #main .call-actions {margin-left:-4px}
   #chat .call>summary {--actions:89px}

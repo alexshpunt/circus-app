@@ -40,6 +40,12 @@ module.exports = function createTarget({name,marks = [],changed = () => {},send,
     /** The comments that the user did not send yet. They are plain data, so they can be stored. */
     marks:open,
     remove,
+    /** Takes the comments that the place has now, for example after a change in another chat of the window. */
+    set(marks) {
+      if (marks.length === open().length && marks.every(mark => list.includes(mark))) return;
+      list.splice(0,list.length,...marks);
+      for (const sync of views) sync();
+    },
     /** These comments as Markdown for the agent, with their pictures. */
     text:(only = open()) => format(only),
     /** The comments are with the agent. They stay in the view. */

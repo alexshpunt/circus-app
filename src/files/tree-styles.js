@@ -35,5 +35,11 @@ module.exports = `
 .file-steps [data-step="1"] svg {rotate:180deg}
 .diff-page .changed-file[hidden] {display:none}
 .files-total {margin:0 auto 0 6px;overflow:hidden;white-space:nowrap}
-@container (max-width:419px) {.files-total {visibility:hidden;width:0;margin-left:0}}
+/* In a narrow bar the sum stands below the buttons. */
+@container (max-width:419px) {
+  #docChanges .review-bar {flex-wrap:wrap}
+  .files-total {order:1;flex:1 1 40%;margin:0 0 0 9px}
+  #docChanges .file-steps {margin-right:auto}
+  #docChanges .diff-view {margin-left:2px}
+}
 `;

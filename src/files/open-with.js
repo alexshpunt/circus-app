@@ -15,7 +15,7 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
   const appsFor = ({editors}) => apps.shown().filter(name => !system || editors?.includes(name));
   // Without its programs a file is on another machine. No program here can open it.
   const isNear = target => !system || !!target.editors;
-  const ask = (action,{path,line},app) => system.file(action,{file:path,line,app}).catch(error => toast(error.message));
+  const ask = (action,{path,line},more) => system.file(action,{file:path,line,...more}).catch(error => toast(error.message));
   const targetOf = file => ({name:nameOf(file.path),path:file.path,...file.facts,
     kind:file.text !== undefined && !file.sheet || file.source ? 'code' : 'other'});
   // An editor opens a folder. The default app of a folder is File Explorer.
@@ -24,8 +24,11 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
     return !app || mine.includes(app) ? app : mine[0] ?? '';
   }
 
+  // Windows can have no program for a file. Then this editor opens it.
+  const editorFor = target => appOf({...target,kind:'code'}) || appsFor(target)[0];
+
   function open(name,target) {
-    if (system) return ask('open',target,name);
+    if (system) return ask('open',target,name ? {app:name} : !target.folder && {editor:editorFor(target)});
     toast(`Prototype: ${name || (target.folder ? 'File Explorer' : 'the default app')} opens ${target.name}`);
   }
   function choose(name,target) {

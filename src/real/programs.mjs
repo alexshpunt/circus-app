@@ -2,7 +2,7 @@
 // its Windows form for them.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 
 // Each of them has a command that also opens a file of WSL.
 const EDITORS = {'VS Code':'code',Cursor:'cursor',Zed:'zed'};
@@ -35,14 +35,33 @@ function launch(program, args) {
   });
 }
 
+// Windows itself has to say whether a type has a program: the registry keys alone do not tell it for every type.
+// An agent can name the file, so its extension goes into the script only encoded.
+const associationScript = extension => `
+$shell = Add-Type -PassThru -Namespace Circus -Name Shell -MemberDefinition '[DllImport("shlwapi.dll", CharSet=CharSet.Unicode)] public static extern int AssocQueryString(int flags, int what, string file, string verb, System.Text.StringBuilder text, ref int length);'
+$extension = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(extension).toString('base64')}'))
+$IgnoreUnknown = 0x400; $ProgId = 20; $NoAssociation = 0x80070483
+$length = 1024
+$answer = $shell::AssocQueryString($IgnoreUnknown, $ProgId, $extension, $null, (New-Object Text.StringBuilder $length), [ref]$length)
+if ($answer -eq $NoAssociation) { 'none' } else { 'known' }`;
+
 export function createPrograms({start = launch,read = run,path = process.env.PATH ?? ''} = {}) {
   const windowsPath = file => read('wslpath',['-w',file]);
+  const edit = (editor,{file,line}) => start(EDITORS[editor],line ? ['--goto',`${file}:${line}`] : [file]);
+  async function hasProgram(file) {
+    const extension = basename(file).match(/\.[^.]+$/)?.[0];
+    if (!extension) return false;
+    const script = Buffer.from(associationScript(extension),'utf16le').toString('base64');
+    return await read('powershell.exe',['-NoProfile','-NonInteractive','-EncodedCommand',script]) !== 'none';
+  }
   return {
     /** What the menu of a file has to know about it. */
     facts:file => ({runs:PROGRAMS.test(file),editors:installed(path)}),
-    async open({file,app,line}) {
-      if (app) return start(EDITORS[app],line ? ['--goto',`${file}:${line}`] : [file]);
+    /** Without `app` the file opens in its program of Windows. `editor` opens it when Windows has none. */
+    async open({file,app,line,editor}) {
+      if (app) return edit(app,{file,line});
       if (PROGRAMS.test(file)) throw new Error('Windows would run this file instead of showing it');
+      if (editor && !await hasProgram(file)) return edit(editor,{file,line});
       return start('explorer.exe',[await windowsPath(file)]);
     },
     async show({file}) {

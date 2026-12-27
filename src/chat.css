@@ -40,7 +40,7 @@
 #chat :is(h1,h2,h3,h4,h5,h6){font-size:inherit;line-height:inherit;font-weight:600}
 #chat .history-shots{flex-direction:column;align-items:flex-start;margin:6.6px 0 0}
 #chat .history-shots img{width:auto;height:auto;max-width:min(100%,220px);max-height:154px;border:0;border-radius:6.6px;cursor:zoom-in}
-#main :is(.md,.call) :is(pre,code),#main .mono{font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none}
+:is(#main,.window-page) :is(.md,.call) :is(pre,code),#main .mono{font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none}
 #chat .md code{background:var(--card-inner)}
 #chat .md pre code{padding:0;background:transparent}
 #main summary{cursor:pointer;user-select:none;list-style:none}
@@ -100,8 +100,8 @@ body:not(.home,.side-edit) #main .compose-stack{max-width:none}
     padding-right:calc(var(--activity-inset) / 2);
   }
 }
-#main .composer :is(#attach,.attach) .ico{width:16px;height:16px;color:inherit}
-#main .composer :is(#input,.answer-input)::placeholder{color:var(--muted)}
+:is(#main,.window-page) .composer :is(#attach,.attach) .ico{width:16px;height:16px;color:inherit}
+:is(#main,.window-page) .composer :is(#input,.answer-input)::placeholder{color:var(--muted)}
 #main .options{margin-top:6px;gap:4px 1px}
 body:not(.home) #main .dockwrap{padding-bottom:7px}
 #main{--dock-space:calc(var(--draft-height,81px) + 24px)}

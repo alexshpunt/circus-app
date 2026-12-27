@@ -1,6 +1,6 @@
 /* The buttons in the composer and the settings below it belong to the interface, not to the text. So they are
    raised plates, and a plate needs no chevron to look pressable. */
-#main :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
+:is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
   width:33px;
   height:33px;
   border-radius:7px;
@@ -8,7 +8,7 @@
   box-shadow:var(--raised-edge);
   color:color-mix(in srgb,var(--text) 70%,transparent);
 }
-#main :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
+:is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
 
 /* The settings are used less often. Their plates let more of the paper through. Neighbors form one plate:
    a line divides them, and only the half under the pointer reacts. */
@@ -28,8 +28,8 @@
 .home #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
 #main .options #modelChip:has(+#levelChip[hidden]){border-start-end-radius:6px;border-end-end-radius:6px}
 
-#main :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):hover{background:var(--raised-hover)}
-#main :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):is(:active,.open){
+:is(#main,.window-page) :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):hover{background:var(--raised-hover)}
+:is(#main,.window-page) :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):is(:active,.open){
   background:var(--sunken-fill);
   box-shadow:var(--sunken-edge);
 }

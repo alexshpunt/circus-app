@@ -288,8 +288,8 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
     // The keys of the app also work while a site has the focus. The site keeps all the others.
     void PassKey(int id, KeyEventArgs args)
     {
-        if (args.KeyData is not (Keys.Control | Keys.L or Keys.Control | Keys.H or Keys.Control | Keys.J
-            or Keys.Control | Keys.Shift | Keys.P or Keys.Control | Keys.Alt | Keys.B) && !IsTabKey(args)) return;
+        if (args.KeyData is not (Keys.Control | Keys.L or Keys.Control | Keys.H or Keys.Control | Keys.J or Keys.Control | Keys.D
+            or Keys.Control | Keys.Shift | Keys.O or Keys.Control | Keys.Shift | Keys.P or Keys.Control | Keys.Alt | Keys.B) && !IsTabKey(args)) return;
         args.Handled = true;
         window.FocusApp();
         Post(id, new
