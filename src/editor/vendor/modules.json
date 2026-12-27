@@ -257,6 +257,9 @@
   "agents/turn": [
     "../../agents/turn.js"
   ],
+  "real/background": [
+    "../../real/background.js"
+  ],
   "real/branch": [
     "../../real/branch.js"
   ],

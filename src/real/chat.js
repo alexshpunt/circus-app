@@ -19,7 +19,7 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * links: the connections of the page to the agent hosts.
  * state: the choices of the chat, shared with the composer.
  * pictures: turns the pictures of a message into content for the agent, and back.
- * ui: {changed(), stored(), failed(text), connected(error), moved()}. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
 module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
@@ -51,7 +51,16 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       conversation.readWritten();
       showOptions();
       ui.changed();
+      showTerminals();
     },DRAW_MS);
+  }
+  let shownTerminals = '[]';
+  function showTerminals() {
+    // Their times are on a clock that runs on, so they are not compared.
+    const now = JSON.stringify(conversation.terminals(),(key,value) => key === 'began' || key === 'end' ? undefined : value);
+    if (now === shownTerminals) return;
+    shownTerminals = now;
+    ui.terminals();
   }
   function choices() {
     const known = readOptions(options()),{models} = known;
@@ -301,6 +310,13 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
 
   return {
     conversation,open,send,loadOlder,readPicture:pictures.read,
+    /** What the agent runs in the background, see real/background. */
+    terminals:{
+      list:() => conversation.terminals(),
+      /** Resolves with the text. */
+      output:async id => conversation.outputOf(id) ?? await link().output(id),
+      stop:id => ask('terminal/cancel',{terminalId:id})
+    },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
     /** Gives data to the half of an extension in the agent. An agent that sleeps or exited starts for it. */

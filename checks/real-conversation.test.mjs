@@ -435,6 +435,62 @@ test('an exit during work is a failure, and the next message keeps the note abou
   assert.equal(conversation.turns.length,2);
 });
 
+const background = (...ids) => ids.map(terminalId => ({type:'terminal',terminalId}));
+const summary = conversation => conversation.terminals().map(({id,name,command,isRunning,canStop,exit}) => [id,name || command,isRunning,canStop,exit]);
+
+test('the terminals of Pi in the background come from the agent host',() => {
+  const {conversation,update,prompt,exit} = chat({toClock:at => at});
+  const about = (id, more) => ({terminalId:id,command:'npm run ' + id,capabilities:{cancel:{}},_meta:{'app.circus/background':{name:null,machine:'far',program:'node',toolCallId:'c1',startedAt:'2026-01-01T09:00:00Z',endedAt:null,...more}}});
+  prompt('p1','Start it');
+  update('tool_call_update',{toolCallId:'c1',title:'npm run dev',kind:'execute',status:'completed'});
+  update('terminal_update',{terminalId:'short',command:'ls'});
+  update('terminal_update',about('dev',{name:'server'}));
+  update('terminal_update',about('test'));
+  update('state_update',{state:'running',background:background('dev','test')});
+  assert.deepEqual(summary(conversation),[['dev','server',true,true,undefined],['test','npm run test',true,true,undefined]]);
+  const [{machine,program,call,began}] = conversation.terminals();
+  assert.deepEqual([machine,program,call,began],['far','node','c1',Date.parse('2026-01-01T09:00:00Z')]);
+  assert.equal(conversation.outputOf('dev'),undefined,'only the agent host has the output');
+
+  update('terminal_update',{...about('dev',{endedAt:'2026-01-01T09:30:00Z'}),capabilities:null,exitStatus:{exitCode:2}});
+  update('state_update',{state:'idle',background:background('test')});
+  assert.deepEqual(summary(conversation),[['test','npm run test',true,true,undefined],['dev','npm run dev',false,false,2]]);
+  assert.equal(conversation.terminals()[1].end,Date.parse('2026-01-01T09:30:00Z'));
+  exit();
+  assert.deepEqual(conversation.terminals(),[]);
+});
+
+test('a terminal that ended before the window opened is in the list',() => {
+  const {conversation,update} = chat({toClock:at => at});
+  update('terminal_update',{terminalId:'t1',command:'make',capabilities:null,exitStatus:{exitCode:null},_meta:{'app.circus/background':{startedAt:'2026-01-01T09:00:00Z',endedAt:'2026-01-01T09:01:00Z'}}});
+  update('state_update',{state:'idle',background:[]});
+  assert.deepEqual(summary(conversation),[['t1','make',false,false,undefined]]);
+});
+
+test('a terminal that starts again runs again',() => {
+  const {conversation,update} = chat({toClock:at => at});
+  const about = {'app.circus/background':{startedAt:'2026-01-01T09:00:00Z',endedAt:null}};
+  update('terminal_update',{terminalId:'t1',command:'make',capabilities:null,exitStatus:{exitCode:1},_meta:about});
+  update('terminal_update',{terminalId:'t1',command:'make',capabilities:{cancel:{}},_meta:about});
+  update('state_update',{state:'idle',background:background('t1')});
+  assert.deepEqual(summary(conversation),[['t1','make',true,true,undefined]]);
+});
+
+test('another agent sends the output of its terminals in the background',() => {
+  const {conversation,update,prompt} = chat({toClock:at => at});
+  prompt('p1','Start it');
+  update('tool_call_update',{toolCallId:'c1',title:'npm run dev',kind:'execute',status:'in_progress',rawInput:{command:'npm run dev'}});
+  update('state_update',{state:'running',background:background('c1')});
+  update('terminal_output_chunk',{terminalId:'c1',data:btoa('ready\n')});
+  update('terminal_update',{terminalId:'c1',command:'npm run dev'});
+  assert.deepEqual(summary(conversation),[['c1','npm run dev',true,false,undefined]]);
+  assert.equal(conversation.outputOf('c1'),'ready\n');
+  assert.equal(conversation.terminals()[0].call,'c1');
+  // It works on in the foreground.
+  update('state_update',{state:'running',background:[]});
+  assert.deepEqual(conversation.terminals(),[]);
+});
+
 test('a patch keeps the place of each change',() => {
   const [changed,created] = readPatch(`diff --git a/app/a.js b/app/a.js
 --- a/app/a.js

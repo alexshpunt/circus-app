@@ -3,6 +3,7 @@
 const {readPatch} = require('real/patch');
 const {unwrapCommand} = require('real/shell');
 const readUnfinished = require('real/unfinished');
+const createBackground = require('real/background');
 
 const INPUT_CHUNK = 'app.circus/inputChunk';
 
@@ -24,6 +25,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   // Calls whose arguments the agent still writes. They come in very small parts, so the chat reads
   // them only when it draws.
   const written = new Set();
+  const background = createBackground({terminals,callOf,toClock,commandOf:call => describe(call)[0].command});
 
   function terminal(id) {
     if (!terminals.has(id)) terminals.set(id,{output:'',decoder:new TextDecoder()});
@@ -62,8 +64,9 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     call.content = [...call.content,content];
     refresh(call);
   }
-  function updateTerminal({terminalId,command,output,exitStatus}) {
-    const state = terminal(terminalId);
+  function updateTerminal(update, now) {
+    const {terminalId,command,output,exitStatus} = update,state = terminal(terminalId);
+    background.take(state,update,now);
     if (command) state.command = command;
     if (output) {
       state.decoder = new TextDecoder();
@@ -81,9 +84,10 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     for (const call of calls.values()) if (terminalOf(call) === terminals.get(id)) refresh(call);
   }
   // Codex gives the terminal of a command the ID of its call.
-  function terminalOf(call) {
-    const shown = call.content.find(({type}) => type === 'terminal');
-    return terminals.get(shown?.terminalId ?? call.id);
+  const terminalIdOf = call => call.content.find(({type}) => type === 'terminal')?.terminalId ?? call.id;
+  const terminalOf = call => terminals.get(terminalIdOf(call));
+  function callOf(id) {
+    return calls.get(id) ?? [...calls.values()].find(call => terminalIdOf(call) === id);
   }
 
   function refresh(call) {
@@ -141,7 +145,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   return {
-    updateCall,addContent,updateTerminal,addOutput,readWritten,
+    updateCall,addContent,updateTerminal,addOutput,readWritten,background,
     find:id => calls.get(id)?.step,
     forget() {
       calls.clear();

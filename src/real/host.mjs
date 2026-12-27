@@ -75,7 +75,7 @@ export class AgentHost {
   }
 
   /** Does what a page asks for. `send` answers only this page. */
-  async receive({op,agent,session,before,message,settings,file,extensions,language,sessions,id = message?.id}, send) {
+  async receive({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -84,6 +84,7 @@ export class AgentHost {
       } else if (op === 'send') await this.#send(agent,message);
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
+      else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});
