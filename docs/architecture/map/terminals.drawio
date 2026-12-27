@@ -1,0 +1,85 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="terminals" name="Terminals of an agent">
+<mxGraphModel dx="1600" dy="970" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="970" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t-x1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Terminals that an agent runs" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="t-l0" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="Exists" vertex="1">
+<mxGeometry height="36" width="140" x="40" y="80" as="geometry" />
+</mxCell>
+<mxCell id="t-l1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="Decided" vertex="1">
+<mxGeometry height="36" width="140" x="190" y="80" as="geometry" />
+</mxCell>
+<mxCell id="t-l2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="Proposed" vertex="1">
+<mxGeometry height="36" width="140" x="340" y="80" as="geometry" />
+</mxCell>
+<mxCell id="t-l3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Alternative" vertex="1">
+<mxGeometry height="36" width="140" x="490" y="80" as="geometry" />
+</mxCell>
+<mxCell id="t-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · What you see. Example: chat &quot;Website&quot;, its agent started a server and a test run" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
+</mxCell>
+<mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while something runs" vertex="1">
+<mxGeometry height="130" width="340" x="40" y="190" as="geometry" />
+</mxCell>
+<mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Tab Terminals in the side panel&lt;/b&gt;&lt;br&gt;One row for each: name or command, machine, how long it runs. Those that ended stand below with their exit code" vertex="1">
+<mxGeometry height="130" width="340" x="433" y="190" as="geometry" />
+</mxCell>
+<mxCell id="t-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · Press a row&lt;/b&gt;&lt;br&gt;The live output of the terminal, and the step of the chat that started it. You only read, you do not type" vertex="1">
+<mxGeometry height="130" width="340" x="826" y="190" as="geometry" />
+</mxCell>
+<mxCell id="t-1d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1D · Stop&lt;/b&gt;&lt;br&gt;Ends this one terminal. The agent works on and sees that its command ended" vertex="1">
+<mxGeometry height="130" width="340" x="1220" y="190" as="geometry" />
+</mxCell>
+<mxCell id="t-e3" edge="1" parent="1" source="t-1a" target="t-1b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="t-e4" edge="1" parent="1" source="t-1b" target="t-1c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="t-e5" edge="1" parent="1" source="t-1c" target="t-1d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="t-x6" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2 · What counts as running" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="350" as="geometry" />
+</mxCell>
+<mxCell id="t-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · Terminals of the agent&lt;/b&gt;&lt;br&gt;Each command that the agent started, also on another machine. An open row shows the program that runs in it now" vertex="1">
+<mxGeometry height="130" width="480" x="40" y="400" as="geometry" />
+</mxCell>
+<mxCell id="t-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · Later: servers that left their terminal&lt;/b&gt;&lt;br&gt;A server started with nohup lives on after its command. Its environment still names the terminal, but the core must keep the link to the chat" vertex="1">
+<mxGeometry height="130" width="480" x="560" y="400" as="geometry" />
+</mxCell>
+<mxCell id="t-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · All processes of the system under the agent&lt;/b&gt;&lt;br&gt;Mostly the plumbing of the agent: language servers, hc events, hc connect. Terminals of Pi are not among them, because the core runs them" vertex="1">
+<mxGeometry height="130" width="480" x="1080" y="400" as="geometry" />
+</mxCell>
+<mxCell id="t-x7" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3 · Where the list comes from" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="560" as="geometry" />
+</mxCell>
+<mxCell id="t-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · Pi&lt;/b&gt;&lt;br&gt;The core has each terminal with its owner, command, name, start and tool call. The agent host already listens to the core" vertex="1">
+<mxGeometry height="130" width="340" x="40" y="610" as="geometry" />
+</mxCell>
+<mxCell id="t-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · Codex and Claude Code&lt;/b&gt;&lt;br&gt;They list their background terminals in state_update. The window does not read this list yet" vertex="1">
+<mxGeometry height="130" width="340" x="433" y="610" as="geometry" />
+</mxCell>
+<mxCell id="t-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · OpenCode&lt;/b&gt;&lt;br&gt;Lists nothing. Only a command inside a running step is visible" vertex="1">
+<mxGeometry height="130" width="340" x="826" y="610" as="geometry" />
+</mxCell>
+<mxCell id="t-3d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3D · One list for the window&lt;/b&gt;&lt;br&gt;The agent host turns 3A into the list of 3B. So the window knows one format and no certain agent" vertex="1">
+<mxGeometry height="130" width="340" x="1220" y="610" as="geometry" />
+</mxCell>
+<mxCell id="t-x8" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4 · Across all chats" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="770" as="geometry" />
+</mxCell>
+<mxCell id="t-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · First only in the chat&lt;/b&gt;&lt;br&gt;The sidebar stays as it is: it tells who needs you, who works and who is stuck" vertex="1">
+<mxGeometry height="110" width="740" x="40" y="820" as="geometry" />
+</mxCell>
+<mxCell id="t-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;4B · Also one page with the terminals of all chats&lt;/b&gt;&lt;br&gt;Like the Inbox. It finds a forgotten server at once, but adds one more button next to the name Circus" vertex="1">
+<mxGeometry height="110" width="740" x="820" y="820" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

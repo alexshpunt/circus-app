@@ -6,5 +6,6 @@
   "extensions",
   "core-extensions",
   "connect",
-  "questions"
+  "questions",
+  "terminals"
 ]
