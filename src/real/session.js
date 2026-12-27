@@ -11,6 +11,7 @@ function connectChat(){
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
+    terminals:()=>extensions.emit('terminals'),
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
@@ -28,7 +29,7 @@ function showMachines(){
   const known=host.agents.machines(),isKnown=st.machine===MACHINES[0].id||known.some(({name})=>name===st.machine);
   const far=isKnown?known:[...known,{name:st.machine,problem:'Not in Circus Core'}];
   MACHINES.splice(1,Infinity,...far.map(({name,problem})=>({id:name,name,off:!!problem,desc:problem??''})));
-  for(const {name} of far){HARNESSES[name]??=[];FOLDERS[name]??=[]}
+  for(const {name} of far)HARNESSES[name]??=[]
 }
 // start: the choices that the chat opened with.
 async function meetHost(start){
@@ -67,12 +68,14 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent}}:{
     isDemo:false,id:CHAT_ID,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
-    readPicture:file=>real.readPicture(file)
+    readPicture:file=>real.readPicture(file),
+    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),stop:id=>real.terminals.stop(id)},
+    showStep
   },
   kit:{
     icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
@@ -105,7 +108,6 @@ async function openReal(start){
   const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
   if(!installed)st.harness=agents[0].id;
   if(!cfg.real){
-    checkFolder();
     real.prepare(installed?start:undefined);
     return showRealAgents();
   }
@@ -125,19 +127,13 @@ async function openReal(start){
   context();
   showRealAgents();showReal();
 }
-// A default folder can be a sample. A folder that the user chose or used can be outside the list.
-function checkFolder(){
-  if(!st.from&&!host.agents.on(st.machine).folders().includes(st.folder))st.folder='~';
-}
 function startRealWith(choice){
-  checkFolder();
   real.changeAgent(st.harness,choice);
 }
 function showRealAgents(){
   if(!real)return;
   const agents=real.harnesses();
   HARNESSES[st.machine].splice(0,Infinity,...agents);
-  FOLDERS[st.machine].splice(0,Infinity,...host.agents.on(st.machine).folders());
   require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
   $('agent').textContent=HH().name;
   $('folder').querySelector('.path').textContent=st.folder;

@@ -48,7 +48,7 @@ function serveFile({pathname,searchParams}, {range}, response) {
 }
 /** hasFiles: an older host does not know the files. */
 async function startHost(machine, {hasFiles = true} = {}) {
-  const answers = {'/agents':[],'/folders?within=dev':{home:'/home/user',folders:[]},'/settings':{settings:{}}};
+  const answers = {'/agents':[],'/folders?within=':{home:'/home/user',folders:[]},'/settings':{settings:{}}};
   const server = createServer((request,response) => {
     if (answers[request.url]) return response.end(JSON.stringify(answers[request.url]));
     if (request.url.startsWith('/journal')) return response.writeHead(200,{'circus-journal':machine}).write(': caught up\n\n');

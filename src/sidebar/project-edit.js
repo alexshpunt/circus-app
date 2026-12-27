@@ -1,5 +1,6 @@
-// The menu of a project. Each of its rows does one thing: the name changes in the row of the project, the look and the
-// folder in a small card next to it. The window with all choices in create.js is only for a new project.
+// The menu of a project. Each of its rows does one thing: the name changes in the row of the project, the look in a
+// small card next to it and the folder in the menu for all folders. The window with all choices in create.js is only
+// for a new project.
 let renaming;
 
 function projectMenu(project) {
@@ -69,17 +70,9 @@ function changeLook(project, label, choices) {
     show({...projectAppearance(project),custom:true,[name]:name === 'tint' ? checked : value}));
   box.querySelector('input:checked').focus();
 }
+let pickProjectFolder;
 function changeFolder(project) {
-  const box = openPiece(project,{
-    label:'Set default folder',
-    content:folderInput(project.path)+`<p>Only new chats in this project use this folder. Leave it empty for automatic setup.</p>
-      <div id="validation" class="error" role="alert"></div>`,
-    keep() {
-      const path = checkFolder(box);
-      if (path === null) return false;
-      changeDefaultFolder(project,path);
-      return true;
-    }
-  });
-  box.querySelector('input').select();
+  pickProjectFolder ??= createFolderMenu({root:workspace.body,page:shell.page,folders});
+  pickProjectFolder({at:tree.querySelector(`.row[data-id="${project.id}"]`),machine:machineOf(project),automatic:true,current:project.path,
+    choose:path => changeDefaultFolder(project,path)});
 }

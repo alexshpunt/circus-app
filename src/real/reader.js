@@ -177,7 +177,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     last().tools.push(call.step);
     callTurns.set(call.id,last());
   }
-  function takeState({state,stopReason,error}) {
+  function takeState({state,stopReason,error,background}) {
+    steps.background.setListed(background);
     // The work ended with the close.
     if (session.closing) return;
     if (state === 'running' && last() && !sent.length && !session.compaction) work(last());
@@ -270,7 +271,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     agent_thought_chunk:({messageId,content}) => takeText('thoughts',messageId,content),
     tool_call_update:takeCall,
     tool_call_content_chunk:update => steps.addContent(update,now),
-    terminal_update:steps.updateTerminal,
+    terminal_update:update => steps.updateTerminal(update,now),
     terminal_output_chunk:steps.addOutput,
     state_update:takeState,
     replay_complete:endReplay,
@@ -374,6 +375,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     endReplay();
     const busy = isBusy();
     session.exited = true;
+    steps.background.forget();
     // The work ended with the close. A message from after it waits for the next start of the agent.
     if (session.closing) return;
     session.compaction = undefined;
@@ -394,7 +396,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,addOlder,items,adopt,keep,
+    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,terminals:steps.background.list,outputOf:steps.background.outputOf,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     // The messages that the agent has not shown yet.
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) || entry.command && entry.local),

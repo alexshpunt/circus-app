@@ -5,13 +5,15 @@ const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':
 // The object of the menu. Its row lies under the menu, so the menu names it.
 const headOf = ({head,icon = '',note = '',color}) => `<div class="menu-head" aria-hidden="true" ${color ? `style="--tint:${color}"` : ''}>
   ${icon}<span class="title">${escape(head)}</span><span class="value">${escape(note)}</span></div>`;
-const rowOf = ({name,icon,key = '',value = '',off,danger,chosen},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
-  ${icon ? `<span class="mark">${icon}</span>` : ''}<span class="main name">${escape(name)}</span><span class="${value ? 'value' : 'key'}">${escape(value || key)}</span></button>`;
+// The end of a path says more than its start, so a long one loses its start.
+const nameOf = (name,isPath) => isPath ? `<span class="main name path" title="${escape(name)}"><bdi dir="ltr">${escape(name)}</bdi></span>` : `<span class="main name">${escape(name)}</span>`;
+const rowOf = ({name,icon,key = '',value = '',off,danger,chosen,isPath},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
+  ${icon ? `<span class="mark">${icon}</span>` : ''}${nameOf(name,isPath)}<span class="${value ? 'value' : 'key'}">${escape(value || key)}</span></button>`;
 
 /**
  * open(items,place,from): place puts the menu on the screen. An item is one of
  * {name,icon,key,value,off,danger,chosen,run}: a row. value is what is set now, danger marks a row that deletes,
- * chosen is true or false in a list where one row is always set;
+ * chosen is true or false in a list where one row is always set, isPath marks a name that is a path;
  * {head,icon,note,color}: the object of the menu, only as the first one;
  * {}: a line.
  */
@@ -83,7 +85,15 @@ module.exports = function createRowMenu({root,name}) {
   });
   return {draw,open,close,isOpen:() => isOpen};
 };
+// The first rules are those of the popups in kit.css. The sidebar has a tree of its own without them.
 module.exports.css = `
+.row-menu {position:fixed;z-index:50;display:none;box-sizing:border-box;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
+.row-menu.show {display:block}
+.row-menu .pop-row {display:flex;align-items:center;gap:10px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.row-menu .main {flex:1;min-width:0}
+.row-menu .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.row-menu .name.path {direction:rtl;text-align:left}
+.row-menu .pop-sep {height:1px;background:var(--divider)}
 .row-menu {width:max-content;min-width:216px;max-width:min(320px,calc(100vw - 12px));padding:4px;border-radius:10px;
   font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text);animation:menu-in 90ms ease-out}
 @keyframes menu-in {from {opacity:0}}
@@ -101,7 +111,7 @@ module.exports.css = `
 .row-menu .pop-row:is(:active:enabled,[aria-checked=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .row-menu .pop-row[aria-checked=true] {font-weight:600}
 .row-menu .pop-row[aria-checked=true]:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
-.row-menu .pop-row.off {color:var(--muted)}
+.row-menu .pop-row.off {color:var(--muted);cursor:default}
 .row-menu .pop-row.danger:enabled {color:var(--err)}
 .row-menu .value {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
 .row-menu :is(.value,.key) {font-size:12px}

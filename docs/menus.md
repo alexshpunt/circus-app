@@ -24,3 +24,12 @@ The menu of a picture has its own code, because its row changes to “Copied”,
 The lists with a search and the compact menus of the caption and the panels have a look of their own. They stand in the same section of the kit.
 
 A closed menu is empty. The gradients of the color icons have fixed names, and an icon elsewhere would take its color from the hidden menu and disappear.
+
+## Choice of a folder
+
+A new chat, the default folder of a project and the window for a new project use the same menu, [folders/index.js](../src/folders/index.js).
+
+- **The last folders come first.** The menu has the last eight folders that the user chose or started a chat in, for each machine apart. Until there are eight, the folders of the chats in the sidebar fill the list. Folders of helpers do not count, because the user did not choose them.
+- **Choose Folder…** is the last row. It opens a dialog with the folders of the machine. The folder dialog of Windows sees only this computer, and an agent can run on any machine, so Circus has one dialog of its own for all of them.
+- **The path and the list are one.** A press on a folder opens it and puts it into the path. A typed name filters the list. The dialog refuses a path that is not a folder on the machine, and it keeps what the user typed.
+- Folders with a dot at the start show only after the user types the dot.

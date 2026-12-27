@@ -69,7 +69,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',folders=[],extensions=[],helpers,settings,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -96,7 +96,7 @@
       ready(message){
         const known=JSON.stringify(helpers);
         let running;
-        ({agents,home,folders,extensions=[],helpers:running=[],settings,defaultPrompt}=message);
+        ({agents,home,extensions=[],helpers:running=[],settings,defaultPrompt}=message);
         if(JSON.stringify(running)!==known)helpers=running;
         ready();
         if(!message.reading)past.resolve();
@@ -127,7 +127,7 @@
       opened,
       // The options of the agents are known, unless no agent told them yet.
       learned:past.promise,
-      agents:()=>agents,folders:()=>folders,
+      agents:()=>agents,
       // The home of the user on the machine.
       home:()=>home,
       // The extensions of the machine: their names, titles and the addresses of their scripts.
@@ -178,6 +178,8 @@
       // The stored messages with a code block of this language in sessions: [{agent, session}], and those of the user
       // after them: [{agent, session, messages: [{from_user, id, text, time}]}].
       blocks:(language,sessions)=>ask({op:'blocks',language,sessions}),
+      // The end of what a terminal of an agent printed, as text.
+      output:terminal=>ask({op:'output',terminal}),
       bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{
