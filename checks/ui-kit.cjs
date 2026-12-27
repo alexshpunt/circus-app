@@ -1,0 +1,94 @@
+// Open the UI kit, use its main controls and check that nothing breaks or sticks out.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {mkdtempSync,writeFileSync,rmSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const {join} = require('node:path');
+const {chromium} = require('./lib/browser.cjs');
+
+async function check(browser,url,width) {
+  const page = await browser.newPage({viewport:{width,height:900}});
+  const errors = [];
+  page.on('pageerror',error => errors.push(String(error)));
+  await page.goto(url);
+  assert.deepEqual(errors,[]);
+  assert.ok(await page.locator('.kit-block').count() > 40);
+
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.kit-block')]
+    .filter(el => el.scrollWidth > el.clientWidth+1).map(el => el.id));
+  assert.deepEqual(wide,[],'Blocks wider than the page at '+width);
+
+  // A menu that is always open shows its rows.
+  for (const id of ['context-menu','menu-rows','app-menu','brand-menu','tab-menu'])
+    assert.ok(await page.locator(`#${id} .kit-shown .pop-row`).first().isVisible(),id);
+
+  // The menus of the product work in the kit: the right button on a card and the dropdown of a button.
+  const live = page.locator('#menu-live .sidebar-menu.show');
+  await page.locator('#menu-live [data-kind=chat]').click({button:'right'});
+  assert.equal(await live.locator('.title').innerText(),'Backend');
+  await page.keyboard.press('Escape');
+  assert.equal(await live.count(),0);
+  const dropdown = page.locator('#menu-dropdown .open'),list = page.locator('#menu-dropdown .brand-menu.show');
+  await dropdown.click();
+  await list.waitFor();
+  await dropdown.click();
+  assert.equal(await list.count(),0);
+
+  // Real list: open, filter, choose with the keyboard.
+  const value = page.locator('#select .ui-select');
+  await value.click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await value.textContent(),'workstation');
+
+  // A second press on the button closes its menu.
+  const model = page.locator('#picker-button .demo');
+  await model.click();
+  await page.locator('body > .pop.show').waitFor();
+  await model.click();
+  assert.equal(await page.locator('body > .pop.show').count(),0);
+
+  // A list keeps its search, and an unknown word shows the empty state.
+  await page.locator('#search-list input').fill('zzz');
+  await page.locator('#search-list').getByText('Nothing found').waitFor();
+
+  // Only the icon of an agent that works performs.
+  const moving = name => page.locator('#chat-states .topic').filter({hasText:name}).locator('.harness')
+    .evaluate(el => el.getAnimations().length);
+  // A performer rests between two acts for up to 400 ms.
+  let performs = 0;
+  for (let i = 0; i < 40 && !performs; i++) {
+    performs = await moving('Working too');
+    await page.waitForTimeout(50);
+  }
+  assert.equal(performs,1);
+  assert.equal(await moving('Waits for a message'),0);
+
+  await page.locator('.kit-filter').getByText('Proposals').click();
+  assert.equal(await page.locator('.kit-block[data-status=live]:visible').count(),0);
+  await page.locator('.kit-filter').getByText('All').click();
+
+  if (process.env.SHOTS) {
+    for (const section of await page.locator('.kit-section').all())
+      await section.screenshot({path:`${process.env.SHOTS}/kit-${width}-${await section.getAttribute('id')}.png`});
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
+async function main() {
+  const folder = mkdtempSync(join(tmpdir(),'ui-kit-'));
+  const file = join(folder,'ui-kit.html');
+  const {buildKit} = await import(pathToFileURL('kit/build.mjs').href);
+  writeFileSync(file,buildKit());
+  const browser = await chromium.launch();
+  try {
+    for (const width of [1280,360]) await check(browser,pathToFileURL(file).href,width);
+    console.log('The UI kit opens, and its controls work in wide and narrow windows.');
+  } finally {
+    await browser.close();
+    rmSync(folder,{recursive:true});
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,0 +1,110 @@
+// The sidebar docks next to the workspace. A narrow overlay never changes the docked preference.
+let collapsed = false;
+const edge = $('#sidebarEdge');
+const overlayMode = () => shell.box.clientWidth < 960;
+
+function showPanel(visible) {
+  mount.hidden = !visible;
+  const button = workspace.toggle;
+  const label = visible ? 'Hide sidebar' : 'Show sidebar';
+  button.setAttribute('aria-label',label);
+  button.setAttribute('aria-expanded',String(visible));
+  button.title = label+' (Ctrl+Alt+B)';
+  showCalls();
+  if (visible) measurePanel();
+  workspace.place();
+}
+
+function restorePanel() {
+  showPanel(!overlayMode() && !collapsed);
+}
+
+function togglePanel() {
+  const opening = mount.hidden;
+  if (!overlayMode()) collapsed = !opening;
+  showPanel(opening);
+  if (opening) return inSettings() ? focusSection() : focusItem(state.selected);
+  if (inSettings()) chat().demo.openSettings();
+  else chat().demo.focusDraft();
+}
+
+function attachPanel() {
+  let narrow;
+  workspace.body.prepend(mount);
+  new shell.page.ResizeObserver(() => {
+    if (!shell.box.clientWidth) return;
+    if (narrow !== overlayMode()) {
+      narrow = overlayMode();
+      workspace.body.parentElement.classList.toggle('narrow',narrow);
+      restorePanel();
+    } else measurePanel();
+  }).observe(shell.box);
+  restorePanel();
+}
+// The buttons and the line of the header keep the scale of the system, as the caption does.
+function zoomPanel(percent) {
+  zoomed = percent;
+  mount.style.zoom = percent/100;
+  mount.style.setProperty('--caption-scale',100/percent);
+  measurePanel();
+}
+
+// Leave space for the conversation when docked. The overlay can cover
+// the conversation. Preserve the requested width while the window temporarily shrinks.
+function panelLimits() {
+  const available = shell.box.clientWidth/dragScale();
+  const min = Math.min(240,available);
+  // Even the overlay leaves the window buttons free.
+  const max = Math.max(min,available-(overlayMode() ? 160 : 420));
+  return {min,max};
+}
+
+function measurePanel() {
+  if (mount.hidden) return;
+  const {min,max} = panelLimits();
+  mount.style.maxWidth = max+'px';
+  edge.setAttribute('aria-valuemin',min);
+  edge.setAttribute('aria-valuemax',max);
+  edge.setAttribute('aria-valuenow',mount.offsetWidth);
+  workspace.toggle.closest('.titlebar').style.setProperty('--sidebar-width',mount.getBoundingClientRect().width+'px');
+}
+
+function setPanelWidth(width) {
+  const {min,max} = panelLimits();
+  mount.style.width = width == null ? '' : Math.max(min,Math.min(width,max))+'px';
+  measurePanel();
+}
+
+let resizing;
+edge.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  edge.setPointerCapture(event.pointerId);
+  resizing = {
+    start:event.clientX, width:mount.getBoundingClientRect().width, previous:mount.style.width
+  };
+  edge.classList.add('resizing');
+};
+edge.onpointermove = event => {
+  if (!resizing || !edge.hasPointerCapture(event.pointerId)) return;
+  const delta = event.clientX-resizing.start;
+  setPanelWidth((resizing.width+delta)/dragScale());
+};
+edge.onpointercancel = () => {
+  if (!resizing) return;
+  mount.style.width = resizing.previous;
+  measurePanel();
+};
+edge.onlostpointercapture = () => {
+  resizing = null;
+  edge.classList.remove('resizing');
+};
+edge.ondblclick = () => setPanelWidth(null);
+edge.onkeydown = event => {
+  if (event.key === 'Enter') setPanelWidth(null);
+  else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+    const step = event.shiftKey ? 1 : 10;
+    setPanelWidth(mount.offsetWidth+(event.key === 'ArrowRight' ? step : -step));
+  } else return;
+  event.preventDefault();
+  event.stopPropagation();
+};

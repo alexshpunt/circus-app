@@ -1,0 +1,193 @@
+// The conversation that the chat shows. When its agent tells the conversation again, a second reader takes
+// the replay. The chat changes only when the replay is complete, in one step, and keeps the turns that it
+// already shows.
+const createReader = require('real/reader');
+
+// What the chat reads from the reader that it shows.
+const SHOWN = ['queue','returned','lined','options','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
+// The state of the last turn. It ends with the connection.
+const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
+// How a turn began.
+const FIXED = ['user','t','at','started','receipt'];
+const KINDS = ['tools','thoughts','responses'];
+
+const asksForReplay = ({direction,message}) => direction === 'to_agent' && !!message?.params?.replayFrom;
+const endsReplay = ({message,text}) => /^(Exited|Lost the connection)/.test(text) || message?.method === 'session/close';
+
+// A picture inside a message comes back from the agent with other breaks around it.
+const withoutSpaces = text => text.replace(/\s+/g,'');
+
+/** options: what each reader gets, see real/reader. */
+module.exports = function createConversation(options) {
+  // The chat holds this list, so it stays the same one.
+  const turns = [],redrawn = [];
+  let current = createReader(options),next;
+  current.adopt(turns,new Map());
+
+  function drop() {
+    next = undefined;
+  }
+  // The replay that the chat waits for is complete. Without a known turn there is a gap in between.
+  function arrive() {
+    const known = new Map(current.items());
+    if (!known.size || !next.before || [...next.items()].some(([id]) => known.has(id))) show();
+  }
+
+  // The turns that both readers have: the turn that the chat shows for a turn of the replay.
+  function findKnown() {
+    const known = new Map(current.items()),pairs = new Map(),taken = new Set();
+    for (const [id,{turn}] of next.items()) {
+      const shown = known.get(id)?.turn;
+      if (!shown || pairs.has(turn) || taken.has(shown)) continue;
+      pairs.set(turn,shown);
+      taken.add(shown);
+    }
+    return pairs;
+  }
+  // The replay can begin in the middle of a turn. The chat keeps what it has from before that place.
+  function joinStart(shown, turn, ids) {
+    const at = Math.min(...KINDS.flatMap(kind => turn[kind].map(item => item.at)));
+    for (const kind of KINDS) {
+      const isBefore = item => item.at < at && !ids.has(item);
+      turn[kind] = [...shown[kind].filter(isBefore),...turn[kind]];
+    }
+  }
+  function update(shown, turn) {
+    for (const key of RUN_STATE) delete shown[key];
+    if (turn.working || turn.waits) delete shown.notice;
+    for (const [key,value] of Object.entries(turn)) {
+      if (value !== undefined && value !== '' && !(shown[key] && FIXED.includes(key))) shown[key] = value;
+    }
+  }
+
+  // Puts the replay in the place of what the chat shows.
+  function show() {
+    if (!next) return;
+    const told = next.turns,known = new Map(current.items()),pairs = findKnown();
+    const start = told.findIndex(turn => pairs.has(turn));
+    let first = turns.length && current.first + turns.length - told.length,older = [],{before} = next;
+    if (start >= 0) {
+      const at = turns.indexOf(pairs.get(told[start]));
+      older = turns.slice(0,Math.max(0,at - start));
+      first = current.first + at - start - older.length;
+      if (older.length) before = current.before;
+    }
+    const ids = new Set();
+    for (const [id,{item}] of next.items()) {
+      if (item) ids.add(item);
+      const own = known.get(id)?.item;
+      if (own) ids.add(own);
+    }
+    for (const [turn,shown] of pairs) {
+      const isCut = !turn.user;
+      // The chat has the end of the turn, and the replay has all of it.
+      if (!isCut && turn.user !== shown.user) {
+        pairs.delete(turn);
+        continue;
+      }
+      if (isCut && turn === told[0]) {
+        const count = turn.tools.length + turn.thoughts.length + turn.responses.length;
+        joinStart(shown,turn,ids);
+        const joined = turn.tools.length + turn.thoughts.length + turn.responses.length;
+        if (joined > count || shown.user) before = current.before;
+      }
+      update(shown,turn);
+      redrawn.push(shown);
+    }
+    const replayed = told.map(turn => pairs.get(turn) ?? turn);
+    const waiting = current.unanswered(),taken = findNew(known);
+    turns.splice(0,Infinity,...older,...replayed);
+    next.adopt(turns,pairs);
+    next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
+    Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
+    if (!next.options.length) next.options = current.options;
+    next.returned.push(...current.returned);
+    next.lined.push(...current.lined);
+    if (current.closing) next.close();
+    current = next;
+    drop();
+    for (const entry of waiting) carry(entry,taken);
+  }
+  // The messages of the user that the chat did not know before the replay.
+  function findNew(known) {
+    const fresh = [];
+    for (const [id,{turn,item}] of next.items()) if (!item && !known.has(id)) fresh.push(withoutSpaces(turn.user));
+    return fresh;
+  }
+  // A message that the agent has not shown yet goes on to wait after the replay.
+  function carry(entry, taken) {
+    const {id,value,mode,at,local} = entry;
+    if (current.promptOf(id)) return;
+    const place = local ? -1 : taken.indexOf(withoutSpaces(value));
+    if (place >= 0) return taken.splice(place,1);
+    const isBusy = current.isBusy();
+    // The agent does not have it any more.
+    if (!local && !isBusy) return current.returned.push(entry);
+    current.prompt(id,value,{mode,at,local,turn:isBusy ? undefined : entry.turn});
+  }
+
+  const conversation = {
+    turns,redrawn,
+    /** The place before the replay when it does not meet what the chat shows. */
+    get gap() { return next && !next.replays ? next.before : undefined; },
+    isReplaying:() => !!next,
+    /** Where the agent works, as it told last. */
+    get folder() { return next?.folder ?? current.folder; },
+    /** Ends the wait for older parts, also when they did not meet what the chat shows. */
+    show,
+    take(line) {
+      if (asksForReplay(line)) {
+        next = createReader(options);
+        current.whole = current.lost = false;
+      } else if (next && endsReplay(line)) drop();
+      const isWaiting = next?.replays;
+      (next ?? current).take(line);
+      if (!isWaiting || next.replays) return;
+      if (next.whole) arrive();
+      else drop();
+    },
+    /** The lines of the journal from before the chat opened. */
+    takePast(lines) {
+      let past = createReader(options);
+      for (const line of lines) {
+        if (asksForReplay(line)) past = createReader(options);
+        past.take(line);
+      }
+      next = past;
+      if (past.replays) return;
+      if (past.whole) return arrive();
+      drop();
+      current.exited = past.exited;
+      current.folder = past.folder;
+      if (past.options.length) current.options = past.options;
+    },
+    /** The end of the conversation from our own history. */
+    takePage(page) {
+      next = createReader(options);
+      next.addOlder(page);
+      show();
+    },
+    /** A part of our history before this place. */
+    addOlder(page, before) {
+      if (conversation.gap === before) {
+        next.addOlder(page);
+        arrive();
+      } else if (current.before === before) current.addOlder(page);
+    },
+    prompt:(id, text, choice) => current.prompt(id,text,{...choice,local:true}),
+    /** The agent host does not have the message. */
+    isLocal:id => !!current.promptOf(id)?.local,
+    isQueued:id => current.queue.some(entry => entry.id === id),
+    /** The messages that no agent has go back to the user. */
+    giveBackLocal() {
+      for (const {id,local} of current.unanswered()) if (local) current.giveBack(id);
+    }
+  };
+  for (const name of ['isBusy','showRequest','readWritten','reject','giveBack','interrupt','close','exit']) {
+    conversation[name] = (...given) => current[name](...given);
+  }
+  for (const name of SHOWN) {
+    Object.defineProperty(conversation,name,{enumerable:true,get:() => current[name],set:value => {current[name] = value;}});
+  }
+  return conversation;
+};

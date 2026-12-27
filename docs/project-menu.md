@@ -1,0 +1,9 @@
+# Menu of a project
+
+- **One window only to create.** New project keeps the window with all choices. For an existing project, each row of the menu does one thing: **Rename**, **Change Icon**, **Change Color**, **Set Default Folder** and **Delete**. The tint of the background is in Change Color, because it uses the color.
+- **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. A click on the icon opens and closes the project, as a click on the name does.
+- **The name** turns into a field in its row. Enter or a press elsewhere keeps the new name, Escape and an empty field keep the old one.
+- **Delete** removes the project with all its chats, as the [trash of the archive](./design.md#archive) does. It asks first and tells how many chats go. The agents stop first. The folder and the files on the disk stay. To close a project and keep it, press × on its row.
+- **Icon, color and folder** open in a small card below the row. The project shows an icon and a color at once, so the card has no preview and no Save. Enter or a press elsewhere keeps the choice, Escape brings the old one back. A wrong folder path keeps the card open with the reason.
+
+The code is in [project-edit.js](../src/sidebar/project-edit.js). The card is shared with the [menu of a chat](./chat-menu.md), and so is the code that opens the menu.

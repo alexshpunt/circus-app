@@ -1,0 +1,265 @@
+// Connects the pages to the agent host of one machine: follows its journal and passes the messages of the chats to
+// the agents.
+import { LostConnection } from './core.mjs';
+import { createFiles } from './files.mjs';
+import { JournalIndex } from './index.mjs';
+
+/** Names the journal. Each start of the host has a new one. */
+const JOURNAL_HEADER = 'circus-journal';
+/** The host sends it after the last line of the past. */
+const CAUGHT_UP = ': caught up';
+/** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
+const HELPERS_CHANGED = '_circus/helpers_changed';
+/** The projects of the user, in the home of the machine. */
+const PROJECTS = 'dev';
+const RETRY_MS = 100;
+const RECONNECT_MS = 1000;
+
+const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
+
+export class AgentHost {
+  #core;
+  #machine;
+  #files;
+  #describe;
+  #connection;
+  #index = new JournalIndex();
+  #pages = new Set();
+  #agents = [];
+  #home = '';
+  #folders = [];
+  /** What the pages know about the extensions. */
+  #described = [];
+  /** The chats that agents started for their own work. */
+  #helpers = [];
+  #settings;
+  #journal;
+  #lastSeq = 0;
+  /** The pages asked for nothing in this journal yet, so its past is only for the index. */
+  #isNewJournal = true;
+  #ready;
+  /** Resolved when the past of the journal is read and the index knows each session. */
+  #past = Promise.withResolvers();
+  #isReading = true;
+  /** How often another host took the place of the one before. */
+  #restarts = 0;
+
+  /**
+   * core: the way to the host. machine: its name in Circus Core, or undefined for this computer.
+   * programs: those of the user, only for this computer. describe: tells what the pages know about the extensions.
+   */
+  constructor({core,machine,programs,describe = async () => []}) {
+    this.#core = core;
+    this.#machine = machine;
+    this.#files = createFiles({
+      ask:path => this.#askAgain(() => this.#connection.ask(path)),
+      read:(...part) => this.#askAgain(() => this.#connection.read(...part)),
+      home:() => this.#home,programs,machine
+    });
+    this.#describe = describe;
+  }
+
+  /** Adds a page: `send` gets the messages for it. Returns what removes the page. */
+  async join(send) {
+    const isStarted = !!this.#ready;
+    this.#ready ??= this.#start();
+    try {
+      await this.#ready;
+    } catch (error) {
+      this.#ready = undefined;
+      throw error;
+    }
+    // The user can install, update or remove an extension between two pages.
+    if (isStarted) await this.#refreshAgents();
+    this.#described = await this.#describe();
+    this.#pages.add(send);
+    this.#tell(send,this.#introduction());
+    return () => this.#pages.delete(send);
+  }
+
+  /** Does what a page asks for. `send` answers only this page. */
+  async receive({op,agent,session,before,message,settings,file,id = message?.id}, send) {
+    const reply = answer => this.#tell(send,answer);
+    try {
+      if (op === 'history') {
+        await this.#past.promise;
+        reply({op,agent,session,lines:this.#index.history(agent,session)});
+      } else if (op === 'send') await this.#send(agent,message);
+      else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
+      else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
+      else if (op === 'give_back') {
+        await this.#post(`/helpers/${encodeURIComponent(session)}/give-back`,{});
+        reply({op:'done',id});
+      }
+      else if (op === 'change_settings') {
+        await this.#changeSettings(settings);
+        reply({op:'done',id});
+      }
+      else throw new Error(`Unknown request ${op}`);
+    } catch (error) {
+      reply({op:'error',agent,id,message:error.message});
+    }
+  }
+
+  #introduction() {
+    const agents = this.#agents.map(agent => ({...agent,...this.#index.facts(agent.id)}));
+    return {op:'ready',agents,home:this.#home,folders:this.#folders,extensions:this.#described,helpers:this.#helpers,...this.#settings,...(this.#isReading && {reading:true})};
+  }
+  #broadcast(message) {
+    for (const send of this.#pages) this.#tell(send,message);
+  }
+  #tell(send, message) {
+    send(this.#machine ? {...message,machine:this.#machine} : message);
+  }
+
+  async #start() {
+    await this.#connect();
+    const {home,folders} = await this.#connection.ask(`/folders?within=${PROJECTS}`);
+    this.#home = home;
+    this.#folders = folders.map(name => `~/${PROJECTS}/${name}`);
+    this.#follow();
+  }
+  /** Circus Core starts the host when it does not run. */
+  async #connect() {
+    this.#connection = await this.#core.connect(this.#machine);
+    await this.#readAgents();
+    await this.#readSettings();
+    await this.#readHelpers();
+  }
+  async #readHelpers() {
+    try {
+      this.#helpers = await this.#connection.ask('/helpers');
+    } catch (error) {
+      if (error instanceof LostConnection) throw error;
+      // A host from before the helpers does not know the question.
+      this.#helpers = [];
+    }
+  }
+  async #tellHelpers() {
+    await this.#readHelpers();
+    this.#broadcast(this.#introduction());
+  }
+  /** The host looks for the extensions of its machine with this question. */
+  async #readAgents() {
+    this.#agents = await this.#connection.ask('/agents');
+  }
+  async #refreshAgents() {
+    try {
+      await this.#readAgents();
+    } catch (error) {
+      // The next connection asks again.
+      if (!(error instanceof LostConnection)) throw error;
+    }
+  }
+
+  /** The answer comes through the journal, so the journal has to be there first. */
+  async #send(agent, message) {
+    const restarts = this.#restarts;
+    await this.#past.promise;
+    // The pages know that this message got lost, and the next host does not know its session yet.
+    if (restarts !== this.#restarts) return;
+    const params = message.params?.cwd ? {...message.params,cwd:message.params.cwd.replace(/^~(?=$|\/)/,this.#home)} : message.params;
+    await this.#post(`/agents/${agent}/messages`,{jsonrpc:'2.0',...message,...(params && {params})});
+  }
+  /** A part of our own history. */
+  #page(agent, part) {
+    return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** While a host ends, the next one answers. */
+  async #askAgain(ask) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (!(error instanceof LostConnection)) throw error;
+      await pause(RETRY_MS);
+      await this.#past.promise;
+      return ask();
+    }
+  }
+  #post(path, body, method = 'POST') {
+    return this.#connection.ask(path,{method,body});
+  }
+
+  /** The settings of the machine, with the prompt that the host uses without one from the user. */
+  async #readSettings() {
+    this.#settings = await this.#connection.ask('/settings');
+  }
+  async #changeSettings(settings) {
+    await this.#post('/settings',settings,'PUT');
+    await this.#tellSettings();
+  }
+  async #tellSettings() {
+    await this.#readSettings();
+    this.#broadcast(this.#introduction());
+  }
+
+  /** The host sends its past lines first. */
+  async #follow() {
+    for (;;) {
+      try {
+        await this.#read(await this.#openJournal());
+      } catch {
+        // The next round tries again.
+      }
+      this.#connection.close();
+      // Without the host each request fails by itself, so nobody waits longer.
+      this.#endPast();
+      this.#past = Promise.withResolvers();
+      await pause(RECONNECT_MS);
+      await this.#connect().catch(() => {});
+    }
+  }
+  #catchUp() {
+    const isNews = this.#isNewJournal && !this.#isReading;
+    this.#isNewJournal = false;
+    this.#endPast();
+    if (isNews) this.#broadcast(this.#introduction());
+  }
+  #endPast() {
+    this.#past.resolve();
+    if (!this.#isReading) return;
+    this.#isReading = false;
+    this.#tellSettings().catch(() => this.#broadcast(this.#introduction()));
+  }
+  async #openJournal() {
+    const options = {headers:{'last-event-id':String(this.#lastSeq)}};
+    const {headers,body} = await this.#connection.open('/journal?native=false',options);
+    const known = this.#journal;
+    this.#journal = headers[JOURNAL_HEADER];
+    // The first journal, or the same one after a break in the connection.
+    if (known === undefined || known === this.#journal) return body;
+    // The host before ended. The new one knows nothing of the sessions, so the chats resume them.
+    body.destroy();
+    this.#index.forgetLines();
+    this.#lastSeq = 0;
+    this.#isNewJournal = true;
+    this.#restarts++;
+    this.#broadcast({op:'restarted'});
+    return this.#openJournal();
+  }
+  async #read(body) {
+    let rest = '';
+    for await (const text of body.setEncoding('utf8')) {
+      const lines = (rest + text).split('\n');
+      rest = lines.pop();
+      for (const line of lines) {
+        if (line.startsWith('data:')) this.#take(JSON.parse(line.slice(5)));
+        else if (line === CAUGHT_UP) this.#catchUp();
+      }
+    }
+  }
+  #take(line) {
+    this.#lastSeq = line.seq;
+    const before = this.#index.facts(line.agent),lines = this.#index.take(line);
+    if (this.#isNewJournal) return;
+    if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
+    const learned = this.#index.facts(line.agent) !== before;
+    if (learned) this.#broadcast(this.#introduction());
+    for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});
+    // A page waits for the answer to its request, also when the answer names no session.
+    const answer = line.direction === 'from_agent' && line.message && !line.message.method;
+    if (!lines.length && answer) this.#broadcast({op:'line',agent:line.agent,line});
+    // The host chooses a model for the lines when an agent tells its models for the first time.
+    if (learned) this.#tellSettings().catch(() => {});
+  }
+}

@@ -1,0 +1,154 @@
+// Replay visible messages, call metadata and synthetic review events. Recorded commands are never executed.
+let run, nextRun, heldRun, replayIndex = -1;
+function cancelRun(){
+  clock.cancel(run);run=nextRun=undefined;
+}
+function later(ms,fn){
+  cancelRun();
+  nextRun=fn;
+  run=clock.after(()=>{run=nextRun=undefined;fn()},ms);
+}
+// A few steps with their tool calls, then the reply. Commands are never executed.
+function playSteps(turn,{steps,reply},at=0){
+  const time=()=>clock.date().toTimeString().slice(0,8);
+  if(at>=steps.length){
+    const response={rt:time(),text:''};
+    (turn.responses??=[]).push(response);
+    return streamText(turn,response,reply,()=>finish(turn));
+  }
+  const [name,args,result]=steps[at],bash=name==='bash';
+  const call={t:time(),name,args,...(bash&&{cmd:args}),live:true,began:clock.now()};
+  turn.tools.push(call);turn.working=true;renderProgress(turn);
+  later(2600,()=>{
+    Object.assign(call,{live:false,durationMs:2600,result,...(bash&&{exit:0})});
+    if(atSteerBoundary(turn))return finish(turn);
+    playSteps(turn,{steps,reply},at+1);
+  });
+}
+function currentStep(turn){
+  if(turn.launch||turn.starting)return 'Starting '+HH().name;
+  if(agentTurn.connecting())return 'Connecting to '+HH().name;
+  if(connecting)return 'Restarting '+HH().name;
+  if(compaction)return 'Compacting the context';
+  if(turn.streaming)return 'Writing the reply';
+  const running=turn.tools.filter(call=>call.live);
+  if(!running.length)return turn.step||'Thinking';
+  const {verb,target}=describeStep(running.at(-1)),step=verb+' '+target.split('\n')[0];
+  // Only this line shows running steps, so it tells about the others too.
+  return running.length>1?running.length+' steps · '+step:step;
+}
+// More lines than the block below the line can show.
+const CURRENT_TEXT=2000;
+// What the current step writes. The line above already has a command of one line.
+function currentText(turn){
+  const call=turn.tools.findLast(call=>call.live);
+  if(!call)return {text:turn.thinking?turn.thoughts.at(-1).text.replaceAll('**','').trim().slice(-CURRENT_TEXT):''};
+  const input=call.input??call.cmd??'',known=currentStep(turn).includes(input);
+  const text=[known?'':input,call.result].filter(Boolean).join('\n').trimEnd();
+  return {text:text.slice(-CURRENT_TEXT),code:true};
+}
+function currentAgent(){
+  const turn=turns.at(-1);
+  if(launch?.phase==='failed')return {state:'failed',fault:'Could not connect to '+MACHINES.find(m=>m.id===st.machine).name};
+  if(!turn)return agentTurn.agentOf();
+  return agentTurn.agentOf(turn,{running:st.running||replayIndex>=0||!!launch||connecting,step:currentStep(turn)});
+}
+function streamWords(value,batch,append,done){
+  const words=value.match(/\s*\S+|\s+$/gu)||[];
+  let i=0;
+  function chunk(){
+    const part=words.slice(i,i+batch).join('');
+    append(part,i===0);
+    i+=batch;
+    if(i>=words.length)return done();
+    later(Math.min(135,36+part.length*5),chunk);
+  }
+  chunk();
+}
+function streamText(turn,response,value,done){
+  const started=clock.now();
+  turn.working=false;turn.streaming=true;turn.notice='';
+  turn.tta??=((started-turn.started)/1000).toFixed(1);
+  streamWords(value,1,(part,first)=>{
+    response.text+=part;
+    if(first){
+      renderProgress(turn);renderSessionInfo();
+    }else{
+      const node=$('chat').lastElementChild.querySelectorAll('.response');
+      const body=node[node.length-1];
+      patchContent(body,draftEditor.render(response.text));
+      feedback.refresh(body.closest(".turn"));
+      followColumns();
+    }
+  },()=>{turn.streaming=false;done()});
+}
+function atSteerBoundary(turn){
+  return st.queue[0]?.mode==='steer'&&!turn.tools.some(c=>c.live);
+}
+function deliverQueued(){
+  const {value,mode,marks}=st.queue.shift();
+  send(value,undefined,mode,marks);
+}
+function send(text,existing,receipt,marks,plan){
+  replayIndex=-1;
+  const starts=agentTurn.wake(turns.at(existing?-2:-1));
+  const time=()=>clock.date().toTimeString().slice(0,8);
+  const turn=existing||{t:time(),user:text,tools:[],receipt};
+  if(marks)turn.feedback=true;
+  if(!existing)turns.push(turn);
+  turn.started=clock.now();st.running=true;
+  if(!receipt)followLatest($('chat'));
+  if(ask){
+    ask=false;status('');
+    turn.waits={text:'Which part should I review?',answers:['Chat','Activity']};render();
+    if(marks)feedback.revealFeedback();
+    return;
+  }
+  turn.working=true;turn.starting=starts;render();
+  if(marks)feedback.revealFeedback();
+  if(!starts)return reply(turn,text,marks,plan);
+  later(900,()=>{delete turn.starting;reply(turn,text,marks,plan)});
+}
+function finish(turn,stopped=false){
+  cancelRun();heldRun=undefined;st.running=false;turn.streaming=turn.working=turn.thinking=false;
+  agentTurn.settle(turn);
+  for(const call of turn.tools)if(call.live){
+    call.live=false;call.durationMs=Math.max(0,Math.round(clock.now()-(call.began??turn.started)));
+    if(stopped)call.cancelled=true;
+  }
+  if(stopped){status('');turn.notice='Stopped.';feedback.restoreQueued(st.queue);st.queue=[];replayIndex=-1}
+  if(replayIndex+1>=examples.length)replayIndex=-1;
+  render();
+  if(st.queue.length)return deliverQueued();
+  if(replayIndex>=0&&replayIndex+1<examples.length){
+    later(950,()=>recordedTurn(replayIndex+1));
+  }else replayIndex=-1;
+}
+function stop(){
+  if(real&&!launch)return real.stop();
+  if(compaction)return settleCompaction(compaction,{cancelled:true});
+  if(launch)return cancel();
+  if(st.running)return finish(turns.at(-1),true);
+  if(replayIndex>=0){cancelRun();replayIndex=-1;renderComposer()}
+}
+function submit(alt,batch){
+  if(disconnected||connecting)return;
+  if(!batch&&feedback.has())return feedback.send(alt);
+  const value=batch?.value??draftEditor.markdown().trim();
+  if(!value){stop();return}
+  if(draftEditor.expanded())setDraftLayout('bottom');
+  if(!batch?.keepDraft){feedback.documents.sendQuotes(value);draftEditor.clear()}
+  if(agentTurn.waiting()?.answers)return agentTurn.answer(value,batch?.marks);
+  if(real){agentTurn.wake();followLatest($('chat'));return real.send(value,{later:alt||!!compaction})}
+  cancelReplay();
+  if(!st.running)return send(value,undefined,undefined,batch?.marks);
+  const mode=compaction||alt||!steers()?'follow-up':'steer';
+  const next=st.queue.findIndex(item=>item.mode==='follow-up');
+  st.queue.splice(mode==='steer'&&next!==-1?next:st.queue.length,0,{mode,value,marks:batch?.marks});
+  renderComposer();
+  if(compaction)followColumns();else followLatest($('chat'));
+}
+function cancelReplay(){
+  if(!st.running)cancelRun();
+  replayIndex=-1;
+}

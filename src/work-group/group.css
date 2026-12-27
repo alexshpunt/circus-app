@@ -1,0 +1,27 @@
+/* The work of a turn: a flat text line, and below it the steps while it is open. They lie on the
+   paper like the rest of the chat. */
+#main .work-group{min-width:0;position:relative;border-radius:6.6px}
+/* The hit area is taller than the text. The margins keep the text in place. */
+#main .work-group>summary{display:flex;align-items:center;gap:6px;min-height:27px;margin-block:-4px;border-radius:6.6px;scroll-margin-bottom:180px}
+#main .work-heading{opacity:.5;font-variant-numeric:tabular-nums;letter-spacing:.1px;word-spacing:1px}
+#main .work-group>summary:hover>.work-heading{opacity:.9}
+/* History: the same heading starts each block, and a hairline to the right separates it. */
+#main .work-block{padding-bottom:4px;margin-bottom:6px;border-radius:8.8px;scroll-margin-top:8px}
+#main .work-mark{display:flex;align-items:center;gap:6px;height:27px;padding-inline:3px;border-radius:6.6px}
+#main .work-mark::after{content:"";flex:1;height:1px;margin-left:3px;background:var(--hairline)}
+/* The arrow takes no space until it shows. Then the hairline gives way, and the text stays in place. */
+#main .work-mark>.work-jump{margin-right:-32.4px}
+#main .work-mark:is(:hover,:focus-visible,:has(:focus-visible))>.work-jump{margin-right:-3px}
+#main .work-mark:hover>.work-heading{opacity:.9}
+/* All steps show at once, and the column is the only thing that scrolls. A step goes 6px out of
+   the list, so the edge of an open one is level with the text of the heading. In History that text starts 3px
+   further in, and the list moves with it. */
+#main .work-list{margin:4px 6px}
+#main .work-block>.work-list{margin:0 9px 4px}
+#main .work-list:empty{display:none}
+#main .work-progress{display:flex;align-items:center;gap:9px;padding-inline:3px;color:var(--muted);height:27px;line-height:18.7px;font-variant-numeric:tabular-nums}
+#main .work-progress span{width:7px;text-align:center}
+#main .work-progress em{font-weight:700}
+@media(max-width:680px){
+  #main .work-progress time{display:none}
+}

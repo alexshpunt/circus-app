@@ -1,0 +1,16 @@
+# Real transcripts, generated private previews and local UI checks
+.local/
+local-review/
+/snapshots/
+node_modules/
+*.log
+*.local.*
+.env*
+.DS_Store
+/windows/bin/
+/windows/app.html
+/windows/obj/
+/checks/passwords/bin/
+/checks/passwords/obj/
+/checks/extension-databases/bin/
+/checks/extension-databases/obj/

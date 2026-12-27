@@ -1,0 +1,26 @@
+# Menus
+
+The menu of the right button and the menu under a button are one element, [row-menu.js](../src/row-menu.js).
+
+| Part | Rule |
+| --- | --- |
+| Head | Only in a menu of the right button on a row. The menu covers that row, so the head names the object: its icon, its name and its color as a quiet band. A state stands at the right, in the words of the sidebar. |
+| Row | Flat at rest, a raised plate under the pointer or with the focus, sunken while it is held down. These are the reliefs of all other buttons. |
+| Icon | From the [color set](../src/action-icons.js). Every row of a menu has one, or none has. The menu of a tab has none. |
+| Value | An icon shows what is set now where it can: **Change Icon** has the icon of the project, **Change Color** a dot of its color. A value in words stands at the right, such as the default folder. |
+| Chosen | Where one row of the menu is always set, such as the width of the text, that row stays sunken and bold. The menu opens with the focus on it. |
+| Key | Plain muted text at the right. It cannot be pressed, so it has no plate. |
+| Delete | Red and the last, below a line. |
+| Not possible now | The row stays in its place and is pale, so the others do not move. |
+
+The text has the size of the sidebar: 13.2px for the head and the rows, 12px for keys, values and states. At 14px the menu looked larger than the interface around it.
+
+The menu fades in for 90 ms. With reduced motion it shows at once.
+
+A new menu of the right button takes [context-menu.js](../src/context-menu.js) and gives it rows. The place is always [at the pointer](./design.md#menus-at-the-pointer). The first item can be the head, see the types in row-menu.js. The section **Menus** of the UI kit shows all parts and states.
+
+The menu of a picture has its own code, because its row changes to “Copied”, and takes the same styles.
+
+The lists with a search and the compact menus of the caption and the panels have a look of their own. They stand in the same section of the kit.
+
+A closed menu is empty. The gradients of the color icons have fixed names, and an icon elsewhere would take its color from the hidden menu and disappear.

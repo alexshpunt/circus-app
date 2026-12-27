@@ -1,0 +1,21 @@
+// A dialog that asks for one thing, with the look of dialog-styles.js: in the sidebar and in the window around the chats.
+
+/** Returns show(title,body,submit). A button with the value "cancel" closes the dialog, any other one submits. */
+module.exports = dialog => function show(title, body, submit) {
+  dialog.innerHTML = `<div class="prompt"><h2 id="heading"></h2>${body}</div>`;
+  dialog.querySelector('h2').textContent = title;
+  dialog.onclick = event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.value === 'cancel') return dialog.close();
+    submit(button.value);
+  };
+  dialog.onkeydown = event => {
+    if (event.key === 'Enter' && event.target.matches('input') && !event.isComposing) {
+      event.preventDefault();
+      submit();
+    }
+  };
+  dialog.showModal();
+  dialog.scrollTop = 0;
+};

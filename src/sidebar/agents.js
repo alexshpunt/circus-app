@@ -1,0 +1,152 @@
+// The states of the agents on the cards. The chat window owns the state of its agent. A chat that was not
+// opened yet shows the state of its last turn.
+const {agentOf,shown,mostUrgent,word:stateWord,fact,news} = require('agents/state');
+const light = '<span class="light" aria-hidden="true"></span>';
+const windows = new Map(), announced = new Map();
+let away = false, paused = false, notify;
+
+function agentState(item) {
+  return isLauncher(item) ? '' : shown(item.agent ?? {state:'idle'},item);
+}
+function stateMark(id, state, quiet) {
+  const label = stateWord(state,quiet);
+  // A redraw keeps the light that is already lit.
+  const steady = state && announced.get(id) === state;
+  return {
+    classes:[state && 's-'+state,steady && 'steady'].filter(Boolean).join(' '),
+    word:label ? text('word',label) : ''
+  };
+}
+function topicState(item) {
+  const state = agentState(item);
+  const {classes,word} = stateMark(item.id,state,item.agent?.quiet);
+  const asleep = isLauncher(item) || !item.awake;
+  const about = !item.parked && !isLauncher(item) && fact(item.agent ?? {state:'idle'},item);
+  const others = workspace.others(item.id).map(id => get(id).name).join(', ');
+  return {word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
+    classes:[classes,asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
+}
+// A folded project shows the most urgent state of its chats.
+function groupState(item) {
+  const chats = item.expanded ? [] : topics(item).filter(chat => chat !== state.selected || agentState(chat) !== 'done');
+  const urgent = mostUrgent(chats.map(agentState));
+  const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has a new reply',
+    frozen:'A chat is silent',working:'A chat is working'}[urgent];
+  const {classes,word} = stateMark(item.id,urgent);
+  if (item.parked) {
+    const back = topics(item,true).filter(chat => chat.closedWith === item.id).length;
+    return {classes:'asleep',word,title:`Restore ${item.name}${back ? ' with '+chatCount(back) : ''}`};
+  }
+  return {classes,word,title:'Project: '+item.name+(about ? ' · '+about : '')};
+}
+function closeAction(item) {
+  if (item.type === 'group') return projectAction(item);
+  if (isLauncher(item) || item.launching || item.forking || stopping.has(item)) return '';
+  return item.parked ? action('delete','Delete '+item.name) : action('park','Archive '+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
+}
+// The chat in use is blue. The other chats of the open space are light blue.
+function topicKinds(item) {
+  const current = item === state.selected;
+  return ['topic',helpersOf(item).length && 'owns',current && 'current',!current && workspace.open(item.id) && 'beside'];
+}
+// Change a row in place: a new state must not lose a click or the focus.
+function patchState(row, {classes,word,title}, kinds) {
+  const now = classes.split(' ').filter(name => name !== 'steady');
+  // The light that blinks goes on, and the light of an old state does not start again.
+  const steady = row.classList.contains('steady') && now.some(name => name.startsWith('s-') && row.classList.contains(name));
+  const next = ['row',...kinds,...now,steady && 'steady'].filter(Boolean).join(' ');
+  if (row.className !== next) row.className = next;
+  const button = row.querySelector('.primary');
+  if (button.title !== title) button.title = title;
+  const old = row.querySelector('.word');
+  if ((old?.outerHTML ?? '') === word) return;
+  old?.remove();
+  const fold = row.querySelector('.fold');
+  if (fold) fold.insertAdjacentHTML('afterend',word);
+  else button.insertAdjacentHTML('beforeend',word);
+}
+function patchAgents() {
+  for (const row of tree.querySelectorAll('.row:not(.history)')) {
+    const item = get(row.dataset.id);
+    if (item.type === 'group') {
+      patchState(row,groupState(item),['group']);
+      patchClose(row,item);
+      continue;
+    }
+    patchState(row,topicState(item),topicKinds(item));
+    // The icons of a folded chat hold its close button.
+    if (!row.parentElement.classList.contains('folded')) patchClose(row,item);
+  }
+  patchFolded();
+  showAgents();
+}
+function patchClose(row, item) {
+  const close = closeAction(item),button = row.querySelector('[data-action=park],[data-action=delete]');
+  if (button?.dataset.action === /data-action="(\w+)"/.exec(close)?.[1]) return;
+  const focused = button && root.activeElement === button;
+  button?.remove();
+  row.insertAdjacentHTML('beforeend',close);
+  if (focused) row.querySelector('.primary').focus();
+}
+// The mark in the last line of a chat that is on the screen.
+const workMark = id => workspace.shown(id)
+  && shell.frame(id).contentDocument.querySelector('#chat .now.s-working .harness');
+// The same agent moves alike in the tree, on its tab and in the chat.
+function stage(id) {
+  const icons = [...tree.querySelectorAll(`.row[data-id="${id}"].s-working .primary > :is(.harness,.project-icon),.dot[data-id="${id}"].s-working > .harness`)];
+  const here = workMark(id);
+  return [...icons,...workspace.icons(id),...here ? [here] : []];
+}
+const perform = require('agents/performers').createTroupe(stage);
+let performs = new Set();
+function showAgents() {
+  announced.clear();
+  for (const item of descendants(state.root)) {
+    announced.set(item.id,item.type === 'group' ? /s-(\w+)/.exec(groupState(item).classes)?.[1] : agentState(item));
+  }
+  const keys = [...tree.querySelectorAll('.s-working')].map(row => row.dataset.id);
+  for (const {id} of topics(state.root)) if (!keys.includes(id) && workMark(id)) keys.push(id);
+  workspace.paint();
+  showOwners();
+  perform(paused ? [] : keys);
+  performs = new Set(keys);
+  showCalls();
+}
+// The button of a hidden tree glows when another chat needs the user.
+function showCalls() {
+  const button = workspace.toggle;
+  if (!state) return;
+  const others = topics(state.root).filter(item => item !== state.selected).map(agentState);
+  const needs = others.filter(name => name === 'needs').length,failed = others.filter(name => name === 'failed').length;
+  const waits = !mount.hidden ? '' : needs ? 'needs' : failed ? 'failed' : '';
+  if (waits) button.dataset.waits = waits;
+  else delete button.dataset.waits;
+  const why = [needs && `${needs} need${needs === 1 ? 's' : ''} you`,failed && failed+' failed'].filter(Boolean).join(', ');
+  const title = button.title.split(' · ')[0]+(waits ? ' · '+why : '');
+  if (button.title !== title) button.title = title;
+}
+function updateAgent(session, item) {
+  const next = session.demo.agent(),last = item.agent ?? {state:'idle'};
+  windows.set(item,session);
+  if (JSON.stringify(next) === JSON.stringify(last)) {
+    // An agent that only connects moves in its chat, but it does no work.
+    if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
+    return;
+  }
+  item.agent = next;
+  if (next.state === 'working') item.awake = true;
+  const changed = next.state !== last.state;
+  if (changed) item.unread = next.state === 'idle' && last.state === 'working' && !next.stopped && (away || !workspace.shown(item.id));
+  patchAgents();
+  // The question about the work is out of date.
+  if (changed && confirming?.item === item) closeConfirm(true);
+  if (!changed || !(item.unread || news(next))) return;
+  $('#news').textContent = item.name+': '+fact(next,item);
+  if (news(next) && away) notify?.({id:item.id,name:item.name,text:news(next),open:() => requestTopic(item)});
+}
+// The user reads the chats on the screen only while the window is in front.
+function readChat() {
+  if (away) return;
+  for (const item of topics(state.root)) if (item.unread && workspace.shown(item.id)) item.unread = false;
+  patchAgents();
+}

@@ -1,0 +1,41 @@
+// Blocks of an own type in the text of the agent, such as ```question. An extension draws them in place. Without the
+// extension they are ordinary code blocks.
+const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
+const END_OF_BLOCK = /^\s*(`{3,}|~{3,})\s*$/;
+
+/** fail(own, error): an extension could not draw its block. */
+module.exports = function createBlocks({fail}) {
+  const drawers = new Map(),shown = new WeakMap();
+  return {
+    add(own, language, draw) {
+      if (drawers.has(language)) throw new Error(`Another extension already draws blocks of the type "${language}".`);
+      drawers.set(language,{own,draw});
+    },
+    /** Returns whether there was something to remove. */
+    remove(own) {
+      const languages = [...drawers].filter(([,drawer]) => drawer.own === own).map(([language]) => language);
+      for (const language of languages) drawers.delete(language);
+      return languages.length > 0;
+    },
+    /** The Markdown engine calls it for each code block of an answer. html: the ordinary code block. */
+    markup({info,map,content}, source, html) {
+      const language = info.trim().split(/\s+/)[0];
+      if (!drawers.has(language)) return html;
+      const lines = source.split('\n'),[from,to] = map;
+      const closed = to - from > 1 && END_OF_BLOCK.test(lines[to-1]);
+      const data = {language,source:content.trimEnd(),before:lines.slice(0,from).join('\n')};
+      return `<div class="reply-block" ${closed ? '' : 'data-open '}${Object.entries(data).map(([key,value]) => `data-${key}="${escape(value)}"`).join(' ')}></div>`;
+    },
+    /** reply: the next message of the user, or undefined. A block draws again only when it changes. */
+    paint(root, {reply,isRunning}) {
+      for (const box of root.querySelectorAll('.reply-block')) {
+        const {language,source,before,open} = box.dataset,drawer = drawers.get(language);
+        // The agent still writes this block.
+        if (!drawer || open !== undefined && isRunning) continue;
+        if (shown.has(box) && shown.get(box) === reply) continue;
+        shown.set(box,reply);
+        try { drawer.draw(box,{source,before,reply}); } catch (error) { fail(drawer.own,error); }
+      }
+    }
+  };
+};

@@ -1,0 +1,120 @@
+/* The header and both scrollports share the same two column tracks. */
+#main { --panel-accent:#265cae; --rule:var(--sidebar-rule) }
+[data-theme=ink] #main { --panel-accent:var(--accent) }
+body:not(.home) #main {
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr);
+}
+body:not(.home) #main.split:not(.compact-pane) {
+  grid-template-columns:minmax(0,1fr) 1px var(--right-size);
+}
+#main #chat {grid-area:2/1;min-height:0;scrollbar-gutter:stable}
+#main .col {margin-bottom:0;padding-bottom:var(--dock-space);scroll-padding-bottom:var(--dock-space)}
+#main #chat {
+  mask-image:linear-gradient(to bottom,black calc(100% - var(--cutoff)),transparent 0),linear-gradient(to left,black 10px,transparent 10px);
+}
+#main #activity,#documents {display:none;grid-area:2/3;width:auto;min-width:0;min-height:0;padding:10px 12px;scroll-padding-bottom:0}
+#main.split:not(.noact) #activity,#main.documents #documents {display:block}
+#main #activity {overflow:auto;overscroll-behavior:contain}
+#documents {padding:0;background:var(--bg)}
+#documents article {height:100%;padding:18px 22px;overflow:auto;scrollbar-width:thin;font:13.2px/1.5 'Segoe UI',system-ui,sans-serif;overflow-wrap:anywhere}
+#documents article:focus {outline-offset:-2px}
+#documents pre {white-space:pre-wrap;font:13px/1.5 var(--mono)}
+#documents h1 {margin:0 0 15px;font-size:18px}
+#documents h2 {margin-top:20px;font-size:14px}
+#chat :is(a[href="#shot-list"],a[href^="#pricing-"]) {color:var(--panel-accent);font-weight:600;text-underline-offset:3px}
+#chat a[href="#shot-list"]:before {content:'';display:inline-block;width:12px;height:14px;vertical-align:-2px;margin-right:5px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 1h6l4 4v10H2zM8 1v4h4M4 8h6M4 11h5'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* The dock's containing block stops at the chat track, not at the window edge. */
+body:not(.home,.editing) #main .dockwrap {grid-area:2/1/3/2;min-width:0}
+body:not(.home,.side-edit) #main:not(.noact) .dockwrap {padding-right:calc(var(--side) + var(--beside-chat,0px))}
+body.editing:not(.side-edit,.home) #main .dockwrap {grid-area:2/1/-1/-1;padding-inline:16px}
+body.editing:not(.side-edit) #main #documents {visibility:hidden}
+body.side-edit #main .dockwrap {grid-area:2/3;min-width:0;min-height:0;width:auto;padding:12px 14px 3px}
+body.side-edit #main .compose-stack {max-width:none}
+body.side-edit #main #jump {left:calc((100% - var(--right-size) - 1px)/2)}
+body:not(.home) #main .compose-stack {container-type:inline-size}
+@container (max-width:380px) {
+  body:not(.home) #main #sessionInfo {flex-basis:100%;margin-inline:0;height:24px}
+  #main .compose-stack .options {padding-inline:6px;row-gap:0}
+}
+
+.pane-head {zoom:var(--caption-scale,1);box-sizing:border-box;height:var(--bar-height);display:flex;align-items:center;min-width:0;gap:4px;padding-inline:calc(var(--edge-gap) + 5px) 12px;border-bottom:1px solid var(--rule);background-image:var(--chat-tint,none);user-select:none}
+#chatHeader {grid-area:1/1}
+#paneTitle {font:600 14px/20px 'Segoe UI',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+#main .pane-head .dismiss {
+  flex:none;
+  width:var(--action-width);
+  height:var(--action-hit);
+  color:var(--text);
+}
+#main .pane-head .dismiss svg {
+  width:var(--icon-size);
+  height:var(--icon-size);
+}
+#main .pane-head .dismiss:hover {
+  background:color-mix(in srgb,var(--text) 7%,transparent);
+}
+#sidebarToggle svg,#main :is(#actToggle,#closePane) svg {
+  fill:none;
+  stroke:currentColor;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+#main :is(#actToggle,#closePane) svg {transform:scaleX(-1)}
+#sidebarToggle[aria-expanded=false] .collapse,#actToggle:not([aria-expanded=true]) .collapse,#closePane .expand,
+:is(#sidebarToggle,#actToggle)[aria-expanded=true] .expand {display:none}
+#main.split:not(.compact-pane) #actToggle,.home #main :is(.pane-head,#divider),#main:not(.split) :is(#panelHeader,#divider) {display:none}
+/* The box of an icon button is 2px wider than its plate on each side. */
+#panelHeader {grid-area:1/3;padding-left:calc(var(--edge-gap) - 2px)}
+/* The window buttons and the button of an update lie over the last header, and the toggle of a hidden sidebar over the first one. */
+#main:not(.split) #chatHeader,#main.split #panelHeader {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
+.tabbed:not(.room-right) #main .pane-head:is(#chatHeader,#panelHeader) {padding-right:calc(var(--edge-gap) - 2px)}
+.room-left #main:not(.compact-pane) #chatHeader,.room-left #main.compact-pane .pane-head {padding-left:calc(var(--edge-gap) + 35px)}
+.room-left #main.compact-pane #panelHeader {padding-left:calc(var(--edge-gap) + 28px)}
+/* The tabs of the window lie over the name of the chat, and its box keeps the place for them. */
+.tabbed :is(#titlebar,#paneTitle) {visibility:hidden}
+.tabbed #paneTitle {flex:1;margin-right:0}
+.home #main #chatHeader {display:flex;position:absolute;z-index:2;inset:0 0 auto}
+.home #main #actToggle {display:none}
+.home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
+#paneTabs {min-width:0;align-self:stretch;display:flex;align-items:stretch;gap:4px;overflow-x:auto;scrollbar-width:none}
+#expandPanel {margin-left:auto}
+.compact-pane #expandPanel {display:none}
+.pane-tab {flex:none;max-width:100%;display:flex;align-items:center;position:relative;color:var(--ink-secondary);font:13.2px/19px 'Segoe UI',system-ui,sans-serif}
+.pane-tab button[role=tab] {height:100%;padding:0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.pane-tab:has(.dismiss) button[role=tab] {padding-right:2px}
+.pane-tab button:focus-visible {outline-offset:-2px}
+.pane-tab .dismiss {display:grid;place-items:center;border-radius:6px}
+.pane-tab:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+.pane-tab:has([aria-selected=true]) {box-shadow:inset 0 -2px var(--panel-accent);color:var(--text);font-weight:600}
+#divider {display:block;position:relative;grid-area:1/2/-1/3;background:var(--rule);touch-action:none;cursor:col-resize;z-index:8;user-select:none}
+/* Above the bars, the drawing tools and the file tree of the panel, so that none of them takes the pointer here. */
+#divider::after {content:'';position:absolute;inset:0 calc(var(--grip-room) * -1)}
+#divider:is(:hover,:focus-visible,.drag) {outline:1px solid var(--panel-accent);outline-offset:0;background:var(--panel-accent)}
+/* An expanded panel lies over the chat. The header row stays as it is, so its buttons do not move.
+   The chat keeps its size and scroll position below the panel. */
+#main.expanded:not(.compact-pane) :is(#divider,#chat,#jump),body:not(.side-edit) #main.expanded:not(.compact-pane) .dockwrap {visibility:hidden}
+#main.expanded:not(.compact-pane) #chatHeader {grid-column:1/3}
+#main.expanded:not(.compact-pane) :is(#activity,#documents),body.side-edit #main.expanded:not(.compact-pane) .dockwrap {grid-column:1/-1}
+#main.split.compact-pane :is(#divider,#chatHeader,#chat) {display:none}
+#main.split.compact-pane :is(#panelHeader,#activity,#documents) {grid-column:1}
+body:not(.side-edit) #main.split.compact-pane .dockwrap,body.side-edit #main.compact-pane #jump {display:none}
+body.side-edit #main.split.compact-pane .dockwrap {grid-column:1}
+/* The panel takes the place of the chat, so its button stays where it was pressed: at the right. */
+#main.split.compact-pane #closePane {order:1;margin-left:auto}
+/* In a group the tabs stay in the first row, and the panel takes the place of the chat below them. */
+.grouped #main.split.compact-pane {grid-template-rows:auto auto minmax(0,1fr)}
+.grouped #main.split.compact-pane::before {grid-area:2/1/-1/-1}
+.grouped #main.split.compact-pane #chatHeader {display:flex}
+.grouped #main.split.compact-pane #closePane {display:none}
+.grouped.room-right #main.split.compact-pane #chatHeader {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
+.grouped #main.split.compact-pane #panelHeader {grid-row:2;padding-inline:calc(var(--edge-gap) - 2px)}
+.grouped #main.split.compact-pane :is(#activity,#documents),.grouped.side-edit #main.split.compact-pane .dockwrap {grid-row:3}
+body:not(.home) #caption {visibility:hidden}
+@media (max-width:680px) {
+  body:not(.home) #sideDraft {display:inline-flex}
+  body:not(.home) .composer {--draft-gutter:55px}
+  .pane-head {padding-right:8px}
+}

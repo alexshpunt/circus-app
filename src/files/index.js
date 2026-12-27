@@ -1,0 +1,125 @@
+// Files: the documents of the agent and any file of the project in the side panel, with comments as in Changes.
+// The tree chooses the file, and a viewer shows it (viewer.js).
+const {rowsOf,artifactRows,createTree} = require('files/tree');
+// The least width of the panel that has room for the tree next to the file.
+const TREE_ROOM = 660;
+
+/** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js). */
+module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,feedback,composerIcon,steps,restoreDocumentNote,openWith}) {
+  const {fileName,counted,chevron,esc} = steps;
+  const styles = document.createElement('style');
+  styles.textContent = require('files/styles');
+  document.head.append(styles);
+
+  const root = document.createElement('section');
+  root.id = 'docFiles';
+  root.className = 'no-file';
+  root.hidden = true;
+  root.setAttribute('aria-label','Files');
+  root.innerHTML = viewers.markup(`<button class="files-toggle review-file" aria-expanded="false" title="Project files">${composerIcon('folder')}<span></span>${chevron()}</button>
+    <div class="open-with button-plate" role="group" aria-label="Open in another app"></div>`,'<nav class="file-tree" aria-label="Project files" hidden></nav>');
+  const find = selector => root.querySelector(selector);
+  const toggle = find('.files-toggle'), treeBox = find('.file-tree');
+
+  const made = (artifacts?.documents || []).map(({name,...file}) => ({path:name,...file}));
+  const rows = [...artifactRows(made),...rowsOf(files,{all:false})];
+  // What the machine knows about the folder of the chat.
+  let folder, place;
+  const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,
+    isShown:() => root.isConnected && panels.currentPane() === root.id,
+    bring({file}) {
+      tree.choose(file);
+      tree.mark(file);
+      openPanel();
+    },
+    counted:() => tree.counts(file => notes.annotations.filter(note => viewer.fileOf(note).file === file).length)});
+  const {notes,docs,docOf,docAt,fileAt,ready,open} = viewer;
+  for (const {file} of rows) if (file) viewer.addDoc(file);
+
+  const source = disk && require('files/disk-tree')({disk,fileOf:fileAt,change:next => tree.setRows(next)});
+  const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true});
+  const paintOpen = openWith.button(find('.open-with'),() => viewer.current()?.file,() => folder);
+  openWith.rows(treeBox,tree,undefined,disk && (row => disk.find(row.path)));
+  require('files/double-press')({box:treeBox,fileAt:target => tree.rowOf(target)?.file,
+    run:async file => openWith.openDefault(disk ? {...file,facts:await disk.find(file.path)} : file)});
+  const treePlace = require('files/tree-place')({root,toggle,box:treeBox,tree:() => tree,options,name:'projectTree',save,
+    room:() => TREE_ROOM,full:() => !viewer.current()});
+
+  function openPanel() {
+    if (!root.isConnected) document.getElementById('documents').append(root);
+    panels.openReview(root,viewer.current()?.source || '','Files');
+  }
+  function openView() {
+    openPanel();
+    viewer.refreshHead();
+    notes.refresh();
+  }
+  function drawHead() {
+    const doc = viewer.current();
+    root.classList.toggle('no-file',!doc);
+    toggle.disabled = !doc;
+    toggle.children[1].textContent = doc ? fileName(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file');
+    toggle.title = doc?.name || 'Project files';
+    paintOpen();
+    treePlace.place();
+  }
+
+  async function looked() {
+    if (place !== disk.place()) await enter();
+    if (!treeBox.hidden) await source.renew();
+  }
+  // The chat has a folder now, or another one.
+  async function enter() {
+    const next = disk.place();
+    // The tree says why it is empty. The next look tries again.
+    const found = await disk.find('.').catch(() => null);
+    if (!found) return;
+    folder = found;
+    place = next;
+    source.reset();
+    if (viewer.current()) source.reach(viewer.current().file);
+    drawHead();
+  }
+  if (disk) treeBox.querySelector('input').addEventListener('focus',source.forgetNames);
+  function choose(file) {
+    const next = docOf(file);
+    if (next !== viewer.current()) open(next);
+    treePlace.chosen(viewer.current().page);
+  }
+
+  if (made.length) document.getElementById('chat').addEventListener('click',event => {
+    const href = event.target.closest('a')?.getAttribute('href'), next = href && docs.find(({file}) => file.href === href);
+    if (!next) return;
+    event.preventDefault();
+    open(next);
+  });
+
+  viewer.refreshHead();
+  if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
+  for (const mark of feedback.documents.entries()) {
+    if (disk) {
+      viewer.keep(mark);
+      continue;
+    }
+    const entry = docs.find(({name}) => name === mark.artifact);
+    // The same file can have a comment in Changes.
+    if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
+    ready(entry);
+    const note = entry.restore && !mark.anchor.shot ? entry.restore(mark) : restoreDocumentNote(docs,mark);
+    if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
+  }
+  notes.refresh();
+  panels.offer({name:'Files',icon:'folder',facts:[made.length && counted(made.length,'artifact'),!disk && counted(files.length,'file')].filter(Boolean).join(' · '),open:openView});
+  if (made.length) open(docs[0]);
+  return {
+    ...viewer,
+    /** Files can show the comments of each file on the disk, also those from a view that is gone. */
+    canTake:mark => !!disk && !!mark.disk,
+    /** Opens a file that a link names: `path` in the project, or the full one with `project`. */
+    openFile({path,project,line}) {
+      const entry = docAt(project && path.startsWith(project + '/') ? path.slice(project.length + 1) : path);
+      if (entry) open(entry,{line});
+      return !!entry;
+    }
+  };
+};

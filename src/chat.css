@@ -1,0 +1,170 @@
+@font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
+#main {--mono:RunnerMono,'FiraCode NFM','Fira Code Retina','Fira Code',monospace;--part:6.6px}
+/* Paper chat background. It spans the chat and the side panel, outside their scroll and the composer mask.
+   History shows it. Document panels cover it. */
+:root {
+  /* The white of the paper. A pure or a cold white looks blue next to the cream around it. */
+  --chat-gradient-top: #fffdf9;
+  --chat-gradient-bottom: #f5efe4;
+  --chat-gradient-start: 14%;
+}
+:where(:root:not([data-theme=ink])) body:not(.home) #main::before {
+  content: '';
+  grid-area: 2 / 1 / 3 / -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    var(--chat-gradient-top) var(--chat-gradient-start), var(--chat-gradient-bottom) 100%);
+}
+
+#chat,#activity,#main .notice,#projects {font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif}
+#main{--activity-inset:8px}
+#main #activity{width:21%;padding-inline:var(--activity-inset)}
+#main .divider{width:39.6px;cursor:default}
+#main:not(.noact) .divider{cursor:col-resize}
+#main .divider::before{left:18px}
+/* The turns and the composer keep to one column. Wide text takes 80% of the room, but not less than --column.
+   The other widths have a limit: about 110 and 80 characters in a line. They are never wider than the wide one. */
+#main{--chat-inset:25.3px;--turn-inset:7.7px;--column:660px;--most:100%}
+[data-text-width=medium] #main{--most:740px}
+[data-text-width=narrow] #main{--most:560px}
+#chat{padding-inline:var(--chat-inset)}
+#chat .turn{width:min(100%,max(var(--column),80%),var(--most));margin:auto;padding:0 var(--turn-inset) 6.6px}
+#chat .turn:first-child{padding-top:8.8px}
+#chat .turn:last-child{padding-bottom:8.8px}
+#chat :is(.u-time,.u-wrap,.reply-wrap,.acts){padding-right:0}
+#chat :is(.r-meta,.u-time){padding-block:6.6px;min-height:39.6px;align-items:center;font-variant-numeric:tabular-nums}
+#chat :is(.r-meta,.u-time) span{padding:2px 4px}
+#chat .reply{display:flex;flex-direction:column;gap:var(--part)}
+#chat .response>:first-child{margin-top:0}
+#chat .response>:last-child{margin-bottom:0}
+#chat :is(h1,h2,h3,h4,h5,h6){font-size:inherit;line-height:inherit;font-weight:600}
+#chat .history-shots{flex-direction:column;align-items:flex-start;margin:6.6px 0 0}
+#chat .history-shots img{width:auto;height:auto;max-width:min(100%,220px);max-height:154px;border:0;border-radius:6.6px;cursor:zoom-in}
+#main :is(.md,.call) :is(pre,code),#main .mono{font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none}
+#chat .md code{background:var(--card-inner)}
+#chat .md pre code{padding:0;background:transparent}
+#main summary{cursor:pointer;user-select:none;list-style:none}
+#main summary::-webkit-details-marker{display:none}
+#main summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.call{min-width:0;max-width:100%;border-radius:6.6px}
+.child-call{display:flex;align-items:center;gap:8px;min-height:27px;padding:0 3px;border-radius:6.6px;white-space:nowrap}
+.child-call time{color:var(--muted);font-variant-numeric:tabular-nums}
+.child-call time{margin-left:auto}
+.call strong{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.signal{width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none}
+.signal.failed{background:var(--err)}
+.call button svg{width:14px;height:14px}
+#main .child-call{padding-inline:0}
+#main .tool-section>summary{display:flex;align-items:center;gap:6px;min-height:24px;color:var(--muted)}
+#main .call pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:6.6px 8.8px;margin:0;color:var(--ink-secondary);background:var(--quiet-fill)}
+@media(max-width:680px){#main{--chat-inset:6px;--turn-inset:4px}}
+
+#main .call>summary button svg{stroke:currentColor}
+#main .call>summary button svg [stroke=black]{stroke:currentColor}
+#main .work-group summary::marker{content:''}
+#activity{scroll-padding-bottom:180px}
+
+#chat .reply-wrap{padding-top:2.2px}
+#chat .agent-stack>.reply-wrap:first-child:not(:has(>.r-meta)){padding-top:13.2px}
+#chat .turn .u-time,#chat .r-meta{height:39.6px}
+#chat .unasked>:is(.u-time,.u-wrap,.acts){display:none}
+.call .call-actions button{width:26.4px;height:26.4px}
+.call [data-zoom-call]{visibility:hidden}
+.call .clipped [data-zoom-call]{visibility:visible}
+.call .call-actions svg{height:16px;width:16px}
+.call time.pending{background:var(--input);height:9px;color:transparent;border-radius:3px}
+#main .call time{white-space:nowrap;flex:none}
+#main .call-content .tool-section pre{font-family:var(--mono)}
+#toolZoom{padding:0;border:0;background:var(--bg);color:var(--text);border-radius:9px;width:calc(100vw - 79px);max-width:unset;font:13.2px/18.7px 'Segoe UI',sans-serif}
+#toolZoom::backdrop{background:#0003}
+#toolZoom header{display:flex;height:40px;padding-inline:13px;align-items:center;gap:8px}
+#toolZoom b{margin-right:auto}
+#toolZoom header button{display:grid;place-content:center;width:28px;height:28px;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge)}
+#toolZoom header button:hover{background:var(--raised-hover)}
+#toolZoom header button:active{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+#toolZoom header svg{display:block;width:16px;height:16px}
+#toolZoom svg[stroke=black]{stroke:currentColor}
+#toolZoom pre{margin:0 13px 13px;padding:9px;max-height:60vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;background:var(--sunken-fill);box-shadow:var(--sunken-edge);border-radius:6.6px;font:var(--mono-size,11.5px)/18.7px RunnerMono,monospace}
+@media(width>680px){.home #main.noact .dockwrap{right:39.6px}}
+#main .compose-stack{max-width:836px}
+
+/* The column of the turns, also before the first of them. Only the right edge extends for Activity. */
+body:not(.home,.side-edit) #main .dockwrap{
+  --room:calc(100% - 2*var(--chat-inset) - var(--beside-chat,0px));
+  --side:calc(var(--chat-inset) + var(--turn-inset) + max(0px,min(var(--room)*.1,(var(--room) - var(--column))/2),(var(--room) - var(--most))/2));
+  padding-inline:var(--side) calc(var(--side) + var(--beside-chat,0px));
+}
+body:not(.home,.side-edit) #main .compose-stack{max-width:none}
+@media(width>680px){
+  body:not(.home,.side-edit) #main:not(.noact) .dockwrap{
+    padding-right:calc(var(--activity-inset) / 2);
+  }
+}
+#main .composer :is(#attach,.attach) .ico{width:16px;height:16px;color:inherit}
+#main .composer :is(#input,.answer-input)::placeholder{color:var(--muted)}
+#main .options{margin-top:6px;gap:4px 1px}
+body:not(.home) #main .dockwrap{padding-bottom:7px}
+#main{--dock-space:calc(var(--draft-height,81px) + 24px)}
+/* End the scrollport at the plus. Only the space above that edge
+   belongs inside the scrollable range when following the last turn. */
+#main .col{
+  --cutoff:min(var(--dock-space),var(--draft-cutoff,0px));
+  --clearance:calc(var(--dock-space) - var(--cutoff));
+  min-width:0;
+  overflow-y:auto;
+  margin-bottom:var(--cutoff);
+  padding-bottom:var(--clearance);
+  scroll-padding-bottom:var(--clearance);
+  scrollbar-width:thin;
+  scrollbar-color:var(--muted) transparent;
+}
+@media(max-width:680px){#main .call .call-actions button{width:21px}}
+
+body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--composer-shadow)}
+
+/* A session that opens fast keeps its composer and shows no clown: both would only flash. */
+#opening{
+  grid-area:2/1;place-self:center;display:grid;justify-items:center;max-width:100%;
+  color:var(--muted);text-align:center;animation:opening-in .2s .3s both;
+}
+#opening[hidden]{display:none}
+#opening p{margin:0}
+#main.opening #chat{visibility:hidden}
+#main.opening .dockwrap{animation:composer-out .2s .3s forwards}
+@keyframes opening-in{from{opacity:0}}
+@keyframes composer-out{to{opacity:0;visibility:hidden}}
+
+#main #jump{
+  box-shadow:var(--raised-edge);
+  display:none;
+  align-self:center;
+  align-items:center;
+  margin:0 0 10px;
+  height:29px;
+  padding-inline:13.2px;
+  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;
+  border-radius:16px;
+  border:1px solid var(--composer-border);
+  background:var(--bubble);
+}
+#main #jump.show{display:inline-flex}
+
+#main .compose-stack .options{padding-inline:16px 8px}
+#main .call .pending:first-child{color:transparent}
+
+#main .compose-stack #queued button{padding:0 8px;min-height:24px;border-radius:6.6px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
+#main .compose-stack #queued button:hover{background:var(--raised-hover)}
+#main .compose-stack #queued{font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;max-height:15vh;overflow:auto;padding:0 13.2px 4.4px;background:var(--bg)}
+#main .compose-stack #queued .delivery{min-height:28px;gap:6.6px}
+#main .compose-stack #queued bdi{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+#main .agent-stack{display:contents}
+
+#chat #queued .u-wrap{padding-top:6.6px}
+#main .delivery{display:flex;align-items:center;gap:4.4px;color:var(--muted);min-width:0}
+#chat .delivery{justify-content:flex-end;margin-top:6.6px}
+#main .delivery svg{width:13.2px;height:13.2px;flex:none}
+#main .steer svg,#main #activity .steer{color:var(--accent)}
+#main .follow-up svg,#main #activity .follow-up{color:light-dark(#7244ac,#ce9ddb)}
+#main .delivered svg{color:light-dark(#287644,#83bf70)}
+#activity .delivery{min-height:27px}
+#activity .delivery span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

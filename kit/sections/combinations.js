@@ -1,0 +1,19 @@
+const iconButton=(name,label)=>`<button class="ui-icon" title="${label}" aria-label="${label}">${composerIcon(name)}</button>`;
+const item=(name,agent,meta,on)=>`<div class="ui-item" role="option" tabindex="0" aria-selected="${!!on}">${harness(agent)}<span class="name">${name}</span><span class="meta">${meta}</span><span class="act">${iconButton('close','Archive '+name)}</span></div>`;
+const chats=[['Website','codex','2 min'],['Backend','claude','1 h'],['Competitor research','antigravity','3 h'],['Product name','pi','Mon'],['Budget','claude','Mon']];
+const select=(id,label,value)=>`<button class="ui-select" id="${id}" aria-label="${label}"><span>${value}</span>${chevron()}</button>`;
+section('combinations','Ready combinations','The controls above, put together for tasks that will repeat.',[
+  {id:'settings-form',name:'Settings',status:'proposal',note:'Name and hint on the left, control on the right. Changes apply at once, so there is no Save.',html:()=>'<div class="ui-form" style="max-width:560px">'
+    +'<div><span>Default agent<small>For new chats</small></span>'+select('agent','Default agent','Claude Code')+'</div>'
+    +'<div><span>Text size</span>'+select('size','Text size','110%')+'</div>'
+    +'<div><span>Notify when done<small>Only if the window is in the background</small></span><label class="ui-check"><input type="checkbox" role="switch" class="ui-switch" checked aria-label="Notify when done"></label></div>'
+    +'<div><span>Delete all archived chats<small>12 chats on this machine</small></span>'+button('Delete…')+'</div></div>',
+    setup:root=>{for(const [id,names] of [['agent',['Pi','Claude Code','Codex']],['size',['100%','110%','125%']]]){const b=root.getElementById(id),v=b.firstElementChild;menu(b,()=>({width:b.offsetWidth,items:names.map(name=>({name,check:name===v.textContent,current:name===v.textContent})),onPick:i=>{v.textContent=i.name}}))}}},
+  {id:'search-list',name:'List with search',status:'proposal',note:'Hover swaps the time for actions, so nothing moves. Try a word that is not there.',html:()=>'<div class="kit-stack" style="max-width:420px"><div class="ui-search" style="width:100%">'+ico('find')+'<input class="ui-input" placeholder="Search chats…" aria-label="Search chats"></div><div class="ui-list" role="listbox" aria-label="Chats"></div></div>',
+    setup:root=>{const input=root.querySelector('input'),list=root.querySelector('.ui-list');let chosen='Website';
+      const draw=()=>{const found=chats.filter(([n])=>n.toLowerCase().includes(input.value.trim().toLowerCase()));list.innerHTML=found.map(c=>item(...c,c[0]===chosen)).join('')||'<div class="ui-empty"><strong>Nothing found</strong><span>No chat has “'+esc(input.value)+'” in its name.</span></div>'};
+      const pick=e=>{const row=e.target.closest('.ui-item');if(!row||e.target.closest('button'))return;chosen=row.querySelector('.name').textContent;draw();list.querySelector('[aria-selected=true]').focus()};
+      input.oninput=draw;list.onclick=pick;list.onkeydown=e=>{const step={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key];if(step){e.preventDefault();e.target.closest('.ui-item')?.[step]?.focus()}else if(e.key==='Enter')pick(e)};draw()}},
+  {id:'approval',name:'Agent asks for permission',note:'Above the message field, where the answer goes. It takes the warm light of the card. The answer continues the same work.',html:()=>'<div style="max-width:560px">'+askHtml({text:'Run this command?',command:'rm -rf dist && npm run build'})+'</div>'},
+  {id:'question',name:'Agent asks a question',note:'The ready answers are equal, so none is wider. The own answer goes into the message field, so the card has no field.',html:()=>'<div style="max-width:560px">'+askHtml({text:'Where should the annual total show?',answers:['On each plan','Only at checkout','In both places']})+'</div>'},
+]);

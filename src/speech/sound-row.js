@@ -1,0 +1,36 @@
+// The row of a dictation and of a call. It stands in for the controls of the draft, which stays visible but locked.
+let speechMode='',selection;
+const lockedInCall=['input','rich','shelf'];
+
+function openSoundRow(row,mode){
+  speechMode=mode;
+  selection=[$('input').selectionStart,$('input').selectionEnd];
+  const composer=$('composer');
+  composer.classList.add('recording');
+  composer.classList.toggle('blank',!$('input').value&&!draftEditor.active());
+  for(const id of lockedInCall)$(id).inert=true;
+  row.hidden=false;reserveDraftSpace();
+}
+function closeSoundRow(row){
+  speechMode='';
+  row.hidden=true;$('composer').classList.remove('recording','blank');
+  for(const id of lockedInCall)$(id).inert=false;
+  draftEditor.focus();renderComposer();reserveDraftSpace();
+}
+// A level from 0 to 1 that looks like speech: words with short pauses.
+function sampleLevel(n){
+  return Math.sin(n/9)<-.62?.06:.2+.8*Math.abs(Math.sin(n*1.7)*Math.cos(n*.37));
+}
+// Draws the sound until clock.cancel(), and the time if the row shows it. sound(n) returns a level and, for the agent, its class.
+function drawSound(row,sound){
+  const wave=row.querySelector('.take-wave'),time=row.querySelector('.time');
+  let count=0;
+  wave.replaceChildren();if(time)time.textContent='0:00';
+  return clock.every(()=>{
+    const bar=document.createElement('i'),seconds=Math.floor(++count*.08),[level,by='']=sound(count);
+    bar.style.setProperty('--level',level.toFixed(2));bar.className=by;
+    wave.append(bar);
+    if(wave.childElementCount>500)wave.firstChild.remove();
+    if(time)time.textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+  },80);
+}

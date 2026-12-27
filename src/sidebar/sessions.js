@@ -1,0 +1,222 @@
+function requestTopic(item) {
+  if (item.forking) return;
+  if (state.selected === item) {
+    chat().demo.closeSettings();
+    if (overlayMode()) {
+      showPanel(false);
+      chat().demo.focusDraft();
+    }
+    return;
+  }
+  selectTopic(item);
+}
+// A press inside a chat selects it too, and then the focus stays where the user put it.
+function selectTopic(item, pressed) {
+  // A folded chat shows the icon of its helper, so it stays folded.
+  for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
+  reopenAround(item);
+  // Helpers that are in the archive with their owner come back with it.
+  if (item.parked) for (const chat of [item,...workersOf(item)]) chat.parked = false;
+  if (state.undo?.item === state.selected && isDraft(state.selected) && state.selected !== item) forgetMove();
+  state.selected = item;
+  render(pressed ? undefined : item);
+  if (displayed === item && item.fresh) {
+    item.fresh = false;
+    restorePanel();
+    chat().demo.focusDraft();
+  }
+  workspace.show(item.id);
+}
+// Answer whether the row changed.
+function readSession(info, item) {
+  const {name,harness,launching} = item;
+  Object.assign(item,{name:info?.title || name,harness:info?.harness ?? null,launching:!!info?.launching});
+  return name !== item.name || harness !== item.harness || !!launching !== item.launching;
+}
+// Answer whether the page must leave the focus alone.
+function showSession(target, item, pressed) {
+  const top = tree.scrollTop, left = tree.scrollLeft;
+  const keyboard = root.activeElement?.matches(':focus-visible');
+  readSession(target.demo.sessionInfo(),item);
+  state.selected = displayed = item;
+  if (overlayMode()) showPanel(false);
+  target.demo.showLook();
+  if (!away) item.unread = false;
+  render();
+  tree.scrollTop = top;
+  tree.scrollLeft = left;
+  const stay = !mount.hidden && keyboard && !item.fresh;
+  if (stay) focusItem(item);
+  else if (!pressed) target.demo.focusDraft();
+  item.fresh = false;
+  return stay || pressed;
+}
+function updateSession(session, item) {
+  const info = session.demo.sessionInfo();
+  // A new row is selected before its chat document finishes loading.
+  if (session !== chat() || displayed !== state.selected) {
+    // A launch goes on after the user left the chat.
+    if (info && readSession(info,item)) render();
+    return updateAgent(session,item);
+  }
+  const previous = item.harness,changed = readSession(info,item);
+  if (previous !== item.harness) session.demo.showLook();
+  const button = tree.querySelector('.current .primary');
+  // The row is in a closed project, or the chat is a helper of a folded one.
+  if (!button) {
+    if (changed) render();
+    return updateAgent(session,item);
+  }
+  if (previous !== item.harness) button.querySelector('.harness').outerHTML = chatIcon(item);
+  const label = button.querySelector('.name');
+  if (label.textContent !== item.name) label.textContent = item.name;
+  if (changed) patchAgents();
+  updateAgent(session,item);
+}
+
+// Store IDs instead of parent pointers so the native live preview can round-trip JSON.
+function snapshot() {
+  function copy({parent,children,...item}) {
+    // A reload would leave a fork without a session.
+    return {...item,children:children.filter(child => !child.forking).map(copy)};
+  }
+  return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
+    answered:state.answered,agents:true,serial,scroll:tree.scrollTop,collapsed,width:mount.style.width};
+}
+function revive(saved) {
+  serial = saved.serial;
+  function link(parent) {
+    for (const child of parent.children) {
+      child.parent = parent;
+      link(child);
+    }
+  }
+  // Legacy trees shared a serial counter. Keep every chat ID and its saved session.
+  const root = saved.root ?? node('root','top level',saved.spaces.flatMap(space => space.children));
+  link(root);
+  const selected = descendants(root).find(x => x.id === saved.selected);
+  // Older trees had one archive for all chats.
+  root.archiveOpen ??= saved.history;
+  return {root,selected,answered:saved.answered ?? {}};
+}
+const {harnessIcon,setAgents} = require('agents/icon');
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch}) {
+  shell = frames;
+  lastAnywhere = lastLaunch;
+  workspace = require('workspace')({shell,chats:{
+    describe(id) {
+      const item = get(id),{classes,title} = topicState(item);
+      return {name:item.name,icon:chatIcon(item),fill:chatTint(item.appearance?.color),classes,title,launcher:isLauncher(item) || item.launching};
+    },
+    select:(id,pressed) => selectTopic(get(id),pressed),
+    has:id => !!get(id) && !get(id).parked,
+    // The chat of a new tab, in the project of the chat in use.
+    fresh() {
+      const chat = isLauncher(state.selected) ? state.selected : launcher(projectOf(state.selected));
+      chat.fresh = true;
+      return chat.id;
+    },
+    sidebarHidden:() => mount.hidden,
+    sidebarDocked:() => !mount.hidden && !overlayMode(),
+    settings:showSections,
+    changed:() => {if (state) patchAgents()}
+  }});
+  setAgents({piLogo,harnesses});
+  notify = announce;
+  state = example(initial);
+  // Backfill older live snapshots by stable sample ID, even after a move.
+  const defaults = new Map(descendants(state.root).map(item => [item.id,item]));
+  if (restore) {
+    state = revive(restore);
+    collapsed = restore.collapsed ?? false;
+    mount.style.width = restore.width ?? '';
+    for (const item of descendants(state.root)) {
+      const sample = defaults.get(item.id);
+      if (item.type === 'group') {
+        // Uncustomized projects from the plain-folder preview use the sample theme.
+        if (!item.appearance?.custom) item.appearance = sample?.appearance ?? item.appearance;
+      }
+      if (item.type !== 'topic') continue;
+      // The first chat was deleted, and its place has an empty chat since this start.
+      if (item.gone && !initial.real && !initial.history) Object.assign(item,{gone:false,parked:false,name:'New chat'});
+      // Older snapshots also stored the launcher selection on unstarted rows.
+      const saved = restore.sessions?.[initial.id+':'+item.id]?.session
+        ?? (item.main && (initial.real || initial.history) ? initial : undefined);
+      // Keep old Website conversations and annotation offsets on live reload.
+      const pricing = sample?.history?.[0];
+      if (pricing?.pricing && !item.history?.some(turn => turn.pricing)) {
+        item.history = sample.history;
+        if (saved?.history && !saved.history.some(turn => turn.pricing)) saved.history.push(pricing);
+      }
+      // The messages of a real agent are in its journal, so such a chat has a session instead of a history.
+      const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real;
+      item.harness = started
+        ? saved?.state.harness ?? item.stored?.state.harness ?? item.harness ?? sample?.harness ?? 'pi'
+        : null;
+      item.awake ??= true;
+      // Work that ran in an opened chat stopped with the old window.
+      const turn = (saved ?? item).history?.at(-1);
+      item.agent = agentOf(turn);
+    }
+    if (!restore.agents) sampleAgents(state.root);
+  }
+  const main = descendants(state.root).find(x => x.main);
+  if (!get(state.selected?.id)) state.selected = main;
+  head.dataset.id = state.root.id;
+  head.querySelector('.create').innerHTML = creationActions(state.root);
+  root.addEventListener('keydown',event => {
+    if (!dialog.open && event.key === 'Escape') {
+      if (overlayMode()) togglePanel();
+      else chat().demo.closeSettings();
+    }
+    if (dialog.open || event.key === 'Escape') event.stopPropagation();
+  });
+  const known = id => topics(state.root).some(item => item.id === id);
+  workspace.restore(restore?.groups,known);
+  attachPanel();
+  attachMenus();
+  return {main,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
+    loaded(item) {
+      workspace.loaded(item.id);
+      setTimeout(openNext);
+    },
+    opened:sessionOpened,
+    helpers:showHelpers,
+    ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
+    giveBack:chat => shell.giveBack(chat),
+    zoom:zoomPanel,
+    toggle:togglePanel,
+    tabs:workspace.tabs,
+    // The simulated desktop: another window is in front, or the time stands still.
+    front(value) {
+      away = !value;
+      readChat();
+    },
+    pause(value) {
+      paused = value;
+      showAgents();
+    },
+    chats:() => topics(state.root),
+    // Also in the archives.
+    find:test => [...topics(state.root),...topics(state.root,true)].find(test),
+    asks,setAsks,
+    launched:rememberLaunch,startOf,
+    select:requestTopic,
+    // A stored session of an agent gets its row next to the chat in use.
+    add(stored) {
+      const {harness,folder} = stored.state;
+      selectTopic(attach(projectOf(state.selected),topic(stored.title,folder,{harness,stored})));
+    },
+    selected:() => state.selected,
+    start(reviewSample) {
+      const current = reviewSample
+        ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main
+        : state.selected;
+      workspace.loaded(main.id);
+      // Nobody pressed anything yet, so the focus belongs to the message field.
+      selectTopic(current,true);
+      if (restore) tree.scrollTop = restore.scroll;
+      reconnectAll();
+    }
+  };
+};

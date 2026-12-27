@@ -1,0 +1,335 @@
+// All tabs share one mounted conversation and one editor.
+function createPanels(){
+  const template=$('projectPanes');
+  document.head.append(template.content.querySelector('style'));
+  $('divider').replaceWith(template.content);
+  $('main').classList.add('noact');
+  $('main').dataset.pane='';
+  const workspace=$('main'),grip=$('divider');
+  const panelTabs=new Map();
+  let panelWidth,docSerial=0;
+  const currentPane=()=>workspace.dataset.pane;
+  $('addPane').innerHTML=composerIcon('plus');
+  let expanded=false,tiles;
+  function expand(value){
+    expanded=value;
+    workspace.classList.toggle('expanded',expanded);
+    tiles?.paint();
+    const button=$('expandPanel');
+    button.innerHTML=textIcon(expanded?'collapse':'expand');
+    button.title=expanded?'Show the chat again':'Expand side panel over the chat';
+    button.setAttribute('aria-label',button.title);
+  }
+  $('expandPanel').onclick=()=>expand(!expanded);
+  expand(false);
+  const paneIcon=require('action-icons')('panel');
+  for(const id of ['sidebarToggle','actToggle','closePane'])$(id).innerHTML=paneIcon;
+  $('actToggle').onclick=()=>{
+    toggle();
+    // Over a panel that takes the place of the chat, the button stays and closes it again.
+    if($('actToggle').checkVisibility())$('actToggle').focus({preventScroll:true});
+  };
+  $('closePane').onclick=()=>closePane();
+  function toggle(){currentPane()?closePane():openPane(lastUsed()??'docNew')}
+
+  // The commands of the panel are in the menu View and in the command palette. The panel has no menu of its own.
+  function actions(){
+    const draft=currentPane()==='draft'?item('Move Draft to Bottom',()=>setDraftLayout('bottom')):
+      item('Move Draft to Side Panel',()=>setDraftLayout('side'),'',home||connecting||!!speechMode);
+    if(currentPane()!=='history')return [draft];
+    const folds=[...$('activity').querySelectorAll('details.call,details.thought')];
+    const blocks=[...$('activity').querySelectorAll('.work-block,.work-part')];
+    const expand=[...folds,...blocks].some(row=>!row.open);
+    return [draft,item(expand?'Expand All Steps':'Collapse All Steps',()=>{
+      folds.forEach(row=>row.open=expand);
+      // Without a summary, a folded block says too little.
+      for(const block of blocks)openWork(block,expand||!block.querySelector(':scope>summary>.work-summary'));
+      $('activity').scrollTop=0;
+    },'',!folds.length)];
+  }
+
+  // The views that a new tab offers. History comes last: the chat already shows the same work.
+  const offers=[{name:'History',icon:'history',open:()=>openPane('history')}];
+  const places=['Files','Changes','Terminal','History'];
+  // A view of an extension names the view that it stands before.
+  const placeOf=({name,before='History'})=>places.includes(name)?places.indexOf(name):places.indexOf(before)-.5;
+  function offer(view){
+    offers.push(view);
+    offers.sort((a,b)=>placeOf(a)-placeOf(b));
+    newTab.paint();
+    return ()=>{
+      offers.splice(offers.indexOf(view),1);
+      newTab.paint();
+    };
+  }
+  const newTab=require('panels/new-tab').createNewTab({offers,pick:chooseView,composerIcon});
+  $('documents').append(newTab.view);
+  $('addPane').onclick=()=>addTab(tiles.first());
+  const addTab=pane=>openPane('docNew',pane&&{pane});
+  // The chosen view stands where the new tab was. An open one keeps its place.
+  function chooseView(offer){
+    const pane=tiles.paneOf('docNew'),before=new Set(panelTabs.keys());
+    offer.open();
+    const key=currentPane();
+    if(!before.has(key)){
+      tiles.take(key);
+      tiles.show(key,{pane,index:pane.tabs.indexOf('docNew')});
+    }
+    removeTab('docNew');
+    paintPane(currentPane());
+  }
+  // These tabs open by their key alone.
+  const views={
+    history:['History',$('activity')],
+    draft:['Draft',$('composer')],
+    docNew:['New tab',newTab.view]
+  };
+  const lastUsed=()=>tiles.active();
+  // These views keep their state while their tab is closed.
+  const kept=['history','draft','docNew','docChanges','docFiles','docContext'];
+
+  function registerPane(key,label,view){
+    const tab=document.createElement('div');
+    tab.className='pane-tab';
+    tab.dataset.key=key;
+    const button=document.createElement('button');
+    button.setAttribute('role','tab');
+    button.id='tab-'+key;
+    button.setAttribute('aria-controls',view.id);
+    button.onclick=()=>openPane(key);
+    tab.append(button);
+    const dismiss=document.createElement('button');
+    dismiss.className='dismiss';
+    dismiss.innerHTML=require('cross').cross;
+    dismiss.onclick=()=>dropPane(key);
+    tab.append(dismiss);
+    panelTabs.set(key,{button,tab,view});
+    nameTab(key,label);
+  }
+  function nameTab(key,label){
+    const record=panelTabs.get(key);
+    if(!record)return;
+    const {button,tab}=record,dismiss=tab.querySelector('.dismiss');
+    record.label=button.textContent=button.title=label;
+    dismiss.title=key==='draft'?'Move draft to bottom':'Close '+label;
+    dismiss.setAttribute('aria-label',dismiss.title);
+  }
+  function removeTab(key){
+    const record=panelTabs.get(key);
+    if(!record)return;
+    record.tab.remove();
+    tiles.take(key);
+    if(key.startsWith('doc'))record.view.hidden=true;
+    if(!kept.includes(key))record.view.remove();
+    panelTabs.delete(key);
+  }
+  function dropPane(key){
+    remember(key);
+    if(key==='draft'&&tiles.shown().includes('draft'))return setDraftLayout('bottom');
+    if(key!==currentPane()){
+      removeTab(key);
+      return paintPane(currentPane()&&tiles.active());
+    }
+    removeTab(key);
+    const next=lastUsed();
+    if(!next)return closePane();
+    openPane(next);
+    panelTabs.get(next).button.focus();
+  }
+  // The view goes for good, and the user did not close it. So the focus stays, and the tab cannot come back.
+  function takeView(key){
+    closed.forget(entry=>entry.key===key);
+    if(!panelTabs.has(key))return;
+    removeTab(key);
+    paintPane(currentPane()&&tiles.active()||'');
+    fitDraftToColumns();
+    reserveDraftSpace();
+  }
+  const closed=require('tabs/closed')();
+  function remember(key){
+    // A new tab has nothing to bring back, and the draft only moves.
+    if(['docNew','draft'].includes(key))return;
+    const {label,view,source,again}=panelTabs.get(key),pane=tiles.paneOf(key);
+    closed.add({key,label,view,source,again,pane:pane.id,index:pane.tabs.indexOf(key)});
+  }
+  // The closed tab comes back with its view, to its old place while that pane is there.
+  function reopenTab(){
+    const {key,label,view,source,again,pane:id,index}=closed.take(),pane=tiles.pane(id);
+    if(again){
+      again();
+      const opened=currentPane();
+      if(!pane||tiles.paneOf(opened).tabs.length<2)return;
+      tiles.take(opened);
+      tiles.show(opened,{pane,index});
+      return paintPane(opened);
+    }
+    // The same document can be open again under another key.
+    const twin=/^doc\d+$/.test(key)&&[...panelTabs].find(([,entry])=>entry.label===label)?.[0];
+    if(twin||panelTabs.has(key))return openPane(twin||key);
+    if(!view.isConnected)$('documents').append(view);
+    registerPane(key,label,view);
+    panelTabs.get(key).source=source;
+    openPane(key,pane&&{pane,index});
+  }
+  document.head.append(Object.assign(document.createElement('style'),{textContent:require('row-menu').css}));
+  const tabs=require('tabs')({area:workspace,root:document.body,selector:'.pane-tab',strip:'.pane-tabs',idOf:tab=>tab.dataset.key,
+    rowOf:key=>tiles.paneOf(key),current:()=>tiles.paneOf(currentPane()),order:()=>tiles.order(),
+    select:key=>openPane(key),focus:key=>panelTabs.get(key).button.focus(),close:key=>dropPane(key),
+    open:row=>addTab(row),repaint:()=>paintPane(currentPane()),
+    // The chats of the window have tabs too. The last closed one of both comes back.
+    canReopen:()=>window.demo.projects?.tabs?.canReopen()??!!closed.at(),
+    reopen:()=>window.demo.projects?.tabs?window.demo.projects.tabs.reopen():reopenTab()});
+  const holds=target=>!!target.closest('#documents,#activity,#panelHeader,.panel-tiles')||
+    tiles.shown().includes('draft')&&!!target.closest('.dockwrap');
+  // The tab in use stays in view with its cross, also after the row gets narrower.
+  const showTab=()=>panelTabs.get(currentPane())?.button.parentElement.scrollIntoView({block:'nearest',inline:'nearest'});
+  new ResizeObserver(showTab).observe($('paneTabs'));
+  function paintPane(key){
+    const shown=key?tiles.shown():[];
+    workspace.classList.toggle('split',!!key);
+    workspace.classList.toggle('noact',!shown.includes('history'));
+    workspace.classList.toggle('documents',shown.some(id=>id.startsWith('doc')));
+    workspace.dataset.pane=key;
+    if(!key)expand(false);
+    $('actToggle').setAttribute('aria-expanded',String(!!key));
+    $('actToggle').title=(key?'Close side panel':'Open side panel')+' (Ctrl+J)';
+    $('actToggle').setAttribute('aria-label',key?'Close side panel':'Open side panel');
+    $('contextChip').classList.toggle('open',key==='docContext');
+    $('contextChip').setAttribute('aria-expanded',String(key==='docContext'));
+    for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
+    resizePanel(panelWidth);
+    tiles.paint(!!key);
+    showTab();
+    if(compaction)renderProgress(compaction.turn);
+  }
+  function openPane(key,place){
+    if(home)return;
+    if(!panelTabs.has(key))registerPane(key,...views[key]);
+    tiles.show(key,place);
+    paintPane(key);
+    if(key==='docContext')contextPanel.update(contextReport());
+    if(key==='draft')applyDraftLayout('side');
+    else {
+      if(document.body.matches('.editing')&&!tiles.shown().includes('draft'))applyDraftLayout('bottom',false);
+      if(key==='docNew')newTab.show();
+      else panelTabs.get(key).button.focus({preventScroll:true});
+    }
+    fitDraftToColumns();
+    reserveDraftSpace();
+    followColumns();
+  }
+  function closePane(){
+    const editing=tiles.shown().includes('draft');
+    if(editing)removeTab('draft');
+    paintPane('');
+    if(editing)applyDraftLayout('bottom');
+    else $('actToggle').focus({preventScroll:true});
+    fitDraftToColumns();
+    reserveDraftSpace();
+  }
+  function releaseDraft(){
+    const active=currentPane()==='draft',tiled=tiles.shown().length>1;
+    removeTab('draft');
+    // The other panes stay.
+    if(active)paintPane(tiled?tiles.active():'');
+    else if(currentPane())paintPane(tiles.active());
+  }
+  // again: opens the view anew after its tab was closed, when the view itself cannot come back.
+  function openReview(view,source,label,again){
+    if(!panelTabs.has(view.id))registerPane(view.id,label,view);
+    Object.assign(panelTabs.get(view.id),{source},again&&{again});
+    openPane(view.id);
+  }
+  function toggleContext(){
+    const {view}=contextPanel;
+    if(currentPane()===view.id){
+      closePane();
+      return $('contextChip').focus({preventScroll:true});
+    }
+    if(!view.isConnected)$('documents').append(view);
+    if(!panelTabs.has(view.id))registerPane(view.id,'Context',view);
+    openPane(view.id);
+  }
+  function openArtifact(name,source,markdown=false){
+    let key=[...panelTabs].find(([id,entry])=>!kept.includes(id)&&id.startsWith('doc')&&entry.label===name)?.[0];
+    if(!key){
+      key='doc'+(++docSerial);
+      const view=document.createElement('article');
+      view.id=key;
+      view.tabIndex=0;
+      view.setAttribute('aria-label',name);
+      $('documents').append(view);
+      registerPane(key,name,view);
+    }
+    const entry=panelTabs.get(key);
+    if(entry.source!==source){
+      entry.source=source;
+      if(markdown)entry.view.innerHTML=draftEditor.render(source);
+      else {
+        const pre=document.createElement('pre');
+        pre.textContent=source;
+        entry.view.replaceChildren(pre);
+      }
+    }
+    openPane(key);
+  }
+  function resizePanel(size){
+    panelWidth=size;
+    const space=workspace.clientWidth;
+    const compact=space<681;
+    workspace.classList.toggle('compact-pane',compact);
+    if(compact)return;
+    const max=space-361;
+    const width=Math.round(Math.min(max,Math.max(320,size??space*.4)));
+    workspace.style.setProperty('--right-size',width+'px');
+    grip.setAttribute('aria-valuemin',320);
+    grip.setAttribute('aria-valuemax',max);
+    grip.setAttribute('aria-valuenow',width);
+    grip.setAttribute('aria-valuetext',width+' pixels');
+  }
+  // A view that needs more room gets it, and gives it back unless the user changed the width meanwhile.
+  let widened;
+  function widen(least){
+    if(workspace.classList.contains('compact-pane')||Number(grip.getAttribute('aria-valuenow'))>=least)return;
+    widened={before:panelWidth,to:least};
+    resizePanel(least);
+  }
+  function narrow(){
+    if(widened&&panelWidth===widened.to)resizePanel(widened.before);
+    widened=null;
+  }
+  new ResizeObserver(()=>resizePanel(panelWidth)).observe(workspace);
+  grip.ondblclick=()=>resizePanel();
+  grip.onkeydown=e=>{
+    const width=Number(grip.getAttribute('aria-valuenow'));
+    const max=Number(grip.getAttribute('aria-valuemax'));
+    const next={ArrowRight:width-16,ArrowLeft:width+16,Home:max,End:320,Enter:undefined};
+    if(!Object.hasOwn(next,e.key))return;
+    e.preventDefault();
+    resizePanel(next[e.key]);
+  };
+  grip.onpointerdown=e=>{
+    if(e.button!==0)return;
+    const start=e.clientX;
+    const width=Number(grip.getAttribute('aria-valuenow'));
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('drag');
+    grip.onpointermove=ev=>resizePanel(width+(start-ev.clientX)/paneZoom());
+    grip.onlostpointercapture=()=>{grip.classList.remove('drag');grip.onpointermove=null};
+  };
+  const outer=()=>workspace.classList.contains('compact-pane')?workspace.clientWidth:workspace.clientWidth-361;
+  tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('expandPanel'),zoom:paneZoom,
+    tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
+    composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
+  function closeIfCompact(){if(workspace.classList.contains('compact-pane'))closePane()}
+  return {
+    tabs,holds,closed:{at:closed.at,reopen:reopenTab},
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    openHistory:()=>openPane('history'),
+    actions,
+    openDraft:()=>openPane('draft'),
+    closeIfCompact,
+    // For actions that lead to the chat.
+    showChat(){expand(false);closeIfCompact()}
+  };
+}

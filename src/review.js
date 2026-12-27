@@ -1,0 +1,66 @@
+function phase(){
+  const t=turns.at(-1),statusText=$('status').textContent;
+  if(draftEditor.active()&&home)return 'Markdown editor';
+  if(speechMode)return $(speechMode==='voice'?'call':'dictation').querySelector('.note').textContent||'Recording';
+  if(launch)return {connect:'First send',starting:'Starting agent',sending:'Sending',failed:'Launch failed'}[launch.phase];
+  if(disconnected)return 'Restarting';
+  if(connecting)return statusText.startsWith('Connected')?'Sending':'Connecting';
+  if(home)return statusText.startsWith('Connection timed')?'Launch failed':$('input').value?'Draft':'Start';
+  if(t?.fault)return t.fault==='exit'?'Agent exited':'Connection lost';
+  if(t?.waits)return t.waits.command?'Waiting for permission':'Waiting for answer';
+  if(t?.quiet)return 'Silent';
+  if(compaction)return 'Compacting';
+  if(t?.notice==='Stopped.'&&!t.compactions?.length)return 'Stopped';
+  if(t?.thinking)return 'Thinking';
+  if(t?.streaming)return 'Streaming';
+  if(!st.running&&replayIndex>=0)return 'Next message';
+  if(st.running)return t?.tools.at(-1)?.name||'Message sent';
+  return 'Complete';
+}
+function snapshot(){return {machine:st.machine,folder:st.folder,harness:st.harness,model:st.model,level:st.level,from:st.from}}
+function nextEvent(){
+  clock.step();
+}
+function restoreFocus(){
+  if(document.activeElement!==document.body)return;
+  if($('retryLaunch'))$('retryLaunch').focus();
+  else draftEditor.focus();
+}
+function showRecents(){
+  Pop.close();
+  mainMenuButton().click();
+  Pop.showChild(Pop.items.findIndex(i=>i.submenu===recentMenu));
+}
+window.demo={
+  showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
+  panelTabs:()=>panels?.closed,
+  setTextWidth:require('text-width')({chat:$('chat'),fit(){fitDraftToColumns();followColumns()}}),
+  focusDraft:()=>draftEditor.focus(),
+  // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
+  sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
+  agent:currentAgent,logo:require('circus').logo,
+  openSettings:id=>appSettings.open(id),closeSettings:()=>appSettings.close(),settingsSections:appSettings.sections,updates,
+  // With the tree, one troupe serves the rows and the chat.
+  perform:paused=>{if(!window.demo.projects)agentTurn.perform(paused)},
+  simulateAgent:event=>agentTurn.simulate(event),
+  // For the menu of the chat in the sidebar.
+  stop,rename,toast,restart:()=>{if(!connecting)restart()},
+  // Resolves when the agent is gone.
+  async sleep(){
+    stop();agentTurn.sleep(true);
+    if(real)await sleepReal();
+  },
+  // The microphone stays with the chat on the screen. The agent works on.
+  leave(){if(speechMode)leaveSpeech();appSettings.leave()},
+  // With what the user typed in the views of extensions.
+  draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
+  restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,
+  simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
+if(cfg.review)preview(cfg.review);
+if(cfg.replay){
+  delete cfg.replay;
+  recordedTurn(0);
+}
+new MutationObserver(()=>{window.demo.perform(host.paused);host.changed(window)}).observe(document.body,{subtree:true,childList:true});
+$('input').addEventListener('input',()=>host.changed(window));
+host.changed(window);

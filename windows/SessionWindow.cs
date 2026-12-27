@@ -1,0 +1,231 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Circus;
+
+internal sealed class SessionWindow : WindowFrame
+{
+    const string Home = "https://runner.invalid/";
+    const string Extensions = Home + "extensions/";
+    readonly WebView2 view = new() { Dock = DockStyle.Fill };
+    readonly Preview preview;
+    byte[]? rendered;
+    WebPages? pages;
+    PasswordDesk? passwords;
+    // One for all windows, so that they wait for each other and not for a lock of the file.
+    static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
+    JsonElement? restore;
+    bool ready, capturing, closing, canClose;
+    public event Action<JsonElement>? Command;
+    /// <summary>The window could not show its page.</summary>
+    public string? Failure { get; private set; }
+
+    static readonly TimeSpan PauseInWork = TimeSpan.FromSeconds(10);
+
+    [DllImport("user32.dll")]
+    static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")]
+    static extern bool GetLastInputInfo(ref LastInput input);
+    struct LastInput { public int Size; public uint Time; }
+
+    public SessionWindow(Preview preview)
+    {
+        this.preview = preview;
+        Controls.Add(view);
+        preview.Changed += OnPageChanged;
+        preview.AgentMessage += OnAgentMessage;
+        FormClosed += (_, _) =>
+        {
+            preview.Changed -= OnPageChanged;
+            preview.AgentMessage -= OnAgentMessage;
+        };
+        Shown += Initialize;
+        Resize += (_, _) => Post(new { type = "size", maximized = Maximized });
+    }
+
+    bool Maximized => WindowState == FormWindowState.Maximized;
+
+    async void Initialize(object? sender, EventArgs e)
+    {
+        try
+        {
+            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: Profile.Folder());
+            if (IsDisposed) return;
+            await view.EnsureCoreWebView2Async(env);
+            if (IsDisposed) return;
+            var web = view.CoreWebView2;
+            web.Settings.AreDefaultContextMenusEnabled = false;
+            web.Settings.AreDevToolsEnabled = false;
+            web.Settings.AreBrowserAcceleratorKeysEnabled = false;
+            web.Settings.IsZoomControlEnabled = false;
+            web.Settings.AreHostObjectsAllowed = false;
+            web.Settings.IsStatusBarEnabled = false;
+            web.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
+            web.NewWindowRequested += (_, args) => args.Handled = true;
+            web.DownloadStarting += (_, args) => args.Cancel = true;
+            web.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
+            web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
+            web.WebMessageReceived += Receive;
+            web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
+                CoreWebView2WebResourceRequestSourceKinds.All);
+            web.WebResourceRequested += async (_, args) =>
+            {
+                if (args.Request.Uri.StartsWith(Extensions, StringComparison.Ordinal))
+                {
+                    using var deferral = args.GetDeferral();
+                    var text = await preview.ReadExtension(new Uri(args.Request.Uri).AbsolutePath);
+                    if (IsDisposed) return;
+                    var body = text == null ? null : new MemoryStream(Encoding.UTF8.GetBytes(text), false);
+                    args.Response = env.CreateWebResourceResponse(body, text == null ? 404 : 200,
+                        text == null ? "Not Found" : "OK", "Content-Type: text/javascript; charset=utf-8");
+                    return;
+                }
+                if (args.Request.Uri != Home || args.ResourceContext != CoreWebView2WebResourceContext.Document)
+                {
+                    args.Response = env.CreateWebResourceResponse(null, 403, "Forbidden", "");
+                    return;
+                }
+                rendered = preview.Page;
+                args.Response = env.CreateWebResourceResponse(new MemoryStream(rendered, false), 200, "OK",
+                    "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+            };
+            pages = new WebPages(this, env);
+            passwords = new PasswordDesk(this, pages);
+            web.Navigate(Home);
+        }
+        catch (Exception error)
+        {
+            if (IsDisposed) return;
+            Failure = error.Message;
+            Close();
+        }
+    }
+
+    void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        if (args.Source != Home || IsDisposed) return;
+        var message = JsonSerializer.Deserialize<JsonElement>(args.WebMessageAsJson);
+        if (message.ValueKind != JsonValueKind.Object || !message.TryGetProperty("type", out var type)) return;
+        switch (type.GetString())
+        {
+            case "minimize": WindowState = FormWindowState.Minimized; break;
+            case "toggle": WindowState = Maximized ? FormWindowState.Normal : FormWindowState.Maximized; break;
+            case "refresh": OnPageChanged(); break;
+            case "drag": BeginInvoke(DragCaption); break;
+            case "close": BeginInvoke(Close); break;
+            case "agents": preview.SendToAgents(message.GetProperty("message")); break;
+            case "page": pages!.Receive(message); break;
+            case "passwords": passwords!.Receive(message); break;
+            case "databases": AnswerFromDatabase(message); break;
+            case "outside": WebPages.OpenOutside(message.GetProperty("url").GetString()); break;
+            default: Command?.Invoke(message); break;
+        }
+    }
+
+    public void Start(int id, JsonElement? session, string? simulate)
+    {
+        ready = true;
+        // The tabs of the pages are gone after a reload.
+        pages!.CloseAll();
+        passwords!.ForgetFile();
+        Post(new
+        {
+            type = "start", id, session, simulate, restore, maximized = Maximized, agents = preview.HasAgents,
+            pages = true, passwords = true, databases = true
+        });
+        restore = null;
+        OnPageChanged();
+    }
+
+    public void Post(object message)
+    {
+        if (ready && !IsDisposed) view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+    }
+
+    async void AnswerFromDatabase(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        var (result, error) = await databases.Answer(message);
+        Post(new { type = "databases", id, result, error });
+    }
+
+    public void FocusApp() => view.Focus();
+
+    void OnAgentMessage(JsonElement message)
+    {
+        if (IsHandleCreated && !IsDisposed) BeginInvoke(() => Post(new { type = "agents", message }));
+    }
+
+    void OnPageChanged()
+    {
+        if (IsHandleCreated && !IsDisposed)
+            BeginInvoke(() =>
+            {
+                if (ready && !IsDisposed && rendered != preview.Page) CapturePage();
+            });
+    }
+
+    /// <summary>What a restart of the app would lose in this window, one line each. Null when the page does not answer.</summary>
+    public async Task<string[]?> FindLosses()
+    {
+        if (!ready || closing) return null;
+        try
+        {
+            var json = await view.ExecuteScriptAsync("window.restartLosses?.()").WaitAsync(TimeSpan.FromSeconds(1));
+            return JsonSerializer.Deserialize<string[]?>(json);
+        }
+        catch (Exception e) when (e is TimeoutException or InvalidOperationException or JsonException or COMException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether the user typed or moved the pointer in this window a moment ago.</summary>
+    public bool UserWorksHere()
+    {
+        var input = new LastInput { Size = Marshal.SizeOf<LastInput>() };
+        GetLastInputInfo(ref input);
+        var idle = TimeSpan.FromMilliseconds((uint)Environment.TickCount - input.Time);
+        return GetForegroundWindow() == Handle && idle < PauseInWork;
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        if (ready && !canClose && e.CloseReason == CloseReason.UserClosing)
+        {
+            e.Cancel = true;
+            closing = true;
+            CapturePage();
+        }
+        base.OnFormClosing(e);
+    }
+
+    async void CapturePage()
+    {
+        if (capturing) return;
+        capturing = true;
+        try
+        {
+            var json = await view.ExecuteScriptAsync("window.captureSession?.()").WaitAsync(TimeSpan.FromSeconds(1));
+            restore = JsonSerializer.Deserialize<JsonElement?>(json);
+        }
+        catch (Exception e) when (e is TimeoutException or InvalidOperationException or JsonException
+            or COMException)
+        {
+            // A stopped renderer must not prevent closing the window.
+        }
+        capturing = false;
+        if (IsDisposed) return;
+        if (!closing && restore is JsonElement state && state.TryGetProperty("deferred", out _)) return;
+        ready = false;
+        if (closing)
+        {
+            canClose = true;
+            BeginInvoke(Close);
+        }
+        else view.Reload();
+    }
+}

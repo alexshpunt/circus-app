@@ -1,0 +1,223 @@
+// Files as a tree of folders, as in "Files changed" of GitHub. Changes and Files use it.
+// A folder that holds only another folder shares its row with it: src/payments.
+const {chevron} = require('chevron');
+
+const signs = {
+  new:['okc','New','<path d="M8 5v6M5 8h6"/>'],
+  deleted:['errc','Deleted','<path d="M5 8h6"/>'],
+  renamed:['','Renamed','<path d="M5 8h6M8.500 5.500 11 8l-2.500 2.500"/>'],
+  edited:['','Edited','<path d="M8 4.500v4M6 6.500h4M6 11h4"/>']
+};
+function sign(fate) {
+  const [color,word,drawing] = signs[fate] || signs.edited;
+  return `<span class="file-sign ${color}" role="img" aria-label="${word}"><svg viewBox="0 0 16 16"><rect x="1.500" y="1.500" width="13" height="13" rx="2.500"/>${drawing}</svg></span>`;
+}
+
+const byName = ([a],[b]) => a.localeCompare(b);
+
+// The rows from top to bottom: all files, then in each folder first its folders, then its files.
+function rowsOf(files,{all = true} = {}) {
+  const root = {folders:new Map(),files:[]};
+  for (const file of files) {
+    const parts = file.path.split('/'), name = parts.pop();
+    let folder = root;
+    for (const part of parts) {
+      if (!folder.folders.has(part)) folder.folders.set(part,{folders:new Map(),files:[]});
+      folder = folder.folders.get(part);
+    }
+    folder.files.push([name,file]);
+  }
+  const rows = all ? [{all:true,name:'All files',path:'All files',parents:[]}] : [];
+  (function walk(folder,path,parents) {
+    for (let [name,inner] of [...folder.folders].sort(byName)) {
+      while (!inner.files.length && inner.folders.size === 1) {
+        const [[next,only]] = inner.folders;
+        name += '/' + next;
+        inner = only;
+      }
+      const row = {folder:true,name,path:path + name,parents};
+      rows.push(row);
+      walk(inner,row.path + '/',[...parents,row]);
+    }
+    for (const [name,file] of folder.files.sort(byName)) rows.push({name,path:file.path,file,parents});
+  })(root,'',[]);
+  return rows;
+}
+
+// The documents of the agent stand above the project, in their own order.
+function artifactRows(files) {
+  if (!files.length) return [];
+  const group = {folder:true,name:'Artifacts',path:'Artifacts',parents:[],open:true,group:true};
+  return [group,...files.map(file => ({name:file.path,path:file.path,file,parents:[group]}))];
+}
+
+const ownColors = require('own-colors');
+function rowHtml(row,{composerIcon,fileFate,esc}) {
+  const place = `role="treeitem" tabindex="-1" aria-level="${row.parents.length + 1}" style="--level:${row.parents.length}"`;
+  if (row.all) return `<button class="tree-row" ${place}>${composerIcon('file')}<bdi>${esc(row.name)}</bdi></button>`;
+  if (row.folder) return `<button class="tree-row" ${place} aria-expanded="true" title="${esc(row.path)}">${composerIcon('folder')}<bdi>${esc(row.name)}</bdi>${chevron()}</button>`;
+  const folder = row.within ? `<small>${esc(row.within)}</small>` : '';
+  return `<button class="tree-row" ${place} title="${esc(row.path)}">${fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
+}
+
+// `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
+// With `source` the rows come from a disk (files/disk-tree.js): each folder when it opens, and a search as a list of its own.
+function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false}) {
+  element.innerHTML = `<input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false">
+    <div class="tree-rows" role="tree" aria-label="${label}"></div>
+    <p class="tree-empty" hidden></p>`;
+  const [filter,list,empty] = element.children;
+  // The page shows only the chosen file, or all of them. Then the current file is the one at its top.
+  let currentFile, marked = false, chosenFile, countOf = () => 0;
+  // The rows of a search on the disk stand in place of the tree.
+  let found = null, search;
+  const view = () => found || rows;
+  const rowFor = file => view().find(row => file ? row.file === file : row.all);
+  const query = () => filter.value.trim().toLowerCase();
+
+  /** Puts the rows of the tree or of the search into the list. Rows that were there keep their elements. */
+  function fill() {
+    const focused = view().find(row => row.element && row.element === document.activeElement),top = list.scrollTop;
+    const fresh = view().filter(row => !row.element);
+    const box = document.createElement('div');
+    box.innerHTML = fresh.map(row => rowHtml(row,{composerIcon,fileFate,esc})).join('');
+    [...box.children].forEach((child,index) => {
+      fresh[index].element = child;
+      fresh[index].open ??= !folded;
+    });
+    list.replaceChildren(...view().map(row => row.element));
+    list.scrollTop = top;
+    focused?.element.focus({preventScroll:true});
+    showCounts();
+  }
+  function draw() {
+    const text = query();
+    if (source && text) {
+      search = source.search(text,draw);
+      if (found !== search.rows) {
+        found = search.rows;
+        fill();
+      }
+      for (const row of found) row.shown = true;
+      return finish(search.note);
+    }
+    if (found) {
+      found = null;
+      fill();
+    }
+    const matches = row => row.path.toLowerCase().includes(text);
+    for (const row of rows) {
+      // A search looks into folded folders too.
+      row.shown = text ? !!row.file && matches(row) : row.parents.every(({open}) => open);
+      if (row.folder) row.element.setAttribute('aria-expanded',String(!!text || row.open));
+    }
+    if (text) for (const row of rows) if (row.file && row.shown) for (const parent of row.parents) parent.shown = true;
+    for (const row of rows) row.element.hidden = !row.shown;
+    finish(rows.some(({shown}) => shown) ? '' : text ? 'No files match' : source?.note());
+  }
+  function finish(note) {
+    empty.textContent = note || '';
+    empty.hidden = !note;
+    paint();
+  }
+  // In a folded folder the folder stands for its file.
+  const seen = row => !row ? undefined : row.shown ? row : row.parents.find(({shown,open}) => shown && !open);
+  function paint() {
+    const spot = seen(marked && rowFor(currentFile)), picked = seen(rowFor(chosenFile));
+    const stop = spot || view().find(({shown}) => shown);
+    for (const row of view()) {
+      row.element.toggleAttribute('aria-current',row === spot);
+      row.element.setAttribute('aria-selected',String(row === picked));
+      row.element.tabIndex = row === stop ? 0 : -1;
+    }
+    return spot;
+  }
+  function fold(row,open) {
+    row.open = open;
+    draw();
+    if (open) source?.open(row);
+  }
+  const rowOf = target => view().find(row => row.element === target.closest('.tree-row'));
+  const focusRow = row => row?.element.focus();
+  function showCounts() {
+    for (const {file,element:row} of view()) {
+      if (!file) continue;
+      const count = countOf(file), notes = row.lastElementChild;
+      notes.hidden = !count;
+      notes.lastElementChild.textContent = count;
+      notes.title = `Annotations: ${count}`;
+    }
+  }
+
+  filter.oninput = draw;
+  list.onclick = event => {
+    const row = rowOf(event.target);
+    if (!row) return;
+    if (row.all) show();
+    // A second click on the chosen file brings all files back. A double click is one click.
+    else if (row.file) event.detail > 1 || show(row.file === chosenFile && rows[0]?.all ? undefined : row.file);
+    else if (!query()) fold(row,!row.open);
+  };
+  element.onkeydown = event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!filter.value) return leave();
+      filter.value = '';
+      draw();
+      return filter.focus();
+    }
+    const shown = view().filter(row => row.shown), row = rowOf(event.target);
+    if (!row) {
+      if (event.key === 'Enter' && !event.isComposing) {
+        const first = shown.find(({file}) => file);
+        if (first) show(first.file);
+      } else if (event.key === 'ArrowDown') focusRow(shown[0]);
+      else return;
+      return event.preventDefault();
+    }
+    const at = shown.indexOf(row), searching = !!query();
+    const next = {ArrowDown:shown[at + 1],ArrowUp:shown[at - 1] || filter,Home:shown[0],End:shown.at(-1)}[event.key];
+    if (next) next === filter ? filter.focus() : focusRow(next);
+    else if (event.key === 'ArrowRight' && row.folder && !searching) row.open ? focusRow(shown[at + 1]) : fold(row,true);
+    else if (event.key === 'ArrowLeft') row.folder && row.open && !searching ? fold(row,false) : focusRow(row.parents.at(-1));
+    else return;
+    event.preventDefault();
+  };
+  fill();
+  draw();
+
+  return {
+    rowOf,
+    /** The disk has other rows now. */
+    setRows(next) {
+      rows = next;
+      if (!found) fill();
+      draw();
+    },
+    // Marks the file that the page shows and keeps its row in view.
+    mark(file) {
+      if (marked && file === currentFile) return;
+      marked = true;
+      currentFile = file;
+      paint()?.element.scrollIntoView({block:'nearest'});
+    },
+    choose(file) {
+      chosenFile = file;
+      if (folded) for (const parent of rows.find(row => row.file === file)?.parents || []) parent.open = true;
+      draw();
+      if (file) source?.reach(file);
+    },
+    showCurrent:() => paint()?.element.scrollIntoView({block:'nearest'}),
+    focus() {
+      const row = paint() || view().find(({shown}) => shown);
+      row ? focusRow(row) : filter.focus();
+    },
+    counts(count) {
+      countOf = count;
+      showCounts();
+    }
+  };
+}
+
+module.exports = {rowsOf,artifactRows,rowHtml,createTree};

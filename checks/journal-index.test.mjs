@@ -1,0 +1,32 @@
+// Each connection tells the whole conversation again. The window gets only the last one.
+// Run: node --test checks/journal-index.test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { JournalIndex } from '../src/real/index.mjs';
+
+const request = id => ({agent:'pi',direction:'to_agent',
+  message:{id,method:'session/resume',params:{sessionId:'s1',replayFrom:{type:'start'}}}});
+const answer = (id, end = {result:{}}) => ({agent:'pi',direction:'from_agent',message:{id,...end}});
+const says = (text, sessionId = 's1') => ({agent:'pi',direction:'from_agent',
+  message:{method:'session/update',params:{sessionId,update:{sessionUpdate:'agent_message',text}}}});
+
+function readAll(lines) {
+  const index = new JournalIndex();
+  for (const line of lines) index.take(line);
+  return index;
+}
+
+test('keeps only the last whole conversation of a session', () => {
+  const last = [request('b'),says('new'),answer('b'),says('later')];
+  const other = says('other','s2');
+  const index = readAll([request('a'),says('old'),answer('a'),other,...last]);
+  assert.deepEqual(index.history('pi','s1'),last);
+  assert.deepEqual(index.history('pi','s2'),[other]);
+});
+
+test('keeps the older lines until the agent told all, and after a failure', () => {
+  const lines = [request('a'),says('old'),answer('a'),request('b'),says('half')];
+  assert.deepEqual(readAll(lines).history('pi','s1'),lines);
+  const failed = [...lines,answer('b',{error:{message:'No'}})];
+  assert.deepEqual(readAll(failed).history('pi','s1'),failed);
+});

@@ -1,0 +1,211 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="questions" name="Questions and Inbox">
+<mxGraphModel dx="1600" dy="2450" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="2440" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="q-x1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Questions of the agents and the Inbox" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="q-l0" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="Exists" vertex="1">
+<mxGeometry height="36" width="140" x="40" y="80" as="geometry" />
+</mxCell>
+<mxCell id="q-l1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="Decided" vertex="1">
+<mxGeometry height="36" width="140" x="190" y="80" as="geometry" />
+</mxCell>
+<mxCell id="q-l2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="Proposed" vertex="1">
+<mxGeometry height="36" width="140" x="340" y="80" as="geometry" />
+</mxCell>
+<mxCell id="q-l3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Alternative" vertex="1">
+<mxGeometry height="36" width="140" x="490" y="80" as="geometry" />
+</mxCell>
+<mxCell id="q-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · Who has what: an extension of Circus, and no tool in the agent" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
+</mxCell>
+<mxCell id="q-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Extension &quot;Questions&quot;&lt;/b&gt;&lt;br&gt;A package of its own that comes with Circus. It draws the question blocks in the chat, the Inbox and its icon. It has no part inside an agent" vertex="1">
+<mxGeometry height="130" width="480" x="40" y="190" as="geometry" />
+</mxCell>
+<mxCell id="q-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Instructions from Circus&lt;/b&gt;&lt;br&gt;Pi, Codex and Claude Code learn the format of a question when their process starts. OpenCode has no way for this yet" vertex="1">
+<mxGeometry height="130" width="480" x="560" y="190" as="geometry" />
+</mxCell>
+<mxCell id="q-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · ask_user&lt;/b&gt;&lt;br&gt;Stays for the terminal. An agent in Circus does not get this tool. The form for Circus leaves its package" vertex="1">
+<mxGeometry height="130" width="480" x="1080" y="190" as="geometry" />
+</mxCell>
+<mxCell id="q-x3" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2 · A question that the agent needs now. Example: chat &quot;Tax report&quot;" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="350" as="geometry" />
+</mxCell>
+<mxCell id="q-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · The agent writes&lt;/b&gt;&lt;br&gt;```question&lt;br&gt;Which year do we file?&lt;br&gt;and ends its turn" vertex="1">
+<mxGeometry height="110" width="340" x="40" y="400" as="geometry" />
+</mxCell>
+<mxCell id="q-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · You see it in two places&lt;/b&gt;&lt;br&gt;in the answer in the chat, and first in the Inbox under &quot;Waits for you&quot;" vertex="1">
+<mxGeometry height="110" width="340" x="433" y="400" as="geometry" />
+</mxCell>
+<mxCell id="q-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · You answer in one of them&lt;/b&gt;&lt;br&gt;The answer goes to the agent as your message. It works on" vertex="1">
+<mxGeometry height="110" width="340" x="826" y="400" as="geometry" />
+</mxCell>
+<mxCell id="q-2d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2D · Or you write something else&lt;/b&gt;&lt;br&gt;The question is over. It leaves the Inbox and stays in the chat with &quot;No answer&quot;" vertex="1">
+<mxGeometry height="110" width="340" x="1220" y="400" as="geometry" />
+</mxCell>
+<mxCell id="q-e4" edge="1" parent="1" source="q-2a" target="q-2b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-e5" edge="1" parent="1" source="q-2b" target="q-2c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-e6" edge="1" parent="1" source="q-2b" target="q-2d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-x7" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3 · A background question. Example: chat &quot;Website&quot;" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="560" as="geometry" />
+</mxCell>
+<mxCell id="q-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · The agent writes in its work&lt;/b&gt;&lt;br&gt;```question background&lt;br&gt;Which color has the button?&lt;br&gt;It says what it takes until you answer, and works on" vertex="1">
+<mxGeometry height="130" width="340" x="40" y="610" as="geometry" />
+</mxCell>
+<mxCell id="q-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · It goes to the queue&lt;/b&gt;&lt;br&gt;in the Inbox under &quot;When you have time&quot;. Your other messages in the chat do not close it" vertex="1">
+<mxGeometry height="130" width="340" x="433" y="610" as="geometry" />
+</mxCell>
+<mxCell id="q-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · You answer later&lt;/b&gt;&lt;br&gt;also after the agent has finished. The answer goes to the agent as your message and wakes it if it sleeps" vertex="1">
+<mxGeometry height="130" width="340" x="826" y="610" as="geometry" />
+</mxCell>
+<mxCell id="q-3d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;3D · Or you press &quot;Not needed&quot;&lt;/b&gt;&lt;br&gt;and Send, with a reason if you like. The agent gets it as your message and wakes for it" vertex="1">
+<mxGeometry height="130" width="340" x="1220" y="610" as="geometry" />
+</mxCell>
+<mxCell id="q-e8" edge="1" parent="1" source="q-3a" target="q-3b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-e9" edge="1" parent="1" source="q-3b" target="q-3c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-e10" edge="1" parent="1" source="q-3b" target="q-3d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-x11" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4 · What you see after a click on the Inbox icon" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="800" as="geometry" />
+</mxCell>
+<mxCell id="q-4w" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FAFAFA;strokeColor=#999999;fontColor=#222222;spacing=10;arcSize=2;" value="" vertex="1">
+<mxGeometry height="420" width="1520" x="40" y="850" as="geometry" />
+</mxCell>
+<mxCell id="q-4c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Circus" vertex="1">
+<mxGeometry height="44" width="130" x="60" y="870" as="geometry" />
+</mxCell>
+<mxCell id="q-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · Inbox 3&lt;/b&gt;" vertex="1">
+<mxGeometry height="44" width="150" x="200" y="870" as="geometry" />
+</mxCell>
+<mxCell id="q-4s0" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Tax report" vertex="1">
+<mxGeometry height="44" width="290" x="60" y="930" as="geometry" />
+</mxCell>
+<mxCell id="q-4s1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Website" vertex="1">
+<mxGeometry height="44" width="290" x="60" y="984" as="geometry" />
+</mxCell>
+<mxCell id="q-4s2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Holiday photos" vertex="1">
+<mxGeometry height="44" width="290" x="60" y="1038" as="geometry" />
+</mxCell>
+<mxCell id="q-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4B · All open questions of all chats&lt;/b&gt;" vertex="1">
+<mxGeometry height="380" width="440" x="380" y="870" as="geometry" />
+</mxCell>
+<mxCell id="q-4t1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FAFAFA;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Waits for you" vertex="1">
+<mxGeometry height="30" width="400" x="400" y="910" as="geometry" />
+</mxCell>
+<mxCell id="q-4q1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="&lt;b&gt;Which year do we file?&lt;/b&gt;&lt;br&gt;Tax report" vertex="1">
+<mxGeometry height="60" width="400" x="400" y="950" as="geometry" />
+</mxCell>
+<mxCell id="q-4t2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FAFAFA;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="When you have time" vertex="1">
+<mxGeometry height="30" width="400" x="400" y="1030" as="geometry" />
+</mxCell>
+<mxCell id="q-4q2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;align=left;strokeWidth=2;" value="&lt;b&gt;Which color has the button?&lt;/b&gt;&lt;br&gt;Website · it takes blue for now" vertex="1">
+<mxGeometry height="60" width="400" x="400" y="1070" as="geometry" />
+</mxCell>
+<mxCell id="q-4q3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="&lt;b&gt;Do we keep the old page?&lt;/b&gt;&lt;br&gt;Website" vertex="1">
+<mxGeometry height="60" width="400" x="400" y="1140" as="geometry" />
+</mxCell>
+<mxCell id="q-4f" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4C · The question in place of the chat&lt;/b&gt;" vertex="1">
+<mxGeometry height="380" width="690" x="850" y="870" as="geometry" />
+</mxCell>
+<mxCell id="q-4x" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="What the agent wrote above the question, so that you can decide without the chat" vertex="1">
+<mxGeometry height="110" width="650" x="870" y="910" as="geometry" />
+</mxCell>
+<mxCell id="q-4o1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="1 · Blue (recommended)" vertex="1">
+<mxGeometry height="40" width="650" x="870" y="1035" as="geometry" />
+</mxCell>
+<mxCell id="q-4o2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="2 · Green" vertex="1">
+<mxGeometry height="40" width="650" x="870" y="1083" as="geometry" />
+</mxCell>
+<mxCell id="q-4o3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Or your own answer…" vertex="1">
+<mxGeometry height="40" width="650" x="870" y="1131" as="geometry" />
+</mxCell>
+<mxCell id="q-4k1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;Send&lt;/b&gt;" vertex="1">
+<mxGeometry height="44" width="150" x="870" y="1190" as="geometry" />
+</mxCell>
+<mxCell id="q-4k2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Not needed" vertex="1">
+<mxGeometry height="44" width="150" x="1030" y="1190" as="geometry" />
+</mxCell>
+<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Go to the chat" vertex="1">
+<mxGeometry height="44" width="150" x="1190" y="1190" as="geometry" />
+</mxCell>
+<mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided: the tab Questions stays, for the questions of one chat" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1300" as="geometry" />
+</mxCell>
+<mxCell id="q-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · The tab goes&lt;/b&gt;&lt;br&gt;A question has two places: in the chat, and in the Inbox with much space. The arrow of a question opens it in the Inbox" vertex="1">
+<mxGeometry height="100" width="740" x="40" y="1350" as="geometry" />
+</mxCell>
+<mxCell id="q-5b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;5B · The tab stays&lt;/b&gt;&lt;br&gt;It has all questions of this chat, open and answered, next to the chat. Ways in: the row &quot;Questions&quot; over the message field, the arrow of a question, and + in the side panel" vertex="1">
+<mxGeometry height="100" width="740" x="820" y="1350" as="geometry" />
+</mxCell>
+<mxCell id="q-x13" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="6 · What Circus itself needs for this. It still knows nothing about questions" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="q-6a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;6A · An extension of the window&lt;/b&gt;&lt;br&gt;Today an extension lives inside one chat. It needs an icon at the top and a page in place of the chat" vertex="1">
+<mxGeometry height="110" width="480" x="40" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="q-6b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;6B · Blocks of all chats&lt;/b&gt;&lt;br&gt;The host finds the blocks of one type in the stored chats, also in closed ones. No second store that can differ" vertex="1">
+<mxGeometry height="110" width="480" x="560" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="q-6c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;6C · Send to any chat&lt;/b&gt;&lt;br&gt;An extension sends your message to a chat that is not open" vertex="1">
+<mxGeometry height="110" width="480" x="1080" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="q-x14" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="7 · Urgency and files. Example: chat &quot;Backend&quot;" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1670" as="geometry" />
+</mxCell>
+<mxCell id="q-7a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;7A · The agent says why it is urgent&lt;/b&gt;&lt;br&gt;Urgent: the release goes out at 18:00&lt;br&gt;The question goes to the group &quot;Urgent&quot; at the top, also a background one. Without a reason nothing is urgent" vertex="1">
+<mxGeometry height="130" width="480" x="40" y="1720" as="geometry" />
+</mxCell>
+<mxCell id="q-7b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;7B · Several files for one question&lt;/b&gt;&lt;br&gt;Context: docs/plan.md&lt;br&gt;Context: docs/hours.svg&lt;br&gt;One line for each file. All of them belong to the question" vertex="1">
+<mxGeometry height="130" width="480" x="560" y="1720" as="geometry" />
+</mxCell>
+<mxCell id="q-7c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;7C · You read them over the form&lt;/b&gt;&lt;br&gt;One button for each file, next to the message of the agent. Each keeps its place, and the form does not move" vertex="1">
+<mxGeometry height="130" width="480" x="1080" y="1720" as="geometry" />
+</mxCell>
+<mxCell id="q-x15" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="8 · What Circus can open, you can annotate. Example: chat &quot;Website&quot;" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1880" as="geometry" />
+</mxCell>
+<mxCell id="q-8a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8A · You mark anything that the question shows&lt;/b&gt;&lt;br&gt;the message of the agent, a line of code, a cell, a moment of a video, a place on a page. The same window and pen as in Files" vertex="1">
+<mxGeometry height="130" width="480" x="40" y="1930" as="geometry" />
+</mxCell>
+<mxCell id="q-8b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8B · The comment is a part of the answer&lt;/b&gt;&lt;br&gt;&quot;Add to answer&quot; collects comments over the answer field. A comment alone is an answer too" vertex="1">
+<mxGeometry height="130" width="480" x="560" y="1930" as="geometry" />
+</mxCell>
+<mxCell id="q-8c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8C · &quot;Send now&quot; answers at once&lt;/b&gt;&lt;br&gt;The agent gets the comment with its quote and picture. The question leaves the Inbox" vertex="1">
+<mxGeometry height="130" width="480" x="1080" y="1930" as="geometry" />
+</mxCell>
+<mxCell id="q-e81" edge="1" parent="1" source="q-8a" target="q-8b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-e82" edge="1" parent="1" source="q-8b" target="q-8c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="q-8d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8D · One module for all annotations&lt;/b&gt;&lt;br&gt;It has a list of kinds: text, code, page, PDF, table, picture, video, sound, 3D. Files, Changes, Browser, Terminal and Questions use it. Each says where the comments go: into the message or into the answer" vertex="1">
+<mxGeometry height="150" width="480" x="40" y="2100" as="geometry" />
+</mxCell>
+<mxCell id="q-8e" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8E · An unknown kind has comments too&lt;/b&gt;&lt;br&gt;Text in it can be selected. The pen takes a picture of the view, and you draw and write on it. No kind can be without annotations" vertex="1">
+<mxGeometry height="150" width="480" x="560" y="2100" as="geometry" />
+</mxCell>
+<mxCell id="q-8f" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8F · An extension takes part in both ways&lt;/b&gt;&lt;br&gt;It adds a kind, such as a diagram: it only draws, comments come by themselves. And it shows any resource with comments inside its own view" vertex="1">
+<mxGeometry height="150" width="480" x="1080" y="2100" as="geometry" />
+</mxCell>
+<mxCell id="q-8g" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;8G · Exists today&lt;/b&gt;&lt;br&gt;Your own messages · steps in the chat and in History · the large preview of a picture · tabs and blocks of extensions · the files of a real chat. A view of addView does not take comments yet" vertex="1">
+<mxGeometry height="110" width="1520" x="40" y="2290" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

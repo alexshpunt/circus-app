@@ -1,0 +1,61 @@
+/* Review, Changes, Files and each browser have the same frame. */
+:is(#docChanges,#docFiles,.review-frame) {
+  height:100%; min-height:0; container-type:inline-size;
+  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;
+}
+:is(#docChanges,#docFiles,.review-frame):not([hidden]) {display:flex;flex-direction:column}
+.review-bar,.review-bar button {display:flex;align-items:center;gap:6px;white-space:nowrap}
+/* The boxes touch. The plates stand 4px apart and keep the gap to every edge. */
+.review-bar {--plate-gap:3px;padding:calc(var(--edge-gap) - 3px) calc(var(--edge-gap) - 2px);flex:none;border-bottom:1px solid var(--rule);user-select:none;gap:0}
+.review-bar button {
+  height:var(--action-hit);min-width:var(--action-width);padding-inline:7px;
+  zoom:var(--caption-scale);border-radius:6px;justify-content:center;
+}
+.review-bar [hidden] {display:none}
+.review-bar :is(.ico,svg) {width:var(--icon-size);height:var(--icon-size);flex:none}
+.review-bar .review-file {margin-right:auto;min-width:0}
+.review-file>span:nth-child(2) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.review-count {font-variant-numeric:tabular-nums}
+.review-list button:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+.review-list [aria-current=true] {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+@container (max-width:355px) {
+  .review-bar button {padding-inline:5px;gap:4px}
+  .review-file>.ico:first-child,.review-bar .inspect-name {display:none}
+}
+/* The drawing tools are a second bar. A picture has it always. Over other content it lies on the top of the view,
+   so that nothing moves when the drawing starts or stops. */
+.review-head {position:relative;flex:none}
+.review-head:has(>.picture-bar.over) {z-index:4}
+.picture-bar.over {position:absolute;inset:100% 0 auto;background:var(--bg);box-shadow:var(--shadow);clip-path:inset(0 0 -100vh)}
+.review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}
+.review-stage:has(.drawing) {overflow:clip}
+.review-list {max-height:24%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;border-bottom:1px solid var(--rule);padding:4px 12px}
+.review-list button {display:flex;width:100%;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;text-align:left}
+.review-list bdi {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.review-list :is(span,small) {font-size:12px;color:var(--muted);white-space:nowrap}
+.review-list span {max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.review-stage {position:relative;min-height:0;flex:1}
+.review-page {height:100%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;overflow-wrap:anywhere;outline-offset:-2px}
+.review-page .md {max-width:90ch;margin:auto;padding:20px 24px;line-height:1.55}
+.review-page.over-note {cursor:pointer}
+.picking .review-page,.picking .review-page * {cursor:crosshair;user-select:none}
+.review-target {outline:1px dashed var(--panel-accent);outline-offset:2px}
+.review-hover,.review-current {outline:2px solid var(--panel-accent);outline-offset:2px;border-radius:4px}
+::highlight(review-saved) {background:color-mix(in srgb,var(--accent) 15%,transparent);text-decoration:underline dotted}
+::highlight(review-draft) {background:color-mix(in srgb,#ffbf1b 34%,transparent)}
+::highlight(review-current) {background:color-mix(in srgb,var(--accent) 27%,transparent)}
+.review-thread.feedback-popup {
+  inset:auto;margin:0;color:inherit;
+  scrollbar-width:thin;
+}
+.review-thread .review-tools {display:contents}
+.review-thread .review-edit:not([hidden]) {display:flex;flex-direction:column;flex-shrink:1;min-height:0}
+.review-edit>:not(textarea) {flex-shrink:0}
+.review-thread [hidden] {display:none}
+.thread-body {max-height:25vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.thread-body p {white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:3px 9px}
+.thread-body b {font-weight:600;margin-right:4px}
+.thread-body:not(:empty) {margin-bottom:4px}
+.thread-status:not(:empty) {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;color:var(--muted)}
+.thread-status:not(:empty):has(+textarea:not([hidden])) {margin-bottom:4px}
+.thread-status button {color:var(--text);margin-left:auto}

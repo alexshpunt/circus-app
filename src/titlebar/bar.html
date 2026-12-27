@@ -1,0 +1,25 @@
+<div class="titlebar" id="titlebar">
+  <button class="icon-button" id="sidebarToggle" title="Projects and chats (Ctrl+Alt+B)" aria-label="Projects and chats" aria-controls="projects" aria-keyshortcuts="Control+Alt+B">
+    <svg viewBox="0 0 12 12" aria-hidden="true">
+      <rect x=".75" y="1.5" width="10.5" height="9" rx="1.25"/>
+      <path d="M4.5 1.5v9"/>
+      <rect class="pane" x="1" y="2" width="3.5" height="8" rx=".5"/>
+    </svg>
+  </button>
+  <button class="tb-btn" id="menuBtn" aria-label="Main menu" aria-haspopup="menu" title="Main menu (F10)"></button>
+  <div id="menubar"></div>
+  <div id="caption"><bdi id="topic"></bdi></div>
+  <div class="window-controls">
+    <button id="kitToggle" title="Open the UI kit (prototype only)" aria-pressed="false">Kit</button>
+    <button class="window-control" id="minimize" title="Minimize" aria-label="Minimize">
+      <svg viewBox="0 0 12 12"><path d="M1 6.5h10"/></svg>
+    </button>
+    <button class="window-control" id="maximize" title="Restore Down" aria-label="Restore Down">
+      <svg viewBox="0 0 12 12" class="restore"><rect x="1.5" y="3.5" width="7" height="7" rx="1"/><path d="M3.5 3.5v-1q0-1 1-1h5q1 0 1 1v5q0 1-1 1h-1"/></svg>
+      <svg viewBox="0 0 12 12" class="maximize"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/></svg>
+    </button>
+    <button class="window-control" id="closeWindow" title="Close" aria-label="Close">
+      <svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1 1 11"/></svg>
+    </button>
+  </div>
+</div>

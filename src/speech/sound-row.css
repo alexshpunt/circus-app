@@ -1,0 +1,36 @@
+/* Dictation and voice conversation. One row stands in for the controls of the draft, with its buttons in the same places. */
+.sound-row:not([hidden]){display:flex;align-items:center;gap:8px;margin-left:-11px;font-size:12px}
+#main .composer.recording.blank{padding-top:8px}
+.composer.recording :is(.crow,.draft-layout),.composer.recording.blank #input{display:none}
+.sound-row .plate{display:grid;place-items:center;flex:none}
+.sound-row .minibtn{height:33px;padding:0 13px;border-radius:7px}
+.sound-row .time{min-width:30px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.sound-row .note{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sound-row .note:empty{display:none}
+
+/* Four pixels for a moment: a bar of two and a gap of two. Dots stand for the time before the recording. */
+.take-wave{flex:1;min-width:24px;height:25px;display:flex;align-items:center;justify-content:flex-end;gap:2px;overflow:hidden;
+  color:var(--ink-secondary);transition:opacity .15s}
+.take-wave::before{content:'';flex:1 0 0;height:2px;opacity:.35;
+  background:repeating-linear-gradient(to left,transparent 0 2px,currentColor 2px 4px)}
+.take-wave i{flex:none;width:2px;height:max(2px,calc(var(--level)*100%));border-radius:1px;background:currentColor}
+/* The voice of the agent has the color of the chat, like the main button. */
+.take-wave .agent{background:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h)}
+
+#dictation:not([data-phase=failed]) #retryTake,#dictation[data-phase=failed] :is(#keepTake,#sendTake){display:none}
+#dictation:not([data-phase=recording]) .take-wave{opacity:.45}
+#dictation[data-phase=failed] .note{color:var(--err)}
+@media(max-width:680px){#dictation[data-phase=failed]{.take-wave,.time{display:none} .note{flex:1}}}
+
+/* No button on the left, so the wave starts where the text of the draft starts. */
+#call:not([hidden]){margin-left:0;outline:none}
+/* Stop swells with the voice like the cone of a speaker, in the color of the one who talks. */
+#endCall{position:relative}
+#endCall::before{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  --glow:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h);
+  box-shadow:0 0 calc(var(--voice,0)*6px) calc(var(--voice,0)*4px) color-mix(in srgb,var(--glow) var(--strength,60%),transparent);
+  transition:box-shadow .12s linear}
+#call[data-speaker=user] #endCall::before{--glow:var(--ink-secondary);--strength:24%}
+@media(prefers-reduced-motion:reduce){#endCall::before{display:none}}
+/* The color of the wave shows the state. The words are for screen readers. */
+#call .note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

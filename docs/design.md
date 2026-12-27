@@ -1,0 +1,138 @@
+# Design
+
+This page has the principles of the interface and the reasons for them. The [UI kit](./development.md#ui-kit) shows most of them on live elements. The pages about [chat menus](./chat-menu.md), [project menus](./project-menu.md), [menus in general](./menus.md), [helpers](./helpers.md) and [extensions](./extensions.md) have the details of these parts.
+
+## The product
+
+- **A window for agents.** Circus is to a coding agent what a terminal is to a command line program. One chat runs one process of one agent with one session.
+- **The agent works as it is.** Models, tools, commands, extensions and session files belong to the agent. Circus shows them and sends the input back. It adds no logic of its own to the agent.
+- **No orchestration.** An agent can start [helpers](./helpers.md) through Circus Core. Each helper is one more chat, and the window only shows whose it is.
+- **The first message starts the agent.** A new chat has a message field and the choice of a machine, a folder, an agent, a model and a level. There is no separate step to connect.
+- **One interface for all agents.** The window offers only what the agent can do. For example, it shows a queue of messages only for an agent that has one.
+- **The interface belongs to the user.** [Extensions](./extensions.md) can change everything in the window.
+- **Facts, no guesses.** Circus shows what the agent reports. It does not say that an agent hangs, because a long build looks the same. It says how long nothing came.
+
+## Immediate feedback
+
+The interface answers each action on the next paint, also when the work itself is slow.
+
+- Show the pending state at the place where the result will be.
+- Do slow work in the background and keep the other controls available.
+- Do not show an old state as the current one, or waiting work as done.
+- Keep the input after a failure and after a cancellation.
+- Ignore a result that comes after a newer request.
+
+A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field.
+
+## Minimal intervention
+
+The interface moves only as much as the action needs.
+
+- What the user pressed stays in view and keeps the focus.
+- A block that opens scrolls into view by the smallest distance. [reveal.js](../src/reveal.js) does this for all blocks.
+- An update during the work keeps the scroll position, the selection, the draft and the blocks that the user opened.
+- The chat follows new text until the user scrolls up. **Jump to latest** follows it again.
+- A list does not grow or fold while the user reads it.
+
+## Overlays
+
+A menu, a popup or a dialog has a shadow and lies above all other content, also above headers that stay at the top. This is true while the user scrolls and resizes the window. Check both what is painted on top and what gets the pointer.
+
+A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
+
+## Menus at the pointer
+
+A menu of the right button opens at the pointer. It does not open at the row or the block, because that place can be far from the hand. The menu key has no pointer, so then the menu opens below the element. [at-pointer.js](../src/at-pointer.js) places all such menus.
+
+## Relief
+
+The relief of an element shows what it does.
+
+| Element | Look |
+| --- | --- |
+| Text and the buttons next to it | Flat thin lines in 25% of the text color, in the full color under the pointer |
+| Everything in the interface that can be pressed | Raised. Pushed in while it is held down or on |
+| A card, such as a project or a chat | Raised, also when it is open |
+| Content that opens in place, and fields | Sunken |
+| A message of the user | A flat sheet with one sharp corner. No other element has this shape |
+| Code, output and summaries in the chat | One quiet recess, never inside another one |
+
+- **The main action is wider** than its neighbors, as Send in the message field and Play in the player. A group has one main action, or none if all are equal. Only the main action of the whole view has the fill color.
+- **One depth for every recess.** A field, a pushed button, a chosen row and code have the same shade and the same line.
+- **The accent is transparent.** A layer lets the color of its parent through. The share of transparency sets how much the element stands out.
+
+The tokens are in [kit.css](../src/kit.css).
+
+## Gaps and sizes
+
+- A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px.
+- The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
+- Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
+- Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
+- [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
+
+## One element for one purpose
+
+Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, the shelf of attachments and the comment window exist once. A second version drifts away from the first, and the user has to learn both.
+
+Every button has a tooltip, because an icon alone does not say what it does.
+
+## Two sets of icons
+
+- **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
+- **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
+
+Signs without a body, such as arrows, the plus, the cross and the buttons of the window, are plain in both places.
+
+## States of an agent
+
+The sidebar answers three questions at a glance: who needs me, who works and who is stuck. Circus has no spinners, dots or badges for this. The card itself changes.
+
+| State | Card | Word |
+| --- | --- | --- |
+| Works | The icon of the agent moves | None |
+| Needs an answer or a permission | Warm light, and the icon jumps | **Needs you** |
+| Failed | Red light, and the icon lies on its side | **Failed** |
+| New reply that is not read | Green light and a semibold name | None |
+| No output for 3 minutes, or a used up limit | The icon leans and stands still | **Silent 8 min**, **Until 18:40** |
+| Asleep | Gray icon and name | None |
+
+- Motion means work. Without work nothing moves, and with reduced motion nothing moves at all.
+- If the user has to act, a word comes with the color.
+- A folded project shows the most urgent state inside.
+- A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
+
+## The chat and History
+
+- The chat is the only thing that scrolls in its column. Finished work folds under one line of text, such as "Worked for 13s".
+- **A step says what the agent did**: "Edited", "Read 2 files", "Ran". The name of the tool is in the tooltip. A change shows its size and opens to the diff. A failure shows its reason without a click.
+- **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
+- A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
+- The chat opens at its end. It never plays its past again.
+
+## The workspace
+
+- A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
+- **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the archive.
+- The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
+- Each chat has a side panel of its own.
+
+## Archive
+
+× closes a chat in one step. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
+
+× on a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
+
+Circus deletes its own chat and never the session files of the agent.
+
+## Comments on everything
+
+The user can comment on everything that the side panel shows, with the same comment window, the same list and the same drawing tools. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
+
+A comment goes to the agent with the next message. It names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+
+What was sent stays in its place, pale and read-only.
+
+## Look
+
+The interface has one theme, Paper: a warm, light paper with a cream sidebar. The styles of a dark theme in the source are not finished, so Circus offers no switch.

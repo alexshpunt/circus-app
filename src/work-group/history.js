@@ -1,0 +1,67 @@
+// The blocks of work in History. Each one has the steps of one work group in the chat, under the same
+// heading. The heading separates the blocks and folds its own, as in the chat. The arrow leads to the chat.
+function workBlockHtml({key='',heading,summary='',duration='',rows,live=false,open=live||!summary}){
+  return `<details class="work-block" id="block-${key}" data-work="${key}" data-live="${live}" ${open?'open':''}>
+    <summary class="work-mark ${summary?'summarized':''}">${summary?summaryHeading(summary,duration,'Go to in Chat'):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="Go to in Chat">${ICONS.goto}</button>`}</summary>
+    <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
+}
+function historyHtml(groups,turn,index){
+  return groups.flatMap(group=>group.parts).filter(part=>part.kind==='work'&&part.memberIds.length).map(work=>{
+    const rows=stepRows(work,turn,index,id=>id.startsWith('t')?thoughtHtml(turn.thoughts[id.slice(1)],index,id,true):
+      callHtml(turn.tools[id],index,id,true),true);
+    const key=index+'-'+work.id;
+    const live=isUnfinished(work,turn);
+    const heading=workHeading(work,turn.started),summary=live?unfinishedWork:workSummary(turn,work);
+    const preference=workPreference('block-'+key);
+    // A line can come long after the work. It must not fold the steps before a reader who does not follow.
+    if(preference.unnamed&&summary&&$('activity').follow===false)preference.open??=true;
+    preference.unnamed=!summary;
+    return workBlockHtml({key,heading,summary,duration:live?spentTime(turn):workDuration(heading),rows,live,open:preference.open});
+  }).join('');
+}
+// A jump from another place. The targets go to the center together, or their start to the top when
+// they are too tall, and light up for a moment.
+function showTargets(targets){
+  if(!targets.length)return;
+  const column=targets[0].closest('.col');
+  const area=column.getBoundingClientRect();
+  const scale=area.height/column.offsetHeight||1;
+  const free=column.clientHeight-(parseFloat(getComputedStyle(column).scrollPaddingBottom)||0);
+  const {top}=targets[0].getBoundingClientRect();
+  const height=(targets.at(-1).getBoundingClientRect().bottom-top)/scale;
+  column.scrollTop+=(top-area.top)/scale-Math.max(8,(free-height)/2);
+  // Following the latest content would take the targets away again.
+  column.follow=atEnd(column);column.followTop=column.scrollTop;
+  for(const target of targets){
+    target.animate([{background:'var(--selected)'},{background:'var(--selected)',offset:.4},{background:'transparent'}],1400);
+  }
+}
+// Who follows the arrow wants to see the steps, so the target opens. The place of the arrow stays as it was.
+function showWork(...groups){
+  revealHistory();
+  openTargets(groups.map(group=>$('block-'+group.dataset.work)).filter(Boolean));
+}
+function openTargets(groups){
+  for(const group of groups)for(const work of worksAround(group))openWork(work,true);
+  showTargets(groups);
+}
+$('activity').addEventListener('click',event=>{
+  const block=event.target.closest('.work-mark')?.parentElement;
+  if(!block)return;
+  event.preventDefault();
+  if(!event.target.closest('.work-jump'))return openWork(block,!block.open);
+  panels?.showChat();
+  openTargets([...$('chat').querySelectorAll('.work-group,.work-part')].filter(group=>group.dataset.work===block.dataset.work));
+});
+// The same step in the other column.
+function peerStep(step){
+  return $(step.id.replace(/^(side|inline)/,side=>side==='side'?'inline':'side'));
+}
+function jumpStep(step){
+  if(step.id.startsWith('side-'))panels?.showChat();
+  else revealHistory();
+  const target=peerStep(step);
+  if(!target)return;
+  for(const work of worksAround(target))openWork(work,true);
+  showTargets([target]);
+}

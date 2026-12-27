@@ -1,0 +1,18 @@
+// A dialog that asks for one thing: a title, its fields and the buttons. The last button does what the title says.
+// The sidebar and the window of a chat both use it.
+module.exports=`
+dialog:has(>.prompt) {padding:20px;width:100%;max-width:min(420px,calc(100vw - 32px));border:0;border-radius:9px;background:var(--bg);color:var(--text);box-shadow:var(--shadow);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;overflow-wrap:anywhere;overscroll-behavior:contain}
+dialog:has(>.prompt)::backdrop {background:#3624091c}
+.prompt {display:grid;gap:12px;margin:0}
+.prompt h2 {margin:0;font-size:16px;line-height:22px;font-weight:600}
+.prompt :is(p,ul) {margin:0}
+.prompt ul {padding-left:18px}
+.prompt input[type=text] {width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none}
+.prompt .actions {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.prompt .actions button {height:32px;margin:0;padding:0 12px;border:0;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge);color:inherit;font:inherit;cursor:pointer}
+.prompt .actions button:hover {background:var(--raised-hover)}
+.prompt .actions button:active {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.prompt .actions button:last-child {--fill:oklch(from var(--chat-accent,var(--chosen-ink)) .54 calc(c*.54/max(l,.54)) h);background:var(--fill);color:#fff}
+.prompt .actions button:last-child:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
+.prompt .actions button:last-child:active {background:color-mix(in srgb,var(--fill) 90%,black)}
+`;

@@ -1,0 +1,114 @@
+// The real web pages of the Windows app: where the app tells it to paint them, and what leads to them.
+// The pages themselves are the work of windows/WebPages.cs. Here the check answers in its place.
+const assert = require('node:assert/strict');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openNative} = require('./lib/native.cjs');
+const {openView} = require('./lib/panel.cjs');
+const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const page = await browser.newPage({viewport:{width:1600,height:900}}),errors = [];
+  page.on('pageerror',error => errors.push(error.message));
+  await openNative(page,{pages:true});
+  const app = appOf(page),at = selector => app.locator(selector),shown = selector => at('.browser:visible '+selector);
+  const sent = (op,id) => page.evaluate(([op,id]) => messages.filter(message => message.type === 'page' && message.op === op && (!id || message.id === id)),[op,id]);
+  const answer = (id,event,data) => page.evaluate(message => fromApp(message),{type:'page',id,event,...data});
+  const loaded = (id,url,title) => answer(id,'state',{url,title,loading:false,back:false,forward:false});
+  // The last place of a page, as soon as it is the wanted one.
+  async function placed(id,wanted) {
+    let last;
+    for (let tries = 0; tries < 60; tries++) {
+      last = (await sent('place',id)).at(-1);
+      if (last && wanted(last)) return last;
+      await page.waitForTimeout(50);
+    }
+    assert.fail('The page has another place: '+JSON.stringify(last));
+  }
+  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#chat .bubble').first().waitFor();
+
+  // A new browser has its page over the whole area under the bar.
+  await openView(app,'Browser');
+  await page.keyboard.type('example.com');
+  await page.keyboard.press('Enter');
+  assert.deepEqual((await sent('go')).map(({id,url}) => [id,url]),[[1,'https://example.com/']]);
+  await loaded(1,'https://example.com/','Example Domain');
+  await at('#paneTabs [aria-selected=true]').filter({hasText:'Example Domain'}).waitFor();
+  const stage = await shown('.site-stage').boundingBox();
+  const {box} = await placed(1,({box,covers}) => box && !covers.length);
+  for (const side of ['x','y','width','height']) assert.ok(Math.abs(box[side] - stage[side]) <= 1,side);
+
+  // The page follows the edge of the panel.
+  const edge = await at('#divider').boundingBox();
+  assert.ok(stage.x - edge.x - edge.width >= 5,'The page leaves room for the line of the panel');
+  await page.mouse.move(edge.x + edge.width / 2,300);
+  await page.mouse.down();
+  await page.mouse.move(edge.x - 200,300,{steps:5});
+  await page.mouse.up();
+  await placed(1,place => place.box.width > box.width + 150);
+
+  // A menu shows through a hole of its own shape.
+  await at('#input').click();
+  await page.keyboard.press('Control+Shift+P');
+  const {covers:[hole]} = await placed(1,({covers}) => covers?.length === 1);
+  const menu = await at('.commands').boundingBox();
+  assert.ok(Math.abs(hole.x - menu.x) <= 1 && Math.abs(hole.width - menu.width) <= 1 && hole.radius > 0);
+  await page.keyboard.press('Escape');
+  await placed(1,({covers}) => covers?.length === 0);
+  await page.waitForTimeout(400);
+
+  // A dialog dims a picture of the page, and the page itself is out of view.
+  const pictures = (await sent('picture')).length;
+  await page.keyboard.press('Control+Shift+P');
+  await page.keyboard.type('Export Session');
+  await page.keyboard.press('Enter');
+  await at('#dialog').waitFor();
+  while ((await sent('picture')).length === pictures) await page.waitForTimeout(20);
+  await answer(1,'picture',{url:DOT});
+  await placed(1,place => !place.box);
+  assert.match(await shown('.site-place').evaluate(place => place.style.backgroundImage),/^url/);
+  await page.keyboard.press('Escape');
+  await placed(1,place => place.box);
+
+  // A link in the chat opens a tab. A page that is open comes to the front. Ctrl leads out of the app.
+  await at('#chat').evaluate(chat => {
+    chat.querySelector('.response').insertAdjacentHTML('beforeend','<p><a href="https://example.org/a">other</a> <a href="https://example.com">same</a></p>');
+  });
+  const link = name => at('#chat .response a').filter({hasText:name});
+  await link('other').click();
+  assert.equal((await sent('go',2))[0].url,'https://example.org/a');
+  await loaded(2,'https://example.org/a','Other');
+  await placed(1,place => !place.box);
+  await link('same').click();
+  await placed(1,place => place.box);
+  assert.equal((await sent('open')).length,2);
+  await link('other').click({modifiers:['Control']});
+  assert.deepEqual(await page.evaluate(() => messages.filter(message => message.type === 'outside').map(message => message.url)),['https://example.org/a']);
+
+  // A window that a site opens is a tab, and closes when the site closes it.
+  const tabs = at('#paneTabs [role=tab]'),count = await tabs.count();
+  await answer(1,'window',{opened:-1});
+  await loaded(-1,'https://example.net/','Sign in');
+  await tabs.filter({hasText:'Sign in'}).waitFor();
+  await answer(-1,'closed');
+  await tabs.filter({hasText:'Sign in'}).waitFor({state:'detached'});
+  assert.equal(await tabs.count(),count);
+  await page.waitForFunction(() => messages.some(message => message.op === 'close' && message.id === -1));
+
+  // Another chat and a closed panel hide the page.
+  await page.locator('.shell #projects').getByTitle('Open Website',{exact:true}).click();
+  await placed(1,place => !place.box);
+  await page.locator('.shell #projects').getByTitle('Open Backend',{exact:true}).click();
+  await placed(1,place => place.box);
+  await page.keyboard.press('Control+J');
+  await placed(1,place => !place.box);
+
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  console.log('The web pages keep to their place.');
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

@@ -1,0 +1,23 @@
+/* A heading with a summary, in the chat and in History: the line with its chevron, and the duration in
+   the column of the step durations. A long line wraps, and the duration stays level with its first row.
+   In History the lines separate the blocks by themselves, so there is no hairline. */
+#main summary.summarized{align-items:flex-start;height:auto;padding-right:9px}
+#main .work-mark.summarized{min-height:27px;padding-right:12px}
+#main .work-mark.summarized::after{display:none}
+#main .work-summary{flex:1;min-width:0;padding-block:3.5px;line-height:20px;color:var(--ink-secondary);overflow-wrap:anywhere}
+#main .summarized:hover>.work-summary{color:var(--text)}
+#main .work-summary>span{white-space:nowrap}
+#main .work-summary .chevron{display:inline-flex;margin-left:6px;vertical-align:middle}
+#main .summarized>time{min-width:42px;line-height:27px;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+/* In the chat the line is the heading of folded work next to the reply, so it is as faint as "Worked for
+   36s". A color, because an opacity would also fade the chevron. */
+#main .work-group>.summarized>:is(.work-summary,time){color:color-mix(in srgb,var(--text) 50%,transparent);letter-spacing:.1px;word-spacing:1px}
+#main .work-group>.summarized:hover>:is(.work-summary,time){color:color-mix(in srgb,var(--text) 90%,transparent)}
+/* The arrow follows the chevron, as in a heading without a summary. It is taller than the row. */
+#main .work-summary .work-jump{display:inline-grid;vertical-align:middle;margin:-4px 0 -4px 6px}
+/* Folded lines follow each other at one distance, within a turn and between turns. */
+#main .work-block:not([open]):has(>.summarized){margin-bottom:3.3px;padding-bottom:0}
+#main .a-turn:has(>.work-block:last-child:not([open])>.summarized){padding-bottom:0}
+/* A part of long work: its line stands in the list like a step, with its steps a little further in. */
+#main .work-part>.summarized{display:flex;gap:6px;min-height:27px;padding-inline:3px;border-radius:6.6px}
+#main .work-part>.work-list{margin:0 0 4px 12px}

@@ -1,0 +1,90 @@
+# Circus
+
+Circus is a desktop window for coding agents. Choose a machine, a folder, an agent and a model, then send a message. It works with Codex, Claude Code, Pi and OpenCode.
+
+- **Several chats in one window**, as tabs and next to each other, sorted into projects.
+- **The agents work on** when you close the window. They run in [Circus Core](https://github.com/alexshpunt/circus-core), our fork of Herdr Core.
+- **You see what an agent did**: the changes as a diff, the commands with their output, and one line about each finished piece of work.
+- **Comments on everything**: mark a text or draw on a web page, and the agent gets the exact place.
+- **Extensions** can change everything in the window.
+
+> **This is early work.** Circus started as a prototype and still changes every day. It runs only on Windows with WSL, there is no ready build, and parts are missing. Do not rely on it for important work yet.
+
+## Install
+
+Circus runs on Windows and starts the agents in WSL.
+
+1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its command `hc` must be on the `PATH` of your login shell.
+
+   ```sh
+   curl -fsSL https://github.com/alexshpunt/circus-core/releases/latest/download/fork-install.sh | sh
+   ```
+
+2. Install the agents in WSL and sign in to them. Circus uses their own settings.
+3. In Windows, install the x64 .NET 10 Desktop Runtime and the WebView2 Runtime.
+4. In WSL, install the .NET 10 SDK, `jq`, Python 3 with Pillow, and Node.js 24 at `/usr/bin/node`.
+5. Clone this repository in WSL and run `bash windows/install.sh` in it. The script builds the last commit and puts a shortcut on the desktop.
+
+The app stays connected with this checkout. After `git pull`, it [updates itself](#updates). To use another checkout, run the script there.
+
+## Use
+
+Open a new chat, choose the folder, the agent, the model and the level, and send a message. The agents run commands and change files on your computer, and each message costs tokens. The next new chat starts with the same choices.
+
+- **During the work**, Enter sends a message into the current turn. With Pi and OpenCode, Alt+Enter waits for the end of the turn.
+- **×** in the sidebar stops the agent and moves the chat to the archive. A closed tab stops nothing.
+- **Ctrl+J** opens the side panel with History, files, the browser and the draft. **Ctrl+Shift+P** opens all commands, and **Ctrl+,** opens the settings.
+- **The right button** has a menu on a chat, a project, a tab, a link, a file and a picture.
+- A model that you choose for Pi also becomes the default of Pi itself, as in its own interface.
+- A picture over 1 MB goes to the agent as a JPEG of at most 2,000 pixels on the longer side.
+
+### Open a session from before
+
+A session that started in a terminal can go on in Circus.
+
+1. Close it in the other program. Two programs that write one session split it, and nothing checks this.
+2. Open a new chat and choose the folder of the session.
+3. Press Ctrl+R. The list has the sessions of all agents in this folder.
+
+To continue the session in the other program, first press × in Circus.
+
+Circus keeps [its own history](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md#history) of each chat. So a message stays in the chat after the agent compacts or forgets it.
+
+### Agents on another machine
+
+The start screen lists this computer and the machines of `hc machine ls`. Choose one, then a folder on it. The other machine needs Circus Core too. If its version is too old, run `hc machine update <name>`.
+
+### Updates
+
+While Circus runs, it sees each new commit of the checkout. A commit that changes only the interface shows at once. Another commit gets a new build, and then a button appears in the title bar.
+
+- **Click the button** to restart into the new version. If the restart loses something, such as the files of a draft, Circus asks first. The agents work on.
+- **Without a click**, Circus installs the update after a pause of 10 seconds, if only one window is open and nothing is lost. Otherwise it installs at the next start.
+- **Settings → Updates** shows the versions and the last error.
+
+If the new version does not start, the previous one comes back. The packages are in `%LOCALAPPDATA%\Circus.feed`, and the log of the last build is `~/.cache/circus/publish.log`.
+
+When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminals survive this.
+
+## What is missing
+
+- Changes, Terminal, dictation and calls. The [prototype](./docs/prototype.md) simulates them.
+- Views for PDF, Office files and 3D models. **Files** shows text, code, Markdown, pictures, films, sounds and HTML.
+- Plans of an agent, and files other than pictures in a message.
+- Your own programs open only files of this computer. A file on another machine opens in **Files**.
+- Versions for macOS and Linux, and a dark theme.
+
+## Documentation
+
+| Page | Content |
+| --- | --- |
+| [Design](./docs/design.md) | The principles of the interface with their reasons |
+| [Architecture](./docs/architecture.md) | The parts, and why they are split this way |
+| [Extensions](./docs/extensions.md) | How an extension changes the window |
+| [Prototype](./docs/prototype.md) | Try the interface in a browser, without agents |
+| [Development](./docs/development.md) | Build, checks, UI kit and the map |
+| [Where the code is](./docs/source-map.md) | The files of each part |
+
+## License
+
+Circus has the [Apache License 2.0](./LICENSE). The bundled libraries and icons keep their own licenses, see [the notices](./THIRD-PARTY-NOTICES.md).

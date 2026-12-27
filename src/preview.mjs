@@ -1,0 +1,30 @@
+import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
+import { preview, watchPreview } from './live.mjs';
+import { liveRoutes } from './real/routes.mjs';
+const clients = new Set();
+const port = Number(process.env.PORT ?? 41783);
+let revision = randomUUID();
+const script = `<script>
+const updates = new EventSource('/events');
+updates.onmessage = event => { if (event.data !== 'REVISION') location.reload(); };
+</script>`;
+function notify(client) { client.write(`data: ${revision}\n\n`); }
+watchPreview(() => { revision = randomUUID(); clients.forEach(notify); });
+setInterval(() => clients.forEach(c => c.write(': alive\n\n')), 15000).unref();
+createServer(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!['localhost', '127.0.0.1'].some(h => req.headers.host === `${h}:${port}`)) return res.writeHead(403).end();
+  if (await liveRoutes(req, res)) return;
+  if (req.method !== 'GET') return res.writeHead(403).end();
+  if (req.url === '/events') {
+    res.writeHead(200, {'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
+    clients.add(res); notify(res); res.on('close', () => clients.delete(res)); return;
+  }
+  if (req.url !== '/' && req.url !== '/prototype.html') return res.writeHead(404).end();
+  try {
+    const html = await preview();
+    res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
+    res.end(html.replace('</body>', () => script.replace('REVISION', revision) + '</body>'));
+  } catch { res.writeHead(503).end('Preview unavailable'); }
+}).listen(port,'127.0.0.1',()=>console.log(`http://localhost:${port}/`));

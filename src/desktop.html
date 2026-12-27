@@ -1,0 +1,333 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100dvh;background:#232426;color:#eee;font:12px 'Segoe UI',system-ui,sans-serif}#desktop{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center}
+iframe,.window{position:absolute;inset:0;width:100%;height:100%;border:0}
+[hidden].window{display:none}
+:is(iframe,.window).restored{width:88%;height:88%;border-radius:8px;box-shadow:0 6px 24px #0006;inset:6% auto auto 6%}
+button,select,input{font:inherit;background:#393b3e;color:white;border:1px solid #525457;padding:3px 7px;border-radius:5px;min-height:26px;cursor:pointer;max-width:180px}button:hover,select:hover{background:#53555a}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffce75}
+/*REVIEW_CSS*/
+</style><body>
+<main id="desktop"><button id="restore" hidden>Restore window</button></main>
+/*REVIEW_HTML*/
+<script>
+const html=/*FRAME*/, $=id=>document.getElementById(id),frames=new Map(),historyList=new Map(),cleared=new Set();let seq=0,active;
+/*SANDBOX*/
+const api=(f=active)=>isolated?f?.reviewAPI:f?.contentWindow?.demo;
+// A window with the sidebar is a box around the frames of its chats. The chats are not OS windows
+// or entries in the global session catalog.
+const box=f=>f?.box??f?.owner?.box??f;
+function windowFrames(){
+  return [...frames.keys()].filter(f=>!f.owner||f.owner.current===f);
+}
+function sync(){
+  for(const f of frames.keys()){
+    // The workspace of a window shows and hides its own chats.
+    if(!f.owner)f.hidden=f!==active;
+    if(box(f)!==f)box(f).hidden=box(f)!==box(active);
+  }
+  reviewBar?.listWindows();
+  $('restore').hidden=!!active||!frames.size;
+  document.title=active?.title||'Circus';
+  if(isolated)syncCatalog();
+}
+$('restore').onclick=()=>select(windowFrames().at(-1));
+function nextWindow(){
+  select(windowFrames().reverse().find(f=>!f.minimized));
+}
+function moveFrame(f,x,y){
+  const desk=$('desktop');
+  f.style.left=Math.max(0,Math.min(x,desk.clientWidth-f.offsetWidth))+'px';
+  f.style.top=Math.max(0,Math.min(y,desk.clientHeight-f.offsetHeight))+'px';
+}
+function keepInside(f){
+  const window=box(f);
+  if(window?.classList.contains('restored'))moveFrame(window,window.offsetLeft,window.offsetTop);
+}
+new ResizeObserver(()=>{
+  keepInside(active);
+}).observe($('desktop'));
+// Keep the focus if the user put it somewhere else in the window.
+function select(f,keepFocus){
+  active=f;
+  if(f)f.minimized=false;
+  const id=frames.get(f)?.id;
+  if(historyList.has(id)){
+    cleared.delete(id);
+    const session=historyList.get(id);
+    historyList.delete(id);historyList.set(id,session);
+  }
+  sync();
+  keepInside(f);
+  if(!keepFocus){f?.contentWindow.focus();api(f)?.restoreFocus()}
+  update();
+}
+const byWindow=w=>[...frames.keys()].find(f=>f.contentWindow===w);
+const update=()=>reviewBar?.update(),key=event=>reviewBar?.key(event);
+window.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&!e.shiftKey&&e.key==='r'&&api()){
+    e.preventDefault();api().searchSessions();
+  }else if(e.ctrlKey&&api()?.zoom)api().zoom.keydown(e);
+  else key(e);
+});
+function removeFrame(f){
+  const session=frames.get(f);
+  if(session.review||!session.history)historyList.delete(session.id);
+  f.port?.close();
+  frames.delete(f);f.remove();
+  if(f.box)f.box.remove();
+}
+const runner=window.runner={compact:true,clip:'',files:new Map(),paused:false,rate:1,config:w=>frames.get(byWindow(w)),
+hasProjects:w=>byWindow(w)?.projectLayout,
+list:()=>[...historyList.values()].reverse(),
+recent(){return this.list().filter(c=>!cleared.has(c.id)).slice(0,10)},
+images:new Map(),
+objectURL:file=>URL.createObjectURL(file),
+saveAsset(key,value){this.images.set(key,value)},
+saveFile(key,value){this.files.set(key,value)},
+clear(){for(const id of historyList.keys())cleared.add(id);if(isolated)syncCatalog()},
+caption(w,title){
+  const f=byWindow(w);
+  if(!f)return;
+  f.title=title;
+  if(f===active)document.title=title;
+},
+minimize(w){
+  const f=byWindow(w);
+  (f.owner?.current??f).minimized=true;
+  nextWindow();
+  if(!active)$('restore').focus();
+},
+toggleSize(w){
+  const f=byWindow(w),window=box(f);
+  const restored=window.classList.toggle('restored');
+  if(!restored)window.style.left=window.style.top='';
+  if(window!==f){
+    window.showSize(restored);
+    for(const chat of frames.keys())if(box(chat)===window)chat.contentWindow.showSize?.(restored);
+  }
+  return restored;
+},
+beginMove(w){
+  const f=box(byWindow(w));
+  f.dragStart={x:f.offsetLeft,y:f.offsetTop};
+},
+move(w,dx,dy,restoreAt){
+  const f=box(byWindow(w));
+  if(restoreAt)f.dragStart={x:restoreAt.x-restoreAt.fraction*f.offsetWidth,y:0};
+  moveFrame(f,f.dragStart.x+dx,f.dragStart.y+dy);
+},
+changed(w){
+  const f=byWindow(w);
+  // Agents in the background work on, so their cards change too.
+  if(f?.topic&&api(f)?.projects)f.owner.projects.update(w,f.topic);
+  if(f!==active)return;
+  update();
+},
+// The chat ended the start of its session, also when it failed.
+opened(w){
+  const {owner,topic}=byWindow(w)??{};
+  if(topic)owner.projects.opened(topic);
+},
+// The choices of the last launch in any window. The simulation forgets them with its page.
+lastLaunch(){
+  return runner.agents?JSON.parse(localStorage.getItem(LAST_LAUNCH))??undefined:simulatedLaunch;
+},
+launched(w,choice){
+  const frame=byWindow(w);
+  if(!frame||frames.get(frame).review)return;
+  if(!runner.agents)simulatedLaunch=choice;
+  else try{localStorage.setItem(LAST_LAUNCH,JSON.stringify(choice))}
+  // A full storage must not stop a launch.
+  catch(error){console.error('The last launch was not stored:',error)}
+  if(frame.topic)frame.owner.projects.launched(frame.topic,choice);
+  followLastLaunch();
+},
+// A session that an agent has stored continues in a chat of its own.
+openStored(w,stored){
+  const {owner}=byWindow(w);
+  if(owner)owner.openStored(stored);else this.open(stored);
+},
+openRecent(id){
+  const session=historyList.get(id);
+  if(session)this.open(session);
+},
+save(w,c){
+  if(c.synthetic||!frames.has(byWindow(w)))return;
+  // Review states and pending launches link to their window, never to a saved copy.
+  if(!c.title||byWindow(w).topic?.gone)historyList.delete(c.id);
+  else if(c.review||!c.history){
+    const title=c.review?'Review · '+c.title:c.title;
+    historyList.set(c.id,{id:c.id,title});
+  }else historyList.set(c.id,structuredClone(c));
+  sync();
+},
+open(session={},simulate,owner){
+  const existing=[...frames].find(([,data])=>data.id===session.id);
+  if(existing)return select(existing[0]);
+  const data=structuredClone(session);
+  if(!data.id)data.id=++seq;
+  // The samples keep their simulated agents.
+  data.live=!reviewBar||!!runner.agents&&!data.history&&!data.review&&(!data.asleep||!!data.real);
+  const empty=!owner&&!['history','real','replay','review'].some(name=>data[name]);
+  data.state={machine:'laptop-wsl',folder:START_FOLDER,...data.state,...(empty&&data.state?.from!=='user'&&runner.lastLaunch())};
+  const frame=document.createElement('iframe');
+  frame.hidden=!!owner;
+  frame.projectLayout=!!owner||(!isolated&&!data.review&&(!reviewBar||runner.native||location.hash==='#projects'||reviewSample));
+  frame.title='Circus';
+  frames.set(frame,data);
+  frame.addEventListener('load',()=>{
+    if(isolated)connectReview(frame);
+    else frame.contentWindow?.addEventListener('keydown',key,true);
+    if(owner){
+      if(!frames.has(frame))return;
+      const saved=owner.savedChats[data.id];
+      if(saved)api(frame).restoreDraft(saved.draft);
+      connectChat(frame);
+      api(frame).zoom.restore(api(owner.current).zoom.percent);
+      if(!runner.native)frame.contentWindow.showSize(owner.box.classList.contains('restored'));
+      owner.projects.loaded(frame.topic);
+    }else if(frame.projectLayout){
+      enableProjects(frame,data);
+    }
+    if(simulate)api(frame)?.simulate(simulate);
+    update();
+  },{once:true});
+  frame.srcdoc=html;
+  if(frame.projectLayout&&!owner){
+    frame.box=document.createElement('div');
+    frame.box.className='window';
+    $('desktop').append(frame.box);
+  }
+  (owner?.box??frame.box??$('desktop')).append(frame);
+  if(!owner)select(frame);
+  return frame;
+},
+close(w){
+  const frame=byWindow(w);
+  if(!frame.owner)removeFrame(frame);
+  else for(const f of frames.keys())if(f.owner===frame.owner)removeFrame(f);
+  nextWindow();
+}};
+const LAST_LAUNCH='circus.last-launch';
+let simulatedLaunch;
+// An empty chat follows the last launch until the user chooses something in it.
+function followLastLaunch(){
+  for(const [f,{review}] of frames){
+    const start=f.topic?f.owner.projects.startOf(f.topic):runner.lastLaunch();
+    if(start&&!review)api(f)?.startWith?.(start);
+  }
+}
+// Another window of the app started an agent.
+window.addEventListener('storage',({key})=>{if(key===LAST_LAUNCH)followLastLaunch()});
+/*AGENTS*/
+const createFrame=runner.open;
+// A chat knows its sidebar, edits its own icon and color, and zooms together with the window.
+function connectChat(frame){
+  const {owner,topic}=frame,demo=api(frame);
+  demo.projects={...owner.projects,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
+    isWithUser:()=>!!topic.withUser,giveBack:()=>owner.projects.giveBack(topic)};
+  demo.onZoom=percent=>{
+    owner.projects.zoom(percent);
+    for(const f of frames.keys())if(f.owner===owner&&api(f)?.projects&&api(f).zoom.percent!==percent)api(f).zoom.restore(percent);
+  };
+  demo.showLook();
+}
+function enableProjects(owner,initial){
+  const restore=owner.restoreProjects;
+  owner.savedChats=restore?.sessions||{};
+  owner.current=owner.owner=owner;
+  const chats=()=>[...frames.keys()].filter(f=>f.owner===owner);
+  function open(item){
+    let frame=chats().find(f=>f.topic===item);
+    if(!frame){
+      const id=initial.id+':'+item.id;
+      const session=owner.savedChats[id]?.session||{
+        id,synthetic:true,title:item.history?item.name:'',history:item.history,photo:item.photo,seedPhoto:item.photo,asleep:item.awake===false,
+        state:{folder:item.path||'~',...(item.harness && {harness:item.harness})},
+        ...item.stored
+      };
+      if(!item.harness&&session.state.from!=='user')session.state=owner.projects.startOf(item);
+      frame=createFrame(session,null,owner);
+      frame.owner=owner;
+      frame.topic=item;
+    }
+    return frame;
+  }
+  const chatFrame=id=>chats().find(f=>f.topic?.id===id);
+  const sessionOf=item=>frames.get(chatFrame(item.id))??owner.savedChats[initial.id+':'+item.id]?.session??item.stored;
+  // What the sidebar and the workspace need from the page.
+  const shell={
+    box:owner.box,page:window,followLastLaunch,frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
+    // Without a frame, api() would answer for the window in front.
+    ready(id){
+      const frame=chatFrame(id);
+      return !!frame&&!!api(frame)?.projects;
+    },
+    current:()=>owner.current.contentWindow,
+    open:id=>open(owner.projects.chat(id)),
+    // An agent works on also when its chat is not open in this window.
+    async sleep(item){
+      const {real,state}=sessionOf(item)??{};
+      if(real&&runner.agents)await runner.agents.on(state.machine).request(state.harness,'session/close',{sessionId:real.session});
+    },
+    isReal:item=>!!sessionOf(item)?.real,
+    // Where the agent of a chat keeps its session.
+    sessionOf(item){
+      const {real,state}=sessionOf(item)??{};
+      return real&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine)};
+    },
+    async giveBack(item){
+      const {real,state}=sessionOf(item);
+      await runner.agents.on(state.machine).giveBack(real.session);
+    },
+    // A chat whose page is not loaded.
+    rename(item,title){
+      const session=sessionOf(item);
+      if(session)Object.assign(session,{title,named:true});
+      sync();
+    },
+    // Copies the whole session for a chat of its own.
+    async fork(item){
+      const {real,state,history=item.history}=sessionOf(item)??{};
+      if(!real)return {state:{folder:item.path||'~',...state,harness:item.harness},history:structuredClone(history??[])};
+      const params={sessionId:real.session,cwd:state.folder,mcpServers:[]};
+      const {sessionId}=await runner.agents.on(state.machine).request(state.harness,'session/fork',params);
+      // Codex gives a fork its default model, so the new chat sets the options again.
+      return {state:{...state},real:{session:sessionId,choice:{model:state.model,level:state.level}}};
+    },
+    // The chat leaves the window for good. The files of its agent stay.
+    remove(item){
+      const frame=chatFrame(item.id);
+      delete owner.savedChats[initial.id+':'+item.id];
+      if(frame===owner){historyList.delete(initial.id);return sync()}
+      if(!frame)return;
+      if(owner.current===frame)owner.current=owner;
+      if(active===frame)active=owner;
+      removeFrame(frame);
+    },
+    activate(id,pressed){
+      const frame=chatFrame(id),front=box(active)===owner.box;
+      if(frame!==owner.current)api(owner.current).zoom.hide();
+      owner.current=frame;
+      const stay=owner.projects.show(frame.contentWindow,frame.topic,pressed);
+      if(front)select(frame,stay);
+    }
+  };
+  owner.openChat=open;
+  owner.openStored=stored=>{
+    const known=owner.projects.find(item=>sessionOf(item)?.real?.session===stored.real.session);
+    if(known)owner.projects.select(known);else owner.projects.add(stored);
+  };
+  owner.projects=api(owner).createProjects({initial,shell,restore,announce:news=>reviewBar?.showNews(news),lastLaunch:()=>runner.lastLaunch()});
+  owner.topic=owner.projects.main;
+  connectChat(owner);
+  // The agents of each machine can start helpers at any time.
+  runner.agents?.watchHelpers((helpers,machine)=>owner.projects.helpers(helpers,machine));
+  owner.projects.start(reviewSample&&!restore);
+}
+/*REVIEW*/
+/*SAMPLES*/
+/*WINDOWS*/
+if(reviewBar)reviewBar.start();
+else if(!runner.native)runner.open({});
+</script></body></html>

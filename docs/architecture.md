@@ -1,0 +1,56 @@
+# Architecture
+
+Circus has two parts. This repository has the app for Windows with its interface. [Circus Core](https://github.com/alexshpunt/circus-core), our fork of Herdr Core, runs the agents. [The map](./development.md#architecture-map) shows the parts, the messages between them and the scenarios.
+
+```mermaid
+flowchart LR
+  page["Interface<br/>JavaScript in WebView2"] --- shell["Windows app<br/>C#"]
+  shell --- watcher["Watcher<br/>Node.js in WSL"]
+  watcher --- core["Circus Core<br/>hc"]
+  core --- host["Agent host"]
+  host --- agents["Codex, Claude Code,<br/>Pi, OpenCode"]
+  core -. SSH .- remote["Circus Core<br/>on another machine"]
+```
+
+| Part | What it does |
+| --- | --- |
+| Interface, [src](../src) | Everything that the user sees. It knows one format of messages and no protocol of a certain agent |
+| Windows app, [windows](../windows) | Windows, web pages, saved passwords, databases of extensions and updates. It has no logic of the product |
+| Watcher, [src/windows-preview.mjs](../src/windows-preview.mjs) | Assembles the page, connects it with the core, finds and opens files, reads extensions and builds updates |
+| Agent host, in Circus Core | Starts the agents, converts their protocols and keeps the history |
+
+## Decisions
+
+### One format for all agents
+
+The interface and the agent host speak [version 2 of the Agent Client Protocol](https://agentclientprotocol.com/announcements/acp-v2-preview) with additions. Codex and Claude Code use it through their adapters. For Pi and OpenCode the host has converters. We add methods and fields but never change the meaning of the standard ones. Version 2 is a preview, so the core has a copy of one release of the schema.
+
+[The protocol](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/protocol/README.md) lists the additions and the differences between the agents.
+
+### An agent outlives the window
+
+Each chat has an agent process of its own. A crash, a restart or an update of one chat does not touch the others. A small program, the keeper, owns the agent and runs in a terminal of the core. So an agent works on when the window closes, and when the host or the core restarts.
+
+### Circus keeps the history for the screen
+
+The agent keeps its session for the model. The host saves each message for the screen as it arrives, and it never reads the session files of an agent. A chat opens from this history at once, also while its agent sleeps. When the agent starts, the host adds what is missing. If the two differ, the agent wins. Messages that the agent forgot stay in the chat.
+
+### Any machine
+
+Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.
+
+### WebView2 for the interface
+
+The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.
+
+### Real web pages lie over the interface
+
+A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture.
+
+### Extensions run in the page
+
+An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
+
+## Page of the app and prototype
+
+One set of sources gives two pages. The Windows app and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.

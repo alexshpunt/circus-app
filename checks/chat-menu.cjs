@@ -1,0 +1,168 @@
+// The right button on a chat in the sidebar restarts, forks, renames, stops and deletes it, and puts its agent to sleep.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+
+const errors = [];
+const CHOICES = ['Restart','Fork','Rename','Stop','Sleep','Delete'];
+
+async function open(browser) {
+  const page = await browser.newPage({viewport:{width:1280,height:900}});
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',error => errors.push(error.stack ?? error.message));
+  await page.goto(pathToFileURL('prototype.html').href+'#projects');
+  const app = appOf(page),tree = app.locator('#projects');
+  await tree.waitFor();
+  const row = name => tree.locator('.row').filter({has:page.locator('.name',{hasText:new RegExp('^'+name+'$')})});
+  const menu = app.locator('.sidebar-menu.show');
+  const choice = name => menu.getByRole('menuitem',{name});
+  const choose = async (chat,name) => {
+    await row(chat).click({button:'right'});
+    await choice(name).click();
+  };
+  const isFocused = name => row(name).locator('.primary').evaluate(el => el.getRootNode().activeElement === el);
+  return {page,app,tree,row,menu,choice,choose,isFocused,current:() => tree.locator('.row.current .name').innerText(),
+    question:tree.locator('.confirm:not(.piece)'),card:tree.locator('.piece')};
+}
+const shot = (page,name) => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/chat-menu-${name}.png`});
+
+async function openMenu({page,row,menu,choice,isFocused,current}) {
+  const before = await current(),box = await row('Backend').boundingBox();
+  const at = {x:box.x + 60,y:box.y + 12};
+  await page.mouse.click(at.x,at.y,{button:'right'});
+  assert.deepEqual(await menu.locator('.main').allTextContents(),CHOICES);
+  // The menu covers the row, so its head names the chat. Every row has an icon that is really drawn.
+  assert.equal(await menu.locator('.menu-head .title').innerText(),'Backend');
+  assert.equal(await menu.getByRole('menuitem').count(),CHOICES.length,'the head is no choice');
+  assert.equal(await menu.locator('.pop-row .mark > *').evaluateAll(icons => icons.filter(el => el.getBoundingClientRect().width === 16).length),CHOICES.length);
+  const size = place => place.evaluate(el => getComputedStyle(el).fontSize);
+  for (const part of ['.title','.main'])
+    assert.equal(await size(menu.locator(part).first()),await size(row('Backend').locator('.name')),'the text of the menu is as large as in the sidebar');
+  const relief = name => choice(name).evaluate(el => getComputedStyle(el).boxShadow);
+  await choice('Fork').hover();
+  assert.notEqual(await relief('Fork'),'none','the row under the pointer is raised');
+  assert.equal(await relief('Rename'),'none');
+  const place = await menu.boundingBox();
+  assert.ok(Math.abs(place.x - at.x) < 2 && Math.abs(place.y - at.y) < 2,'the menu is at the pointer');
+  assert.ok(await choice('Stop').isDisabled(),'an idle agent has nothing to stop');
+  await shot(page,'open');
+  await page.keyboard.press('Escape');
+  assert.ok(await isFocused('Backend'));
+  await page.keyboard.press('Shift+F10');
+  await menu.waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await current(),before,'the menu opens no other chat');
+  // An agent that sleeps has no process to restart.
+  await row('Tax return').click({button:'right'});
+  assert.ok(await choice('Restart').isDisabled());
+  assert.ok(await choice('Sleep').isDisabled());
+  assert.ok(await choice('Rename').isEnabled());
+  await page.keyboard.press('Escape');
+}
+
+async function rename({page,row,choose,card,isFocused,current}) {
+  const before = await current(),field = card.getByRole('textbox',{name:'Name'});
+  await choose('Backend','Rename');
+  assert.equal(await field.inputValue(),'Backend');
+  await shot(page,'rename');
+  await page.keyboard.type('Discarded');
+  await page.keyboard.press('Escape');
+  assert.equal(await card.count(),0);
+  await row('Backend').locator('.primary').press('F2');
+  await page.keyboard.type('Payments');
+  await page.keyboard.press('Enter');
+  await row('Payments').waitFor();
+  assert.ok(await isFocused('Payments'));
+  assert.equal(await current(),before);
+  // The page of the chat takes the name over.
+  await row('Payments').locator('.primary').click();
+  await page.waitForTimeout(500);
+  assert.equal(await current(),'Payments');
+}
+
+async function fork({page,tree,row,choose,current}) {
+  await choose('Payments','Fork');
+  await row('Fork: Payments').waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await current(),'Fork: Payments');
+  const names = await tree.locator('.row .name').allTextContents();
+  assert.equal(names.indexOf('Fork: Payments'),names.indexOf('Payments') + 1);
+}
+
+async function stopAndRestart({page,row,choice,choose,question,menu}) {
+  // Its page is not loaded yet, and the agent works.
+  await choose('Release notes','Restart');
+  await question.getByText('is still working').waitFor();
+  await shot(page,'restart');
+  await question.getByRole('button',{name:'Cancel'}).click();
+  await choose('Release notes','Stop');
+  await row('Release notes').and(page.locator(':not(.s-working)')).waitFor();
+  await row('Release notes').click({button:'right'});
+  assert.ok(await choice('Stop').isDisabled());
+  await choice('Restart').click();
+  assert.equal(await question.count(),0,'an idle agent restarts at once');
+  assert.equal(await menu.count(),0);
+}
+
+async function sleep({page,app,tree,row,choice,choose,question,current}) {
+  const names = () => tree.locator('.row .name').allTextContents(),before = await names(),shown = await current();
+  const asleep = name => row(name).and(page.locator('.asleep'));
+  await choose('Competitor research','Sleep');
+  await question.getByText('is still working').waitFor();
+  await question.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await asleep('Competitor research').count(),0);
+  await choose('Competitor research','Sleep');
+  await question.getByRole('button',{name:'Stop and sleep'}).click();
+  await asleep('Competitor research').waitFor();
+  await choose('Website','Sleep');
+  await asleep('Website').waitFor();
+  assert.equal(await question.count(),0,'an idle agent sleeps at once');
+  assert.deepEqual(await names(),before,'a chat that sleeps stays in its place');
+  assert.equal(await current(),shown);
+  await shot(page,'asleep');
+  await row('Competitor research').click({button:'right'});
+  for (const name of ['Restart','Stop','Sleep']) assert.ok(await choice(name).isDisabled(),name);
+  await page.keyboard.press('Escape');
+  // Its page was not loaded yet. The work does not go on when it opens.
+  await row('Competitor research').locator('.primary').click();
+  await app.locator('#chat').getByText('Stopped after').waitFor();
+  assert.equal(await asleep('Competitor research').count(),1);
+  // A message wakes the agent.
+  await row('Website').locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Website'}).waitFor();
+  await app.locator('#input').fill('Continue');
+  await app.locator('#input').press('Enter');
+  await row('Website').and(page.locator(':not(.asleep)')).waitFor();
+}
+
+async function remove({page,row,choose,question,current}) {
+  await choose('Fork: Payments','Delete');
+  await shot(page,'delete');
+  await question.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await row('Fork: Payments').count(),1);
+  await choose('Fork: Payments','Delete');
+  await question.getByRole('button',{name:'Delete',exact:true}).click();
+  await row('Fork: Payments').waitFor({state:'detached'});
+  assert.notEqual(await current(),'Fork: Payments');
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const view = await open(browser);
+    await openMenu(view);
+    await rename(view);
+    await fork(view);
+    await stopAndRestart(view);
+    await remove(view);
+    await sleep(view);
+    assert.deepEqual(errors,[]);
+    console.log('The menu of a chat restarts, forks, renames, stops and deletes it, and puts its agent to sleep.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

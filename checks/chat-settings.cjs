@@ -1,0 +1,186 @@
+// Rename a chat and change its icon from the chat header.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {openView} = require('./lib/panel.cjs');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({viewport:{width:1280,height:800}});
+  page.setDefaultTimeout(4000);
+  const errors = [];
+  page.on('pageerror',e => errors.push(e.stack));
+  const shot = name => process.env.SHOTS && page.screenshot({path:process.env.SHOTS+'/'+name+'.png'});
+  try {
+    await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    const app = appOf(page),at = selector => app.locator(selector);
+    const row = name => at('#projects').getByTitle(new RegExp('^Open '+name+'( · |$)'));
+    const title = at('#paneTitle');
+    const panel = at('#chatLook');
+    const pick = name => panel.getByRole('radio',{name,exact:true});
+    const mark = locator => locator.locator('.harness').evaluate(el => el.src);
+    const fill = name => row(name).evaluate(el => {
+      const {backgroundColor,backgroundImage} = getComputedStyle(el.closest('.row'));
+      return backgroundColor+backgroundImage;
+    });
+    const visit = async name => {
+      await row(name).click();
+      await title.filter({hasText:name}).waitFor();
+    };
+
+    await visit('Backend');
+    assert.equal(await mark(title),await mark(row('Backend')));
+    // The title shows that it can be pressed, in the same way as the button next to it.
+    const plate = locator => locator.evaluate(el => getComputedStyle(el,'::before').boxShadow);
+    const raised = await plate(at('#actToggle'));
+    assert.notEqual(raised,'none');
+    assert.equal(await plate(title.locator('..')),raised);
+    await shot('header-before');
+    await title.click();
+    assert.ok(await pick('Agent icon').isChecked());
+    assert.equal(await at('#chatName').evaluate(el => el.value.slice(el.selectionStart,el.selectionEnd)),'Backend');
+    await page.keyboard.type('Payments');
+    await row('Payments').waitFor();
+    // A color tints the card and leaves the agent's own icon alone. "No color" clears it.
+    const selected = await fill('Payments');
+    const harness = await mark(title);
+    await pick('Teal').click();
+    assert.ok(await pick('Agent icon').isChecked());
+    assert.equal(await mark(title),harness);
+    assert.equal(await mark(row('Payments')),harness);
+    assert.notEqual(await fill('Payments'),selected);
+    const headerTint = () => at('#chatHeader').evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.ok((await fill('Payments')).endsWith(await headerTint()));
+    // The top of the chat is the white of the paper with a little of the color.
+    const top = () => at('#main').evaluate(el => getComputedStyle(el,'::before').backgroundImage.match(/rgb\(.*?\)/)[0]);
+    assert.equal(await top(),'rgb(250, 253, 248)');
+    // The main button of the composer takes the color of the chat, at one lightness. Its icon is in the center.
+    const button = () => at('#send').evaluate(el => {
+      const [outer,icon] = [el,el.querySelector('svg')].map(node => node.getBoundingClientRect());
+      return {fill:getComputedStyle(el).backgroundColor,
+        dx:Math.round(icon.x*2+icon.width-outer.x*2-outer.width),dy:Math.round(icon.y*2+icon.height-outer.y*2-outer.height)};
+    });
+    const tealButton = await button();
+    assert.match(tealButton.fill,/^oklch\(0\.6 /);
+    assert.deepEqual([tealButton.dx,tealButton.dy],[0,0]);
+    await pick('No color').click();
+    assert.equal(await headerTint(),'none');
+    assert.equal(await top(),'rgb(255, 253, 249)');
+    const plainButton = (await button()).fill;
+    assert.match(plainButton,/^oklch\(0\.6 /);
+    assert.notEqual(plainButton,tealButton.fill);
+    assert.equal(await fill('Payments'),selected);
+    await pick('Teal').click();
+    await pick('Planet').click();
+    assert.ok(await pick('Teal').isChecked());
+    assert.equal(await mark(title),await mark(row('Payments')));
+    await shot('open');
+
+    // The library and an upload fill the last quick slot.
+    await panel.getByRole('button',{name:'More icons'}).press('Enter');
+    await at('#libraryIcons').getByRole('radio',{name:'Trophy'}).click();
+    assert.ok(await at('#chatIcons').getByRole('radio',{name:'Trophy'}).isChecked());
+    assert.equal(await mark(title),await mark(row('Payments')));
+    await shot('library');
+    await at('#iconFile').setInputFiles({name:'notes.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
+    await at('#iconError').filter({hasText:'Cannot read'}).waitFor();
+    assert.ok(await at('#chatIcons').getByRole('radio',{name:'Trophy'}).isChecked());
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#d2f"/></svg>';
+    await at('#iconFile').setInputFiles({name:'mark.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
+    await pick('Your image').waitFor();
+    assert.ok((await mark(row('Payments'))).startsWith('data:image/png'));
+    assert.equal(await at('#iconError').innerText(),'');
+    await shot('upload');
+
+    // The rainbow circle takes over from the chosen color. A ready color closes the picker.
+    const teal = await fill('Payments');
+    const custom = panel.getByRole('button',{name:'Custom color'});
+    const picker = at('#colorPicker');
+    await custom.click();
+    assert.ok(await at('#iconLibrary').isHidden());
+    assert.equal(await panel.locator('[name=chatColor]:checked').count(),0);
+    assert.equal(await picker.locator('input').inputValue(),'#208579');
+    await picker.locator('input').fill('#c026d3');
+    assert.notEqual(await fill('Payments'),teal);
+    await shot('custom-color');
+    await pick('Teal').click();
+    assert.ok(await picker.isHidden());
+    assert.ok(!await custom.evaluate(el => el.classList.contains('chosen')));
+    assert.equal(await fill('Payments'),teal);
+    await pick('Planet').click();
+    await at('#chatName').press('Enter');
+    assert.ok(await panel.isHidden());
+    const chosen = await mark(row('Payments'));
+    const chosenFill = await fill('Payments');
+
+    // Escape restores the name and icon without reaching the chat.
+    await title.click();
+    await page.keyboard.type('Discard me');
+    await pick('Food').click();
+    await pick('Coral').click();
+    await page.keyboard.press('Escape');
+    assert.ok(await panel.isHidden());
+    assert.equal(await title.innerText(),'Payments');
+    assert.equal(await mark(row('Payments')),chosen);
+    assert.equal(await fill('Payments'),chosenFill);
+
+    // An empty name keeps the old one. Clicking away keeps the changes.
+    await title.click();
+    await at('#chatName').fill('');
+    await at('#input').click();
+    assert.ok(await panel.isHidden());
+    assert.equal(await title.innerText(),'Payments');
+
+    // The look belongs to the chat, stays after switching and can be reset.
+    await visit('Website');
+    assert.equal(await mark(title),await mark(row('Website')));
+    assert.equal(await mark(row('Payments')),chosen);
+    await at('#input').hover();
+    const rest = await fill('Payments');
+    assert.notEqual(rest,chosenFill);
+    assert.notEqual(rest,await fill('Competitor research'));
+    await shot('unselected');
+    await visit('Payments');
+    assert.equal(await mark(title),chosen);
+    await shot('kept');
+
+    // History shares the header tint and the chat gradient. Other panels are opaque.
+    const shared = () => at('#main').evaluate(main => {
+      const style = (selector,pseudo) => getComputedStyle(main.querySelector(selector) ?? main,pseudo);
+      return {tints:new Set(['#chatHeader','#panelHeader'].map(id => style(id).backgroundImage)).size,
+        covered:Math.abs(main.clientWidth-parseFloat(getComputedStyle(main,'::before').width)) < 1,
+        history:style('#activity').backgroundColor,document:style('#documents').backgroundColor};
+    });
+    await openView(app,'History');
+    assert.deepEqual(await shared(),{tints:1,covered:true,history:'rgba(0, 0, 0, 0)',document:'rgb(255, 253, 249)'});
+    await shot('history');
+    await at('#closePane').click();
+    await at('#sidebarToggle').click();
+    await title.click();
+    await pick('Agent icon').click();
+    await pick('No color').click();
+    await page.keyboard.press('Enter');
+    await at('#sidebarToggle').click();
+    assert.equal(await mark(title),harness);
+    assert.equal(await mark(row('Payments')),harness);
+    assert.equal(await fill('Payments'),selected);
+
+    // A new chat switches to the connected harness's icon in both places.
+    await at('.sidebar-head').getByRole('button',{name:'New chat'}).click();
+    await at('#input').fill('Hello');
+    await at('#input').press('Enter');
+    await at('#paneTitle:enabled img.harness').waitFor({timeout:15000});
+    assert.equal(await mark(title),await mark(at('#projects .current')));
+    await shot('launched');
+
+    await page.setViewportSize({width:360,height:700});
+    await title.click();
+    const box = await panel.boundingBox();
+    assert.ok(box.x >= 0 && box.x+box.width <= 360);
+    await shot('narrow');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(errors,[]);
+    console.log('Chat name, icon, color, cancel and reset passed.');
+  } finally {await browser.close();}
+})().catch(error => {console.error(error); process.exitCode = 1;});

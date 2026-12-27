@@ -1,0 +1,659 @@
+{
+  "markdown-it": [
+    "markdown-it.js"
+  ],
+  "orderedmap": [
+    "orderedmap.js"
+  ],
+  "prosemirror-commands": [
+    "prosemirror-commands.js"
+  ],
+  "prosemirror-history": [
+    "prosemirror-history.js"
+  ],
+  "prosemirror-inputrules": [
+    "prosemirror-inputrules.js"
+  ],
+  "prosemirror-keymap": [
+    "prosemirror-keymap.js"
+  ],
+  "prosemirror-markdown": [
+    "prosemirror-markdown/parser.js",
+    "prosemirror-markdown/serializer.js"
+  ],
+  "prosemirror-model": [
+    "prosemirror-model/fragment.js",
+    "prosemirror-model/positions.js",
+    "prosemirror-model/node.js",
+    "prosemirror-model/content.js",
+    "prosemirror-model/schema.js",
+    "prosemirror-model/dom-parser.js",
+    "prosemirror-model/dom-serializer.js"
+  ],
+  "prosemirror-schema-list": [
+    "prosemirror-schema-list.js"
+  ],
+  "prosemirror-state": [
+    "prosemirror-state.js"
+  ],
+  "prosemirror-transform": [
+    "prosemirror-transform/steps.js",
+    "prosemirror-transform/replace-step.js",
+    "prosemirror-transform/structure.js",
+    "prosemirror-transform/fitter.js",
+    "prosemirror-transform/transform.js"
+  ],
+  "prosemirror-view": [
+    "prosemirror-view/dom.js",
+    "prosemirror-view/descriptors.js",
+    "prosemirror-view/tree.js",
+    "prosemirror-view/navigation.js",
+    "prosemirror-view/clipboard.js",
+    "prosemirror-view/selection.js",
+    "prosemirror-view/input.js",
+    "prosemirror-view/decorations.js",
+    "prosemirror-view/dom-changes.js",
+    "prosemirror-view/editor.js"
+  ],
+  "rope-sequence": [
+    "rope-sequence.js"
+  ],
+  "w3c-keyname": [
+    "w3c-keyname.js"
+  ],
+  "editor/primary": [
+    "../../editor/primary.js"
+  ],
+  "editor/quote": [
+    "../quote.js"
+  ],
+  "annotations/collection": [
+    "../../annotations/collection.js"
+  ],
+  "annotations/context": [
+    "../../annotations/context.js"
+  ],
+  "annotations/reaction-list": [
+    "../../annotations/reaction-list.js"
+  ],
+  "annotations/popup-frame": [
+    "../../annotations/popup-frame.js"
+  ],
+  "dialog-styles": [
+    "../../dialog-styles.js"
+  ],
+  "tooltip": [
+    "../../tooltip.js"
+  ],
+  "at-pointer": [
+    "../../at-pointer.js"
+  ],
+  "context-menu": [
+    "../../context-menu.js"
+  ],
+  "copy-block": [
+    "../../copy-block.js"
+  ],
+  "picture-menu": [
+    "../../picture-menu.js"
+  ],
+  "annotations/quoted-picture": [
+    "../../annotations/quoted-picture.js"
+  ],
+  "cross": [
+    "../../cross.js"
+  ],
+  "editor/attachment-styles": [
+    "../attachment-styles.js"
+  ],
+  "editor/attachment-shelf": [
+    "../attachment-shelf.js"
+  ],
+  "document-review/sound": [
+    "../../document-review/sound.js"
+  ],
+  "document-review/sound-player": [
+    "../../document-review/sound-player.js"
+  ],
+  "document-review/sound-sample": [
+    "../../document-review/sound-sample.js"
+  ],
+  "document-review/sound-styles": [
+    "../../document-review/sound-styles.js"
+  ],
+  "document-review/model": [
+    "../../document-review/model.js"
+  ],
+  "document-review/model-marks": [
+    "../../document-review/model-marks.js"
+  ],
+  "document-review/mark-history": [
+    "../../document-review/mark-history.js"
+  ],
+  "document-review/mark-uses": [
+    "../../document-review/mark-uses.js"
+  ],
+  "annotations/draft-quotes": [
+    "../../annotations/draft-quotes.js"
+  ],
+  "document-review/hold": [
+    "../../document-review/hold.js"
+  ],
+  "document-review/model-sample": [
+    "../../document-review/model-sample.js"
+  ],
+  "document-review/model-styles": [
+    "../../document-review/model-styles.js"
+  ],
+  "document-review/three": [
+    "../../document-review/vendor/three.js"
+  ],
+  "document-review/menu-place": [
+    "../../document-review/menu-place.js"
+  ],
+  "annotations/comment-attachments": [
+    "../../annotations/comment-attachments.js"
+  ],
+  "annotations/toolbar": [
+    "../../annotations/toolbar.js"
+  ],
+  "annotations/editor": [
+    "../../annotations/editor.js"
+  ],
+  "annotations": [
+    "../../annotations/index.js"
+  ],
+  "steps/example": [
+    "../../steps/example.js"
+  ],
+  "annotations/photo-walk": [
+    "../../annotations/photo-walk.js"
+  ],
+  "annotations/reaction-icon": [
+    "../../annotations/reaction-icon.js"
+  ],
+  "annotations/large-picture": [
+    "../../annotations/large-picture.js"
+  ],
+  "editor/image-viewer": [
+    "../../editor/image-viewer.js"
+  ],
+  "fit-picture": [
+    "../../fit-picture.js"
+  ],
+  "annotations/steps": [
+    "../../annotations/steps.js"
+  ],
+  "annotations/selection": [
+    "../../annotations/selection.js"
+  ],
+  "annotations/popup-styles": [
+    "../../annotations/popup-styles.js"
+  ],
+  "annotations/styles": [
+    "../../annotations/styles.js"
+  ],
+  "action-icons": [
+    "../../action-icons.js"
+  ],
+  "zoom": [
+    "../../zoom.js"
+  ],
+  "color-picker/styles": [
+    "../../panels/color-picker-styles.js"
+  ],
+  "color-picker": [
+    "../../panels/color-picker.js"
+  ],
+  "chevron": [
+    "../../chevron.js"
+  ],
+  "icon-button": [
+    "../../icon-button.js"
+  ],
+  "patch": [
+    "../../patch.js"
+  ],
+  "reveal": [
+    "../../reveal.js"
+  ],
+  "call-row/styles": [
+    "../../call-row-styles.js"
+  ],
+  "owner-button": [
+    "../../panels/owner-button.js"
+  ],
+  "chat-settings/styles": [
+    "../../panels/chat-settings-styles.js"
+  ],
+  "chat-settings": [
+    "../../panels/chat-settings.js"
+  ],
+  "circus": [
+    "../../circus.js"
+  ],
+  "circus-runner": [
+    "../../circus-runner.js"
+  ],
+  "agents/state": [
+    "../../agents/state.js"
+  ],
+  "agents/icon": [
+    "../../sidebar/brands.js",
+    "../../agents/icon.js"
+  ],
+  "agents/performers": [
+    "../../agents/performers.js"
+  ],
+  "agents/views": [
+    "../../agents/views.js"
+  ],
+  "agents/styles": [
+    "../../agents/styles.js"
+  ],
+  "agents/row-styles": [
+    "../../agents/row-styles.js"
+  ],
+  "agents/turn": [
+    "../../agents/turn.js"
+  ],
+  "real/branch": [
+    "../../real/branch.js"
+  ],
+  "real/patch": [
+    "../../real/patch.js"
+  ],
+  "real/shell": [
+    "../../real/shell.js"
+  ],
+  "real/unfinished": [
+    "../../real/unfinished.js"
+  ],
+  "work-group/parts": [
+    "../../work-group/parts.js"
+  ],
+  "real/steps": [
+    "../../real/steps.js"
+  ],
+  "real/requests": [
+    "../../real/requests.js"
+  ],
+  "real/pictures": [
+    "../../real/pictures.js"
+  ],
+  "real/reader": [
+    "../../real/reader.js"
+  ],
+  "real/conversation": [
+    "../../real/conversation.js"
+  ],
+  "real/options": [
+    "../../real/options.js"
+  ],
+  "real/older-turns": [
+    "../../real/older-turns.js"
+  ],
+  "real/opening": [
+    "../../real/opening.js"
+  ],
+  "real/learn-options": [
+    "../../real/learn-options.js"
+  ],
+  "settings/source": [
+    "../../settings/source.js"
+  ],
+  "settings/agents": [
+    "../../settings/agents.js"
+  ],
+  "settings/summaries": [
+    "../../settings/summaries.js"
+  ],
+  "extensions/index": [
+    "../../extensions/index.js"
+  ],
+  "extensions/api": [
+    "../../extensions/api.js"
+  ],
+  "extensions/tabs": [
+    "../../extensions/tabs.js"
+  ],
+  "extensions/tab-comments": [
+    "../../extensions/tab-comments.js"
+  ],
+  "document-review/gone-text": [
+    "../../document-review/gone-text.js"
+  ],
+  "extensions/comments": [
+    "../../extensions/comments.js"
+  ],
+  "extensions/switches": [
+    "../../extensions/switches.js"
+  ],
+  "extensions/fields": [
+    "../../extensions/fields.js"
+  ],
+  "extensions/blocks": [
+    "../../extensions/blocks.js"
+  ],
+  "editor/answer-field": [
+    "../answer-field.js"
+  ],
+  "panels/content-split": [
+    "../../panels/content-split.js"
+  ],
+  "extensions/views": [
+    "../../extensions/views.js"
+  ],
+  "settings/extensions": [
+    "../../settings/extensions.js"
+  ],
+  "settings/questions": [
+    "../../settings/questions.js"
+  ],
+  "updates/source": [
+    "../../updates/link.js",
+    "../../updates/source.js"
+  ],
+  "updates/button": [
+    "../../updates/button.js"
+  ],
+  "updates/settings": [
+    "../../updates/settings.js"
+  ],
+  "prompt-dialog": [
+    "../../prompt-dialog.js"
+  ],
+  "settings/index": [
+    "../../settings/index.js"
+  ],
+  "settings/styles": [
+    "../../settings/styles.js"
+  ],
+  "brand-menu": [
+    "../../brand-menu.js"
+  ],
+  "workspace/type-ahead": [
+    "../../workspace/type-ahead.js"
+  ],
+  "links/index": [
+    "../../links/index.js"
+  ],
+  "web-pages/index": [
+    "../../web-pages/index.js"
+  ],
+  "web-pages/place": [
+    "../../web-pages/place.js"
+  ],
+  "links/line": [
+    "../../links/line.js"
+  ],
+  "links/path": [
+    "../../links/path.js"
+  ],
+  "links/files": [
+    "../../links/files.js"
+  ],
+  "row-menu": [
+    "../../row-menu.js"
+  ],
+  "tabs": [
+    "../../tabs/index.js"
+  ],
+  "tabs/keys": [
+    "../../tabs/keys.js"
+  ],
+  "tabs/closed": [
+    "../../tabs/closed.js"
+  ],
+  "tabs/chat-keys": [
+    "../../tabs/chat-keys.js"
+  ],
+  "real/chat": [
+    "../../real/chat.js"
+  ],
+  "agents/samples": [
+    "../../agents/samples.js"
+  ],
+  "back-icon": [
+    "../../back-icon.js"
+  ],
+  "sidebar/back": [
+    "../../sidebar/back.js"
+  ],
+  "sidebar/project-styles": [
+    "../../sidebar/project-styles.js"
+  ],
+  "sidebar/styles": [
+    "../../sidebar/styles.js"
+  ],
+  "workspace/layout": [
+    "../../workspace/layout.js"
+  ],
+  "workspace/text-width": [
+    "../../workspace/text-width.js"
+  ],
+  "text-width": [
+    "../../text-width.js"
+  ],
+  "more-icon": [
+    "../../more-icon.js"
+  ],
+  "workspace/styles": [
+    "../../workspace/styles.js"
+  ],
+  "workspace": [
+    "../../workspace/index.js",
+    "../../workspace/tabs.js"
+  ],
+  "workspace/drop": [
+    "../../workspace/drop.js"
+  ],
+  "workspace/sashes": [
+    "../../workspace/sashes.js"
+  ],
+  "workspace/tab-drag": [
+    "../../workspace/tab-drag.js"
+  ],
+  "workspace/tile-styles": [
+    "../../workspace/tile-styles.js"
+  ],
+  "panels/tiles": [
+    "../../panels/tiles.js"
+  ],
+  "panels/tile-styles": [
+    "../../panels/tile-styles.js"
+  ],
+  "sidebar": [
+    "../../sidebar/index.js",
+    "../../sidebar/example.js",
+    "../../sidebar/icons.js",
+    "../../sidebar/appearance.js",
+    "../../sidebar/chat-icons.js",
+    "../../sidebar/chat-look.js",
+    "../../sidebar/agents.js",
+    "../../sidebar/helpers.js",
+    "../../sidebar/question.js",
+    "../../sidebar/archive.js",
+    "../../sidebar/reconnect.js",
+    "../../sidebar/rows.js",
+    "../../sidebar/move.js",
+    "../../sidebar/drag.js",
+    "../../sidebar/keyboard-drag.js",
+    "../../sidebar/dialog.js",
+    "../../sidebar/last-launch.js",
+    "../../sidebar/create.js",
+    "../../sidebar/piece.js",
+    "../../sidebar/project-edit.js",
+    "../../sidebar/project-archive.js",
+    "../../sidebar/chat-menu.js",
+    "../../sidebar/menus.js",
+    "../../sidebar/panel.js",
+    "../../sidebar/sections.js",
+    "../../sidebar/sessions.js"
+  ],
+  "sidebar/helper-styles": [
+    "../../sidebar/helper-styles.js"
+  ],
+  "document-review/notes": [
+    "../../document-review/notes.js"
+  ],
+  "changes/index": [
+    "../../changes/index.js"
+  ],
+  "changes/layout": [
+    "../../changes/layout.js"
+  ],
+  "passwords/source": [
+    "../../passwords/source.js"
+  ],
+  "live-page/source": [
+    "../../live-page/source.js"
+  ],
+  "live-page/styles": [
+    "../../live-page/styles.js"
+  ],
+  "live-page/marks": [
+    "../../live-page/marks.js"
+  ],
+  "live-page/sheet": [
+    "../../live-page/sheet.js"
+  ],
+  "live-page/inside": [
+    "../../live-page/inside.js"
+  ],
+  "live-page/anchors": [
+    "../../live-page/anchors.js"
+  ],
+  "live-page/layer": [
+    "../../live-page/layer.js"
+  ],
+  "live-page/frame": [
+    "../../live-page/frame.js"
+  ],
+  "snapshots/content": [
+    "../../snapshots/content.js"
+  ],
+  "snapshots/still": [
+    "../../snapshots/still.js"
+  ],
+  "snapshots/index": [
+    "../../snapshots/index.js"
+  ],
+  "snapshots/styles": [
+    "../../snapshots/styles.js"
+  ],
+  "terminal/index": [
+    "../../terminal/index.js"
+  ],
+  "terminal/commands": [
+    "../../terminal/commands.js"
+  ],
+  "terminal/styles": [
+    "../../terminal/styles.js"
+  ],
+  "own-colors": [
+    "../../own-colors.js"
+  ],
+  "panels/new-tab": [
+    "../../panels/new-tab.js"
+  ],
+  "files/tree": [
+    "../../files/tree.js"
+  ],
+  "files/formats": [
+    "../../files/formats.js"
+  ],
+  "files/disk": [
+    "../../files/disk.js"
+  ],
+  "files/disk-tree": [
+    "../../files/disk-tree.js"
+  ],
+  "files/content": [
+    "../../files/content.js"
+  ],
+  "files/html": [
+    "../../files/html.js"
+  ],
+  "files/again": [
+    "../../files/again.js"
+  ],
+  "files/film": [
+    "../../files/film.js"
+  ],
+  "files/sound": [
+    "../../files/sound.js"
+  ],
+  "files/tree-styles": [
+    "../../files/tree-styles.js"
+  ],
+  "files/tree-place": [
+    "../../files/tree-place.js"
+  ],
+  "files/apps": [
+    "../../files/apps.js"
+  ],
+  "files/open-with": [
+    "../../files/open-with.js"
+  ],
+  "files/double-press": [
+    "../../files/double-press.js"
+  ],
+  "files/kinds": [
+    "../../files/kinds.js"
+  ],
+  "files/viewer": [
+    "../../files/viewer.js"
+  ],
+  "annotations/target": [
+    "../../annotations/target.js"
+  ],
+  "files/index": [
+    "../../files/index.js"
+  ],
+  "files/styles": [
+    "../../files/styles.js"
+  ],
+  "files/example": [
+    "../../files/example.js"
+  ],
+  "files/show-line": [
+    "../../files/show-line.js"
+  ],
+  "files/text": [
+    "../../files/text.js"
+  ],
+  "files/pages": [
+    "../../files/pages.js"
+  ],
+  "files/sheet": [
+    "../../files/sheet.js"
+  ],
+  "files/sheet-sample": [
+    "../../files/sheet-sample.js"
+  ],
+  "files/samples/docx": [
+    "../../files/samples/docx.js"
+  ],
+  "files/samples/pptx": [
+    "../../files/samples/pptx.js"
+  ],
+  "files/samples/pdf": [
+    "../../files/samples/pdf.js"
+  ],
+  "changes/line-notes": [
+    "../../changes/line-notes.js"
+  ],
+  "document-review/passages": [
+    "../../document-review/passages.js"
+  ],
+  "changes/lines": [
+    "../../changes/lines.js"
+  ],
+  "changes/example": [
+    "../../changes/example.js"
+  ],
+  "changes/styles": [
+    "../../changes/styles.js"
+  ]
+}

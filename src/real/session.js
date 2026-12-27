@@ -1,0 +1,210 @@
+// How a chat with a real agent uses the window: it starts here, and each change of the session comes here.
+const showOpening=cfg.live&&require('real/opening')($('main'));
+const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
+  // The place of the reader is known only when the last part is drawn.
+  if($('chat').firstElementChild?.turn===turns[0])real.loadOlder();
+}});
+function connectChat(){
+  const start={...cfg.state};
+  showMachines();
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset)});
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
+    changed:showReal,
+    stored:()=>extensions.emit('entries'),
+    failed:text=>toast(text),
+    moved(){renderSessionInfo();gitBranch.look();save()},
+    connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
+  }});
+  modelCatalog.list=agent=>agent.entries;
+  modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
+  modelCatalog.recent=()=>[];
+  meetHost(start);
+  // A deleted chat no longer listens.
+  window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
+  return chat;
+}
+// The first entry is this computer. The machine of a saved chat can be unknown to Circus Core by now.
+function showMachines(){
+  const known=host.agents.machines(),isKnown=st.machine===MACHINES[0].id||known.some(({name})=>name===st.machine);
+  const far=isKnown?known:[...known,{name:st.machine,problem:'Not in Circus Core'}];
+  MACHINES.splice(1,Infinity,...far.map(({name,problem})=>({id:name,name,off:!!problem,desc:problem??''})));
+  for(const {name} of far){HARNESSES[name]??=[];FOLDERS[name]??=[]}
+}
+// start: the choices that the chat opened with.
+async function meetHost(start){
+  const {machine}=st,link=host.agents.on(machine);
+  window.addEventListener('pagehide',link.watch(()=>{if(machine===st.machine)showRealAgents()}));
+  try{
+    await link.opened;
+    // Meanwhile the user chose another machine.
+    if(machine===st.machine)await openReal(start);
+  }catch(error){
+    if(machine!==st.machine)return;
+    // The connection to this computer comes with the page.
+    const isFar=machine!==MACHINES[0].id;
+    status(error.message,isFar?[['Try again',()=>{status('');meetHost(start)}]]:[]);
+  }
+}
+function chooseMachine({id}){
+  Object.assign(st,{machine:id,folder:'~',from:'user'});
+  status('');
+  showConnection();
+  meetHost();
+}
+const answerField=changed=>require('editor/answer-field')({draftEditor,composerIcon,autoGrow,changed});
+const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
+// Every chat has the built-in extensions. Those of the machine need the agent host.
+const extensions=require('extensions/index')({
+  builtIn:require('extensions/built-in'),
+  list:()=>cfg.live?host.agents.extensions():[],
+  isOn:extensionSwitches.isOn,
+  places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
+  chat:!cfg.live?{isDemo:true,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent}:{
+    isDemo:false,
+    entries:type=>real.entries(type),
+    send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
+    write(text){agentTurn.wake();followLatest($('chat'));return real.send(text,{returns:false})},
+    readPicture:file=>real.readPicture(file)
+  },
+  kit:{
+    icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
+    toast,esc,clock,
+    /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
+    menu(options){
+      Pop.open(options);
+      const {anchor}=options,isOpen=()=>Pop.isOpen()&&Pop.anchor===anchor;
+      return {isOpen,place(){if(isOpen())Pop.position()},close(){if(isOpen())Pop.close()}};
+    },
+    /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
+    row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
+    markdown:draftEditor.render,
+    fileName:file=>host.images?.get(file)?.name,
+    split:options=>require('panels/content-split')({...options,zoom:paneZoom})
+  },
+  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)})},
+  toMessage:addToMessage,changed:()=>host.changed(window),openSettings:()=>appSettings.open('extensions')
+});
+draftEditor.blocks=extensions.blocks;
+extensionSwitches.watch(extensions.sync);
+if(cfg.live)window.addEventListener('pagehide',host.agents.watch(extensions.sync));
+function addToMessage(text){
+  const added=($('input').value.trim()?'\n\n':'')+text;
+  if(draftEditor.active())return draftEditor.pasteText(added);
+  $('input').value+=added;
+  draftEditor.changed();draftEditor.reconcile();
+}
+async function openReal(start){
+  const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
+  if(!installed)st.harness=agents[0].id;
+  if(!cfg.real){
+    checkFolder();
+    real.prepare(installed?start:undefined);
+    return showRealAgents();
+  }
+  // Our history shows at once. The clown stands only for a session that it does not know.
+  const shown=hasHistory=>{
+    if(hasHistory)showReal();
+    else{busy(true);showOpening(true)}
+  };
+  try{await real.restore({updatedAt:cfg.real.updatedAt,asleep:agentTurn.asleep(),choice:cfg.real.choice,shown})}
+  // The line below the chat says why.
+  catch{return}
+  finally{
+    if($('main').classList.contains('opening')){showOpening(false);busy(false)}
+    host.opened(window);
+  }
+  delete cfg.real.updatedAt;delete cfg.real.choice;
+  context();
+  showRealAgents();showReal();
+}
+// A default folder can be a sample. A folder that the user chose or used can be outside the list.
+function checkFolder(){
+  if(!st.from&&!host.agents.on(st.machine).folders().includes(st.folder))st.folder='~';
+}
+function startRealWith(choice){
+  checkFolder();
+  real.changeAgent(st.harness,choice);
+}
+function showRealAgents(){
+  if(!real)return;
+  const agents=real.harnesses();
+  HARNESSES[st.machine].splice(0,Infinity,...agents);
+  FOLDERS[st.machine].splice(0,Infinity,...host.agents.on(st.machine).folders());
+  require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
+  $('agent').textContent=HH().name;
+  $('folder').querySelector('.path').textContent=st.folder;
+  renderComposer();
+}
+function showReal(){
+  const {conversation}=real;
+  st.queue=conversation.queue;
+  st.running=conversation.isBusy();
+  showRealCompaction(conversation.compaction);
+  if(conversation.title&&!cfg.named)cfg.title=conversation.title;
+  if(launch)return renderComposer();
+  olderTurns.show(turns,render);
+  redraw(conversation.redrawn.splice(0));
+  showLines(conversation.lined.splice(0));
+  // An answer can go on in its turn after the next message.
+  if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
+  render();
+  olderTurns.fill();
+  if(conversation.returned.length)feedback.restoreQueued(conversation.returned.splice(0));
+  host.changed(window);
+}
+// The replay changed turns that the chat already shows.
+function redraw(changed){
+  for(const turn of changed){
+    const i=turns.indexOf(turn);
+    if($('chat').children[i]?.turn===turn)renderTurn(turn,i);
+  }
+}
+// A line belongs to work that is over, also far above the last turn.
+function showLines(steps){
+  turns.forEach((turn,i)=>{
+    const has=step=>turn.tools.includes(step)||turn.thoughts.includes(step);
+    if(i<$('chat').childElementCount&&steps.some(has))renderTurn(turn,i);
+  });
+}
+function showRealCompaction(active){
+  if(!active){compaction=undefined;return}
+  if(compaction?.active===active)return;
+  const at=clock.now()-(Date.now()-active.at);
+  compaction={active,turn:turns.at(-1),reason:'manual',started:at,time:stampFor(active.at)};
+}
+function launchReal(own,turn){
+  real.open().then(()=>{
+    if(launch!==own)return;
+    clearLaunchTimers();delete turn.launch;launch=null;busy(false);
+    real.send(turn.user,{turn});
+  },error=>{
+    if(launch!==own)return;
+    clearLaunchTimers();
+    launch.phase='failed';launch.error=error.message;turn.launch='failed';
+    render();$('retryLaunch').focus();
+  });
+}
+function restartReal(){
+  real.restart().then(()=>status(''),error=>status(error.message)).finally(()=>{
+    disconnected=false;busy(false);showReal();
+  });
+}
+async function sleepReal(){
+  const stops=real.sleep();
+  // The row in the sidebar must not see the work any more, or it wakes again.
+  showReal();
+  try{await stops}
+  catch(error){
+    agentTurn.sleep(false);
+    toast(`The agent still runs: ${error.message}`);
+    throw error;
+  }
+}
+function saveReal(){
+  const own=real.save();
+  if(own)cfg.real={...cfg.real,...own};
+  // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.
+  cfg.annotations=feedback.snapshot([],[]).filter(mark=>mark.artifact);
+  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
+  host.save(window,cfg);
+}

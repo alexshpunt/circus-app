@@ -1,0 +1,256 @@
+{
+  "work": {
+    "user": "Compare the working chat with the reference at the same window size. Keep the existing controls and focus on the interface, not the agent logic.",
+    "response": "I’ll compare the same messages at the same scale, then check the call headers and composer.",
+    "answer": "In the reference, duration follows the tool name, and the command comes next. The adjusted layout keeps that order and leaves the composer controls in place.",
+    "tools": [
+      {
+        "t": "07:39:26",
+        "name": "codemode",
+        "durationMs": 237,
+        "args": "Read the layout and composer styles together",
+        "nested": [
+          {
+            "name": "read",
+            "file": "kit.css"
+          },
+          {
+            "name": "read",
+            "file": "format.css"
+          }
+        ]
+      },
+      {
+        "t": "07:39:33",
+        "name": "codemode",
+        "durationMs": 283,
+        "args": "Inspect the work group header and row metrics"
+      },
+      {
+        "t": "07:39:36",
+        "name": "read",
+        "args": "src/chat.css",
+        "durationMs": 7
+      },
+      {
+        "t": "07:39:40",
+        "name": "bash",
+        "progressAt": "07:39:36",
+        "progress": "Checking syntax",
+        "args": "node --check src/chat.js",
+        "durationMs": 23100,
+        "cmd": "node --check src/chat.js",
+        "result": "exit 0",
+        "exit": 0
+      },
+      {
+        "t": "07:39:44",
+        "name": "read",
+        "args": "src/frame.html",
+        "durationMs": 7000
+      },
+      {
+        "t": "07:39:54",
+        "name": "read",
+        "args": "reference/chat.png",
+        "durationMs": 5,
+        "fail": true,
+        "result": "Select a reference view first."
+      },
+      {
+        "t": "07:39:57",
+        "name": "read",
+        "args": "reference/window.png",
+        "durationMs": 479,
+        "result": "2560×1440 · display_image_pixels"
+      },
+      {
+        "t": "07:39:59",
+        "name": "read",
+        "progress": "Comparing chat layouts",
+        "args": "reference/chat-region.png",
+        "live": true
+      }
+    ]
+  },
+  "shots": [],
+  "turns": [
+    {
+      "recorded": true,
+      "t": "10:00:00",
+      "date": "2026-01-01",
+      "summaries": {"user": "Traced what a message does during a run"},
+      "user": "Review the composer. What changes while the agent is working?",
+      "shots": [],
+      "tools": [
+        {
+          "name": "read",
+          "at": 1767261601200,
+          "end": 1767261601490,
+          "durationMs": 290,
+          "args": "src/frame.html",
+          "hint": "src/frame.html",
+          "result": "Preview source · src/frame.html"
+        },
+        {
+          "name": "search",
+          "at": 1767261603000,
+          "end": 1767261603350,
+          "durationMs": 350,
+          "args": "work-group",
+          "hint": "work-group",
+          "result": "Work group header, controls and scrolling body."
+        },
+        {
+          "name": "read",
+          "at": 1767261604800,
+          "end": 1767261605210,
+          "durationMs": 410,
+          "args": "src/playback.js",
+          "hint": "src/playback.js",
+          "result": "Preview source · src/playback.js"
+        }
+      ],
+      "responses": [
+        {
+          "rt": "10:00:07",
+          "seconds": 6,
+          "text": "The draft stays editable while work is in progress. **Enter** steers at the next tool step, and **Alt+Enter** queues a follow-up.\n\nScroll up to inspect a call. Jump to latest resumes automatic scrolling."
+        }
+      ]
+    },
+    {
+      "recorded": true,
+      "t": "10:01:00",
+      "date": "2026-01-01",
+      "summaries": {"user": "Compared the three views of the work panel"},
+      "user": "What does the work panel show?",
+      "shots": [],
+      "tools": [
+        {
+          "name": "read",
+          "at": 1767261661200,
+          "end": 1767261661490,
+          "durationMs": 290,
+          "args": "src/frame.html",
+          "hint": "src/frame.html",
+          "result": "Preview source · src/frame.html"
+        },
+        {
+          "name": "search",
+          "at": 1767261663000,
+          "end": 1767261663350,
+          "durationMs": 350,
+          "args": "work-group",
+          "hint": "work-group",
+          "result": "Work group header, controls and scrolling body."
+        },
+        {
+          "name": "read",
+          "at": 1767261664800,
+          "end": 1767261665210,
+          "durationMs": 410,
+          "args": "src/playback.js",
+          "hint": "src/playback.js",
+          "result": "Preview source · src/playback.js"
+        },
+        {
+          "name": "read",
+          "at": 1767261666600,
+          "end": 1767261667070,
+          "durationMs": 470,
+          "args": "src/frame.html",
+          "hint": "src/frame.html",
+          "result": "Preview source · src/frame.html"
+        },
+        {
+          "name": "search",
+          "at": 1767261668400,
+          "end": 1767261668930,
+          "durationMs": 530,
+          "args": "work-group",
+          "hint": "work-group",
+          "result": "Work group header, controls and scrolling body."
+        },
+        {
+          "name": "read",
+          "at": 1767261670200,
+          "end": 1767261670790,
+          "durationMs": 590,
+          "args": "src/playback.js",
+          "hint": "src/playback.js",
+          "result": "Preview source · src/playback.js"
+        },
+        {
+          "name": "read",
+          "at": 1767261672000,
+          "end": 1767261672650,
+          "durationMs": 650,
+          "args": "src/frame.html",
+          "hint": "src/frame.html",
+          "result": "Preview source · src/frame.html"
+        },
+        {
+          "name": "read",
+          "at": 1767261673800,
+          "end": 1767261674510,
+          "durationMs": 710,
+          "args": "src/chat.js",
+          "hint": "src/chat.js",
+          "result": "Preview source · src/chat.js"
+        },
+        {
+          "name": "read",
+          "at": 1767261675600,
+          "end": 1767261676370,
+          "durationMs": 770,
+          "args": "src/playback.js",
+          "hint": "src/playback.js",
+          "result": "Preview source · src/playback.js"
+        }
+      ],
+      "responses": [
+        {
+          "rt": "10:01:18",
+          "seconds": 18,
+          "text": "The work panel shows each call in order. Select a row to inspect the arguments and result. Switch between Window, Whole and Strip to compare how they handle long runs."
+        }
+      ]
+    },
+    {
+      "recorded": true,
+      "t": "10:02:00",
+      "date": "2026-01-01",
+      "summaries": {"user": "Checked how cancel and retry keep the draft"},
+      "user": "Check cancellation and retry.",
+      "shots": [],
+      "tools": [
+        {
+          "name": "read",
+          "at": 1767261721200,
+          "end": 1767261721490,
+          "durationMs": 290,
+          "args": "src/frame.html",
+          "hint": "src/frame.html",
+          "result": "Preview source · src/frame.html"
+        },
+        {
+          "name": "bash",
+          "at": 1767261723000,
+          "end": 1767261723350,
+          "durationMs": 350,
+          "args": "node --check src/chat.js",
+          "hint": "node --check src/chat.js",
+          "result": "Syntax check complete."
+        }
+      ],
+      "responses": [
+        {
+          "rt": "10:02:05",
+          "seconds": 4,
+          "text": "Cancelling the first connection restores the draft. Retry uses the original message. Stopping a reply preserves the text already displayed."
+        }
+      ]
+    }
+  ]
+}

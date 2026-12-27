@@ -1,0 +1,119 @@
+// The one menu of rows over the window: the menus of the right button and the menu of the name Circus. It needs no page
+// of a chat, so it also works in the window around the chats. The rules of its look are in docs/menus.md.
+const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
+
+// The object of the menu. Its row lies under the menu, so the menu names it.
+const headOf = ({head,icon = '',note = '',color}) => `<div class="menu-head" aria-hidden="true" ${color ? `style="--tint:${color}"` : ''}>
+  ${icon}<span class="title">${escape(head)}</span><span class="value">${escape(note)}</span></div>`;
+const rowOf = ({name,icon,key = '',value = '',off,danger,chosen},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
+  ${icon ? `<span class="mark">${icon}</span>` : ''}<span class="main name">${escape(name)}</span><span class="${value ? 'value' : 'key'}">${escape(value || key)}</span></button>`;
+
+/**
+ * open(items,place,from): place puts the menu on the screen. An item is one of
+ * {name,icon,key,value,off,danger,chosen,run}: a row. value is what is set now, danger marks a row that deletes,
+ * chosen is true or false in a list where one row is always set;
+ * {head,icon,note,color}: the object of the menu, only as the first one;
+ * {}: a line.
+ */
+module.exports = function createRowMenu({root,name}) {
+  const menu = document.createElement('div');
+  menu.className = 'pop row-menu ' + name;
+  menu.setAttribute('role','menu');
+  root.append(menu);
+  let items,button,before,isOpen = false;
+  const rows = () => [...menu.querySelectorAll('button:enabled')];
+
+  function draw(list) {
+    items = list;
+    menu.innerHTML = items.map((item,n) => item.head ? headOf(item) : item.name ? rowOf(item,n)
+      : '<div class="pop-sep" role="separator"></div>').join('');
+    if (items[0].head) menu.setAttribute('aria-label',items[0].head);
+    else menu.removeAttribute('aria-label');
+    return menu;
+  }
+  function open(list,place,from) {
+    close();
+    button = from;
+    before = from ?? menu.getRootNode().activeElement ?? menu.ownerDocument.activeElement;
+    // The focus can be in a tree inside this one, such as the sidebar.
+    while (before?.shadowRoot?.activeElement) before = before.shadowRoot.activeElement;
+    draw(list);
+    button?.setAttribute('aria-expanded','true');
+    menu.classList.add('show');
+    isOpen = true;
+    place(menu);
+    (rows().find(row => row.getAttribute('aria-checked') === 'true') ?? rows()[0]).focus({preventScroll:true});
+  }
+  function close() {
+    if (!isOpen) return;
+    isOpen = false;
+    button?.setAttribute('aria-expanded','false');
+    menu.classList.remove('show');
+    // The gradients of an icon have fixed names. In a hidden menu they would take the color from the same icon elsewhere.
+    menu.replaceChildren();
+  }
+  function leave() {
+    close();
+    before?.focus?.({preventScroll:true});
+  }
+  menu.addEventListener('click',event => {
+    const row = event.target.closest('button:enabled');
+    if (!row) return;
+    leave();
+    items[row.dataset.n].run();
+  });
+  root.addEventListener('pointerdown',event => {
+    // The button can be in a tree of its own, where target is only the host.
+    const path = event.composedPath();
+    if (!path.includes(button) && !path.includes(menu)) close();
+  });
+  // A press in a chat, which is a page of its own.
+  menu.addEventListener('focusout',({relatedTarget}) => {
+    if (!menu.contains(relatedTarget) && !button?.matches(':active')) close();
+  });
+  menu.addEventListener('pointermove',event => event.target.closest('button:enabled')?.focus({preventScroll:true}));
+  menu.addEventListener('contextmenu',event => event.preventDefault());
+  menu.addEventListener('keydown',event => {
+    const all = rows(),step = {ArrowDown:1,ArrowUp:-1}[event.key];
+    if (step) all[(all.indexOf(event.target) + step + all.length) % all.length].focus();
+    else if (event.key === 'Escape') leave();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  });
+  return {draw,open,close,isOpen:() => isOpen};
+};
+module.exports.css = `
+.row-menu {width:max-content;min-width:216px;max-width:min(320px,calc(100vw - 12px));padding:4px;border-radius:10px;
+  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text);animation:menu-in 90ms ease-out}
+@keyframes menu-in {from {opacity:0}}
+@media (prefers-reduced-motion:reduce) {.row-menu {animation:none}}
+/* The band reaches the edges of the menu and takes the color of the object. Its name never makes the menu wider. */
+.menu-head {display:flex;align-items:center;gap:10px;box-sizing:border-box;contain:inline-size;height:34px;margin:-4px -4px 4px;padding:0 12px;
+  border-radius:10px 10px 0 0;border-bottom:1px solid var(--divider);cursor:default;
+  background:color-mix(in srgb,var(--tint,var(--well)) 12%,transparent)}
+.menu-head:not([style]) {background:color-mix(in srgb,var(--well) 5%,transparent)}
+.menu-head .title {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.row-menu .pop-row {width:100%;height:30px;padding:0 8px;font:inherit;color:inherit;text-align:left;outline:none}
+.row-menu .pop-row + .pop-row {margin-top:2px}
+.row-menu .pop-row:hover {background:none}
+.row-menu .pop-row:focus {background:var(--raised-hover);box-shadow:var(--raised-edge)}
+.row-menu .pop-row:is(:active:enabled,[aria-checked=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.row-menu .pop-row[aria-checked=true] {font-weight:600}
+.row-menu .pop-row[aria-checked=true]:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.row-menu .pop-row.off {color:var(--muted)}
+.row-menu .pop-row.danger:enabled {color:var(--err)}
+.row-menu .value {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.row-menu :is(.value,.key) {font-size:12px}
+.row-menu .value:empty,.row-menu .key:empty {display:none}
+.row-menu .pop-sep {margin:4px}
+/* An icon can come from any set. It always has the box of 16px. */
+.row-menu .mark {display:grid;place-items:center;flex:none;width:16px;height:16px}
+.row-menu :is(svg,.harness) {flex:none;width:16px;height:16px}
+.row-menu .project-icon {fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.row-menu .project-icon.solid {fill:color-mix(in srgb,currentColor 30%,transparent)}
+.row-menu .color-dot {width:14px;height:14px;border-radius:50%;box-shadow:var(--raised-edge)}
+/* It also opens over the preview of a picture. */
+.row-menu.picture-menu {z-index:200;min-width:150px}
+.picture-menu:not([hidden]) {display:block}
+`;

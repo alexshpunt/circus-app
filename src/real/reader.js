@@ -1,0 +1,432 @@
+// Reads the conversation of one session with a real agent into the form that the chat shows. It knows only
+// the lines of the journal, so a live session and one from the history go the same way. A replay of the
+// conversation gets a reader of its own, see real/conversation.
+const createSteps = require('real/steps');
+const {isRequest,readRequest} = require('real/requests');
+
+const DELIVERY = 'app.circus/delivery';
+const EXTENSION_TEXT = 'app.circus/customType';
+const TIME = 'app.circus/time';
+const HISTORY = 'app.circus/history';
+const WORK_LINE = 'app.circus/workLine';
+const WORK_PART = 'app.circus/workPart';
+const FOLDER = 'app.circus/folder';
+const STOP_NOTES = {max_tokens:'The reply reached the length limit.',max_turn_requests:'The agent reached the limit of its steps.',refusal:'The model refused to continue.'};
+
+const clockText = at => new Date(at).toTimeString().slice(0,8);
+const textOf = content => [content].flat().map(part => part.text ?? `[${part.type}]`).join('');
+const isCommand = text => /^\/compact\b/.test(text);
+
+// The chat measures time on its own clock: toClock gives its time for a time of the journal.
+// showPicture gives the text that stands for a picture in a message of the user.
+module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]'} = {}) {
+  let folder = startFolder,now,cancelling = false;
+  // A replay comes at once, long after the conversation, and only some agents tell its times.
+  let replaying = false,dated = true;
+  const stamp = () => dated ? clockText(now) : '';
+  const steps = createSteps({folder:() => folder,toClock,stamp});
+  const session = {turns:[],queue:[],returned:[],options:[],title:'',usage:undefined,compaction:undefined,closing:false,exited:false,
+    // The host does not hear the agent any more, but the agent works on.
+    lost:false,
+    request:undefined,
+    // The steps that got a line and are not drawn with it yet.
+    lined:[],
+    // The chat has a replay of the conversation or all of it.
+    whole:false,
+    // The agent has not answered the request for the replay yet.
+    replays:false,
+    // A long conversation comes from its end. The part before this place loads later.
+    before:undefined,
+    // The number of the first turn. The others keep their numbers when older turns come in front.
+    first:0};
+  const {queue,returned} = session;
+  let {turns} = session;
+  const prompts = new Map(),questions = new Map(),texts = new Map(),compactions = new Map(),callTurns = new Map();
+  // The items that this reader did not read itself, with their turns.
+  const others = new Map();
+  // Messages that the agent has not shown yet, in the order in which they were sent.
+  const sent = [];
+  const last = () => turns.at(-1);
+  // A picture stands in a paragraph of its own.
+  const messageOf = content => {
+    const parts = [content].flat();
+    if (!parts.some(({type}) => type === 'image')) return textOf(parts);
+    return parts.map(part => part.type === 'image' ? `\n\n${showPicture(part)}\n\n` : textOf(part)).join('').trim();
+  };
+
+  function startTurn(user, receipt, turn = {}) {
+    if (last() && last() !== turn) leave(last());
+    Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],...(receipt && {receipt})});
+    if (last() !== turn) turns.push(turn);
+    work(turn);
+    return turn;
+  }
+  function work(turn) {
+    if (turn.working || turn.waits) return;
+    if (dated) turn.started ??= toClock(now);
+    turn.working = true;
+    delete turn.notice;
+    delete turn.fault;
+  }
+  function rest(turn) {
+    turn.working = turn.streaming = turn.thinking = false;
+    delete turn.waits;
+  }
+  // The chat shows a failure with its button only in the last turn.
+  function leave(turn) {
+    rest(turn);
+    if (!turn.fault) return;
+    delete turn.fault;
+    turn.notice = 'The agent exited unexpectedly.';
+  }
+  const isBusy = () => !!last() && (last().working || !!last().waits) || !!session.compaction;
+  function finish(notice) {
+    const cancelled = cancelling;
+    cancelling = false;
+    questions.clear();
+    session.request = undefined;
+    steps.end(now,cancelled);
+    if (!last()) return;
+    rest(last());
+    if (cancelled) last().notice = 'Stopped.';
+    else if (notice) last().notice = notice;
+  }
+
+  // The page knows its own message before the journal does, so the same prompt can come twice.
+  // local: the agent host does not have the message yet.
+  function prompt(id, text, {mode = 'steer',at = Date.now(),turn,local = false} = {}) {
+    const known = prompts.get(id);
+    if (known) {
+      known.local &&= local;
+      return;
+    }
+    now = at;
+    const entry = {id,value:text,mode,at,local,command:isCommand(text)};
+    prompts.set(id,entry);
+    if (entry.command) return;
+    sent.push(entry);
+    if (isBusy() && !turn) queue.push(entry);
+    else entry.turn = startTurn(text,undefined,turn);
+  }
+  function forget(entry) {
+    for (const list of [sent,queue]) {
+      const at = list.indexOf(entry);
+      if (at >= 0) list.splice(at,1);
+    }
+  }
+  function deliver(entry) {
+    if (!entry.turn) entry.turn = startTurn(entry.value,entry.mode);
+    forget(entry);
+    return entry.turn;
+  }
+  function takeUserMessage(id, text) {
+    const known = texts.get(id);
+    // Codex starts with an empty message and sends its text after that.
+    if (known) {
+      if (known.foreign) known.turn.user += text;
+      return;
+    }
+    const entry = sent.find(({value}) => value === text.trim()) ?? sent[0];
+    if (entry) texts.set(id,{turn:deliver(entry)});
+    else if (text && !isCommand(text)) texts.set(id,{turn:startTurn(text),foreign:true});
+  }
+  function promptAnswered(entry, {result,error}) {
+    if (!error) {
+      if (sent.includes(entry)) deliver(entry);
+      if (result?.messageId && entry.turn) texts.set(result.messageId,{turn:entry.turn});
+      return;
+    }
+    const waited = queue.includes(entry);
+    forget(entry);
+    if (waited) returned.push(entry);
+    else if (entry.turn === last() && !last()?.fault) finish(error.message);
+  }
+
+  // A text comes in parts. Parts of a known text go to its turn, also when a new turn already began.
+  function takeText(kind, id, content, whole) {
+    let entry = texts.get(id);
+    if (!entry) {
+      if (!last()) startTurn('');
+      const turn = last(),item = {agentId:id,at:now,text:'',[kind === 'responses' ? 'rt' : 't']:stamp()};
+      turn[kind].push(item);
+      texts.set(id,entry = {turn,item});
+    }
+    const text = textOf(content);
+    entry.item.text = whole ? text : entry.item.text + text;
+    // A last part can come after the end of the work.
+    if (whole || entry.turn !== last() || !entry.turn.working) return;
+    entry.turn.streaming = kind === 'responses';
+    entry.turn.thinking = kind === 'thoughts';
+  }
+  // A small model writes one line about finished work, and one about each part of long work. The first step keeps
+  // both. A line can come long after the step, also for a part that this chat has not loaded.
+  function takeLines(id, lines) {
+    const step = texts.get(id)?.item ?? steps.find(id) ?? others.get(id)?.item;
+    if (step) Object.assign(step,lines);
+    return step;
+  }
+  function takeNote(name, text) {
+    if (!last()) startTurn('');
+    last().tools.push(steps.note(name,text,now));
+  }
+  function takeCall(update) {
+    const call = steps.updateCall(update,now);
+    if (last()) last().streaming = last().thinking = false;
+    if (!call) return;
+    if (!last()) startTurn('');
+    last().tools.push(call.step);
+    callTurns.set(call.id,last());
+  }
+  function takeState({state,stopReason,error}) {
+    // The work ended with the close.
+    if (session.closing) return;
+    if (state === 'running' && last() && !sent.length && !session.compaction) work(last());
+    if (state === 'idle') {
+      if (stopReason === 'cancelled') cancelling = true;
+      // The end of the agent and a lost agent have a note of their own.
+      const gone = session.exited || session.lost;
+      finish(STOP_NOTES[stopReason] ?? (gone ? undefined : error?.message));
+    }
+  }
+  function takeCompaction({compactionId,status,summary,error}) {
+    const known = compactions.get(compactionId) ?? {summary:'',at:now};
+    compactions.set(compactionId,known);
+    if (summary) known.summary = textOf(summary);
+    if (!status || known.ended) return;
+    if (['pending','in_progress'].includes(status)) {
+      session.compaction = known;
+      return;
+    }
+    known.ended = true;
+    session.compaction = undefined;
+    const outcome = status === 'completed' ? (known.summary ? {summary:known.summary} : {empty:true})
+      : status === 'cancelled' ? {cancelled:true} : {error:error?.message ?? 'The compaction failed'};
+    if (last()) (last().compactions ??= []).push({...outcome,reason:'manual',at:now,time:stamp()});
+  }
+  function addSummary({compactionId,content}) {
+    const known = compactions.get(compactionId);
+    if (known) known.summary += textOf(content);
+  }
+
+  function startReplay() {
+    session.replays = replaying = true;
+  }
+  function endReplay(update) {
+    if (!replaying) return;
+    replaying = false;
+    session.before = update?._meta?.[HISTORY]?.before ?? undefined;
+    dated = true;
+    cancelling = false;
+    // The next state tells whether the work goes on, with its open calls and questions.
+    if (last()) rest(last());
+    showRequest();
+  }
+  function addOlder({updates,before}) {
+    const older = createReader({folder,toClock,showPicture}),time = new Date(now ?? Date.now()).toISOString();
+    const id = 0,replay = {method:'session/resume',params:{replayFrom:{type:'start'}}};
+    older.take({time,direction:'to_agent',message:{id,...replay}});
+    for (const update of updates) older.take({time,message:{method:'session/update',params:{update}}});
+    older.take({time,message:{id,result:{}}});
+    older.take({time,message:{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle'}}}});
+    older.readWritten();
+    for (const [id,known] of older.items()) others.set(id,known);
+    turns.unshift(...older.turns);
+    session.first -= older.turns.length;
+    session.before = before ?? undefined;
+  }
+  // Each known message and step by its ID: {turn,item}. A message of the user has no item.
+  function *items() {
+    yield *others;
+    yield *texts;
+    for (const [id,turn] of callTurns) yield [id,{turn,item:steps.find(id)}];
+  }
+  // Items of the reader before, so that a late line finds them.
+  function keep(known) {
+    const own = new Set([...items()].map(([id]) => id));
+    for (const [id,item] of known) if (!own.has(id)) others.set(id,item);
+  }
+  // The chat keeps the turns that it already shows. kept: the turn of the chat for a turn of this reader.
+  function adopt(shown, kept) {
+    turns = session.turns = shown;
+    const lists = [...texts.values(),...others.values(),...prompts.values()];
+    for (const known of lists) known.turn = kept.get(known.turn) ?? known.turn;
+    for (const [id,turn] of callTurns) callTurns.set(id,kept.get(turn) ?? turn);
+  }
+  function readTime({_meta}) {
+    dated = !!_meta?.[TIME];
+    if (dated) now = Date.parse(_meta[TIME]);
+  }
+
+  const updates = {
+    user_message:({messageId,content}) => takeUserMessage(messageId,messageOf(content ?? [])),
+    user_message_chunk:({messageId,content}) => takeUserMessage(messageId,messageOf(content)),
+    agent_message({messageId,content,_meta}) {
+      const extension = _meta?.[EXTENSION_TEXT];
+      if (extension) takeNote(extension,textOf(content ?? []));
+      else takeText('responses',messageId,content ?? [],true);
+    },
+    agent_message_chunk:({messageId,content}) => takeText('responses',messageId,content),
+    agent_thought:({messageId,content}) => takeText('thoughts',messageId,content ?? [],true),
+    agent_thought_chunk:({messageId,content}) => takeText('thoughts',messageId,content),
+    tool_call_update:takeCall,
+    tool_call_content_chunk:update => steps.addContent(update,now),
+    terminal_update:steps.updateTerminal,
+    terminal_output_chunk:steps.addOutput,
+    state_update:takeState,
+    replay_complete:endReplay,
+    compaction_update:takeCompaction,
+    compaction_summary_chunk:addSummary,
+    usage_update({used,size}) { if (size) session.usage = {used:used ?? 0,size}; },
+    session_info_update({title,_meta}) {
+      if (title) session.title = title;
+      moveTo(_meta?.[FOLDER]);
+    },
+    config_option_update({configOptions}) { session.options = configOptions; }
+  };
+
+  // The agent works in this folder now.
+  function moveTo(place) {
+    if (place) folder = session.folder = place;
+  }
+  function showRequest() {
+    session.request = [...questions.values()][0];
+    const turn = last();
+    if (!turn) return;
+    if (session.request) {
+      rest(turn);
+      turn.waits = session.request.waits();
+    } else if (turn.waits) {
+      delete turn.waits;
+      turn.working = true;
+    }
+  }
+  function requestAnswered(request, result) {
+    questions.delete(request.id);
+    if (request.denied(result ?? {})) steps.deny(request.callId);
+    const note = request.note(result ?? {});
+    if (note && last()) last().responses.push({at:now,rt:clockText(now),text:note});
+    showRequest();
+  }
+
+  const requests = new Map();
+  function fromPage(message) {
+    const {id,method,params} = message;
+    if (!method) {
+      const request = questions.get(id);
+      if (request) requestAnswered(request,message.result);
+    } else if (method === 'session/cancel') cancelling = isBusy();
+    else if (method === 'session/prompt') {
+      const mode = params._meta?.[DELIVERY] === 'follow_up' ? 'follow-up' : 'steer';
+      prompt(id,messageOf(params.prompt),{mode,at:now});
+    } else if (id !== undefined) {
+      requests.set(id,message);
+      if (method === 'session/close') close();
+      if (params?.cwd) folder = params.cwd;
+      if (params?.replayFrom) startReplay();
+      if (params?.replayFrom || method === 'session/new') session.whole = true;
+    }
+  }
+  function fromAgent(message) {
+    const {id,method,params} = message;
+    if (method === 'session/update') {
+      const {update} = params;
+      if (replaying) readTime(update);
+      const {[WORK_LINE]:line,[WORK_PART]:part} = update._meta ?? {};
+      const lines = (line || part) && {...(line && {line}),...(part && {part})};
+      // Without anything else the update is only about the lines.
+      if (!lines || update.content || update.status) updates[update.sessionUpdate]?.(update);
+      const step = lines && takeLines(update.toolCallId ?? update.messageId,lines);
+      if (step) session.lined.push(step);
+      return;
+    }
+    if (isRequest(method)) {
+      questions.set(id,readRequest(message));
+      return showRequest();
+    }
+    if (method) return;
+    if (prompts.has(id)) return promptAnswered(prompts.get(id),message);
+    const request = requests.get(id);
+    if (!requests.delete(id)) return;
+    if (request.method === 'session/close') session.closing = false;
+    if (request.params?.replayFrom) {
+      endReplay();
+      session.replays = false;
+      session.whole = !message.error;
+    }
+    if (message.error) return;
+    moveTo(message.result?._meta?.[FOLDER]);
+    if (message.result?.configOptions) session.options = message.result.configOptions;
+    // The answer to a close comes after the exit. The next message has to resume the session.
+    session.exited = request.method === 'session/close';
+  }
+  // The user ends the work and the agent.
+  function close() {
+    interrupt();
+    session.compaction = undefined;
+    session.closing = true;
+  }
+  function interrupt() {
+    cancelling = isBusy();
+    finish();
+  }
+  function exit() {
+    if (session.replays) session.whole = session.replays = false;
+    endReplay();
+    const busy = isBusy();
+    session.exited = true;
+    // The work ended with the close. A message from after it waits for the next start of the agent.
+    if (session.closing) return;
+    session.compaction = undefined;
+    finish();
+    // A message that no agent has yet waits for the next start.
+    for (const entry of sent.filter(({local}) => !local)) {
+      if (queue.includes(entry)) returned.push(entry);
+      forget(entry);
+    }
+    if (busy && last()) last().fault = 'exit';
+  }
+
+  // What the agent said since then is missing here.
+  function lose() {
+    if (session.closing || session.exited) return exit();
+    session.lost = true;
+    session.whole = false;
+  }
+
+  return Object.assign(session,{
+    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,addOlder,items,adopt,keep,
+    promptOf:id => prompts.get(id),
+    // The messages that the agent has not shown yet.
+    unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) || entry.command && entry.local),
+    take({time,direction,message,text}) {
+      now = Date.parse(time);
+      if (text?.startsWith('Exited')) exit();
+      else if (text?.startsWith('Lost the connection')) lose();
+      else if (direction === 'to_agent') fromPage(message);
+      else if (message) fromAgent(message);
+    },
+    // The agent did not take the message.
+    reject(id, message) {
+      now = Date.now();
+      if (prompts.has(id)) promptAnswered(prompts.get(id),{error:{message}});
+    },
+    // The user gets the message back, because the agent host never got it.
+    giveBack(id) {
+      const entry = prompts.get(id);
+      if (!entry?.local) return;
+      prompts.delete(id);
+      forget(entry);
+      if (entry.turn) turns.splice(turns.indexOf(entry.turn),1);
+      returned.push(entry);
+    },
+    // The user ended the work: the exit of the agent after that is no failure.
+    interrupt() {
+      now = Date.now();
+      interrupt();
+    },
+    close() {
+      now = Date.now();
+      close();
+    }
+  });
+};

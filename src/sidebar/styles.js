@@ -1,0 +1,130 @@
+module.exports=`
+:host {
+  color-scheme: light;
+  --paper:var(--sidebar-paper); --grain:#e7dfd1; --sheet:#faf6ee; --select:var(--chosen); --edge:#a69e90;
+  --glint:#ffffff42; --ambient:#5940190c;
+  --fg:var(--ink-secondary); --ink:#393530; --muted:#726b62; --line:#898176;
+  --on-select:var(--chosen-ink); --hover:#ebe3d5; --focus:var(--row-focus); --error:#a62626;
+  --base:#fffdf9; --panel:#faf7f1; --rule:var(--sidebar-rule); --shade:#3624091c;
+  /* One gap between cards, and between a card and its buttons. 4px stays whole at 125%, 150% and 175% scaling, 3px does not. */
+  --gap:4px; --row:34px; --indent:24px;
+  --inset:24px; --hit:var(--action-hit); --glyph:16px; --step:8px; --radius:6px;
+}
+:host-context([data-theme=ink]) {
+  color-scheme: dark;
+  --glint:#ffffff09; --ambient:#0002;
+  --sheet:#302e2c; --grain:#383531; --edge:#928374;
+  --ink:#ebdbb2; --muted:#bdae93; --line:#a89984;
+  --hover:#3c3836; --error:#fb8674;
+  --base:#222; --panel:#302e2c; --shade:#0006;
+}
+* {box-sizing:border-box;min-width:0}
+h2,p {margin:0;padding:0}
+button,input,textarea,select {font:inherit;color:inherit;accent-color:var(--focus)}
+button,label,select,input[type=radio],input[type=checkbox] {cursor:pointer}
+button {background:transparent;border:none;padding:0;min-height:var(--hit)}
+button:disabled {cursor:default;opacity:.65}
+button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
+:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
+#sidebarEdge {
+  position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
+  cursor:col-resize;touch-action:none;user-select:none;outline:none;
+}
+#sidebarEdge:is(:hover,:focus-visible,.resizing)::after {
+  content:'';position:absolute;inset:0 3px 0 2px;background:var(--edge);
+}
+#sidebarEdge.resizing::after {background:var(--line)}
+/* The room on the right is for the sidebar toggle of the window. The boxes of the buttons touch, and their plates
+   stand 4px apart, as in the rows of the tree. */
+.sidebar-head {
+  zoom:var(--caption-scale,1);flex:none;display:flex;align-items:center;
+  height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--rule);user-select:none;
+}
+.create {display:flex;margin-left:auto}
+nav.in-settings :is(.circus-brand,.create,#tree),nav:not(.in-settings) :is(.back,#sections) {display:none}
+#tree,#sections {
+  /* The cards keep the gap of the header buttons to every edge, so they end in one line. At the sides the scrollbar
+     has a part of it. */
+  scrollbar-gutter:stable both-edges;
+  /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
+  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
+  padding:var(--edge-gap) calc(var(--edge-gap) - 4px);
+  overflow:auto;flex:auto;
+}
+::-webkit-scrollbar {width:4px;height:4px}
+::-webkit-scrollbar-thumb {background:var(--edge);border-radius:2px}
+::-webkit-scrollbar-track {background:var(--paper)}
+.entry {position:relative;min-width:170px;margin-bottom:var(--gap);display:flow-root}
+.entry:last-child {margin-bottom:0}
+.children {margin-top:var(--gap)}
+#notice:not([hidden]) {display:flex;align-items:center;gap:8px;padding:8px var(--inset);background:var(--panel)}
+#notice span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#notice button {color:var(--focus);margin-left:auto}
+
+.row,.primary,.status {display:flex;align-items:center}
+.row {min-height:var(--row);position:relative;gap:0}
+:is(#tree,#sections) .row,.empty {border-radius:var(--radius)}
+:where(.project,.row.topic,.row.history,.row.section,.empty) {
+  --surface:var(--sheet);
+  background-color:color-mix(in srgb,var(--surface) 50%,transparent);
+  &:not(.empty) {
+    box-shadow:var(--raised-edge);
+  }
+}
+.primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}
+.primary:hover:not(:disabled) {background:transparent}
+nav:where(:not(.dragging)) :where(#tree,#sections) .row:hover {background:var(--hover)}
+nav .row.current {background:var(--select);color:var(--on-select)}
+nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--sheet))}
+.row.current :is(.status,svg) {color:inherit}
+.row:has(.primary:focus-visible) {outline:2px solid var(--focus);outline-offset:-2px}
+.row .primary:focus-visible {outline:none}
+.back>svg {stroke-width:1.8}
+.name {font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.harness {width:var(--glyph);height:var(--glyph);flex:none}
+.harness + .name {font-weight:400}
+.status {margin-left:auto}
+svg {flex:none;width:var(--glyph);height:var(--glyph);color:var(--line);stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+${require('chevron').css}
+${require('icon-button').css}
+${require('sidebar/project-styles')}
+@media (hover:hover) and (pointer:fine) {
+  #tree .row:not(:hover,:has(:focus-visible)) .icon-button {opacity:0;pointer-events:none}
+}
+/* The hit area fills the height of the row, and the plate keeps one gap to its edges and to the next button. */
+.row .icon-button {--plate-y:calc((var(--row) - 26px)/2);--plate-x:var(--gap)}
+.row .icon-button + .icon-button {margin-left:calc(-1*var(--gap))}
+.children {padding-left:var(--indent)}
+.empty {padding:10px var(--step);overflow-wrap:anywhere}
+.error {color:var(--error);overflow-wrap:anywhere}
+@container (width < 490px) {
+  :is(#tree,#sections) {--indent:22px}
+  .primary,.topic .primary {gap:6px}
+}
+@container (width < 380px) {
+  .topic .primary {padding-right:4px}
+}
+h2 {font:inherit;font-weight:600}
+p,summary {color:var(--muted)}
+summary {display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 0}
+summary:hover {color:var(--ink)}
+.opened {padding:4px 12px;border-radius:var(--radius);background:color-mix(in srgb,var(--well) 3%,transparent);box-shadow:var(--sunken-edge)}
+label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
+.actions {justify-content:space-between}
+input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
+input[type=text]:focus {outline:none}
+${require('dialog-styles')}
+@media (pointer:coarse) {nav {--hit:44px;--row:44px}button,label {min-height:44px}}
+.dragging,.dragging * {cursor:grabbing!important;user-select:none}
+.dragging #tree .icon-button {visibility:hidden}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tree :is(.group,.topic:has(.icon-button)) .primary :is(.name,svg,img) {touch-action:none}
+.dragging .source .primary {opacity:.48}
+.dragging .row.inside {background:var(--select)!important;color:var(--on-select);outline:2px solid var(--focus);outline-offset:-2px}
+.guide {position:fixed;pointer-events:none;z-index:2}
+.guide {height:2px;background:var(--focus)}
+.guide::before {content:'';position:absolute;left:0;top:-3px;border-radius:50%;height:8px;width:8px;background:inherit}
+.dragging.invalid,.dragging.invalid * {cursor:not-allowed!important}
+#validation:empty {display:none}
+`;

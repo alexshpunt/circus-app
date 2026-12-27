@@ -1,0 +1,152 @@
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('call-row/styles')}));
+// Code looks as large as the text around it. The same height of the letters is not enough, because
+// the letters of the code font are wider. The size is the middle between both matches.
+function matchCodeSize(){
+  const ctx=document.createElement('canvas').getContext('2d');
+  const measure=family=>{
+    ctx.font='200px '+family;
+    return ctx.measureText('x').actualBoundingBoxAscent*ctx.measureText('abcdefghijklmnopqrstuvwxyz').width;
+  };
+  const ratio=Math.sqrt(measure('"Segoe UI",system-ui')/measure(getComputedStyle($('main')).getPropertyValue('--mono')));
+  if(Number.isFinite(ratio))document.documentElement.style.setProperty('--mono-size',13.2*ratio+'px');
+}
+document.fonts.load('13.2px RunnerMono').then(matchCodeSize,matchCodeSize);
+const stampFor=ms=>new Date(ms).toTimeString().slice(0,8);
+const localStamp=(turn,t)=>turn.recorded?stampFor(Date.parse(turn.date+'T'+t+'Z')):t;
+function attachMetadata(history){
+  for(const turn of history)for(const call of turn.tools)call.t=stampFor(call.at);
+  return history;
+}
+const inkTheme = {background:'#282828',foreground:'#d4be98',accent:'#d8a657'};
+function turnStyle(i){
+  const inkUser = nativeChat.rpcBubbleSurface(inkTheme,i+1,'user',display);
+  return `--ink-user:${inkUser}`;
+}
+function elapsed(ms){return ms<1000?ms+' ms':(ms/1000).toFixed(1)+' s'}
+const commentButton=()=>`<button data-comment-call title="Comment">${composerIcon('comment')}</button>`;
+function callHtml(call,i,j,side=false){
+  const key=`${i}-${j}`,id=(side?'side-':'inline-')+key;
+  const step=describeStep(call),{actions}=step,failed=call.fail||actions.length===1&&actionFailed(actions[0]);
+  const body=stepBody(call,actions);
+  const state=call.cancelled?(call.cancelled===true?'Stopped':call.cancelled):call.live?(call.name==='bash'?'running':''):actionTime(call.durationMs,call.exit);
+  const facts=esc([step.target,step.scope].filter(Boolean).join(' · '))+(step.error?` · <span class="errc">${esc(step.error.split('\n')[0])}</span>`:'');
+  const notes=(actions.length>1&&step.failed?`<span class="step-failed">${step.failed} failed</span>`:'')+(step.changed?changeCount(step):'');
+  const open=call[side?'sideOpen':'open']??opensItself(step);
+  const buttons=commentButton()+(side?`<button data-jump-call title="Go to in Chat">${ICONS.goto}</button>`:`<button data-zoom-call title="Zoom ${esc(call.name)}"><svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg></button><button data-jump-call title="${historyAction}">${ICONS.goto}</button>`);
+  return stepOnce(id,`<details class="call ${failed?'failed':''}" id="${id}" data-t="${i}" data-j="${j}" ${open?'open':''}><summary data-tool title="${esc(call.t+' · '+call.name)}" ${failed?'aria-label="Failed: '+esc(step.verb+' '+step.target)+'"':''}>
+    <time class="${call.live?'pending':''}">${esc(call.t)}</time>
+    <strong>${esc(step.verb)}</strong>${chevron()}<time>${state}</time><span class="argument">${facts}</span>${notes}
+    <div class="call-actions">${buttons}<button data-copy-call title="Copy">${ICONS.copy}</button></div></summary>
+    <div class="call-content">${body||`<span>${state} · ${esc(call.t)}</span>`}</div></details>`);
+}
+function thoughtHtml(thought,index,id,side=false){
+  const key=(side?'side-':'inline-')+index+'-'+id;
+  const text=esc(thought.text);
+  const jump=`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
+  return stepOnce(key,`<details class="thought" id="${key}"${real?'':' title="Simulated thinking"'}><summary><time>${thought.t??stampFor(thought.at)}</time>
+    <strong>Thinking</strong>${chevron()}<time></time><span class="argument">${text.replaceAll("**","")}</span>
+    <div class="call-actions">${commentButton()}${jump}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
+}
+function rowTime(row){return row.startedAt??row.timestamp}
+// A step comes here when it is over: until then it is the line below. That line is away while the work
+// waits for the user or broke off, so an unfinished step stands here then.
+function workRows(turn){
+  const unfinished=agentTurn.unfinished(turn),thoughts=turn.thoughts||[];
+  const rows=turn.tools.map((c,j)=>({kind:'tool',id:String(j),startedAt:c.at??turnTime(turn,c.t),durationMs:c.durationMs,resultTimestamp:c.end}))
+    .filter(({id})=>unfinished||!turn.tools[id].live);
+  for(const [j,thought] of (turn.thinking?thoughts.slice(0,-1):thoughts).entries()){
+    rows.push({kind:'reasoning',id:'t'+j,timestamp:thought.at});
+  }
+  return rows.sort((a,b)=>rowTime(a)-rowTime(b));
+}
+function turnTime(turn,t){return Date.parse(`${turn.date||'2000-01-01'}T${t}Z`)}
+function agentGroups(turn,work){
+  const live=!!(turn.working||turn.tools.some(c=>c.live));
+  if(!work.length&&!turn.responses?.length&&turn.reply===undefined&&!live&&!compactRows(turn).length)return [];
+  const ms=t=>turnTime(turn,t);
+  const rows=work.concat(compactRows(turn));
+  for(const [j,response] of (turn.responses||[]).entries())rows.push({kind:'assistant',id:'r'+j,timestamp:response.at??ms(response.rt),html:draftEditor.renderAnswer(response.text)});
+  if(turn.responses)rows.sort((a,b)=>rowTime(a)-rowTime(b));
+  if(turn.reply!==undefined)rows.push({kind:'assistant',id:'reply',timestamp:ms(turn.t)+1000*turn.seconds,html:turn.reply});
+  rows.unshift({kind:'user',id:'user',timestamp:ms(turn.t)});
+  return nativeChat.chatWorkGroups(rows,{active:!!live},{splitAfterPause:true}).filter(g=>g.kind==='agent');
+}
+function partHtml(part,turn,index){
+  if(part.kind==='work')return workHtml(part,turn,index);
+  if(part.kind==='compaction')return compactEntryHtml(turn,index,part.entry);
+  return `<div class="response">${part.html}</div>`;
+}
+function agentHtml(groups,turn,index){
+  return groups.map((g,n)=>{
+    // One time serves the message and its reply. The reply gets its own after two quiet minutes, or if the message has none.
+    // A replay without times leaves the time of its turns empty.
+    const timed=turn.recorded||real&&turn.t;
+    const stamp=timed&&Number.isFinite(g.startedAt)?stampFor(g.startedAt):localStamp(turn,turn.t);
+    const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
+    const start=late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
+    // The buttons belong to the finished reply, so a compaction after it stands below them.
+    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction')+1;
+    const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
+    if(!end)return html(g.parts);
+    return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
+      <div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div></div>`+html(g.parts.slice(end));
+  }).join('');
+}
+$('main').addEventListener('click',event=>{
+  const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
+  if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
+  if(b.hasAttribute('data-comment-call')){event.preventDefault();return feedback.commentStep(b.closest('.call,.thought'))}
+  const call=b.closest('.call');
+  if(!call)return;
+  event.preventDefault();
+  const entry=turnOf(call.dataset.t).tools[call.dataset.j];
+  const main=entry.source||entry.cmd||entry.path||describeStep(entry).target,output=stepOutput(entry)||call.querySelector('.tool-section:last-child pre .okc')?.parentElement.textContent||'';
+  if(b.hasAttribute('data-zoom-call')){
+    showText(entry.name,main);
+  }
+  if(b.hasAttribute('data-copy-call')){
+    const items=toolCopyFormats(entry.name).map(({id,label})=>({id,name:label,off:id==='output'&&!output}));
+    Pop.open({anchor:b,items,width:240,align:'right',onPick:item=>copy(formatToolCopy({main,output},item.id))});
+  }
+});
+require('reveal').watch($('main'));
+$('main').addEventListener('toggle',event=>{
+  const el=event.target;if(!el.isConnected)return;
+  if(el.matches('.compact')&&el.open)return openCompactSummary(el);
+  // A step opens only where the reader opened it. The other column stays as it was.
+  if(el.matches('.call')){
+    turnOf(el.dataset.t).tools[el.dataset.j][el.id.startsWith('side-')?'sideOpen':'open']=el.open;
+  }
+},true);
+
+const callObserver=new ResizeObserver(entries=>{
+  for(const entry of entries){
+    const text=entry.target;
+    if(text.clientWidth)text.closest('summary').classList.toggle('clipped',text.scrollWidth>text.clientWidth+1);
+  }
+});
+function refreshCallLayout(root){
+  root.querySelectorAll('.argument').forEach(el=>callObserver.observe(el));
+}
+function tickWork(){
+  const turn=turns.at(-1);
+  if(!turn||!st.running)return;
+  if(compaction)return tickCompaction();
+  const spent=spentTime(turn);
+  for(const time of $('main').querySelectorAll(':is(#chat,#activity)>:last-child :is([data-live=true]>summary>time,.now>time)')){
+    if(time.textContent!==spent)time.textContent=spent;
+  }
+  agentTurn.tick(turn);
+}
+// One window for any long text: a step, a file or the shortcuts.
+function showText(title,text){
+  $('toolZoomName').textContent=title;
+  $('toolZoomText').textContent=text;
+  $('toolZoomCopy').onclick=()=>copy(text);
+  $('toolZoom').showModal();
+}
+$('toolZoomCopy').innerHTML=ICONS.copy;
+$('toolZoomClose').innerHTML=require('cross').cross;
+$('toolZoomClose').onclick=()=>$('toolZoom').close();
+$('toolZoom').addEventListener('click',e=>{if(e.target===$('toolZoom'))$('toolZoom').close()});

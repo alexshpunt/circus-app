@@ -1,0 +1,335 @@
+// The agent host ends and another one takes its place, here and on other machines.
+// Run: node --test checks/host-restart.test.mjs
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http2';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { after, beforeEach } from 'node:test';
+import { Core } from '../src/real/core.mjs';
+import { AgentHosts } from '../src/real/hosts.mjs';
+import { writeHc } from './lib/fake-hc.mjs';
+import { load } from './load-modules.mjs';
+
+const SESSION = 's1';
+const LIMIT_MS = 10000;
+const link = readFileSync(new URL('../src/real/link.js',import.meta.url),'utf8');
+const connectAgents = new Function('window',link + ';return connectAgents')({});
+const createChat = load('real/chat');
+
+const root = mkdtempSync(join(tmpdir(),'circus-hosts-'));
+// The hosts and the pages of a test go on after it, so each test has its own machines.
+let folder;
+beforeEach(() => {
+  folder = mkdtempSync(join(root,'test-'));
+  writeHc(folder);
+});
+after(() => rmSync(root,{recursive:true}));
+
+/** Plays a host with one Pi whose only session has one answer. */
+class FakeHost {
+  #server = createServer((request,response) => this.#serve(request,response));
+  #connections = new Set();
+  #lines = [];
+  #reader;
+  /** The messages of the user in our own history. */
+  stored = [];
+  /** The past of the journal does not end. */
+  isEndless = false;
+  received = [];
+  settings = {summaries:{enabled:true,prompt:null,agents:{}}};
+  resumes = [];
+  /** The chats that agents started. A host from before them has none. */
+  helpers;
+  /** How often the host looked for the extensions of its machine. */
+  searches = 0;
+  /** The requests that gave a helper back to its owner. */
+  givenBack = [];
+
+  constructor(journal, answer) {
+    this.journal = journal;
+    this.answer = answer;
+    this.#server.on('session',connection => {
+      this.#connections.add(connection);
+      connection.on('close',() => this.#connections.delete(connection));
+    });
+  }
+  async listen(machine = 'here') {
+    await new Promise(done => this.#server.listen(join(folder,machine),done));
+    return this;
+  }
+  async end() {
+    const closed = new Promise(done => this.#server.close(done));
+    this.disconnect();
+    await closed;
+  }
+  /** The way to the host breaks, and the host works on. */
+  disconnect() {
+    this.#reader = undefined;
+    for (const connection of this.#connections) connection.destroy();
+  }
+
+  say(messageId, text) {
+    this.#update({sessionUpdate:'agent_message',messageId,content:[{type:'text',text}]});
+  }
+
+  async #serve(request, response) {
+    if (request.url === '/agents') {
+      this.searches++;
+      return response.end(JSON.stringify([{id:'pi',name:'Pi'}]));
+    }
+    if (request.url.endsWith('/give-back')) {
+      this.givenBack.push(request.url);
+      return response.writeHead(204).end();
+    }
+    if (request.url === '/helpers') return this.helpers ? response.end(JSON.stringify(this.helpers)) : response.writeHead(404).end();
+    if (request.url === '/folders?within=dev') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
+    if (request.url === '/journal?native=false') {
+      response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal});
+      response.write(': open\n\n');
+      this.#reader = response;
+      if (this.isEndless) this.#tellForever(response);
+      this.#lines.slice(Number(request.headers['last-event-id'])).forEach(line => this.#show(line));
+      if (!this.isEndless) response.write(': caught up\n\n');
+      return;
+    }
+    if (request.url === '/settings' && request.method === 'GET') return response.end(JSON.stringify({settings:this.settings,defaultPrompt:'Name the work'}));
+    let body = '';
+    for await (const part of request.setEncoding('utf8')) body += part;
+    if (request.url === '/settings') return this.#changeSettings(JSON.parse(body),response);
+    if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
+    response.writeHead(202).end();
+    this.#take(JSON.parse(body));
+  }
+  #page({session}) {
+    const updates = this.stored.map(value => ({sessionUpdate:'user_message',messageId:value,content:[{type:'text',text:value}]}));
+    return {updates:session === SESSION ? updates : [],before:null};
+  }
+  #changeSettings(settings, response) {
+    if (typeof settings.summaries?.enabled !== 'boolean') return response.writeHead(400).end('These are no settings');
+    this.settings = settings;
+    response.writeHead(204).end();
+  }
+  #take(message) {
+    this.received.push(message.method);
+    this.#add('to_agent',message);
+    if (message.method === 'session/prompt') return this.#prompt(message);
+    if (message.method !== 'session/resume') return;
+    this.resumes.push(message.params.replayFrom);
+    const content = [{type:'text',text:this.answer}];
+    this.#update({sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Hello'}]});
+    this.#update({sessionUpdate:'agent_message',messageId:'a1',content});
+    this.#update({sessionUpdate:'replay_complete'});
+    this.#add('from_agent',{id:message.id,result:{}});
+  }
+  /** A host knows only the sessions that a chat resumed there. */
+  #prompt({id,params}) {
+    if (!this.resumes.length) return this.#add('from_agent',{id,error:{message:'No such session'}});
+    this.#update({sessionUpdate:'user_message',messageId:id,content:params.prompt});
+    this.#add('from_agent',{id,result:{}});
+  }
+  #tellForever(response) {
+    const timer = setInterval(() => this.#add('host',undefined,'Still here'),20);
+    response.on('close',() => clearInterval(timer));
+  }
+  #update(update) {
+    this.#add('from_agent',{method:'session/update',params:{sessionId:SESSION,update}});
+  }
+  /** The host loses the agent, which works on. */
+  lose() {
+    this.#add('host',undefined,`Lost the connection to the keeper (session ${SESSION})`);
+  }
+  startHelper(helper) {
+    this.helpers = [...this.helpers,helper];
+    this.#add('host',{method:'_circus/helpers_changed',params:helper});
+  }
+  #add(direction, message, text) {
+    const line = {seq:this.#lines.length + 1,time:new Date().toISOString(),agent:'pi',direction,message,text};
+    this.#lines.push(line);
+    this.#show(line);
+  }
+  #show(line) {
+    this.#reader?.write(`data: ${JSON.stringify(line)}\n\n`);
+  }
+}
+
+async function until(check) {
+  for (const end = Date.now() + LIMIT_MS; Date.now() < end; await new Promise(done => setTimeout(done,10))) if (check()) return;
+  assert.fail('It did not happen in time');
+}
+const pause = ms => new Promise(done => setTimeout(done,ms));
+function connectPage(extensions = () => []) {
+  const hosts = new AgentHosts({core:new Core({program:join(folder,'hc'),version:''}),extensions});
+  let take;
+  const send = message => take(message);
+  const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)});
+  return {agents,join:() => hosts.join(send)};
+}
+async function openAgents() {
+  const {agents,join} = connectPage();
+  await join();
+  return agents;
+}
+const openChat = (agents, machine) => createChat({
+  links:agents,saved:SESSION,state:{machine,harness:'pi',folder:'~/dev/app'},clock:{now:Date.now},
+  pictures:{toContent:async text => [{type:'text',text}]},
+  ui:{changed() {},failed:assert.fail,connected() {}}
+});
+const questions = chat => chat.conversation.turns.map(({user}) => user);
+async function openWindow(machine) {
+  const agents = await openAgents(),chat = openChat(agents,machine);
+  await chat.restore();
+  const answers = () => chat.conversation.turns.map(({responses}) => responses.map(({text}) => text).join('')).join('|');
+  return {agents,chat,answers};
+}
+
+// The follow of the journal has no end of its own.
+after(() => setImmediate(() => process.exit()));
+
+test('the settings of the host come to the window, and a refused change goes back',async () => {
+  const host = await new FakeHost('settings','Hi').listen(),{agents} = await openWindow();
+  assert.deepEqual([agents.settings(),agents.defaultPrompt()],[host.settings,'Name the work']);
+  const seen = [];
+  agents.watch(() => seen.push(agents.settings().summaries?.enabled));
+  const off = {summaries:{enabled:false,prompt:null,agents:{}}};
+  const saved = agents.changeSettings(off);
+  assert.deepEqual(seen,[false],'the window waits for the host');
+  await saved;
+  assert.deepEqual(host.settings,off);
+  await assert.rejects(agents.changeSettings({}));
+  assert.deepEqual(agents.settings(),off);
+});
+
+test('our history comes while the past of the journal is still read',async () => {
+  const host = new FakeHost('endless','Hi');
+  host.isEndless = true;
+  host.stored = ['Hello'];
+  await host.listen();
+  const {agents,join} = connectPage();
+  let isPastRead = false;
+  agents.learned.then(() => {isPastRead = true;});
+  await join();
+  await agents.opened;
+  const page = await agents.page('pi',SESSION);
+  assert.deepEqual([page.updates.map(({messageId}) => messageId),page.before,isPastRead],[['Hello'],null,false]);
+});
+
+test('a chat finds its agent again when the host loses it',async () => {
+  const host = await new FakeHost('lost','Hi').listen(),{answers} = await openWindow();
+  assert.equal(answers(),'Hi');
+  host.answer = 'Hi and more';
+  host.lose();
+  await until(() => answers() === 'Hi and more');
+  assert.equal(host.resumes.length,2);
+});
+
+test('an open chat goes on in the next host, and a closed one stays closed',async () => {
+  const first = new FakeHost('first','Hi'),second = new FakeHost('second','Hi and more'),third = new FakeHost('third','');
+  await first.listen();
+  const {agents,chat,answers} = await openWindow();
+  assert.equal(answers(),'Hi');
+
+  const unanswered = assert.rejects(agents.request('pi','session/list',{}),/restarted/);
+  await until(() => first.received.includes('session/list'));
+  await first.end();
+  await second.listen();
+  await until(() => answers() === 'Hi and more');
+  await unanswered;
+  assert.deepEqual(second.resumes,[{type:'start'}]);
+
+  chat.conversation.exited = true;
+  let restarted = false;
+  agents.onRestart(() => {restarted = true;});
+  await second.end();
+  await third.listen();
+  await until(() => restarted);
+  assert.deepEqual(third.resumes,[]);
+  assert.equal(answers(),'Hi and more');
+});
+
+test('a message from the time without a host goes to the next one once',async () => {
+  const first = new FakeHost('before','Hi'),second = new FakeHost('after','Hi');
+  await first.listen();
+  const {chat} = await openWindow();
+  await first.end();
+  // The bridge has to notice the end.
+  await pause(100);
+  chat.send('More');
+  await second.listen();
+  await until(() => second.received.includes('session/prompt'));
+  await pause(300);
+  assert.deepEqual(second.received,['session/resume','session/prompt']);
+  assert.deepEqual([questions(chat),chat.conversation.returned],[['Hello','More'],[]]);
+});
+
+test('a chat that opens at the time without a host shows its history from the next one and stays asleep',async () => {
+  const first = new FakeHost('gone','Hi'),second = new FakeHost('there','Hi');
+  await first.listen();
+  second.stored = ['Hello'];
+  const chat = openChat(await openAgents()),shown = [];
+  await pause(300);
+  await first.end();
+  await pause(100);
+  const restored = chat.restore({asleep:true,shown:hasHistory => shown.push(hasHistory)});
+  await pause(200);
+  await second.listen();
+  await restored;
+  await pause(300);
+  assert.deepEqual([shown,questions(chat),second.resumes],[[true],['Hello'],[]]);
+});
+
+test('a new page finds a new extension, and the host looks for it too',async () => {
+  const host = await new FakeHost('extended','').listen(),installed = [];
+  const {agents,join} = connectPage(() => [...installed]);
+  await join();
+  assert.deepEqual([agents.extensions(),host.searches],[[],1]);
+  installed.push({name:'board',title:'Board',scripts:[],folder});
+  await join();
+  assert.deepEqual([agents.extensions(),host.searches],[[{name:'board',title:'Board',scripts:[]}],2]);
+});
+
+test('the window learns which chats the agents of each machine started',async () => {
+  const here = new FakeHost('helpers','Hi'),far = await new FakeHost('old','Hi').listen('far'),known = {agent:'pi',session:'h1',owner:{agent:'pi',session:SESSION}};
+  here.helpers = [known];
+  await here.listen();
+  const {agents} = await openWindow(),seen = [];
+  agents.watchHelpers((helpers,machine) => seen.push([machine,helpers.map(({session}) => session)]));
+  assert.deepEqual(seen,[[undefined,['h1']]]);
+  here.startHelper({agent:'pi',session:'h2',owner:known.owner});
+  await until(() => seen.length > 1);
+  assert.deepEqual(seen[1],[undefined,['h1','h2']]);
+  await agents.giveBack('h2');
+  assert.deepEqual(here.givenBack,['/helpers/h2/give-back']);
+  // A host from before the helpers still works.
+  const {answers} = await openWindow('far');
+  assert.equal(answers(),far.answer);
+});
+
+test('a chat goes on after a break in the connection to the same host',async () => {
+  const host = await new FakeHost('kept','Hi').listen(),{agents,answers} = await openWindow();
+  let restarts = 0;
+  agents.onRestart(() => {restarts++;});
+  host.disconnect();
+  host.say('a2',' and more');
+  await until(() => answers() === 'Hi and more');
+  assert.deepEqual([host.resumes.length,restarts],[1,0]);
+});
+
+test('a chat on another machine talks with the host there',async () => {
+  const here = await new FakeHost('here','Here').listen(),far = await new FakeHost('there','There').listen('far');
+  const {agents,answers} = await openWindow('far');
+  assert.equal(answers(),'There');
+  assert.deepEqual([here.received,far.received],[[],['session/resume']]);
+  assert.deepEqual(agents.on('far').folders(),['~/dev/app']);
+  await until(() => agents.machines().length);
+  assert.deepEqual(agents.machines(),[{name:'far'},{name:'old',problem:'Its Circus Core is too old. Run: hc machine update old'},{name:'new'}]);
+});
+
+test('a machine that did not answer can answer the next time',async () => {
+  await new FakeHost('home','').listen();
+  const agents = await openAgents();
+  await assert.rejects(agents.on('new').opened,/No host on new/);
+  await new FakeHost('late','').listen('new');
+  await agents.on('new').opened;
+  assert.equal(agents.on('new').agents()[0].name,'Pi');
+});

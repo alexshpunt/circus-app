@@ -1,0 +1,68 @@
+// The button in the caption of the window while an update is ready, and the question before a restart that loses something.
+const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg>';
+
+/**
+ * caption: the title bar. root: holds the question. resized: the button takes more or less room of the caption.
+ * focusChat: takes the focus when the question closes.
+ */
+module.exports = function createUpdateButton({caption,root,updates,resized,focusChat}) {
+  const button = document.createElement('button');
+  button.id = 'updateButton';
+  button.hidden = true;
+  button.innerHTML = arrow+'<span></span>';
+  button.onclick = () => updates.install();
+  caption.querySelector('.window-controls').prepend(button);
+  const label = button.querySelector('span');
+
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','heading');
+  dialog.onclose = () => {
+    if (updates.state().losses) updates.keepRunning();
+    // The browser returns the focus to a chat, but not to the button of the caption, which is disabled at this moment.
+    if (dialog.ownerDocument.activeElement.tagName !== 'IFRAME') focusChat();
+  };
+  root.append(dialog);
+  const show = require('prompt-dialog')(dialog);
+
+  function ask({ready,losses}) {
+    show('Restart Circus now?',`<p>Version ${ready.version} is ready. If you restart now:</p><ul></ul>
+      <div class="actions"><button type="button" value="cancel">Not now</button><button>Restart</button></div>`,() => {
+      updates.install(true);
+      dialog.close();
+    });
+    for (const loss of losses) dialog.querySelector('ul').append(Object.assign(document.createElement('li'),{textContent:loss}));
+  }
+  function paint() {
+    const {ready,restarting,losses} = updates.state() ?? {},hidden = !ready;
+    label.textContent = restarting ? 'Restarting…' : 'Update';
+    button.disabled = !!restarting;
+    button.title = ready ? `Restart Circus with version ${ready.version}` : '';
+    button.setAttribute('aria-label',button.title);
+    if (losses && ready && !dialog.open) ask({ready,losses});
+    if (hidden !== button.hidden || !hidden) {
+      button.hidden = hidden;
+      resized();
+    }
+  }
+  updates.watch(paint);
+  paint();
+  return {
+    // How much of the caption the headers below must leave free. A narrow window shows only the icon.
+    room(narrow) {
+      button.classList.toggle('icon-button',narrow);
+      return button.offsetWidth;
+    }
+  };
+};
+module.exports.css = `
+#titlebar #updateButton[hidden] {display:none}
+#titlebar #updateButton {--raised-fill:color-mix(in srgb,var(--accent) 20%,transparent);--raised-hover:color-mix(in srgb,var(--accent) 34%,transparent);cursor:pointer;color:var(--text)}
+#titlebar #updateButton:is(:hover,:active) {background:none}
+#titlebar #updateButton:not(.icon-button) {display:flex;align-items:center;gap:6px;height:32px;padding:var(--named-padding);font:600 13px/20px 'Segoe UI',system-ui,sans-serif;white-space:nowrap}
+#titlebar #updateButton[hidden]:not(.icon-button) {display:none}
+#titlebar #updateButton.icon-button span {display:none}
+#updateButton svg {flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#updateButton:disabled {cursor:default;opacity:.7}
+#updateButton:focus-visible {outline:none}
+#updateButton:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
+`;

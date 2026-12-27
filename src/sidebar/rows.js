@@ -1,0 +1,143 @@
+const tree = $('#tree');
+const nav = $('nav');
+const head = $('.sidebar-head');
+const text = (kind, name) => `<span class="${kind}">${esc(name)}</span>`;
+function action(kind, label) {
+  return `<button class="icon-button" data-action="${kind}" title="${esc(label)}" aria-label="${esc(label)}">${icon(kind)}</button>`;
+}
+function primary(content, title, attrs='') {
+  return `<button class="primary" data-action="open" title="${esc(title)}" ${attrs}>${content}</button>`;
+}
+function creationLabel(label,parent) {
+  return parent === state.root ? label : label+' in '+parent.name;
+}
+function creationActions(parent) {
+  return action('project',creationLabel('New project',parent))
+    + action('chat',creationLabel('New chat',parent));
+}
+function rowLabel(item) {
+  const marker = item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
+  return marker + text('name',item.name);
+}
+function topicRow(item,{fold = '',room} = {}) {
+  const current = item === state.selected;
+  const {classes,word,title} = topicState(item);
+  const space = room ? `;padding-right:${room}px` : '';
+  return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}${space}">
+    ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}
+    ${room ? '' : closeAction(item)}
+  </div>`;
+}
+function groupRow(item,appearance) {
+  const {classes,word,title} = groupState(item);
+  // In the archive a press brings the project back, so there it does not open.
+  const [arrow,fold,create] = item.parked ? ['','',''] : [chevron(),`aria-expanded="${item.expanded}"`,creationActions(item)];
+  return `<div class="row group ${classes}" data-id="${item.id}">
+    ${light}${primary(projectIcon(appearance)+text('name',item.name)+arrow+word,title,fold)}
+    ${create}${closeAction(item)}
+  </div>`;
+}
+function visibleChildren(parent) {
+  const rows = parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
+  return rows.filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked);
+}
+function entry(item) {
+  if (item.type === 'topic') {
+    const helpers = helpersOf(item);
+    return helpers.length ? ownerEntry(item,helpers) : `<div class="entry">${topicRow(item)}</div>`;
+  }
+  const children = visibleChildren(item);
+  const empty = '<div class="empty">Empty project</div>';
+  const body = item.expanded && !item.parked
+    ? `<div class="children">${children.map(entry).join('') + archiveSection(item) || empty}</div>`
+    : '';
+  const appearance = projectAppearance(item);
+  return `<div class="entry project" ${projectStyle(appearance)}>${groupRow(item,appearance)}${body}</div>`;
+}
+// Each project keeps the chats and projects that were closed in it, and the top level has an archive of its own.
+function archiveSection(parent) {
+  const closed = archived(parent);
+  if (!closed.length) return '';
+  const {id,name} = archiveRow(parent),open = !!parent.archiveOpen;
+  const title = 'Show or hide archived chats'+(parent === state.root ? '' : ' in '+parent.name);
+  return `<div class="entry"><div class="row history" data-id="${id}">${primary(icon('history')+text('name',name)+chevron(),title,`aria-expanded="${open}"`)}</div>
+    ${open ? `<div class="children">${closed.map(entry).join('')}</div>` : ''}</div>`;
+}
+function focusItem(item, action='open') {
+  if (item === state.root && action === 'open') action = 'project';
+  if (item?.type === 'topic') {
+    const project = projectOf(item);
+    const folded = ancestors(item).find(x => x.type !== 'topic' && !x.expanded);
+    item = folded ?? (item.parked && !project.archiveOpen ? archiveRow(project) : item);
+  }
+  const button = nav.querySelector(`.row[data-id="${item?.id}"] [data-action="${action}"],.dot[data-id="${item?.id}"],.sidebar-head[data-id="${item?.id}"] [data-action="${action}"]`)
+    // A folded chat shows only a few of its helpers.
+    ?? (item?.type === 'topic' && ownerOf(item) && nav.querySelector(`.row[data-id="${ownerOf(item).id}"] .primary`));
+  if (!button) return;
+  button.focus({preventScroll:true});
+  button.scrollIntoView({block:'nearest'});
+}
+function render(focus, action) {
+  if (drag) finishDrag(false);
+  const scroll = tree.scrollTop;
+  const left = tree.scrollLeft;
+  keepRename(() => {tree.innerHTML = visibleChildren(state.root).map(entry).join('') + archiveSection(state.root)});
+  tree.scrollTop = scroll;
+  tree.scrollLeft = left;
+  if (focus) focusItem(focus,action);
+  showAgents();
+}
+function toggle(item,action) {
+  if (item.type === 'history') item.parent.archiveOpen = !item.parent.archiveOpen;
+  else item.expanded = !item.expanded;
+  render(item,action);
+  const row = nav.querySelector(`.row[data-id="${item.id}"]`);
+  if (row) reveal(row,row.querySelector('[aria-expanded=true]') ? row.parentElement : row);
+}
+function rowItem(button) {
+  const id = button.closest('[data-id]')?.dataset.id;
+  return id?.startsWith('past:') ? archiveRow(get(id.slice(5))) : get(id);
+}
+nav.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const item = rowItem(button);
+  switch(button.dataset.action) {
+    case 'open':
+      if (item.type === 'topic') return requestTopic(item);
+      return isClosed(item) ? restoreProject(item) : toggle(item);
+    case 'fold': return toggle(item,'fold');
+    case 'park': return item.type === 'group' ? closeProject(item) : closeChat(item);
+    case 'delete': return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
+    case 'undo': return undoMove();
+    case 'chat': return startChat(item);
+    case 'project': return createProject(item);
+  }
+});
+nav.addEventListener('keydown', event => {
+  if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const items = [...tree.querySelectorAll('.primary')];
+  if (head.contains(event.target) && event.key === 'ArrowDown') {
+    event.preventDefault();
+    return items[0]?.focus();
+  }
+  const index = items.indexOf(event.target);
+  if (index < 0) return;
+  const item = rowItem(event.target);
+  const step = Math.max(1,Math.floor(tree.clientHeight/50));
+  const positions = {ArrowUp:index-1, ArrowDown:index+1, Home:0,End:items.length-1,PageUp:index-step,PageDown:index+step};
+  if (event.key in positions) {
+    event.preventDefault();
+    if (event.key === 'ArrowUp' && index === 0) return focusItem(state.root);
+    items[Math.min(items.length-1,Math.max(0,positions[event.key]))].focus();
+  } else if (['ArrowLeft','ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    const right = event.key === 'ArrowRight';
+    const folds = event.target.closest('.row').querySelector('[aria-expanded]');
+    if (folds && right !== (folds.getAttribute('aria-expanded') === 'true')) return toggle(item);
+    const entry = event.target.closest('.entry');
+    if (right) entry?.querySelector(':scope > .children .primary')?.focus();
+    else if (entry?.parentElement === tree) focusItem(state.root);
+    else entry?.parentElement.closest('.entry')?.querySelector('.primary').focus();
+  }
+});

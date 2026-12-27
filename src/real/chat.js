@@ -1,0 +1,401 @@
+// One chat with a real agent. The conversation follows the journal of its session, and this part sends
+// what the user does: messages, answers, choices of a model, a stop and a restart.
+const createConversation = require('real/conversation');
+const {readOptions,optionId} = require('real/options');
+const learnOptions = require('real/learn-options');
+
+const DELIVERY = 'app.circus/delivery';
+// What extensions stored in the session, and the data for their halves in the agent.
+const ENTRIES = '_app.circus/entries';
+const SEND = '_app.circus/session/send';
+// A conversation that went on without the chat comes in parts until it meets what the chat shows.
+const MISSED_PARTS = 10;
+// A text can come faster than the chat can draw it.
+const DRAW_MS = 50;
+
+const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
+
+/**
+ * links: the connections of the page to the agent hosts.
+ * state: the choices of the chat, shared with the composer.
+ * pictures: turns the pictures of a message into content for the agent, and back.
+ * ui: {changed(), stored(), failed(text), connected(error), moved()}. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ */
+module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) {
+  const toClock = at => clock.now() - (Date.now() - at);
+  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show});
+  // The model and the level that the next session gets, and the choices that the chat started with.
+  const wanted = {};
+  let usual = {};
+  let session = saved,place = saved && placeOf(state),opening,connecting,closing,unfollow,drawing,loading = false,meeting,arrived,watched,unwatch;
+  // The last message that waits to go to the agent. The next one goes after it.
+  let lastPost = Promise.resolve(),lastLearn;
+
+  // The entries of extensions by their ID, in the order of the session.
+  const stored = new Map();
+  function keepEntries(entries) {
+    if (!entries?.length) return;
+    for (const entry of entries) stored.set(entry.id,entry);
+    ui.stored();
+  }
+  const keepLine = ({message}) => message?.method === ENTRIES && keepEntries(message.params.entries);
+
+  const link = () => links.on(state.machine);
+  const facts = () => link().agents().find(({id}) => id === state.harness);
+  const options = () => conversation.options.length ? conversation.options : facts()?.options ?? [];
+  const ask = (method, params) => link().request(state.harness,method,{sessionId:session,...params});
+
+  function changed() {
+    drawing ??= setTimeout(() => {
+      drawing = undefined;
+      conversation.readWritten();
+      showOptions();
+      ui.changed();
+    },DRAW_MS);
+  }
+  function choices() {
+    const known = readOptions(options()),{models} = known;
+    const offered = !models.length || models.some(({key}) => key === wanted.model);
+    const model = (offered ? wanted.model : undefined) ?? known.model ?? '';
+    // The agent tells only the levels of its current model.
+    const levels = model !== known.model && model === usual.model && usual.levels || known.levels;
+    const level = [wanted.level,known.level].find(value => levels.includes(value)) ?? '';
+    return {models,model,levels,level};
+  }
+  function showOptions() {
+    const {model,level} = choices();
+    Object.assign(state,{model,level});
+  }
+  // The agent can move to another folder, such as with Teleport, and keep its session.
+  function followFolder() {
+    const {folder:told} = conversation;
+    if (!told || place !== placeOf(state)) return;
+    const home = link().home(),isBelow = home && (told + '/').startsWith(home + '/');
+    const folder = isBelow ? '~' + told.slice(home.length) : told;
+    if (folder === state.folder) return;
+    state.folder = folder;
+    place = placeOf(state);
+    ui.moved();
+  }
+  function follow() {
+    watchHost();
+    unfollow?.();
+    unfollow = link().follow(state.harness,session,line => {
+      if (line.message?.method === ENTRIES) return keepLine(line);
+      const {lost} = conversation;
+      conversation.take(line);
+      followFolder();
+      if (conversation.lost && !lost) resume();
+      meet();
+      endWait();
+      changed();
+    });
+  }
+
+  function endWait() {
+    if (!conversation.isReplaying()) arrived?.resolve();
+  }
+
+  // One try to connect. A later one takes its place.
+  function connect(run) {
+    const own = run().catch(error => {
+      if (opening === own) opening = undefined;
+      throw error;
+    }).finally(() => {
+      if (connecting !== own) return;
+      connecting = undefined;
+      changed();
+    });
+    opening = connecting = own;
+    const tell = error => {
+      if (session && (opening === own || error && !opening)) ui.connected(error);
+    };
+    own.then(() => tell(),tell);
+    if (conversation.turns.length) changed();
+    return own;
+  }
+  // The session of the chosen agent and folder. After an exit of the agent the same session continues.
+  function open() {
+    if (conversation.exited && !connecting || place && place !== placeOf(state)) opening = undefined;
+    return opening ?? connect(start);
+  }
+  // A restart of the host or a new choice can begin another try meanwhile.
+  async function connected() {
+    for (;;) {
+      const own = open();
+      const error = await own.then(() => undefined,error => error);
+      if (opening && opening !== own || error?.isRestart) continue;
+      if (error) throw Object.assign(error,{isUnconnected:true});
+      if (!conversation.exited) return;
+    }
+  }
+  async function start() {
+    const target = placeOf(state),isKnown = session && place === target;
+    place = target;
+    // A process that still stops would lose the message.
+    await closing?.catch(() => {});
+    const {harness,folder} = state,setup = {cwd:folder,mcpServers:[]};
+    if (isKnown) {
+      // Without the start of the conversation the agent tells all of it.
+      await ask('session/resume',{...setup,...(!conversation.whole && {replayFrom:{type:'start'}})});
+      await meet();
+    } else {
+      // The session starts with what the user sees, also when the agent has another default by now.
+      wanted.model ??= state.model;
+      wanted.level ??= state.level;
+      const result = await link().request(harness,'session/new',setup);
+      // Meanwhile the user chose another agent or folder.
+      if (target !== placeOf(state)) return open();
+      session = result.sessionId;
+      stored.clear();
+      ui.stored();
+      follow();
+    }
+    conversation.exited = false;
+    await setOptions();
+  }
+  // An agent tells its options with a session. The host knows them from the sessions before.
+  async function learn() {
+    const own = lastLearn = Symbol('learn');
+    await link().learned;
+    // The user chose another agent meanwhile.
+    if (own !== lastLearn) return;
+    showOptions();
+    if (!options().length && !opening) await learnOptions(link(),state.harness,state.folder,changed);
+  }
+  // The levels depend on the model, so the model goes first.
+  async function setOptions() {
+    for (const [category,name] of [['model','model'],['thought_level','level']]) {
+      const current = readOptions(conversation.options),offered = name === 'model' ? current.models.map(({key}) => key) : current.levels;
+      const value = wanted[name];
+      if (value && value !== current[name] && offered.includes(value)) await setOption(category,value);
+    }
+    wanted.model = wanted.level = undefined;
+  }
+  async function setOption(category, value) {
+    const configId = optionId(conversation.options,category);
+    const {configOptions} = await ask('session/set_config_option',{configId,type:'id',value});
+    conversation.options = configOptions;
+  }
+
+  // The agent worked on without the host, or the host lost it, so it tells the whole conversation.
+  function resume() {
+    if (!session || conversation.exited && !connecting) return;
+    const broken = opening;
+    conversation.whole = false;
+    arrived?.resolve();
+    connect(async () => {
+      // The try that the restart broke off. It can also find a chat that stays asleep.
+      const isAsleep = await broken?.then(() => conversation.exited,() => false);
+      if (!isAsleep) await start();
+    }).catch(() => {});
+  }
+  // A chat that starts can still move to another machine.
+  function watchHost() {
+    if (watched === link()) return;
+    unwatch?.();
+    watched = link();
+    unwatch = watched.onRestart(resume);
+  }
+  watchHost();
+
+  // Loads what lies between the end that the agent told and what the chat shows.
+  function meet() {
+    if (!conversation.gap) return meeting;
+    return meeting ??= loadMissed().finally(() => {meeting = undefined;});
+  }
+  async function loadMissed() {
+    // If a part does not come, the chat shows the end, and the rest loads when the user scrolls up.
+    for (let count = 0; conversation.gap && count < MISSED_PARTS; count++) {
+      const before = conversation.gap,page = await loadPart(before).catch(() => {});
+      if (!page) break;
+      conversation.addOlder(page,before);
+    }
+    if (conversation.gap) conversation.show();
+    endWait();
+    changed();
+  }
+
+  // It comes without the agent, so the next host has it at once.
+  const loadPart = before => link().page(state.harness,session,before).catch(error => {
+    if (!error.isRestart) throw error;
+    return loadPart(before);
+  });
+  async function loadOlder() {
+    const {before} = conversation;
+    if (!before || loading) return;
+    loading = true;
+    try {
+      conversation.addOlder(await loadPart(before),before);
+      changed();
+    } catch (error) {
+      ui.failed(error.message);
+    }
+    loading = false;
+  }
+
+  const canQueue = () => !!facts()?.delivers;
+  // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
+  async function send(text, {later = false,turn,returns = true} = {}) {
+    const id = crypto.randomUUID(),waits = conversation.isBusy() && !turn;
+    // Codex and Claude Code take each message into the current work. Only the others let the user choose.
+    const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
+    conversation.prompt(id,text,{mode,turn});
+    const starts = conversation.exited || !opening,current = conversation.turns.at(-1);
+    if (starts && current) current.starting = true;
+    changed();
+    try {
+      const {answer} = await queuePost(id,text,mode);
+      delete current?.starting;
+      changed();
+      await answer;
+    } catch (error) {
+      delete current?.starting;
+      // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
+      const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
+      const goesBack = session && conversation.isLocal(id) && hasOthers;
+      if (goesBack) conversation.giveBack(id);
+      else conversation.reject(id,error.message);
+      // The line below the chat tells why an agent did not come.
+      if (goesBack && !returns) {
+        conversation.returned.pop();
+        changed();
+        throw error;
+      }
+      if (goesBack && !error.isUnconnected || text.startsWith('/')) ui.failed(error.message);
+      changed();
+    }
+  }
+  // The messages go to the agent in their order, also the ones that a restart of the host sends again.
+  function queuePost(id, text, mode) {
+    const posted = post(id,text,mode,lastPost);
+    lastPost = posted;
+    posted.catch(() => {
+      if (lastPost === posted) lastPost = Promise.resolve();
+    });
+    return posted;
+  }
+  // Each message waits for the one before it and for the agent. It does not wait for the answer to the one before.
+  async function post(id, text, mode, before) {
+    const content = pictures.toContent(text);
+    content.catch(() => {});
+    // Without the agent all of them go back at once.
+    await before.catch(error => {
+      if (error.isUnconnected) throw error;
+    });
+    const prompt = await content;
+    await connected();
+    // The user stopped before the agent was there.
+    if (!conversation.isLocal(id)) return {};
+    const isChoice = conversation.isQueued(id) && canQueue();
+    const _meta = isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'};
+    const params = {sessionId:session,prompt,...(_meta && {_meta})};
+    const answer = link().request(state.harness,'session/prompt',params,id).catch(error => {
+      // The host ended before it wrote the message down. Otherwise the agent has it.
+      if (!error.isRestart) throw error;
+      return conversation.isLocal(id) && queuePost(id,text,mode).then(({answer}) => answer);
+    });
+    answer.catch(() => {});
+    return {answer};
+  }
+
+  return {
+    conversation,open,send,loadOlder,readPicture:pictures.read,
+    /** Returns the data that extensions stored in the session under this type. */
+    entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
+    /** Gives data to the half of an extension in the agent. An agent that sleeps or exited starts for it. */
+    async sendData(name, type, data) {
+      await connected();
+      await ask(SEND,{name,type,data});
+    },
+    // An agent that slept or exited starts, and its message says so.
+    connecting:() => !!session && !!connecting && !conversation.exited,
+    canQueue,
+    usage:() => conversation.usage,
+    save:() => session && {session},
+    harnesses:() => link().agents().map(({id,name,options:known}) => {
+      const {models,levels} = id === state.harness ? choices() : readOptions(known);
+      return {id,name,real:true,entries:models,models:models.map(({key}) => key),levels};
+    }),
+    levels:() => choices().levels,
+    // choice: the model, the level and the levels of the model from the last launch.
+    prepare(choice = {}) {
+      usual = choice;
+      wanted.model = choice.model;
+      wanted.level = choice.level;
+      showOptions();
+      learn().catch(error => ui.failed(error.message));
+    },
+    changeAgent(id, choice) {
+      state.harness = id;
+      conversation.options = [];
+      this.prepare(choice);
+    },
+    // The choice waits for the session: before the first message, and while the agent sleeps.
+    choose(name, value) {
+      wanted[name] = value;
+      if (!opening || conversation.exited || !conversation.turns.length) return;
+      open().then(setOptions).catch(error => ui.failed(error.message)).finally(changed);
+    },
+    stop() {
+      const {request} = conversation;
+      if (request) link().answer(state.harness,request.id,request.cancelled);
+      if (session && connecting) conversation.giveBackLocal();
+      if (session) link().notify(state.harness,'session/cancel',{sessionId:session});
+      changed();
+    },
+    // Ends the process of the session. The next message starts it again.
+    async sleep() {
+      conversation.close();
+      // A session that still starts closes as soon as it is there.
+      await opening?.catch(() => {});
+      if (!session) return conversation.closing = false;
+      opening = undefined;
+      closing = ask('session/close');
+      await closing;
+    },
+    answer(text) {
+      const {request} = conversation,result = request.answer(text);
+      if (result) link().answer(state.harness,request.id,result);
+      else conversation.showRequest();
+      changed();
+    },
+    async restart() {
+      conversation.interrupt();
+      if (session) await ask('session/close');
+      conversation.exited = true;
+      await open();
+    },
+    // Shows the end of our history first, and connects to the agent after that.
+    // shown: gets whether there is something to show. asleep: the next message connects.
+    // updatedAt: the last change of the session as its agent tells it, for a session from Open Session.
+    // choice: the model and the level that the session must get.
+    restore({updatedAt,asleep = false,choice,shown} = {}) {
+      Object.assign(wanted,choice);
+      return connect(async () => {
+        // Without our history the agent tells the conversation.
+        const page = await loadPart().catch(() => {}),hasHistory = !!page?.updates.length;
+        const sleeps = asleep && hasHistory;
+        if (hasHistory) conversation.takePage(page);
+        keepEntries(page?.entries);
+        conversation.exited = sleeps;
+        shown?.(hasHistory);
+        if (sleeps) return follow();
+        const lines = await link().history(state.harness,session);
+        conversation.takePast(lines);
+        followFolder();
+        lines.forEach(keepLine);
+        follow();
+        // The agent ended here, and another program continued the session. The journal does not have that part.
+        const continued = conversation.exited && Date.parse(updatedAt) > Date.parse(lines.at(-1)?.time);
+        if (continued) conversation.whole = false;
+        await meet();
+        const isOver = conversation.exited && !continued && (conversation.whole || hasHistory);
+        // The page before this one asked for a replay that still goes on.
+        if (conversation.isReplaying()) await (arrived = Promise.withResolvers()).promise;
+        if (!isOver) await (conversation.whole ? setOptions() : start());
+        showOptions();
+      });
+    }
+  };
+};

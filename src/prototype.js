@@ -1,0 +1,516 @@
+const cfg = host.config(window);
+require('circus').mount(document.querySelector('.circus-stage'));
+Object.assign(st,cfg.state);
+const real=cfg.live?connectChat():null;
+const settingsSource=require('settings/source')(host);
+const updates=require('updates/source')(host);
+const passwords=require('passwords/source')(host);
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('settings/styles')}));
+const extensionSwitches=require('extensions/switches')(host.agents);
+const appSettings=require('settings/index')({
+  backIcon:ICONS.back,Pop,toast,known:()=>!!settingsSource.settings(),shown:open=>chatLook.settings?.(open),focusChat:()=>draftEditor.focus(),
+  sections:[require('settings/summaries')({
+    source:settingsSource,Pop,chevron,esc,toast,harnessIcon:require('agents/icon').harnessIcon,
+    pickers:{model:modelPicker,level:levelPicker},
+    agents:require('settings/agents')({
+      link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
+    }),
+  }),require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+});
+{
+  const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
+  let shown=summaries();
+  window.addEventListener('pagehide',updates.watch(appSettings.paint));
+  extensionSwitches.watch(appSettings.paint);
+  window.addEventListener('pagehide',settingsSource.watch(()=>{
+    appSettings.paint();
+    if(shown===(shown=summaries()))return;
+    repaintSummaries();
+  }));
+}
+if(cfg.synthetic && !cfg.state.model && !real)st.model=HH().models[0];
+const examples = turns;
+turns = real ? real.conversation.turns : cfg.history || [];
+if(cfg.history?.[0]?.recorded)attachMetadata(turns.filter(t=>t.recorded));
+let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = false, disconnected = false, timer, attachment = '';
+require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
+const agentTurn=Object.assign(require('agents/turn')({
+  chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
+  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,retry:()=>restart()},
+  player:{
+    turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>connecting,harness:()=>st.harness,
+    time:()=>clock.date().toTimeString().slice(0,8),
+    run(value){st.running=value},
+    hold(){if(run!==undefined)heldRun=nextRun;cancelRun()},
+    release(){const next=heldRun;heldRun=undefined;if(next)later(400,next);return !!next},
+    drop(){heldRun=undefined},stop:turn=>finish(turn,true),
+    play:playSteps,render:()=>render(),
+    text:currentText,step:currentStep,follow:followColumns,
+    // The time of a message is drawn once with its turn.
+    repaint(){$('chat').lastElementChild.turn=null;render()},progress:renderProgress,focus:()=>draftEditor.focus(),
+    // Queued messages wait until the agent has the answer.
+    close(turn){
+      const queue=st.queue;
+      st.queue=[];replayIndex=-1;heldRun=undefined;finish(turn);st.queue=queue;
+    },
+    send(text,marks,plan){
+      if(home){home=false;cfg.title=unnamedSession();context()}
+      send(text,undefined,undefined,marks,plan);
+    }
+  }
+}),{agentOf:require('agents/state').agentOf});
+const menu = (anchor,items,onPick,filter=false)=>{
+  const desktop=!filter&&!!anchor.closest('.titlebar');
+  Pop.open({anchor,width:320,items,onPick,filter,desktop});
+};
+const item = (name,run,key='',off=false)=>({name,run,key,off});
+// The first line with words names the chat. The text of a message has a reference in the place of an attachment.
+function nameFrom(message){
+  const words=message.replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
+  return words.split('\n')[0].slice(0,60)||'Attachment';
+}
+const unnamedSession=()=>{
+  if(!cfg.synthetic&&!real)return `Session ${cfg.id}`;
+  return turns[0]?.user?nameFrom(turns[0].user):'New chat';
+};
+const LOOK_AT_BRANCH_MS=3000;
+const gitBranch=real&&require('real/branch')({
+  folder:()=>st.folder,isShown:()=>!document.hidden&&!!$('sessionInfo').offsetWidth,changed:()=>renderSessionInfo(),
+  async ask(){
+    const machine=host.agents.on(st.machine);
+    await machine.opened;
+    return machine.file('branch',{folder:st.folder});
+  }
+});
+if(gitBranch){
+  setInterval(gitBranch.look,LOOK_AT_BRANCH_MS);
+  // A chat that comes to the front has a size again.
+  new ResizeObserver(gitBranch.look).observe($('sessionInfo'));
+}
+// The preview has no repository.
+const sampleBranch=()=>!launch&&!disconnected&&st.folder.startsWith('~/dev/')&&'main';
+function renderSessionInfo(){
+  renderCaption();
+  if(home)return;
+  const turn=turns.at(-1);
+  // No name for this computer. The path is whole, because two projects can have folders with the same name.
+  const machine=MACHINES.find(m=>m.id===st.machine),device=machine.here??machine.name.split(' · ')[0];
+  const items=[`<span class="path" title="${esc(st.folder)}"><bdi dir="ltr">${esc(st.folder)}</bdi></span>`];
+  if(device)items.unshift(`<span class="device" title="Runs on ${esc(machine.name)}"><bdi>${esc(device)}</bdi></span>`);
+  const branch=gitBranch?gitBranch.current():sampleBranch();
+  if(branch)items.push(`<span class="branch" title="Git branch: ${esc(branch)}">${textIcon('branch')}<bdi>${esc(branch)}</bdi></span>`);
+  $('sessionPath').innerHTML=items.join('<span class="separator" aria-hidden="true">·</span>');
+  contextGauge();
+  $('metrics').hidden=!st.running||!!compaction||disconnected||!!launch||!turn?.tta;
+  // Sample telemetry, not measurements from a live agent.
+  $('rateValue').textContent='27 t/s';
+  $('ttaValue').textContent=(turn?.tta||'').replace('.',',')+'s';
+}
+$('metrics').onmouseenter=$('metrics').onfocus=()=>$('metrics').classList.remove('dismissed');
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&$('speedTip').offsetWidth){
+    $('metrics').classList.add('dismissed');e.preventDefault();e.stopImmediatePropagation();
+  }
+},true);
+function showConnection(){
+  const machine=MACHINES.find(m=>m.id===st.machine);
+  $('machine').innerHTML=textIcon('machine')+esc(machine.name);
+  $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
+  $('agent').textContent=HH().name;
+}
+function context(){
+  showConnection();
+  document.body.classList.toggle('home',home);
+  renderComposer(); draftEditor.focus();
+}
+// st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
+// or the defaults.
+function startWith(choice){
+  if(!home||launch||st.from==='user')return;
+  Object.assign(st,choice);
+  if(real)startRealWith(choice);
+  showConnection();renderComposer();
+}
+function reportLaunch(){
+  const {machine,folder,harness,model,level}=st;
+  host.launched(window,{machine,folder,harness,model,level,levels:real?.levels(),from:'last'});
+}
+const choices=new Map(), preference=new Map();
+function remember(){
+  choices.set(st.harness,st.model);
+  preference.set(st.harness+":"+st.model,st.level);
+  recents.set(st.harness,recentModels());
+}
+// The last models of the agent. The current one is the first.
+const recents=new Map();
+function recentModels(){
+  const old=recents.get(st.harness)??modelCatalog.recent(HH());
+  return [st.model,...old.filter(key=>key!==st.model)].slice(0,4);
+}
+function chooseModel(model,focus=true){
+  st.from='user';
+  const next=levelsFor(HH(),model);
+  const preferred=preference.get(st.harness+":"+model)??st.level;
+  st.model=model;
+  st.level=next.includes(preferred)?preferred:defaultLevel(HH(),model);
+  if(real)real.choose('model',model);
+  remember();renderComposer();save();if(focus)$("modelChip").focus();
+}
+function chooseFolder(folder){
+  st.folder=folder;st.from='user';
+  context();
+}
+function configure(h){
+  st.from='user';
+  if(real){real.changeAgent(h.id);return showRealAgents()}
+  remember();st.harness=h.id;
+  chooseModel(choices.get(h.id)??(h.models.includes(st.model)?st.model:h.models[0]));
+  context();
+}
+$('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id===st.machine})),m=>{if(real)return chooseMachine(m);st.machine=m.id;st.folder=FOLDERS[m.id][0]||'~';configure(HARNESSES[m.id]?.find(h=>!h.missing)||HARNESSES['laptop-wsl'][0])});
+$('folder').onclick=()=>menu($('folder'),[...(cfg.synthetic&&!real?[{name:'Automatic',automatic:true,current:st.folder==='~'}]:[]),...FOLDERS[st.machine].map(name=>({name,current:name===st.folder})),{name:'Enter path…',custom:true}],i=>{
+  if(i.custom)dialog('Folder path',st.folder,chooseFolder);
+  else chooseFolder(i.automatic?'~':i.name);
+},true);
+$('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);
+$('attach').onclick=()=>draftEditor.addMenu();
+// On the filled button the icon is a white line. The color set would bring a plate of its own.
+const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
+/*EDITOR*/
+function status(label,buttons=[]){$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
+function busy(value){if(value&&speechMode)leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();$('input').focus()}}
+let launch=null, hintTimer;
+function clearLaunchTimers(){clock.cancel(hintTimer);clock.cancel(timer)}
+function restoreLauncher(){
+  if(!launch)return;
+  clearLaunchTimers();
+  const {saved}=launch;
+  turns.pop();launch=null;home=true;cfg.title='';busy(false);status('');
+  draftEditor.restore(saved);context();render();
+}
+function cancel(){restoreLauncher()}
+function launchTurn(){
+  clearLaunchTimers();status('');busy(true);
+  const t=turns.at(-1);
+  launch.phase='connect';t.launch='connect';t.notice='';
+  render();
+  hintTimer=clock.after(()=>{t.launch='starting';launch.phase='starting';render()},650);
+  if(real)return launchReal(launch,t);
+  const slow=fail||st.machine==='vps'||st.machine==='remote-wsl'||['connect','sending','starting'].includes(cfg.review?.scene);
+  timer=clock.after(()=>{
+    if(fail||st.machine==='vps'){
+      clearLaunchTimers();fail=false;
+      launch.phase='failed';t.launch='failed';render();$('retryLaunch').focus();return;
+    }
+    launch.phase='sending';render();
+    timer=clock.after(()=>{
+      clearLaunchTimers();delete t.launch;launch=null;busy(false);
+      if(!cfg.synthetic&&!ask&&(!cfg.review||['home','draft','markdown','connect','starting','sending','fail'].includes(cfg.review.scene)))return recordedTurn(0,t);
+      send(t.user,t);
+    },slow?450:80);
+  },slow?1250:220);
+}
+/*REAL_CHAT*/
+function begin(){
+  if(launch){if(launch.phase!=='failed')cancel();return}
+  if(connecting||disconnected)return;
+  if(!home)return submit(false);
+  if(document.body.classList.contains('editing'))setDraftLayout("bottom");
+  const draft=$('input').value,file=attachment;
+  if(!draft.trim()&&!file)return;
+  launch={saved:draftEditor.snapshot(),phase:'connect'};
+  const user=draftEditor.markdown().trim();
+  turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
+  home=false;cfg.title=unnamedSession();
+  reportLaunch();
+  draftEditor.clear();context();launchTurn();
+}
+
+$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();home?begin():submit(e.altKey)}else if(e.key==='Tab'&&e.shiftKey){e.preventDefault();pickLevel()}};
+function loadConversation(firstMessage){
+  turns=structuredClone(examples);
+  if(firstMessage?.trim()){
+    turns[0].user=firstMessage;turns[0].shots=[];
+  }
+  home=false;context();render();
+  if(firstMessage?.trim())for(const el of [$('chat'),$('activity')]){el.follow=false;el.scrollTop=0}
+}
+function save(){
+  if(real)return saveReal();
+  if(home||launch||cfg.review)return host.save(window,cfg);
+  cfg.annotations=feedback.snapshot(turns,st.queue);
+  cfg.history=structuredClone(turns);
+  for(const t of cfg.history){
+    // A question, a failure and a silent command go on from the saved turn.
+    if(t.waits||t.fault||t.quiet)continue;
+    if(t.working||t.streaming||t.tools.some(x=>x.live)){
+      t.working=t.streaming=t.thinking=false;
+      t.tools.forEach(x=>x.live=false);
+      t.notice='Stopped.';
+    }
+  }
+  cfg.asleep=agentTurn.asleep();
+  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
+  host.save(window,cfg);
+}
+function interruptSession(){
+  disconnected=true;
+  delete turns.at(-1).fault;
+  stop();
+  busy(true);
+  renderQueue();
+  $('chat').querySelector('[data-retry-compact]')?.remove();
+}
+function restart(){
+  if(home)return;
+  interruptSession();
+  status('Restarting agent…');
+  if(real)return restartReal();
+  clock.cancel(timer);
+  timer=clock.after(()=>{disconnected=false;busy(false);status('');render()},1100);
+}
+function simulate(mode){
+  if(mode==='feedbackFail')return feedback.failNext();
+  if(mode==='fail'){fail=true;status('The next connection will fail.');return}
+  if(mode==='ask'){ask=true;status('The next message will request a decision.');return}
+  if(mode==='exit'&&launch){clearLaunchTimers();fail=false;launch.phase='failed';turns.at(-1).launch='failed';render();return}
+  if(mode==='exit'&&!home)agentTurn.simulate('exit');
+}
+function dialog(title,value,accept){const d=$('dialog');d.returnValue='';$('label').textContent=title;$('answer').value=value;d.querySelector('[type=button]').onclick=()=>d.close();d.showModal();$('answer').select();d.onclose=()=>{if(d.returnValue==='ok'&&$('answer').value.trim())accept($('answer').value.trim());$('input').focus()}}
+async function copy(text){
+  host.clip=text;
+  try{
+    await navigator.clipboard.writeText(text);
+    toast('Copied');
+  }catch{
+    // A sandboxed review has no clipboard.
+    toast('Copied to prototype clipboard');
+  }
+}
+function revealHistory(){
+  if(panels)panels.openHistory();
+  else if($('main').classList.contains('noact'))toggleAct();
+}
+function messageActions(){
+  if($('retryLaunch'))$('retryLaunch').onclick=launchTurn;
+  if($('changeLaunch'))$('changeLaunch').onclick=()=>{restoreLauncher();$(real?'agent':'machine').click()};
+  save();
+}
+$('chat').addEventListener('click',e=>{
+  const control=e.target.closest('.acts button');
+  if(!control)return;
+  const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
+  if(control.title==='Copy'){
+    copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):turn.turn.user);
+    return;
+  }
+  const groups=reply?.querySelectorAll('.work-group')||[];
+  if(groups.length)return showWork(...groups);
+  revealHistory();
+  showTargets([$('activity').children[Array.from($('chat').children).indexOf(turn)]]);
+});
+function sessionItem(session){
+  const current=session.id===cfg.id;
+  return item(session.title,()=>{draftEditor.focus();host.openRecent(session.id)},current?'This window':'',current);
+}
+function recentMenu(){
+  const recent=host.recent().map(sessionItem);
+  return [
+    ...(recent.length ? recent : [item('No recent sessions',null,'',true)]),
+    {sep:true},
+    item('More…',searchSessions,'Ctrl+R'),
+    item('Clear Recently Opened',()=>host.clear(),'',!recent.length)
+  ];
+}
+function searchSessions(){
+  if(real)return searchStored();
+  Pop.open({anchor:$('titlebar'),align:'center',width:440,items:host.list().map(sessionItem),
+    filter:true,placeholder:'Search sessions…',onClose:draftEditor.focus,
+    onPick:i=>i.run()});
+}
+function exportSession(){dialog('Export session to a simulated file','session.txt',name=>{host.saveFile(name,$('chat').innerText);files()})}
+function files(){
+  menu($('titlebar'),[...host.files.keys()].map(name=>item(name,()=>{
+    const source=host.files.get(name);
+    if(panels&&!home)return panels.openArtifact(name,source);
+    showText(name,source);
+  })),i=>i.run());
+}
+function fork(){if(real)return toast('A real session cannot fork here yet');menu($('titlebar'),turns.map((t,i)=>item(t.user,()=>host.open({state:cfg.state,title:'Fork: '+cfg.title,history:turns.slice(0,i+1)}))),i=>i.run())}
+const zoom = require('zoom')(Pop);
+function paste(){if(connecting)return;if(draftEditor.active())return draftEditor.pasteText(host.clip);const a=$('input');a.setRangeText(host.clip,a.selectionStart,a.selectionEnd,'end');a.focus();draftEditor.changed();draftEditor.reconcile()}
+function closeWindow(){save();host.close(window)}
+function renameSession(){
+  if(titleSettings?.available())return titleSettings.open();
+  dialog('Rename session',cfg.title,rename);
+}
+// The name from the user stays, also when the agent has another one.
+function rename(title){
+  Object.assign(cfg,{title,named:true});
+  renderCaption();
+  save();
+  host.changed(window);
+}
+function sessionIdle(){
+  return !home && !st.running && replayIndex < 0 && !disconnected && !connecting;
+}
+function actions(){const busy=!sessionIdle();return {
+  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},...(real?[]:[item('Export Session…',exportSession,'',home),item('View Exports…',files,'',!host.files.size)]),item('Close Window',closeWindow,'Ctrl+Shift+W')],
+  Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
+  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',home),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
+  Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
+  Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send or steer\nAlt+Enter: queue\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
+}}
+function palette(){const entries=actions();Pop.open({anchor:$('titlebar'),width:520,filter:true,placeholder:'Type a command',items:[...entries.Session,...entries.File,...entries.View,...entries.Edit,...entries.Help].filter(i=>!i.off&&i.run!==palette),onPick:i=>{appSettings.leave();i.run()}});Pop.el.classList.add('commands');Pop.el.querySelector('input').focus()}
+function mainMenuButton(){
+  return $('menuBtn').offsetWidth?$('menuBtn'):$('menubar').firstElementChild;
+}
+function toggleMenu(button,items){
+  if(Pop.anchor===button)return Pop.close();
+  menu(button,items,i=>i.run());
+  button.setAttribute('aria-expanded','true');
+}
+function menus(){
+  for(const name of Object.keys(actions())){
+    const button=document.createElement('button');
+    button.className='tb-btn';
+    button.textContent=name;
+    button.onclick=()=>toggleMenu(button,actions()[name]);
+    button.onmouseenter=()=>{
+      if(Pop.anchor?.parentElement===$('menubar')&&Pop.anchor!==button)button.click();
+    };
+    $('menubar').append(button);
+  }
+  $('menuBtn').onclick=()=>{
+    const {File,...groups}=actions();
+    const branches=Object.keys(groups).map(name=>({name,submenu:()=>actions()[name]}));
+    toggleMenu($('menuBtn'),[...File.slice(0,-1),{sep:true},...branches,{sep:true},File.at(-1)]);
+  };
+}
+function variant(compact){
+  if(Pop.desktop)Pop.close();
+  $('titlebar').classList.toggle('classic',!compact);
+}
+/*TITLE_BAR_JS*/
+document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySelector('dialog[open]'))return;
+  if(e.key==='F10'&&!e.shiftKey){
+    e.preventDefault();
+    if(!window.demo.projects)mainMenuButton().click();
+    return;
+  }
+  if(Pop.isOpen()){
+    if(e.ctrlKey&&!e.shiftKey&&e.key==='r'){
+      e.preventDefault();
+      if(Pop.desktop)searchSessions();
+    }
+    return;
+  }
+  if(window.demo.projects && e.ctrlKey && e.altKey && !e.shiftKey && e.code==='KeyB'){
+    e.preventDefault();
+    if(!e.repeat)window.demo.projects.toggle();
+    return;
+  }
+  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key);if(appSettings.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
+document.addEventListener('keydown',e=>{
+  if(!Pop.isOpen()||!Pop.el.classList.contains('desktop')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  const buttons=[...$('menubar').children],index=buttons.indexOf(Pop.anchor);
+  if(index<0)return;
+  e.preventDefault();buttons[(index+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length].click()
+});
+// The microphone has one user at a time: a dictation or a call.
+/*SPEECH*/
+function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
+document.addEventListener('keydown',e=>{
+  if(speechMode&&e.key==='Escape'&&!Pop.isOpen()&&!document.querySelector('dialog[open]')){
+    e.preventDefault();e.stopImmediatePropagation();leaveSpeech()
+  }
+},true);
+/*DOCUMENT_REVIEW*/
+let changesReview,filesReview,fileViewers,terminals,largePicture;
+const snapshots=require('snapshots/index')({reviewPicture,pictureToolbar,markedPicture,textIcon});
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('snapshots/styles')}));
+const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),terminals,largePicture].filter(Boolean);
+function markedView(marks){
+  let picture=marks[0].anchor?.shot&&snapshots.picture(marks);
+  for(const review of reviews())picture||=review.picture(marks);
+  return picture;
+}
+require('picture-menu')({clock});
+require('copy-block').watch(document,copy);
+feedback=require('annotations')({
+  revealDocument(mark){
+    // Files can show the comment of a view that is gone.
+    const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
+    if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
+    review.reveal(mark);
+  },
+  syncDocument:()=>reviews().forEach(review=>review.sync()),
+  attachPicture(marks){const picture=markedView(marks);return picture&&draftEditor.attachImage(picture.name,picture.url)},
+  quotePicture:(mark,owner)=>require('annotations/quoted-picture').quotePicture(mark,owner,{pictureOf:markedView,swap:draftEditor.swapImage}),
+  prepareJump(){
+    if(document.body.matches('.editing:not(.side-edit)'))setDraftLayout('bottom');
+    reserveDraftSpace();
+  },
+  openStep(step){
+    if(step.id.startsWith('side-'))revealHistory();
+    else panels?.showChat();
+    const group=step.closest('.work-group,.work-block');
+    if(group)openWork(group,true);
+  },
+  chat:$('chat'),history:$('activity'),turns,entries:cfg.annotations,composerIcon,chevron,keepSelection,clock,draftEditor,
+  canSend:()=>!disconnected&&!connecting&&!speechMode,submit,renderComposer,toast,save,updateJump
+});
+if(panels)largePicture=require('annotations/large-picture')({preview:draftEditor.preview,feedback,snapshots,reviewPicture,reviewThread,Pop,composerIcon,toast});
+icons();menus();variant(host.compact);
+if(!panels)toggleAct();
+require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});
+context();render();
+agentTurn.ready();
+/*REVIEW*/
+// What Files and its viewers show. Extensions can use the viewers from their start.
+let fileParts;
+if(panels&&(cfg.synthetic||real)){
+  const projectFiles=require('files/example')(samplePicture());
+  const openWith=require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder});
+  // The examples know only the files of the sample project.
+  const sampleFile=name=>projectFiles.find(({path})=>path===name||path.endsWith('/'+name));
+  // The files of a chat are on its machine, which a new chat can still change.
+  const system=cfg.live&&host.agents&&{async file(...request){
+    const files=host.agents.on(st.machine);
+    await files.opened;
+    return files.file(...request);
+  }};
+  const openReal=system&&require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder,system});
+  const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
+  fileViewers=require('files/viewer')({disk,players:documentPlayers,feedback,reviewThread,Pop,composerIcon,
+    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,snapshots,documentMark,restoreDocumentNote,
+    openWith:openReal||openWith,openLink:require('links/index').open});
+  fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
+}
+extensions.begin({
+  panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,
+  webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
+  isSample:!!(panels&&cfg.synthetic),
+  fileKinds:fileViewers||{addKind:()=>()=>{}},
+  comments:require('extensions/comments')({viewers:()=>fileViewers,feedback,snapshots,reviewThread,panels,Pop,anchorOf:documentAnchor,documentMark,restoreNote:restoreDocumentNote})
+});
+if(fileParts){
+  const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;
+  if(cfg.photo)attachShotList(panels.openArtifact);
+  require('links/files')({
+    boxes:[$('chat'),$('activity')],toast,openWith:openReal||openWith,
+    open:target=>filesReview.openFile(target),
+    find:async name=>system?system.file('find',{name,folder:st.folder}):sampleFile(name)&&openWith.targetOf(sampleFile(name))
+  });
+  changesReview=require('changes/index')({
+    // The product shows all uncommitted changes of the folder. Here only the example with edits has some.
+    files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[],
+    options:cfg,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,restoreDocumentNote,openWith,
+    steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
+  });
+  filesReview=require('files/index')({
+    ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
+    viewers:fileViewers,options:cfg,save,panels,feedback,composerIcon,steps:{fileName,counted,chevron,esc},restoreDocumentNote,openWith:openReal||openWith
+  });
+  terminals=require('terminal/index')({files:projectFiles,panels,clock,feedback,reviewThread,Pop,composerIcon,snapshots});
+}

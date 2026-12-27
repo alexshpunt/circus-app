@@ -1,0 +1,76 @@
+// The large preview of a picture of the chat, with the other pictures next to it.
+// `follow` lets another module lay its own view over the picture (annotations/large-picture.js).
+const {cross} = require('cross');
+const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+
+/** opening(): runs before the preview covers the page. */
+module.exports = function createImageViewer({opening}) {
+  const element = document.createElement('dialog');
+  element.id = 'imageViewer';
+  element.setAttribute('aria-label','Image preview');
+  element.innerHTML = `<header><span></span><small></small><button class="close-preview" aria-label="Close preview" title="Close (Esc)">${cross}</button></header>
+    <div class="photo-stage"><img alt=""></div>
+    <button class="prev" title="Previous (←)" aria-label="Previous image">${arrow('m15 5-7 7 7 7')}</button>
+    <button class="next" title="Next (→)" aria-label="Next image">${arrow('m9 5 7 7-7 7')}</button>`;
+  document.body.append(element);
+  const find = selector => element.querySelector(selector);
+  const photo = find('img'),stage = photo.parentElement,name = find('header span'),count = find('small'),close = find('.close-preview');
+  const followers = [];
+  let gallery = [],index = 0;
+
+  function change(delta) {
+    index = (index + delta + gallery.length) % gallery.length;
+    const picture = gallery[index];
+    stage.classList.remove('zoomed');
+    photo.src = picture.url;
+    name.textContent = photo.alt = picture.name;
+    count.textContent = gallery.length > 1 ? `${index + 1} / ${gallery.length}` : '';
+    for (const button of element.querySelectorAll('.prev,.next')) button.hidden = gallery.length < 2;
+    for (const follower of followers) follower(picture);
+  }
+  /** pictures: [{url, name, canComment}]. */
+  function show(pictures,at = 0) {
+    gallery = pictures;
+    index = at;
+    opening();
+    if (!element.open) element.showModal();
+    change(0);
+  }
+
+  close.onclick = () => element.close();
+  find('.prev').onclick = () => change(-1);
+  find('.next').onclick = () => change(1);
+  element.onkeydown = event => {
+    event.stopPropagation();
+    // A view over the picture has its own use for the arrows.
+    if (!['ArrowRight','ArrowLeft'].includes(event.key) || event.defaultPrevented || event.target.closest('.review-frame')) return;
+    event.preventDefault();
+    change(event.key === 'ArrowRight' ? 1 : -1);
+  };
+  element.onclick = event => {
+    if (event.target === photo) {
+      const x = event.offsetX / photo.width,y = event.offsetY / photo.height;
+      stage.classList.toggle('zoomed');
+      stage.scrollLeft = photo.width * x - stage.clientWidth / 2;
+      stage.scrollTop = photo.height * y - stage.clientHeight / 2;
+    } else if (event.target === element || event.target === stage) element.close();
+  };
+  element.onclose = () => {
+    gallery = [];
+    photo.removeAttribute('src');
+    for (const follower of followers) follower(null);
+  };
+
+  return {
+    element,stage,close,show,
+    /** follower(picture): another picture came, or null when the preview closed. */
+    follow:follower => followers.push(follower),
+    /** Shows the picture of an element, with the others of its message, draft or comment. */
+    open(target) {
+      const group = target.closest('.attachments,#rich,.bubble'),images = [...group.querySelectorAll('img[src]')];
+      // A picture that belongs to a comment has no comments itself.
+      const canComment = !target.closest('.feedback-popup');
+      show(images.map(image => ({url:image.src,name:image.alt,canComment})),images.indexOf(target));
+    }
+  };
+};

@@ -1,0 +1,50 @@
+# Circus
+
+Read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
+
+## Share the checkout
+
+Several agents can edit one checkout at the same time. Changes without a commit that you did not make belong to another agent, also in a file that you edit.
+
+- Commit only your own changes, by path. Do not use `git add -A`, `git add .` or `git commit -a`.
+- Do not revert, reformat, finish or delete the changes of others.
+- Read a file again before you edit it, and change only the lines that you need.
+- [prototype.html](./prototype.html) is built from the whole checkout, so it also contains the work of others that has no commit yet. When there is such work, make your commit in a temporary Git worktree.
+
+The Windows app shows each commit of its checkout at once. Commit only a complete change.
+
+## Structure
+
+- Give each screen, panel, control and state a module of its own. Keep its markup, styles and behavior together. Keep the composition in the parent and shared elements in the kit.
+- No tracked file has more than 1,000 lines, except lock files. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
+- Never edit the generated `prototype.html` by hand.
+- Register a new file in `src/editor/vendor/modules.json`, and update [the list of the files](./docs/source-map.md).
+- A new file that the watcher imports also goes into `windows/watcher-files.txt`.
+- Put samples only into files that [the list of stand-ins](./src/app/stand-ins.mjs) replaces in the app.
+
+## Reuse elements
+
+Before you add an element, look for one that does the same work in the UI kit and in `src/`. Search by what it does, not by the place where you need it.
+
+1. If the element exists, use the same module, styles and behavior. If it is tied to its first place, extract it into a shared module and use it in both.
+2. If it does not exist, build it by [the principles](./docs/design.md).
+3. If the principles do not cover the case, update them and the UI kit in the same commit.
+
+Blocks marked as proposals in the kit are not a part of the product.
+
+- A button with only an icon is always [icon-button.js](./src/icon-button.js). Do not set the size of its plate or icon where it stands.
+- Everything that opens has the chevron from [chevron.js](./src/chevron.js), on the right of its name. The only cross is in [cross.js](./src/cross.js).
+- Every button has a `title`. [tooltip.js](./src/tooltip.js) shows it.
+- A menu of the right button opens with [at-pointer.js](./src/at-pointer.js). An opened block scrolls into view with [reveal.js](./src/reveal.js).
+
+## Verify
+
+- Try each changed flow with the mouse and the keyboard, in a narrow and in a wide window. Include delays, a failure, a cancellation and a retry.
+- Extend a check in `checks/` instead of writing a script for one use. Take the browser of the checks from [browser.cjs](./checks/lib/browser.cjs).
+- [insets](./checks/insets.cjs) measures the gaps and the icons. Add each new bar or card with buttons to its views.
+- The checks and the prototype at `/` never start a real agent.
+- Never commit a recording of a real session, a real screenshot or another private file. Keep them in `.local/`.
+
+## Documentation
+
+Write documents and comments in plain English. Put a lasting decision with its reason into the page that owns the topic, in the same commit as the change. When a discussion needs a drawing, add a page to [the architecture map](./docs/development.md#architecture-map).

@@ -1,0 +1,471 @@
+// The journal of a session becomes the turns of the chat. Run: node --test checks/real-conversation.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { load } from './load-modules.mjs';
+
+const createConversation = load('real/conversation');
+const {readPatch} = load('real/patch');
+const {readOptions} = load('real/options');
+const {unwrapCommand} = load('real/shell');
+const splitParts = load('work-group/parts');
+
+const START = Date.parse('2026-01-01T10:00:00Z');
+const text = value => ({type:'text',text:value});
+function chat(options) {
+  const conversation = createConversation({folder:'/work/app',...options});
+  let seconds = 0;
+  const line = (direction, message) => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction,message});
+  return {
+    conversation,
+    page:message => line('to_agent',message),
+    agent:message => line('from_agent',message),
+    update:(sessionUpdate, fields) => line('from_agent',{method:'session/update',params:{update:{sessionUpdate,...fields}}}),
+    prompt:(id, value, mode) => line('to_agent',{id,method:'session/prompt',params:{prompt:[text(value)],...(mode && {_meta:{'app.circus/delivery':mode}})}}),
+    exit:() => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction:'host',text:'Exited: exit status: 1'}),
+    lose:() => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction:'host',text:'Lost the connection to the keeper (session s1)'})
+  };
+}
+
+test('a message, a command and the reply make one turn',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Run the tests');
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u1',content:[text('Run the tests')]});
+  update('tool_call_update',{toolCallId:'c1',title:'npm test',kind:'execute',status:'in_progress'});
+  update('terminal_update',{terminalId:'c1',command:'npm test'});
+  update('terminal_output_chunk',{terminalId:'c1',data:btoa('\x1b[32mok\x1b[0m\n')});
+  update('terminal_update',{terminalId:'c1',exitStatus:{exitCode:0}});
+  update('tool_call_update',{toolCallId:'c1',status:'completed'});
+  update('agent_message_chunk',{messageId:'a1',content:text('All ')});
+  update('agent_message_chunk',{messageId:'a1',content:text('passed.')});
+  assert.equal(conversation.turns[0].streaming,true);
+  update('state_update',{state:'idle',stopReason:'end_turn'});
+
+  assert.equal(conversation.turns.length,1);
+  const [{user,tools,responses,working}] = conversation.turns;
+  assert.deepEqual([user,working,responses[0].text],['Run the tests',false,'All passed.']);
+  assert.deepEqual(tools[0].actions,[{kind:'run',command:'npm test',output:'ok\n',exit:0}]);
+  assert.equal(tools[0].live,false);
+});
+
+test('a command shows while the agent writes it',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Run the tests');
+  const call = {toolCallId:'c1',name:'bash',title:'bash',kind:'execute',status:'pending'};
+  update('tool_call_update',call);
+  const written = part => {
+    update('tool_call_update',{toolCallId:'c1',_meta:{'app.circus/inputChunk':part}});
+    conversation.readWritten();
+    return conversation.turns[0].tools[0].input;
+  };
+  assert.equal(written('{"comm'),'');
+  assert.equal(written('and":"npm te'),'npm te');
+  assert.equal(written('st\\'),'npm test');
+  assert.equal(written('nnpm run \\u04'),'npm test\nnpm run ');
+  assert.equal(written('36'),'npm test\nnpm run ж');
+  assert.equal(conversation.turns[0].tools[0].actions[0].command,'npm test\nnpm run ж');
+  update('tool_call_update',{...call,rawInput:{command:'npm test'}});
+  assert.equal(conversation.turns[0].tools[0].input,'npm test');
+  update('tool_call_update',{toolCallId:'c1',status:'completed'});
+  assert.equal(conversation.turns[0].tools[0].input,undefined);
+});
+
+const resume = {id:'r1',method:'session/resume',params:{sessionId:'s1',cwd:'/work/app',replayFrom:{type:'start'}}};
+test('a session from before starts with the times of its agent',() => {
+  const {conversation,page,agent,update} = chat();
+  const time = value => ({_meta:{'app.circus/time':value}});
+  page(resume);
+  update('user_message',{messageId:'u1',content:[text('Old question')],...time('2025-12-01T08:00:00Z')});
+  update('tool_call_update',{toolCallId:'c1',kind:'read',title:'a.txt',status:'in_progress',...time('2025-12-01T08:00:01Z')});
+  update('tool_call_update',{toolCallId:'c1',status:'completed',...time('2025-12-01T08:00:04Z')});
+  update('user_message',{messageId:'u2',content:[text('Second')],...time('2025-12-01T09:00:00Z')});
+  update('agent_message',{messageId:'a1',content:[text('Answer')],...time('2025-12-01T09:00:02Z')});
+  update('replay_complete',{});
+  agent({id:'r1',result:{}});
+
+  assert.equal(conversation.whole,true);
+  assert.equal(conversation.isBusy(),false);
+  assert.deepEqual(conversation.turns.map(({user,at}) => [user,new Date(at).toISOString()]),
+    [['Old question','2025-12-01T08:00:00.000Z'],['Second','2025-12-01T09:00:00.000Z']]);
+  assert.equal(conversation.turns[0].tools[0].durationMs,3000);
+  assert.equal(conversation.turns[1].receipt,undefined);
+});
+
+test('the work goes on after a replay in the middle of it',() => {
+  const {conversation,page,agent,update} = chat();
+  page(resume);
+  agent({id:8,method:'elicitation/create',params:{message:'Read it?',mode:'form',requestedSchema:{type:'object',properties:{answer:{type:'boolean'}}}}});
+  update('user_message',{messageId:'u1',content:[text('Look')]});
+  update('tool_call_update',{toolCallId:'c1',kind:'read',title:'a.txt',status:'in_progress'});
+  update('replay_complete',{});
+  update('state_update',{state:'running'});
+  agent({id:'r1',result:{}});
+
+  const [turn] = conversation.turns;
+  assert.equal(turn.tools[0].live,true);
+  assert.ok(turn.waits && conversation.request,'the question is still open');
+  page({id:8,result:{action:'accept',content:{answer:true}}});
+  assert.equal(turn.working,true);
+  update('state_update',{state:'idle',stopReason:'end_turn'});
+  assert.deepEqual([turn.working,turn.tools[0].live],[false,false]);
+});
+
+test('an older part goes in front, and the known turns keep their numbers',() => {
+  const {conversation,page,agent,update} = chat();
+  const message = number => ({messageId:`u${number}`,content:[text(`Question ${number}`)]});
+  const replay = (id, before) => {
+    page({...resume,id});
+    for (const number of [3,4]) update('user_message',message(number));
+    update('replay_complete',{_meta:{'app.circus/history':{before}}});
+    agent({id,result:{}});
+  };
+  const part = {updates:[1,2].map(number => ({sessionUpdate:'user_message',...message(number)})),before:null};
+  const users = () => conversation.turns.map(({user}) => user.match(/\d/)[0]).join('');
+
+  replay('r1','messageId/u3');
+  const [third] = conversation.turns;
+  conversation.addOlder(part,'messageId/u3');
+  assert.equal(users(),'1234');
+  assert.deepEqual([conversation.turns[2] === third,conversation.first,conversation.before],[true,-2,undefined]);
+  assert.equal(conversation.isBusy(),false);
+
+  // Another replay changes nothing that the chat already shows.
+  const known = [...conversation.turns];
+  replay('r2','messageId/u3');
+  assert.deepEqual([users(),conversation.first,conversation.before],['1234',-2,undefined]);
+  assert.ok(conversation.turns.every((turn, i) => turn === known[i]));
+
+  conversation.addOlder(part,'messageId/u3');
+  assert.equal(users(),'1234','the chat has this part already');
+});
+
+test('a message with a picture that a replay tells does not come back to the user',() => {
+  const {conversation,page,agent,update} = chat({showPicture:({data}) => `![Attachment](${data})`});
+  const content = [text('Look at'),{type:'image',data:'attachment:0a'},text('and fix it')];
+  conversation.prompt('p1','Look at ![Attachment](attachment:0a) and fix it');
+  page({id:'p1',method:'session/prompt',params:{prompt:content}});
+  // The host loses the agent before the message shows, and the replay has it.
+  page(resume);
+  update('user_message',{messageId:'u1',content});
+  update('agent_message',{messageId:'a1',content:[text('Fixed')]});
+  update('replay_complete',{});
+  agent({id:'r1',result:{}});
+  assert.deepEqual([conversation.turns.length,conversation.returned],[1,[]]);
+});
+
+test('a line about finished work stays with its first step',() => {
+  const {conversation,update,prompt} = chat();
+  const line = value => ({_meta:{'app.circus/workLine':value}});
+  prompt('p1','Fix it');
+  update('agent_thought',{messageId:'t1',content:[text('Where is it?')]});
+  update('tool_call_update',{toolCallId:'c1',title:'npm test',kind:'execute',status:'completed'});
+  update('state_update',{state:'idle'});
+  const [turn] = conversation.turns,[thought] = turn.thoughts,[call] = turn.tools;
+  // The line comes later, without a change of the step.
+  update('agent_thought',{messageId:'t1',...line('Found the bug')});
+  assert.deepEqual([thought.line,thought.text],['Found the bug','Where is it?']);
+  update('tool_call_update',{toolCallId:'c1',...line('Fixed the bug')});
+  assert.deepEqual([call.line,turn.tools.length],['Fixed the bug',1]);
+  assert.deepEqual(conversation.lined,[thought,call]);
+  // A step of a part that this chat has not loaded.
+  update('tool_call_update',{toolCallId:'c0',...line('Before')});
+  assert.deepEqual([conversation.lined.length,turn.tools.length],[2,1]);
+});
+
+test('a line about a part of long work stays with its first step, next to the line of the work',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Fix it');
+  for (const toolCallId of ['c1','c2','c3']) update('tool_call_update',{toolCallId,title:'ls',kind:'execute',status:'completed'});
+  const part = {line:'Looked around',last:'c2'};
+  update('tool_call_update',{toolCallId:'c1',_meta:{'app.circus/workPart':part}});
+  update('tool_call_update',{toolCallId:'c1',_meta:{'app.circus/workLine':'Fixed it'}});
+  const {tools} = conversation.turns[0];
+  assert.deepEqual([tools.length,tools[0].part,tools[0].line],[3,part,'Fixed it']);
+  assert.deepEqual(splitParts(['0','1','2'],id => tools[id],true),[{line:'Looked around',ids:['0','1']},{id:'2'}]);
+});
+
+test('a part without its last step ends before the next one or with the work',() => {
+  const steps = [{part:{line:'One',last:'gone'}},{},{part:{line:'Two',last:'gone'}},{}],ids = ['0','1','2','3'];
+  const one = {line:'One',ids:['0','1']};
+  assert.deepEqual(splitParts(ids,id => steps[id],false),[one,{line:'Two',ids:['2','3']}]);
+  // In live work the last step can still come.
+  assert.deepEqual(splitParts(ids,id => steps[id],true),[one,{id:'2'},{id:'3'}]);
+});
+
+test('a loaded older part has its lines and takes new ones',() => {
+  const {conversation,update,page,agent} = chat();
+  page({id:'r1',method:'session/resume',params:{replayFrom:{type:'start'}}});
+  update('user_message',{messageId:'u2',content:[text('2')]});
+  update('replay_complete',{_meta:{'app.circus/history':{before:'messageId/u2'}}});
+  agent({id:'r1',result:{}});
+  const call = (toolCallId, line) => ({sessionUpdate:'tool_call_update',toolCallId,title:'ls',kind:'execute',status:'completed',...(line && {_meta:{'app.circus/workLine':line}})});
+  conversation.addOlder({updates:[{sessionUpdate:'user_message',messageId:'u1',content:[text('1')]},call('c1','Looked around'),call('c2')],before:null},'messageId/u2');
+  const [known,named] = conversation.turns[0].tools;
+  assert.equal(known.line,'Looked around');
+  update('tool_call_update',{toolCallId:'c2',_meta:{'app.circus/workLine':'Looked again'}});
+  assert.equal(named.line,'Looked again');
+  assert.deepEqual(conversation.lined,[named]);
+});
+
+test('a second replay replaces the conversation, and unknown times stay empty',() => {
+  const {conversation,page,agent,update,prompt} = chat();
+  for (const id of ['r1','r2']) {
+    page({...resume,id});
+    update('user_message_chunk',{messageId:'u1',content:text('Question')});
+    update('tool_call_update',{toolCallId:'c1',kind:'read',title:'a.txt',status:'completed'});
+    update('replay_complete',{});
+    agent({id,result:{}});
+  }
+  assert.equal(conversation.turns.length,1);
+  const [turn] = conversation.turns;
+  assert.deepEqual([turn.t,turn.tools.length,turn.tools[0].t,turn.tools[0].durationMs],['',1,'',undefined]);
+  prompt('p1','Next');
+  assert.notEqual(conversation.turns[1].t,'');
+});
+
+test('a message during work waits until the agent takes it',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','First');
+  prompt('p2','Second','steer');
+  assert.deepEqual(conversation.queue.map(({value,mode}) => [value,mode]),[['Second','steer']]);
+  update('user_message',{messageId:'u1',content:[text('First')]});
+  update('agent_message_chunk',{messageId:'a1',content:text('One')});
+  update('user_message',{messageId:'u2',content:[text('Second')]});
+  update('agent_message_chunk',{messageId:'a1',content:text(' more')});
+  assert.equal(conversation.queue.length,0);
+  assert.deepEqual(conversation.turns.map(({user,receipt}) => [user,receipt]),[['First',undefined],['Second','steer']]);
+  assert.equal(conversation.turns[0].responses[0].text,'One more');
+});
+
+test('a text of an extension is a step, not a reply',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Work');
+  update('agent_message',{messageId:'x1',content:[text('Use the read tool')],_meta:{'app.circus/customType':'guidance'}});
+  const [{tools,responses}] = conversation.turns;
+  assert.deepEqual([responses,tools[0].actions],[[],[{kind:'other',name:'guidance',output:'Use the read tool'}]]);
+  // Without an end the chat repeats it in each group of work after a pause.
+  assert.equal(tools[0].end,tools[0].at);
+});
+
+test('a compaction during the work has its place between the steps',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Run the tests');
+  const call = id => update('tool_call_update',{toolCallId:id,title:id,kind:'read',status:'completed'});
+  call('before');
+  update('compaction_update',{compactionId:'k1',status:'in_progress'});
+  update('compaction_update',{compactionId:'k1',status:'completed',summary:[text('## Goal')]});
+  call('after');
+  const [{tools,compactions}] = conversation.turns;
+  assert.equal(compactions[0].summary,'## Goal');
+  assert.ok(tools[0].at < compactions[0].at && compactions[0].at < tools[1].at);
+});
+
+test('a closed session stays closed until the agent resumes it',() => {
+  const {conversation,page,agent,exit} = chat();
+  page({id:'r1',method:'session/close',params:{}});
+  exit();
+  agent({id:'r1',result:{}});
+  assert.equal(conversation.exited,true);
+  page({id:'r2',method:'session/resume',params:{}});
+  agent({id:'r2',result:{}});
+  assert.equal(conversation.exited,false);
+});
+
+test('a message from the terminal shows, also when the host opens the sleeping chat for it',() => {
+  const {conversation,page,agent,update,prompt,exit} = chat();
+  prompt('p1','Remember pear');
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u1',content:[text('Remember pear')]});
+  update('state_update',{state:'idle',stopReason:'end_turn'});
+  // `hc sleep`.
+  exit();
+  assert.deepEqual([conversation.exited,conversation.turns[0].fault],[true,undefined]);
+
+  page({id:'circus-host/open/1',method:'session/resume',params:{sessionId:'s1',cwd:'/work/app'}});
+  update('state_update',{state:'idle'});
+  prompt('circus-terminal/1','Which word?','steer');
+  agent({id:'circus-host/open/1',result:{}});
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u2',content:[text('Which word?')]});
+  update('agent_message_chunk',{messageId:'a2',content:text('Pear')});
+  assert.equal(conversation.exited,false);
+  assert.deepEqual(conversation.turns.map(({user}) => user),['Remember pear','Which word?']);
+  const {working,responses} = conversation.turns[1];
+  assert.deepEqual([working,responses[0].text],[true,'Pear']);
+});
+
+test('a chat whose agent got lost needs the whole conversation again, but a closed one stays closed',() => {
+  const {conversation,page,agent,lose} = chat();
+  const resume = id => {
+    page({id,method:'session/resume',params:{replayFrom:{type:'start'}}});
+    agent({id,result:{}});
+  };
+  resume('r1');
+  assert.deepEqual([conversation.whole,conversation.lost],[true,false]);
+  lose();
+  assert.deepEqual([conversation.whole,conversation.lost,conversation.exited],[false,true,false]);
+  resume('r2');
+  assert.deepEqual([conversation.whole,conversation.lost],[true,false]);
+  page({id:'r3',method:'session/close',params:{}});
+  lose();
+  agent({id:'r3',result:{}});
+  assert.deepEqual([conversation.lost,conversation.exited],[false,true]);
+});
+
+test('work that an error of the model ends says why, and an exit keeps its own note',() => {
+  const failed = chat(),error = {code:-32603,message:'The model refused'};
+  failed.prompt('p1','Work');
+  failed.update('user_message',{messageId:'u1',content:[text('Work')]});
+  failed.update('state_update',{state:'idle',stopReason:'error',error});
+  assert.deepEqual([failed.conversation.turns[0].working,failed.conversation.turns[0].notice],[false,error.message]);
+
+  for (const end of ['exit','lose']) {
+    const gone = chat();
+    gone.prompt('p1','Work');
+    gone.update('user_message',{messageId:'u1',content:[text('Work')]});
+    gone[end]();
+    gone.update('state_update',{state:'idle',stopReason:'error',error});
+    assert.equal(gone.conversation.turns[0].notice,undefined);
+  }
+});
+
+test('a close during work is no failure, and a message during the close waits for the next start',() => {
+  const {conversation,page,agent,exit,prompt,update} = chat();
+  prompt('p1','Work');
+  update('user_message',{messageId:'u1',content:[text('Work')]});
+  update('state_update',{state:'running'});
+  page({id:'r1',method:'session/close',params:{}});
+  assert.equal(conversation.turns[0].notice,'Stopped.');
+  conversation.prompt('p2','Wake up');
+  // What the agent still tells while it stops.
+  update('state_update',{state:'running'});
+  update('state_update',{state:'idle',stopReason:'error'});
+  exit();
+  agent({id:'r1',result:{}});
+  assert.equal(conversation.turns[0].fault,undefined);
+  assert.equal(conversation.turns[0].working,false);
+  assert.equal(conversation.turns[1].working,true);
+  assert.equal(conversation.exited,true);
+});
+
+test('a tool can take several paths or a path that is no text',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Look');
+  update('user_message',{messageId:'u1',content:[text('Look')]});
+  const call = (toolCallId, path) => update('tool_call_update',{toolCallId,title:'Search',kind:'search',status:'completed',rawInput:{path,query:'word'}});
+  call('c1',['/work/app/a.js','/work/app/b.js']);
+  call('c2',{id:'5'});
+  assert.deepEqual(conversation.turns[0].tools.map(({actions:[{path,query}]}) => [path,query]),[['a.js, b.js','word'],['Search','word']]);
+});
+
+test('a picture goes to the agent as a block and comes back as the same attachment',async () => {
+  const assets = new Map([['attachment:0a',{file:new Blob(['pixels'],{type:'image/png'}),name:'Shot'}],['attachment:0b',{file:new Blob(['x'],{type:'text/plain'}),name:'notes.txt'}]]);
+  const pictures = load('real/pictures')({assets,save:(key,asset) => assets.set(key,asset)});
+  const message = '![Attachment](attachment:0a)\n\nWhat is this?';
+  const prompt = await pictures.toContent(message);
+  assert.deepEqual(prompt,[{type:'image',data:btoa('pixels'),mimeType:'image/png'},text('What is this?')]);
+  assert.deepEqual(await pictures.toContent('No picture'),[text('No picture')]);
+  await assert.rejects(pictures.toContent('![Attachment](attachment:0b)'),/notes\.txt/);
+
+  const conversation = createConversation({showPicture:pictures.show});
+  conversation.take({time:new Date(START).toISOString(),direction:'to_agent',message:{id:'p1',method:'session/prompt',params:{prompt}}});
+  assert.equal(conversation.turns[0].user,message);
+  // A page that did not send the picture gets an attachment for it.
+  const other = new Map(),shown = load('real/pictures')({assets:other,save:(key,asset) => other.set(key,asset)}).show(prompt[0]);
+  assert.equal(await other.get(shown.match(/\((.*)\)/)[1]).file.text(),'pixels');
+});
+
+test('the text of a message can follow its empty start',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Hello');
+  update('user_message',{messageId:'u1',content:[]});
+  update('user_message_chunk',{messageId:'u1',content:text('Hello')});
+  assert.deepEqual(conversation.turns.map(({user}) => user),['Hello']);
+});
+
+test('a stop marks the work and gives waiting messages back',() => {
+  const {conversation,agent,page,update,prompt} = chat();
+  prompt('p1','Work');
+  update('user_message',{messageId:'u1',content:[text('Work')]});
+  update('tool_call_update',{toolCallId:'c1',title:'sleep 9',kind:'execute',status:'in_progress'});
+  prompt('p2','Then this');
+  page({method:'session/cancel',params:{}});
+  agent({id:'p2',error:{message:'Cancelled'}});
+  update('state_update',{state:'idle',stopReason:'cancelled'});
+  assert.equal(conversation.turns[0].notice,'Stopped.');
+  assert.equal(conversation.turns[0].tools[0].cancelled,true);
+  assert.deepEqual(conversation.returned.map(({value}) => value),['Then this']);
+});
+
+test('a permission shows the choices of the agent',() => {
+  const {conversation,agent,page,prompt,update} = chat();
+  prompt('p1','Delete it');
+  update('tool_call_update',{toolCallId:'c1',title:'rm a',kind:'execute',status:'pending'});
+  agent({id:7,method:'session/request_permission',params:{title:'Run a command?',
+    subject:{type:'tool_call',toolCall:{toolCallId:'c1',title:'rm a',rawInput:{command:'rm a'}}},
+    options:[{optionId:'y',name:'Yes',kind:'allow_once'},{optionId:'n',name:'No',kind:'reject_once'}]}});
+  assert.deepEqual(conversation.turns[0].waits,{text:'Run a command?',command:'rm a',choices:['Yes','No']});
+  const result = conversation.request.answer('No');
+  assert.deepEqual(result,{outcome:{outcome:'selected',optionId:'n'}});
+  page({id:7,result});
+  assert.equal(conversation.turns[0].waits,undefined);
+  assert.equal(conversation.turns[0].working,true);
+  assert.equal(conversation.turns[0].tools[0].cancelled,'Denied');
+});
+
+test('an own answer goes into its own field and stays in the chat',() => {
+  const {conversation,agent,page,prompt} = chat();
+  prompt('p1','Ask me');
+  agent({id:8,method:'elicitation/create',params:{message:'Which color?',mode:'form',requestedSchema:{properties:{
+    q0:{type:'string',title:'Color',oneOf:[{const:'r',title:'Red'}]},q0_custom:{type:'string',title:'Other'}}}}});
+  assert.deepEqual(conversation.turns[0].waits,{text:'Which color?',answers:['Red']});
+  const result = conversation.request.answer('Teal');
+  assert.deepEqual(result,{action:'accept',content:{q0_custom:'Teal'}});
+  page({id:8,result});
+  assert.equal(conversation.turns[0].responses[0].text,'**Which color?**\n\nTeal');
+});
+
+test('an exit during work is a failure, and the next message keeps the note about it',() => {
+  const {conversation,exit,prompt} = chat();
+  prompt('p1','Work');
+  exit();
+  assert.equal(conversation.turns[0].fault,'exit');
+  prompt('p2','Again');
+  assert.equal(conversation.turns[0].notice,'The agent exited unexpectedly.');
+  assert.equal(conversation.turns.length,2);
+});
+
+test('a patch keeps the place of each change',() => {
+  const [changed,created] = readPatch(`diff --git a/app/a.js b/app/a.js
+--- a/app/a.js
++++ b/app/a.js
+@@ -1,2 +1,3 @@
+ first
++second
+ third
+@@ -40 +41 @@
+-old
++new
+\\ No newline at end of file
+diff --git a/b.js b/b.js
+--- /dev/null
++++ b/b.js
+@@ -0,0 +1 @@
++only
+`);
+  assert.deepEqual([changed.path,changed.parts.map(({oldLine,line}) => [oldLine,line])],['app/a.js',[[1,1],[40,41]]]);
+  assert.deepEqual(changed.parts[1],{oldLine:40,line:41,before:'old\n',after:'new\n'});
+  assert.deepEqual([created.path,created.before,created.after],['b.js','','only\n']);
+});
+
+test('a command loses the shell call around it',() => {
+  assert.equal(unwrapCommand(String.raw`/bin/bash -lc "rg -g '"'!a'"' \"b|c\" ."`),`rg -g '!a' "b|c" .`);
+  assert.equal(unwrapCommand("/bin/bash -lc 'npm test'"),'npm test');
+  assert.equal(unwrapCommand('bash run.sh'),'bash run.sh');
+});
+
+test('models keep their provider from a group or from the name',() => {
+  const option = (options) => [{configId:'model',category:'model',type:'select',currentValue:'x',options}];
+  assert.deepEqual(readOptions(option([{groupId:'o',name:'OpenAI',options:[{value:'o/x',name:'X'}]}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
+  assert.deepEqual(readOptions(option([{value:'o/x',name:'OpenAI / X'}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
+});

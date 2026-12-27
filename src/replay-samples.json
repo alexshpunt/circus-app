@@ -1,0 +1,177 @@
+{
+  "demo": [
+    {
+      "beforeTool": {
+        "0": "The composer has two jobs during a run: stop the current reply and accept a new draft. The interesting case is typing while the answer is still arriving.",
+        "2": "With a draft in the field, Send takes the place of Stop. Escape should still stop the run without clearing that text."
+      },
+      "compact": "The composer stays editable during a run. Check both the empty field and a pending draft. Keep the draft intact when stopping."
+    },
+    {
+      "beforeTool": {
+        "0": "The same call appears in Chat and Activity. Its timestamp and result should agree even if the two views scroll independently.",
+        "3": "A short command fits on one line. A long one tests whether the duration stays visible and whether the full command can still be inspected.",
+        "7": "A manually opened result should stay open when the next call finishes. The strip also needs a way back after inspecting an older call."
+      },
+      "compact": "Work groups collect tool calls and thinking blocks. The review covers the live strip, the scrollable window and the full list. Compare the same call in Activity and Chat, including its expanded result."
+    },
+    {
+      "beforeTool": {
+        "0": "A delayed result is the useful case here. Stop should freeze the visible output, and a retry should start with the original input rather than a partial answer."
+      }
+    }
+  ],
+  "recording": [
+    {
+      "beforeTool": {
+        "0": "The first screen asks for a machine, a folder and an agent before there is a conversation. A single composer could keep the message in focus while showing where it will run.",
+        "1": "The launcher and the active session share most of their controls. The transition should make it clear which choices become fixed after the first send."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "The simplest comparison is the same draft before and after Send. The message should move into the conversation once, without an empty screen in between.",
+        "2": "A slow connection makes the handoff easier to see. The pending message needs to stay in place while the agent starts."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "An immediate response to a click does not have to imply success. A pending row can acknowledge the action while the actual result is still unknown.",
+        "3": "Cancellation and a late success can arrive in either order. The old attempt must not replace the draft or append a duplicate message after a retry."
+      },
+      "compact": "The launcher uses the first message to start a session. Show pending work where the result will appear. Preserve the draft on failure or cancellation, and ignore results from superseded attempts."
+    },
+    {
+      "beforeTool": {
+        "0": "Machine, folder and agent describe the running session. They need to be readable without looking like controls that can move an active conversation elsewhere.",
+        "4": "The folder is the only value that can take up the entire row. A long path should keep its last component visible and expose the full path on hover.",
+        "7": "The narrow layout is the better test. All three values still need to be distinguishable when the Activity column is open."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "The space above the input separates the draft from the conversation. Session details belong with the other metadata, not in that gap."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "Model and effort are independent choices. Keeping both below the field leaves the typing area stable when the model name changes.",
+        "4": "The expanded editor changes the height of the field, but the control row should still sit outside its border."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "There are two different measurements here: time until the first reply and the rate once output starts. Only the rate needs space in the resting view.",
+        "2": "Before the first output arrives there is no measured speed. A placeholder is more accurate than displaying zero."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "The current rate should remain visible without hovering. The tooltip can hold the timing breakdown."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "A lightning bolt already represents steering in this interface. A gauge would distinguish throughput from a message action."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "Expanding the input is a layout change. The same draft, selection and undo history should survive the round trip.",
+        "2": "A long draft needs its own scroll position. Collapsing the editor should also return the conversation to the message that was visible before expansion.",
+        "5": "Escape has two possible targets during a run. Closing the expanded view first avoids stopping the agent by accident."
+      },
+      "compact": "Keep the session location read-only. Model and effort sit below the input, and the current speed stays visible next to a gauge. Expanding the composer changes its size without replacing the draft."
+    },
+    {
+      "beforeTool": {
+        "0": "The important distinction is between a rendered preview and an editable document. A preview alone cannot preserve a selection while applying formatting."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "A short sample with a heading, a list and a code block covers the main Markdown transitions. Sending it should produce readable source rather than editor markup.",
+        "5": "The launcher already owns the draft. Switching editing modes needs one source of truth so the text sent on Enter matches the text on screen.",
+        "11": "An empty paragraph at the end of a list behaves differently from a line break in a code block. Both are worth checking before changing the keyboard shortcuts.",
+        "17": "Pasting multiple paragraphs can enter the rich editor without a key press. The paste and typing paths should leave the caret in the same position.",
+        "23": "The difficult round trip is a formatted draft that shrinks back to one line. Inline emphasis and links still need to survive the next expansion.",
+        "28": "A launch failure exercises serialization in both directions. The restored draft should have the same list structure and code indentation as the original."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "A second line can come from typing or pasting. Both should enable the same editor without requiring the full-height view.",
+        "4": "A long line that wraps visually is still one paragraph. Using the field height as the trigger would switch modes just because the window became narrower.",
+        "9": "Undo can remove the last line break. The draft must not lose its formatting or jump to the beginning in that transition."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "The selection is the anchor for the format menu. Clicking a formatting action should apply to that range even if focus moves to a button.",
+        "5": "A selection across two paragraphs is useful for comparing inline emphasis with block actions. One changes only the selected characters; the other changes both paragraphs.",
+        "10": "Near the top edge there may be no room above the selection. The menu needs an alternate position that does not cover the text being edited.",
+        "15": "Keyboard dismissal should restore focus without changing the selection. Applying a format and undoing it should also leave the surrounding text untouched."
+      },
+      "compact": "The multiline and expanded composer share an editable Markdown draft. Preserve formatting through paste, undo and mode changes. The selection menu applies commands to the original range and returns focus to the editor."
+    },
+    {
+      "beforeTool": {
+        "0": "A file between two words has a position in the draft. Moving it to a separate attachment tray would lose that position when the editor collapses.",
+        "3": "The compact representation only needs enough information to identify the resource. Expanding again should restore the full preview in the same place."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "An image has an intrinsic height much larger than a line of text. Its compact placeholder should use the existing line box rather than resize the input.",
+        "3": "Two images next to a short filename make a good height check. There should be no extra blank line or vertical scrollbar when the text still fits."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "Opening a picture should leave the draft alone. The preview needs to fit the window and return focus to the same image on close.",
+        "2": "A portrait image and a wide screenshot exercise opposite size limits. Neither should push the close control off screen."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "The plus button can group insert actions without taking space from the draft. Choosing a resource should insert it at the saved caret.",
+        "3": "Cancelling a picker is different from inserting an empty resource. The draft and the current selection should be unchanged."
+      },
+      "compact": "Resources stay inline and use compact placeholders in a single-line draft. An image opens in a separate preview. The plus menu inserts items at the caret; dismissing it leaves the draft unchanged."
+    },
+    {
+      "beforeTool": {
+        "0": "The direction depends on the available space around the trigger. A menu near the bottom of the composer has very different constraints from one in the title bar."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "Placement should use the measured menu height. A short list may fit below the button even when a longer one needs to open above it.",
+        "2": "When neither side fits, the larger side can hold a scrolling list. The filter and current selection should remain reachable.",
+        "5": "Resizing with the menu open is a useful edge case. The list should stay attached to the trigger rather than the old window coordinates."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "A nested picker needs a visible route back to its parent. Closing the entire menu forces the user to start again.",
+        "1": "Going back should restore the previous filter and highlighted item. Escape can follow the same path one level at a time."
+      },
+      "compact": "Menus open on a side with enough space and scroll when neither side fits. A nested picker has a Back action. Returning restores the parent menu and its selection."
+    },
+    {
+      "beforeTool": {
+        "0": "A side arrow suggests that hovering opens another menu. Here the list changes only after activation, so the arrow promises the wrong interaction."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "An ellipsis can indicate that the command needs another choice. Its usefulness depends on how many neighboring items already use it."
+      }
+    },
+    {
+      "beforeTool": {
+        "0": "If nearly every row has the same suffix, it no longer distinguishes the actions. Plain labels keep the list easy to scan, with Back inside the next view."
+      }
+    }
+  ]
+}

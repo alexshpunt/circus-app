@@ -1,0 +1,93 @@
+// Finds the extensions of Circus among the packages of Pi and reads their files for the page.
+import { readFileSync, realpathSync } from 'node:fs';
+import { readdir, readFile, realpath, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { isAbsolute, join, relative, sep } from 'node:path';
+
+const PI = join(homedir(),'.pi/agent');
+const NAME = /^[a-z0-9][a-z0-9-]*$/;
+/** The script and the ones that it imports. */
+const READABLE = /\.m?js$/;
+
+const isList = value => Array.isArray(value) && value.every(item => typeof item === 'string');
+
+/** Returns the folder of a package from the settings of Pi. */
+function folderOf(source, pi) {
+  if (source.startsWith('npm:')) return join(pi,'npm/node_modules',source.slice(4).replace(/(?<=.)@.*$/,''));
+  const repository = source.match(/^(?:git:|https:\/\/)(?:https:\/\/)?([^@]+?)(?:\.git)?(?:@.*)?$/);
+  if (repository) return join(pi,'git',repository[1]);
+  const path = source.replace(/^~(?=$|\/)/,homedir());
+  return isAbsolute(path) ? path : join(pi,path);
+}
+function readManifest(folder) {
+  try {
+    const {circus} = JSON.parse(readFileSync(join(folder,'package.json'),'utf8'));
+    return NAME.test(circus?.name) ? circus : undefined;
+  } catch {
+    // Pi tells about a package that is not there.
+  }
+}
+
+/** Returns [{name, title, scripts, problem, folder}]: the packages with a half for the window. The first one with a name wins. */
+export function findExtensions(pi = PI) {
+  let packages;
+  try { packages = JSON.parse(readFileSync(join(pi,'settings.json'),'utf8')).packages ?? []; } catch { return []; }
+  const found = new Map();
+  for (const entry of packages) {
+    const source = entry.source ?? entry,folder = folderOf(source,pi),manifest = readManifest(folder);
+    if (!manifest || found.has(manifest.name)) continue;
+    const {name,title = name,extensions:scripts = []} = manifest;
+    found.set(name,{name,title,scripts,problem:problemOf(manifest),folder:realpathSync(folder)});
+  }
+  return [...found.values()];
+}
+
+/** What is wrong with the part circus of a package.json, for the user. */
+function problemOf({extensions = [],entries = [],instructions = []}) {
+  if (!isList(extensions)) return '"circus.extensions" in its package.json must be a list of paths.';
+  if (!isList(entries)) return '"circus.entries" in its package.json must be a list of names.';
+  if (!isList(instructions)) return '"circus.instructions" in its package.json must be a list of lines.';
+}
+
+/** The time of the last change of a file that the page can load. */
+async function lastChange(folder) {
+  const entries = await readdir(folder,{withFileTypes:true});
+  const times = await Promise.all(entries.map(async entry => {
+    const path = join(folder,entry.name);
+    if (entry.isDirectory()) return entry.name.startsWith('.') || entry.name === 'node_modules' ? 0 : lastChange(path);
+    return READABLE.test(entry.name) ? (await stat(path)).mtimeMs : 0;
+  }));
+  return Math.max(0,...times);
+}
+
+/**
+ * Returns [{name, title, scripts}] for the page, where each script is an address. The version is in the path, so
+ * that an update also loads the files that the script imports. One that cannot run has {name, title, problem}, so
+ * that it does not stop the others.
+ */
+export function describeExtensions(extensions) {
+  return Promise.all(extensions.map(async ({name,title,scripts,problem,folder}) => {
+    if (problem) return {name,title,problem};
+    try {
+      const version = Math.round(await lastChange(folder)).toString(36);
+      return {name,title,scripts:scripts.map(script => ['/extensions',name,version,relative('/',join('/',script))].join('/'))};
+    } catch (error) {
+      // The folder of a package is gone for a moment during its update.
+      return {name,title,problem:error.message};
+    }
+  }));
+}
+
+/** Returns the text at an address from describeExtensions, or undefined. */
+export async function readExtension(extensions, address) {
+  try {
+    const [,root,name,,...path] = decodeURIComponent(address).split('/');
+    const {folder} = extensions.find(extension => extension.name === name) ?? {};
+    if (root !== 'extensions' || !folder || !READABLE.test(address)) return;
+    // A link must not lead out of the package.
+    const file = await realpath(join(folder,...path));
+    return file.startsWith(folder + sep) ? await readFile(file,'utf8') : undefined;
+  } catch {
+    // A wrong address or no such file. The page tells which extension asked for it.
+  }
+}

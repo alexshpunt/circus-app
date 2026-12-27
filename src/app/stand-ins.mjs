@@ -1,0 +1,41 @@
+// The app and the prototype are built from the same files. The prototype also has samples and views that only simulate
+// their work. The app gets these texts in their place: a path from src/ and what the file is there, as text or as another
+// file of src/. A path without a line here goes into both. When a view gets real content, delete its line.
+const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js',
+  'annotations/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
+  'document-review/pricing.css','terminal/commands.js','built-in/browser/pages.js','built-in/browser/sample-history.js',
+  'review/bar.css','review/bar.html'];
+const noView = 'module.exports=()=>null;';
+
+export const standIns = {
+  ...Object.fromEntries(empty.map(file => [file,''])),
+  // Views without real content yet.
+  'changes/index.js':noView,
+  'changes/example.js':'module.exports=[];',
+  'terminal/index.js':noView,
+  'files/example.js':'module.exports=()=>[];',
+  // No service turns speech into text yet.
+  'speech/sound-row.js':"const speechMode='';",
+  'speech/dictation.js':"$('dictate').hidden=true;\nfunction closeDictation(){}",
+  'speech/call.js':'var startCall;\nfunction endCall(){}',
+  // A real chat brings its own machines, agents, models, steps and context.
+  'models/catalog.js':{file:'app/models.js'},
+  'context/sample-report.js':'function sampleReport(){return {percent:0}}',
+  'agents/samples.js':"module.exports={more:{steps:[],reply:''},question:{},permission:{},turns:{},helpers:[]};",
+  'sidebar/example.js':{file:'app/projects.js'},
+  'document-review/picture-sample.js':'function samplePicture(){}',
+  'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
+  'panels/shot-list.js':'function attachShotList(){}',
+  'built-in/browser/samples.js':'module.exports=()=>{};',
+  // The Windows app and the host of the agents have these.
+  'updates/source.js':'module.exports=host=>host.updates??(host.noUpdates??=connectUpdates(()=>{}));',
+  'passwords/source.js':'module.exports=host=>host.passwords??null;',
+  'settings/source.js':'module.exports=host=>host.agents;',
+  // The review bar and the simulated desktop.
+  'review/agent.js':'function recordedTurn(){}\nfunction reply(){}',
+  'review/bar.js':'const reviewBar=null;',
+  'review/samples.js':"const START_FOLDER='~',reviewSample=false;\nObject.assign(runner,{example:[],shots:[]});",
+  'review/states.js':"function preview(){}\nfunction aboutText(){\n  const version=updates.state()?.version;\n  return 'Circus'+(version?' '+version:'')+'\\nChats with the agents of your machines.';\n}",
+  'sandbox/desktop.js':'const isolated=false;',
+  'sandbox/session.js':'startSession(parent.runner);',
+};

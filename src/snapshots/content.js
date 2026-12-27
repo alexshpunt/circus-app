@@ -1,0 +1,73 @@
+// Walks through the visible part of a view: its elements and texts, with their places inside a box.
+// A box is in the coordinates of the content, so it stays at its place while the view scrolls.
+
+const overlap = (a,b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+function meet(a,b) {
+  const x = Math.max(a.x,b.x), y = Math.max(a.y,b.y);
+  return {x,y,width:Math.min(a.x + a.width,b.x + b.width) - x,height:Math.min(a.y + a.height,b.y + b.height) - y};
+}
+
+// The place of a view on the screen. The window and the chat can have a zoom.
+function frameOf(scroller) {
+  // A web page scrolls as a whole, so its first element moves.
+  if (scroller === document.documentElement) return {zoom:1,left:-scrollX,top:-scrollY};
+  const {left,top,width} = scroller.getBoundingClientRect(), zoom = width / scroller.offsetWidth || 1;
+  return {zoom,left:left + (scroller.clientLeft - scroller.scrollLeft) * zoom,top:top + (scroller.clientTop - scroller.scrollTop) * zoom};
+}
+const visibleBox = scroller => ({x:scroller.scrollLeft,y:scroller.scrollTop,width:scroller.clientWidth,height:scroller.clientHeight});
+
+// `onElement` returns the state for the children, `onText` gets each text that is in the box.
+function visit(scroller,box,{onElement,onText,state}) {
+  const {zoom,left,top} = frameOf(scroller), range = new Range();
+  const place = rect => ({x:(rect.left - left) / zoom - box.x,y:(rect.top - top) / zoom - box.y,width:rect.width / zoom,height:rect.height / zoom});
+  function walk(parent,clip,state) {
+    for (const child of parent.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        if (!child.data.trim()) continue;
+        range.selectNodeContents(child);
+        const rect = place(range.getBoundingClientRect());
+        if (overlap(rect,clip)) onText(child,{rect,clip,state,place});
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE || child.classList.contains('snapshot')) continue;
+      const style = getComputedStyle(child);
+      if (style.display === 'none') continue;
+      if (style.display === 'contents') {
+        walk(child,clip,state);
+        continue;
+      }
+      const rect = place(child.getBoundingClientRect());
+      if (!overlap(rect,clip) || !child.checkVisibility({visibilityProperty:true})) continue;
+      const next = onElement(child,{style,rect,clip,state});
+      if (next) walk(child,style.overflowX === 'visible' || child === document.body ? clip : meet(clip,rect),next);
+    }
+  }
+  walk(scroller,{x:0,y:0,width:box.width,height:box.height},state);
+}
+
+// What the box shows, as a list of texts and pictures with their places. Headers that stay in view are not a part of the content.
+function contentOf(scroller,box) {
+  const SOLID = 'svg,img,canvas,input,textarea,select';
+  const content = [], add = (label,{x,y,width,height}) => content.push([label,x,y,width,height]);
+  visit(scroller,box,{
+    state:{},
+    onElement(element,{style,rect,state}) {
+      if (style.position === 'sticky' || style.position === 'fixed') return null;
+      if (!element.matches(SOLID)) return state;
+      // The list is stored with the drawing, so a password stays out of it.
+      add(element.localName + ' ' + (element.type === 'password' ? '' : element.value ?? ''),rect);
+      return null;
+    },
+    onText:(node,{rect}) => add(node.data,rect)
+  });
+  return content;
+}
+// Compares two lists, or only what they have in one area.
+function sameContent(old,now,area) {
+  const within = list => area ? list.filter(([,x,y,width,height]) => overlap({x,y,width,height},area)) : list;
+  const before = within(old), after = within(now);
+  return before.length === after.length && before.every(([label,...rect],i) =>
+    label === after[i][0] && rect.every((n,k) => Math.abs(n - after[i][k + 1]) < 1.5));
+}
+
+module.exports = {visit,contentOf,sameContent,visibleBox,overlap,frameOf};

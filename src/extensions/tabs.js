@@ -1,0 +1,63 @@
+// The tabs of an extension in the side panel, and its row in the page of a new tab.
+
+/**
+ * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
+ * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
+ * before: the view that the row stands before. Returns {create(), remove()}.
+ */
+module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open}) {
+  const takeOffer = panel?.offer({name,icon,before,open:guard(open)});
+  const roots = [];
+
+  function createFrame() {
+    const frame = document.createElement('section');
+    frame.className = 'review-frame';
+    frame.tabIndex = -1;
+    frame.setAttribute('aria-label',name);
+    return frame;
+  }
+  /** again() opens a closed tab anew, when its view itself cannot come back. */
+  function create({label = name,again} = {}) {
+    const index = roots.length,box = createFrame();
+    let root = box,isStarted = false;
+    root.id = id + (index ? '-' + (index + 1) : '');
+    roots.push(root);
+    const isOpen = () => !!document.getElementById('tab-' + root.id);
+    // The extension keeps its box. The comments put a frame around it.
+    function start() {
+      isStarted = true;
+      const frame = createFrame();
+      if (!cover({root:frame,box,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show})) return;
+      frame.id = box.id;
+      box.removeAttribute('id');
+      box.classList.replace('review-frame','tab-content');
+      root = roots[index] = frame;
+    }
+    function show() {
+      if (!isStarted) start();
+      if (!root.isConnected) document.getElementById('documents').append(root);
+      panel.openReview(root,'',label,again && guard(again));
+    }
+    return {
+      box,isOpen,open:show,
+      isCurrent:() => panel?.currentPane() === root.id,
+      close() {
+        if (isOpen()) panel.closeTab(root.id);
+      },
+      rename(next) {
+        label = next;
+        panel?.nameTab(root.id,next);
+      }
+    };
+  }
+  return {
+    create,
+    remove() {
+      takeOffer?.();
+      for (const root of roots) {
+        panel?.takeView(root.id);
+        root.remove();
+      }
+    }
+  };
+};

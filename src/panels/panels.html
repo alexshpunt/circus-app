@@ -1,0 +1,31 @@
+  <header id="chatHeader" class="pane-head">
+    <button id="paneTitle" aria-haspopup="dialog" aria-expanded="false" aria-controls="chatLook"><span id="chatMark"></span><bdi></bdi></button>
+    <button id="ownerButton" hidden></button>
+    <button id="giveBack" hidden>Give back</button>
+    <button class="icon-button" id="actToggle" title="Open side panel (Ctrl+J)" aria-label="Open side panel" aria-controls="panelHeader"></button>
+  <section id="chatLook" role="dialog" aria-label="Name and icon" tabindex="-1" hidden>
+    <label>Name<input type="text" id="chatName" autocomplete="off" spellcheck="false"></label>
+    <fieldset><legend>Icon</legend>
+      <div class="look-choices"><div id="chatIcons"></div><button id="moreIcons" class="look-more" title="More icons" aria-label="More icons" aria-expanded="false" aria-controls="iconLibrary"></button></div>
+      <div id="iconLibrary" class="look-extra" hidden>
+        <div id="libraryIcons" class="look-choices"></div>
+        <button id="uploadIcon">Upload image…</button><input type="file" id="iconFile" accept="image/*" aria-label="Icon image" hidden>
+        <p id="iconError" role="alert"></p>
+      </div>
+    </fieldset>
+    <fieldset><legend>Color</legend>
+      <div class="look-choices"><div id="chatColors"></div><button id="customColor" class="look-more" title="Custom color" aria-label="Custom color" aria-expanded="false" aria-controls="colorPicker"><span></span></button></div>
+      <div id="colorPicker" class="look-extra" hidden></div>
+    </fieldset>
+    <button id="exportChat">Export…</button>
+  </section>
+  </header>
+  <div id="divider" role="separator" aria-label="Side panel width" aria-orientation="vertical"
+       tabindex="0" title="Drag to resize · Double-click to reset"></div>
+  <header class="pane-head" id="panelHeader">
+    <button class="icon-button" id="closePane" title="Close side panel (Ctrl+J)" aria-label="Close side panel"></button>
+    <div id="paneTabs" role="tablist" aria-label="Side panel"></div>
+    <button class="icon-button" id="addPane" title="New tab" aria-label="New tab"></button>
+    <button class="icon-button" id="expandPanel"></button>
+  </header>
+  <section id="documents"></section>

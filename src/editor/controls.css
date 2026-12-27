@@ -1,0 +1,35 @@
+/* The buttons in the composer and the settings below it belong to the interface, not to the text. So they are
+   raised plates, and a plate needs no chevron to look pressable. */
+#main :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
+  width:33px;
+  height:33px;
+  border-radius:7px;
+  background:var(--raised-fill);
+  box-shadow:var(--raised-edge);
+  color:color-mix(in srgb,var(--text) 70%,transparent);
+}
+#main :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
+
+/* The settings are used less often. Their plates let more of the paper through. Neighbors form one plate:
+   a line divides them, and only the half under the pointer reacts. */
+#main .options .chip{
+  border-radius:0;
+  padding-inline:8px;
+  background:color-mix(in srgb,var(--sheet-light) 25%,transparent);
+  box-shadow:inset 0 1px color-mix(in srgb,var(--rim) 60%,transparent),
+    0 1px 1px color-mix(in srgb,var(--lift) 60%,transparent),
+    0 0 0 1px color-mix(in srgb,var(--ink-secondary) 7%,transparent);
+}
+#main .options #machine,.home #main .options #agent,#main .options :is(#contextChip,#contextUsage[hidden]+#modelChip),
+#main .options #modelChip:first-child{border-radius:6px 0 0 6px}
+#main .options :is(#folder,#levelChip){border-radius:0 6px 6px 0}
+/* An agent that did not tell its models or levels yet has no plate for them. */
+#main .options .chip[hidden]{display:none}
+.home #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
+#main .options #modelChip:has(+#levelChip[hidden]){border-start-end-radius:6px;border-end-end-radius:6px}
+
+#main :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):hover{background:var(--raised-hover)}
+#main :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):is(:active,.open){
+  background:var(--sunken-fill);
+  box-shadow:var(--sunken-edge);
+}

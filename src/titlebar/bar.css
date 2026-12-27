@@ -1,0 +1,62 @@
+/* Windows caption. Only the menu and caption buttons take pointer input from the drag area. */
+.titlebar {
+  flex: none; display: grid; align-items: center; height: 32px;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, max-content) minmax(max-content, 1fr);
+  background: var(--chrome); box-shadow: inset 0 -1px var(--hairline);
+  font: 12px/16px "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  user-select: none; touch-action: none; position: relative; z-index: 5; container-type: inline-size;
+}
+.titlebar button { display: grid; place-items: center; flex: none; cursor: default; outline-offset: -2px; }
+.titlebar button:is(:hover, .open) { background: color-mix(in srgb, var(--text) 7%, transparent); }
+.titlebar button:active { background: color-mix(in srgb, var(--text) 11%, transparent); }
+.tb-btn { height: 26px; padding: 0 8px; border-radius: 4px; }
+#menuBtn, #menubar { justify-self: start; margin-left: 4px; }
+#menuBtn { width: 32px; padding: 0; }
+#menuBtn .ico { width: 20px; height: 20px; }
+#menubar { display: none; }
+@container (min-width: 644px) {
+  .classic #menubar { display: flex; }
+  .classic #menuBtn { display: none; }
+}
+#caption { display: flex; align-items: center; min-width: 0; margin: 0 12px; white-space: pre; }
+#topic { overflow: hidden; text-overflow: ellipsis; }
+.window-controls { display: flex; height: 100%; justify-self: end; }
+.window-control { width: 46px; height: 100%; }
+.window-control svg { width: 12px; height: 12px; stroke: currentColor; fill: none; }
+#closeWindow:hover { background: #c42b1c; color: white; }
+#closeWindow:active { background: #a92316; }
+#maximize .maximize, .restored #maximize .restore { display: none; }
+.restored #maximize .maximize { display: block; }
+
+/* Prototype only: the way back from the UI kit. Amber, as the Review controls. */
+.titlebar #kitToggle[aria-pressed=false] { display:none; }
+.titlebar #kitToggle {
+  height:22px; padding:0 9px; margin-right:6px; align-self:center; border-radius:6px; cursor:pointer;
+  background:color-mix(in srgb,#ffb52e 26%,transparent); box-shadow:var(--raised-edge);
+}
+.titlebar #kitToggle:hover { background:color-mix(in srgb,#ffb52e 42%,transparent); }
+.titlebar #kitToggle[aria-pressed=true] { box-shadow:var(--sunken-edge); }
+#kitView { position:absolute; inset:33px 0 0; width:100%; height:calc(100% - 33px); border:0; visibility:hidden; z-index:90; }
+.kit-open > :not(#titlebar) { visibility:hidden; }
+.kit-open > #kitView { visibility:visible; }
+/* With the sidebar, the caption lies over the headers of the panes and takes no row of its own. */
+#sidebarToggle, #sidebarToggle[aria-expanded=false] .pane { display:none; }
+#sidebarToggle .pane { fill:currentColor; stroke:none; }
+#titlebar.with-sidebar {
+  position:absolute; inset:0 0 auto; display:flex; height:calc(var(--bar-height) - 1px); padding-right:calc(var(--edge-gap) - 2px);
+  background:none; box-shadow:none; pointer-events:none;
+}
+#titlebar.with-sidebar button { pointer-events:auto; }
+#titlebar.with-sidebar .window-controls { margin-left:auto; align-items:center; }
+#titlebar.with-sidebar :is(#caption,#menuBtn,#menubar) { display:none; }
+#titlebar.with-sidebar #sidebarToggle { display:grid; position:absolute; left:calc(var(--edge-gap) - 2px); }
+/* The toggle ends the sidebar header, as its mirror image starts the header of the side panel. */
+#titlebar.with-sidebar #sidebarToggle[aria-expanded=true] {
+  left:calc(var(--sidebar-width) / var(--caption-scale,1) - 29px - var(--edge-gap));
+}
+.titlebar.with-sidebar #kitToggle { width:32px; height:26px; margin-right:2px; padding:0; }
+.kit-open #titlebar.with-sidebar { background:var(--sidebar-paper); }
+.kit-open #sidebarToggle { visibility:hidden; }
+.with-sidebar ~ #kitView { inset:var(--bar-height) 0 0; height:calc(100% - var(--bar-height)); }
+.with-sidebar .window-control { width:var(--action-width); height:var(--action-hit); }
+.with-sidebar .window-control svg { width:var(--action-icon); height:var(--action-icon); }

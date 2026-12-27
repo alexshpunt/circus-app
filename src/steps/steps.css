@@ -1,0 +1,74 @@
+/* What a step did. The rows follow the row of the step in call-row-styles.js. */
+#main :is(.change-count,.step-failed) {order:2;flex:none;font-variant-numeric:tabular-nums}
+#main .step-failed {color:var(--err);font-weight:600}
+
+/* An open step is one box, like a file in a pull request: its row is the top, and the parts follow with
+   a hairline between them. Text starts at the same place as in a closed row. */
+#main :is(.call,.thought)[open] {
+  margin-block:6px 10px;border-radius:8.8px;overflow:clip;
+  background:var(--raised-fill);box-shadow:var(--raised-edge);
+}
+/* The row stays in view while its parts scroll, and then has a shadow over them. */
+#main :is(.call,.thought)[open]>summary {
+  position:sticky;top:0;z-index:2;container-type:scroll-state;
+  min-height:31px;border-radius:0;border-bottom:1px solid var(--hairline);line-height:31px;
+}
+#main :is(.call,.thought)[open]:not(.failed)>summary:not(:hover) {background:var(--chrome)}
+/* History has a padding above its steps. The parts would show in it, above the row. */
+#main #activity :is(.call,.thought)[open]>summary {top:-10px}
+@container scroll-state(stuck:top) {
+  #main :is(.call,.thought)[open]>summary::after {
+    content:"";position:absolute;inset:calc(100% + 1px) 0 auto;height:7px;pointer-events:none;
+    background:linear-gradient(var(--lift),transparent);
+  }
+}
+#main :is(.call,.thought)[open] summary:focus-visible {outline-offset:-2px}
+#main .call-content>span {display:block;padding-inline:9px;line-height:31px}
+#main .call>summary:not(.clipped)+.call-content>.whole-target:not(.always) {display:none}
+#main .call-content :is(.tool-section>summary,.action-row>summary,.action-line) {min-height:29px;padding-inline:9px}
+#main .call-content :is(.tool-section,.action-list,.action-row,.whole-target)+* {border-top:1px solid color-mix(in srgb,var(--hairline) 65%,transparent)}
+
+#main :is(.action-row>summary,.action-line) {
+  display:flex;align-items:baseline;gap:9px;color:var(--muted);line-height:29px;white-space:nowrap;
+}
+#main .action-row>summary:hover {background:var(--hover)}
+#main .action-row strong {min-width:0;max-width:60%;color:var(--text);font-weight:400;overflow:hidden;text-overflow:ellipsis}
+#main .action-row .chevron {margin-left:-3px}
+#main .action-row .argument {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#main .action-row .fate {color:var(--text)}
+#main .action-row time {order:3;min-width:42px;text-align:right}
+#main .action-row .verb {flex:none;width:4.2em}
+#main .tool-section>summary>span {font-variant-numeric:tabular-nums}
+
+/* Code with line numbers. The numbers and the signs stay out of a selection. */
+#main .code-rows {
+  padding-block:6.6px;color:var(--ink-secondary);background:var(--quiet-fill);
+  font:var(--mono-size,11.5px)/18.7px var(--mono);
+}
+#main .code-row {display:grid;grid-template-columns:4ch 1ch minmax(0,1fr);column-gap:1ch;padding-inline:8.8px}
+#main .code-row :is(.number,.sign) {color:var(--muted);text-align:right;user-select:none}
+#main .code-row .number {opacity:.7}
+#main .code-row code {padding:0;color:inherit;background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+#main .code-rows:not(.diff) .code-row {grid-template-columns:4ch minmax(0,1fr)}
+#main .code-rows:not(.diff) .sign {display:none}
+#main .code-rows.plain .code-row {display:block}
+#main .code-rows.plain .number {display:none}
+#main .code-row.added {background:color-mix(in srgb,var(--ok) 11%,transparent)}
+#main .code-row.removed {background:color-mix(in srgb,var(--err) 9%,transparent)}
+#main .code-row.added .sign {color:var(--ok)}
+#main .code-row.removed .sign {color:var(--err)}
+#main .code-row mark {color:inherit;background:color-mix(in srgb,var(--accent) 24%,transparent)}
+#main .code-row.added mark {background:color-mix(in srgb,var(--ok) 26%,transparent)}
+#main .code-row.removed mark {background:color-mix(in srgb,var(--err) 22%,transparent)}
+#main .code-gap>summary {display:flex;align-items:center;gap:6px;min-height:24px;padding-inline:8.8px;color:var(--muted);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif}
+#main .code-gap>summary:hover {background:var(--hover)}
+#main .call-content .k {font-weight:400}
+#main .code-note {color:var(--muted);font-style:italic}
+
+/* In a narrow column the size of a change matters more than its milliseconds. */
+#main .work-list {container:steps / inline-size}
+@container steps (max-width:420px) {
+  #main .call>summary:has(>.change-count)>time:nth-of-type(2),
+  #main .action-row :has(>.change-count)>time,
+  #main .action-row summary:has(>.change-count)>time {display:none}
+}

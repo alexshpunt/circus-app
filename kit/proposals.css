@@ -1,0 +1,101 @@
+/* Proposed controls. Nothing here is in the product until the user approves the block.
+   One height (32 px), one radius (6 px), one focus ring, one fill for the chosen state. */
+.ui-btn {display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:6px;background:var(--composer);box-shadow:var(--raised-edge);color:var(--text);white-space:nowrap;cursor:pointer}
+.ui-btn:hover:enabled {background:var(--hover)}
+.ui-btn:active:enabled {background:var(--card-inner);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink-secondary) 14%,transparent)}
+.ui-btn.primary {background:var(--chosen-ink);color:var(--bg);box-shadow:none;font-weight:600}
+.ui-btn.primary:hover:enabled {background:color-mix(in srgb,var(--chosen-ink) 86%,black)}
+.ui-btn.primary:active:enabled {background:color-mix(in srgb,var(--chosen-ink) 72%,black);box-shadow:none}
+.ui-btn.quiet {background:none;box-shadow:none;color:var(--ink-secondary)}
+.ui-btn.quiet:hover:enabled {background:var(--hover);color:var(--text)}
+.ui-btn.danger {background:var(--err);color:var(--bg);box-shadow:none;font-weight:600}
+.ui-btn.danger:hover:enabled {background:color-mix(in srgb,var(--err) 84%,black)}
+.ui-btn.danger:active:enabled {background:color-mix(in srgb,var(--err) 70%,black);box-shadow:none}
+.ui-btn.small {height:26px;padding:0 8px}
+.ui-btn .ico {width:14px;height:14px}
+:is(.ui-btn,.ui-select,.ui-segment button):focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
+
+.ui-segment {display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--text) 7%,transparent)}
+.ui-segment button {height:28px;padding:0 12px;border-radius:6px;color:var(--ink-secondary)}
+.ui-segment button:hover {color:var(--text)}
+.ui-segment [aria-checked=true] {background:var(--bg);color:var(--text);box-shadow:var(--raised-edge)}
+
+.ui-field {display:grid;gap:4px;width:min(320px,100%)}
+.ui-field>span:first-child {color:var(--ink-secondary)}
+.ui-field small {color:var(--muted);font-size:12px;line-height:16px}
+.ui-field .error {color:var(--err)}
+.ui-input,.ui-select {width:100%;height:32px;padding:0 8px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit;outline:none}
+textarea.ui-input {height:auto;padding:6px 8px;resize:vertical}
+.ui-input::placeholder {color:var(--muted)}
+.ui-input[aria-invalid=true] {box-shadow:inset 0 1px 2px var(--dent),inset 0 0 0 1px var(--err),0 1px var(--rim)}
+.ui-input:disabled {background:var(--card-inner);box-shadow:none;color:var(--muted)}
+.ui-select {display:flex;align-items:center;gap:8px;box-shadow:0 1px 2px var(--lift);text-align:left;cursor:pointer}
+.ui-select:is(:hover,.open) {background:var(--card)}
+.ui-select .chevron {margin-left:auto}
+.ui-search {position:relative;display:flex;align-items:center;width:min(320px,100%)}
+.ui-search .ico {position:absolute;left:9px;width:14px;height:14px;color:var(--muted);pointer-events:none}
+.ui-search input {padding-inline:30px}
+.ui-search button {position:absolute;right:3px;display:grid;place-items:center;width:26px;height:26px;border-radius:4px;color:var(--muted)}
+.ui-search button:hover {background:var(--hover);color:var(--text)}
+.ui-search:has(:placeholder-shown) button {display:none}
+
+.ui-check {display:flex;align-items:center;gap:8px;min-height:32px;width:fit-content;cursor:pointer}
+.ui-check input {appearance:none;flex:none;width:16px;height:16px;margin:0;border:1px solid #a69e90;border-radius:4px;background:var(--bg) center/12px no-repeat;cursor:pointer;outline-offset:2px}
+.ui-check input[type=radio] {border-radius:50%}
+.ui-check input:focus-visible {outline:2px solid var(--row-focus)}
+.ui-check:hover input:enabled {border-color:var(--ink-secondary)}
+.ui-check input:is(:checked,:indeterminate) {border-color:var(--chosen-ink);background-color:var(--chosen-ink)}
+.ui-check input[type=checkbox]:checked {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fffdf9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.3 2.4 2.4 4.6-5'/%3E%3C/svg%3E")}
+.ui-check input[type=checkbox]:indeterminate {background-image:linear-gradient(var(--bg) 0 0);background-size:8px 2px}
+.ui-check input[type=radio]:checked {background-image:radial-gradient(circle,var(--bg) 3px,transparent 3.5px)}
+.ui-check:has(:disabled) {opacity:.5;cursor:default}
+.ui-check input.ui-switch {width:32px;height:18px;border:0;border-radius:9px;background:radial-gradient(circle,var(--bg) 7px,transparent 7.5px) left 0 center/18px 18px no-repeat #a69e90;transition:background-position .12s ease-out}
+.ui-check input.ui-switch:checked {background-color:var(--chosen-ink);background-image:radial-gradient(circle,var(--bg) 7px,transparent 7.5px);background-size:18px 18px;background-position:right 0 center}
+
+
+.ui-tip {width:max-content;max-width:280px;padding:4px 8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;line-height:18px}
+.ui-tip kbd {margin-left:6px;padding:0;border:0;background:none;color:inherit;font:inherit;opacity:.7}
+.ui-tip-anchor {position:relative}
+.ui-tip-anchor .ui-tip {position:absolute;z-index:5;top:calc(100% + 6px);left:50%;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .1s}
+.ui-tip-anchor:is(:hover,:focus-within) .ui-tip {opacity:1;transition-delay:.4s}
+
+.ui-dialog {width:min(420px,100%);padding:20px;border-radius:11px;background:var(--bg);box-shadow:var(--shadow)}
+.ui-dialog h3 {margin:0 0 6px;font-size:14px;line-height:20px;font-weight:600}
+.ui-dialog p {margin:0;color:var(--ink-secondary)}
+.ui-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+.ui-progress {width:240px;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--chosen-ink) var(--fill),var(--card-inner) 0)}
+.ui-skeleton {display:grid;gap:10px;width:min(320px,100%)}
+.ui-skeleton i {height:10px;border-radius:3px;background:var(--card-inner)}
+.ui-banner {display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 4px 4px 12px;border-radius:6px;background:color-mix(in srgb,var(--tone) 12%,var(--bg))}
+.ui-banner>span {flex:1;min-width:0}
+.ui-banner strong {font-weight:600}
+.ui-empty {display:grid;justify-items:center;gap:4px;padding:32px 16px;text-align:center;color:var(--muted)}
+.ui-empty strong {color:var(--text);font-weight:600}
+.ui-empty .ui-btn {margin-top:12px}
+
+.ui-table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ui-table :is(th,td) {height:32px;padding:0 12px 0 0;border-bottom:1px solid var(--hairline);text-align:left;white-space:nowrap}
+.ui-table th {color:var(--muted);font-weight:400}
+.ui-table .num {text-align:right}
+.ui-table tbody tr:hover {background:var(--hover)}
+.ui-list {display:grid;grid-template-columns:minmax(0,1fr)}
+.ui-item {display:flex;align-items:center;gap:8px;min-height:32px;padding:0 0 0 8px;border-radius:6px;cursor:pointer}
+.ui-item .harness {flex:none;width:16px;height:16px}
+.ui-item:hover {background:var(--hover)}
+.ui-item[aria-selected=true] {background:var(--chosen);color:var(--chosen-ink)}
+.ui-item>.name {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-item>.meta {padding-right:8px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ui-item>.act {display:none}
+.ui-item:is(:hover,:focus-within)>.act {display:flex}
+.ui-item:is(:hover,:focus-within)>.meta {display:none}
+.ui-icon {display:grid;place-items:center;flex:none;width:var(--action-hit);height:var(--action-hit);border-radius:6px;color:var(--ink-secondary)}
+.ui-icon:hover {background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}
+.ui-icon svg {width:var(--action-icon);height:var(--action-icon);stroke:currentColor}
+
+.ui-form {display:grid}
+.ui-form>div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 24px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--hairline)}
+.ui-form>div:last-child {border:0}
+.ui-form small {display:block;color:var(--muted);font-size:12px;line-height:16px}
+.ui-form .ui-select {width:180px}
+@media (prefers-reduced-motion:reduce) {.ui-check input.ui-switch {animation:none;transition:none}}

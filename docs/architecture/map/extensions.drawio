@@ -1,0 +1,244 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="extensions" name="Extensions">
+<mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1620" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="x-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Extensions: a GUI that is yours" vertex="1">
+<mxGeometry height="36" width="980" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="x-l0" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Exists" vertex="1">
+<mxGeometry height="32" width="110" x="1200" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-l1" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="Decided" vertex="1">
+<mxGeometry height="32" width="110" x="1325" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-l2" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="Proposed" vertex="1">
+<mxGeometry height="32" width="110" x="1450" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-h1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1. A chat has built-in, global and local extensions. The folder of its agent decides which local ones" vertex="1">
+<mxGeometry height="36" width="1200" x="40" y="85" as="geometry" />
+</mxCell>
+<mxCell id="x-1a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1A · Local, project Shop&lt;/b&gt;&lt;br&gt;.circus/extensions in the project&lt;br&gt;has: Board" vertex="1">
+<mxGeometry height="90" width="280" x="40" y="170" as="geometry" />
+</mxCell>
+<mxCell id="x-1b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1B · Local, project Game&lt;/b&gt;&lt;br&gt;.circus/extensions in the project&lt;br&gt;has: Level viewer" vertex="1">
+<mxGeometry height="90" width="280" x="40" y="290" as="geometry" />
+</mxCell>
+<mxCell id="x-1c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1C · Do you trust this folder?&lt;/b&gt;&lt;br&gt;&lt;br&gt;Until you do, only built-in and global extensions run&lt;br&gt;&lt;br&gt;[ Trust ]&amp;nbsp;&amp;nbsp;[ Not now ]&lt;br&gt;[x] Remember for this folder&lt;br&gt;&lt;br&gt;In Settings: trust this folder later, or trust all folders" vertex="1">
+<mxGeometry height="210" width="240" x="380" y="170" as="geometry" />
+</mxCell>
+<mxCell id="x-1g" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1G · Each extension has a switch, also a built-in one&lt;/b&gt;&lt;br&gt;for all projects or only for one. The project wins" vertex="1">
+<mxGeometry height="65" width="580" x="40" y="405" as="geometry" />
+</mxCell>
+<mxCell id="x-win" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=15;fontStyle=1;fillColor=#EEF6EC;strokeColor=#82B366;fontColor=#222222;" value="Circus window" vertex="1">
+<mxGeometry height="340" width="520" x="680" y="130" as="geometry" />
+</mxCell>
+<mxCell id="x-c1" parent="x-win" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=14;fontStyle=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Chat 1 · its agent works in Shop" vertex="1">
+<mxGeometry height="90" width="480" x="20" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c1f" parent="x-c1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="built-in: Questions" vertex="1">
+<mxGeometry height="36" width="140" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c1q" parent="x-c1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="global: Notes" vertex="1">
+<mxGeometry height="36" width="140" x="165" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c1l" parent="x-c1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="local: Board" vertex="1">
+<mxGeometry height="36" width="150" x="315" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c2" parent="x-win" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=14;fontStyle=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Chat 2 · its agent works in Game" vertex="1">
+<mxGeometry height="90" width="480" x="20" y="160" as="geometry" />
+</mxCell>
+<mxCell id="x-c2f" parent="x-c2" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="built-in: Questions" vertex="1">
+<mxGeometry height="36" width="140" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c2q" parent="x-c2" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="global: Notes" vertex="1">
+<mxGeometry height="36" width="140" x="165" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-c2l" parent="x-c2" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="local: Level viewer" vertex="1">
+<mxGeometry height="36" width="150" x="315" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-1e" parent="x-win" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;1E&lt;/b&gt; · Sidebar and layout: follow the chat in focus" vertex="1">
+<mxGeometry height="50" width="480" x="20" y="275" as="geometry" />
+</mxCell>
+<mxCell id="x-all" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=15;fontStyle=1;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="In every chat" vertex="1">
+<mxGeometry height="340" width="300" x="1260" y="130" as="geometry" />
+</mxCell>
+<mxCell id="x-1f" parent="x-all" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1F · Built-in&lt;/b&gt;&lt;br&gt;installed with Circus&lt;br&gt;has: Questions, Files, Changes, Browser&lt;br&gt;&lt;br&gt;On by default. You can turn each one off" vertex="1">
+<mxGeometry height="130" width="270" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-1d" parent="x-all" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1D · Global&lt;/b&gt;&lt;br&gt;~/.circus/extensions&lt;br&gt;has: Notes&lt;br&gt;&lt;br&gt;As ~/.pi/agent/extensions in Pi" vertex="1">
+<mxGeometry height="140" width="270" x="15" y="185" as="geometry" />
+</mxCell>
+<mxCell id="x-e1" edge="1" parent="1" source="x-1a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.21428571428571427;entryDx=0;entryDy=0;" target="x-1c" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e2" edge="1" parent="1" source="x-1b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7857142857142857;entryDx=0;entryDy=0;" target="x-1c" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e3" edge="1" parent="1" source="x-1c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.21428571428571427;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-c1" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e4" edge="1" parent="1" source="x-1c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.7857142857142857;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-c2" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e5" edge="1" parent="1" source="x-all" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0;exitY=0.25;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="x-c1" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e6" edge="1" parent="1" source="x-all" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0;exitY=0.6029411764705882;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="x-c2" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-h2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2. You press another chat, and the window changes with the project" vertex="1">
+<mxGeometry height="36" width="1200" x="40" y="500" as="geometry" />
+</mxCell>
+<mxCell id="x-2a" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=15;fontStyle=1;fillColor=#EEF6EC;strokeColor=#82B366;fontColor=#222222;" value="2A · Chat 1 in focus, project Shop" vertex="1">
+<mxGeometry height="300" width="660" x="40" y="545" as="geometry" />
+</mxCell>
+<mxCell id="x-a1" parent="x-2a" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="Sidebar" vertex="1">
+<mxGeometry height="245" width="130" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-a2" parent="x-2a" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="Chat 1" vertex="1">
+<mxGeometry height="245" width="250" x="155" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-a3" parent="x-2a" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;Board&lt;/b&gt;&lt;br&gt;a side panel from the extension of Shop" vertex="1">
+<mxGeometry height="245" width="230" x="415" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-2b" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=15;fontStyle=1;fillColor=#EEF6EC;strokeColor=#82B366;fontColor=#222222;" value="2B · Chat 2 in focus, project Game" vertex="1">
+<mxGeometry height="300" width="660" x="900" y="545" as="geometry" />
+</mxCell>
+<mxCell id="x-b1" parent="x-2b" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;Level viewer&lt;/b&gt;&lt;br&gt;from the extension of Game&lt;br&gt;&lt;br&gt;It takes the main place&lt;br&gt;and hides the sidebar" vertex="1">
+<mxGeometry height="245" width="430" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-b2" parent="x-2b" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="Chat 2" vertex="1">
+<mxGeometry height="245" width="190" x="455" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-e7" edge="1" parent="1" source="x-2a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-2b" value="you press Chat 2">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-h3" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3. One package extends the agent and the window. Example: a question to you" vertex="1">
+<mxGeometry height="36" width="1200" x="40" y="875" as="geometry" />
+</mxCell>
+<mxCell id="x-3a" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=6;spacingBottom=8;fontSize=15;fontStyle=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="3A · Package ask_user" vertex="1">
+<mxGeometry height="95" width="1520" x="40" y="920" as="geometry" />
+</mxCell>
+<mxCell id="x-3p" parent="x-3a" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="part for Pi: the tool" vertex="1">
+<mxGeometry height="42" width="330" x="15" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-3f" parent="x-3a" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;" value="part for Circus: the form" vertex="1">
+<mxGeometry height="42" width="330" x="1175" y="40" as="geometry" />
+</mxCell>
+<mxCell id="x-3b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;3B · Pi&lt;/b&gt;&lt;br&gt;calls the tool ask_user" vertex="1">
+<mxGeometry height="90" width="360" x="40" y="1075" as="geometry" />
+</mxCell>
+<mxCell id="x-3c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3C · Any agent, also Codex and Claude Code&lt;/b&gt;&lt;br&gt;writes the question as a Markdown block in its reply" vertex="1">
+<mxGeometry height="90" width="360" x="40" y="1205" as="geometry" />
+</mxCell>
+<mxCell id="x-3d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3D · Agent host&lt;/b&gt;&lt;br&gt;&lt;br&gt;gets a new channel that carries data between the two parts" vertex="1">
+<mxGeometry height="220" width="280" x="660" y="1075" as="geometry" />
+</mxCell>
+<mxCell id="x-3e" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3E · The chat shows the same form for both&lt;/b&gt;&lt;br&gt;&lt;br&gt;Where do we store the orders?&lt;br&gt;&lt;br&gt;[ SQLite ]&amp;nbsp;&amp;nbsp;&amp;nbsp;[ Postgres ]&amp;nbsp;&amp;nbsp;&amp;nbsp;[ own answer ]" vertex="1">
+<mxGeometry height="220" width="360" x="1200" y="1075" as="geometry" />
+</mxCell>
+<mxCell id="x-e8" edge="1" parent="1" source="x-3p" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="x-3b" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e9" edge="1" parent="1" source="x-3f" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="x-3e" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e10" edge="1" parent="1" source="x-3b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.20454545454545456;entryDx=0;entryDy=0;" target="x-3d" value="question and answer">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e11" edge="1" parent="1" source="x-3d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.20454545454545456;exitDx=0;exitDy=0;entryX=0;entryY=0.20454545454545456;entryDx=0;entryDy=0;" target="x-3e" value="question and answer">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e12" edge="1" parent="1" source="x-3c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.7954545454545454;entryDx=0;entryDy=0;" target="x-3d" value="the answer comes&lt;br&gt;as your message">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e13" edge="1" parent="1" source="x-3d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.7954545454545454;exitDx=0;exitDy=0;entryX=0;entryY=0.7954545454545454;entryDx=0;entryDy=0;" target="x-3e" value="question and answer">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-h3m" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=14;fontStyle=1;" value="What the agent does while the question is open" vertex="1">
+<mxGeometry height="30" width="1200" x="40" y="1310" as="geometry" />
+</mxCell>
+<mxCell id="x-3g" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3F · It waits&lt;/b&gt;&lt;br&gt;The agent stops until you answer" vertex="1">
+<mxGeometry height="80" width="480" x="40" y="1345" as="geometry" />
+</mxCell>
+<mxCell id="x-3h" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3G · It works on&lt;/b&gt;&lt;br&gt;Your answer comes in at its next step" vertex="1">
+<mxGeometry height="80" width="480" x="560" y="1345" as="geometry" />
+</mxCell>
+<mxCell id="x-3i" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3H · It has finished or sleeps&lt;/b&gt;&lt;br&gt;Your answer wakes it" vertex="1">
+<mxGeometry height="80" width="480" x="1080" y="1345" as="geometry" />
+</mxCell>
+<mxCell id="x-h3s" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=14;fontStyle=1;" value="Where the question is stored, and how Circus gets it" vertex="1">
+<mxGeometry height="30" width="1200" x="40" y="1445" as="geometry" />
+</mxCell>
+<mxCell id="x-3j" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3I · Session of the agent&lt;/b&gt;&lt;br&gt;the only truth: the question, the answer,&lt;br&gt;and if the agent got it" vertex="1">
+<mxGeometry height="110" width="340" x="40" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="x-3k" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3J · History of Circus&lt;/b&gt;&lt;br&gt;a copy, also there while the agent sleeps" vertex="1">
+<mxGeometry height="110" width="300" x="500" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="x-3m" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3K · Part for Circus&lt;/b&gt;&lt;br&gt;finds the open questions in the entries of its chat and draws the form" vertex="1">
+<mxGeometry height="110" width="300" x="920" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="x-3l" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3L · Answer that you did not send yet&lt;/b&gt;&lt;br&gt;stays in Circus, next to the draft of your message" vertex="1">
+<mxGeometry height="110" width="300" x="1260" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="x-e20" edge="1" parent="1" source="x-3j" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="x-3k" value="entries">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e21" edge="1" parent="1" source="x-3k" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="x-3m" value="entries">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e22" edge="1" parent="1" source="x-3m" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="x-3j" value="your answer goes to the part for Pi, and it writes it down">
+<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="1070" y="1620" /><mxPoint x="210" y="1620" /></Array></mxGeometry>
+</mxCell>
+<mxCell id="x-h4" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4. An extension changes while you work" vertex="1">
+<mxGeometry height="36" width="1200" x="40" y="1665" as="geometry" />
+</mxCell>
+<mxCell id="x-4a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4A · You or your agent write a file&lt;/b&gt;&lt;br&gt;in .circus/extensions" vertex="1">
+<mxGeometry height="100" width="320" x="40" y="1710" as="geometry" />
+</mxCell>
+<mxCell id="x-4b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4B · Circus sees the change&lt;/b&gt;&lt;br&gt;without a restart" vertex="1">
+<mxGeometry height="100" width="320" x="440" y="1710" as="geometry" />
+</mxCell>
+<mxCell id="x-4c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4C · Only the extension loads again&lt;/b&gt;&lt;br&gt;Your draft, the scroll position and the agent stay" vertex="1">
+<mxGeometry height="100" width="320" x="840" y="1710" as="geometry" />
+</mxCell>
+<mxCell id="x-4d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4D · You turn it off&lt;/b&gt;&lt;br&gt;Everything that it added goes away" vertex="1">
+<mxGeometry height="100" width="320" x="1240" y="1710" as="geometry" />
+</mxCell>
+<mxCell id="x-e14" edge="1" parent="1" source="x-4a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-4b" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e15" edge="1" parent="1" source="x-4b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-4c" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e16" edge="1" parent="1" source="x-4c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="x-4d" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-4e" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4E · It has an error&lt;/b&gt;&lt;br&gt;Circus shows its name and the error. Everything else works on" vertex="1">
+<mxGeometry height="75" width="720" x="40" y="1845" as="geometry" />
+</mxCell>
+<mxCell id="x-4f" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4F · You start Circus without extensions&lt;/b&gt;&lt;br&gt;Only the built-in ones run" vertex="1">
+<mxGeometry height="75" width="720" x="840" y="1845" as="geometry" />
+</mxCell>
+<mxCell id="x-4g" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4G · The window does not answer for a minute&lt;/b&gt;&lt;br&gt;The program around the window checks it, because a window that hangs cannot" vertex="1">
+<mxGeometry height="100" width="440" x="40" y="1955" as="geometry" />
+</mxCell>
+<mxCell id="x-4h" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4H · The program looks for the cause&lt;/b&gt;&lt;br&gt;It stops the script and reads the name of its extension" vertex="1">
+<mxGeometry height="100" width="440" x="580" y="1955" as="geometry" />
+</mxCell>
+<mxCell id="x-4i" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4I · The window starts again&lt;/b&gt;&lt;br&gt;Found: without this extension&lt;br&gt;Not found: only with the built-in ones&lt;br&gt;The agents work on" vertex="1">
+<mxGeometry height="100" width="440" x="1120" y="1955" as="geometry" />
+</mxCell>
+<mxCell id="x-e23" edge="1" parent="1" source="x-4g" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="x-4h" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="x-e24" edge="1" parent="1" source="x-4h" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="x-4i" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

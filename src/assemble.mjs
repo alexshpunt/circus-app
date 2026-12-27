@@ -1,0 +1,115 @@
+// Pass the version of this module on, so that a live preview gets the current kit code too.
+const { search } = new URL(import.meta.url);
+const { composeKit } = await import('../kit/compose.mjs' + search);
+const { bundleBuiltIn } = await import('./extensions/bundle.mjs' + search);
+const { standIns } = await import('./app/stand-ins.mjs' + search);
+
+// Text that can stand in a script of the page.
+const embedded = value => JSON.stringify(value).replaceAll('<', '\\u003c');
+
+function editorRuntime(read) {
+  // All sections of a package share one CommonJS scope, in upstream order.
+  const modules = JSON.parse(read('editor/vendor/modules.json'));
+  const factories = Object.entries(modules).map(([name, sections]) => {
+    const source = sections.map(file => read('editor/vendor/' + file)).join('');
+    return JSON.stringify(name) + ':function(module,exports,require){\n' + source + '\n}';
+  });
+  factories.push("'extensions/built-in':function(module){module.exports=" + embedded(bundleBuiltIn(read)) + '}');
+  // require.source() gives the text of a module, for a script in a page of its own.
+  return 'const require=(()=>{const factories={' + factories.join(',') +
+    '},cache={};function require(name){if(!cache[name]){const m=cache[name]={exports:{}};' +
+    'factories[name](m,m.exports,require)}return cache[name].exports}' +
+    'require.source=name=>String(factories[name]);return require})();';
+}
+
+// The page has a limit of lines, and nobody reads the comments there.
+const withoutComments = source => source.replace(/^\s*\/\/.*\n/gm, '');
+
+/** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
+export function assemble(read, fixture, scenario = 'demo', validate) {
+  // The watcher of an app from before 2026-12-27 asks for this page. Remove the line when all apps are newer.
+  if (process.argv[1]?.endsWith('windows-preview.mjs')) return assembleApp(read, validate);
+  // Only enrich the matching fixture. A different recording can still play as-is.
+  const samples = JSON.parse(read('replay-samples.json'))[scenario];
+  const matches = samples.length === fixture.turns.length && samples.every(({beforeTool}, i) =>
+    Object.keys(beforeTool).every(index => fixture.turns[i].tools[index]));
+  const turns = matches ? fixture.turns.map((turn, i) => {
+    const {beforeTool, compact} = samples[i];
+    const start = Date.parse(turn.date + 'T' + turn.t + 'Z');
+    const thoughts = Object.entries(beforeTool).map(([index, text]) => {
+      const previous = turn.tools[index - 1]?.at ?? start;
+      const at = Math.floor((previous + turn.tools[index].at) / 2);
+      return {at, text};
+    });
+    return {...turn, thoughts, compact};
+  }) : fixture.turns;
+  return build(read, {
+    samples: fill(read('review/samples.js'), {FIXTURE: embedded({...fixture, turns})}),
+    kitOf: session => embedded(composeKit(read, session)),
+    validate
+  });
+}
+
+/** The app: the same page without all of that. See app/stand-ins.mjs. */
+export function assembleApp(read, validate) {
+  const readApp = file => {
+    const {pathname} = new URL(file, 'file:///');
+    const text = standIns[pathname.slice(1)];
+    return text === undefined ? read(file) : text.file ? read(text.file) : text;
+  };
+  return build(readApp, {samples: readApp('review/samples.js'), kitOf: () => '', validate});
+}
+
+function fill(source, parts) {
+  for (const [name, content] of Object.entries(parts)) {
+    const key = '/*' + name + '*/';
+    if (!source.includes(key)) throw new Error('Missing template slot: ' + name);
+    source = source.replace(key, () => content);
+  }
+  return source;
+}
+
+function build(read, {samples, kitOf, validate}) {
+  const editor = fill(read('editor/draft.js'), {
+    RESOURCES: read('editor/resources.js'),
+    FORMAT: read('editor/format.js'),
+  });
+  const demo = fill(read('prototype.js'), {
+    EDITOR: editor,
+    TITLE_BAR_JS: ['titlebar/caption.js', 'titlebar/controls.js'].map(read).join('\n'),
+    SPEECH: ['speech/sound-row.js', 'speech/dictation.js', 'speech/call.js'].map(read).join('\n'),
+    REVIEW: read('review.js') + read('review/states.js'),
+    REAL_CHAT: read('real/session.js') + read('real/stored.js'),
+    DOCUMENT_REVIEW: ['document-review/picture-sample.js', 'document-review/film-sample.js', 'document-review/pricing.js', 'document-review/shapes.js', 'document-review/picture.js', 'document-review/picture-tools.js', 'document-review/player.js', 'document-review/thread.js',
+      'document-review/anchors.js', 'document-review/review.js'].map(read).join('\n'),
+  });
+  const session = fill(read('frame.html'), {
+    KIT_CSS: ['kit.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),
+    TITLE_BAR: read('titlebar/bar.html'),
+    PANELS_HTML: read('panels/panels.html'),
+    PANELS_CSS: ['panels/panels.css', 'document-review/review.css', 'document-review/pricing.css', 'document-review/picture.css', 'document-review/player.css'].map(read).join('\n'),
+    PANELS_JS: ['panels/classic.js', 'panels/panels.js', 'panels/shot-list.js'].map(read).join('\n'),
+    FORMAT_CSS: read('editor/format.css') + read('editor/controls.css') + read('speech/sound-row.css'),
+    CHAT_CSS: ['chat.css', 'message/message.css', 'work-group/group.css', 'work-group/summaries.css', 'steps/steps.css', 'compaction/view.css', 'context/context.css'].map(read).join('\n'),
+    VENDOR: editorRuntime(read),
+    KIT_JS: ['kit.js', 'models/catalog.js', 'models/picker.js', 'models/levels.js'].map(read).join('\n'),
+    CLOCK: read('clock.js'),
+    CHAT_JS: ['native-chat.js', 'call-hints.js', ...['highlight', 'format', 'diff', 'describe', 'results'].map(name => `steps/${name}.js`), 'compaction/view.js', 'context/sample-report.js', 'context/report.js', 'context/panel.js', 'context/gauge.js', 'work-group/group.js', 'work-group/summaries.js', 'work-group/history.js', 'message/text.js', 'chat.js'].map(read).join('\n'),
+    PLAYBACK: ['compaction/operation.js', 'playback.js', 'review/agent.js'].map(read).join('\n'),
+    DEMO: demo,
+    SESSION: read('sandbox/session.js'),
+  });
+  const frame = fill(session, {KIT: kitOf(session)});
+  const desktop = fill(read('desktop.html'), {
+    FRAME: embedded(frame),
+    REVIEW_CSS: read('review/bar.css'),
+    REVIEW_HTML: read('review/bar.html'),
+    REVIEW: withoutComments(read('review/bar.js')),
+    SAMPLES: withoutComments(samples),
+    WINDOWS: withoutComments(read('windows.js')),
+    AGENTS: withoutComments(read('real/link.js') + read('updates/link.js')),
+    SANDBOX: read('sandbox/desktop.js'),
+  });
+  validate?.(frame, desktop);
+  return desktop;
+}

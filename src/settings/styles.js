@@ -1,0 +1,62 @@
+// The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
+module.exports = `
+#settings {
+  position:absolute;inset:33px 0 0;display:flex;flex-direction:column;container-type:inline-size;
+  background:var(--bg);color:var(--text);font:14px/20px 'Segoe UI',system-ui,sans-serif;outline:none;
+}
+#settings[hidden] {display:none}
+.tabbed #settings {inset:0}
+.settings-open #main {visibility:hidden}
+#settings .settings-head {flex:none;gap:8px;border-bottom:1px solid var(--sidebar-rule)}
+.settings-head h1 {margin:0;font-size:14px;line-height:20px;font-weight:600}
+#settings .settings-head:not(.sections-outside *) {padding-left:calc(var(--edge-gap) - 2px)}
+.room-left #settings .settings-head {padding-left:calc(var(--edge-gap) + 28px)}
+/* The sidebar of the window has the sections and the way back. */
+.sections-outside :is(#settings nav,.settings-head button) {display:none}
+.sections-outside .settings-body.settings-body {grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.settings-body {flex:1;min-height:0;display:grid;grid-template-columns:clamp(160px,24cqi,220px) minmax(0,1fr)}
+#settings nav {padding:12px 8px;border-right:1px solid var(--divider)}
+#settings nav h2 {margin:0;padding:0 8px 4px;font-size:13px;line-height:18px;font-weight:400;color:var(--muted)}
+#settings nav button+h2 {margin-top:12px}
+#settings nav button {width:100%;height:32px;font:inherit;text-align:left}
+.settings-page {min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:20px 20px 32px}
+.settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
+.settings-page :is(h2,h3,p,ul) {margin:0}
+.settings-page h2 {font-size:18px;line-height:24px;font-weight:600}
+.settings-page h3 {margin-top:12px;font-size:14px;line-height:20px;font-weight:600}
+.settings-page p {color:var(--ink-secondary)}
+.settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
+.settings-field {display:grid;gap:4px}
+.settings-field[hidden] {display:none}
+.settings-field>span {font-size:13px;line-height:18px;color:var(--muted)}
+.settings-field textarea {
+  display:block;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
+  background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
+}
+#settings :is(textarea,input,button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
+.settings-actions {display:flex;justify-content:flex-end;gap:8px}
+.settings-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+.settings-facts dt {color:var(--muted)}
+.settings-facts dd {margin:0;overflow-wrap:anywhere;user-select:text}
+.settings-page .settings-error {color:var(--err);white-space:pre-line;overflow-wrap:anywhere;user-select:text}
+.settings-page p:empty {display:none}
+.settings-agents {display:grid;gap:12px;padding:0;list-style:none}
+.settings-agents>li {display:grid;gap:8px}
+.settings-agents>li+li {padding-top:12px;border-top:1px solid var(--divider)}
+.settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
+.settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.settings-agent .minibtn[hidden] {display:none}
+.settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
+#settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
+@container (max-width:680px) {
+  .settings-body {grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+  #settings nav {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--divider)}
+  #settings nav h2,#settings nav button+h2 {margin:0;padding:0 4px}
+  #settings nav button {width:auto;white-space:nowrap}
+}
+@container (max-width:480px) {
+  .settings-agent .who {flex-basis:100%}
+}
+`;

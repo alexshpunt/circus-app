@@ -1,0 +1,116 @@
+// Plays the app, an agent and the disks of its machines, so a check can show a real chat with real files.
+const {openNative} = require('./native.cjs');
+
+const PART_BYTES = 1024 * 1024;
+
+/** The files of one machine. `files` has the path in `folder` and the bytes or the text of each file. */
+function createDisk(folder,files) {
+  const disk = new Map(Object.entries(files).map(([path,content]) => [path,{bytes:Buffer.from(content),modified:1}]));
+  const inside = path => path.replace(folder + '/','').replace(/^\.(\/|$)/,'');
+  const isFolder = path => !path || path === folder || [...disk.keys()].some(name => name.startsWith(path + '/'));
+  const whole = path => path.startsWith('/') ? path : path ? `${folder}/${path}` : folder;
+
+  const actions = {
+    look({path}) {
+      const own = inside(path),file = disk.get(own);
+      if (file) return {kind:'file',path:whole(own),size:file.bytes.length,modified:file.modified};
+      if (!isFolder(own)) return null;
+      const under = own && own !== folder ? own + '/' : '',entries = new Map();
+      for (const name of disk.keys()) if (name.startsWith(under)) {
+        const [first,...rest] = name.slice(under.length).split('/');
+        if (first) entries.set(first,{name:first,folder:!!rest.length});
+      }
+      return {kind:'folder',path:whole(own),entries:[...entries.values()]};
+    },
+    find({name}) {
+      const [path,line] = name.split(':'),found = actions.look({path});
+      return found && {path:found.path,folder:found.kind === 'folder',line:line && Number(line),project:folder,size:found.size,modified:found.modified};
+    },
+    names:() => ({names:[...disk.keys()],cut:false}),
+    read({path,from}) {
+      const file = disk.get(inside(path));
+      if (file?.problem) throw new Error(file.problem);
+      return file ? {data:file.bytes.subarray(from,from + PART_BYTES).toString('base64'),size:file.bytes.length} : null;
+    }
+  };
+  return {
+    /** The agent writes a file. */
+    write:(path,content) => disk.set(path,{bytes:Buffer.from(content),modified:(disk.get(path)?.modified ?? 0) + 1}),
+    remove:path => disk.delete(path),
+    /** The host cannot read this file. */
+    refuse:(path,problem) => {disk.get(path).problem = problem},
+    answer:({action,...request}) => actions[action]?.(request)
+  };
+}
+
+// Runs in the page. The programs of the user are on this computer only.
+function playApp({reply,extensions}) {
+  if (window !== top) return;
+  const {webview} = chrome,{postMessage} = webview;
+  window.asked = [];
+  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
+  async function answer(message) {
+    const {machine} = message;
+    const send = reply => fromApp({type:'agents',message:{...reply,machine}});
+    const line = (session,direction,message) =>
+      send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
+    const introduce = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,extensions});
+    if (message.op === 'join' || message.op === 'connect') introduce();
+    if (message.op === 'change_settings') {
+      settings = message.settings;
+      sessionStorage.setItem('settings',JSON.stringify(settings));
+      send({op:'done',id:message.id});
+      introduce();
+    }
+    if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
+    if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
+    if (message.op === 'file') {
+      asked.push(machine ? {...message.file,machine} : message.file);
+      const {result,error} = await answerDisk(machine ?? '',message.file);
+      if (result && message.file.action === 'find' && !machine) Object.assign(result,{editors:['VS Code'],runs:result.path.endsWith('.js')});
+      send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
+    }
+    if (message.op !== 'send' || !message.message.id) return;
+    const {id,method,params} = message.message,session = params.sessionId ?? 'empty';
+    line(session,'to_agent',message.message);
+    if (method === 'session/resume') for (const update of [
+      {sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Where is it?'}]},
+      {sessionUpdate:'agent_message',messageId:'a1',content:[{type:'text',text:reply}]},
+      {sessionUpdate:'replay_complete'}
+    ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
+    line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
+  }
+  webview.postMessage = message => {
+    postMessage(message);
+    if (message.type === 'agents') setTimeout(answer,0,message.message);
+  };
+  window.playApp = answer;
+}
+
+/**
+ * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
+ * extension by its name. It plays again after a reload. `session` is the chat that the window itself starts with, so the
+ * page loads once more, now with the agent.
+ */
+async function openWithDisks(page,{disks,reply,extensions = {},session}) {
+  await page.route('https://runner.invalid/extensions/**',route =>
+    route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
+  const played = {reply,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
+  await page.exposeFunction('answerDisk',(machine,request) => {
+    try {
+      return {result:disks[machine].answer(request)};
+    } catch (error) {
+      return {error:error.message};
+    }
+  });
+  await openNative(page,{agents:true,pages:true,session});
+  await page.evaluate(playApp,played);
+  await page.evaluate(() => playApp({op:'join'}));
+  await page.addInitScript(playApp,played);
+  if (session) await page.reload();
+}
+const openChat = (page,{title,session,folder,machine}) => page.evaluate(({title,session,folder,machine}) =>
+  runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:'pi',folder,...(machine && {machine})}}),
+{title,session,folder,machine});
+
+module.exports = {createDisk,openWithDisks,openChat};

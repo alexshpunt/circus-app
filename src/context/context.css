@@ -1,0 +1,55 @@
+/* The context segment of the plate below the composer */
+#contextUsage{position:relative;display:flex;flex:none}
+#contextUsage[hidden],.home #contextUsage{display:none}
+#contextChip .ring{transform:rotate(-90deg);height:13px;width:13px}
+#usedValue{font-variant-numeric:tabular-nums}
+/* The padding bridges the gap, so that the pointer can travel to the button. */
+#contextUsage .compact-action{
+  position:absolute;bottom:100%;left:0;width:max-content;padding-bottom:5px;z-index:5;
+  opacity:0;pointer-events:none;
+}
+#contextUsage:not(.dismissed):is(:hover,:focus-within) .compact-action{opacity:1;pointer-events:auto}
+#contextUsage .context-details{
+  display:flex;align-items:center;min-height:34px;padding:2px;border-radius:8px;color:var(--ink-secondary);
+  font:12px/18px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;
+  background:var(--composer);border:1px solid var(--composer-border);box-shadow:var(--shadow);
+}
+#contextReading{margin-inline:8px}
+#compactNow{display:flex;align-items:center;gap:5px;padding:0 10px;height:28px;color:var(--text);border-radius:6px}
+#compactNow:disabled{display:none}
+#compactNow:hover{background:var(--selected)}
+#compactNow:active{background:var(--input)}
+
+/* The Context tab */
+#docContext{font-variant-numeric:tabular-nums}
+#docContext header{display:flex;align-items:center;min-height:30px;gap:10px;color:var(--muted)}
+#docContext header>div{flex:1;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+#docContext header b{color:var(--text);font-size:15px;font-weight:600}
+#docContext [data-compact]{display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
+#docContext [data-compact]:hover{background:var(--raised-hover)}
+#docContext [data-compact]:active{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+#docContext .context-bar{display:flex;gap:1px;height:12px;margin:10px 0 14px;border-radius:6px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+#docContext .context-bar i{flex:none;min-width:2px}
+#docContext [data-part]{background:var(--part-color)}
+#docContext [data-part=prompt]{--part-color:oklch(.66 .09 255)}
+#docContext [data-part=tools]{--part-color:oklch(.68 .09 150)}
+#docContext [data-part=files]{--part-color:oklch(.74 .1 80)}
+#docContext [data-part=skills]{--part-color:oklch(.66 .09 310)}
+#docContext [data-part=talk]{--part-color:oklch(.66 .11 30)}
+#docContext [data-part=results]{--part-color:oklch(.7 .07 205)}
+#docContext [data-part=total]{--part-color:var(--muted)}
+#docContext :is(.context-part>summary,.context-free,.context-item>summary,div.context-item){display:flex;align-items:center;gap:8px;min-height:30px;border-radius:6.6px}
+#docContext :is(.context-item>summary,div.context-item){min-height:26px}
+#docContext .context-dot{flex:none;width:9px;height:9px;border-radius:3px}
+#docContext .context-free .context-dot{box-shadow:inset 0 0 0 1px var(--muted)}
+#docContext .context-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#docContext .context-name>b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#docContext .context-item .context-name>b{font-weight:400;flex:0 1 auto;min-width:40px}
+#docContext .context-name>span:not(.chevron){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#docContext :is(.context-size,.context-share){flex:none;text-align:right;color:var(--ink-secondary)}
+#docContext .context-size{min-width:42px}
+#docContext .context-share{min-width:44px;color:var(--muted)}
+/* A thin line shows which items belong to the part, as with the steps in History. */
+#docContext .context-items{margin:0 0 8px 4px;padding-left:12px;border-left:1px solid var(--hairline)}
+#docContext pre{margin:2px 0 8px;padding:6.6px 8.8px;border-radius:6.6px;overflow-wrap:anywhere;user-select:text;font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none;color:var(--ink-secondary);background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+#docContext p{margin:14px 0 0;color:var(--muted)}

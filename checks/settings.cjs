@@ -1,0 +1,307 @@
+// The name of the app opens its menu. The settings take the place of the sidebar and of all chats, which stay as they were.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openNative} = require('./lib/native.cjs');
+const {openView} = require('./lib/panel.cjs');
+
+const errors = [];
+async function openPage(browser, width = 1280) {
+  const page = await browser.newPage({viewport:{width,height:800}});
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',error => errors.push(error.message));
+  return page;
+}
+async function openSample(browser, width) {
+  const page = await openPage(browser,width);
+  await page.goto(pathToFileURL('prototype.html').href+'#projects');
+  const app = appOf(page);
+  await app.locator('#chat').waitFor({state:'attached'});
+  return {page,app};
+}
+
+async function checkMenu({page,app}) {
+  const brand = app.locator('.circus-brand'),menu = app.locator('.brand-menu');
+  const isShown = () => menu.isVisible();
+  await brand.click();
+  assert.equal(await brand.getAttribute('aria-expanded'),'true');
+  await brand.click();
+  assert.equal(await isShown(),false,'a second press closes the menu');
+  await brand.click();
+  await page.mouse.click(900,200);
+  assert.equal(await isShown(),false,'a press in the chat closes the menu');
+  await brand.click();
+  await page.keyboard.press('Escape');
+  assert.equal(await isShown(),false);
+  assert.ok(await brand.evaluate(button => button.getRootNode().activeElement === button),'the focus goes back to the name');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await app.locator('#settings').waitFor();
+}
+
+async function checkSettings({page,app}) {
+  const settings = app.locator('#settings'),field = name => settings.locator(`[data-field=${name}]`);
+  const pi = settings.locator('.settings-agents > li').first();
+  const button = name => pi.locator(`[data-do=${name}]`);
+  assert.equal(await app.locator('#composer').isVisible(),false,'the chat shows through the settings');
+
+  // A menu closes before the settings do.
+  await button('model').click();
+  await page.keyboard.press('Escape');
+  assert.ok(await settings.isVisible());
+  await button('model').click();
+  await app.locator('.pop.show .pop-row',{hasText:'claude-sonnet'}).first().click();
+  assert.match(await button('model').innerText(),/claude-sonnet/);
+  await button('level').click();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  assert.equal((await button('level').innerText()).trim(),'medium');
+
+  // The prompt for all agents applies until an agent has its own.
+  await field('prompt').fill('One line, please');
+  await button('own').click();
+  assert.equal(await pi.locator('[data-field=own]').inputValue(),'One line, please');
+  await pi.locator('[data-field=own]').fill('Only for this agent');
+  await settings.locator('[data-do=default]').click();
+  assert.notEqual(await field('prompt').inputValue(),'One line, please');
+  await field('prompt').fill('');
+  await field('prompt').blur();
+  assert.notEqual(await field('prompt').inputValue(),'','an empty prompt stands for the default');
+
+  // Esc keeps the text that is still in the field and goes back to the chat.
+  await field('prompt').fill('Last words');
+  await page.keyboard.press('Escape');
+  assert.equal(await settings.isVisible(),false);
+  assert.ok(await app.locator('#input').evaluate(input => input === document.activeElement));
+  await page.keyboard.press('Control+,');
+  assert.equal(await field('prompt').inputValue(),'Last words');
+  assert.equal(await pi.locator('[data-field=own]').inputValue(),'Only for this agent');
+  await button('own').click();
+  assert.equal(await pi.locator('[data-field=own]').isVisible(),false);
+
+  await app.locator('.back').click();
+  assert.equal(await settings.isVisible(),false,'the button in the sidebar leads back');
+}
+
+// The sidebar has the sections. Without it they are next to the page.
+async function checkSidebar({page,app}) {
+  const tree = page.locator('#tree'),back = app.locator('.back'),sections = app.locator('#sections button');
+  const inside = app.locator('#settings nav'),title = app.locator('.settings-page h2');
+  const seen = async () => [await tree.isVisible(),await back.isVisible(),await inside.isVisible()];
+  const scroll = await tree.evaluate(box => {
+    box.scrollTop = 40;
+    return box.scrollTop;
+  });
+  assert.deepEqual(await seen(),[true,false,false]);
+  await page.keyboard.press('Control+,');
+  assert.deepEqual(await seen(),[false,true,false]);
+  assert.equal(await app.locator('.circus-brand').isVisible(),false);
+  await sections.filter({hasText:'Questions'}).click();
+  assert.equal(await title.innerText(),'Questions');
+  assert.equal(await app.locator('#sections [aria-current]').innerText(),'Questions');
+
+  await page.keyboard.press('Control+Alt+B');
+  assert.deepEqual(await seen(),[false,false,true]);
+  await inside.getByRole('button',{name:'Work summaries'}).click();
+  assert.equal(await title.innerText(),'Work summaries');
+  await page.keyboard.press('Control+Alt+B');
+  assert.deepEqual(await seen(),[false,true,false]);
+
+  // A group folds as a project does, and a section that opens from elsewhere unfolds its group.
+  const group = name => app.locator('#sections .group button',{hasText:name}),section = sections.filter({hasText:'Work summaries'});
+  await group('Chat').click();
+  assert.deepEqual([await group('Chat').getAttribute('aria-expanded'),await section.isVisible()],['false',false]);
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await section.isVisible(),true);
+  // The keyboard reaches every group and section.
+  // Work summaries, Extensions, the group Sidebar, Questions.
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await title.innerText(),'Questions');
+  await sections.last().focus();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await seen(),[true,false,false]);
+  assert.equal(await tree.evaluate(box => box.scrollTop),scroll,'the tree moved');
+}
+
+// The settings take the place of all chats of a split, not only of the one in use.
+async function checkSplit({page,app}) {
+  const row = name => page.locator('#tree .row.topic').filter({has:page.getByText(name,{exact:true})}).locator('.name');
+  const frames = page.locator('iframe:visible'),strips = page.locator('.chat-strip:visible');
+  const names = await page.locator('#tree .row.topic:has(.harness) .name').allTextContents();
+  await row(names[2]).click();
+  await page.locator('.chat-tab.current',{hasText:names[2]}).waitFor();
+  const from = await row(names[1]).boundingBox(),area = await page.locator('.panes').boundingBox();
+  await page.mouse.move(from.x + 20,from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 28,from.y + 12);
+  await page.mouse.move(area.x + area.width * .95,area.y + area.height / 2,{steps:4});
+  await page.mouse.up();
+  await strips.nth(1).waitFor();
+  const places = () => frames.evaluateAll(all => all.map(frame => frame.getBoundingClientRect().toJSON()));
+  await frames.nth(1).waitFor();
+  const before = await places();
+  await page.keyboard.press('Control+,');
+  await app.locator('#settings').waitFor();
+  assert.equal(await strips.count(),0);
+  const [place,...others] = await places();
+  assert.equal(others.length,0,'a chat is next to the settings');
+  assert.ok(Math.abs(place.width - area.width) < 2,'the settings do not fill the workspace');
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await places(),before);
+  assert.equal(await strips.count(),2);
+}
+
+async function checkNarrow({page,app}) {
+  await app.locator('#sidebarToggle').click();
+  await app.locator('.circus-brand').click();
+  await app.locator('.brand-menu').getByRole('menuitem',{name:'Settings'}).click();
+  await app.locator('#settings').waitFor();
+  assert.equal(await app.locator('#projects').first().isVisible(),false,'the sidebar covers the settings');
+  const page_ = app.locator('.settings-page');
+  assert.ok(await page_.evaluate(box => box.scrollWidth <= box.clientWidth),'the settings are wider than the window');
+  await app.locator('.settings-head button').click();
+  assert.equal(await app.locator('#settings').isVisible(),false);
+}
+
+// Plays the app and an agent with two finished works. The host has written a line only for the first one.
+function playAgent() {
+  const content = text => [{type:'text',text}];
+  const work = (n, line) => [
+    {sessionUpdate:'user_message',messageId:'u'+n,content:content('Question '+n)},
+    {sessionUpdate:'tool_call_update',toolCallId:'c'+n,title:'ls',kind:'execute',status:'completed',...(line && {_meta:{'app.circus/workLine':line}})},
+    {sessionUpdate:'agent_message',messageId:'a'+n,content:content('Answer '+n)}
+  ];
+  const send = message => fromApp({type:'agents',message});
+  const line = (direction, message) => send({op:'line',agent:'pi',session:'s1',line:{time:new Date().toISOString(),agent:'pi',direction,message}});
+  const update = update => line('from_agent',{method:'session/update',params:{sessionId:'s1',update}});
+  let settings = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:{model:'small',effort:'low',prompt:null}}}};
+  const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,defaultPrompt:'Name the work'});
+  window.nameWork = text => update({sessionUpdate:'tool_call_update',toolCallId:'c2',_meta:{'app.circus/workLine':text}});
+  const call = (toolCallId, fields) => update({sessionUpdate:'tool_call_update',toolCallId,...fields});
+  window.workLong = () => {
+    update({sessionUpdate:'user_message',messageId:'u3',content:content('Question 3')});
+    update({sessionUpdate:'state_update',state:'running'});
+    for (const id of ['p1','p2','p3','p4']) call(id,{title:'ls',kind:'execute',status:'completed',content:[{type:'content',content:{type:'text',text:id}}]});
+  };
+  window.namePart = (line, first, last) => call(first,{_meta:{'app.circus/workPart':{line,last}}});
+  window.savedSettings = [];
+  window.playApp = message => {
+    if (message.op === 'join') ready();
+    if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
+    if (message.op === 'history') send({op:'history',agent:'pi',session:'s1',lines:[]});
+    if (message.op === 'change_settings') {
+      savedSettings.push(settings = message.settings);
+      ready();
+      send({op:'done',id:message.id});
+    }
+    if (message.op !== 'send') return;
+    const {id,method} = message.message;
+    line('to_agent',message.message);
+    if (method === 'session/resume') {
+      [...work(1,'Looked around'),...work(2),{sessionUpdate:'replay_complete'}].forEach(update);
+    }
+    line('from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
+  };
+  const {webview} = chrome,{postMessage} = webview;
+  webview.postMessage = message => {
+    postMessage(message);
+    if (message.type === 'agents') setTimeout(playApp,0,message.message);
+  };
+  playApp({op:'join'});
+  const [frame] = document.querySelectorAll('iframe');
+  runner.openStored(frame.contentWindow,{title:'Two works',real:{session:'s1'},state:{harness:'pi',folder:'~'}});
+}
+async function checkRealChat(browser) {
+  const page = await openPage(browser),app = appOf(page);
+  await openNative(page,{agents:true});
+  await page.evaluate(playAgent);
+  await app.locator('#chat').getByText('Answer 2').waitFor();
+  const lines = () => app.locator('#chat .work-summary').allInnerTexts();
+  assert.deepEqual(await lines(),['Looked around']);
+  await openView(app,'History');
+  const blocks = app.locator('#activity .work-block');
+  const isOpen = n => blocks.nth(n).evaluate(block => block.open);
+  assert.deepEqual([await isOpen(0),await isOpen(1)],[false,true]);
+
+  // The line comes long after the work, while the user reads its steps.
+  await app.locator('#activity').evaluate(column => {column.follow = false;});
+  await page.evaluate(() => nameWork('Looked again'));
+  await app.locator('#chat').getByText('Looked again').waitFor();
+  assert.equal(await isOpen(1),true,'the steps folded before the reader');
+
+  const summarize = async on => {
+    await page.keyboard.press('Control+,');
+    await app.locator('[data-field=enabled]').setChecked(on);
+    await page.keyboard.press('Escape');
+  };
+  await summarize(false);
+  assert.deepEqual(await lines(),[]);
+  await summarize(true);
+  assert.deepEqual(await lines(),['Looked around','Looked again']);
+  assert.deepEqual(await page.evaluate(() => savedSettings.map(({summaries}) => summaries.enabled)),[false,true]);
+  await checkParts(page,app,summarize);
+  await page.close();
+}
+// Long work gets a line for each part while the agent works.
+async function checkParts(page, app, summarize) {
+  await page.evaluate(() => workLong());
+  const group = app.locator('#chat .work-group').last(),parts = group.locator('.work-part'),apart = group.locator(':scope > .work-list > .call');
+  await app.locator('#chat').getByText('Question 3').waitFor();
+  await apart.nth(3).waitFor();
+  assert.equal(await parts.count(),0);
+
+  await page.evaluate(() => namePart('Looked at two files','p1','p2'));
+  await parts.first().waitFor();
+  assert.deepEqual([await parts.first().evaluate(part => part.open),await apart.count()],[false,2]);
+  await parts.first().locator('summary').first().click();
+  assert.equal(await parts.first().locator('.call').first().isVisible(),true);
+
+  // The reader looks at a step when its part gets the line.
+  await apart.first().locator('summary').first().click();
+  await page.evaluate(() => namePart('Looked at two more','p3','p4'));
+  await parts.nth(1).waitFor();
+  assert.deepEqual([await parts.nth(1).evaluate(part => part.open),await apart.count()],[true,0]);
+
+  // The arrow opens the same part in History.
+  await parts.first().locator('summary').first().hover();
+  await parts.first().locator('.work-jump').click();
+  const peer = app.locator('#activity .work-part').first();
+  await peer.locator('.call').first().waitFor();
+  assert.equal(await peer.evaluate(part => part.open && part.closest('.work-block').open),true);
+
+  await summarize(false);
+  assert.deepEqual([await parts.count(),await apart.count()],[0,4]);
+  await summarize(true);
+  assert.equal(await parts.count(),2);
+
+  await page.keyboard.press('Control+,');
+  await app.locator('[data-do=part]').click();
+  await app.getByText('Every 20 calls').click();
+  await page.waitForFunction(() => savedSettings.at(-1).summaries.part_size === 20);
+  assert.equal(await app.locator('[data-do=part]').innerText(),'Every 20 calls');
+  await page.keyboard.press('Escape');
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  try {
+    const wide = await openSample(browser);
+    await checkMenu(wide);
+    await checkSettings(wide);
+    await checkSidebar(wide);
+    await checkSplit(wide);
+    await wide.page.close();
+    const narrow = await openSample(browser,600);
+    await checkNarrow(narrow);
+    await narrow.page.close();
+    await checkRealChat(browser);
+    assert.deepEqual(errors,[]);
+    console.log('The settings take the place of the sidebar and the chats, and the switch shows and hides the lines about the work.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

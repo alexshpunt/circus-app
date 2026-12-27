@@ -1,0 +1,158 @@
+.format-menu{position:fixed;z-index:200;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--hairline);box-shadow:var(--shadow);border-radius:10px;padding:4px;width:210px;font:13px/18px 'Segoe UI',sans-serif;user-select:none;overscroll-behavior:contain}
+.format-menu[hidden]{display:none}
+.format-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:5px 9px;border-radius:6px;min-height:28px;gap:12px;white-space:nowrap}
+.format-menu button:is(:hover,:focus-visible):not(:disabled){background:var(--hover)}
+.format-menu button.chosen{color:var(--str);background:var(--selected)}
+.format-menu button:disabled{opacity:.42;cursor:default}
+.format-menu kbd:empty{display:none}
+.format-menu kbd{padding:0;border:0;background:none;color:var(--muted);font:12px 'Segoe UI',sans-serif}
+.format-menu [data-id=formats] kbd{font-size:18px;line-height:15px}
+.format-menu hr{border:0;border-top:1px solid var(--hairline);margin:4px}
+.format-bar{display:flex;align-items:center;gap:2px;width:auto;padding:3px;border-radius:9px}
+.format-bar button{justify-content:center;padding:0;width:28px;height:28px;font-size:14px}
+.format-bar i{font:italic 600 16px Georgia,serif}
+.format-bar [data-id=code]{font:600 12px monospace;letter-spacing:-1px}
+.format-bar [data-id=more]{font-size:12px;letter-spacing:1px}
+.format-bar hr{height:17px;border-left:1px solid var(--hairline);border-top:0}
+.format-menu svg,.filename svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.format-link{width:310px;padding:6px;background:var(--composer)}
+.format-link form{display:flex;gap:6px}
+.format-link input{font:inherit;min-width:0;flex:1;background:var(--sunken-fill);border:0;box-shadow:var(--sunken-edge);border-radius:6px;color:inherit;padding:5px 8px;outline:none}
+.format-link .mainbtn{width:auto;padding:0 12px}
+.format-link .mainbtn:is(:hover,:focus-visible):not(:disabled){background:var(--fill-hover)}
+.format-link small{margin:5px;color:var(--err)}
+/* Draft shell: use the same edge as a raised sidebar row. */
+.draft-shell{
+  position:relative;
+  border-radius:11px;
+  background:var(--composer);
+  box-shadow:var(--raised-edge);
+}
+.draft-shell::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:inherit;
+}
+.tab-focus #main .draft-shell:has(:is(#input,.answer-input,.ProseMirror):focus)::after{
+  outline:2px solid var(--row-focus);
+  outline-offset:-2px;
+}
+@media (forced-colors:active){
+  .draft-shell::after{border:1px solid CanvasText}
+  .draft-shell:focus-within::after{outline:2px solid Highlight}
+}
+
+/* Voice conversation, Send and Stop share a target. The rows of the dictation and the call use the same button. */
+#main .composer :is(#send,#sendTake,#endCall){
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:57px;
+  height:33px;
+  border-radius:7px;
+  /* One lightness for every color: black does not turn into a hole, and the white icon stays clear on yellow. */
+  --fill:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h);
+  background:var(--fill);
+  /* The raised edge of other buttons, for a dark fill. */
+  --ring:0 0 0 1px color-mix(in srgb,var(--fill) 88%,black);
+  box-shadow:inset 0 1px #ffffff59,0 1px 2px color-mix(in srgb,var(--fill) 55%,transparent),var(--ring);
+  color:var(--bg);
+  cursor:pointer;
+}
+#main .composer :is(#send,#sendTake,#endCall):hover:not(:disabled){background:color-mix(in srgb,var(--fill) 92%,white)}
+#main .composer :is(#send,#sendTake,#endCall):active:not(:disabled){
+  background:color-mix(in srgb,var(--fill) 90%,black);
+  box-shadow:inset 0 1px 2px #0006,var(--ring);
+}
+#main .composer :is(#send,#sendTake,#endCall):disabled{
+  background:color-mix(in srgb,var(--ink-secondary) 12%,var(--composer));
+  box-shadow:none;
+  color:var(--muted);
+  cursor:default;
+}
+/* The sides of the button are odd too. An icon with an odd size has its center on a whole pixel. */
+#main .composer :is(#send,#sendTake,#endCall) .ico{width:15px;height:15px}
+#main .composer #send[data-action=wave] .ico{width:17px;height:17px}
+#main .composer :is(#send,#endCall) .ico rect{stroke:currentColor;fill:none;stroke-width:2}
+@media(max-width:680px){#main .composer :is(#send,#sendTake,#endCall){width:41px}}
+
+/* Draft layout. Rich editing and voice keep their own control row. */
+#main .draft-shell .composer{border-radius:inherit;padding:21px 8px 8px 19px;gap:14.5px}
+#main .composer .crow{margin-left:-11px;gap:8px}
+:is(body:not(.markdown) #main .composer,body #main .answer-field):not(.recording){
+  display:grid;
+  grid-template-columns:33px minmax(0,1fr) 33px auto;
+  align-items:center;
+  gap:8px;
+  padding:8px;
+}
+/* Without dictation Send takes its place. */
+#main #dictate[hidden]{display:none}
+body:not(.markdown) #main .composer:has(#dictate[hidden]):not(.recording,.answer-field){grid-template-columns:33px minmax(0,1fr) auto}
+/* An answer inside another block goes away with the others, so its field has no voice and no Send. */
+body #main .draft-shell .composer.answer-field:not(.recording){grid-template-columns:33px minmax(0,1fr)}
+:is(body:not(.markdown) .composer:not(.recording),.answer-field) .crow{display:contents}
+:is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
+:is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}
+
+/* Editor placement controls */
+.draft-layout{position:absolute;display:flex;gap:2px;right:12px;top:16px}
+.draft-layout button{color:var(--muted);border-radius:6px}
+.draft-layout button:hover{background:var(--selected);color:var(--text)}
+#composer .draft-layout .ico{width:16px;height:16px}
+body:not(.markdown) .draft-layout,.home #sideDraft{display:none}
+@media(max-width:680px){#sideDraft{display:none}}
+@media(width>680px){body:not(.home) .composer{--draft-gutter:55px}}
+
+/* The right-hand editor occupies the Activity lane instead of overlaying chat. */
+.side-edit #main{
+  --dock-space:0px;
+  --lane:clamp(320px,var(--editor-width,40%),100% - 360px);
+}
+.side-edit #main .dockwrap{position:static;flex:none;width:var(--lane);padding:10px 12px 0 0}
+.side-edit #main .divider{cursor:col-resize}
+.side-edit #main .divider::before{display:block;bottom:10px}
+.side-edit #main #jump{
+  position:absolute;
+  bottom:0;
+  left:calc((100% - var(--lane) - 39.6px)/2);
+  transform:translateX(-50%);
+  z-index:1;
+}
+.side-edit #main .compose-stack .options{padding-inline:6px}
+
+.composer.receiving{outline:2px solid var(--accent);outline-offset:2px}
+.resource{display:inline-flex;flex-direction:column;vertical-align:middle;align-items:stretch;max-width:100%;border-radius:9px;background:var(--card);border:1px solid var(--hairline);margin:3px 2px;overflow:hidden}
+.resource video{width:min(380px,65vw);max-width:100%;max-height:260px;align-self:center;background:#111}
+.resource audio{width:min(320px,65vw);max-width:100%;height:44px}
+.resource .filename{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 10px;color:inherit;font:12px/18px 'Segoe UI',sans-serif;text-decoration:none}
+.resource .filename span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.resource .filename small{font:inherit;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.resource .filename svg{color:var(--muted)}
+#rich img[src],.bubble img[src]{cursor:zoom-in}
+#imageViewer{inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden;padding:0;border:none;color:white;border-radius:0;margin:0}
+#imageViewer::backdrop{background:rgba(12,13,16,.91)}
+#imageViewer header{display:flex;align-items:center;gap:14px;padding:8px 14px 8px 22px;font:13px/20px "Segoe UI",sans-serif}
+#imageViewer header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imageViewer small{color:#ddd;white-space:nowrap;font:12px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#imageViewer>button,#imageViewer header>button{margin:0;width:34px;height:34px;border-radius:50%;flex:none;color:white;background:#ffffff14}
+#imageViewer>button:hover,#imageViewer header>button:hover{background:#ffffff30}
+#imageViewer>button svg,#imageViewer header>button svg{width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+#imageViewer header>small{margin-right:auto}
+#imageViewer header>.comment-picture{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:0 14px;border-radius:17px}
+#imageViewer header>.comment-picture[hidden]{display:none}
+#imageViewer header>.comment-picture[aria-pressed=true]{background:#ffffff40}
+#imageViewer :is(.next,.prev){position:absolute;top:50%;transform:translateY(-50%)}
+#imageViewer .next{right:12px}
+#imageViewer .prev{left:12px}
+#imageViewer>:is(.photo-stage,.review-frame){position:absolute;inset:52px min(56px,12vw) 36px}
+#imageViewer>.photo-stage:not([hidden]){display:flex;overflow:auto;overscroll-behavior:contain}
+#imageViewer>.review-frame{--panel-accent:#265cae;--rule:var(--sidebar-rule);height:auto;border-radius:8px;overflow:clip;background:var(--bg);color:var(--text)}
+#imageViewer>.photo-stage>img{flex:none;margin:auto;display:block;max-width:100%;max-height:100%;cursor:zoom-in;border-radius:5px;box-shadow:0 6px 25px #0004}
+#imageViewer .zoomed img{max-width:none;max-height:none;min-width:100%;cursor:zoom-out}
+/* The tabs of the chats and the buttons of the window lie over this strip and take its clicks. */
+.tabbed #imageViewer{--strip:calc(var(--bar-height)*var(--caption-scale,1))}
+.tabbed #imageViewer header{margin-top:var(--strip)}
+.tabbed #imageViewer>:is(.photo-stage,.review-frame){top:calc(52px + var(--strip))}

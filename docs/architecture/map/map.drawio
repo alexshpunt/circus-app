@@ -1,0 +1,118 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="map" name="Map">
+<mxGraphModel dx="2525" dy="1404" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1000" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="title" parent="1" style="text;html=1;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fontColor=#222222;" value="Circus: how the parts fit together" vertex="1">
+<mxGeometry height="50" width="620" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="legend-exists" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Exists" vertex="1">
+<mxGeometry height="32" width="110" x="1080" y="40" as="geometry" />
+</mxCell>
+<mxCell id="legend-decided" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="Decided" vertex="1">
+<mxGeometry height="32" width="110" x="1200" y="40" as="geometry" />
+</mxCell>
+<mxCell id="legend-proposed" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="Proposed" vertex="1">
+<mxGeometry height="32" width="110" x="1320" y="40" as="geometry" />
+</mxCell>
+<mxCell id="legend-open" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;fillColor=#F8CECC;strokeColor=#B85450;fontColor=#222222;" value="Open question" vertex="1">
+<mxGeometry height="32" width="120" x="1440" y="40" as="geometry" />
+</mxCell>
+<mxCell id="window" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=8;fontSize=16;fontStyle=1;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="Window on your computer" vertex="1">
+<mxGeometry height="440" width="340" x="40" y="120" as="geometry" />
+</mxCell>
+<mxCell id="shell" parent="window" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;Shell&lt;/b&gt; · C#, thin&lt;br&gt;&lt;br&gt;WebView2, real windows,&lt;br&gt;system menu, file picker" vertex="1">
+<mxGeometry height="110" width="300" x="20" y="50" as="geometry" />
+</mxCell>
+<mxCell id="interface" parent="window" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;Interface&lt;/b&gt; · JavaScript&lt;br&gt;&lt;br&gt;Start screen, chat, Activity,&lt;br&gt;composer, palette&lt;br&gt;&lt;br&gt;Only draws ACP v2 messages.&lt;br&gt;Knows nothing else about agents." vertex="1">
+<mxGeometry height="220" width="300" x="20" y="190" as="geometry" />
+</mxCell>
+<mxCell id="fake" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;dashed=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;Fake core&lt;/b&gt; · for tests&lt;br&gt;&lt;br&gt;Plays recorded sessions,&lt;br&gt;no agents needed" vertex="1">
+<mxGeometry height="110" width="300" x="60" y="730" as="geometry" />
+</mxCell>
+<mxCell id="machine" parent="1" style="rounded=1;arcSize=2;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=8;fontSize=16;fontStyle=1;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="Machine with the project: this computer, WSL or SSH" vertex="1">
+<mxGeometry height="680" width="1050" x="510" y="120" as="geometry" />
+</mxCell>
+<mxCell id="core" parent="machine" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;container=1;collapsible=0;verticalAlign=top;spacingTop=8;fontSize=16;fontStyle=1;fillColor=#EEF6EC;strokeColor=#82B366;fontColor=#222222;" value="Circus Core · Rust, our fork of Herdr Core" vertex="1">
+<mxGeometry height="615" width="700" x="20" y="45" as="geometry" />
+</mxCell>
+<mxCell id="host" parent="core" style="rounded=1;whiteSpace=wrap;html=1;arcSize=3;container=1;collapsible=0;verticalAlign=top;spacingTop=8;fontSize=16;fontStyle=1;fillColor=#F4F8FE;strokeColor=#6C8EBF;fontColor=#222222;" value="Agents · our agent host" vertex="1">
+<mxGeometry height="390" width="520" x="20" y="45" as="geometry" />
+</mxCell>
+<mxCell id="model" parent="host" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;ACP v2 + our additions&lt;/b&gt;&lt;br&gt;one format for all agents&lt;br&gt;&lt;br&gt;&lt;b&gt;Content&lt;/b&gt;&lt;br&gt;messages, thoughts,&lt;br&gt;tool calls, terminals, plans,&lt;br&gt;questions, notices, subagents&lt;br&gt;&lt;br&gt;&lt;b&gt;State&lt;/b&gt;&lt;br&gt;working, waiting for you, idle&lt;br&gt;&lt;br&gt;&lt;b&gt;Controls&lt;/b&gt;&lt;br&gt;model, reasoning, commands,&lt;br&gt;what this agent can do" vertex="1">
+<mxGeometry height="310" width="220" x="20" y="50" as="geometry" />
+</mxCell>
+<mxCell id="adapter-pi" parent="host" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;Pi converter&lt;/b&gt;&lt;br&gt;Pi RPC to ACP v2" vertex="1">
+<mxGeometry height="80" width="210" x="290" y="50" as="geometry" />
+</mxCell>
+<mxCell id="adapter-acp" parent="host" style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;ACP v1 converter&lt;/b&gt;&lt;br&gt;v1 to v2" vertex="1">
+<mxGeometry height="80" width="210" x="290" y="165" as="geometry" />
+</mxCell>
+<mxCell id="link-acp" parent="host" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;ACP v2 link&lt;/b&gt;&lt;br&gt;no conversion,&lt;br&gt;passes every message unchanged" vertex="1">
+<mxGeometry height="80" width="210" x="290" y="280" as="geometry" />
+</mxCell>
+<mxCell id="edge-model-pi" edge="1" parent="host" source="adapter-pi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.129;entryDx=0;entryDy=0;" target="model">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-model-acp" edge="1" parent="host" source="adapter-acp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="model" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-model-link" edge="1" parent="host" source="link-acp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.871;entryDx=0;entryDy=0;" target="model" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="holder" parent="core" style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;Holder&lt;/b&gt;&lt;br&gt;a process of its own&lt;br&gt;&lt;br&gt;Keeps terminals running while Core updates&lt;br&gt;&lt;br&gt;Each agent runs in one, with our small keeper that remembers what it said" vertex="1">
+<mxGeometry height="310" width="110" x="570" y="95" as="geometry" />
+</mxCell>
+<mxCell id="core-base" parent="core" style="rounded=1;whiteSpace=wrap;html=1;arcSize=6;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;What Core already does&lt;/b&gt;&lt;br&gt;&lt;br&gt;Terminals, files, running programs, saved documents, events,&lt;br&gt;other machines over SSH and WSL, sleep of idle programs" vertex="1">
+<mxGeometry height="140" width="660" x="20" y="455" as="geometry" />
+</mxCell>
+<mxCell id="edge-hold-pi" edge="1" parent="core" source="adapter-pi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.129;entryDx=0;entryDy=0;" target="holder" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-hold-acp" edge="1" parent="core" source="adapter-acp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="holder" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-hold-link" edge="1" parent="core" source="link-acp" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.871;entryDx=0;entryDy=0;" target="holder" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="agent-pi" parent="machine" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;Pi&lt;/b&gt;&lt;br&gt;pi --mode rpc" vertex="1">
+<mxGeometry height="80" width="230" x="800" y="140" as="geometry" />
+</mxCell>
+<mxCell id="agent-native" parent="machine" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;OpenCode&lt;/b&gt;, later Antigravity&lt;br&gt;and most other agents" vertex="1">
+<mxGeometry height="80" width="230" x="800" y="255" as="geometry" />
+</mxCell>
+<mxCell id="agent-wrapped" parent="machine" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;Codex, Claude Code&lt;/b&gt;&lt;br&gt;through ready-made wrappers:&lt;br&gt;codex-acp, claude-agent-acp" vertex="1">
+<mxGeometry height="80" width="230" x="800" y="370" as="geometry" />
+</mxCell>
+<mxCell id="edge-pi" edge="1" parent="machine" source="holder" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.129;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="agent-pi" value="Pi RPC">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-native" edge="1" parent="machine" source="holder" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="agent-native" value="ACP v1">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-wrapped" edge="1" parent="machine" source="holder" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.871;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="agent-wrapped" value="ACP v2">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-session" edge="1" parent="1" source="interface" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=classic;endArrow=classic;strokeWidth=3;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.41;exitDx=0;exitDy=0;entryX=0;entryY=0.3817;entryDx=0;entryDy=0;" target="core" value="&lt;b&gt;One connection&lt;/b&gt;&lt;br&gt;JSON-RPC&lt;br&gt;&lt;br&gt;chats, files,&lt;br&gt;terminals">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="edge-fake" edge="1" parent="1" source="fake" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;dashed=1;startArrow=classic;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="interface" value="same protocol">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="question-1" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;align=left;spacing=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1. One core&lt;/b&gt;&lt;br&gt;Decided: our agent host is a part of Circus Core. Circus is an app on top of it.&lt;br&gt;&lt;br&gt;If the window or Core falls, the agents keep working." vertex="1">
+<mxGeometry height="150" width="365" x="40" y="900" as="geometry" />
+</mxCell>
+<mxCell id="question-2" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;align=left;spacing=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;2. Our format&lt;/b&gt;&lt;br&gt;Decided: ACP v2 plus our additions.&lt;br&gt;&lt;br&gt;We pin one release and update it ourselves. We add to the standard, we never change it." vertex="1">
+<mxGeometry height="150" width="365" x="425" y="900" as="geometry" />
+</mxCell>
+<mxCell id="question-3" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;align=left;spacing=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3. Sleeping agents&lt;/b&gt;&lt;br&gt;Decided: as in Circus Core now.&lt;br&gt;&lt;br&gt;An agent sleeps after 10 minutes without work. It never sleeps while a terminal or an operation of it still runs." vertex="1">
+<mxGeometry height="150" width="365" x="810" y="900" as="geometry" />
+</mxCell>
+<mxCell id="question-4" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;align=left;spacing=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4. Who keeps the history?&lt;/b&gt;&lt;br&gt;Decided: we keep our own for the screen.&lt;br&gt;&lt;br&gt;It comes only through our protocol. The agent keeps its own session for the model. See the page History." vertex="1">
+<mxGeometry height="150" width="365" x="1195" y="900" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

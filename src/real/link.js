@@ -1,0 +1,184 @@
+  // The connections of the page to the agent hosts: one for this computer and one for each machine that a chat uses.
+  function connectAgents({post,listen}){
+    const THIS_COMPUTER='laptop-wsl',far=new Map(),watchers=new Set();
+    let machines=[];
+    const here=connectHost(post);
+    // Watches the helpers of each machine that a chat uses.
+    const helperWatchers=new Set();
+    function watchHelpersOf({api:link},machine){
+      let known;
+      link.watch(()=>{
+        const helpers=link.helpers();
+        if(helpers===known)return;
+        known=helpers;
+        for(const watcher of helperWatchers)watcher(helpers,machine);
+      });
+    }
+    watchHelpersOf(here);
+    // Connects again after a failure.
+    function on(machine){
+      if(!machine||machine===THIS_COMPUTER)return api;
+      if(!far.has(machine)){
+        far.set(machine,connectHost(message=>post({...message,machine})));
+        watchHelpersOf(far.get(machine),machine);
+        post({op:'connect',machine});
+      }
+      return far.get(machine).api;
+    }
+    listen(message=>{
+      if(message.op==='machines'){
+        machines=message.machines;
+        for(const watcher of watchers)watcher();
+        return;
+      }
+      if(!message.machine)return here.receive(message);
+      const link=far.get(message.machine);
+      if(message.op==='unavailable')far.delete(message.machine);
+      link?.receive(message);
+    });
+    const api={...here.api,on,
+      // The machines of Circus Core: {name, problem}. problem: why no agent can run there.
+      machines:()=>machines,
+      // This computer has no name, also in chats that name it.
+      machineOf:machine=>machine===THIS_COMPUTER?undefined:machine||undefined,
+      // watcher gets the helpers and their machine, at first those that are known already.
+      watchHelpers(watcher){
+        helperWatchers.add(watcher);
+        for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine);
+        return ()=>helperWatchers.delete(watcher);
+      },
+      watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)}
+    };
+    return api;
+  }
+  // Each chat follows its own session.
+  function connectHost(post){
+    const waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
+    let agents=[],home='',folders=[],extensions=[],helpers,settings,defaultPrompt,opening=0,ready,fail;
+    const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
+    // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
+    opened.catch(()=>{});
+    const place=(agent,session)=>agent+'\n'+session;
+    function deliver(key,line){
+      const follower=followers.get(key);
+      if(follower)return follower(line);
+      // A new session can report before its chat knows the ID.
+      if(!opening)return;
+      if(!early.has(key))early.set(key,[]);
+      early.get(key).push(line);
+    }
+    function settle(id,error,result){
+      const request=waiting.get(id);
+      if(!request)return;
+      waiting.delete(id);
+      if(error)request.reject(error instanceof Error?error:new Error(error));else request.resolve(result);
+    }
+    function ask(request){
+      const id=crypto.randomUUID();
+      return new Promise((resolve,reject)=>{waiting.set(id,{resolve,reject});post({...request,id})});
+    }
+    const receive={
+      ready(message){
+        const known=JSON.stringify(helpers);
+        let running;
+        ({agents,home,folders,extensions=[],helpers:running=[],settings,defaultPrompt}=message);
+        if(JSON.stringify(running)!==known)helpers=running;
+        ready();
+        if(!message.reading)past.resolve();
+        for(const watcher of watchers)watcher();
+      },
+      line({agent,session,line}){
+        if(session)deliver(place(agent,session),line);
+        const {id,method,error,result}=line.message||{};
+        if(line.direction==='from_agent'&&!method)settle(id,error&&(error.data?.message??error.message),result);
+      },
+      history({agent,session,lines}){
+        histories.get(place(agent,session))?.(lines);
+        histories.delete(place(agent,session));
+      },
+      // The answers to what the agents got from the host before never come.
+      restarted(){
+        for(const id of [...waiting.keys()])settle(id,Object.assign(new Error('The agent host restarted'),{isRestart:true}));
+        for(const resume of resumers)resume();
+      },
+      unavailable({message}){fail(new Error(message))},
+      done({id,result}){settle(id,undefined,result)},
+      error({id,message}){settle(id,message)}
+    };
+    const api={
+      opened,
+      // The options of the agents are known, unless no agent told them yet.
+      learned:past.promise,
+      agents:()=>agents,folders:()=>folders,
+      // The home of the user on the machine.
+      home:()=>home,
+      // The extensions of the machine: their names, titles and the addresses of their scripts.
+      extensions:()=>extensions,
+      // The chats that agents started: {agent, session, folder, title, owner:{agent, session}, with_user}. Nothing until
+      // the host told them.
+      helpers:()=>helpers,
+      // The user is done with a helper: its owner hears of its stops again.
+      giveBack:session=>ask({op:'give_back',session}),
+      settings:()=>settings,defaultPrompt:()=>defaultPrompt,
+      watch(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
+      // After a restart of the host each chat has to resume its session.
+      onRestart(resume){resumers.add(resume);return ()=>resumers.delete(resume)},
+      // Resolves with the result that the agent gives.
+      request(agent,method,params,id=crypto.randomUUID()){
+        const starts=method==='session/new';
+        if(starts)opening++;
+        const answer=new Promise((resolve,reject)=>waiting.set(id,{resolve,reject}));
+        post({op:'send',agent,message:{id,method,params}});
+        // The chat follows its new session right after the answer, before the next message arrives.
+        if(starts)answer.catch(()=>{}).finally(()=>setTimeout(()=>{if(!--opening)early.clear()}));
+        return answer;
+      },
+      notify(agent,method,params){post({op:'send',agent,message:{method,params}})},
+      answer(agent,id,result){post({op:'send',agent,message:{id,result}})},
+      // Finds, lists and reads the files of the machine, or opens one in a program of the user, see real/files.
+      file:(action,request)=>ask({op:'file',file:{action,...request}}),
+      // The change shows at once. A failure brings back what the host has.
+      changeSettings(changed){
+        const known=settings;
+        settings=changed;
+        for(const watcher of watchers)watcher();
+        return ask({op:'change_settings',settings}).catch(error=>{
+          settings=known;
+          for(const watcher of watchers)watcher();
+          throw error;
+        });
+      },
+      follow(agent,session,take){
+        const key=place(agent,session);
+        followers.set(key,take);
+        for(const line of early.get(key)||[])take(line);
+        early.delete(key);
+        return ()=>{if(followers.get(key)===take)followers.delete(key)};
+      },
+      // A part of our own history: before this place, or the end. It does not need the agent.
+      page:(agent,session,before)=>ask({op:'page',agent,session,before}),
+      history(agent,session){
+        return new Promise(resolve=>{
+          histories.set(place(agent,session),resolve);
+          post({op:'history',agent,session});
+        });
+      }
+    };
+    return {api,receive:message=>receive[message.op]?.(message)};
+  }
+  function liveTransport(){
+    let take;
+    return {
+      async post(message){
+        const headers={'content-type':'application/json'};
+        try{await fetch('/live/messages',{method:'POST',headers,body:JSON.stringify(message)})}
+        catch{take({op:'error',id:message.id??message.message?.id,message:'The preview server does not run'})}
+      },
+      listen(receive){
+        take=receive;
+        const lines=new EventSource('/live/lines');
+        lines.onmessage=event=>take(JSON.parse(event.data));
+      }
+    };
+  }
+  if(window.circusLive)runner.agents=connectAgents(liveTransport());

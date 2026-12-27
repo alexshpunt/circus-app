@@ -1,0 +1,34 @@
+let piece;
+/** A card next to a row for one thing of its project or chat. keep() can refuse to close the card, undo() runs on Escape. */
+function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
+  closePiece();
+  const box = document.createElement('div');
+  box.className = 'confirm piece';
+  // A press on the card itself keeps the focus in it.
+  box.tabIndex = -1;
+  box.setAttribute('role','dialog');
+  box.setAttribute('aria-label',label+': '+item.name);
+  box.innerHTML = content;
+  nav.append(box);
+  placeAtRow(box,item);
+  piece = {box,item};
+  box.addEventListener('focusout',event => {
+    if (piece?.box === box && !box.contains(event.relatedTarget) && keep()) closePiece();
+  });
+  box.addEventListener('keydown',event => {
+    event.stopPropagation();
+    if (event.isComposing || !['Enter','Escape'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Escape') undo();
+    else if (!keep()) return;
+    closePiece(true);
+  });
+  return box;
+}
+function closePiece(back) {
+  if (!piece) return;
+  const {box,item} = piece;
+  piece = null;
+  box.remove();
+  if (back) focusItem(item);
+}

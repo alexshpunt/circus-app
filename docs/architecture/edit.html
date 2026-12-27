@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Circus architecture</title>
+<style>
+  html, body, iframe { width: 100%; height: 100%; margin: 0; border: 0; display: block; overflow: hidden; }
+</style>
+<iframe title="Architecture map"></iframe>
+<script type="module">
+  const editorOrigin = 'https://embed.diagrams.net';
+  const editorOptions = new URLSearchParams({
+    embed: '1', proto: 'json', spin: '1', libraries: '1', noExitBtn: '1', saveAndExit: '0'
+  });
+  // A link such as /#extensions opens the page with this ID.
+  const linkedPage = decodeURIComponent(location.hash.slice(1));
+  if (linkedPage) editorOptions.set('page-id', linkedPage);
+  addEventListener('hashchange', () => location.reload());
+
+  const clientId = crypto.randomUUID();
+  const frame = document.querySelector('iframe');
+  const panelsOpenMs = 500;
+  let revision;
+  let saves = Promise.resolve();
+
+  function send(message) {
+    frame.contentWindow.postMessage(JSON.stringify(message), editorOrigin);
+  }
+
+  async function loadFromDisk() {
+    const response = await fetch('/map');
+    revision = response.headers.get('X-Revision');
+    send({ action: 'load', xml: await response.text(), autosave: 1, title: 'Circus architecture' });
+  }
+
+  // A load resets the zoom. The first one also opens the side panels, which cover part of the canvas.
+  function showWholeMap() {
+    setTimeout(() => send({ action: 'fit', border: 24 }), panelsOpenMs);
+  }
+
+  async function saveToDisk(xml) {
+    const response = await fetch('/map', {
+      method: 'PUT',
+      headers: { 'X-Revision': revision, 'X-Client': clientId },
+      body: xml
+    });
+
+    // Someone else changed the file first. Their version wins, because it is already on disk.
+    if (response.status === 409) {
+      await loadFromDisk();
+      return send({ action: 'status', message: 'The file changed on disk and was loaded again. Repeat your last edit.' });
+    }
+
+    if (!response.ok) throw new Error(`The server answered ${response.status}`);
+    revision = response.headers.get('X-Revision');
+    send({ action: 'status', message: 'Saved', modified: false });
+  }
+
+  function queueSave(xml) {
+    saves = saves.then(() => saveToDisk(xml)).catch(error => {
+      send({ action: 'status', message: `Not saved: ${error.message}`, modified: true });
+    });
+  }
+
+  addEventListener('message', event => {
+    if (event.origin !== editorOrigin || event.source !== frame.contentWindow) return;
+    const message = JSON.parse(event.data);
+    if (message.event === 'init') loadFromDisk();
+    if (message.event === 'load') showWholeMap();
+    if (message.event === 'autosave' || message.event === 'save') queueSave(message.xml);
+  });
+
+  new EventSource('/events').onmessage = event => {
+    const change = JSON.parse(event.data);
+    if (change.client !== clientId && change.revision !== revision) loadFromDisk();
+  };
+
+  frame.src = `${editorOrigin}/?${editorOptions}`;
+</script>
+</html>

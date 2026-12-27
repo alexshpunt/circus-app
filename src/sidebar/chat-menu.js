@@ -1,0 +1,81 @@
+// The menu of a chat in the tree. Its rows also work on a chat that is not on the screen, and that chat stays there.
+function chatMenu(item) {
+  // Nothing was sent from this chat yet, or it is still being made.
+  if (isLauncher(item) || item.forking) return;
+  const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
+  const noProcess = !item.awake || item.parked || starts || stops;
+  return [
+    {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:chatAccent(item.appearance?.color)},
+    {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
+    {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
+    {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
+    {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
+    {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
+    {},
+    {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops,run:() => askToDelete(item)}
+  ];
+}
+// Only an opened chat can reach its agent. Its page loads out of sight.
+function inChat(item, run) {
+  const start = () => run(shell.frame(item.id).contentWindow.demo);
+  if (shell.ready(item.id)) start();
+  else shell.open(item.id).addEventListener('load',start,{once:true});
+}
+function askToRestart(item) {
+  const run = () => inChat(item,demo => demo.restart()),busy = busyWith(item);
+  if (!busy) return run();
+  ask({item,key:'restart',label:'Restart agent',text:`<strong>${esc(item.name)}</strong> ${busy}.`,yes:'Stop and restart',run});
+}
+// The process of the agent ends, and the chat stays in its place until a message wakes the agent.
+async function sleep(item) {
+  const stops = stopAgent(item);
+  patchAgents();
+  if (!await stops) chat().demo.toast(`${item.name} did not stop`);
+}
+function askToSleep(item) {
+  const run = () => sleep(item),busy = busyWith(item);
+  if (!busy) return run();
+  ask({item,key:'sleep',label:'Put agent to sleep',text:`<strong>${esc(item.name)}</strong> ${busy}.`,yes:'Stop and sleep',run});
+}
+
+function renameChat(item) {
+  const box = openPiece(item,{
+    label:'Rename chat',
+    content:`<label>Name<input type="text" value="${esc(item.name)}" autocomplete="off" spellcheck="false"></label>`,
+    keep() {
+      const name = box.querySelector('input').value.trim();
+      if (name && name !== item.name) setChatName(item,name);
+      return true;
+    }
+  });
+  box.querySelector('input').select();
+}
+function setChatName(item, name) {
+  item.name = name;
+  if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.rename(name);
+  else shell.rename(item,name);
+  render();
+}
+
+// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
+async function forkChat(item) {
+  const {path,harness,appearance} = item,before = state.selected;
+  // The fork belongs to the user, so it is no helper, also when its chat is one.
+  const parent = projectOf(item),row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
+  const fork = topic('Fork: '+item.name,path,{harness,forking:true,agent:{state:'working'},...(appearance && {appearance:{...appearance}})});
+  fork.parent = parent;
+  parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
+  render(fork);
+  try {
+    const {history,...stored} = await shell.fork(item);
+    delete fork.forking;
+    Object.assign(fork,{agent:agentOf(history?.at(-1)),stored:{...stored,title:fork.name,named:true},...(history && {history})});
+  } catch (error) {
+    fork.parent.children.splice(fork.parent.children.indexOf(fork),1);
+    render();
+    return chat().demo.toast(`${item.name} did not fork: ${error.message}`);
+  }
+  // The user can be in another chat by now.
+  if (state.selected === before) selectTopic(fork);
+  else render();
+}

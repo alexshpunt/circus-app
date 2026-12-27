@@ -1,0 +1,553 @@
+// Exercise the test sidebar both in a browser and with the Windows message contract.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openNative,reloadNative} = require('./lib/native.cjs');
+
+async function check(browser, native) {
+  const page = await browser.newPage({viewport:{width:1200,height:850}});
+  const errors = [];
+  page.on('pageerror', e => { errors.push(e.message); console.error(e.stack); });
+  page.setDefaultTimeout(4000);
+  const app = appOf(page);
+  const at = selector => app.locator(selector);
+  const tree = at('#projects');
+  const named = name => tree.getByTitle(name,{exact:true});
+  // The title goes on with the state of the agent.
+  const row = name => tree.getByTitle(new RegExp('^Open '+name+'( · |$)'));
+  const key = name => page.keyboard.press(name);
+  const input = at('#input');
+  const waitForChat = async name => {
+    await row(name).and(at('[aria-current=true]')).waitFor();
+    await at('body:not(.home)').waitFor();
+    await at('#topic').filter({hasText:name}).waitFor({state:'attached'});
+  };
+  async function visit(name) {
+    await row(name).click();
+    await waitForChat(name);
+  }
+  try {
+    if (native) {
+      await openNative(page);
+    } else await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    await tree.waitFor();
+    const bar = at('#titlebar');
+    const toggle = at('#sidebarToggle');
+    const edge = tree.getByRole('separator',{name:'Sidebar width'});
+    const controls = bar.locator('button:visible');
+    assert.deepEqual(await controls.evaluateAll(buttons => buttons.map(b => b.id)),
+      ['sidebarToggle','minimize','maximize','closeWindow']);
+    assert.ok(await at('#caption').isHidden());
+    const box = selector => at(selector).boundingBox();
+    // One row holds the sidebar header, the chat title and the window buttons.
+    const heads = [await box('.sidebar-head'),await box('#chatHeader')];
+    assert.deepEqual(heads.map(head => [head.y,head.height]),[[heads[0].y,43],[heads[0].y,43]]);
+    assert.equal(await at('.sidebar-head .circus-brand').innerText(),'Circus');
+    assert.equal(await at('#paneTitle').innerText(),'New chat');
+    const surface = el => el.evaluate(node => getComputedStyle(node).backgroundColor);
+    const reference = tree.locator('.sidebar-head .icon-button').first();
+    const size = async locator => {
+      const {width,height} = await locator.boundingBox();
+      return {width,height};
+    };
+    for (const control of await bar.locator('button:visible').all()) {
+      assert.deepEqual(await size(control),await size(reference));
+      // The sidebar button has a color icon. The window buttons have plain signs of their own size.
+      const same = await control.locator('svg.color-icon').count() ? reference : bar.locator('#minimize');
+      assert.deepEqual(await size(control.locator('svg:visible')),await size(same.locator('svg:visible')));
+    }
+    const width = async () => (await size(tree)).width;
+    const initialWidth = await width();
+    const grip = await edge.boundingBox();
+    const x = grip.x+grip.width/2;
+    await page.mouse.move(x,160);
+    await page.mouse.down();
+    await page.mouse.move(x+64,160,{steps:4});
+    await page.mouse.up();
+    assert.equal(await width(),initialWidth+64);
+    // The toggle stays at the right edge of the sidebar and moves to the chat title when it is hidden.
+    const inset = async () => {
+      const side = await tree.boundingBox(),button = await toggle.boundingBox();
+      return side.x+side.width-button.x-button.width;
+    };
+    assert.equal(await inset(),7);
+    await toggle.click();
+    assert.ok(await tree.isHidden());
+    const [hiddenToggle,name] = [await toggle.boundingBox(),await box('#paneTitle')];
+    assert.ok(hiddenToggle.x+hiddenToggle.width <= name.x);
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    await key('Control+Alt+b');
+    assert.equal(await width(),initialWidth+64);
+    await edge.press('ArrowLeft');
+    assert.ok(await width()<initialWidth+64);
+    await edge.dblclick();
+    assert.equal(await width(),initialWidth);
+    await key('F10');
+    assert.ok(await at('.pop.show').isHidden());
+    await key('Control+Shift+p');
+    await at('.pop.show').getByText('Toggle Sidebar',{exact:true}).click();
+    await tree.waitFor({state:'hidden'});
+    await toggle.click();
+    const head = tree.locator('.sidebar-head');
+    assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New project','New chat']);
+    const actions = [head,tree.locator('.group').first(),row('Website').locator('..')];
+    for (const container of actions) {
+      const buttons = container.locator('.icon-button');
+      for (const button of await buttons.all()) {
+        const glyph = await button.locator('svg').boundingBox();
+        assert.ok(Math.abs(glyph.width - 16) < .05,await button.getAttribute('title'));
+        assert.equal(glyph.height,glyph.width);
+        // In a row the hit area fills the height of the card.
+        assert.equal((await button.boundingBox()).height,container === head ? 32 : 34);
+      }
+    }
+    await page.setViewportSize({width:1200,height:420});
+    const top = await head.boundingBox();
+    await row('Tax return').focus();
+    assert.ok(await tree.locator('#tree').evaluate(el => el.scrollTop > 0));
+    assert.deepEqual(await head.boundingBox(),top);
+    await named('New chat').press('ArrowDown');
+    assert.equal(await tree.locator(':focus').getAttribute('title'),'Open New chat');
+    await key('ArrowUp');
+    assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
+    await page.setViewportSize({width:1200,height:850});
+    const mark = button => button.getByRole('img').getAttribute('aria-label');
+    const activeMark = () => mark(tree.locator('.current .primary'));
+    assert.equal(await activeMark(),'Agent');
+    assert.equal(await mark(row('Competitor research')),'Antigravity');
+    await tree.locator('img.harness').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    const shadow = el => getComputedStyle(el).boxShadow;
+    const draftEdge = await at('.draft-shell').evaluate(shadow);
+    assert.notEqual(draftEdge, 'none');
+    assert.equal(draftEdge, await row('Website').locator('..').evaluate(shadow));
+    const change = async (name,choice) => {
+      await named('Project: '+name).click({button:'right'});
+      await at('.sidebar-menu.show').getByRole('menuitem',{name:choice}).click();
+    };
+    const piece = tree.locator('.piece');
+    // A closed project adds the state of its chats to the title.
+    const settings = tree.getByTitle(/^Project: Development( · |$)/);
+    const preview = tree.locator('#preview');
+    const pick = name => tree.getByRole('radio',{name,exact:true});
+    const tint = tree.getByLabel('Tint project background');
+    const card = name => named('Project: '+name).locator('../..');
+    const iconColor = name => named('Project: '+name).locator('.project-icon').evaluate(el => getComputedStyle(el).color);
+    const neutral = await surface(row('Website').locator('..'));
+    const violet = await surface(card('Product launch'));
+    assert.notEqual(violet,neutral);
+    for (const fill of [neutral,violet]) assert.match(fill,/0\.5\)$/);
+    const defaults = async name => {
+      assert.equal(await iconColor(name),'rgb(62, 114, 188)');
+      assert.equal(await surface(card(name)),neutral);
+    };
+    await defaults('Development');
+    await defaults('Marketing');
+    // The menu names the project and shows what is set now.
+    await named('Project: Product launch').click({button:'right'});
+    const look = at('.sidebar-menu.show'),colorOf = place => place.evaluate(el => getComputedStyle(el).color);
+    assert.equal(await look.locator('.title').innerText(),'Product launch');
+    const now = await iconColor('Product launch');
+    assert.equal(await colorOf(look.locator('.menu-head svg')),now);
+    assert.equal(await colorOf(look.getByRole('menuitem',{name:'Change Icon'}).locator('svg')),now);
+    assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),now);
+    await key('Escape');
+    assert.equal(await at('.sidebar-menu').locator('*').count(),0,'a closed menu is empty');
+    // A press on the icon opens the project, as on its name. It never edits.
+    const mainIcon = settings.locator('.project-icon');
+    for (const open of ['false','true']) {
+      await mainIcon.click();
+      assert.equal(await settings.getAttribute('aria-expanded'),open);
+    }
+    const pathOf = () => settings.locator('.project-icon path').getAttribute('d');
+    const folderPath = await pathOf();
+    await change('Development','Change Icon');
+    assert.ok(await pick('Folder').isChecked() || await pick('Code').isChecked());
+    assert.equal(await piece.getByRole('radio').count(),8);
+    await pick('Star').check();
+    const star = await pathOf();
+    assert.notEqual(star,folderPath,'the project shows the icon at once');
+    await key('Escape');
+    assert.equal(await piece.count(),0);
+    assert.equal(await pathOf(),folderPath,'Escape brings the old icon back');
+    assert.ok(await settings.evaluate(el => el.getRootNode().activeElement === el));
+    await change('Development','Change Icon');
+    await pick('Star').check();
+    await key('Enter');
+    await change('Development','Change Color');
+    assert.ok(await pick('Blue').isChecked());
+    assert.ok(!await tint.isChecked());
+    await pick('Coral').check();
+    await tint.check();
+    await input.click();
+    assert.equal(await piece.count(),0,'a press elsewhere keeps the choice');
+    const coral = await surface(settings.locator('../..'));
+    assert.notEqual(neutral,coral);
+    const savedAppearance = async () => {
+      assert.equal(await pathOf(),star);
+      const card = settings.locator('../..');
+      assert.equal(await surface(card),coral);
+      assert.notEqual(await surface(named('Project: Product launch').locator('../..')),coral);
+      const bounds = await card.boundingBox();
+      const last = await row('Backend').boundingBox();
+      assert.ok(bounds.y + bounds.height > last.y + last.height);
+    };
+    await savedAppearance();
+    await named('Project: Marketing').dragTo(named('Project: Development'));
+    await defaults('Marketing');
+    await tree.getByText('Undo',{exact:true}).click();
+    await defaults('Marketing');
+    await change('Marketing','Change Icon');
+    await pick('Layers').check();
+    await key('Enter');
+    await change('Product launch','Change Color');
+    await tint.uncheck();
+    await key('Enter');
+    await defaults('Marketing');
+    assert.equal(await surface(card('Product launch')),neutral);
+    await savedAppearance();
+    await change('Product launch','Change Color');
+    await tint.check();
+    await key('Enter');
+    await defaults('Marketing');
+    assert.equal(await surface(card('Product launch')),violet);
+    await savedAppearance();
+    await at('#agent').click();
+    await at('.pop.show').getByText('Antigravity',{exact:true}).click();
+    assert.equal(await at('#agent').innerText(),'Antigravity');
+    assert.equal(await activeMark(),'Agent');
+    const originalFolder = await at('#folder .path').innerText();
+    await input.fill('Stay in launcher');
+    const positions = () => tree.locator('.row').evaluateAll(rows => rows.map(r => r.getBoundingClientRect().top));
+    const archiveAction = tree.locator('.current [data-action=park]');
+    const checkLauncher = async () => {
+      assert.equal(await tree.locator('.current').count(),1);
+      assert.equal(await archiveAction.count(),0);
+    };
+    await checkLauncher();
+    await visit('Website');
+    assert.equal(await row('New chat').count(),0);
+    assert.equal(await tree.locator('.history').count(),0);
+    assert.equal(await activeMark(),'Codex');
+    assert.ok((await at('#caption').getAttribute('title')).endsWith(await activeMark()));
+    const font = locator => locator.evaluate(el => {
+      const {fontFamily,fontSize,lineHeight} = getComputedStyle(el);
+      return {fontFamily,fontSize,lineHeight};
+    });
+    const body = await font(at('#chat .response p').first());
+    for (const kind of ['group','topic']) {
+      assert.deepEqual(await font(tree.locator('.'+kind+' .name').first()),body);
+    }
+    assert.match(await at('#chat').innerText(),/pricing page/);
+    if (native) {
+      await at('.inspect').click();
+      await at('.plans section:last-child button').click();
+      await at('.review-thread [data-act=comment]').click();
+      const comment = at('.review-thread textarea');
+      await comment.fill('Keep this note on the Studio button.');
+      await comment.press('Enter');
+    }
+    await input.fill('Website only');
+    const panel = at('#zoomPanel');
+    const scale = () => at('body').evaluate(el => Number(getComputedStyle(el).zoom));
+    const height = async locator => (await locator.boundingBox()).height;
+    const caption = await height(at('#titlebar'));
+    const original = await height(input);
+    await key('Control+-');
+    // The panel hides after two seconds unless the pointer is on it.
+    await panel.hover();
+    assert.equal(await scale(),.9);
+    assert.ok(await height(input) < original);
+    assert.equal(await panel.locator('output').innerText(),'90%');
+    const panelSize = await panel.boundingBox();
+    await panel.getByRole('button',{name:'Zoom in'}).click();
+    assert.equal(await scale(),1);
+    await panel.getByRole('button',{name:'Zoom out'}).click();
+    assert.equal(await scale(),.9);
+    await panel.getByRole('button',{name:'Reset'}).click();
+    assert.equal(await scale(),1);
+    assert.equal(await at('#input:focus').count(),1);
+    await key('Control+Shift+Equal');
+    assert.equal(await scale(),1.1);
+    assert.deepEqual(await panel.boundingBox(),panelSize);
+    assert.equal(await height(at('#titlebar')),caption);
+    await key('Escape');
+    assert.ok(await panel.isHidden());
+    const before = await positions();
+    await row('Website').focus();
+    await key('ArrowDown');
+    await key('Enter');
+    await waitForChat('Backend');
+    assert.deepEqual(await positions(),before);
+    assert.equal(await activeMark(),'Claude Code');
+    assert.ok((await at('#caption').getAttribute('title')).endsWith(await activeMark()));
+    assert.equal(await scale(),1.1);
+    assert.ok(await panel.isHidden());
+    await key('Control+=');
+    assert.equal(await scale(),1.2);
+    assert.match(await at('#chat').innerText(),/charging twice/);
+    assert.equal(await input.inputValue(),'');
+    await input.fill('Backend only');
+    if (native) {
+      // Simulate the old split with the selected chat in Work and an archived chat in Home.
+      await page.evaluate(() => {
+        const saved = captureSession();
+        const projects = saved.projects;
+        const home = {...projects.root,type:'workspace',name:'Home'};
+        const work = {...home,id:'n'+(++projects.serial),name:'Work',children:[]};
+        const launch = home.children.findIndex(item => item.name === 'Product launch');
+        work.children.push(...home.children.splice(launch,1));
+        home.children.find(item => item.name === 'Tax return').parked = true;
+        delete projects.root;
+        Object.assign(projects,{spaces:[home,work],space:work.id,history:true});
+        sessionStorage.setItem('restore',JSON.stringify(saved));
+      });
+      await page.reload();
+      await waitForChat('Backend');
+      assert.equal(await input.inputValue(),'Backend only');
+      await named('Restore Tax return').waitFor();
+      await named('Show or hide archived chats').click();
+      assert.equal(await row('New chat').count(),0);
+      await edge.press('ArrowRight');
+      const savedWidth = await width();
+      await toggle.click();
+      await reloadNative(page);
+      await at('#topic').filter({hasText:'Backend'}).waitFor({state:'attached'});
+      assert.ok(await tree.isHidden());
+      await key('Control+Alt+b');
+      await waitForChat('Backend');
+      assert.equal(await width(),savedWidth);
+      await edge.press('Enter');
+      await savedAppearance();
+      assert.equal(await input.inputValue(),'Backend only');
+      assert.equal(await activeMark(),'Claude Code');
+      assert.equal(await scale(),1.2);
+      assert.ok(await panel.isHidden());
+      await key('Control+Shift+N');
+      await page.evaluate(() => runner.openRecent(5));
+      assert.deepEqual(await page.evaluate(() => messages.map(m => m.type)),['ready','open','recent']);
+    }
+    await visit('Website');
+    assert.equal(await input.inputValue(),'Website only');
+    assert.equal(await scale(),1.2);
+    await key('Control+0');
+    assert.equal(await scale(),1);
+    if (native) {
+      await at('.annotations header button').click();
+      await at('.jump-note').click();
+      assert.equal(await at('.review-thread textarea').inputValue(),'Keep this note on the Studio button.');
+      assert.ok(await at('.plans section:last-child button.review-current').isVisible());
+      await key('Escape');
+      await at('.remove-note').click();
+    }
+    await named('New chat').click();
+    await at('body.home').waitFor();
+    assert.equal(await input.inputValue(),'Stay in launcher');
+    assert.equal(await at('#agent').innerText(),'Antigravity');
+    assert.equal(await activeMark(),'Agent');
+    await visit('Morning photo walk');
+    assert.equal(await at('.quote-tag').count(),9);
+    await at('#chat').evaluate(el => {el.scrollTop=100;});
+    await visit('Backend');
+    await visit('Morning photo walk');
+    assert.equal(await at('#chat').evaluate(el => el.scrollTop),100);
+    await row('Website').dragTo(named('Project: Marketing'));
+    await tree.getByText('Moved Website to Marketing').waitFor();
+    await tree.getByText('Undo',{exact:true}).click();
+    await row('Website').focus();
+    for (const k of ['Space','ArrowDown','ArrowDown','ArrowDown','Space']) await key(k);
+    await tree.getByText('Moved Website to Marketing').waitFor();
+    await tree.getByText('Undo',{exact:true}).click();
+    // Below the last row, a chat goes to the end of the top level.
+    const toEnd = async name => {
+      const {width,height} = await tree.locator('#tree').boundingBox();
+      await row(name).dragTo(tree.locator('#tree'),{targetPosition:{x:width/2,y:height-8}});
+    };
+    await toEnd('Website');
+    await tree.getByText('Moved Website to top level').waitFor();
+    await tree.getByText('Undo',{exact:true}).click();
+    if (!native) {
+      const notice = tree.locator('#notice');
+      await toEnd('Morning photo walk');
+      await notice.getByText('Reordered Morning photo walk').hover();
+      await page.waitForTimeout(5500);
+      assert.ok(await notice.isVisible());
+      await row('Backend').hover();
+      await page.waitForTimeout(4000);
+      assert.ok(await notice.isVisible());
+      await notice.waitFor({state:'hidden',timeout:2000});
+    }
+    await named('Project: Development').hover();
+    await named('New chat in Development').click();
+    await at('body.home').waitFor();
+    assert.equal(await at('#folder .path').innerText(),'/work/website');
+    assert.equal(await at('#input:focus').count(),1);
+    assert.equal(await activeMark(),'Agent');
+    await at('#agent').click();
+    await at('.pop.show').getByText('Codex',{exact:true}).click();
+    await input.fill('A new project chat');
+    await checkLauncher();
+    await row('Website').press('Enter');
+    await waitForChat('Website');
+    assert.equal(await tree.locator('.topic .harness[aria-label=Agent]').count(),0);
+    await named('Project: Development').hover();
+    await named('New chat in Development').click();
+    await at('body.home').waitFor();
+    assert.equal(await input.inputValue(),'A new project chat');
+    await page.locator('#play').click();
+    await input.press('Enter');
+    await at('body:not(.home)').waitFor();
+    // The message is sent, so the chat has its row before the agent runs.
+    await tree.locator('.current.s-working').waitFor();
+    assert.equal(await activeMark(),'Codex');
+    await checkLauncher();
+    await visit('Website');
+    assert.equal(await mark(row('New chat')),'Codex');
+    await row('New chat').click();
+    await row('New chat').and(at('[aria-current=true]')).waitFor();
+    await at('#chat .bubble').filter({hasText:'A new project chat'}).waitFor();
+    await key('Escape');
+    await at('body.home').waitFor();
+    assert.equal(await activeMark(),'Agent');
+    await checkLauncher();
+    assert.equal(await input.inputValue(),'A new project chat');
+    await page.locator('#play').click();
+    if (!native) await page.locator('#tools').selectOption('fail');
+    await input.press('Enter');
+    if (!native) {
+      await at('#retryLaunch').waitFor();
+      await tree.locator('.current.s-failed').waitFor();
+      assert.equal(await activeMark(),'Codex');
+      await checkLauncher();
+      // The launch goes on and ends while the user is in another chat.
+      await page.locator('#play').click();
+      await at('#retryLaunch').click();
+      await visit('Website');
+      await tree.locator('.row.s-working').filter({hasText:'New chat'}).waitFor();
+      await page.locator('#play').click();
+      await visit('A new project chat');
+    }
+    await at('#chat').getByText(/simulated session/).waitFor();
+    await waitForChat('A new project chat');
+    assert.equal(await archiveAction.count(),1);
+    assert.equal(await activeMark(),'Codex');
+    await page.locator('#play').click();
+    await input.fill('Another message');
+    await input.press('Enter');
+    // The agent works on while the user is in another chat.
+    await visit('Website');
+    await tree.locator('.row.s-working').filter({hasText:'A new project chat'}).waitFor();
+    await visit('A new project chat');
+    await at('#chat .now').waitFor();
+    assert.equal(await at('#chat').getByText('Stopped.').count(),0);
+    await page.locator('#play').click();
+    await row('Website').hover();
+    await named('Archive Website').click();
+    await named('Show or hide archived chats in Development').click();
+    assert.equal(await mark(named('Restore Website')),'Codex');
+    await named('Restore Website').click();
+    await waitForChat('Website');
+    assert.equal(await input.inputValue(),'Website only');
+    await named('Project: Marketing').hover();
+    await named('New project in Marketing').click();
+    assert.ok(await pick('Blue').isChecked());
+    assert.ok(!await tint.isChecked());
+    assert.equal(await surface(preview.locator('.group')),neutral);
+    const layers = await preview.evaluate(el => el.style.backgroundImage);
+    assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
+    await tree.locator('#new-name').fill('Campaign');
+    await pick('Layers').check();
+    await pick('Olive').check();
+    assert.equal(await preview.innerText(),'Campaign');
+    await key('Enter');
+    assert.equal(await surface(named('Project: Campaign').locator('../..')),neutral);
+    await change('Campaign','Change Color');
+    assert.ok(await pick('Olive').isChecked());
+    assert.ok(!await tint.isChecked());
+    await key('Escape');
+    // The name is edited in its row, and a new drawing of the tree keeps the text and the caret.
+    const nameField = tree.getByRole('textbox',{name:'Project name'});
+    await named('Project: Campaign').press('F2');
+    await nameField.fill('Discarded');
+    await key('Escape');
+    await named('Project: Campaign').waitFor();
+    await change('Campaign','Rename');
+    await page.keyboard.type('Spring');
+    await key('ArrowLeft');
+    // Another chat gets its name from the agent meanwhile.
+    const id = await row('Backend').locator('..').getAttribute('data-id');
+    const other = tree.locator(`.row[data-id="${id}"]`);
+    for (const title of ['Backend work','Backend']) {
+      await at('body').evaluate((_,{id,title}) => {
+        const chat = demo.projects.chat(id);
+        const session = {demo:{sessionInfo:() => ({title,harness:chat.harness}),agent:() => chat.agent ?? {state:'idle'}}};
+        demo.projects.update(session,chat);
+      },{id,title});
+      assert.equal(await other.locator('.name').innerText(),title);
+    }
+    await page.keyboard.type('n');
+    assert.equal(await nameField.inputValue(),'Sprinng');
+    await nameField.fill('  ');
+    await key('Enter');
+    await named('Project: Campaign').press('F2');
+    await nameField.fill('Spring sale');
+    await key('Enter');
+    await named('Project: Spring sale').press('F2');
+    await nameField.fill('Campaign');
+    await input.click();
+    await named('Project: Campaign').press('Shift+F10');
+    await at('.sidebar-menu.show').waitFor();
+    await key('Escape');
+    assert.ok(await named('Project: Campaign').evaluate(el => el.getRootNode().activeElement === el));
+    await change('Campaign','Set Default Folder');
+    const folder = tree.locator('#folder');
+    await folder.fill('not absolute');
+    await key('Enter');
+    await tree.getByText(/Enter a full path/).waitFor();
+    await folder.fill('/work/campaign');
+    await key('Enter');
+    await named('Project: Campaign').hover();
+    await named('New chat in Campaign').click();
+    await at('body.home').waitFor();
+    assert.equal(await at('#folder .path').innerText(),'/work/campaign');
+    await at('button#folder').click();
+    await app.getByText('Automatic',{exact:true}).click();
+    assert.equal(await at('#folder .path').innerText(),'Automatic');
+    await named('New project').click();
+    await tree.locator('#new-name').fill('Personal');
+    await key('Enter');
+    await named('Project: Personal').press('ArrowLeft');
+    await key('ArrowLeft');
+    assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
+    await key('Tab');
+    await key('Enter');
+    await tree.locator('#tree > .entry > .topic.current').waitFor();
+    assert.equal(await at('#folder .path').innerText(),originalFolder);
+    assert.equal(await input.inputValue(),'Stay in launcher');
+    assert.equal(await card('Campaign').locator('.topic').count(),0);
+    await named('Project: Personal').hover();
+    await named('New chat in Personal').click();
+    await card('Personal').locator('.topic.current').waitFor();
+    await at('body.home #folder .path').filter({hasText:'Automatic'}).waitFor();
+    assert.equal(await at('#folder .path').innerText(),'Automatic');
+    await page.setViewportSize({width:700,height:800});
+    await tree.waitFor({state:'hidden'});
+    await toggle.click();
+    await row('Backend').click();
+    await at('#topic').filter({hasText:'Backend'}).waitFor({state:'attached'});
+    await tree.waitFor({state:'hidden'});
+    await page.setViewportSize({width:1100,height:800});
+    await tree.waitFor();
+    assert.equal(await page.locator('#windows option').count(),1);
+    assert.deepEqual(errors,[]);
+  } finally {await page.close();}
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    await check(browser,false);
+    await check(browser,true);
+    console.log('Project tree, isolated chats, drafts, simulated launch, drag and live reload passed.');
+  } finally {await browser.close();}
+})();

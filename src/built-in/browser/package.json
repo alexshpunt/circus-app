@@ -1,0 +1,33 @@
+{
+  "name": "circus-browser",
+  "private": true,
+  "description": "Web pages in the side panel of Circus, with comments and saved passwords",
+  "circus": {
+    "name": "browser",
+    "title": "Browser",
+    "extensions": ["./index.js"]
+  },
+  "files": [
+    "index.js",
+    "site.js",
+    "site-notes.js",
+    "samples.js",
+    "pages.js",
+    "address.js",
+    "address-field.js",
+    "secrets.js",
+    "suggest.js",
+    "history.js",
+    "history-view.js",
+    "history-styles.js",
+    "sample-history.js",
+    "bar.js",
+    "styles.js",
+    "password-key.js",
+    "password-names.js",
+    "password-settings.js",
+    "password-styles.js",
+    "inside/index.js",
+    "inside/sign-in.js"
+  ]
+}
