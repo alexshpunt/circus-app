@@ -22,7 +22,7 @@
 <mxCell id="t-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · What you see. Example: chat &quot;Website&quot;, its agent started a server and a test run" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
 </mxCell>
-<mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while something runs" vertex="1">
+<mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while a background terminal runs" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="190" as="geometry" />
 </mxCell>
 <mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Tab Terminals in the side panel&lt;/b&gt;&lt;br&gt;One row for each: name or command, machine, how long it runs. Those that ended stand below with their exit code" vertex="1">
@@ -31,7 +31,7 @@
 <mxCell id="t-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · Press a row&lt;/b&gt;&lt;br&gt;The live output of the terminal, and the step of the chat that started it. You only read, you do not type" vertex="1">
 <mxGeometry height="130" width="340" x="826" y="190" as="geometry" />
 </mxCell>
-<mxCell id="t-1d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1D · Stop&lt;/b&gt;&lt;br&gt;Ends this one terminal. The agent works on and sees that its command ended" vertex="1">
+<mxCell id="t-1d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1D · Stop&lt;/b&gt;&lt;br&gt;Ends this one terminal, and the agent works on. Codex and Claude Code have the button only if they allow it" vertex="1">
 <mxGeometry height="130" width="340" x="1220" y="190" as="geometry" />
 </mxCell>
 <mxCell id="t-e3" edge="1" parent="1" source="t-1a" target="t-1b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
@@ -46,7 +46,7 @@
 <mxCell id="t-x6" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2 · What counts as running" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="350" as="geometry" />
 </mxCell>
-<mxCell id="t-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · Terminals of the agent&lt;/b&gt;&lt;br&gt;Each command that the agent started, also on another machine. An open row shows the program that runs in it now" vertex="1">
+<mxCell id="t-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · Terminals of the agent&lt;/b&gt;&lt;br&gt;Each command that the agent started, also on another machine. An open row shows the program that runs in it now" vertex="1">
 <mxGeometry height="130" width="480" x="40" y="400" as="geometry" />
 </mxCell>
 <mxCell id="t-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · Later: servers that left their terminal&lt;/b&gt;&lt;br&gt;A server started with nohup lives on after its command. Its environment still names the terminal, but the core must keep the link to the chat" vertex="1">
@@ -73,7 +73,7 @@
 <mxCell id="t-x8" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4 · Across all chats" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="770" as="geometry" />
 </mxCell>
-<mxCell id="t-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · First only in the chat&lt;/b&gt;&lt;br&gt;The sidebar stays as it is: it tells who needs you, who works and who is stuck" vertex="1">
+<mxCell id="t-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · First only in the chat&lt;/b&gt;&lt;br&gt;The sidebar stays as it is: it tells who needs you, who works and who is stuck" vertex="1">
 <mxGeometry height="110" width="740" x="40" y="820" as="geometry" />
 </mxCell>
 <mxCell id="t-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;4B · Also one page with the terminals of all chats&lt;/b&gt;&lt;br&gt;Like the Inbox. It finds a forgotten server at once, but adds one more button next to the name Circus" vertex="1">
