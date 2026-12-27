@@ -53,15 +53,6 @@ $('activity').addEventListener('click',event=>{
   panels?.showChat();
   openTargets([...$('chat').querySelectorAll('.work-group,.work-part')].filter(group=>group.dataset.work===block.dataset.work));
 });
-// agentId: the ID that the agent gave the step. Returns whether the chat has it.
-function showStep(agentId){
-  const index=turns.findIndex(({tools})=>tools.some(step=>step.agentId===agentId));
-  const target=index>=0&&$(`inline-${index}-${turns[index].tools.findIndex(step=>step.agentId===agentId)}`);
-  if(!target)return false;
-  panels?.showChat();
-  openTargets([target]);
-  return true;
-}
 // The same step in the other column.
 function peerStep(step){
   return $(step.id.replace(/^(side|inline)/,side=>side==='side'?'inline':'side'));

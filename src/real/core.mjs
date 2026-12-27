@@ -143,15 +143,9 @@ class Connection {
 
   /** Returns the value of a JSON answer. */
   async ask(path, options) {
-    const answer = await this.text(path,options);
-    return answer ? JSON.parse(answer) : undefined;
-  }
-
-  /** Returns the answer as it is. */
-  async text(path, options) {
     const {status,body} = await this.#answerTo(path,options),answer = body.toString();
     if (status >= 300) throw new Refusal(status,answer);
-    return answer;
+    return answer ? JSON.parse(answer) : undefined;
   }
 
   /** Returns a part of a file and the size of the whole file. The part is empty after the end. */

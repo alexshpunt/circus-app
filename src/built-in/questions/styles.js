@@ -38,6 +38,10 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-answer .ask-end .launch-error {margin-top:12px}
 .reply-block .ask~* .ask-actions {margin-top:12px}
 .reply-block .launch-error {margin:12px 0}
+/* The chat scrolls below this row. */
+.ask-call.view-row {width:100%;margin-bottom:8px;background:linear-gradient(var(--raised-fill) 0 0) var(--bg)}
+.ask-call.view-row:hover {background:linear-gradient(var(--raised-hover) 0 0) var(--bg)}
+.ask-call.view-row>svg:last-child {color:var(--ink-secondary);stroke:currentColor}
 .ask-inbox .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ask-inbox .page-head small {flex:none;color:var(--ink-secondary);font-size:12px;font-variant-numeric:tabular-nums}
 .ask-inbox .page-head .minibtn {flex:none}

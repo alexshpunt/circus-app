@@ -178,8 +178,6 @@
       // The stored messages with a code block of this language in sessions: [{agent, session}], and those of the user
       // after them: [{agent, session, messages: [{from_user, id, text, time}]}].
       blocks:(language,sessions)=>ask({op:'blocks',language,sessions}),
-      // The end of what a terminal of an agent printed, as text.
-      output:terminal=>ask({op:'output',terminal}),
       bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{

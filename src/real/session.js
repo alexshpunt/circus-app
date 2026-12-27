@@ -11,7 +11,6 @@ function connectChat(){
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
-    terminals:()=>extensions.emit('terminals'),
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
@@ -68,14 +67,12 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent}}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent}:{
     isDemo:false,id:CHAT_ID,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
-    readPicture:file=>real.readPicture(file),
-    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),stop:id=>real.terminals.stop(id)},
-    showStep
+    readPicture:file=>real.readPicture(file)
   },
   kit:{
     icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
