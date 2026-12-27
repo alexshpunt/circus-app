@@ -48,6 +48,9 @@ function playApp({reply,extensions,talks:first}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   window.asked = [];
+  // The output of each terminal by its ID, and the terminals that the user stopped.
+  window.outputs = {};
+  window.stopped = [];
   const talks = JSON.parse(sessionStorage.getItem('talks')) ?? first;
   const text = text => [{type:'text',text}];
   function addTo(session, isUser, words) {
@@ -83,11 +86,17 @@ function playApp({reply,extensions,talks:first}) {
       if (result && message.file.action === 'find' && !machine) Object.assign(result,{editors:['VS Code'],runs:result.path.endsWith('.js')});
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
+    if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
+      {op:'done',id:message.id,result:window.outputs[message.terminal]});
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32000,message}}),300,window.fails);
     line(session,'to_agent',message.message);
+    if (method === 'terminal/cancel') {
+      window.stopped.push(params.terminalId);
+      return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
+    }
     if (method === 'session/resume') for (const update of [
       ...(talk ?? [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}]).map(toUpdate),
       {sessionUpdate:'replay_complete'}
@@ -103,18 +112,20 @@ function playApp({reply,extensions,talks:first}) {
     if (message.type === 'agents') setTimeout(answer,0,message.message);
   };
   window.playApp = answer;
+  window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
+    message:{method:'session/update',params:{sessionId:session,update}}}}});
   window.say = (session, words, machine) => {
     addTo(session,false,words);
-    const update = toUpdate(talks[session].at(-1),talks[session].length - 1);
-    fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
-      message:{method:'session/update',params:{sessionId:session,update}}}}});
+    tell(session,toUpdate(talks[session].at(-1),talks[session].length - 1),machine);
   };
 }
 
 /**
  * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
  * extension by its name. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
- * window.talks, say(session, text, machine) lets the agent write, and while window.fails has a text, no message arrives.
+ * window.talks, say(session, text, machine) lets the agent write, tell(session, update, machine) sends another update, and
+ * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID, window.stopped
+ * the terminals that the user stopped, and while window.stopFails has a text, no terminal stops.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent.
  */

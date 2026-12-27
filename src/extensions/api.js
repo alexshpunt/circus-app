@@ -2,7 +2,7 @@
 // so an extension can go off at any time. The errors of its functions come to guard().
 const createTabs = require('extensions/tabs');
 
-const EVENTS = ['entries','draft'];
+const EVENTS = ['entries','draft','terminals'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
@@ -142,7 +142,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     },
     /** The elements of Circus. Use them, so that the extension looks and works as the rest. */
     kit,
-    /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. */
+    /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent changed. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});
@@ -159,7 +159,16 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       /** Sends a message of the user in Markdown, also to an agent without a half of the extension. Fails when it did not arrive. */
       write:chat.write,
       /** Returns {data, mimeType} of an attached picture, as an agent takes it. */
-      readPicture:chat.readPicture
+      readPicture:chat.readPicture,
+      /**
+       * What the agent runs in the background. list() returns those that run first, and then the ended ones: [{id, name,
+       * command, program, machine, call, began, end, exit, isRunning, canStop}]. program: what runs in it now. machine:
+       * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. exit: absent
+       * when somebody stopped it. output(id) resolves with the end of its output, and stop(id) when the agent took it.
+       */
+      terminals:chat.terminals,
+      /** Goes to a step in the chat. Returns false when the chat has not loaded it. */
+      showStep:chat.showStep
     }
   };
 };

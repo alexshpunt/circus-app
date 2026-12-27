@@ -41,6 +41,8 @@ class FakeHost {
   resumes = [];
   /** The chats that agents started. A host from before them has none. */
   helpers;
+  /** What each terminal of the agent printed. */
+  outputs = {};
   /** How often the host looked for the extensions of its machine. */
   searches = 0;
   /** The requests that gave a helper back to its owner. */
@@ -83,6 +85,10 @@ class FakeHost {
     if (request.url.endsWith('/give-back')) {
       this.givenBack.push(request.url);
       return response.writeHead(204).end();
+    }
+    if (request.url.startsWith('/terminals/')) {
+      const output = this.outputs[decodeURIComponent(request.url.split('/')[2])];
+      return output === undefined ? response.writeHead(404).end('This terminal is gone') : response.end(output);
     }
     if (request.url === '/helpers') return this.helpers ? response.end(JSON.stringify(this.helpers)) : response.writeHead(404).end();
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
@@ -330,6 +336,14 @@ test('the host of each machine learns the extensions of Circus and finds the blo
   far.say('a2','News');
   await until(() => heard.length);
   assert.deepEqual(heard,[{...place,machine:'far'}]);
+});
+
+test('the window reads what a terminal printed from the machine of its chat',async () => {
+  await new FakeHost('here','Here').listen();
+  const far = await new FakeHost('far','There').listen('far'),{agents} = await openWindow('far');
+  far.outputs['pc/t1'] = 'tick 1\ntick 2\n';
+  assert.equal(await agents.on('far').output('pc/t1'),'tick 1\ntick 2\n');
+  await assert.rejects(agents.on('far').output('pc/t2'),/gone/);
 });
 
 test('a chat goes on after a break in the connection to the same host',async () => {

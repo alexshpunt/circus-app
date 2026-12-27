@@ -11,6 +11,10 @@ module.exports = {
 .tab-page {display:flex;flex-direction:column;scrollbar-gutter:auto}
 .tab-content {display:flex;flex-direction:column;flex:1;min-height:0}
 .home :is(#extensionViews,#extensionErrors) {display:none}
+/* A row above the message field. The chat scrolls below it. */
+.extension-view>.view-row {width:100%;margin-bottom:8px;background:linear-gradient(var(--raised-fill) 0 0) var(--bg)}
+.extension-view>.view-row:hover {background:linear-gradient(var(--raised-hover) 0 0) var(--bg)}
+.extension-view>.view-row>svg:last-child {color:var(--ink-secondary);stroke:currentColor}
 .extension-error {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-bottom:8px;padding:12px 14px;border-radius:11px;
   background:var(--bg);box-shadow:var(--raised-edge);font:13.2px/19px "Segoe UI",system-ui,sans-serif;

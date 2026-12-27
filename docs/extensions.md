@@ -54,6 +54,11 @@ The questions of all chats in one Inbox added these on 2026-12-27:
 - `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. An extension can put its own buttons in the bar of the view.
 - `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
 
+The terminals of the agent added these on 2026-12-27:
+
+- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal and stops it. The event `terminals` tells about a change.
+- `chat.showStep` goes to the step of the chat that started something.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
@@ -97,6 +102,18 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode cannot take instructions.
 
 The watcher and the host look for the extensions again with each new page. So an extension that the user installed or updated works in the next page, without a restart of the host or of an agent.
+
+## The terminals of an agent
+
+The built-in extension [Terminals of the agent](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.
+
+- **The list has terminals, not processes.** Most processes under an agent are its own plumbing, and the user cannot do anything with them.
+- **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time.
+- **Every agent uses one format**, the list `background` of ACP. The agent host makes it from the terminals of the core for Pi. OpenCode reports nothing, so its chats have an empty list.
+- **The user only reads.** The agent expects to be the only one who types into its terminal.
+- **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
+- **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window reads the end of the output each second, and only while the user looks at it. Codex and Claude Code send the output themselves.
+- **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
 
 ## The questions of an agent
 
