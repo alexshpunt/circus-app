@@ -216,8 +216,8 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     });
     await turnElsewhere(['annotations']);
     await popup.waitFor({state:'hidden'});
-    const kept = await field.inputValue();
-    assert.ok(kept.includes('Too bright') && kept.includes('![Attachment]'),`the file is missing in ${kept}`);
+    assert.ok((await field.inputValue()).includes('Too bright'));
+    assert.equal(await message.locator('img:not(.ProseMirror-separator)').count(),1,'the new file of a saved comment is lost');
     await turnElsewhere([]);
     await at('.sky .review-count').waitFor();
     await at('.reply').first().getByText('It will be clear.').click({clickCount:3});
