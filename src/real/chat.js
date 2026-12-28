@@ -318,7 +318,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       list:() => conversation.terminals(),
       /** Resolves with the text. */
       output:async id => conversation.outputOf(id) ?? await link().output(id),
-      attach:(id, screen) => conversation.attachTo(id,screen) ?? attachTo(link(),id,screen),
+      attach:(id, screen) => conversation.attachTo(id,screen) ?? attachTo(link(),id,screen,() => conversation.terminals().some(one => one.id === id && one.isRunning)),
       stop:id => ask('terminal/cancel',{terminalId:id})
     },
     /** Returns the data that extensions stored in the session under this type. */

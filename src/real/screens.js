@@ -11,10 +11,11 @@ const FINAL = ['exited','killed','gone'];
  *   size({cols, rows})  the terminal has another size now
  *   lost(isLost)        the connection broke or is back
  *   ended(reason)       nothing comes any more: the program 'exited' or was 'killed', or the terminal is 'gone'
+ * isRunning(): the agent says that the terminal runs.
  * Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the screen to the program, and
  * not the hand of the user.
  */
-module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost,ended}) {
+module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost,ended}, isRunning) {
   let id,isNew,isResized,isLost = false,consumed = 0,retry;
   const tell = (does, more) => { if (id) link.terminal({does,id,...more}); };
   function leave() {
@@ -36,7 +37,8 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
   }
   function end({reason}) {
     leave();
-    if (FINAL.includes(reason)) {
+    // A host that started again does not know its terminals yet.
+    if (FINAL.includes(reason) && !(reason === 'gone' && isRunning())) {
       clearInterval(alive);
       setLost(false);
       return ended(reason);

@@ -30,14 +30,14 @@ async function until(check) {
 }
 /** What the user sees: a screen that starts empty after each clear(). */
 function createScreen(link, terminal) {
-  const screen = {text:'',losses:0,isEnded:false,sizes:[]},decoder = new TextDecoder();
+  const screen = {text:'',losses:0,isRunning:true,isEnded:false,sizes:[]},decoder = new TextDecoder();
   screen.line = attach(link,terminal,{cols:80,rows:24,
     clear() { screen.text = ''; },
     show(bytes) { screen.text += decoder.decode(bytes,{stream:true}); },
     size({cols,rows}) { screen.sizes.push(`${cols}x${rows}`); },
     lost(isLost) { screen.losses += isLost; },
     ended() { screen.isEnded = true; }
-  });
+  },() => screen.isRunning);
   return screen;
 }
 const timesOf = (text, part) => text.split(part).length - 1;
@@ -103,8 +103,15 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   screenOf.end(frame(CLOSE,'{"reason":"exited","exit_code":0}'));
   await until(() => screen.isEnded);
   const gone = createScreen(page.api,'none');
+  gone.isRunning = false;
   await until(() => gone.isEnded);
   assert.equal(gone.losses,0);
+  // A host that started again does not know the terminal yet, but the agent says that it runs.
+  const unknown = createScreen(page.api,'none');
+  await until(() => unknown.losses === 1);
+  assert.equal(unknown.isEnded,false);
+  unknown.isRunning = false;
+  await until(() => unknown.isEnded);
   connection.close();
   server.close();
 });
