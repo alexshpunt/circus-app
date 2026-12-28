@@ -88,6 +88,7 @@ $('windows').onchange=e=>select(windowFrames()[e.target.selectedIndex]);$('add')
 $('tools').onchange=e=>{const mode=e.target.value;e.target.value='';if(!mode)return;
   if(mode==='example')return runner.open(historyList.get(discussion.id));
   if(mode==='commands')return api()?.palette();
+  if(mode==='kit')return box(active)?.openKit?.();
   if(mode==='compact'){runner.compact=!runner.compact;$('tools').querySelector('[value=compact]').textContent=runner.compact?'Menu bar':'Compact menu';frames.forEach((v,f)=>api(f)?.variant(runner.compact));return}
   if(!api()||(mode==='fail'&&!api().home())||(mode==='exit'&&api().home())){
     runner.open(mode==='exit'?{title:'Circus discussion',history:example}:{},mode);

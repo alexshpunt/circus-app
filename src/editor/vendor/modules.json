@@ -369,9 +369,6 @@
   "settings/styles": [
     "../../settings/styles.js"
   ],
-  "brand-menu": [
-    "../../brand-menu.js"
-  ],
   "workspace/type-ahead": [
     "../../workspace/type-ahead.js"
   ],
@@ -512,6 +509,7 @@
     "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
+    "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",
     "../../sidebar/keyboard-drag.js",

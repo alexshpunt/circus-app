@@ -39,12 +39,12 @@ async function shot(page, name) {
   await page.screenshot({path:`${process.env.SHOTS}/hidden-${name}.png`});
 }
 
-// The block keeps to the bottom edge, takes at most half of the sidebar, and its cards end in one line with its header.
+// The block keeps to the bottom, right above Settings, takes at most half of the sidebar, and its cards end in one line with its header.
 async function pinned({tree}, text) {
   const now = await tree.locator('nav').evaluate(nav => {
     const box = query => nav.querySelector(query).getBoundingClientRect();
     const own = nav.getBoundingClientRect(),row = box('#shelf > .entry > .row'),card = nav.querySelector('#shelf .children > .entry')?.getBoundingClientRect();
-    return {below:own.bottom-box('#shelf').bottom,right:card ? row.right-card.right : 0,part:box('#shelf').height/own.height,
+    return {below:box('#foot').top-box('#shelf').bottom,right:card ? row.right-card.right : 0,part:box('#shelf').height/own.height,
       overlap:box('#list').bottom-box('#shelf').top,header:row.top-box('#shelf').top};
   });
   assert.ok(Math.abs(now.below) < 1 && now.overlap < 1 && Math.abs(now.right) < 1 && now.part < .51 && now.header < 12,text+': '+JSON.stringify(now));

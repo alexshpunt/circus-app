@@ -36,12 +36,8 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   });
   assert.equal(inside[0],inside[1],'Send has another gap at the right than below: ' + inside);
 
-  // The menu of the app and the commands have nothing of the prototype.
-  await at('.circus-brand').click();
-  await at('.brand-menu').getByText('Command Palette…').waitFor();
-  await shot(page,'menu');
-  assert.equal(await at('.brand-menu').getByText('UI Kit').count(),0);
-  await at('.brand-menu').getByText('Command Palette…').click();
+  // The commands have nothing of the prototype.
+  await page.keyboard.press('Control+Shift+P');
   await at('.pop.show').first().waitFor();
   await shot(page,'commands');
   for (const name of ['Export Session','View Exports']) assert.equal(await app.getByText(name).count(),0,name + ' is in the commands');

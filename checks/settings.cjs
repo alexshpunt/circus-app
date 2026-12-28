@@ -21,23 +21,11 @@ async function openSample(browser, width) {
   return {page,app};
 }
 
-async function checkMenu({page,app}) {
-  const brand = app.locator('.circus-brand'),menu = app.locator('.brand-menu');
-  const isShown = () => menu.isVisible();
-  await brand.click();
-  assert.equal(await brand.getAttribute('aria-expanded'),'true');
-  await brand.click();
-  assert.equal(await isShown(),false,'a second press closes the menu');
-  await brand.click();
-  await page.mouse.click(900,200);
-  assert.equal(await isShown(),false,'a press in the chat closes the menu');
-  await brand.click();
-  await page.keyboard.press('Escape');
-  assert.equal(await isShown(),false);
-  assert.ok(await brand.evaluate(button => button.getRootNode().activeElement === button),'the focus goes back to the name');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowUp');
+async function openFromRow({page,app}) {
+  // The name of the app is only a name.
+  await app.locator('.circus-brand').click();
+  assert.equal(await app.locator('.row-menu.show').count(),0);
+  await app.locator('#foot button').focus();
   await page.keyboard.press('Enter');
   await app.locator('#settings').waitFor();
 }
@@ -95,6 +83,18 @@ async function checkSidebar({page,app}) {
     box.scrollTop = 40;
     return box.scrollTop;
   });
+  assert.deepEqual(await seen(),[true,false,false]);
+  // The last row of the sidebar opens the settings with the mouse and the keys, and stays at the edge while the list scrolls.
+  const foot = page.locator('#foot').getByRole('button',{name:'Settings'});
+  assert.ok(await page.locator('#foot').evaluate(box => Math.abs(box.getBoundingClientRect().bottom - box.closest('nav').getBoundingClientRect().bottom) < 1));
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/settings-row.png'});
+  await foot.click();
+  assert.deepEqual([...await seen(),await foot.isVisible()],[false,true,false,false]);
+  await page.keyboard.press('Escape');
+  await foot.focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await seen(),[false,true,false]);
+  await page.keyboard.press('Escape');
   assert.deepEqual(await seen(),[true,false,false]);
   await page.keyboard.press('Control+,');
   assert.deepEqual(await seen(),[false,true,false]);
@@ -157,8 +157,7 @@ async function checkSplit({page,app}) {
 
 async function checkNarrow({page,app}) {
   await app.locator('#sidebarToggle').click();
-  await app.locator('.circus-brand').click();
-  await app.locator('.brand-menu').getByRole('menuitem',{name:'Settings'}).click();
+  await app.locator('#foot button').click();
   await app.locator('#settings').waitFor();
   assert.equal(await app.locator('#projects').first().isVisible(),false,'the sidebar covers the settings');
   const page_ = app.locator('.settings-page');
@@ -290,7 +289,7 @@ async function checkParts(page, app, summarize) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const wide = await openSample(browser);
-    await checkMenu(wide);
+    await openFromRow(wide);
     await checkSettings(wide);
     await checkSidebar(wide);
     await checkSplit(wide);

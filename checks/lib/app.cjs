@@ -1,6 +1,6 @@
 // A window with the sidebar draws its title bar, sidebar and tabs around the frames of the chats.
 // This finds a part by its selector, wherever it lives: in the window or in the visible chat.
-const ofWindow = /^(#projects|#titlebar|#sidebarToggle|#kitToggle|#minimize|#maximize|#closeWindow|\.sidebar-head|\.circus-brand|\.back|#sections|\.brand-menu|\.sidebar-menu|\[aria-current)/;
+const ofWindow = /^(#projects|#titlebar|#sidebarToggle|#kitToggle|#minimize|#maximize|#closeWindow|\.sidebar-head|\.circus-brand|\.back|#sections|#foot|\.sidebar-menu|\[aria-current)/;
 
 function appOf(page) {
   const chat = page.frameLocator('iframe:visible');

@@ -16,7 +16,7 @@ function createKitView(){
 function windowControls({bar,area,box,page}){
   const find=id=>bar.querySelector('#'+id);
   find('sidebarToggle').onclick=()=>window.demo.projects.toggle();
-  // The button stays out of the interface under review: the menu of the name opens the kit, and Kit leads back.
+  // The button stays out of the interface under review: the bar below the window opens the kit, and Kit leads back.
   if(!kitPage)find('kitToggle')?.remove();
   else find('kitToggle').onclick=()=>{
     if(!box.querySelector('#kitView'))box.append(createKitView());

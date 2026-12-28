@@ -19,7 +19,7 @@ async function check(browser,url,width) {
   assert.deepEqual(wide,[],'Blocks wider than the page at '+width);
 
   // A menu that is always open shows its rows.
-  for (const id of ['context-menu','menu-rows','app-menu','brand-menu','tab-menu'])
+  for (const id of ['context-menu','menu-rows','app-menu','tab-menu'])
     assert.ok(await page.locator(`#${id} .kit-shown .pop-row`).first().isVisible(),id);
 
   // The menus of the product work in the kit: the right button on a card and the dropdown of a button.
@@ -28,7 +28,7 @@ async function check(browser,url,width) {
   assert.equal(await live.locator('.title').innerText(),'Backend');
   await page.keyboard.press('Escape');
   assert.equal(await live.count(),0);
-  const dropdown = page.locator('#menu-dropdown .open'),list = page.locator('#menu-dropdown .brand-menu.show');
+  const dropdown = page.locator('#menu-dropdown .open'),list = page.locator('#menu-dropdown .width-menu.show');
   await dropdown.click();
   await list.waitFor();
   await dropdown.click();

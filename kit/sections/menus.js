@@ -17,9 +17,7 @@ const chatRows=(name,agent,{color,note}={})=>[
   {name:'Stop',icon:actionIcon('stop'),off:!note,run:nothing},
   {},
   {name:'Delete',danger:true,icon:actionIcon('trash'),run:nothing}];
-const appRows=[
-  {name:'Settings…',key:'Ctrl+,',icon:actionIcon('settings'),run:nothing},
-  {name:'Command Palette…',key:'Ctrl+Shift+P',icon:actionIcon('terminal'),run:nothing}];
+const widthRows=[{name:'Wide Text',chosen:true,run:nothing},{name:'Medium Text',chosen:false,run:nothing},{name:'Narrow Text',chosen:false,run:nothing}];
 // The menu of the product, drawn open and fixed in its place.
 const slot='<div class="kit-menu"></div>';
 function shownMenu(place,name,rows){
@@ -40,12 +38,12 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
         items:target=>target.dataset.kind==='project'?projectRows(website,'Website'):chatRows('Backend','claude')});
     }},
   {id:'menu-dropdown',name:'Dropdown of a button',note:'The same menu without a head: the button above it already says what it belongs to. It opens below the button, and a second press closes it.',
-    html:()=>button('Circus','open','aria-haspopup="menu" aria-expanded="false"')+'<div class="live"></div>',
+    html:()=>button('Text width','open','aria-haspopup="menu" aria-expanded="false"')+'<div class="live"></div>',
     setup:root=>{
-      const button=root.querySelector('.open'),menu=require('row-menu')({root:root.querySelector('.live'),name:'brand-menu'});
+      const button=root.querySelector('.open'),menu=require('row-menu')({root:root.querySelector('.live'),name:'width-menu'});
       button.onclick=()=>{
         if(menu.isOpen())return menu.close();
-        menu.open(appRows,element=>{
+        menu.open(widthRows,element=>{
           const {left,bottom}=button.getBoundingClientRect();
           Object.assign(element.style,{left:left+'px',top:bottom+4+'px'});
         },button);
@@ -55,7 +53,7 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
     html:()=>row(state('With icons',slot),state('Without icons',slot),state('One of them is set',slot)),
     setup:root=>{
       const [first,second,third]=root.querySelectorAll('.kit-menu');
-      shownMenu(third,'width-menu',[{name:'Wide Text',chosen:true},{name:'Medium Text',chosen:false},{name:'Narrow Text',chosen:false}]);
+      shownMenu(third,'width-menu',widthRows);
       const menu=shownMenu(first,'sidebar-menu',[
         {name:'At rest',icon:actionIcon('branch')},{name:'Under the pointer',key:'F2',icon:actionIcon('rename')},{name:'Held down',icon:actionIcon('restart')},
         {name:'With a value',value:'website',icon:actionIcon('folder')},{name:'Not now',icon:actionIcon('stop'),off:true},{},{name:'Delete',danger:true,icon:actionIcon('trash')}]);
@@ -63,7 +61,6 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
       rows[1].classList.add('is-focus');rows[2].classList.add('is-active');
       shownMenu(second,'tab-menu',[{name:'At rest'},{name:'Under the pointer',key:'Ctrl+W'},{name:'Not now',off:true}]).querySelectorAll('.pop-row')[1].classList.add('is-focus');
     }},
-  {id:'brand-menu',name:'Menu of the app',note:'What belongs to the whole app and not to one chat. It opens below the name in the sidebar.',html:()=>slot,setup:shownMenus('brand-menu',appRows)},
   {id:'tab-menu',name:'Menu of a tab',note:'The right button on any tab opens it at the pointer. All tabs follow the same rules as in a browser: the middle button closes, Ctrl+T opens, Ctrl+Shift+T brings back. A new row of tabs takes them from tabs/index.js.',html:()=>slot,
     setup:shownMenus('tab-menu',[{name:'Close',key:'Ctrl+W'},{name:'Close Others'},{name:'Close to the Right',off:true},{},{name:'Reopen Closed Tab',key:'Ctrl+Shift+T'}])},
   {id:'folder-menu',name:'Choice of a folder',sheet:'sidebar',note:'The same for a new chat, for the default folder of a project and for a new project. First the last eight folders on the machine, then the dialog that finds any other one. The app opens the dialog of Windows for this computer, and the dialog here for other machines. In code: folders/index.js.',

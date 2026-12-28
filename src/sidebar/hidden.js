@@ -1,5 +1,5 @@
 // The user puts a project or a chat out of the way for some time. Hide is only a mark on the row, so its place in the tree stays.
-// The block Hidden at the bottom edge draws the same tree with only what is hidden and the projects around it.
+// The block Hidden at the bottom, above Settings, draws the same tree with only what is hidden and the projects around it.
 // The mark of a helper counts only while it stands alone: with its owner in the tree it goes where the owner goes.
 const isHidden = item => !!item.hidden && standsAlone(item) || ancestors(item).some(place => place.type !== 'topic' && place.hidden);
 const holdsHidden = item => !item.parked && (item.hidden || item.type !== 'topic' && hiddenIn(item).length > 0);

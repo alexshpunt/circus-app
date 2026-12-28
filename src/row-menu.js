@@ -1,4 +1,4 @@
-// The one menu of rows over the window: the menus of the right button and the menu of the name Circus. It needs no page
+// The one menu of rows over the window: the menus of the right button and the menu under a button. It needs no page
 // of a chat, so it also works in the window around the chats. The rules of its look are in docs/menus.md.
 const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
 
