@@ -207,7 +207,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await turn(page,app,false);
     const content = '#docFiles .review-page:not([hidden])';
     async function pressIn(name) {
-      const parts = at(content).locator('canvas:visible,td:visible,p:visible,.sound-frame:visible,.line:visible,iframe:visible');
+      const parts = at(content).locator('canvas:visible,.picture-frame img:visible,td:visible,p:visible,.sound-frame:visible,.line:visible,iframe:visible');
       const box = await (await parts.count() ? parts.first() : at(content)).boundingBox();
       await page.mouse.click(box.x + Math.min(box.width / 2,300),box.y + Math.min(box.height / 2,200));
       await page.waitForTimeout(150);
@@ -235,8 +235,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await openView(app,'Files');
     await openFile(app,'Mobile.png');
     await at('#docFiles .review-count').waitFor();
-    const picture = await at('#docFiles .picture-frame canvas:visible').boundingBox();
-    await page.mouse.click(picture.x + picture.width / 2,picture.y + picture.height / 2);
+    await at('#docFiles .picture-frame img:visible').click({position:{x:60,y:60}});
     await at('#docFiles .review-thread').waitFor();
     await page.close();
   }
