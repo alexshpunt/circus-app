@@ -119,16 +119,18 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     run();
     box.focus({preventScroll:true});
   }
-  function createList(name, icon, className) {
+  /** none: the words when no question is left. */
+  function createList(name, icon, className, none) {
     const act = button('minibtn','',() => act.run());
     const card = kit.card({name,lead:create('span',{className:'ask-lead'},drawing(icon)),actions:[act],isCarrier:true,open:true});
+    const empty = create('div',{className:'card-empty',textContent:none});
     card.element.classList.add(className);
     return {
       element:card.element,
       /** clearable: the questions that Clear takes away. */
       paint(items, clearable) {
         const isUndo = undo.has(name);
-        arrange(card.body,items.map(({element}) => element));
+        arrange(card.body,items.length ? items.map(({element}) => element) : [empty]);
         card.note(items.length ? String(items.length) : 'Cleared');
         act.hidden = !isUndo && !clearable.length;
         act.textContent = isUndo ? 'Undo' : 'Clear';
@@ -138,7 +140,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
       }
     };
   }
-  const lists = {open:createList(OPEN,kit.icon('prompt'),'ask-waiting'),answered:createList(ANSWERED,kit.textIcon('tick'),'ask-answered')};
+  const lists = {open:createList(OPEN,kit.icon('prompt'),'ask-waiting','No questions without an answer'),answered:createList(ANSWERED,kit.textIcon('tick'),'ask-answered','No answered questions')};
   function drawList() {
     const waiting = questions(),done = answered();
     const openCards = waiting.map(one => cardOf('open ' + one.key,one,undefined,id => createOpenCard(one,id)));

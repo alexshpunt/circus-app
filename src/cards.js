@@ -42,4 +42,6 @@ exports.css = `
 .fold-card.carrier>summary {padding-inline:8px}
 .fold-card.carrier>summary>.card-name {font-weight:600}
 .fold-card.carrier>.card-body {display:grid;gap:4px;padding:0 4px 4px 30px}
+/* In the place of the cards, as in an empty project of the sidebar. */
+.fold-card .card-empty {padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--raised-fill) 50%,transparent);color:var(--ink-secondary)}
 `;

@@ -254,7 +254,10 @@ let failed;
   await list.getByText('Webhook').first().waitFor();
   await done.getByRole('button',{name:'Clear'}).click();
   await card(PAY).waitFor({state:'detached'});
-  await shot('cleared');
+  // An empty card says so, as an empty project does.
+  await done.locator('..').getByText('No answered questions').waitFor();
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('cleared');
   await done.getByRole('button',{name:'Undo'}).click();
   await card(PAY).waitFor();
   await done.getByRole('button',{name:'Clear'}).click();
