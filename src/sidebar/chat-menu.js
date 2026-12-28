@@ -14,6 +14,7 @@ function chatMenu(item) {
     {name:'Copy Address',icon:actionIcon('address'),off:noProcess || !shell.sessionOf(item),run:() => copyAddress(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
+    ...extensionRows(item),
     ...visibilityRow(item),
     {},
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops,run:() => askToDelete(item)}

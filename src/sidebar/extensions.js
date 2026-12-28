@@ -104,7 +104,32 @@ function addHeadButton({name,icon,press}) {
   };
 }
 
+const entryWatchers = new Set(),menuRows = new Set();
+// The rows of extensions in the menu of a chat.
+const extensionRows = item => [...menuRows].map(draw => draw(item.id)).filter(Boolean)
+  .map(({name,icon,run}) => ({name,icon:`<img alt="" src="${libraryIcons.get(icon)}">`,run}));
+const samePlace = (item, place) => {
+  const own = shell.sessionOf(item);
+  return own && placeKey(own) === placeKey(place);
+};
+function takeEntries({entries,...place}) {
+  if (!entryWatchers.size) return;
+  const item = topics(state.root).find(item => samePlace(item,place));
+  if (!item) return;
+  for (const {id,customType,timestamp,data} of entries) for (const {type,run} of [...entryWatchers]) {
+    if (type === customType) run({chat:item.id,id,time:Date.parse(timestamp),data});
+  }
+}
+async function addEntry(id, type, data) {
+  const place = get(id) && shell.sessionOf(get(id));
+  if (!place) throw new Error('This chat has no history yet.');
+  const link = shell.agents.on(place.machine);
+  await link.opened;
+  await link.addEntry(place.agent,place.session,type,data);
+}
+
 function connectExtensions(switches) {
+  shell.agents?.watchEntries(takeEntries);
   shell.agents?.watchSessions(place => {
     if (!chatWatchers.size) return;
     changedPlaces.add(placeKey(place));
@@ -118,7 +143,17 @@ function connectExtensions(switches) {
         const item = get(id),{machine,folder} = item && shell.sessionOf(item) || {};
         return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};
       },
-      findBlocks,write:writeToChat,callUser,
+      findBlocks,write:writeToChat,callUser,addEntry,mark:markActivity,
+      isShown:id => state.selected?.id === id || workspace.open(id),
+      onEntry(type, run) {
+        const watcher = {type,run};
+        entryWatchers.add(watcher);
+        return () => entryWatchers.delete(watcher);
+      },
+      addMenuRow(draw) {
+        menuRows.add(draw);
+        return () => menuRows.delete(draw);
+      },
       open:id => openChat(id,requestTopic),
       watch(run) {
         chatWatchers.add(run);

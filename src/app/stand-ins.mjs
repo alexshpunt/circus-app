@@ -26,6 +26,7 @@ export const standIns = {
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
   'built-in/emoji/samples.js':'module.exports=[];',
+  'built-in/voice/samples.js':'module.exports=null;',
   // The agent of the chat tells its own.
   'terminal-samples/index.js':'module.exports=()=>({list:()=>[]});',
   'editor/command-samples.js':'const sampleCommands=[];',

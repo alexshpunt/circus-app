@@ -64,7 +64,7 @@ function patchNode(old, next) {
   // Saved summaries are immutable. Leave lazily rendered Markdown and manual folds intact.
   if (old.id && old.id === next.id && old.matches('.compact')) return;
   // An extension filled this place.
-  if (old.matches?.('.reply-block,.message-footer')) {
+  if (old.matches?.('.reply-block,.message-footer,.answer-entry')) {
     if (!sameData(old,next)) replace(old,next);
     return;
   }

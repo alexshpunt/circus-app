@@ -383,6 +383,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
+    entriesOf:type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data})),
     /** Stores data of an extension in the history. It comes back as a line. */
     async addEntry(type, data) {
       if (!session) throw new Error('The chat has not started yet');

@@ -5,6 +5,10 @@
 function readArgs(usage, options, given) {
   const args = {},plain = [];
   for (let at = 0; at < given.length; at++) {
+    if (given[at] === '--') {
+      plain.push(...given.slice(at + 1));
+      break;
+    }
     const name = given[at].startsWith('--') && given[at].slice(2);
     if (!name) plain.push(given[at]);
     else if (!options?.[name]) throw new Error(`Unknown option --${name}`);

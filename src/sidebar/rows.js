@@ -24,7 +24,7 @@ function topicRow(item,{fold = '',room} = {}) {
   const {classes,word,title} = topicState(item);
   const space = room ? `;padding-right:${room}px` : '';
   return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}${space}">
-    ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}
+    ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}${hushButton(item)}
     ${room ? '' : closeAction(item)}
   </div>`;
 }
@@ -124,6 +124,7 @@ nav.addEventListener('click', event => {
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
       return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
+    case 'hush': return activities.get(item.id)?.stop.run();
     case 'undo': return undoMove();
     case 'chat': return startChat(item);
     case 'project': return createProject(item);

@@ -3,16 +3,23 @@
   "private": true,
   "circus": {
     "name": "voice",
-    "title": "Voice messages",
+    "title": "Voice messages and speech",
     "extensions": [
       "./index.js"
     ],
-    "core": "./core.ts"
+    "core": "./core.ts",
+    "window": "./window.js"
   },
   "files": [
     "index.js",
     "page.js",
     "editor.js",
+    "spoken-page.js",
+    "messages.js",
+    "window.js",
+    "speech.js",
+    "speaker.js",
+    "samples.js",
     "styles.js",
     "core.ts",
     "core-transcripts.ts",

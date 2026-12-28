@@ -20,7 +20,7 @@ module.exports = function createPage({transcription,kit}) {
   const shown = {models:'',services:''};
   // The service in the form.
   let edited = null;
-  const editor = createEditor({transcription,kit},{leave:() => closeEditor()});
+  const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
   box.append(editor.form);
 
   const state = () => transcription.state();
