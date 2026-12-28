@@ -83,6 +83,8 @@ const extensions=require('extensions/index')({
     icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
+    /** The inside of a button that shows a choice, see settings/pick.js. */
+    pickValue:require('settings/pick'),
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */

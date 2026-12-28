@@ -10,7 +10,7 @@ const TYPING = {
 const BUILT_IN = 'JetBrains Mono',MIN = 8,MAX = 32;
 
 module.exports = function createSettings({look,kit}) {
-  const {esc,chevron} = kit,box = document.createElement('div');
+  const {esc,pickValue} = kit,box = document.createElement('div');
   const color = (n, text) => `<span style="color:var(--term-color-${n})">${text}</span>`;
   const pick = (name, label) => `<button type="button" class="minibtn settings-pick" data-pick="${name}" aria-haspopup="listbox" aria-label="${label}"></button>`;
   const row = (label, control) => `<div class="settings-row"><span>${label}</span><div>${control}</div></div>`;
@@ -41,8 +41,15 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
   find('.term-size').append(size.box,back,same);
 
   const nameOf = id => [...themes.light,...themes.dark].find(([own]) => own === id)[1];
-  const inFont = name => `<span style="font-family:${esc(look.fontOf({font:name,size:'chat'}).family)}">${esc(name)}</span>`;
-  const show = (name, html) => { button(name).innerHTML = html + chevron(); };
+  // With a low line the letters of another font do not move the baseline of the row.
+  const inFont = name => `<span style="line-height:1;font-family:${esc(look.fontOf({font:name,size:'chat'}).family)}">${esc(name)}</span>`;
+  const AS_CHAT = '<span>As in the chat</span><small>Fira Code</small>';
+  // The samples give the buttons of the themes their width. The others are as wide as their longest value.
+  const show = (name, html, values = []) => { button(name).innerHTML = pickValue(html,values); };
+  function fontNames() {
+    const {font} = look.get();
+    return [...new Set([BUILT_IN,...installed.all(),...font === 'chat' ? [] : [font]])].sort((a,b) => a.localeCompare(b));
+  }
 
   // Each menu: its rows, and what the chosen row changes.
   const menus = {
@@ -57,11 +64,11 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
       items:themes[name].map(([id,label]) => ({name:label,lead:swatch(id),current:look.get()[name] === id,change:{[name]:id}}))};
   }
   function fontMenu() {
-    const {font} = look.get(),names = [...new Set([BUILT_IN,...installed.all(),...font === 'chat' ? [] : [font]])].sort((a,b) => a.localeCompare(b));
+    const {font} = look.get();
     const row = name => ({name,html:inFont(name),current:font === name,change:{font:name}});
     const more = {name:'Show all fonts of this computer…',run:showAllFonts};
     return {filter:true,placeholder:'Find a font…',
-      items:[{name:'As in the chat',key:'Fira Code',current:font === 'chat',change:{font:'chat'}},{sep:true},...names.map(row),
+      items:[{name:'As in the chat',key:'Fira Code',current:font === 'chat',change:{font:'chat'}},{sep:true},...fontNames().map(row),
         ...installed.hasMore() ? [{sep:true},more] : []],
       // A name that is not in the list.
       none(name) {
@@ -70,12 +77,14 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
       }};
   }
   async function showAllFonts() {
-    if (await installed.readAll()) open('font');
-    else kit.toast('The browser did not give the list of the fonts.');
+    if (await installed.readAll()) {
+      paint();
+      open('font');
+    } else kit.toast('The browser did not give the list of the fonts.');
   }
   function open(name) {
     const anchor = button(name);
-    kit.menu({anchor,width:anchor.offsetWidth,...menus[name](),onPick(item) {
+    kit.menu({anchor,...name in SIDES ? {width:anchor.offsetWidth} : {fit:true},...menus[name](),onPick(item) {
       if (item.run) item.run();
       else look.set(item.change);
     }});
@@ -98,7 +107,7 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
   function paint() {
     const now = look.get(),{family,size:letters,row:line} = look.fontOf(now),used = look.sideOf(now);
     follow.checked = now.follows;
-    show('always',`<span>${SIDES[used]}</span>`);
+    show('always',SIDES[used],Object.values(SIDES));
     button('always').disabled = now.follows;
     button('always').title = now.follows ? 'Circus decides this while the terminals follow its theme' : 'Theme in use';
     for (const id of Object.keys(SIDES)) {
@@ -106,8 +115,8 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
       find(`[data-now=${id}]`).hidden = id !== used;
       show(id,`${swatch(now[id])}<span>${esc(nameOf(now[id]))}</span>`);
     }
-    show('font',now.font === 'chat' ? '<span>As in the chat</span><small>Fira Code</small>' : inFont(now.font));
-    show('typing',`<span>${TYPING[now.typing].name}</span>`);
+    show('font',now.font === 'chat' ? AS_CHAT : inFont(now.font),[AS_CHAT,...fontNames().map(inFont)]);
+    show('typing',TYPING[now.typing].name,Object.values(TYPING).map(({name}) => name));
     box.style.setProperty('--term-sample-font',`${letters}/${line} ${family}`);
     size.show(now.size === 'chat' ? parseFloat(getComputedStyle(find('.term-sample pre')).fontSize) || 11.5 : now.size);
     back.hidden = now.size === 'chat';
@@ -115,6 +124,6 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
   }
   look.watch(paint);
   look.ready().then(paint);
-  installed.readIfPermitted();
+  installed.readIfPermitted().then(paint);
   return {name:'Terminals',icon:'Code block',box,paint};
 };

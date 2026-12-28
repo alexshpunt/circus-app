@@ -29,7 +29,7 @@ const harnessLogo = id => id === "pi" ? `<span class="harness-logo">${PI_LOGO}</
 // Popup list with optional filter, keyboard navigation and anchored placement.
 const popup = {
   el: null, items: [], sel: 0, onPick: null, filter: false, anchor: null, onClose: null,
-  open({ anchor, items = [], onPick, filter = false, placeholder = "Filter", desktop = false, back = null, width, onClose, align = "left", view, point, none }) {
+  open({ anchor, items = [], onPick, filter = false, placeholder = "Filter", desktop = false, back = null, width, onClose, align = "left", view, point, none, fit = false }) {
     this.close();
     if (!this.el) { this.el = document.createElement("div"); this.el.className = "pop"; document.body.appendChild(this.el); }
     Object.assign(this, { items, onPick, filter, anchor, onClose, back, sel: Math.max(0, items.findIndex(i => i.current && !i.off && !i.sep && !i.head)) });
@@ -63,9 +63,12 @@ const popup = {
     }
     if (items[this.sel]?.sep || items[this.sel]?.head || items[this.sel]?.off) this.sel = this.nextIdx(-1, 1);
     this.el.style.width = width ? width + "px" : "";
+    this.el.style.minWidth = fit ? anchor.offsetWidth + "px" : "";
     this.el.classList.add("show");
     anchor?.classList?.add("open");
     this.render();
+    // As wide as its longest row. The filter then hides rows without a change of the width.
+    if (fit) this.el.style.width = this.el.offsetWidth + 1 + "px";
     this.position();
     if (filter) { const f = this.el.querySelector(".pop-filter"); f.oninput = () => { this.sel = 0; this.render(); this.sel = this.nextIdx(-1, 1); this.render(); }; f.focus(); }
     else this.el.tabIndex = -1, this.el.focus();

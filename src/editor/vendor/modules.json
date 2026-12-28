@@ -330,6 +330,9 @@
   "settings/index": [
     "../../settings/index.js"
   ],
+  "settings/pick": [
+    "../../settings/pick.js"
+  ],
   "settings/styles": [
     "../../settings/styles.js"
   ],

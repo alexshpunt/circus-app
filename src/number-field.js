@@ -18,6 +18,8 @@ exports.createNumberField = ({label,min,max,unit = '',change}) => {
   input.setAttribute('aria-label',label);
   input.setAttribute('aria-valuemin',min);
   input.setAttribute('aria-valuemax',max);
+  // As wide as the longest number, such as 31.9.
+  input.style.width = String(max).length + 1.5 + 'ch';
   box.querySelector('span').textContent = unit;
   Object.assign(more,{title:'More (Up)'}).setAttribute('aria-label','More');
   Object.assign(less,{title:'Less (Down)'}).setAttribute('aria-label','Less');
@@ -92,14 +94,14 @@ exports.createNumberField = ({label,min,max,unit = '',change}) => {
 
 exports.css = `
 .number-field {
-  box-sizing:border-box;display:inline-flex;align-items:center;width:96px;height:32px;padding-left:10px;border-radius:6px;overflow:hidden;
+  box-sizing:border-box;display:inline-flex;align-items:center;height:32px;padding-left:10px;border-radius:6px;overflow:hidden;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font-size:13px;line-height:20px;cursor:text;
 }
 .number-field:focus-within {outline:2px solid var(--row-focus);outline-offset:-1px}
 /* The ring goes around the whole field. */
 #settings .number-field input:focus-visible,.number-field input:focus-visible {outline:none}
-.number-field input {flex:1;min-width:0;width:0;height:auto;padding:0;border:0;outline:none;box-shadow:none;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}
-.number-field>span {padding-right:6px;color:var(--muted)}
+.number-field input {flex:none;min-width:0;height:auto;padding:0;border:0;outline:none;box-shadow:none;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}
+.number-field>span {padding:0 8px 0 4px;color:var(--muted)}
 .number-field>div {flex:none;align-self:stretch;display:grid;grid-template-rows:1fr 1fr;width:24px;border-left:1px solid var(--divider)}
 .number-field button {display:grid;place-items:center;min-height:0;padding:0;border:0;border-radius:0;background:none;cursor:pointer}
 .number-field button+button {border-top:1px solid var(--divider)}

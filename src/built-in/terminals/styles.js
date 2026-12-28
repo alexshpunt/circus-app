@@ -34,7 +34,8 @@ module.exports = `
 .term-side {display:grid;gap:6px;min-width:0}
 .term-side>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .term-side small {color:var(--muted);font-size:13px}
-.term-side .settings-pick {width:100%}
+.term-side .settings-pick {width:100%;max-width:none}
+.term-side .settings-value>span:first-child {display:flex;align-items:center;gap:8px}
 .term-sample {padding:10px 12px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--divider)}
 .term-sample pre {margin:0;font:var(--term-sample-font);font-variant-ligatures:none}
 .term-sample i {display:inline-block;width:1ch;background:var(--term-cursor)}
