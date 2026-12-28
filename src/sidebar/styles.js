@@ -40,7 +40,7 @@ nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);
   height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--rule);user-select:none;
 }
 .create {display:flex;margin-left:auto}
-nav.on-page :is(.circus-brand,.head-count,.create,#tree),nav:not(.on-page) :is(.back,#sections),nav .head-count[hidden] {display:none}
+nav.on-page :is(.circus-brand,.head-count,.create,#tree,#foot),nav:not(.on-page) :is(.back,#sections),nav .head-count[hidden] {display:none}
 /* A button of an extension next to the name of the app. */
 nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .head-count span:empty {display:none}
@@ -52,7 +52,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines small {font-size:12px;color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
-#list,#sections,#shelf {
+#list,#sections,#shelf,#foot {
   /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
   background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
 }
@@ -69,7 +69,9 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .entry {position:relative;min-width:170px;margin-bottom:var(--gap);display:flow-root}
 .entry:last-child {margin-bottom:0}
 .children {margin-top:var(--gap)}
-/* Hidden keeps to the bottom edge. The list scrolls above it, and the notice of a move comes between them. */
+/* Settings keeps to the bottom edge, also below Hidden. */
+#foot {order:2;flex:none;padding:var(--edge-gap);border-top:1px solid var(--rule)}
+/* Hidden keeps to the bottom, above Settings. The list scrolls above it, and the notice of a move comes between them. */
 #shelf:not([hidden]) {order:1;flex:none;display:flex;max-height:50%;box-sizing:border-box;padding:var(--edge-gap);border-top:1px solid var(--rule)}
 #shelf>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #shelf>.entry>.row {flex:none}
@@ -81,7 +83,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 
 .row,.primary,.status {display:flex;align-items:center}
 .row {min-height:var(--row);position:relative;gap:0}
-:is(#tree,#sections) .row,.empty {border-radius:var(--radius)}
+:is(#tree,#sections,#foot) .row,.empty {border-radius:var(--radius)}
 :where(.project,.row.topic,.row.history,.row.section,.empty) {
   --surface:var(--sheet);
   background-color:color-mix(in srgb,var(--surface) 50%,transparent);
@@ -91,7 +93,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 }
 .primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}
 .primary:hover:not(:disabled) {background:transparent}
-nav:where(:not(.dragging)) :where(#tree,#sections) .row:hover {background:var(--hover)}
+nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:var(--hover)}
 nav .row.current {background:var(--select);color:var(--on-select)}
 nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--sheet))}
 .row.current :is(.status,svg) {color:inherit}

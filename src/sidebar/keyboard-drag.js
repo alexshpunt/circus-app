@@ -14,7 +14,7 @@ function keyboardDrag(event) {
     return;
   }
   if (!event.key.startsWith('Arrow')) return;
-  const rows = [...nav.querySelectorAll('.row')].filter(row => {
+  const rows = [...tree.querySelectorAll('.row')].filter(row => {
     const target = rowItem(row);
     return !target.parked && !isHidden(target) && target.type !== 'history' && !ancestors(target).includes(item);
   });

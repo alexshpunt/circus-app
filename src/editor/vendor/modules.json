@@ -506,6 +506,7 @@
     "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
+    "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",
     "../../sidebar/keyboard-drag.js",

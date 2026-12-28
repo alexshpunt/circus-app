@@ -96,6 +96,18 @@ async function checkSidebar({page,app}) {
     return box.scrollTop;
   });
   assert.deepEqual(await seen(),[true,false,false]);
+  // The last row of the sidebar opens the settings with the mouse and the keys, and stays at the edge while the list scrolls.
+  const foot = page.locator('#foot').getByRole('button',{name:'Settings'});
+  assert.ok(await page.locator('#foot').evaluate(box => Math.abs(box.getBoundingClientRect().bottom - box.closest('nav').getBoundingClientRect().bottom) < 1));
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/settings-row.png'});
+  await foot.click();
+  assert.deepEqual([...await seen(),await foot.isVisible()],[false,true,false,false]);
+  await page.keyboard.press('Escape');
+  await foot.focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await seen(),[false,true,false]);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await seen(),[true,false,false]);
   await page.keyboard.press('Control+,');
   assert.deepEqual(await seen(),[false,true,false]);
   assert.equal(await app.locator('.circus-brand').isVisible(),false);
