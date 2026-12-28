@@ -51,11 +51,13 @@ function createPanels(){
 
   // The views that a new tab offers. History comes last: the chat already shows the same work.
   const offers=[{name:'History',icon:'history',open:()=>openPane('history')}];
-  const places=['Files','Changes','Terminals','History'];
+  const places=['Files','Changes','History'];
   // A view of an extension names the view that it stands before.
-  const placeOf=({name,before='History'})=>places.includes(name)?places.indexOf(name):places.indexOf(before)-.5;
+  const placeOf=({name,before})=>places.includes(name)?places.indexOf(name):places.indexOf(places.includes(before)?before:'History')-.5;
   function offer(view){
-    offers.push(view);
+    // The view before can also be of an extension, which can start later. Then the later one goes behind this one.
+    const next=offers.findIndex(({name})=>name===view.before);
+    offers.splice(next<0?offers.length:next,0,view);
     offers.sort((a,b)=>placeOf(a)-placeOf(b));
     newTab.paint();
     return ()=>{

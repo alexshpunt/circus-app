@@ -30,7 +30,7 @@ async function check(page) {
       return {window:n.matches('.window-control'), size:[button.width,button.height,icon.width,icon.height]};
     }));
   const actions = [...await measure('#minimize'),...await measure('#sidebarToggle'),
-    ...await measure('.pane-head button:not([role=tab],#paneTitle)')];
+    ...await measure('.pane-head button:not(.tab *,#paneTitle)')];
   // The buttons are equal, and so are their icons. Only the window buttons have signs of their own size.
   for (const {window,size} of actions) {
     assert.deepEqual(size, actions.find(a => a.window === window).size);
