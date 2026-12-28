@@ -70,6 +70,8 @@ const RECORDED_MS = 1200;
 
   // The message has a player with the file that the host kept. Until the host answers, the recording of the window plays.
   const player = at('#chat .bubble .reply-embed audio');
+  // The bubble draws again for the file, and has no player until the page has the bytes.
+  await page.waitForFunction(() => asked.some(({action,path}) => action === 'read' && path.endsWith('a (1).wav')));
   await player.waitFor();
   const lasts = () => player.evaluate(audio => audio.duration || new Promise(resolve => {audio.onloadedmetadata = () => resolve(audio.duration)}));
   assert.ok(await lasts() * 1000 > RECORDED_MS / 2,'the recording is cut');

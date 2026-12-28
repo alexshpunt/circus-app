@@ -1,5 +1,5 @@
 name: Tools of the checks
-description: Installs the browser and the font that the checks need.
+description: Installs the browser, the font and the agents that the checks need. Only the first run with a new version downloads them.
 runs:
   using: composite
   steps:
@@ -7,7 +7,25 @@ runs:
       with:
         node-version: "24"
         package-manager-cache: false
-    - name: Install the browser and the font
+    # The packages of the system fit only one version of the machine, so its version is a part of the name.
+    - name: Name the cache
+      id: names
+      shell: bash
+      run: |
+        echo "tools=checks-tools-$ImageOS-$ImageVersion-${{ hashFiles('.github/actions/checks-tools/action.yml') }}" >> "$GITHUB_OUTPUT"
+        echo "agents=checks-agents-${{ hashFiles('checks/lib/real-tools.cjs', 'src/real/core.mjs') }}" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: tools
+      with:
+        path: ~/checks-tools
+        key: ${{ steps.names.outputs.tools }}
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: agents
+      with:
+        path: ~/checks-agents
+        key: ${{ steps.names.outputs.agents }}
+    - name: Download the browser and the font
+      if: steps.tools.outputs.cache-hit != 'true'
       shell: bash
       run: |
         set -euo pipefail
@@ -21,16 +39,45 @@ runs:
           return 1
         }
         as_root() { limited sudo env "PATH=$PATH" timeout -k 5 110 "$@"; }
-        tools="$RUNNER_TEMP/tools"
+        tools=~/checks-tools
         playwright="$tools/node_modules/.bin/playwright-core"
+        rm -rf "$tools"
+        mkdir -p "$tools/packages" "$tools/fonts"
         limited npm install --prefix "$tools" --no-audit --no-fund playwright-core@1.62.1
+        PLAYWRIGHT_BROWSERS_PATH="$tools/browsers" limited "$playwright" install chromium-headless-shell
+        # apt-get keeps the packages that it downloads.
+        sudo apt-get clean
         as_root "$playwright" install-deps chromium-headless-shell
-        limited "$playwright" install chromium-headless-shell
         as_root apt-get install -y --no-install-recommends ffmpeg
+        cp /var/cache/apt/archives/*.deb "$tools/packages"
         # Selawik is the open font of Microsoft with the letter widths of Segoe UI, which is not free to share.
         limited curl -fsSL -o "$RUNNER_TEMP/selawik.zip" https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
+        unzip -qoj "$RUNNER_TEMP/selawik.zip" '*.ttf' -d "$tools/fonts"
+    - name: Download the agents
+      if: steps.agents.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        CHECKS_TOOLS: /home/runner/checks-agents
+      run: node -e "require('./checks/lib/real-tools.cjs').getTools().catch(error => {console.error(error);process.exit(1)})"
+    # They go into the cache before the checks run, because a failed check would keep them out of it.
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.tools.outputs.cache-hit != 'true'
+      with:
+        path: ~/checks-tools
+        key: ${{ steps.names.outputs.tools }}
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.agents.outputs.cache-hit != 'true'
+      with:
+        path: ~/checks-agents
+        key: ${{ steps.names.outputs.agents }}
+    - name: Install the packages and the font
+      shell: bash
+      run: |
+        set -euo pipefail
+        tools=~/checks-tools
+        if [[ '${{ steps.tools.outputs.cache-hit }}' == true ]]; then sudo dpkg --install "$tools"/packages/*.deb; fi
         mkdir -p ~/.local/share/fonts ~/.config/fontconfig
-        unzip -qoj "$RUNNER_TEMP/selawik.zip" '*.ttf' -d ~/.local/share/fonts
+        cp "$tools"/fonts/*.ttf ~/.local/share/fonts
         cat > ~/.config/fontconfig/fonts.conf <<'XML'
         <?xml version="1.0"?>
         <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
@@ -42,3 +89,5 @@ runs:
         fc-match 'Segoe UI'
         echo "NODE_PATH=$tools/node_modules" >> "$GITHUB_ENV"
         echo 'CHECKS_MACHINE=1' >> "$GITHUB_ENV"
+        echo "PLAYWRIGHT_BROWSERS_PATH=$tools/browsers" >> "$GITHUB_ENV"
+        echo "CHECKS_TOOLS=$HOME/checks-agents" >> "$GITHUB_ENV"

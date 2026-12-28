@@ -2,7 +2,7 @@
 // with the script of the app in a separate world. The app and the site are two pages of the check.
 const worldName = 'circus';
 
-// Call it before openNative. `sites` has the page of each tab by its number. database: see extension-database.cjs.
+// Call it before openNative. `sites` has the page of each tab by its number, and look(page,options) takes a picture of one. database: see extension-database.cjs.
 module.exports = async function hostSites(context,app,{database} = {}) {
   const sites = new Map(),places = new Map();
   let script = '',line = Promise.resolve();
@@ -64,5 +64,11 @@ module.exports = async function hostSites(context,app,{database} = {}) {
     if (op === 'place') places.set(id,message);
     line = line.then(() => op === 'open' ? open(id) : ops[op]?.(sites.get(id),message,id)).catch(error => console.error(op,error.message));
   });
-  return {sites,places};
+  // The browser takes one picture of a page at a time, and none while the page gets another size. So the check waits in the line of the app.
+  const look = (page,options) => {
+    const picture = line.then(() => page.screenshot(options));
+    line = picture.catch(() => {});
+    return picture;
+  };
+  return {sites,places,look};
 };
