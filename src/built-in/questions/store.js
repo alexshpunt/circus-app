@@ -128,6 +128,8 @@ module.exports = function createStore({chats,storage,changed}) {
   return {
     levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,
     groups:() => groups,
+    /** Whether the questions still call the user. Those that the user passed by do not. */
+    calls:({questions}) => !isPassed(questions),
     groupsOf:chat => groups.filter(group => group.chat === chat),
     find:findQuestion,
     /** The questions of a chat that are over: [{question, answer}]. */
@@ -162,7 +164,8 @@ module.exports = function createStore({chats,storage,changed}) {
     },
     /** The key of the question where this chat must go now. Only once. */
     takeTarget(chat) {
-      if (target?.chat !== chat) return;
+      // A new chat has no ID yet, and it is not the target when there is none.
+      if (!target || target.chat !== chat) return;
       const {key} = target;
       target = undefined;
       return key;

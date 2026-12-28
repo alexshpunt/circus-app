@@ -112,7 +112,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - If the user has to act, a word comes with the color.
-- A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open. A background question counts only when it is urgent: the agent works on without the answer.
+- A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
+- A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.
 - A folded project shows the most urgent state inside.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
@@ -176,6 +177,7 @@ The archive has a trash of its own, which shows on hover as in any row. It delet
 - × stops the agents and removes the chat or the project from Circus at once, without Undo. The tooltip of × says **Close** and not **Archive**.
 - Only work in progress asks first, by the same question as with the archive.
 - An agent that does not stop still brings its chat back.
+- The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash. × on a project that has archived chats asks as **Delete** does, because these chats go too.
 
 Circus deletes its own chat and never the session files of the agent.

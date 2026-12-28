@@ -216,22 +216,65 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
   assert.equal(await row('Release notes').count(),0);
 }
 
+async function keepClosed({page,app}, isOn) {
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections button',{hasText:'Archive'}).click();
+  const field = app.locator('#settings').getByLabel('Keep closed chats and projects in the archive');
+  assert.equal(await field.isChecked(),!isOn);
+  await field.setChecked(isOn);
+  await shot(page,'setting');
+  await page.keyboard.press('Escape');
+}
+
+// The row of a closed chat goes at once, but its agent can take long to stop. Its project does not wait for that.
+async function deleteWhileAgentStops(browser) {
+  const view = await open(browser,true),{page,app,tree,row,press,isGone,question} = view;
+  await keepClosed(view,false);
+  await press('Competitor research','park');
+  if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
+  assert.ok(await isGone('Competitor research'));
+  const closeLast = async () => {
+    await row('Product name').locator('.primary').click();
+    await row('Product name').and(tree.locator('.current')).waitFor();
+    await app.locator('body').evaluate(() => {
+      window.demo.sleep = () => new Promise((resolve,reject) => Object.assign(top,{endStop:resolve,failStop:reject}));
+    });
+    await press('Product name','park');
+    if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
+    assert.ok(await isGone('Product name'));
+    await tree.getByText('Empty project').waitFor();
+  };
+  const deleteProject = async () => {
+    await row('Marketing').click({button:'right'});
+    await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Delete'}).click();
+    // The chat is out of sight, so the question does not count it.
+    await question.getByText(/^Delete Marketing for good/).waitFor();
+    await question.getByRole('button',{name:'Delete'}).click();
+    assert.ok(await isGone('Marketing'));
+  };
+  // An agent that does not stop must be in sight, so its chat comes back with the project.
+  await closeLast();
+  await deleteProject();
+  await page.evaluate(() => failStop(new Error('It does not stop')));
+  await row('Marketing').waitFor();
+  await row('Product name').waitFor();
+
+  await closeLast();
+  await deleteProject();
+  await page.evaluate(() => endStop());
+  await reloadNative(page);
+  await row('Budget').waitFor();
+  assert.equal(await row('Marketing').count(),0);
+  assert.equal(await row('Product name').count(),0);
+}
+
 // Without the archive × removes a chat or a project at once, also after a restart of the window.
 async function closeWithoutArchive(browser) {
-  const {page,app,tree,row,press,archive,isGone,question} = await open(browser,true);
+  const view = await open(browser,true),{page,tree,row,press,archive,isGone,question} = view;
   await press('Tax return','park');
   await archive().waitFor();
   const hasFocus = () => tree.evaluate(mount => !!mount.shadowRoot.activeElement?.closest('.row'));
-  const choose = async isOn => {
-    await page.keyboard.press('Control+,');
-    await app.locator('#sections button',{hasText:'Archive'}).click();
-    const field = app.locator('#settings').getByLabel('Keep closed chats and projects in the archive');
-    assert.equal(await field.isChecked(),!isOn);
-    await field.setChecked(isOn);
-    await shot(page,'setting');
-    await page.keyboard.press('Escape');
-  };
-  await choose(false);
+  await keepClosed(view,false);
   // What was archived before stays.
   assert.equal(await archive().count(),1);
   await tree.getByTitle('Close Morning photo walk',{exact:true}).waitFor({state:'attached'});
@@ -263,10 +306,10 @@ async function closeWithoutArchive(browser) {
   assert.ok(await isGone('Marketing'));
   assert.ok(await hasFocus(),'the next row keeps the focus after the agents stopped');
   assert.equal(await archive('Product launch').count(),0);
-  await choose(true);
+  await keepClosed(view,true);
   await press('Website','park');
   await archive('Development').waitFor();
-  await choose(false);
+  await keepClosed(view,false);
   await press('Development','park');
   await question.getByText(/Delete .+ with \d+ chats?/).waitFor();
   await question.getByRole('button',{name:'Delete'}).click();
@@ -311,6 +354,7 @@ async function deleteProjectOfFirst(browser) {
     await deleteProjectOfFirst(browser);
     await emptyArchives(await open(browser));
     await closeWithoutArchive(browser);
+    await deleteWhileAgentStops(browser);
     assert.deepEqual(errors,[]);
     console.log('A chat and a project close into the archive of their place, come back from it and go for good.');
   } finally {

@@ -1,20 +1,26 @@
 // One press closes a project with everything in it, as it closes a chat. It goes as one row to the archive of its place,
 // and from there it comes back as it was or goes for good.
 const isClosed = place => place.type === 'group' && place.parked;
+// A chat that goes for good is out of sight already, so it does not count.
+const isLeaving = chat => [chat,...ancestors(chat)].some(item => leaving.has(item));
+const archivedIn = project => topics(project,true).filter(chat => !isLeaving(chat));
 // The chats that Circus still holds for a project, also those in the archives inside it.
-const chatsIn = project => [...topics(project),...topics(project,true)];
+const chatsIn = project => [...topics(project),...archivedIn(project)];
+// The agents in a project that stop right now, also those of chats that were closed a moment ago.
+const stopsIn = project => descendants(project).map(chat => stopping.get(chat)).filter(Boolean);
 const chatCount = count => count === 1 ? '1 chat' : count+' chats';
 
 function projectAction(project) {
-  // A chat that is being made or stops right now cannot close.
-  if (descendants(project).some(chat => chat.launching || chat.forking || stopping.has(chat))) return '';
+  // A chat that is being made cannot close. One that stops can: its row is often gone already, and the project waits for it.
+  if (descendants(project).some(chat => chat.launching || chat.forking)) return '';
   if (project.parked) return action('delete','Delete '+project.name);
   return action('park',closeWord()+' '+project.name+(topics(project).length ? ' with its chats' : ''));
 }
 // Answers whether all agents stopped.
 async function archiveProject(project) {
   const {selected} = state,inside = descendants(project).filter(item => !item.parked),chats = topics(project);
-  const stops = chats.filter(chat => chat.awake).map(stopAgent);
+  chats.filter(chat => chat.awake).forEach(stopAgent);
+  const stops = stopsIn(project);
   // What was in the archive of the project before stays there when the project comes back.
   for (const item of inside) item.closedWith = project.id;
   putAway(project,[project,...inside]);
@@ -45,7 +51,7 @@ function restoreProject(project) {
 const workIn = (project, busy) => `${chatCount(busy)} of <strong>${esc(project.name)}</strong> ${busy === 1 ? 'has' : 'have'} work in progress.`;
 function closeProject(project) {
   // What the user put into its archive earlier must not go without a word.
-  if (!keepsClosed() && topics(project,true).length) return askToDeleteProject(project);
+  if (!keepsClosed() && archivedIn(project).length) return askToDeleteProject(project);
   const busy = topics(project).filter(busyWith).length,run = () => keepsClosed() ? archiveProject(project) : deleteProject(project);
   if (!busy) return run();
   ask({item:project,key:'archive',label:closeWord()+' project',text:workIn(project,busy),
@@ -53,9 +59,11 @@ function closeProject(project) {
 }
 // As with a chat: its agents stop first, and one that does not stop brings it back.
 async function deleteProject(project) {
-  if (!project.parked && !await leave(project,archiveProject)) return;
-  // The user took it back while its agents stopped.
-  if (!project.parked) return;
+  if (!project.parked) {
+    if (!await leave(project,archiveProject)) return;
+  } else if (!(await Promise.all(stopsIn(project))).every(Boolean)) return;
+  // The user took it back while its agents stopped, or it went already.
+  if (!project.parked || !get(project.id)) return;
   withoutRow(project,() => {
     forgetMove();
     removeProject(project);

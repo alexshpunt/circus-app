@@ -51,10 +51,10 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     return free.length ? [{icon:'clear',name:`Clear all ${free.length}. The questions stay in the chats`,run:() => clear(free)}] : [];
   }
   function rowOf(one) {
-    const store = getStore(),{id,chat,level,questions:[first]} = one,number = one.questions.length;
+    const store = getStore(),{id,chat,questions:[first]} = one,number = one.questions.length;
     const about = [store.describe(chat)?.name,first.urgent ?? (first.now && 'for now: ' + first.now)].filter(Boolean).join(' · ');
     const hasFailed = store.faultOf(one) !== undefined;
-    return {buttons:rowButtons(one),id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:plain(first.prompt) + '\n' + about,chosen:one === group(),
+    return {buttons:rowButtons(one),id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : store.calls(one) ? 'needs' : undefined,title:plain(first.prompt) + '\n' + about,chosen:one === group(),
       search:one.questions.flatMap(({prompt,options = [],urgent,now}) => [prompt,urgent,now,...options.flatMap(({label,about}) => [label,about])]).filter(Boolean).join(' '),
       word:hasFailed ? 'Failed' : store.isSending(one) ? 'Sending…' : number > 1 ? number + ' questions' : ''};
   }
