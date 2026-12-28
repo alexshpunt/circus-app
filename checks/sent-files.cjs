@@ -53,7 +53,7 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
   const lines = content[0].text.split('\n\n');
   assert.equal(lines.length,3);
   assert.equal(lines[0],'Look at these');
-  assert.match(lines[1],/^<attached-file path="[^"]+\/site backup _2_\.zip" type="application\/zip"\/>$|^<attached-file path="[^"]+\/site backup \(2\)\.zip" type="application\/zip"\/>$/);
+  assert.match(lines[1],/^<attached-file path="[^"]+\/site backup \(2\)\.zip" type="application\/zip"\/>$/);
   assert.match(lines[2],/^<attached-file path="[^"]+\/cat\.gif" type="image\/gif"\/>$/);
   const bytesOf = name => kept.find(([path]) => path.endsWith(name))[1];
   assert.equal(bytesOf('.zip').length,ARCHIVE_BYTES,'the parts do not make the whole file');
