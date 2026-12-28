@@ -1,5 +1,5 @@
 // The form of one question. The chat, the tab and the Inbox show the same one.
-const {create,button,drawing,count,fileName} = require('./dom');
+const {create,button,drawing,isInside,count,fileName} = require('./dom');
 const {isAnswered} = require('./text');
 
 /** A number, a tick or a dash in front of a row. */
@@ -76,11 +76,11 @@ function answerByKeys(box, {store,current,form,forward,send,step}) {
     }
     if (event.isComposing || hasModifier(event)) return;
     // An option keeps the focus after a click, and Enter must not take the choice back.
-    if (key === 'Enter' && !event.shiftKey && !target.closest('a,button:not([role]),.sash,.review-frame')) {
+    if (key === 'Enter' && !event.shiftKey && !isInside(box,target,'a,button:not([role]),.sash,.review-frame')) {
       event.preventDefault();
       return forward();
     }
-    if (target.closest('textarea,input,.sash,.review-frame') || event.shiftKey) return;
+    if (isInside(box,target,'textarea,input,.sash,.review-frame') || event.shiftKey) return;
     const by = {ArrowLeft:-1,ArrowRight:1}[key];
     if (by) step(by);
     else if (current() && !chooseByKey(current(),store(),event) && /^[^\s\d]$/u.test(key)) form().focus();
