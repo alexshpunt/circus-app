@@ -68,12 +68,12 @@ const RECORDED_MS = 1200;
   await page.keyboard.press('Enter');
   await row.waitFor({state:'hidden'});
 
-  // The message has a player with the file that the host kept.
-  const player = at('#chat .bubble audio');
+  // The message has a player with the file that the host kept. Until the host answers, the recording of the window plays.
+  const player = at('#chat .bubble .reply-embed audio');
   await player.waitFor();
   const lasts = () => player.evaluate(audio => audio.duration || new Promise(resolve => {audio.onloadedmetadata = () => resolve(audio.duration)}));
   assert.ok(await lasts() * 1000 > RECORDED_MS / 2,'the recording is cut');
-  assert.equal(await at('#chat .bubble .reply-embed audio').count(),1);
+  assert.equal(await at('#chat .bubble audio').count(),1);
   const {width,above,below} = await player.evaluate(audio => {
     const inner = audio.getBoundingClientRect(),bubble = audio.closest('.bubble').getBoundingClientRect();
     return {width:inner.width,above:inner.top - bubble.top,below:bubble.bottom - inner.bottom};
