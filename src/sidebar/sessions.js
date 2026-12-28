@@ -2,6 +2,11 @@ function requestTopic(item) {
   if (item.forking) return;
   if (state.selected === item) {
     chat().demo.pages.close();
+    // The search shows this chat, and the user takes it out of the archive.
+    if (item.parked) {
+      restoreChat(item.id);
+      chat().demo.focusDraft();
+    }
     if (overlayMode()) {
       showPanel(false);
       chat().demo.focusDraft();
@@ -11,12 +16,15 @@ function requestTopic(item) {
   selectTopic(item);
 }
 // A press inside a chat selects it too, and then the focus stays where the user put it.
-function selectTopic(item, pressed) {
+// onlyShow: a chat of the archive stays there until the user restores it or writes in it.
+function selectTopic(item, pressed, onlyShow) {
   // A folded chat shows the icon of its helper, so it stays folded.
-  for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
-  reopenAround(item);
+  if (!onlyShow) {
+    for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
+    reopenAround(item);
+  }
   // Helpers that are in the archive with their owner come back with it.
-  if (item.parked) for (const chat of [item,...workersOf(item)]) chat.parked = false;
+  if (item.parked && !onlyShow) for (const chat of [item,...workersOf(item)]) chat.parked = false;
   if (state.undo?.item === state.selected && isDraft(state.selected) && state.selected !== item) forgetMove();
   state.selected = item;
   render(pressed ? undefined : item);
@@ -26,6 +34,14 @@ function selectTopic(item, pressed) {
     chat().demo.focusDraft();
   }
   workspace.show(item.id);
+}
+// The user restores the chat or writes in it. The focus stays where it is.
+function restoreChat(id) {
+  const item = get(id);
+  if (!item?.parked) return;
+  for (const each of [item,...workersOf(item)]) each.parked = false;
+  reopenAround(item);
+  render();
 }
 // Answer whether the row changed.
 function readSession(info, item) {
@@ -110,7 +126,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       const item = get(id),{classes,title} = topicState(item);
       return {name:item.name,icon:chatIcon(item),fill:chatTint(item.appearance?.color),classes,title,launcher:isLauncher(item) || item.launching};
     },
-    select:(id,pressed) => selectTopic(get(id),pressed),
+    // A chat of the archive has a tab only while the search shows it.
+    select:(id,pressed) => selectTopic(get(id),pressed,get(id).parked),
     has:id => !!get(id) && !get(id).parked,
     // The chat of a new tab, in the project of the chat in use.
     fresh() {
@@ -120,7 +137,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     sidebarHidden:() => mount.hidden,
     sidebarDocked:() => !mount.hidden && !overlayMode(),
-    page:showSections,
+    page:showSections,search:openSearch,
     changed:() => {if (state) patchAgents()}
   }});
   setAgents({piLogo,harnesses});
@@ -181,6 +198,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   workspace.restore(restore?.groups,known);
   attachPanel();
   attachMenus();
+  attachSearch();
   const extensions = connectExtensions(extensionSwitches);
   // A page asks for many chats at once, so the list serves until the end of its work.
   let bySession;
@@ -224,7 +242,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
     withSession,
-    asks,setAsks,keepsClosed,setKeepsClosed,
+    asks,setAsks,keepsClosed,setKeepsClosed,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.
@@ -239,7 +257,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
         : state.selected;
       workspace.loaded(main.id);
       // Nobody pressed anything yet, so the focus belongs to the message field.
-      selectTopic(current,true);
+      selectTopic(current,true,current.parked);
       if (restore) list.scrollTop = restore.scroll;
       reconnectAll();
     }

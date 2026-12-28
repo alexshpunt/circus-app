@@ -153,6 +153,12 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
 
+## Search
+
+[Search](./search.md) has the rules of both searches: over all chats in the sidebar, and in the open chat.
+
+The buttons inside a search field are flat, because the field is a recess and a raised plate in it would be a second layer. Their plate comes with the pointer. They keep 4px to each edge of the field, as the buttons of a card do.
+
 ## Settings
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out.

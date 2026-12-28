@@ -118,8 +118,8 @@ let failed;
 
   // The keys go to the program at once, also those of the chat. The agent will learn of it.
   await page.keyboard.type('hi');
-  for (const key of ['Enter','ArrowUp','Escape','Control+c']) await page.keyboard.press(key);
-  await typed(...['h','i','\r','\x1b[A','\x1b','\x03'].map(key => ['server',key]));
+  for (const key of ['Enter','ArrowUp','Escape','Control+f','Control+c']) await page.keyboard.press(key);
+  await typed(...['h','i','\r','\x1b[A','\x1b','\x06','\x03'].map(key => ['server',key]));
   // It begins as an answer of the screen does, but it is a key.
   await page.keyboard.press('Alt+Shift+P');
   await typed(['server','\x1bP']);

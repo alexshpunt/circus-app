@@ -1,7 +1,7 @@
 // Connects the pages to the agent host of one machine: follows its journal and passes the messages of the chats to
 // the agents.
 import { createAttachments } from './attachments.mjs';
-import { LostConnection } from './core.mjs';
+import { LostConnection,Refusal } from './core.mjs';
 import { createFiles } from './files.mjs';
 import { JournalIndex } from './index.mjs';
 
@@ -43,6 +43,8 @@ export class AgentHost {
   #isReading = true;
   /** How often another host took the place of the one before. */
   #restarts = 0;
+  // The searches that run: by the page, then by its field.
+  #searches = new WeakMap();
 
   /**
    * core: the way to the host. machine: its name in Circus Core, or undefined for this computer.
@@ -82,7 +84,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -91,6 +93,7 @@ export class AgentHost {
       } else if (op === 'send') await this.#send(agent,message);
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
+      else if (op === 'search') reply({op:'done',id,result:await this.#search(search,send)});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
       else if (op === 'bring') {
@@ -181,6 +184,21 @@ export class AgentHost {
   /** A part of our own history. */
   #page(agent, part) {
     return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** The next search from the same field of the page takes the place of this one. */
+  async #search({field,...search}, send) {
+    const running = this.#searches.get(send) ?? new Map(),own = new AbortController();
+    this.#searches.set(send,running);
+    running.get(field)?.abort();
+    running.set(field,own);
+    try {
+      return await this.#askAgain(() => this.#connection.ask('/search',{method:'POST',body:search,signal:own.signal}));
+    } catch (error) {
+      if (error instanceof Refusal && error.status === 404) throw new Error('Its Circus Core is too old for this search');
+      throw error;
+    } finally {
+      if (running.get(field) === own) running.delete(field);
+    }
   }
   /** While a host ends, the next one answers. */
   async #askAgain(ask) {

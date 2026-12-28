@@ -342,7 +342,7 @@ function createPanels(){
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
   saved.returns('context',toggleContext);
   saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
-  function closeIfCompact(){if(workspace.classList.contains('compact-pane'))closePane()}
+  function closeIfCompact(){if(currentPane()&&workspace.classList.contains('compact-pane'))closePane()}
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,

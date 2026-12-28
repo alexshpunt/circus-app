@@ -60,6 +60,7 @@ async function sendRecording(key){
     const draft=draftEditor.snapshot();
     return launchWith(text,{...draft,attached:[...draft.attached,key]});
   }
+  restoreChat();
   agentTurn.wake();followLatest($('chat'));
   try{await real.send(text,{later:!!compaction,returns:false})}
   catch(error){

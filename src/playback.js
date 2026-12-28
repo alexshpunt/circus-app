@@ -138,6 +138,7 @@ function submit(alt,batch){
   if(!value){stop();return}
   if(draftEditor.expanded())setDraftLayout('bottom');
   if(!batch?.keepDraft){messageParts.leaving(value);draftEditor.clear()}
+  restoreChat();
   if(agentTurn.waiting()?.answers)return agentTurn.answer(value,batch?.marks);
   if(real){agentTurn.wake();followLatest($('chat'));return real.send(value,{later:alt||!!compaction})}
   cancelReplay();

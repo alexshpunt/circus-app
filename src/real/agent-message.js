@@ -45,4 +45,12 @@ function readAgentMessages(message) {
   return tags.map(([,from,body]) => from === undefined ? readNote(body.trim()) : {...readSender(from),text:body.trim()});
 }
 
-module.exports = readAgentMessages;
+/** The start of such a message in a quote, which can end before the message does: {name, text}. Nothing for other text. */
+function readQuote(quote) {
+  const text = quote.replace(STAMP,''),tag = /^<hc(?: from="([^"]*)")?[^>]*>/.exec(text);
+  if (!tag) return undefined;
+  const name = tag[1] === undefined ? 'Circus Core' : readSender(tag[1]).name || 'Another agent';
+  return {name,text:text.slice(tag[0].length).replace(/<\/hc>$/,'').trim()};
+}
+
+module.exports = Object.assign(readAgentMessages,{readQuote});

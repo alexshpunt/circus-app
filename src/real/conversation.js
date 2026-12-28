@@ -137,6 +137,8 @@ module.exports = function createConversation(options) {
     /** The place before the replay when it does not meet what the chat shows. */
     get gap() { return next && !next.replays ? next.before : undefined; },
     isReplaying:() => !!next,
+    /** The turn of a message or a step. Nothing when its part is not loaded. */
+    turnOf:id => current.items().find(([known]) => known === id)?.[1].turn,
     /** Where the agent works, as it told last. */
     get folder() { return next?.folder ?? current.folder; },
     /** Ends the wait for older parts, also when they did not meet what the chat shows. */

@@ -26,7 +26,8 @@ function showSections(page) {
   const isNew = page && nav.getAttribute('aria-label') !== page.title;
   nav.classList.toggle('on-page',!!page);
   nav.setAttribute('aria-label',page ? page.title : 'Projects and chats');
-  shownPage = page;
+  takeField(page);
+  shownPage = page && filterRows(page);
   if (!page) return;
   // A row that opens from a menu must be in sight.
   const group = page.groups.find(({rows}) => rows.some(({chosen}) => chosen)),id = group?.rows.find(({chosen}) => chosen).id;
@@ -36,7 +37,7 @@ function showSections(page) {
   // The rows change also while the user is in them.
   const had = sections.contains(root.activeElement),{section,group:name} = had && root.activeElement.closest('.row').querySelector('.primary').dataset || {};
   const at = sectionButtons().findIndex(({dataset}) => section !== undefined ? dataset.section === section : dataset.group === name),top = isNew ? 0 : sections.scrollTop;
-  sections.innerHTML = page.groups.map(pageGroup).join('') || `<div class="empty">${esc(page.empty ?? '')}</div>`;
+  sections.innerHTML = shownPage.groups.map(pageGroup).join('') || `<div class="empty">${esc(shownPage.empty ?? '')}</div>`;
   sections.scrollTop = top;
   if (!had) return;
   // The row that takes the place of a cleared one gets the focus.
@@ -80,7 +81,7 @@ nav.addEventListener('keydown',event => {
   const button = root.activeElement,open = {ArrowRight:true,ArrowLeft:false}[event.key];
   const step = {ArrowDown:1,ArrowUp:-1}[event.key];
   if (step) {
-    const items = [$('.back'),...sectionButtons()];
+    const items = [$('.back'),...pageHasField() ? [query] : [],...sectionButtons()];
     items[items.indexOf(button.closest('.row')?.querySelector('.primary') ?? button)+step]?.focus();
   } else if (open !== undefined && button.matches('[data-group]')) foldGroup(button,open);
   else return;

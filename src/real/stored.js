@@ -1,21 +1,6 @@
 // The search field over the sessions that the agents have in the folder of the chat.
-function ageOf(time){
-  const minutes=Math.floor((Date.now()-Date.parse(time))/60_000);
-  if(minutes<1)return 'just now';
-  if(minutes<60)return minutes+' min ago';
-  if(minutes<24*60)return Math.floor(minutes/60)+' h ago';
-  return new Date(time).toLocaleDateString('en',{day:'numeric',month:'short'});
-}
-async function storedSessions(agent,folder){
-  const sessions=[];
-  let cursor;
-  do{
-    const page=await host.agents.on(st.machine).request(agent,'session/list',{cwd:folder,...(cursor&&{cursor})});
-    sessions.push(...page.sessions);
-    cursor=page.nextCursor;
-  }while(cursor);
-  return sessions;
-}
+const {ageOf,listSessions}=require('real/session-list');
+const storedSessions=(agent,folder)=>listSessions(host.agents.on(st.machine),agent,folder);
 // The title that the agent gave the session of this chat, also when the agent sleeps.
 async function storedTitle(){
   try{

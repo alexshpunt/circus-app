@@ -7,6 +7,13 @@ const read = load('real/agent-message');
 const createConversation = load('real/conversation');
 const createSenders = load('message/senders');
 
+test('a quote that ends in the middle of a message still tells who wrote it',() => {
+  assert.deepEqual(read.readQuote('[2026-12-28T10:00:00Z] <hc from="t7 Reviewer of pay">Look at the'),{name:'Reviewer of pay',text:'Look at the'});
+  assert.deepEqual(read.readQuote('<hc from="t7">Done</hc>'),{name:'Another agent',text:'Done'});
+  assert.deepEqual(read.readQuote('<hc>t7 is done.</hc>'),{name:'Circus Core',text:'t7 is done.'});
+  assert.equal(read.readQuote('What does <hc> mean?'),undefined);
+});
+
 test('the tags of the core become a sender, what happened and the text',() => {
   assert.deepEqual(read('<hc from="t7 Reviewer of pay">Look at **pay.js**\nand the test</hc>'),
     [{address:'t7',name:'Reviewer of pay',text:'Look at **pay.js**\nand the test'}]);

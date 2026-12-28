@@ -44,6 +44,7 @@ function build() {
     focusChat:() => shell.current().demo.focusDraft()
   });
   root.addEventListener('pointerdown',event => closePopups(event.target.closest?.('.chat-tab.current')?.dataset.chat),true);
+  shell.page.document.addEventListener('keydown',findKey,true);
   root.addEventListener('keydown',forwardKey);
   drop = require('workspace/drop')({area,root,page:shell.page,least,current:() => space,stripAt,idOf});
   sashes = require('workspace/sashes')({area,least,place});
@@ -58,6 +59,21 @@ function stripAt(x, y) {
     return x >= from.x && x < from.x+w*frame.width && y >= from.y && y < from.y+bar;
   });
   return box && {pane:box.pane,strip:strips.get(box.pane.id)};
+}
+// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. The place of the key counts, so they also work with a
+// Russian layout.
+function findKey(event) {
+  if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
+  const isIn = selector => event.composedPath().some(place => place.matches?.(selector));
+  // The keys in a terminal belong to its program. Ctrl+Shift+F still searches, as in other terminals.
+  if (!event.shiftKey && isIn('.term-screen')) return;
+  event.preventDefault();
+  event.stopPropagation();
+  // A dialog is over everything, so nothing behind it opens.
+  if (isIn('dialog')) return;
+  const {demo} = shell.current();
+  if (event.shiftKey || covered || demo.home()) chats.search('',covered && !event.shiftKey);
+  else demo.find?.open();
 }
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.
 function forwardKey(event) {
@@ -116,6 +132,7 @@ function loaded(id) {
     chats.page();
   }
   typeAhead.listen(doc);
+  doc.addEventListener('keydown',findKey,true);
   doc.body.classList.add('tabbed');
   doc.getElementById('titlebar').classList.add('with-sidebar');
   // A press or the focus in a chat makes its pane the active one. Neither may move the focus.

@@ -88,6 +88,18 @@
   "picture-menu": [
     "../../picture-menu.js"
   ],
+  "find-text": [
+    "../../find-text.js"
+  ],
+  "find-icons": [
+    "../../find-icons.js"
+  ],
+  "find-field": [
+    "../../find-field.js"
+  ],
+  "chat-find": [
+    "../../chat-find.js"
+  ],
   "goto-icon": [
     "../../goto-icon.js"
   ],
@@ -278,6 +290,9 @@
   "real/options": [
     "../../real/options.js"
   ],
+  "real/session-list": [
+    "../../real/session-list.js"
+  ],
   "real/older-turns": [
     "../../real/older-turns.js"
   ],
@@ -444,6 +459,9 @@
   "sidebar/project-styles": [
     "../../sidebar/project-styles.js"
   ],
+  "sidebar/search-styles": [
+    "../../sidebar/search-styles.js"
+  ],
   "sidebar/styles": [
     "../../sidebar/styles.js"
   ],
@@ -527,6 +545,8 @@
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",
     "../../sidebar/sections.js",
+    "../../sidebar/search-source.js",
+    "../../sidebar/search.js",
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
   ],

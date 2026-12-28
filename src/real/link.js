@@ -185,6 +185,9 @@
       // The stored messages with a code block of this language in sessions: [{agent, session}], and those of the user
       // after them: [{agent, session, messages: [{from_user, id, text, time}]}].
       blocks:(language,sessions)=>ask({op:'blocks',language,sessions}),
+      // The stored messages and steps with all these words in sessions: [{agent, session, before}]: [{agent, session, count,
+      // places, hits: [{id, from, quote, time}]}], see the README of the host. field: a new search of the same field stops the last one.
+      search:search=>ask({op:'search',search}),
       // The end of what a terminal of an agent printed, as text.
       output:terminal=>ask({op:'output',terminal}),
       // The terminals that a chat shows, see screens.js. id: that of one view of a terminal.

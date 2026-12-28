@@ -22,8 +22,9 @@ function editorRuntime(read) {
     'require.source=name=>String(factories[name]);return require})();';
 }
 
-// The page has a limit of lines, and nobody reads the comments there. An empty line goes too.
-const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/)?\n/gm, '');
+// The page has a limit of lines, and nobody reads the comments there. An empty line goes too, and the last break,
+// because the page has its own one after each part.
+const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/)?\n/gm, '').trimEnd();
 
 /** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
 export function assemble(read, fixture, scenario = 'demo', validate) {
@@ -100,8 +101,8 @@ function build(read, {samples, kitOf, validate}) {
   const frame = fill(session, {KIT: kitOf(session)});
   const desktop = fill(withoutComments(read('desktop.html')), {
     FRAME: embedded(frame),
-    REVIEW_CSS: read('review/bar.css'),
-    REVIEW_HTML: read('review/bar.html'),
+    REVIEW_CSS: withoutComments(read('review/bar.css')),
+    REVIEW_HTML: withoutComments(read('review/bar.html')),
     REVIEW: withoutComments(read('review/bar.js')),
     SAMPLES: withoutComments(samples),
     WINDOWS: withoutComments(read('windows.js')),

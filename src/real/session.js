@@ -69,6 +69,7 @@ const answerField=changed=>require('editor/answer-field')({draftEditor,composerI
 // Fails when the message did not arrive.
 function writeToAgent(text){
   if(!cfg.live)return noAgent();
+  restoreChat();
   agentTurn.wake();followLatest($('chat'));
   return real.send(text,{returns:false});
 }
