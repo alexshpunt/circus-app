@@ -1,6 +1,6 @@
 // A page works in a terminal of an agent, and the connection breaks meanwhile.
 // Run: node --test checks/terminal-stream.test.mjs
-// With HC=/path/to/hc it also runs with this Circus Core, in a session of its own.
+// With HC=/path/to/hc and --test-force-exit it also runs with this Circus Core, in a session of its own.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
