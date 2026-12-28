@@ -194,6 +194,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   workspace.restore(restore?.groups,known);
   attachPanel();
   attachMenus();
+  attachSearch();
   const extensions = connectExtensions(extensionSwitches);
   return {main,extensions,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {

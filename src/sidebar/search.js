@@ -121,8 +121,10 @@ settingsNote.onclick = ({target}) => {
 root.addEventListener('pointerdown',({target}) => {
   if (!settings.hidden && !settings.contains(target) && !settingsButton.contains(target)) showSettings(false);
 });
-// A press in a chat takes the focus from this page.
-view().addEventListener('blur',() => showSettings(false));
+// A press in a chat takes the focus from the page of the window. The sidebar comes into this page after its start.
+function attachSearch() {
+  shell.page.addEventListener('blur',() => showSettings(false));
+}
 settings.onkeydown = event => {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
