@@ -31,10 +31,9 @@ const rule = colors => {
   const [background,text,cursor,...ansi] = colors.split(' ').map(color => '#' + color);
   return `{--term-bg:${background};--term-fg:${text};--term-cursor:${cursor};--term-selection-bg:color-mix(in srgb,${text} 22%,${background});${ansi.map((color,index) => `--term-color-${index}:${color}`).join(';')}}`;
 };
-// Without a choice a terminal has the colors of Circus, and changes with it.
+// A terminal names two themes: one for the light Circus and one for the dark one.
 module.exports = {
   light,dark,
-  styles:`.term-screen ${rule(light[0][2])}
-[data-theme=ink] .term-screen ${rule(dark[0][2])}
-${[...light,...dark].map(([id,,colors]) => `.term-screen.term-screen[data-colors=${id}] ${rule(colors)}`).join('\n')}`
+  styles:[...light,...dark].map(([id,,colors]) => `.term-screen.term-screen[data-light=${id}] ${rule(colors)}
+[data-theme=ink] .term-screen.term-screen[data-dark=${id}] ${rule(colors)}`).join('\n')
 };

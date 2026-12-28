@@ -40,6 +40,15 @@ A menu, a popup or a dialog has a shadow and lies above all other content, also 
 
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
+## Choices
+
+One of several values is always chosen in a menu, never in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
+
+- A button shows the current value and opens the menu below it. A long list has a filter.
+- A row of a font is drawn in that font, and a row of a theme shows its colors.
+- A number has a [number field](../src/number-field.js): the user types it or steps through it. Fixed sizes to press are not enough.
+- Yes or no is a checkbox. A choice that a checkbox makes for the user stays in its place, dim, with the value in use.
+
 ## Menus at the pointer
 
 A menu of the right button opens at the pointer. It does not open at the row or the block, because that place can be far from the hand. The menu key has no pointer, so then the menu opens below the element. [at-pointer.js](../src/at-pointer.js) places all such menus.

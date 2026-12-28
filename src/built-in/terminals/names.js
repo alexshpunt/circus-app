@@ -16,7 +16,7 @@ module.exports = function createNames({kit,act,tools}) {
   names.setAttribute('role','tablist');
   names.setAttribute('aria-label','Terminals');
   ended.append(count);
-  ended.insertAdjacentHTML('beforeend','<span class="chevron" aria-hidden="true"><svg viewBox="0 0 10 6"><path d="m1 1 4 4 4-4"/></svg></span>');
+  ended.insertAdjacentHTML('beforeend',kit.chevron());
   const bar = make('div',{className:'review-bar term-bar'},names,ended,...tools);
   let over = [],drawn;
   const buttonOf = id => [...names.children].find(({dataset}) => dataset.id === id);

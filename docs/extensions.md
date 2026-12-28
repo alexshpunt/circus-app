@@ -26,6 +26,8 @@ The form of `ask_user` needs these calls:
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
+`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number.
+
 The browser needs these calls:
 
 - `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.

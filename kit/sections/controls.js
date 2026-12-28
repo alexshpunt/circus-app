@@ -21,10 +21,6 @@ section('controls','Controls','Buttons, fields and choices.',[
     const states=[['Rest',''],['Hover','is-hover'],['Pressed','is-active'],['Focus','is-focus']];
     return [['Save','primary'],['Cancel',''],['Skip','quiet'],['Delete','danger']].map(([label,kind])=>row(...states.map(([n,c])=>state(n,button(label,kind+' '+c))),state('Disabled',button(label,kind,'disabled')))).join('')
       +row(state('With an icon',button(composerIcon('plus')+'New chat')),state('Small, for rows and messages',button('Retry','small')),state('Busy',button('<span class="ico spin">'+ICONS.spinner+'</span>Save','primary','disabled')))}},
-  {id:'segments',name:'Text switch',status:'proposal',note:'For two to five modes with names. Arrow keys work.',html:()=>'<div class="ui-segment" role="radiogroup" aria-label="Show">'+['All','Running','Archived'].map((t,i)=>`<button role="radio" aria-checked="${!i}" tabindex="${i?-1:0}">${t}</button>`).join('')+'</div>',
-    setup:root=>{const all=[...root.querySelectorAll('button')];const pick=b=>{for(const o of all){o.setAttribute('aria-checked',o===b);o.tabIndex=o===b?0:-1}b.focus()};
-      root.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b)});
-      root.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();pick(all[(all.indexOf(e.target)+d+all.length)%all.length])}})}},
   {id:'fields',name:'Fields',status:'proposal',note:'One field for names, search and long text. The error sits under its field.',html:()=>row(
     '<label class="ui-field"><span>Name</span><input class="ui-input" value="Website"><small>Shows in the sidebar.</small></label>',
     '<label class="ui-field"><span>Folder</span><input class="ui-input" aria-invalid="true" value="~/dev/webstie"><small class="error">This folder does not exist.</small></label>',
@@ -32,8 +28,11 @@ section('controls','Controls','Buttons, fields and choices.',[
     '<label class="ui-field"><span>Instructions</span><textarea class="ui-input" rows="3" placeholder="What should the agent know?"></textarea></label>')},
   {id:'search',name:'Search',status:'proposal',note:'The cross shows once there is text. Escape clears it too.',html:()=>'<div class="ui-search">'+ico('find')+'<input class="ui-input" placeholder="Search chats…" aria-label="Search chats"><button aria-label="Clear" title="Clear (Esc)">'+composerIcon('close')+'</button></div>',
     setup:root=>{const input=root.querySelector('input');const clear=()=>{input.value='';input.focus()};root.querySelector('button').onclick=clear;input.onkeydown=e=>{if(e.key==='Escape')clear()}}},
-  {id:'select',name:'Select',status:'proposal',note:'Opens the same list as the model picker.',html:()=>'<div class="ui-field"><span id="where">Machine</span><button class="ui-select" aria-labelledby="where value" aria-haspopup="listbox"><span id="value">laptop</span>'+chevron()+'</button></div>',
-    setup:root=>{const b=root.querySelector('button'),value=root.querySelector('#value');menu(b,()=>({width:b.offsetWidth,items:['laptop','workstation','server'].map(name=>({name,check:name===value.textContent,current:name===value.textContent})),onPick:i=>{value.textContent=i.name}}))}},
+  {id:'select',name:'Choice in the settings',note:'One of several values is always a button with a menu, never a row of buttons. The button shows the choice. A long list has a filter. Classes: minibtn settings-pick, in a settings-row.',html:()=>'<div class="settings-page" style="padding:0"><div class="settings-row"><span>Machine</span><div><button class="minibtn settings-pick" aria-label="Machine" aria-haspopup="listbox"></button></div></div></div>',
+    setup:root=>{const b=root.querySelector('button');let chosen='laptop';const draw=()=>{b.innerHTML='<span>'+chosen+'</span>'+chevron()};draw();
+      menu(b,()=>({width:b.offsetWidth,filter:true,placeholder:'Find a machine…',items:['laptop','workstation','server'].map(name=>({name,current:name===chosen})),onPick:i=>{chosen=i.name;draw()}}))}},
+  {id:'number-field',name:'Number field',note:'The user types the number, or changes it with the small buttons, the arrow keys, Page Up and Page Down, or the wheel. A wrong text changes nothing. In code: number-field.js.',html:()=>'<div id="number"></div>',
+    setup:root=>{const field=require('number-field').createNumberField({label:'Size of the text',min:8,max:32,unit:'px',change(){}});field.show(13);root.querySelector('#number').append(field.box)}},
   {id:'choices',name:'Checkbox, radio and switch',status:'proposal',note:'A switch acts at once. A checkbox waits for Save.',html:()=>row(
     '<div>'+check('Include archived chats','checkbox','checked')+check('Some of the chats','checkbox','data-mixed')+check('Read only','checkbox')+check('Not available here','checkbox','disabled')+'</div>',
     '<div>'+check('Ask every time','radio','name="ask" checked')+check('Ask for commands','radio','name="ask"')+check('Never ask','radio','name="ask"')+'</div>',

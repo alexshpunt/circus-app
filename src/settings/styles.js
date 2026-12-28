@@ -16,6 +16,14 @@ module.exports = `
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
+/* A name and its control. All controls of a page begin at one line. */
+.settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:8px 16px;min-height:32px}
+.settings-row>:last-child {display:flex;align-items:center;gap:8px;min-width:0}
+/* A button that shows a choice and opens the menu with the others. */
+.settings-pick.settings-pick {display:flex;align-items:center;gap:8px;width:min(300px,100%);height:32px;padding:0 10px;text-align:left}
+.settings-pick>span:not(.chevron) {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings-pick>.chevron {margin-left:auto}
+.settings-pick small {color:var(--muted);font-size:13px}
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
 .settings-field>span {font-size:13px;line-height:18px;color:var(--muted)}
@@ -46,6 +54,8 @@ module.exports = `
   #settings nav button {width:auto;white-space:nowrap}
 }
 @container (max-width:480px) {
+  .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}
+  .settings-pick.settings-pick {width:100%}
   .settings-agent .who {flex-basis:100%}
 }
 `;

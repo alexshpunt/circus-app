@@ -163,6 +163,9 @@
   "cards": [
     "../../cards.js"
   ],
+  "number-field": [
+    "../../number-field.js"
+  ],
   "icon-button": [
     "../../icon-button.js"
   ],

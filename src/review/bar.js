@@ -98,3 +98,12 @@ compatible();
 // The mockup of the terminals: the state of the samples.
 const termChannel=new BroadcastChannel('circus-terminal-samples'),termScene=document.querySelector('[data-scene]');
 termScene.onchange=()=>termChannel.postMessage({scene:termScene.value});
+// The dark Circus is not finished. Here it shows how the terminals follow it. Chats that open later get it too.
+const lookSelect=document.querySelector('[data-look]');
+function paintCircus(place){
+  for(const node of [place.document.documentElement,...place.document.querySelectorAll('.shell')])
+    if(node.dataset.theme!==lookSelect.value)node.dataset.theme=lookSelect.value;
+  for(let i=0;i<place.frames.length;i++)try{paintCircus(place.frames[i])}catch{}
+}
+let lookTimer;
+lookSelect.onchange=()=>{clearInterval(lookTimer);paintCircus(window);if(lookSelect.value==='ink')lookTimer=setInterval(()=>paintCircus(window),500)};

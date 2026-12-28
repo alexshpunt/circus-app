@@ -82,6 +82,9 @@ const extensions=require('extensions/index')({
   kit:{
     icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
     toast,esc,clock,
+    chevron:require('chevron').chevron,
+    /** A field for a number, see number-field.js. */
+    numberField:require('number-field').createNumberField,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);

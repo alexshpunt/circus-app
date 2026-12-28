@@ -13,12 +13,7 @@
 .ui-btn.danger:active:enabled {background:color-mix(in srgb,var(--err) 70%,black);box-shadow:none}
 .ui-btn.small {height:26px;padding:0 8px}
 .ui-btn .ico {width:14px;height:14px}
-:is(.ui-btn,.ui-select,.ui-segment button):focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
-
-.ui-segment {display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:color-mix(in srgb,var(--text) 7%,transparent)}
-.ui-segment button {height:28px;padding:0 12px;border-radius:6px;color:var(--ink-secondary)}
-.ui-segment button:hover {color:var(--text)}
-.ui-segment [aria-checked=true] {background:var(--bg);color:var(--text);box-shadow:var(--raised-edge)}
+:is(.ui-btn,.ui-select):focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
 
 .ui-field {display:grid;gap:4px;width:min(320px,100%)}
 .ui-field>span:first-child {color:var(--ink-secondary)}
@@ -51,7 +46,6 @@ textarea.ui-input {height:auto;padding:6px 8px;resize:vertical}
 .ui-check:has(:disabled) {opacity:.5;cursor:default}
 .ui-check input.ui-switch {width:32px;height:18px;border:0;border-radius:9px;background:radial-gradient(circle,var(--bg) 7px,transparent 7.5px) left 0 center/18px 18px no-repeat #a69e90;transition:background-position .12s ease-out}
 .ui-check input.ui-switch:checked {background-color:var(--chosen-ink);background-image:radial-gradient(circle,var(--bg) 7px,transparent 7.5px);background-size:18px 18px;background-position:right 0 center}
-
 
 .ui-tip {width:max-content;max-width:280px;padding:4px 8px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;line-height:18px}
 .ui-tip kbd {margin-left:6px;padding:0;border:0;background:none;color:inherit;font:inherit;opacity:.7}

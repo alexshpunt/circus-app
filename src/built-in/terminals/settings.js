@@ -1,58 +1,120 @@
-// Settings → Terminals: the colors, the font, the size and who types.
-const {light,dark} = require('./colors');
+// Settings → Terminals: the themes, the font, the size and who types.
+const themes = require('./colors');
 const installed = require('./installed');
 
-const SIZES = ['chat',12,13,14,15,16,18];
-const TYPING = [['free','At any time','Press the terminal and type'],['take','After Take over','A stray key never reaches the program']];
+const SIDES = {light:'Light',dark:'Dark'};
+const TYPING = {
+  free:{name:'At any time',desc:'Press the terminal and type'},
+  take:{name:'After Take over',desc:'A stray key never reaches the program'}
+};
+const BUILT_IN = 'JetBrains Mono',MIN = 8,MAX = 32;
 
-module.exports = function createSettings({look,esc}) {
-  const box = document.createElement('div');
-  box.className = 'term-settings';
+module.exports = function createSettings({look,kit}) {
+  const {esc,chevron} = kit,box = document.createElement('div');
   const color = (n, text) => `<span style="color:var(--term-color-${n})">${text}</span>`;
-  const chip = (key, value, name, title = name) => `<button type="button" class="minibtn" role="radio" data-key="${key}" data-value="${esc(value)}" title="${esc(title)}">${esc(name)}</button>`;
-  const group = (title, content) => `<h3>${title}</h3><div class="term-choices" role="radiogroup" aria-label="${title}">${content}</div>`;
-  const theme = ([id,name]) => `<button type="button" class="term-theme" role="radio" data-key="colors" data-value="${id}" aria-label="${name}" title="${id === 'circus' ? 'Light and dark together with Circus' : name}">
-    <span class="term-screen" data-colors="${id}"><span>${color(2,'➜')} ${color(6,'shop')} ${color(1,'main')}</span><span>${[1,3,2,6,4,5].map(n => color(n,'●')).join(' ')}</span></span><span>${name}</span></button>`;
-  box.innerHTML = `<h2>Terminals</h2><div class="term-screen term-sample"><pre>${color(2,'➜')}  ${color(6,'shop')} ${color(4,'git:(')}${color(1,'coupons')}${color(4,')')} npm test
- ${color(2,'✓')} src/cart/total.test.ts ${color(8,'(14 tests) 38ms')}
- ${color(1,'✗')} refuses a coupon that is over ${color(8,'6ms')}
- ${color(3,'!=')} ${color(5,'const')} price = items =&gt; items.length &gt;= 1 <i> </i></pre></div>
-    <h3>Theme</h3><div class="term-themes" role="radiogroup" aria-label="Theme">${[['circus','As Circus'],...light,...dark].map(theme).join('')}</div>
-    <h3>Font</h3><div class="term-choices" role="radiogroup" aria-label="Font" data-fonts></div>
-    <label class="term-font"><span>Another font of this computer</span><input type="text" placeholder="Name of the font" spellcheck="false"></label><p role="status"></p>
-    ${group('Size',SIZES.map(size => size === 'chat' ? chip('size',size,'As in the chat','The size of the code in the chat') : chip('size',size,String(size),size + ' pixels')).join(''))}
-    ${group('Typing',TYPING.map(([value,name,title]) => chip('typing',value,name,title)).join(''))}`;
-  const sample = box.querySelector('.term-sample'),fonts = box.querySelector('[data-fonts]'),field = box.querySelector('input'),note = box.querySelector('[role=status]');
-  let shown;
+  const pick = (name, label) => `<button type="button" class="minibtn settings-pick" data-pick="${name}" aria-haspopup="listbox" aria-label="${label}"></button>`;
+  const row = (label, control) => `<div class="settings-row"><span>${label}</span><div>${control}</div></div>`;
+  const swatch = id => `<span class="term-screen term-swatch" data-light="${id}" data-dark="${id}">${[1,3,2,6,4,5].map(n => `<i style="background:var(--term-color-${n})"></i>`).join('')}</span>`;
+  const side = id => `<div class="term-side"><div><span>${SIDES[id]} theme</span><small data-now="${id}">In use now</small></div>
+    <div class="term-screen term-sample" data-sample="${id}"><pre>${color(2,'➜')} ${color(6,'shop')} ${color(4,'git:(')}${color(1,'main')}${color(4,')')} npm test
+${color(2,'✓')} total.test.ts ${color(8,'38ms')}
+${color(1,'✗')} refuses a coupon ${color(8,'6ms')}
+${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SIDES[id] + ' theme')}</div>`;
+  box.innerHTML = `<h2>Terminals</h2><h3>Theme</h3>
+    <label class="settings-switch"><input type="checkbox" data-follow>Follow the theme of Circus</label>
+    ${row('Theme in use',pick('always','Theme in use'))}
+    <div class="term-pair">${side('light')}${side('dark')}</div>
+    <h3>Text</h3>${row('Font',pick('font','Font'))}
+    <div class="settings-row"><span>Size</span><div class="term-size"></div></div>
+    <h3>Typing</h3>${row('You can type',pick('typing','You can type'))}`;
+  const find = query => box.querySelector(query),button = name => find(`[data-pick=${name}]`);
+  const follow = find('[data-follow]');
 
-  function drawFonts({font}) {
-    const names = ['JetBrains Mono',...installed.known()];
-    if (font !== 'chat' && !names.includes(font)) names.push(font);
-    if (names.join() === shown) return;
-    shown = names.join();
-    fonts.innerHTML = chip('font','chat','As in the chat','The font of the code in the chat') + names.map(name => chip('font',name,name)).join('');
+  const size = kit.numberField({label:'Size of the text',min:MIN,max:MAX,unit:'px',change:value => look.set({size:value})});
+  const back = Object.assign(document.createElement('button'),{type:'button',className:'icon-button',title:'Take the size of the chat again',innerHTML:kit.textIcon('undo')});
+  back.setAttribute('aria-label',back.title);
+  const same = Object.assign(document.createElement('small'),{textContent:'As in the chat'});
+  back.addEventListener('click',() => {
+    look.set({size:'chat'});
+    find('.number-field input').focus();
+  });
+  find('.term-size').append(size.box,back,same);
+
+  const nameOf = id => [...themes.light,...themes.dark].find(([own]) => own === id)[1];
+  const inFont = name => `<span style="font-family:${esc(look.fontOf({font:name,size:'chat'}).family)}">${esc(name)}</span>`;
+  const show = (name, html) => { button(name).innerHTML = html + chevron(); };
+
+  // Each menu: its rows, and what the chosen row changes.
+  const menus = {
+    always:() => ({items:Object.entries(SIDES).map(([id,name]) => ({name,current:look.get().always === id,change:{always:id}}))}),
+    typing:() => ({items:Object.entries(TYPING).map(([id,texts]) => ({...texts,current:look.get().typing === id,change:{typing:id}}))}),
+    light:() => themeMenu('light'),
+    dark:() => themeMenu('dark'),
+    font:fontMenu
+  };
+  function themeMenu(name) {
+    return {filter:true,placeholder:'Find a theme…',
+      items:themes[name].map(([id,label]) => ({name:label,lead:swatch(id),current:look.get()[name] === id,change:{[name]:id}}))};
   }
+  function fontMenu() {
+    const {font} = look.get(),names = [...new Set([BUILT_IN,...installed.all(),...font === 'chat' ? [] : [font]])].sort((a,b) => a.localeCompare(b));
+    const row = name => ({name,html:inFont(name),current:font === name,change:{font:name}});
+    const more = {name:'Show all fonts of this computer…',run:showAllFonts};
+    return {filter:true,placeholder:'Find a font…',
+      items:[{name:'As in the chat',key:'Fira Code',current:font === 'chat',change:{font:'chat'}},{sep:true},...names.map(row),
+        ...installed.hasMore() ? [{sep:true},more] : []],
+      // A name that is not in the list.
+      none(name) {
+        if (!installed.isInstalled(name)) return installed.hasMore() ? [{name:`"${name}" is not in this list`,off:true},more] : [];
+        return [installed.isMono(name) ? row(name) : {name,desc:'Its letters differ in width, so it does not fit a terminal',off:true}];
+      }};
+  }
+  async function showAllFonts() {
+    if (await installed.readAll()) open('font');
+    else kit.toast('The browser did not give the list of the fonts.');
+  }
+  function open(name) {
+    const anchor = button(name);
+    kit.menu({anchor,width:anchor.offsetWidth,...menus[name](),onPick(item) {
+      if (item.run) item.run();
+      else look.set(item.change);
+    }});
+  }
+  box.addEventListener('click',({target}) => {
+    const {pick:name} = target.closest('[data-pick]')?.dataset ?? {};
+    if (name) open(name);
+  });
+  box.addEventListener('keydown',event => {
+    const {pick:name} = event.target.dataset;
+    if (!name || !['ArrowDown','ArrowUp'].includes(event.key)) return;
+    event.preventDefault();
+    open(name);
+  });
+  follow.addEventListener('change',() => {
+    // Without Circus the terminals keep the theme that they have.
+    look.set({always:look.sideOf(look.get()),follows:follow.checked});
+  });
+
   function paint() {
-    const now = look.get(),{family,size,row} = look.fontOf(now);
-    drawFonts(now);
-    sample.dataset.colors = now.colors;
-    box.style.setProperty('--term-sample-font',`${size}/${row} ${family}`);
-    for (const node of box.querySelectorAll('[role=radio]')) node.setAttribute('aria-checked',String(now[node.dataset.key]) === node.dataset.value);
+    const now = look.get(),{family,size:letters,row:line} = look.fontOf(now),used = look.sideOf(now);
+    follow.checked = now.follows;
+    show('always',`<span>${SIDES[used]}</span>`);
+    button('always').disabled = now.follows;
+    button('always').title = now.follows ? 'Circus decides this while the terminals follow its theme' : 'Theme in use';
+    for (const id of Object.keys(SIDES)) {
+      Object.assign(find(`[data-sample=${id}]`).dataset,{light:now[id],dark:now[id]});
+      find(`[data-now=${id}]`).hidden = id !== used;
+      show(id,`${swatch(now[id])}<span>${esc(nameOf(now[id]))}</span>`);
+    }
+    show('font',now.font === 'chat' ? '<span>As in the chat</span><small>Fira Code</small>' : inFont(now.font));
+    show('typing',`<span>${TYPING[now.typing].name}</span>`);
+    box.style.setProperty('--term-sample-font',`${letters}/${line} ${family}`);
+    size.show(now.size === 'chat' ? parseFloat(getComputedStyle(find('.term-sample pre')).fontSize) || 11.5 : now.size);
+    back.hidden = now.size === 'chat';
+    same.hidden = !back.hidden;
   }
-  box.addEventListener('click',event => {
-    const {key,value} = event.target.closest('[role=radio]')?.dataset ?? {};
-    if (key) look.set({[key]:key === 'size' && value !== 'chat' ? Number(value) : value});
-  });
-  field.addEventListener('change',() => {
-    const name = field.value.trim();
-    note.textContent = '';
-    if (!name) return;
-    if (!installed.isInstalled(name)) return void (note.textContent = `This computer has no font "${name}".`);
-    if (!installed.isMono(name)) return void (note.textContent = `The letters of "${name}" have different widths. A terminal needs a font with equal ones.`);
-    field.value = '';
-    look.set({font:name});
-  });
   look.watch(paint);
   look.ready().then(paint);
+  installed.readIfPermitted();
   return {name:'Terminals',icon:'Code block',box,paint};
 };

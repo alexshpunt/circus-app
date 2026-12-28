@@ -6,7 +6,7 @@ module.exports = function showTerminals(circus) {
   circus.addStyles(require('./colors').styles);
   circus.addStyles(require('./styles'));
   const look = require('./look')();
-  circus.addSettings(require('./settings')({look,esc:circus.kit.esc}));
+  circus.addSettings(require('./settings')({look,kit:circus.kit}));
   const tab = createTab(circus,look);
   const entry = circus.addView('end-of-chat',tab.drawEntry);
   let shown = tab.entryKey();
