@@ -61,7 +61,7 @@ function closeAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   if (item.type === 'group') return projectAction(item);
   if (isLauncher(item) || item.launching || item.forking || stopping.has(item)) return '';
-  return item.parked ? action('delete','Delete '+item.name) : action('park','Archive '+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
+  return item.parked ? action('delete','Delete '+item.name) : action('park',closeWord()+' '+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {
