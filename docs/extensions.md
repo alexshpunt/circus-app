@@ -138,13 +138,16 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 
 ## Extensions of the core
 
-**Decided on 2026-12-28, not built yet.** An extension can also have a half that works without a window, for all agents: it can add commands to `hc` and act on events. Then a new command needs no new build of Circus Core. The page **Core extensions** of [the map](./architecture/map/core-extensions.drawio) shows it, also what is still open.
+An extension can also have a half that works without a window, for all agents. **It can add commands to `hc`**, and a new command needs no new build of Circus Core. [The guide in Circus Core](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md) tells how to write one. The page **Core extensions** of [the map](./architecture/map/core-extensions.drawio) shows how it works and what is still open.
 
 - **The language is TypeScript.** Node runs it without a build, and the half for the window is JavaScript already.
 - **One Node runs all extensions of a machine.** In a measurement 10 small extensions took 31 MB in one Node, 248 MB with a thread for each one and 257 MB with a process for each one.
-- **An extension can ask for a process of its own**, for heavy work, for constant work in the background, or for another language such as Rust. The protocol is JSON over the input and output, so the core does not know the language.
-- **A new extension loads into the Node that runs.** After a change or a removal a new Node starts, because Node cannot unload code. New calls go to it, and the old one finishes its commands and ends. What an extension has only in memory is lost.
-- **Extensions are not isolated from each other.** One that crashes or hangs stops all of them. The agent host sees it, starts Node again without this extension and shows its name. If it cannot find the extension, only the built-in ones start. Terminals, chats and the delivery of messages are in Rust and go on.
+- **After each change a new Node starts**, because Node cannot unload code. New commands go to it, and the old one finishes its commands and ends. What an extension has only in memory is lost.
+- **Extensions are not isolated from each other.** One that crashes or hangs stops all of them. The agent host sees it, starts Node again without this extension and names it in the error. It stays off until one of its files changes. If the error names no extension, the host takes the one whose command started last, and this guess can be wrong. Terminals, chats and the delivery of messages are in Rust and go on.
+- **`hc agents start` and `hc agents profiles` are an extension too.** It is built into `hc`, and an extension of the user with the name `helpers` replaces it. The window only edits the profiles.
+- **An extension that has only this half has no switch in the window yet.** One with both halves goes off with its switch.
+
+**Decided on 2026-12-28, not built yet:** an extension can act on events. It can also ask for a process of its own, for heavy work, for constant work in the background, or for another language such as Rust. The protocol is JSON over the input and output, so the core does not know the language.
 
 ## What the agent has to know
 
