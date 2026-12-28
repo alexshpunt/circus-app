@@ -267,11 +267,12 @@ async function closedMeanwhile(page) {
   await page.evaluate(() => follow({freeOwner:'Owner'}));
   await tree.getByTitle('Show 1 helper of Owner').waitFor();
   await row('Owner').hover();
-  await row('Owner').locator('[data-action=park]').click();
+  await tree.getByTitle('Archive Owner with its helpers').click();
   const undo = tree.locator('#notice',{hasText:'Archived Owner and 1 helper'});
   await undo.waitFor();
   await page.evaluate(() => closeHelpers('Scout','Deeper','Free'));
-  await undo.waitFor({state:'hidden'});
+  // Later it goes away by itself.
+  await undo.waitFor({state:'hidden',timeout:2000});
 }
 
 (async () => {
