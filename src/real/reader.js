@@ -147,6 +147,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     turn.user = text;
     voiceText.addresses(text).forEach((address,at) => before[at] !== address && recordingKept(before[at],address));
   }
+  // Extensions keep data about a message by its ID.
+  function knowMessage(id, turn, more) {
+    turn.messageId = id;
+    texts.set(id,{turn,...more});
+  }
   function takeUserMessage(id, given) {
     const known = texts.get(id),text = placeWords(given,{message:id});
     // Codex starts with an empty message and sends its text after that.
@@ -167,9 +172,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       takeAgentMessages(id,told ?? entry.told);
     } else if (entry) {
       const turn = deliver(entry);
-      texts.set(id,{turn});
+      knowMessage(id,turn);
       keepRecording(turn,text);
-    } else if (text && !isCommand(text)) texts.set(id,{turn:startTurn(text),foreign:true});
+    } else if (text && !isCommand(text)) knowMessage(id,startTurn(text),{foreign:true});
   }
   // A message of another agent stands in the work of this one, not in the place of the user. After a reply it starts a
   // turn: a replay does not tell that the work ended there.
@@ -185,7 +190,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     }
     if (!error) {
       if (sent.includes(entry)) deliver(entry);
-      if (result?.messageId && entry.turn) texts.set(result.messageId,{turn:entry.turn});
+      if (result?.messageId && entry.turn) knowMessage(result.messageId,entry.turn);
       return;
     }
     const waited = queue.includes(entry);

@@ -1,4 +1,5 @@
 // The key of the user for KLIPY: the question in the popup and the page in Settings. A key is tried before it is saved.
+// The agents of this computer use it too.
 const KEY_PAGE = 'https://docs.klipy.com/getting-started';
 
 /** service: gifs.js or samples.js. problem: why the form asks. canRemove: with a button for the saved key. saved(): after a new key. */
@@ -13,8 +14,8 @@ module.exports = function createKeyForm({service,problem = '',canRemove = false,
   const field = form.querySelector('input'),error = form.querySelector('.settings-error');
   const [remove,save] = form.querySelectorAll('button');
 
-  function paint() {
-    const hasKey = !!service.key();
+  async function paint() {
+    const hasKey = await service.hasKey().catch(() => false);
     field.placeholder = hasKey ? 'Saved. Type a new one to replace it.' : '';
     remove.hidden = !canRemove || !hasKey;
   }
@@ -30,8 +31,7 @@ module.exports = function createKeyForm({service,problem = '',canRemove = false,
     if (!key) return field.focus();
     wait(true);
     try {
-      await service.page({key,words:'',number:1});
-      service.setKey(key);
+      await service.saveKey(key);
       field.value = '';
       paint();
       saved();
@@ -43,13 +43,19 @@ module.exports = function createKeyForm({service,problem = '',canRemove = false,
     field.focus();
   };
   form.oninput = () => {error.textContent = ''};
-  remove.onclick = () => {
-    service.setKey('');
-    field.value = error.textContent = '';
-    paint();
+  remove.onclick = async () => {
+    error.textContent = '';
+    try {
+      await service.forgetKey();
+      field.value = '';
+      await paint();
+    } catch (reason) {
+      error.textContent = reason.message;
+    }
     field.focus();
   };
   error.textContent = problem;
+  remove.hidden = true;
   paint();
   return {form,paint};
 };

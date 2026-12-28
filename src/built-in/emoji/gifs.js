@@ -1,35 +1,35 @@
-// Looks for GIFs at KLIPY. The user has a key of their own, and it stays on this computer.
-const KEY = 'circus.emoji.klipy-key',ADDRESS = 'https://api.klipy.com/api/v1/';
-const PAGE = 24;
-/** A larger GIF takes long to send, and its frames are not better for an agent. */
-const MOST_BYTES = 2 * 1024 * 1024;
+// The GIFs of KLIPY in the window. The search and the key are commands of the other half of this extension, see
+// core-gifs.ts. So the agents and the window use one key, and the page never reads it.
+const OLD_KEY = 'circus.emoji.klipy-key';
 
-class WrongKey extends Error {}
-
-function toItem({title,file}) {
-  const small = file.sm ?? file.xs,shown = small.webp ?? small.gif;
-  const gif = [file.md,file.sm,file.xs].map(size => size?.gif).find(gif => gif && gif.size <= MOST_BYTES) ?? small.gif;
-  return {title:title || 'GIF',width:shown.width,height:shown.height,preview:shown.url,url:gif.url};
+/** Loads a GIF of the search as a file. */
+async function load({title,url}) {
+  const answer = await fetch(url).catch(() => {});
+  if (!answer?.ok) throw new Error('This GIF did not load.');
+  return new File([await answer.blob()],`${title.slice(0,60)}.gif`,{type:'image/gif'});
 }
 
-module.exports = {
-  WrongKey,
-  key:() => localStorage.getItem(KEY) ?? '',
-  setKey:key => key ? localStorage.setItem(KEY,key) : localStorage.removeItem(KEY),
-  /** The popular GIFs, or those for the words. Resolves with {items: [{title, width, height, preview, url}], hasMore}. */
-  async page({key,words,number,signal}) {
-    const facts = new URLSearchParams({page:number,per_page:PAGE,...(words && {q:words})});
-    const answer = await fetch(`${ADDRESS}${encodeURIComponent(key)}/gifs/${words ? 'search' : 'trending'}?${facts}`,{signal})
-      .catch(error => { throw error.name === 'AbortError' ? error : new Error('KLIPY does not answer. Is there a network?'); });
-    const {result,data,errors} = await answer.json().catch(() => ({}));
-    if (result) return {items:data.data.filter(({file}) => file?.sm || file?.xs).map(toItem),hasMore:!!data.has_next};
-    const reason = errors?.message?.[0];
-    if (/api key/i.test(reason)) throw new WrongKey('KLIPY does not know this key.');
-    throw new Error(answer.status === 429 ? 'Too many searches in this hour. Try again later.' : reason || `KLIPY answered with the error ${answer.status}.`);
-  },
-  async load({title,url}) {
-    const answer = await fetch(url).catch(() => {});
-    if (!answer?.ok) throw new Error('This GIF did not load.');
-    return new File([await answer.blob()],`${title.slice(0,60)}.gif`,{type:'image/gif'});
+/** run(words): runs the command with these words after hc. */
+function createGifs(run) {
+  // Until 2026-12-28 the window had the key. It stays here until Circus Core has it.
+  const old = localStorage.getItem(OLD_KEY);
+  const moved = old ? run(['gifs','key','--move',old]).then(() => localStorage.removeItem(OLD_KEY)).catch(error => console.warn('The key for the GIFs stays in the window:',error)) : undefined;
+  async function ask(...words) {
+    await moved;
+    return run(['gifs',...words]);
   }
-};
+  return {
+    load,
+    hasKey:async () => (await ask('key')).hasKey,
+    /** Tries the key at KLIPY and saves it. */
+    saveKey:key => ask('key','--set',key),
+    forgetKey:() => ask('key','--forget'),
+    /**
+     * The popular GIFs, or those for the words. Resolves with {items: [{title, width, height, preview, url}], hasMore},
+     * or with {needsKey: true, problem} when there is no key or KLIPY refuses it.
+     */
+    page:({words,number}) => ask('search',...words.split(/\s+/).map(word => word.replace(/^-+/,'')).filter(Boolean),'--page',String(number),'--full')
+  };
+}
+
+module.exports = {createGifs,load};

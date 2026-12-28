@@ -1,45 +1,33 @@
-// The popup of the button: a search over two tabs.
-const createEmojiList = require('./emoji-list');
-const createGifList = require('./gif-list');
+// The popup with emoji, and with GIFs in a second tab: a search over what the tabs show.
 const WIDTH = 344;
 
-/** service: where the GIFs come from, gifs.js or samples.js. */
-module.exports = function createPicker(circus, service) {
-  const {kit,message} = circus;
+/** lists: {name of the tab: the list}, see emoji-list.js and gif-list.js. One list has no tabs. align: the side of the button. */
+module.exports = function createPicker(kit, {lists,align}) {
   const box = document.createElement('div');
   box.className = 'emoji-box';
   box.innerHTML = `<div class="tab-bar emoji-bar"><div class="tab-row" role="tablist" aria-label="What to add"></div></div>
     <label class="find-field">${kit.icon('find')}<input type="text" spellcheck="false" autocomplete="off"></label>
     <div class="emoji-content" role="tabpanel"></div>`;
   const field = box.querySelector('input'),content = box.querySelector('.emoji-content');
-  const tabs = Object.entries({emoji:'Emoji',gifs:'GIFs'}).map(([id,name]) => {
+  const names = Object.keys(lists);
+  const tabs = names.map(name => {
     const element = kit.tabs.createTab({closes:false});
     kit.tabs.nameTab(element,name);
-    element.dataset.tab = id;
+    element.dataset.tab = name;
     return element;
   });
   box.querySelector('.tab-row').append(...tabs);
-  let popup,tab = 'emoji';
-  const lists = {
-    emoji:createEmojiList({esc:kit.esc,choose(sign, stays) {
-      if (!stays) popup.close();
-      message.insert(sign);
-      // The message field takes the focus.
-      if (stays) field.focus();
-    }}),
-    gifs:createGifList({kit,service,choose(file) {
-      popup.close();
-      message.attach([file]);
-    }})
-  };
+  box.querySelector('.tab-bar').hidden = tabs.length < 2;
+  let popup,tab = names[0];
+  const stop = () => {for (const name of names) lists[name].stop?.()};
 
   function open(name) {
-    lists.gifs.stop();
+    stop();
     tab = name;
     for (const element of tabs) kit.tabs.chooseTab(element,element.dataset.tab === tab);
     field.placeholder = lists[tab].search;
     field.setAttribute('aria-label',lists[tab].search.replace('…',''));
-    content.setAttribute('aria-label',tab === 'emoji' ? 'Emoji' : 'GIFs');
+    content.setAttribute('aria-label',tab);
     content.replaceChildren(lists[tab].element);
     lists[tab].show(field.value);
   }
@@ -50,7 +38,7 @@ module.exports = function createPicker(circus, service) {
     const {key:name,target} = event;
     if (event.isComposing || !box.contains(target)) return false;
     if (target.matches('[role=tab]') && ['ArrowLeft','ArrowRight'].includes(name)) {
-      open(tab === 'emoji' ? 'gifs' : 'emoji');
+      open(names[(names.indexOf(tab) + 1) % names.length]);
       box.querySelector('[aria-selected=true]').focus();
       return true;
     }
@@ -77,12 +65,14 @@ module.exports = function createPicker(circus, service) {
   };
   field.oninput = () => lists[tab].show(field.value,true);
   return {
+    close:() => popup.close(),
+    focus:() => field.focus(),
     toggle(anchor) {
       if (popup?.isOpen()) return popup.close();
       field.value = '';
-      popup = kit.menu({anchor,align:'right',onClose() {
+      popup = kit.menu({anchor,align,onClose() {
         anchor.setAttribute('aria-expanded','false');
-        lists.gifs.stop();
+        stop();
       },view:{
         className:'emoji-picker',width:WIDTH,key,
         mount(element) {

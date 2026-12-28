@@ -91,6 +91,12 @@ function partHtml(part,turn,index){
   if(part.kind==='compaction')return compactEntryHtml(turn,index,part.entry);
   return `<div class="response">${part.html}</div>`;
 }
+// The texts of an answer with their IDs. A sample has no IDs of an agent.
+function answerOf(parts,turn,index){
+  const ids=parts.flatMap(({id,memberIds})=>memberIds??[id]).filter(id=>/^r(?:\d+|eply)$/.test(id));
+  const texts=ids.map(id=>turn.responses?.[id.slice(1)]);
+  return [ids.map((id,i)=>texts[i]?.agentId??`sample-${index}-${id}`),texts.map(text=>text?.text).filter(Boolean).join('\n\n')];
+}
 function agentHtml(groups,turn,index){
   return groups.map((g,n)=>{
     // One time serves the message and its reply. The reply gets its own after two quiet minutes, or if the message has none.
@@ -105,7 +111,7 @@ function agentHtml(groups,turn,index){
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${messageFooters?.markup(...answerOf(g.parts.slice(0,end),turn,index))??''}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');

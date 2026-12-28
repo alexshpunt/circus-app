@@ -6,8 +6,8 @@ namespace Circus;
 /// </summary>
 internal static class WebServices
 {
-    // The extension "Emoji and GIFs": the search and the GIFs of KLIPY.
-    static readonly string[] Addresses = ["https://api.klipy.com/", "https://static.klipy.com/"];
+    // The extension "Emoji and GIFs": the GIFs of KLIPY. The search goes through Circus Core.
+    static readonly string[] Addresses = ["https://static.klipy.com/"];
 
     public static bool Allows(string method, string address) =>
         method == "GET" && Addresses.Any(allowed => address.StartsWith(allowed, StringComparison.Ordinal));

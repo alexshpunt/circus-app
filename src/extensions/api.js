@@ -7,10 +7,10 @@ const EVENTS = ['entries','draft','terminals'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
- * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
+ * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, draft, followWindow(own, run): from the same place.
  * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
  */
-module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
+module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
   const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
@@ -64,6 +64,21 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       blocks.add(own,language,draw);
       repaint();
     },
+    /**
+     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text}) runs again in the same box
+     * when the message changes. ids: those of the message, or of all texts in the answer in their order. They stay the
+     * same after a restart. isUser: the user wrote it. Returns {update()}, which draws all of them again.
+     */
+    addMessageFooter(draw) {
+      const {update,remove} = footers.add(own,draw);
+      undo(remove);
+      return {update};
+    },
+    /**
+     * Runs a command that the core half of the extension added to hc, on this computer: the words after hc. Resolves
+     * with its JSON, and fails with its message. Needs no agent, but a real chat.
+     */
+    command:host.command,
     /**
      * Adds the tab of the extension to the side panel, one for each extension. The user can comment on what it shows,
      * except where the extension has comments of its own: in the root of an addContent() and in the box of an addFiles(). If
@@ -246,7 +261,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       document.addEventListener('keydown',take);
       undo(() => document.removeEventListener('keydown',take));
     },
-    /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. */
+    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});
@@ -258,12 +273,22 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       get folder() {return chat.folder()},
       /** A chat without a real agent. */
       isDemo:chat.isDemo,
-      /** Returns the data that the half in the agent stored in the session under this type. */
+      /** Returns the data that this half, the core half or the half in the agent stored in the session under this type. */
       entries:chat.entries,
+      /**
+       * Stores data in the history of the chat under a type. All windows get it with the event "entries", and it is
+       * there again after a restart. Nothing can change or delete it, so let the last one count. It does not wake the agent.
+       */
+      addEntry:chat.addEntry,
       /** Gives data to the half in the agent. Resolves when it is there, and starts an agent that sleeps. */
       send:(type, data) => chat.send(name,type,data),
       /** Sends a message of the user in Markdown, also to an agent without a half of the extension. Fails when it did not arrive. */
       write:chat.write,
+      /**
+       * Tells the agent something that the user did not write, and wakes it. The chat shows it as a step with the name
+       * `from`, such as "Reaction". Fails when it did not arrive.
+       */
+      tell:chat.tell,
       /** Returns {data, mimeType} of an attached picture, as an agent takes it. */
       readPicture:chat.readPicture,
       /**

@@ -2,14 +2,16 @@
 const FOLDER = 'built-in/';
 
 /**
- * read: reads a file of src. Returns [{name, title, source, window, instructions}]. source is the body of a function
+ * read: reads a file of src. Returns [{name, title, source, window, instructions, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. instructions: lines for the agents, or
- * undefined. The require() of a script knows only the files of the extension, so an extension cannot reach into Circus.
+ * undefined. files: {path: text} of the half for hc, which is in TypeScript, or undefined. The require() of a script knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
-    const {circus: {name, title, extensions, window, instructions}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
-    const factories = files.map(file =>
+    const {circus: {name, title, extensions, window, instructions,core}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
+    const isOfCore = file => file.endsWith('.ts');
+    const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore)].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
+    const factories = files.filter(file => !isOfCore(file)).map(file =>
       JSON.stringify(file) + ':function(module,exports,require){\n' + read(`${FOLDER}${folder}/${file}`) + '\n}');
     const sourceOf = scripts => `const files={${factories.join(',')}},loaded={};
 function load(file,from){
@@ -22,6 +24,6 @@ function load(file,from){
   return loaded[name].exports;
 }
 for(const script of ${JSON.stringify(scripts)})load(script,'')(circus);`;
-    return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]), instructions};
+    return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]), instructions, files: forCore};
   });
 }

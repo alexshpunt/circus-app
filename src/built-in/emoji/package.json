@@ -6,6 +6,17 @@
     "title": "Emoji and GIFs",
     "extensions": [
       "./index.js"
+    ],
+    "core": "./core.ts",
+    "entries": [
+      "emoji-reaction"
+    ],
+    "instructions": [
+      "In Circus you and the user can put an emoji on a message of the other. Your chat shows it at once.",
+      "",
+      "- `hc emoji react 👍` puts one on the last message of the user, and `hc emoji remove` takes it off. `hc emoji messages` lists the last messages with their IDs, for `--to <id>`. React when a person would: to thanks, a joke, good news or a short \"ok\". Do not react to each message.",
+      "- The user can react to your answer. You get a message such as `<hc from=\"Reaction\">The user reacted with 👍 to your message: “…”</hc>`. If you offered something in that message, 👍 or ✅ is a yes. If there is nothing to do, answer with a few words or only with `hc emoji react`, and do not start new work.",
+      "- `hc gifs search \"happy dance\"` finds GIFs, and `hc gifs save <id>` downloads one and prints the line for your answer, such as `![Happy dance](</home/ada/.circus/gifs/happy-dance.gif>)`. Use a GIF when the user asks for one or jokes with you, and never in a serious report."
     ]
   },
   "files": [
@@ -19,6 +30,11 @@
     "key-form.js",
     "settings.js",
     "samples.js",
-    "styles.js"
+    "styles.js",
+    "reactions.js",
+    "core.ts",
+    "core-reactions.ts",
+    "core-gifs.ts",
+    "core-types.ts"
   ]
 }
