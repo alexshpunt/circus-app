@@ -106,7 +106,8 @@ const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
     await popup.waitFor({state:'hidden'});
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/page-comments.png'});
 
-    await app.locator('#paneTabs [aria-selected=true] .close, #paneTabs [aria-selected=true]~.close').first().click();
+    await app.locator('#paneTabs [aria-selected=true]').focus();
+    await page.keyboard.press('Control+w');
     await tab.waitFor({state:'detached'});
     await page.waitForFunction(() => messages.some(({type,op}) => type === 'page' && op === 'close'));
     const draft = app.locator('.annotations');

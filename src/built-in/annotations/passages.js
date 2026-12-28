@@ -62,7 +62,8 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
   const hit = event => notes.annotations.find(note => note.doc === current() && isAt(note.range,event));
   function selected() {
     const range = picking ? null : selectedIn(current().page,{clip:true});
-    if (!range || !isOwn(range.startContainer) || !isOwn(range.endContainer)) return;
+    // Three clicks on the last line before such a view select up to its first text, with nothing of it.
+    if (!range || !isOwn(range.startContainer) || range.endOffset && !isOwn(range.endContainer)) return;
     const node = range.startContainer;
     create(node.nodeType === 1 ? node : node.parentElement,range);
   }

@@ -87,8 +87,8 @@ let failed;
   // The text of a question takes a comment in its tab. "Nobody" is an option of both questions.
   await openView(app,'Questions');
   const questions = find('#docExtension-questions');
-  await questions.getByText(PAY).first().click();
-  await questions.getByText('Nobody').first().waitFor();
+  await questions.getByRole('button',{name:'All',exact:true}).click();
+  await questions.locator('.ask-head').getByText(PAY).waitFor();
   assert.equal(await questions.locator('.inspect:visible').count(),1,'The tab shows its buttons once');
   await comment(questions,questions.locator('.ask-head').getByText(PAY),'Both ways');
   await shot('question');
@@ -99,7 +99,7 @@ let failed;
   await page.waitForFunction(() => sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('Both ways'))));
   const text = await page.evaluate(() => sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text).join('\n'));
   assert.match(text,/Terminals tab · dev-server\s*\n.*ready on port 3000/);
-  assert.match(text,/Questions tab.*\n.*Which way to pay\?/);
+  assert.match(text,/Questions tab · Which way to pay\?\s*\n.*Which way to pay\?/);
 
   // Without comments the tabs work as before.
   await page.keyboard.press('Control+,');
