@@ -1,7 +1,7 @@
 // What a content tells about the places of its comments. The comments know no kind of content by its name.
 // A content sets `doc.places`. All of it is optional, and without it the comments use the text and the elements of the page:
 //   of(note)          the place as data that only the content reads. A note can also have it ready in `note.place`.
-//   words(note)       the place in words for the agent, if they are not the quote of the note
+//   words(note)       the place in words when the user quotes it in the message, if they are not the quote of the note
 //   facts(note)       what the message must know of the place, because it does not read the place itself:
 //                     {order, still, about}. `order` is a number: the comments of one content go to the agent in this order.
 //                     `still` names the picture, if the content has several. `about` is a line for the agent.

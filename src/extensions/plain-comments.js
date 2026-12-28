@@ -66,11 +66,11 @@ function cover({page,box,name,...content},contents) {
 
 /**
  * All tools for comments, also Select element and the pen. root: the empty frame of the tab. box: what the extension
- * fills. name: the name of the tab for the agent. open(): shows the tab. markup: the elements of a review, see
- * files/viewer.js.
+ * fills. name: the name of the tab for the agent. open(): shows the tab. viewers(): the viewers of files, see
+ * files/viewer.js. A window without the side panel has none.
  */
-function coverTab({root,box,name,open},{markup,contents,panels}) {
-  root.innerHTML = markup();
+function coverTab({root,box,name,open},{viewers,contents,panels}) {
+  root.innerHTML = viewers().markup();
   const stage = root.querySelector('.review-stage'),page = document.createElement('div');
   page.className = 'review-page tab-page';
   page.tabIndex = 0;

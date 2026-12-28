@@ -143,7 +143,7 @@ module.exports = function createComments({viewers,contents,panels}) {
     // Returns whether the place got the comments.
     const add = cover => place => {
       if (!isNeeded()) return false;
-      covered.push(cover(place,{markup:viewers().markup,contents,panels}));
+      covered.push(cover(place,{viewers,contents,panels}));
       return true;
     };
     return {

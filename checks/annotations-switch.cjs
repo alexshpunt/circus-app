@@ -142,7 +142,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await write('Half a thought');
     await turn(page,app,false);
     const text = await field.inputValue();
-    for (const part of ['My message','Too bright','the star Vega','Name them','Are you sure?','It will be clear.','Not today','The moon is full.','Half a thought']) {
+    for (const part of ['My message','Too bright','Vega and Altair','Name them','Are you sure?','It will be clear.','Not today','The moon is full.','Half a thought']) {
       assert.equal(text.split(part).length > 1,true,`${part} is missing in ${text}`);
     }
     assert.equal(text.split('Too bright').length,2,'a comment is there twice');
