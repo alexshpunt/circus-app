@@ -7,7 +7,7 @@
     const hearFrom=machine=>(agent,session)=>{for(const watcher of sessionWatchers)watcher({agent,session,machine})};
     const here=connectHost(post,hearFrom());
     // Watches the helpers of each machine that a chat uses.
-    const helperWatchers=new Set();
+    const helperWatchers=new Set(),doneWatchers=new Set();
     function watchHelpersOf({api:link},machine){
       let known,gone;
       link.watch(()=>{
@@ -17,17 +17,29 @@
         for(const watcher of helperWatchers)watcher(helpers,machine,closed);
       });
     }
+    // The same for the chats whose agents finished their task.
+    function watchDoneOf({api:link},machine){
+      let known;
+      link.watch(()=>{
+        const done=link.done();
+        if(done===known)return;
+        known=done;
+        for(const watcher of doneWatchers)watcher(done,machine);
+      });
+    }
     // Who needs the host tells the user when it is not there.
     function bringTo({api:link}){
       if(brought)link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
     }
     watchHelpersOf(here);
+    watchDoneOf(here);
     // Connects again after a failure.
     function on(machine){
       if(!machine||machine===THIS_COMPUTER)return api;
       if(!far.has(machine)){
         far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine)));
         watchHelpersOf(far.get(machine),machine);
+        watchDoneOf(far.get(machine),machine);
         bringTo(far.get(machine));
         post({op:'connect',machine});
       }
@@ -55,6 +67,12 @@
         for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine,link.closed());
         return ()=>helperWatchers.delete(watcher);
       },
+      // watcher gets the done chats and their machine, at first those that are known already. An older host never tells.
+      watchDone(watcher){
+        doneWatchers.add(watcher);
+        for(const [machine,{api:link}] of [[undefined,here],...far])if(link.done())watcher(link.done(),machine);
+        return ()=>doneWatchers.delete(watcher);
+      },
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
       // watcher gets {agent, session, machine} with each line of a session.
       watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
@@ -69,7 +87,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,settings,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,done,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -99,6 +117,7 @@
         ({agents,home,extensions=[],settings,defaultPrompt}=message);
         helpers=latest(helpers,message.helpers);
         closed=latest(closed,message.closed);
+        done=message.done&&latest(done,message.done);
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
@@ -142,6 +161,8 @@
       helpers:()=>helpers,
       // The helpers that their owners closed for good: {agent, session}.
       closed:()=>closed,
+      // The chats whose agents finished the task of their user: {agent, session, time}. Nothing from an older host.
+      done:()=>done,
       // The user is done with a helper: its owner hears of its stops again.
       giveBack:session=>ask({op:'give_back',session}),
       settings:()=>settings,defaultPrompt:()=>defaultPrompt,

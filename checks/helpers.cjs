@@ -120,12 +120,14 @@ function playAgent() {
   const closedBefore = JSON.parse(sessionStorage.getItem('closed') ?? '[]');
   window.tell = (helpers,closed = closedBefore) => {
     const runs = ({session}) => !closed.includes(session);
-    send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:helpers.filter(runs),closed:closed.map(place)});
+    send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:helpers.filter(runs),closed:closed.map(place),...(window.done && {done:window.done})});
   };
   window.closeHelpers = (...sessions) => tell(started,sessions);
   window.startHelpers = () => tell(started);
   // An agent claims or releases Free, or the user writes to Scout.
   window.follow = ({freeOwner,scoutWithUser}) => tell([started[0],helper('Scout','Owner',scoutWithUser),helper('Free',freeOwner),started[3]]);
+  window.work = (session,state) =>
+    line(session,{method:'session/update',params:{sessionId:session,update:{sessionUpdate:'state_update',state,...(state === 'idle' && {stopReason:'end_turn'})}}});
   window.givenBack = [];
   function playApp({op,id,session,message}) {
     if (op === 'join') tell(sessionStorage.getItem('restore') ? started : []);
@@ -275,6 +277,51 @@ async function closedMeanwhile(page) {
   await undo.waitFor({state:'hidden',timeout:2000});
 }
 
+// An agent also stops to wait. Only its own word makes the chat green.
+async function doneByItsWord(page) {
+  await openNative(page,{agents:true});
+  await page.evaluate(playAgent);
+  await page.evaluate(() => {window.done = [];playApp({op:'join'})});
+  const {tree,row} = sidebarOf(page);
+  for (const title of ['First','Second']) {
+    await page.evaluate(title => runner.openStored(document.querySelector('iframe').contentWindow,
+      {title,real:{session:title},state:{harness:'pi',folder:'~'}}),title);
+    await row(title).waitFor();
+    await page.waitForFunction(title => resumed.includes(title),title);
+  }
+  const state = async name => /s-\w+/.exec(await row(name).getAttribute('class'))?.[0];
+  const work = async (name,now) => {
+    await page.evaluate(told => work(...told),[name,now]);
+    await page.waitForTimeout(300);
+    return state(name);
+  };
+  const mark = (...sessions) => page.evaluate(sessions => {
+    window.done = sessions.map(([session,time]) => ({agent:'pi',session,time}));
+    tell([]);
+  },sessions);
+  assert.equal(await work('First','running'),'s-working');
+  assert.equal(await work('First','idle'),undefined,'a stop alone says nothing');
+
+  await work('First','running');
+  await mark(['First','1']);
+  assert.equal(await state('First'),'s-working','the agent still writes its last words');
+  assert.equal(await work('First','idle'),'s-done');
+  // A late message of a helper wakes the agent, and the user still has not looked.
+  await work('First','running');
+  assert.equal(await work('First','idle'),'s-done');
+  await row('First').locator('.primary').click();
+  await tree.locator('.row.topic.current',{hasText:'First'}).waitFor();
+  await row('Second').locator('.primary').click();
+  await tree.locator('.row.topic.current',{hasText:'Second'}).waitFor();
+  await mark(['First','1'],['Second','2']);
+  assert.deepEqual([await state('First'),await state('Second')],[undefined,undefined],'the user saw both');
+
+  await mark(['First','3'],['Second','2']);
+  assert.equal(await state('First'),'s-done','the next task is news again');
+  await mark(['Second','2']);
+  assert.equal(await state('First'),undefined,'the user gave it another task');
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -285,8 +332,9 @@ async function closedMeanwhile(page) {
     await archiveTogether(page);
     await realHelpers(await newPage(browser));
     await closedMeanwhile(await newPage(browser));
+    await doneByItsWord(await newPage(browser));
     assert.deepEqual(errors,[]);
-    console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it.');
+    console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it. A chat is green when its agent says that it is done.');
   } finally {
     await browser.close();
   }
