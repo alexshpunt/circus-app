@@ -244,10 +244,9 @@ let failed;
   assert.deepEqual(await keys(),[],'nobody types in a terminal that ended');
   await looks('stopped');
 
-  // The step that started it, also when it is folded.
+  // The step that started it. Its turn is folded.
   const started = find('#chat .call',{hasText:'npm run dev'});
-  await find('#chat .work-group > summary').first().click();
-  await started.waitFor({state:'hidden'});
+  assert.ok(await started.isHidden());
   await tab.getByRole('button',{name:'Show the step that started it'}).click();
   await started.waitFor();
 
