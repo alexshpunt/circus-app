@@ -14,3 +14,7 @@ node_modules/
 /checks/passwords/obj/
 /checks/extension-databases/bin/
 /checks/extension-databases/obj/
+/checks/folder-dialog/bin/
+/checks/folder-dialog/obj/
+/checks/windows-start/bin/
+/checks/windows-start/obj/
