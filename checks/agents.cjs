@@ -58,8 +58,11 @@ const {appOf} = require('./lib/app.cjs');
     await open('Release notes');
     assert.doesNotMatch(await row('Release notes').getAttribute('class'),/s-done|unread/);
 
-    // The answer to a question is a message, and the question stays in the chat.
+    // The answer to a question is a message, and the question stays in the chat. The clock stands still from here:
+    // the work of this chat is short, and on a busy machine it would end before the next event.
     await open('Budget');
+    await page.locator('#rate').selectOption('1');
+    await page.locator('#play').click();
     assert.equal(await at('#input').getAttribute('placeholder'),'Or write your own answer…');
     await shot('question');
     await at('[data-answer]').filter({hasText:'Starter'}).click();
@@ -71,7 +74,6 @@ const {appOf} = require('./lib/app.cjs');
     await event('Budget','Asks for permission');
     await at('.ask pre').waitFor();
     const turns = await at('#chat .turn').count();
-    await page.locator('#rate').selectOption('1');
     await shot('permission');
     await at('.ask .mainbtn').click();
     await at('#chat .now').waitFor();
@@ -80,12 +82,8 @@ const {appOf} = require('./lib/app.cjs');
     await at('.launch-error').waitFor();
     assert.equal(await word('Budget').textContent(),'Failed');
     await shot('failed');
-    // The rest of the work after the restart is short, so slow it down, and hold it while the sidebar asks.
-    await page.locator('#rate').selectOption('0.5');
     await at('[data-retry]').click();
     await at('#chat .now').waitFor();
-    await page.locator('#play').click();
-    await page.locator('#rate').selectOption('1');
 
     // Only work in progress asks before the chat closes. It comes back from the archive and wakes with a message.
     const names = () => tree.locator('.row .name').allTextContents();
