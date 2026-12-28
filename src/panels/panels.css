@@ -80,7 +80,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 /* A new chat has no text yet, and here the panel takes the place of the text. */
 .home #main :is(#actToggle,#textWidth,#findChat),#main.split.compact-pane :is(#textWidth,#findChat,#restoreChat) {display:none}
 /* Two buttons with 2px of room each stand 4px apart. */
-#textWidth + #actToggle {margin-left:-4px}
+:is(#findChat + #textWidth,#textWidth + #actToggle) {margin-left:-4px}
 #main.split:not(.compact-pane) #chatHeader {padding-right:calc(var(--edge-gap) - 2px)}
 .home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
 #paneTabs {min-width:0;align-self:stretch;display:flex;align-items:stretch;gap:4px;overflow-x:auto;scrollbar-width:none}

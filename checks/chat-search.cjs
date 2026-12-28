@@ -153,7 +153,7 @@ let failed;
     const quotes = $('#found .hits [data-hit]');
     await quotes.nth(2).waitFor();
     assert.deepEqual((await quotes.allTextContents()).map(words => words.replace(/ Paragraph.*/,'')),
-      ['Agent: Answer 27 about the lighthouse door','Agent: Answer 3 about the lighthouse keeper','Agent: At nine, next to the lighthouse.']);
+      ['Agent: At nine, next to the lighthouse.','Agent: Answer 27 about the lighthouse door','Agent: Answer 3 about the lighthouse keeper']);
     assert.equal(await $('#found mark').first().textContent(),'lighthouse');
     assert.deepEqual(await $('#found .word').filter({hasText:'Archive'}).count(),1);
     // The session of a chat is not told twice.
@@ -164,12 +164,12 @@ let failed;
     await shot('all');
 
     // The place is in a part that is not loaded.
-    await quotes.nth(1).click();
+    await quotes.nth(2).click();
     await at('#chat').getByText('about the lighthouse keeper').waitFor();
     assert.deepEqual(await current(at),{text:'lighthouse',turn:'3',isSeen:true});
     assert.equal(await quotes.count(),3,'the results stay');
     // The word of this place is half bold.
-    await quotes.first().click();
+    await quotes.nth(1).click();
     assert.deepEqual(await current(at),{text:'lighthouse',turn:'27',isSeen:true});
     await shot('place');
 
@@ -177,7 +177,7 @@ let failed;
     await field.click();
     await key('ArrowDown');
     await key('ArrowDown');
-    assert.match(await $('.hits button:focus').textContent(),/Answer 27/);
+    assert.match(await $('.hits button:focus').textContent(),/At nine/);
     await key('Escape');
     await $('.finder input:focus').waitFor();
     await key('Escape');
