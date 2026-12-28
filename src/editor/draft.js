@@ -56,14 +56,14 @@ const draftEditor=(()=>{
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
   }
   /*RESOURCES*/
-  function dress(md){
+  function dress(md,options){
     md.enable('table');
     md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
     md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
-    require('copy-block').addTo(md,ICONS.copy);
+    require('copy-block').addTo(md,ICONS.copy,options);
     return md;
   }
-  const md=dress(markdownEngine()),answers=dress(markdownEngine(true));
+  const md=dress(markdownEngine()),answers=dress(markdownEngine(true),{withQuotes:true});
   // Extensions draw their own blocks, only in the answers of the agent.
   const plainFence=answers.renderer.rules.fence;
   answers.renderer.rules.fence=(tokens,i,options,env,engine)=>{

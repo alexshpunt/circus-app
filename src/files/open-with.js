@@ -4,7 +4,15 @@ const ownColors = require('own-colors');
 
 module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system}) {
   const apps = require('files/apps')();
-  const buttons = new Set();
+  // The buttons in the answers come and go, so nothing here keeps them.
+  const buttons = new Set(),paints = new WeakMap();
+  function paintAll() {
+    for (const button of buttons) {
+      const paint = paints.get(button.deref());
+      if (paint) paint();
+      else buttons.delete(button);
+    }
+  }
   const nameOf = path => path.split(/[\\/]/).filter(Boolean).at(-1) || path;
   // The default app has the sign of the file, because the file chooses it.
   const icon = name => name ? apps.logo(name) || composerIcon('window') : ownColors(composerIcon('file'));
@@ -34,7 +42,7 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
   function choose(name,target) {
     if (!target.folder) apps.choose(target.kind,name);
     open(name,target);
-    for (const paint of buttons) paint();
+    paintAll();
   }
   function fullPath({path,project:found}) {
     if (found) return path;
@@ -73,7 +81,7 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
     Pop.open({...place,width:250,onPick:item => item.run(),items:[{head:'Apps in the menu'},
       ...apps.all().map(name => row(name,icon(name),() => {
         apps.toggle(name);
-        for (const paint of buttons) paint();
+        paintAll();
         settings(place,target,name);
       },{key:apps.shown().includes(name) ? '✓' : ''})),
       {sep:true},row('Add app…',textIcon('plus'),() => add(() => menu(place,target)))]});
@@ -109,7 +117,8 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
       }
       main.onclick = () => open(appOf(target()),target());
       more.onclick = () => menu({anchor:more,align:'right'},target());
-      buttons.add(paint);
+      paints.set(plate,paint);
+      buttons.add(new WeakRef(plate));
       return paint;
     },
     // The right button on a row of a tree. `gone` names the files that are no longer on the disk.

@@ -62,6 +62,9 @@ module.exports = function addTo(md) {
     return `<${tag} data-kept="${SECRET}-${env.kept.push(html) - 1}"></${tag}>`;
   }
   const embed = (env,facts,tag) => keep(env,placeOf(tag,facts,escape),tag);
+  // The box around a table or a quote and its Copy, see copy-block.js.
+  const holderOf = (env,html) => env.kept ? html.replace(/^<div [^>]*>/,open => keep(env,open).replace('</div>','')) : html;
+  const buttonOf = (env,html) => env.kept ? html.replace(/<button[\s\S]*<\/button>/,button => keep(env,button,'span')) : html;
   function pageOf(env,content,isOpen,facts = {}) {
     return embed(env,isOpen ? {embed:'page',open:'true'} : {embed:'page',html:content,...facts},'div');
   }
@@ -125,11 +128,10 @@ module.exports = function addTo(md) {
       return src ? embed(env,{embed:'file',path:src,height:parseInt(height)},'div') : pageOf(env,token.content,false,{height:parseInt(height)});
     },
     code_block:(tokens,i,options,env,engine) => keep(env,plain.code_block(tokens,i,options,env,engine)),
-    table_open(tokens,i,options,env,engine) {
-      const html = plain.table_open(tokens,i,options,env,engine);
-      return env.kept ? html.replace(/^<div [^>]*>/,open => keep(env,open).replace('</div>','')) : html;
-    },
-    table_close:(...args) => args[3].kept ? plain.table_close(...args).replace(/<button[\s\S]*<\/button>/,button => keep(args[3],button,'span')) : plain.table_close(...args)
+    table_open:(...args) => holderOf(args[3],plain.table_open(...args)),
+    blockquote_open:(...args) => holderOf(args[3],plain.blockquote_open(...args)),
+    table_close:(...args) => buttonOf(args[3],plain.table_close(...args)),
+    blockquote_close:(...args) => buttonOf(args[3],plain.blockquote_close(...args))
   });
   // The check of a long answer takes longer than all the rest, and most of the answer stays as it was with the last word.
   const checked = createCache({most:4_000_000,weigh:(clean,html) => clean.length + html.length});

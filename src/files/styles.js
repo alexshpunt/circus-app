@@ -8,12 +8,12 @@ module.exports = `
 .file-view {flex:1;min-width:0}
 .file-view .review-file {padding-inline:8px;overflow:hidden;text-overflow:ellipsis}
 /* The plate stands 4px from its neighbors. A single button has 2px of its own, Undo of a picture has none. */
-#docFiles .open-with {flex:none;margin-inline:4px 2px}
+:is(#docFiles,.embed-head) .open-with {flex:none;margin-inline:var(--open-gap,4px) 2px}
 #docFiles .open-with:has(+ .draw-view[hidden]):has(~ .picture-steps:not([hidden])) {margin-right:4px}
 /* A narrow bar keeps the logo of the app and the chevron. The menu says its name. */
 @container (max-width:460px) {
-  #docFiles .open-with {--main-cell:var(--action-width)}
-  #docFiles .open-with span:not(.ico,.chevron) {display:none}
+  :is(#docFiles,.embed-head) .open-with {--main-cell:var(--action-width)}
+  :is(#docFiles,.embed-head) .open-with span:not(.ico,.chevron) {display:none}
 }
 #main .text-page {padding:8px 0 40vh}
 #main .text-page .code-rows {background:none}
