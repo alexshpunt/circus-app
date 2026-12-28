@@ -4,6 +4,7 @@
 const purify = require('dompurify');
 const {isClosed} = require('extensions/blocks');
 const lineOf = require('links/line');
+const {createCache} = require('embeds/memory');
 
 const PLAIN = new Set(('a abbr b blockquote br caption center code col colgroup dd del details dfn div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i ins ' +
   'kbd li mark ol p pre q rp rt ruby s samp small span strong sub summary sup table tbody td tfoot th thead tr u ul var').split(' '));
@@ -30,6 +31,26 @@ const isFile = address => !!address && !address.startsWith('#') && !WEB.test(add
 function placeOf(tag,facts,escape) {
   const data = Object.entries(facts).filter(([,value]) => value).map(([name,value]) => ` data-${name}="${escape(String(value))}"`);
   return `<${tag} class="reply-block reply-embed"${data.join('')}></${tag}>`;
+}
+
+const hasHtml = ({type,content,children}) => type === 'html_block' || type === 'html_inline' && !/^<br\s*\/?>$/i.test(content) || children?.some(hasHtml);
+/** The blocks of the answer. A tag that goes over several of them, such as <details>, holds them together. */
+function partsOf(tokens) {
+  const parts = [];
+  let part = [],depth = 0,open = 0;
+  for (const token of tokens) {
+    part.push(token);
+    depth += token.nesting;
+    if (depth) continue;
+    if (token.type === 'html_block') for (const [tag,name] of token.content.matchAll(TAG)) {
+      if (!PLAIN.has(name?.toLowerCase()) || /^(br|hr|col)$/i.test(name)) continue;
+      open = Math.max(0,open + (tag.startsWith('</') ? -1 : 1));
+    }
+    if (open) continue;
+    parts.push(part);
+    part = [];
+  }
+  return part.length ? [...parts,part] : parts;
 }
 
 /** Gives this Markdown engine everything that an answer can have. */
@@ -86,11 +107,6 @@ module.exports = function addTo(md) {
     state.line = next;
     return true;
   },{alt:['paragraph','blockquote']});
-  // The text gets a check only when it has HTML.
-  md.core.ruler.push('has_html',({tokens,env}) => {
-    const has = ({type,content,children}) => type === 'html_block' || type === 'html_inline' && !/^<br\s*\/?>$/i.test(content) || children?.some(has);
-    if (tokens.some(has)) env.kept = [];
-  });
 
   Object.assign(rules,{
     page:(tokens,i,options,env) => pageOf(env,tokens[i].content,tokens[i].meta.isOpen),
@@ -115,11 +131,20 @@ module.exports = function addTo(md) {
     },
     table_close:(...args) => args[3].kept ? plain.table_close(...args).replace(/<button[\s\S]*<\/button>/,button => keep(args[3],button,'span')) : plain.table_close(...args)
   });
-  const render = md.render.bind(md);
-  /** The HTML of a whole answer. */
+  // The check of a long answer takes longer than all the rest, and most of the answer stays as it was with the last word.
+  const checked = createCache({most:4_000_000,weigh:(clean,html) => clean.length + html.length});
+  function check(html) {
+    let clean = checked.get(html);
+    if (clean === undefined) checked.set(html,clean = purify.sanitize(html,RULES));
+    return clean;
+  }
+  /** The HTML of a whole answer. Only its parts with HTML get a check. */
   return function renderAnswer(text) {
-    const env = {answer:text},html = render(text,env);
-    return env.kept ? purify.sanitize(html,RULES).replace(KEPT,(_,tag,number) => env.kept[number]) : html;
+    const whole = {answer:text};
+    return partsOf(md.parse(text,whole)).map(tokens => {
+      const env = {...whole,kept:tokens.some(hasHtml) ? [] : undefined},html = md.renderer.render(tokens,md.options,env);
+      return env.kept ? check(html).replace(KEPT,(_,tag,number) => env.kept[number]) : html;
+    }).join('');
   };
 };
 module.exports.placeOf = placeOf;

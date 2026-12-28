@@ -671,6 +671,9 @@
   "embeds/markup": [
     "../../embeds/markup.js"
   ],
+  "embeds/memory": [
+    "../../embeds/memory.js"
+  ],
   "embeds/page": [
     "../../embeds/page.js"
   ],

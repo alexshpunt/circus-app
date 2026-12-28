@@ -7,6 +7,8 @@ module.exports = `
 .reply-embed video {display:block;max-width:100%;max-height:480px;border-radius:6.6px}
 .reply-embed audio {display:block;width:min(100%,420px)}
 .embed-page iframe {display:block;width:100%;border:0}
+.embed-page {position:relative}
+.embed-page iframe.starting {position:absolute;visibility:hidden}
 .reply-embed>.embed-page {overflow:hidden;border-radius:6.6px;background:#fff;box-shadow:0 0 0 1px var(--hairline)}
 .embed-head {display:flex;align-items:baseline;gap:8px;margin-bottom:4px;min-width:0}
 .embed-head a {flex:none;max-width:100%}

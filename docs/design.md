@@ -123,6 +123,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.
 - A script in a page can change a link between the look and the press. Then the press shows the new address, and only the next one opens it.
 - A page is as high as its content, up to 720 px. Each place loads when it comes near the screen, so a long chat opens fast.
+- **What the user saw once does not load or jump again.** A place has its last height before its content comes, also after a restart. A file that did not change is not read again. A page goes on, with what the user did in it, while the agent writes and steps come above it. [This check](../checks/embeds-speed.cjs) prints what each of these costs.
 
 ## The workspace
 

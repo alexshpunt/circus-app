@@ -70,7 +70,21 @@ const draftEditor=(()=>{
     const html=plainFence(tokens,i,options,env,engine);
     return draftEditor.blocks?.markup(tokens[i],env.answer,html)??html;
   };
-  const renderAnswer=require('embeds/markup')(answers);
+  const drawAnswer=require('embeds/markup')(answers);
+  // A turn draws again with each word of the agent, and most of its texts are the same then.
+  const drawnAnswers=require('embeds/memory').createCache({most:6_000_000,weigh:(html,text)=>html.length+text.length});
+  let drawnTypes;
+  function renderAnswer(text){
+    const types=draftEditor.blocks?.types();
+    if(types!==drawnTypes){drawnAnswers.clear();drawnTypes=types}
+    let html=drawnAnswers.get(text);
+    if(html===undefined){
+      html=drawAnswer(text);
+      // An attachment can load later.
+      if(!text.includes('attachment:'))drawnAnswers.set(text,html);
+    }
+    return html;
+  }
   // The blocks of a file know their lines, so that a link can go to one.
   md.core.ruler.push('lines',({tokens,env})=>{
     if(!env.image)return;

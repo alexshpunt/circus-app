@@ -12,6 +12,8 @@ function isClosed({map:[from,to]}, source) {
 module.exports = function createBlocks({fail}) {
   const drawers = new Map(),shown = new WeakMap();
   return {
+    /** Changes with the types that extensions draw. */
+    types:() => [...drawers.keys()].join(),
     add(own, language, draw) {
       if (drawers.has(language)) throw new Error(`Another extension already draws blocks of the type "${language}".`);
       drawers.set(language,{own,draw});

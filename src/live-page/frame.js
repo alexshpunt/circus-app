@@ -6,6 +6,7 @@ const TAB_KEY = /^(t|w|Tab|PageUp|PageDown|F4|[1-9])$/i;
 // A script of the page can read all that stands in it. A WebSocket does not come to the Windows app, so the page itself has
 // to refuse the web. No rule covers calls to other computers, so connect() takes them away.
 const RULES = `default-src data: blob: 'unsafe-inline' 'unsafe-eval'; form-action 'none'`;
+const HELLO_MS = 300;
 const RESTARTS = 3;
 
 // Runs in the frame, before the page has its first element. The scripts of the page can send messages too, but they do not
@@ -94,10 +95,11 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
   // Without "allow-forms" a script of the page does not hear of a form that the user sends.
   frame.setAttribute('sandbox','allow-scripts allow-forms');
   frame.title = name;
-  let page = '',greeted = false,restarts = 0,serial = 0,shown,pressed;
+  let page = '',greeted = false,restarts = 0,serial = 0,shown,pressed,late;
   const point = link => frame.dispatchEvent(new CustomEvent('frame-link',{bubbles:true,detail:link}));
   function start() {
     greeted = false;
+    late = clearTimeout(late);
     frame.srcdoc = page;
   }
 
@@ -108,7 +110,10 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
       asked.get(picture.number)?.(/^data:image\//.test(picture.url) ? picture.url : '');
       asked.delete(picture.number);
     }
-    if (message.hello) greeted = true;
+    if (message.hello) {
+      greeted = !late;
+      late = clearTimeout(late);
+    }
     if (message.over !== undefined) {
       shown = message.over?.href;
       return void point(message.over);
@@ -131,8 +136,13 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
   // A page of ours says hello before it is whole. Another one never does.
   frame.onload = () => {
     if (greeted) return void (greeted = false);
-    onLeave();
-    if (page && restarts++ < RESTARTS) start();
+    // The hello of a small page can come after its load.
+    clearTimeout(late);
+    late = setTimeout(() => {
+      late = undefined;
+      onLeave();
+      if (page && restarts++ < RESTARTS) start();
+    },HELLO_MS);
   };
   const tell = message => frame.contentWindow?.postMessage({circus:message},'*');
   return {
@@ -155,6 +165,7 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
     focus:() => frame.focus({preventScroll:true}),
     leave() {if (document.activeElement === frame) frame.blur()},
     close() {
+      clearTimeout(late);
       removeEventListener('message',listen);
       frame.remove();
     }

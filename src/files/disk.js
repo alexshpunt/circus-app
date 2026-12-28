@@ -8,6 +8,7 @@ const TEXT_BYTES = 2_000_000;
 const bytesOf = data => Uint8Array.fromBase64?.(data) ?? Uint8Array.from(atob(data),letter => letter.charCodeAt(0));
 // The browser keeps a Blob outside of the page and puts a large one on the disk. So a film of any length can open.
 const keep = bytes => new Blob([bytes]);
+const stampIn = found => found ? found.size + ' ' + found.modified : 'none';
 const byName = (a,b) => a.localeCompare(b);
 
 /** `folder` is the one of the chat, `machine` its machine. A new chat can still change both. */
@@ -28,7 +29,9 @@ module.exports = function createDisk({system,folder,machine}) {
     /** All files of the project, without those that Git ignores. */
     names:() => ask('names',{}),
     /** A text that changes with the file. */
-    stampOf:path => ask('find',{name:path}).then(found => found ? found.size + ' ' + found.modified : 'none'),
+    stampOf:path => ask('find',{name:path}).then(stampIn),
+    /** The same text for what `find` gave. */
+    stampIn,
     /** All bytes of a file, or null when it is not there or has more than `most` bytes. */
     async blob(path,most = Infinity) {
       const parts = [];
