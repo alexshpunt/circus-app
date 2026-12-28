@@ -4,7 +4,7 @@
 const createReader = require('real/reader');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','returned','lined','options','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
+const SHOWN = ['queue','returned','lined','options','commands','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
 // How a turn began.
@@ -101,6 +101,7 @@ module.exports = function createConversation(options) {
     next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
     Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
     if (!next.options.length) next.options = current.options;
+    if (!next.commands.length) next.commands = current.commands;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
     if (current.closing) next.close();
@@ -160,6 +161,7 @@ module.exports = function createConversation(options) {
       current.exited = past.exited;
       current.folder = past.folder;
       if (past.options.length) current.options = past.options;
+      if (past.commands.length) current.commands = past.commands;
     },
     /** The end of the conversation from our own history. */
     takePage(page) {

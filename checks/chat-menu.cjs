@@ -123,8 +123,30 @@ async function stopAndRestart({page,row,choice,choose,question,menu}) {
   assert.ok(await choice('Stop').isDisabled());
   await choice('Restart').click();
   assert.equal(await question.count(),0,'an idle agent restarts at once');
-  await clown({page,app});
   assert.equal(await menu.count(),0);
+}
+
+// While the agent of the open chat restarts, the clown runs above the message field and nothing else tells about it.
+async function clown({page,app,choose,current}) {
+  const wait = app.locator('#restarting');
+  // The chat that opens after the deletion can still be in the restart from before.
+  await wait.waitFor({state:'hidden'});
+  // The restart lasts about a second, so the page itself waits for the clown and reads all at once.
+  const seeing = wait.evaluate(async view => {
+    const next = () => new Promise(requestAnimationFrame);
+    while (view.hidden) await next();
+    for (const at = performance.now(); performance.now() - at < 550;) await next();
+    const box = el => el.getBoundingClientRect(),part = id => document.getElementById(id);
+    return {text:view.innerText.trim(),clown:!!view.querySelector('.circus-stage svg'),plate:!part('status').hidden,
+      lines:part('chat').querySelectorAll('.now').length,isAbove:box(view).bottom <= box(part('composer')).top};
+  });
+  await choose(await current(),'Restart');
+  const {text,...seen} = await seeing;
+  await shot(page,'clown');
+  assert.match(text,/^Restarting .+…$/);
+  assert.deepEqual(seen,{clown:true,plate:false,lines:0,isAbove:true},'only the clown above the message field tells about the restart');
+  await wait.waitFor({state:'hidden'});
+  assert.ok(await app.locator('#input').isEnabled());
 }
 
 async function sleep({page,app,tree,row,choice,choose,question,current}) {
@@ -179,6 +201,7 @@ async function remove({page,row,choose,question,current}) {
     await fork(view);
     await stopAndRestart(view);
     await remove(view);
+    await clown(view);
     await sleep(view);
     assert.deepEqual(errors,[]);
     console.log('The menu of a chat restarts, forks, renames, stops and deletes it, and puts its agent to sleep.');

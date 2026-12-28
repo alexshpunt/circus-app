@@ -32,7 +32,9 @@ function callHtml(call,i,j,side=false){
   const facts=esc([step.target,step.scope].filter(Boolean).join(' · '))+(step.error?` · <span class="errc">${esc(step.error.split('\n')[0])}</span>`:'');
   const notes=(actions.length>1&&step.failed?`<span class="step-failed">${step.failed} failed</span>`:'')+(step.changed?changeCount(step):'');
   const open=call[side?'sideOpen':'open']??opensItself(step);
-  const buttons=commentButton()+(side?`<button data-jump-call title="Go to in Chat">${ICONS.goto}</button>`:`<button data-zoom-call title="Zoom ${esc(call.name)}"><svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg></button><button data-jump-call title="${historyAction}">${ICONS.goto}</button>`);
+  // Zoom shows only on a clipped step and keeps its place, so it is first: the other buttons stand together.
+  const zoom=side?'':`<button data-zoom-call title="Zoom ${esc(call.name)}"><svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg></button>`;
+  const buttons=zoom+commentButton()+`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
   return stepOnce(id,`<details class="call ${failed?'failed':''}" id="${id}" data-t="${i}" data-j="${j}" ${open?'open':''}><summary data-tool title="${esc(call.t+' · '+call.name)}" ${failed?'aria-label="Failed: '+esc(step.verb+' '+step.target)+'"':''}>
     <time class="${call.live?'pending':''}">${esc(call.t)}</time>
     <strong>${esc(step.verb)}</strong>${chevron()}<time>${state}</time><span class="argument">${facts}</span>${notes}

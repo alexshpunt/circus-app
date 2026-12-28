@@ -2,6 +2,7 @@ const cfg = host.config(window);
 require('circus').mount(document.querySelector('.circus-stage'));
 const restarting=require('clown-wait')('restarting');
 document.querySelector('.compose-stack').before(restarting.view);
+dockObserver.observe(restarting.view);
 Object.assign(st,cfg.state);
 const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);

@@ -1,13 +1,10 @@
-// The clown runs on the ball in place of the conversation and the composer while the agent opens its session.
+// The clown stands in place of the conversation and the composer while the agent opens its session.
 module.exports = function createOpening(main) {
-  const view = document.createElement('div');
-  view.id = 'opening';
-  view.hidden = true;
-  view.innerHTML = '<div class="circus-stage"></div><p role="status">Opening the session…</p>';
-  main.append(view);
-  require('circus-runner').mount(view.firstElementChild);
+  const wait = require('clown-wait')('opening');
+  main.append(wait.view);
   return shown => {
-    view.hidden = !shown;
+    if (shown) wait.show('Opening the session…');
+    else wait.hide();
     main.classList.toggle('opening',shown);
   };
 };
