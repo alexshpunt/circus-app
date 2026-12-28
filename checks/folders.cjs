@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {projectRow} = require('./lib/projects.cjs');
 const {openNative} = require('./lib/native.cjs');
 
 (async () => {
@@ -93,7 +94,7 @@ const {openNative} = require('./lib/native.cjs');
 
     // The default folder of a project, in the window around the chats.
     const project = partsOf(page.locator('.shell'));
-    await tree.getByTitle('Project: Marketing',{exact:true}).click({button:'right'});
+    await projectRow(tree,'Marketing').click({button:'right'});
     await page.locator('.sidebar-menu.show').getByText('Set Default Folder').click();
     assert.equal((await project.rows())[0],'Automatic');
     await shot(page,'project-menu');
@@ -102,7 +103,9 @@ const {openNative} = require('./lib/native.cjs');
     await shot(page,'project-dialog');
     await key('Enter');
     await project.dialog.waitFor({state:'hidden'});
-    await tree.getByTitle('Project: Marketing',{exact:true}).hover();
+    await projectRow(tree,'Marketing').hover();
+    await page.locator('.shell .tooltip:popover-open').getByText('/work/design',{exact:true}).waitFor();
+    await shot(page,'project-tooltip');
     await tree.getByTitle('New chat in Marketing',{exact:true}).click();
     await app.locator('button#folder').filter({hasText:'/work/design'}).waitFor();
 
@@ -125,7 +128,7 @@ const {openNative} = require('./lib/native.cjs');
     await key('Escape');
     assert.ok(await tree.locator('#new-name').isVisible(),'Escape in the menu closed the window of the project');
     await tree.getByRole('button',{name:'Create'}).click();
-    await tree.getByTitle('Project: Folders',{exact:true}).hover();
+    await projectRow(tree,'Folders').hover();
     await tree.getByTitle('New chat in Folders',{exact:true}).click();
     await app.locator('button#folder').filter({hasText:'/work/api'}).waitFor();
     await page.setViewportSize({width:420,height:640});
