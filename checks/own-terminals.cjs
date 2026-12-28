@@ -98,6 +98,16 @@ let failed;
   await until(() => page.evaluate(() => window.prompts.length),1);
   assert.equal(await page.evaluate(() => window.prompts[0].trim()),'Go on');
 
+  // A terminal that starts does not take the keys from a message that the user writes in the meantime.
+  await plus.evaluate(button => {
+    button.click();
+    document.querySelector('#input,.composer [contenteditable=true]').focus();
+  });
+  await names.getByRole('tab',{name:'Terminal 3, yours',selected:true}).waitFor();
+  assert.ok(await find('body').evaluate(() => document.activeElement.matches('#input,.composer [contenteditable=true]')),'The message field keeps the focus');
+  await leave(3);
+  await until(named,['dev-server','Terminal','Terminal 2']);
+
   // The row "Terminal" of a new tab starts one in a tab of its own. To close the tab does not stop it.
   await openView(app,'Terminal');
   await until(tabs,['Terminals 3','Terminal 3']);

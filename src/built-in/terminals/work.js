@@ -29,7 +29,11 @@ module.exports = function createWork({terminals,changed}) {
     },
     of:id => ({isStopping:stopping.has(id),fault:faults.get(id),isLost:[...broken].some(own => own.id === id),isTaken:taken.has(id)}),
     tidy() {
-      for (const kept of [stopping,faults,taken]) for (const id of kept.keys()) if (!find(id)?.isRunning && !(find(id)?.isOwn && kept !== taken)) kept.delete(id);
+      const isRunning = id => find(id)?.isRunning;
+      // The core still has to drop an ended one of the user, and that can fail too.
+      const canStop = id => isRunning(id) || find(id)?.isOwn;
+      for (const id of taken) if (!isRunning(id)) taken.delete(id);
+      for (const kept of [stopping,faults]) for (const id of kept.keys()) if (!canStop(id)) kept.delete(id);
     },
     take(id, on) {
       if (on) taken.add(id);

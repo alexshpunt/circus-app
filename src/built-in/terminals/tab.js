@@ -116,8 +116,13 @@ module.exports = function createTab(circus, look) {
   /** Each press starts one more terminal of the user. */
   async function start() {
     const id = crypto.randomUUID();
-    try { await work.start(id); } catch (error) { return kit.toast('The terminal did not start: ' + error.message); }
-    choose(id,true);
+    // The user can write a message in the meantime. The plus itself is off then, so the page has the focus.
+    const isElsewhere = () => document.activeElement !== document.body && !box.contains(document.activeElement);
+    try { await work.start(id); } catch (error) {
+      if (!isElsewhere()) names.focus();
+      return kit.toast('The terminal did not start: ' + error.message);
+    }
+    choose(id,!isElsewhere());
   }
   function moveOut(id) {
     own.open(id);
