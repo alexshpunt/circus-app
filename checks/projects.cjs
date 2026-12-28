@@ -130,27 +130,25 @@ async function check(browser, native) {
     const settings = tree.getByTitle(/^Project: Development( · |$)/);
     const preview = tree.locator('#preview');
     const pick = name => tree.getByRole('radio',{name,exact:true});
-    const tint = tree.getByLabel('Tint project background');
     const card = name => named('Project: '+name).locator('../..');
-    const iconColor = name => named('Project: '+name).locator('.project-icon').evaluate(el => getComputedStyle(el).color);
+    const iconOf = place => place.locator('.project-icon').getAttribute('src');
     const neutral = await surface(row('Website').locator('..'));
     const violet = await surface(card('Product launch'));
     assert.notEqual(violet,neutral);
     for (const fill of [neutral,violet]) assert.match(fill,/0\.5\)$/);
     const defaults = async name => {
-      assert.equal(await iconColor(name),'rgb(62, 114, 188)');
       assert.equal(await surface(card(name)),neutral);
     };
     await defaults('Development');
     await defaults('Marketing');
     // The menu names the project and shows what is set now.
     await named('Project: Product launch').click({button:'right'});
-    const look = at('.sidebar-menu.show'),colorOf = place => place.evaluate(el => getComputedStyle(el).color);
+    const look = at('.sidebar-menu.show');
     assert.equal(await look.locator('.title').innerText(),'Product launch');
-    const now = await iconColor('Product launch');
-    assert.equal(await colorOf(look.locator('.menu-head svg')),now);
-    assert.equal(await colorOf(look.getByRole('menuitem',{name:'Change Icon'}).locator('svg')),now);
-    assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),now);
+    const now = await iconOf(named('Project: Product launch'));
+    assert.equal(await iconOf(look.locator('.menu-head')),now);
+    assert.equal(await iconOf(look.getByRole('menuitem',{name:'Change Icon'})),now);
+    assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(121, 89, 185)');
     await key('Escape');
     assert.equal(await at('.sidebar-menu').locator('*').count(),0,'a closed menu is empty');
     // A press on the icon opens the project, as on its name. It never edits.
@@ -159,10 +157,10 @@ async function check(browser, native) {
       await mainIcon.click();
       assert.equal(await settings.getAttribute('aria-expanded'),open);
     }
-    const pathOf = () => settings.locator('.project-icon path').getAttribute('d');
+    const pathOf = () => iconOf(settings);
     const folderPath = await pathOf();
     await change('Development','Change Icon');
-    assert.ok(await pick('Folder').isChecked() || await pick('Code').isChecked());
+    assert.ok(await pick('Code block').isChecked());
     assert.equal(await piece.getByRole('radio').count(),7);
     await pick('Star').check();
     const star = await pathOf();
@@ -176,10 +174,10 @@ async function check(browser, native) {
     const more = piece.getByRole('button',{name:'More icons'});
     await more.press('Enter');
     assert.equal(await more.getAttribute('aria-expanded'),'true','Enter opens the panel and keeps the card');
-    assert.ok(await piece.locator('.icon-library').getByRole('radio').count() > 150);
+    assert.ok(await piece.locator('.icon-library').getByRole('radio').count() > 200);
     await piece.locator('.icon-library').getByRole('radio',{name:'Cat',exact:true}).check();
     assert.ok(await piece.locator('.quick-icons').getByRole('radio',{name:'Cat'}).isChecked());
-    assert.ok(await settings.locator('.project-icon.drawn').isVisible());
+    assert.notEqual(await pathOf(),folderPath);
     const [cardBox,area] = await Promise.all([piece,tree.locator('nav')].map(place => place.boundingBox()));
     assert.ok(cardBox.y >= area.y && cardBox.y + cardBox.height <= area.y + area.height,'the open card stays in the sidebar');
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-icons.png'});
@@ -189,10 +187,9 @@ async function check(browser, native) {
     await pick('Star').check();
     await key('Enter');
     await change('Development','Change Color');
-    assert.ok(await pick('Blue').isChecked());
-    assert.ok(!await tint.isChecked());
+    assert.ok(await pick('No color').isChecked());
     await pick('Coral').check();
-    await tint.check();
+    assert.equal(await pathOf(),star,'the color is only for the card');
     await input.click();
     assert.equal(await piece.count(),0,'a press elsewhere keeps the choice');
     const coral = await surface(settings.locator('../..'));
@@ -212,16 +209,16 @@ async function check(browser, native) {
     await tree.getByText('Undo',{exact:true}).click();
     await defaults('Marketing');
     await change('Marketing','Change Icon');
-    await pick('Coffee').check();
+    await pick('Megaphone').check();
     await key('Enter');
     await change('Product launch','Change Color');
-    await tint.uncheck();
+    await pick('No color').check();
     await key('Enter');
     await defaults('Marketing');
     assert.equal(await surface(card('Product launch')),neutral);
     await savedAppearance();
     await change('Product launch','Change Color');
-    await tint.check();
+    await pick('Violet').check();
     await key('Enter');
     await defaults('Marketing');
     assert.equal(await surface(card('Product launch')),violet);
@@ -464,22 +461,20 @@ async function check(browser, native) {
     assert.equal(await input.inputValue(),'Website only');
     await named('Project: Marketing').hover();
     await named('New project in Marketing').click();
-    assert.ok(await pick('Blue').isChecked());
-    assert.ok(!await tint.isChecked());
+    assert.ok(await pick('No color').isChecked());
     assert.equal(await surface(preview.locator('.group')),neutral);
     const layers = await preview.evaluate(el => el.style.backgroundImage);
     assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
     await tree.locator('#new-name').fill('Campaign');
     await tree.getByRole('button',{name:'More icons'}).click();
-    await tree.locator('.icon-library').getByRole('radio',{name:'Layers',exact:true}).check();
+    await tree.locator('.icon-library').getByRole('radio',{name:'Rocket',exact:true}).check();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
     assert.equal(await preview.innerText(),'Campaign');
     await key('Enter');
-    assert.equal(await surface(named('Project: Campaign').locator('../..')),neutral);
+    assert.notEqual(await surface(named('Project: Campaign').locator('../..')),neutral);
     await change('Campaign','Change Color');
     assert.ok(await pick('Olive').isChecked());
-    assert.ok(!await tint.isChecked());
     await key('Escape');
     // The name is edited in its row, and a new drawing of the tree keeps the text and the caret.
     const nameField = tree.getByRole('textbox',{name:'Project name'});

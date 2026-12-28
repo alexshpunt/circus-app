@@ -47,6 +47,28 @@ async function foldAndOpen(page) {
   assert.ok(await app.locator('#ownerButton').isHidden(),'a chat of the user has no owner');
 }
 
+// A press on the row opens the chat of the owner, also beside its name and between the icons.
+async function pressBeside(page) {
+  const {tree,row,card} = sidebarOf(page);
+  const current = name => tree.locator('.row.topic.current',{hasText:name}).waitFor();
+  const isOpen = () => row('Backend').locator('.fold').getAttribute('aria-expanded');
+  const press = async (box,x) => {
+    await row('Website').locator('.primary').click();
+    await current('Website');
+    await page.mouse.click(x,box.y + box.height / 2);
+    await current('Backend');
+  };
+  const fold = await row('Backend').locator('.fold').boundingBox();
+  const [first,second] = await Promise.all([0,1].map(at => card('Backend').locator('.dot').nth(at).boundingBox()));
+  await press(fold,(fold.x + fold.width + first.x) / 2);
+  await press(first,(first.x + first.width + second.x) / 2);
+  assert.equal(await isOpen(),'false','the press opens the chat and not its helpers');
+  await row('Backend').locator('.fold').click();
+  await press(fold,(fold.x + fold.width + first.x) / 2);
+  assert.equal(await isOpen(),'true');
+  await row('Backend').locator('.fold').click();
+}
+
 async function archiveTogether(page) {
   const {tree,row,card,namesIn} = sidebarOf(page);
   const archive = tree.getByTitle('Archive Backend with its helpers');
@@ -183,6 +205,7 @@ async function realHelpers(page) {
     const page = await newPage(browser);
     await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await foldAndOpen(page);
+    await pressBeside(page);
     await archiveTogether(page);
     await realHelpers(await newPage(browser));
     assert.deepEqual(errors,[]);

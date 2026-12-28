@@ -1,6 +1,6 @@
 const actionIcon=require('action-icons');
 const {projectIcon,projectColors}=sidebar;
-const website={icon:'Code',color:'Teal'};
+const website={icon:'Code block',color:'Teal'};
 const nothing=()=>{};
 const projectRows=(look,name)=>[
   {head:name,icon:projectIcon(look),color:projectColors[look.color]},

@@ -1,7 +1,13 @@
 // A chat with helpers: folded it is one card with icons, open it is a container like a project.
 module.exports = `
-.owns .primary {flex:0 1 auto;padding-right:2px}
-.owns>.word {position:relative;padding-right:8px}
+/* The name is only as wide as its text, so that the chevron stands next to it. A press anywhere else on the row still
+   opens the chat: the ::before of the name covers the row, below its other buttons. */
+.owns>.primary {flex:0 1 auto;padding-right:2px;position:static}
+.owns>.primary::before {content:'';position:absolute;inset:0}
+.owns>.primary>* {position:relative}
+.owns>.word {position:relative;padding-right:8px;pointer-events:none}
+.dots {pointer-events:none}
+.dots button {pointer-events:auto}
 .owns>.icon-button {margin-left:auto}
 .fold {flex:none;position:relative;width:22px;align-self:stretch;min-height:0;border-radius:6px;display:grid;place-items:center;cursor:pointer}
 .fold .chevron {margin:0}

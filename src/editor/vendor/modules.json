@@ -417,6 +417,9 @@
   "look-choices": [
     "../../look-choices.js"
   ],
+  "no-color": [
+    "../../no-color.js"
+  ],
   "more-icon": [
     "../../more-icon.js"
   ],
@@ -449,11 +452,10 @@
     "../../sidebar/index.js",
     "../../sidebar/example.js",
     "../../sidebar/icons.js",
-    "../../sidebar/project-icons.js",
     "../../sidebar/appearance.js",
     "../../sidebar/chat-icons.js",
     "../../sidebar/chat-emoji.js",
-    "../../sidebar/chat-icon-groups.js",
+    "../../sidebar/icon-library.js",
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",
     "../../sidebar/helpers.js",

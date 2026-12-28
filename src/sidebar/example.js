@@ -55,19 +55,19 @@ function example(initial) {
   const launch = group('Product launch',development,marketing,
     sample('claude','Budget','Split $2,000 between design, hosting and ads.',
       '| Item | Budget |\n| --- | ---: |\n| Design | $900 |\n| Hosting | $100 |\n| Ads | $1,000 |'));
-  launch.appearance = {icon:'Rocket',color:'Violet',tint:true};
-  development.appearance = {icon:'Code'};
+  launch.appearance = {icon:'Rocket',color:'Violet'};
+  development.appearance = {icon:'Code block'};
   marketing.appearance = {icon:'Megaphone'};
   const kitchen = group('Kitchen',
     sample('pi','Choose a countertop','Which surface needs less maintenance?',
       'Quartz does not need sealing. For a busy kitchen I’d choose a matte finish and keep a trivet next to the stove.'),
     sample('antigravity','Lighting','Where should the task lights go?',
       'Mount the strip near the front edge of the upper cabinets. That keeps the light in front of your hands.'));
-  kitchen.appearance = {icon:'Coffee'};
+  kitchen.appearance = {icon:'Food'};
   const renovation = group('Renovation',kitchen,
     sample('codex','Bathroom tiles','How much tile do we need for 8 square meters?',
       'Allow 10% for cuts and breakage: **8.8 m²**. Round up to full boxes from one batch.'));
-  renovation.appearance = {icon:'House',color:'Teal',tint:true};
+  renovation.appearance = {icon:'Home',color:'Teal'};
   renovation.expanded = false;
   const walk = require('review/photo-walk');
   const photo = sample('pi',walk.title,walk.user,walk.withShotList);
