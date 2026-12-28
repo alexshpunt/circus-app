@@ -31,10 +31,12 @@ function showRecents(){
   mainMenuButton().click();
   Pop.showChild(Pop.items.findIndex(i=>i.submenu===recentMenu));
 }
+// The chat comes out of the archive.
+function restoreChat(){window.demo.projects?.restore(CHAT_ID)}
 const chatFind=panels&&require('chat-find')({
   main:$('main'),area:$('chat'),button:$('findChat'),restoreButton:$('restoreChat'),turns:()=>turns,history:real,
   showChat:()=>panels.showChat(),focusDraft:()=>draftEditor.focus(),toast,
-  searchAll:text=>window.demo.projects?.searchAll(text),restore:()=>window.demo.projects?.restoreShown()
+  searchAll:text=>window.demo.projects?.searchAll(text),restore:restoreChat
 });
 window.demo={
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),

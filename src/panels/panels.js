@@ -321,7 +321,7 @@ function createPanels(){
   tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('expandPanel'),zoom:paneZoom,
     tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
     composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
-  function closeIfCompact(){if(workspace.classList.contains('compact-pane'))closePane()}
+  function closeIfCompact(){if(currentPane()&&workspace.classList.contains('compact-pane'))closePane()}
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),

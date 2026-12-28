@@ -30,14 +30,13 @@ function selectTopic(item, pressed, onlyShow) {
   }
   workspace.show(item.id);
 }
-// The chat on the screen comes out of the archive.
-function restoreShown() {
-  const item = displayed;
+// The user restores the chat or writes in it.
+function restoreChat(id) {
+  const item = get(id);
   if (!item?.parked) return;
   for (const each of [item,...workersOf(item)]) each.parked = false;
   reopenAround(item);
-  chat().demo.find?.archived(false);
-  render(item);
+  render(item === displayed ? item : undefined);
 }
 // Answer whether the row changed.
 function readSession(info, item) {
@@ -53,7 +52,6 @@ function showSession(target, item, pressed) {
   state.selected = displayed = item;
   if (overlayMode()) showPanel(false);
   target.demo.showLook();
-  target.demo.find?.archived(item.parked);
   if (!away) item.unread = false;
   render();
   list.scrollTop = top;
@@ -86,8 +84,6 @@ function updateSession(session, item) {
   if (label.textContent !== item.name) label.textContent = item.name;
   if (changed) patchAgents();
   updateAgent(session,item);
-  // A message brings the chat out of the archive.
-  if (item.parked && (info?.launching || item.agent?.state === 'working')) restoreShown();
 }
 
 // Store IDs instead of parent pointers so the native live preview can round-trip JSON.
@@ -222,7 +218,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    asks,setAsks,searchAll:openSearch,restoreShown,
+    asks,setAsks,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.

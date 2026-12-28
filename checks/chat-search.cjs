@@ -193,6 +193,7 @@ let failed;
     await at('#restoreChat').waitFor();
     assert.equal((await current(at)).text,'ferry');
     assert.equal(await $('#found .word').filter({hasText:'Archive'}).count(),1);
+    assert.equal(await at('#actToggle:focus').count(),0,'the panel took the focus');
     await shot('archived');
     await at('#restoreChat').click();
     await at('#restoreChat').waitFor({state:'hidden'});

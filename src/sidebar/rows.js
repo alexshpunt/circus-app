@@ -92,6 +92,7 @@ function render(focus, action) {
   list.scrollLeft = left;
   if (focus) focusItem(focus,action);
   showAgents();
+  if (displayed) shell.current()?.demo?.find?.archived(!!displayed.parked);
   if (nav.classList.contains('finding')) drawFound();
   listChats();
 }
