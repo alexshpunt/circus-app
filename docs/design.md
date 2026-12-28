@@ -116,7 +116,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
 - **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the archive.
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
-- Each chat has a side panel of its own.
+- Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it.
 
 ## Archive
 
