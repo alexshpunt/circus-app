@@ -269,6 +269,15 @@
   "speech/voice-text": [
     "../../speech/voice-text.js"
   ],
+  "editor/message-tools": [
+    "../../editor/message-tools.js"
+  ],
+  "message/attached-file": [
+    "../../message/attached-file.js"
+  ],
+  "real/keep-file": [
+    "../../real/keep-file.js"
+  ],
   "real/pictures": [
     "../../real/pictures.js"
   ],
@@ -744,6 +753,12 @@
   ],
   "embeds/memory": [
     "../../embeds/memory.js"
+  ],
+  "embeds/attached": [
+    "../../embeds/attached.js"
+  ],
+  "message/file-label": [
+    "../../message/file-label.js"
   ],
   "embeds/page": [
     "../../embeds/page.js"

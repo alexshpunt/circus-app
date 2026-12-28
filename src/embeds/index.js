@@ -6,7 +6,8 @@ const {createCache,createHeights,nameOf,withMemory} = require('embeds/memory');
 const {readPage,drawPage} = require('embeds/page');
 const {KINDS} = require('embeds/kinds');
 const createInserts = require('embeds/insert');
-const {create} = createInserts;
+const {create,linkTo} = createInserts;
+const drawAttached = require('embeds/attached');
 const pathFrom = require('links/path');
 const {setPlace} = require('links/where');
 const NEAR = '900px';
@@ -98,7 +99,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   }
 
   /** Reads what a place shows: {draw(box), used, weight}. used: the files behind it with their stamps. */
-  async function readFile({path:named,words,width,height},place,disk) {
+  async function readFile({path:named,words,width,height,attached},place,disk) {
     const name = named.replace(/^\.\//,''),{project} = place;
     const only = text => ({draw:box => put(box,note(text)),used:null});
     if (!disk) return only(`${words || name} is not in this sample`);
@@ -109,6 +110,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     const facts = {name,path,words,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
     if (found.folder) return drawingOf('folder',facts,null);
     const format = formatOf(path),used = new Map([[found.path,await disk.stampOf(found.path)]]);
+    if (attached) return readAttached(found,format?.kind,disk,used);
     if (format?.kind === 'html' && !first) {
       // The files of the page are named as in the project.
       const own = pathFrom('x',found.path,project()),page = await readPage({name:own,blob:await disk.blob(found.path),disk,project});
@@ -124,6 +126,15 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     // The page shows only the start of a very long text, but Copy gives all of it.
     const all = () => cut ? disk.blob(found.path).then(blob => blob.text()) : text;
     return drawingOf(kind === 'markdown' && !first ? 'markdown' : 'code',{...facts,text,all},used);
+  }
+  /** A file of the user. One that cannot show still has its name. */
+  async function readAttached({path,size},kind,disk,used) {
+    const blob = ['picture','film','sound'].includes(kind) && await disk.load(path).then(({blob}) => blob,() => {}),url = blob && URL.createObjectURL(blob);
+    const picture = url && kind === 'picture' && await readPicture(url);
+    return {used,draw(box) {
+      box.classList.add('attached');
+      put(box,drawAttached({path,kind,url,size,picture:picture?.naturalWidth && picture,link:linkTo(path),esc:steps.esc}));
+    }};
   }
   async function readPicture(src) {
     const picture = create('img',{src,decoding:'sync'});

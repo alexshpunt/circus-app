@@ -2,7 +2,7 @@
 // the replay. The chat changes only when the replay is complete, in one step, and keeps the turns that it
 // already shows.
 const createReader = require('real/reader');
-const {withoutAddress} = require('speech/voice-text');
+const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
 const SHOWN = ['queue','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
@@ -14,9 +14,6 @@ const KINDS = ['tools','thoughts','responses','messages'];
 
 const asksForReplay = ({direction,message}) => direction === 'to_agent' && !!message?.params?.replayFrom;
 const endsReplay = ({message,text}) => /^(Exited|Lost the connection)/.test(text) || message?.method === 'session/close';
-
-// A picture inside a message comes back from the agent with other breaks around it.
-const withoutSpaces = text => withoutAddress(text).replace(/\s+/g,'');
 
 /** options: what each reader gets, see real/reader. */
 module.exports = function createConversation(options) {
@@ -117,14 +114,14 @@ module.exports = function createConversation(options) {
   // The messages of the user that the chat did not know before the replay.
   function findNew(known) {
     const fresh = [];
-    for (const [id,{turn,item}] of next.items()) if (!item && !known.has(id)) fresh.push(withoutSpaces(turn.user));
+    for (const [id,{turn,item}] of next.items()) if (!item && !known.has(id)) fresh.push(comparable(turn.user));
     return fresh;
   }
   // A message that the agent has not shown yet goes on to wait after the replay.
   function carry(entry, taken) {
     const {id,value,mode,at,local} = entry;
     if (current.promptOf(id)) return;
-    const place = local ? -1 : taken.indexOf(withoutSpaces(value));
+    const place = local ? -1 : taken.indexOf(comparable(value));
     if (place >= 0) return taken.splice(place,1);
     const isBusy = current.isBusy();
     // The agent does not have it any more.
@@ -197,6 +194,8 @@ module.exports = function createConversation(options) {
     prompt:(id, text, choice) => current.prompt(id,text,{...choice,local:true}),
     /** The agent host does not have the message. */
     isLocal:id => !!current.promptOf(id)?.local,
+    /** The turn that a message of the user started. Nothing while the message waits. */
+    startedBy:id => current.promptOf(id)?.turn,
     isQueued:id => current.queue.some(entry => entry.id === id),
     /** The messages that no agent has go back to the user. */
     giveBackLocal() {

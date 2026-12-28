@@ -85,6 +85,11 @@ The questions added these on 2026-12-28. The way from the Inbox ended at the las
 - `chat.loadOlder` loads the next older part of a long chat. An old question is found there.
 - `chats.open` of the half in the window resolves when the history of the chat is there.
 
+The emoji, the GIFs and the voice messages added these on 2026-12-28:
+
+- `message.addButton` puts a button to the left of the microphone. `message.insert` puts a text at the cursor, and `message.attach` puts files on the shelf, as a drop does. The user sees each change before it goes.
+- `addVoiceMessages` shows the microphone, for an agent that hears recordings. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
@@ -120,6 +125,16 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 - **The keys are those of Chrome.** So a site does not get `Ctrl+D` and `Ctrl+Shift+O`.
 - **Agents get nothing of them**, as with the history.
 - **Left out:** folders, new names, a bar of bookmarks, import from another browser, and sync.
+
+### Emoji and GIFs
+
+The button to the left of the microphone opens one popup with two tabs and a search.
+
+- **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
+- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search.
+- **Each user has a key of their own.** The tab asks for it and keeps it on the computer. A key in this public repository would be open to all, and all users would share its limit.
+- **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
+- **The prototype has samples** and no network.
 
 ## Extensions of the core
 
