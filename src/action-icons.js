@@ -5,7 +5,7 @@
 // file, skill, prompt, newChat, machine, timer, reasoning, mic, history, window, changes, star, done and browser come from Fluent System Icons,
 // 16 px color versions, browser is the 20 px globe. MIT License, Copyright (c) 2020 Microsoft Corporation, full text in
 // sidebar/chat-icons.js. The prompt is violet here: orange means that something waits for the user.
-// panel, folder, newProject, inbox, archive, trash, select, branch, find, side, bottom, key, terminal, rename, resetName, restart, stop, sleep, settings, show and hide are our own drawings in the same manner.
+// panel, folder, newProject, inbox, archive, trash, select, branch, find, side, bottom, key, terminal, rename, resetName, restart, stop, sleep, settings, clear, show and hide are our own drawings in the same manner.
 const drawings = {
   show:'<defs><linearGradient id="ai-show" x1="2" y1="3" x2="13" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#7fb4f5"/><stop offset="1" stop-color="#3a6fcb"/></linearGradient></defs><path fill="url(#ai-show)" d="M8 3.5c3.4 0 5.7 2.1 6.8 4.5-1.1 2.4-3.4 4.5-6.8 4.5S2.3 10.4 1.2 8C2.3 5.6 4.6 3.5 8 3.5z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/><circle cx="8" cy="8" r="1.3" fill="#24447c"/>',
   hide:'<defs><linearGradient id="ai-hide" x1="2" y1="3" x2="13" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b4c6"/><stop offset="1" stop-color="#66738c"/></linearGradient></defs><path fill="url(#ai-hide)" d="M8 3.5c3.4 0 5.7 2.1 6.8 4.5-1.1 2.4-3.4 4.5-6.8 4.5S2.3 10.4 1.2 8C2.3 5.6 4.6 3.5 8 3.5z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/><path stroke="#fffdf9" stroke-width="3" stroke-linecap="round" d="m3 13.2 10-10.4"/><path stroke="#4d566b" stroke-width="1.5" stroke-linecap="round" d="m3 13.2 10-10.4"/>',
@@ -41,6 +41,7 @@ const drawings = {
   resetName:'<defs><linearGradient id="ai-resetname" x1="3" y1="3" x2="12" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#ffc545"/><stop offset="1" stop-color="#e58a12"/></linearGradient></defs><path stroke="url(#ai-resetname)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5.500 3 2.500 6l3 3m-3-3h6.750a4 4 0 0 1 0 8H6"/>',
   restart:'<defs><linearGradient id="ai-restart" x1="2" y1="2" x2="13" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#35c9ae"/><stop offset="1" stop-color="#137a86"/></linearGradient></defs><path stroke="url(#ai-restart)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12.900 8a4.900 4.900 0 1 1-1.500-3.500l.800.400m0-3v3h-3"/>',
   stop:'<defs><linearGradient id="ai-stop" x1="4" y1="2" x2="12" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#8b93a7"/><stop offset="1" stop-color="#4d566b"/></linearGradient></defs><circle cx="8" cy="8" r="6" fill="url(#ai-stop)"/><rect x="5.500" y="5.500" width="5" height="5" rx="1.200" fill="#fff"/>',
+  clear:'<defs><linearGradient id="ai-clear" x1="4" y1="6" x2="8" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd35c"/><stop offset="1" stop-color="#e8921c"/></linearGradient></defs><path stroke="#a87648" stroke-width="1.7" stroke-linecap="round" d="m13.700 2.300-5 5"/><path fill="url(#ai-clear)" d="M6.300 5.900a1 1 0 0 1 1.400 0l2.400 2.400a1 1 0 0 1 .200 1.100c-1.100 2.900-3.500 4.700-6.800 4.700-.900 0-1.700-.200-2.300-.600a.4.4 0 0 1 .1-.700c1.600-.600 2.400-1.700 2.900-3.300.400-1.500 1-2.700 2.100-3.600Z"/>',
   sleep:'<defs><linearGradient id="ai-sleep" x1="4" y1="3" x2="11" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b6fb"/><stop offset="1" stop-color="#5159c9"/></linearGradient></defs><path fill="url(#ai-sleep)" d="M13.6 9.9A5.92 5.92 0 1 1 6.1 2.4a5.6 5.6 0 0 0 7.5 7.5z"/>',
   settings:'<defs><linearGradient id="ai-settings" x1="2" y1="2" x2="13" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#93a5bf"/><stop offset="1" stop-color="#4f6282"/></linearGradient></defs><g stroke="url(#ai-settings)"><circle cx="8" cy="8" r="5.200" stroke-width="2.600" stroke-dasharray="2.200 1.884"/><circle cx="8" cy="8" r="3.400" stroke-width="3"/></g>'
 };
@@ -52,7 +53,7 @@ const ink = {
   show:[1.2,1.2,13.6,13.6], hide:[1.2,1.2,13.6,13.6],
   machine:[2,4,12,9], branch:[2.05,1.4,11.9,13.2], timer:[2,2,12,12], reasoning:[3.5,2,9,12], mic:[3,2,10,13], find:[1.6,1.6,12.9,12.9], history:[2,2,11.95,12.02], side:[1.5,2.5,13,11], bottom:[1.5,2.5,13,11], window:[2,2,12,12],
   browser:[2,2,16,16], changes:[3,1,12,15], star:[1.5,1.6,13,12.45], done:[2,2,12,12], terminal:[1,2,14,12], key:[1,1.3,13.7,13.7],
-  rename:[2.2,1.35,12.35,12.35], resetName:[1.65,2.15,12.45,12.7], restart:[2.25,1.05,11.5,12.7], stop:[2,2,12,12], sleep:[2.08,2.4,11.52,11.52], settings:[1.5,1.5,13,13]
+  rename:[2.2,1.35,12.35,12.35], resetName:[1.65,2.15,12.45,12.7], restart:[2.25,1.05,11.5,12.7], stop:[2,2,12,12], sleep:[2.08,2.4,11.52,11.52], clear:[1,1.45,13.55,12.65], settings:[1.5,1.5,13,13]
 };
 function viewBox(name) {
   const [x,y,width,height] = ink[name], side = Math.max(width,height) * 16 / 15;
