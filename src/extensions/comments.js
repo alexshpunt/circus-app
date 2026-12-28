@@ -1,10 +1,8 @@
 // The comments of the user in the views of extensions. A comment outlives its tab, and also its extension: it goes
 // with the message, and comes back when its document is shown again.
-const createPageMarks = require('live-page/marks');
-const insideSource = require('live-page/source');
 const createTarget = require('contents/target');
 const {placeOf,findPlace} = require('contents/places');
-const {coverTab,coverView} = require('extensions/plain-comments');
+const {coverTab,coverView,isOn} = require('extensions/plain-comments');
 
 /**
  * viewers(): the viewers of files, see files/viewer.js.
@@ -13,16 +11,18 @@ module.exports = function createComments({viewers,contents,panels}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
+  const isOpen = ({root,isOpen:own}) => own ? own() : root.isConnected;
+
   /** name: the extension. guard, guardAll: take the errors of a function, and of all functions in options. Returns {comments, remove()}. */
   function add({name,guard,guardAll},{open,knows} = {}) {
     if (!kept.has(name)) kept.set(name,[]);
     const tabs = kept.get(name);
-    const holder = mark => tabs.find(({root,notes}) => root.isConnected && notes.has(mark));
+    const holder = mark => tabs.find(tab => isOpen(tab) && tab.notes.has(mark));
     const isKnown = mark => tabs.some(({notes}) => notes.has(mark));
 
     const review = {
       has:guard(mark => isKnown(mark) || !!knows?.(mark)),
-      reveal:guard(mark => (holder(mark) || open(mark.artifact)).notes.reveal(mark)),
+      reveal:guard(mark => (holder(mark) || open(mark.artifact))?.notes.reveal(mark)),
       sync:guard(() => {for (const {notes} of tabs) notes.sync()}),
       picture() {}
     };
@@ -94,14 +94,18 @@ module.exports = function createComments({viewers,contents,panels}) {
             reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(into?.documents.entries() ?? []),close
           };
         },
-        /** A tab with comments: {root, notes}. `notes` is from addContent(). */
+        /**
+         * A tab with comments: {root, notes, isOpen()}. `notes` is from addContent(). isOpen(): the comments show there, by default
+         * while the root is in the page.
+         */
         addTab:tab => tabs.push(tab),
         /**
          * Gives the notes of a tab the comments on this document from closed tabs and from the draft.
          * again(note) puts a note on the document, restore(mark) makes one from the draft.
          */
         adopt(document,own,{again,restore}) {
-          for (const {root,notes:{annotations}} of tabs) if (!root.isConnected) {
+          for (const tab of tabs) if (!isOpen(tab)) {
+            const {annotations} = tab.notes;
             for (const note of annotations.filter(({doc}) => doc.name === document.name)) {
               annotations.splice(annotations.indexOf(note),1);
               note.row = null;
@@ -118,23 +122,20 @@ module.exports = function createComments({viewers,contents,panels}) {
         restoreNote(documents,mark) {
           const document = documents.find(({name}) => name === mark.artifact);
           return document && findPlace(document,mark);
-        },
-        /** Comments and drawings on a page of webPages, see live-page/marks.js. */
-        createPageMarks:options => createPageMarks(guardAll(options)),
-        /** The text of startInside() for the script in such a page, see live-page/inside.js. */
-        insideSource
+        }
       }
     };
   }
   /**
-   * The comments on a view or on one kind of tabs of an extension that does nothing for them itself, see plain-comments.js.
-   * name: the first tab, as a comment knows it. open(): opens a tab that the user has not opened since the start.
-   * isNeeded(): the extension has no comments of its own. Returns {coverTab(tab), coverView(view), remove()}.
+   * The automatic comments on a view or on one kind of tabs, see plain-comments.js. A content of the extension itself inside
+   * of it keeps its own. name: the first tab, as a comment knows it. open(): opens a tab that the user has not opened since
+   * the start. Returns {coverTab(tab), coverView(view), remove()}. Both covers return {shows(thing)}, or nothing if the whole box
+   * is such a content.
    */
-  function addPlain({name,open,isNeeded}) {
+  function addPlain({name,open}) {
     const covered = [],holder = mark => covered.find(({notes}) => notes.has(mark));
     const review = {
-      has:mark => !!holder(mark) || isNeeded() && mark.artifact === name,
+      has:mark => !!holder(mark) || isOn(name,mark),
       reveal(mark) {
         if (!holder(mark)) open();
         holder(mark)?.notes.reveal(mark);
@@ -143,11 +144,11 @@ module.exports = function createComments({viewers,contents,panels}) {
       picture() {}
     };
     reviews.push(review);
-    // Returns whether the place got the comments.
     const add = cover => place => {
-      if (!isNeeded()) return false;
-      covered.push(cover(place,{viewers,contents,panels}));
-      return true;
+      if (place.box.classList.contains('takes-comments')) return;
+      const comments = cover(place,{viewers,contents,panels});
+      covered.push(comments);
+      return comments;
     };
     return {
       coverTab:add(coverTab),coverView:add(coverView),

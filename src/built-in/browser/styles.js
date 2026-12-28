@@ -11,9 +11,6 @@ module.exports = `
 .browser [data-go=forward] svg {rotate:90deg}
 .browser .review-bar button:disabled {color:var(--muted);opacity:.55}
 .browser .review-stage[aria-busy=true] .review-page {opacity:.5}
-/* The Windows app paints a page above the window, also above the line that resizes the panel. So the page starts beside it. */
-.site-stage {margin-left:var(--grip-room)}
-.site-place {position:absolute;inset:0;background:0 0 / 100% auto no-repeat}
 /* It is opaque: a picture of the empty page can lie under it. */
 .browser-start:not([hidden]) {position:relative;background:var(--bg);display:flex;flex-direction:column;align-items:center;height:100%;padding:16px 12px;overflow:auto}
 .browser-start::before {content:'';flex:2}

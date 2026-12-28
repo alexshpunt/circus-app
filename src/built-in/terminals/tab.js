@@ -14,7 +14,7 @@ const drawing = markup => document.createRange().createContextualFragment(markup
 /** Returns {paint(), drawEntry(box)}. */
 module.exports = function createTab(circus) {
   const {kit,chat} = circus,{terminals} = chat,{clock} = kit;
-  const tab = circus.addTab({name:'Terminals',icon:'terminal',open:() => show(ALL)}),{box} = tab;
+  const tab = circus.addTab({name:'Terminals',icon:'terminal',open:id => show(id ?? ALL)}),{box} = tab;
   // Those that the user stops, and why a stop failed.
   const stopping = new Set(),faults = new Map();
   let current = ALL,ticks;
@@ -113,8 +113,14 @@ module.exports = function createTab(circus) {
     list.hidden = !!own;
     view.hidden = !own;
     for (const node of [name,step,stop]) node.hidden = !own;
+    // A comment belongs to one terminal, or to the list.
+    tab.shows(own && {id:own.id,name:nameOf(own)});
     if (own) drawOne(own);
-    else drawList();
+    else {
+      // The words of a comment on the list must not stand in the hidden part too.
+      name.textContent = '';
+      drawList();
+    }
   }
   function tick() {
     if (!tab.isOpen()) {

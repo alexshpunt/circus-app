@@ -284,6 +284,9 @@
   "extensions/plain-comments": [
     "../../extensions/plain-comments.js"
   ],
+  "extensions/page-comments": [
+    "../../extensions/page-comments.js"
+  ],
   "extensions/comments": [
     "../../extensions/comments.js"
   ],
@@ -512,6 +515,9 @@
   ],
   "live-page/source": [
     "../../live-page/source.js"
+  ],
+  "live-page/script": [
+    "../../live-page/script.js"
   ],
   "live-page/styles": [
     "../../live-page/styles.js"

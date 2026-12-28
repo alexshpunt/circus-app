@@ -4,6 +4,7 @@ const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps}
 const {isAnswered,plain,shorten,toRow} = require('./text');
 
 const ALL = 'all',OPEN = 'Not answered',ANSWERED = 'Answered';
+const LONGEST = 80; // characters of a question that say which one a comment is about
 
 /** Puts these nodes into the box. A node that stays does not move, so it keeps its focus. */
 function arrange(box, nodes) {
@@ -16,7 +17,7 @@ function arrange(box, nodes) {
 /** reveal(key): shows a question in the chat. Returns {paint(), show(key, act), drawEntry(box)}. */
 module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   const {kit,chat} = circus;
-  const tab = circus.addTab({name:'Questions',icon:'prompt',open:() => show()}),{box} = tab;
+  const tab = circus.addTab({name:'Questions',icon:'prompt',open:key => show(key)}),{box} = tab;
   const size = {value:0};
   // The way back of each list that the user cleared, until they go to another view of the tab.
   const undo = new Map();
@@ -59,6 +60,10 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     const parts = [store.wordsOf(one),...answer.files.map(kit.fileName),answer.comments.length && `${answer.comments.length} on the context`].filter(Boolean);
     return [...parts,'not sent'].join(' · ');
   }
+  function nameOf({prompt}) {
+    const words = plain(prompt);
+    return words.length > LONGEST ? words.slice(0,LONGEST).trimEnd() + '…' : words;
+  }
   function foldOf(id, draw) {
     return open => {
       if (open) unfolded.add(id);
@@ -70,6 +75,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     const place = create('div',{className:'ask-end'});
     const send = button('mainbtn','',() => forward(one));
     const card = kit.card({name:plain(one.prompt),open:unfolded.has(id),toggled:foldOf(id,draw)});
+    card.element.dataset.scope = nameOf(one);
     let own;
     function draw() {
       if (!card.element.open || own) return;
@@ -90,6 +96,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   }
   function createAnsweredCard({question:one,answer}, id) {
     const card = kit.card({name:plain(one.prompt),open:unfolded.has(id),toggled:foldOf(id,draw)});
+    card.element.dataset.scope = nameOf(one);
     card.note(toRow(answer));
     function draw() {
       if (!card.element.open || card.body.childElementCount) return;
@@ -162,6 +169,8 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     if (!tab.isOpen() || !getStore()) return;
     const own = shownOne();
     if (!own || getStore().isSending(own.group)) current = ALL;
+    // A comment belongs to one question, or to the list.
+    tab.shows(current === ALL ? undefined : {id:own.key,name:nameOf(own)});
     if (current === ALL) drawList();
     else if (drawn !== own) drawQuestion(own);
     drawn = current === ALL ? undefined : own;

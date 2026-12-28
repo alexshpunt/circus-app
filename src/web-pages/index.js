@@ -10,14 +10,15 @@ module.exports = ({pages,zoom}) => ({
    * opened. It has its address and its script already. aside: whether the view shows the page itself for now. The real
    * one lives on behind it.
    * onState({url, title, loading, failed, back, forward}): failed says that the page at this address did not load.
-   * onMessage(what the script sent), onSilent(): no script runs in
-   * the page, onOpen(number of a page that this one opened), onClose(): the page wants to close.
+   * onMessage(what the script sent), onSilent(): no script runs in the page, onOpen(number of a page that this one
+   * opened), onClose(): the page has closed, because it asked for that or its element left the document. It does not run
+   * after close().
    */
   connect(place,{script = null,opened,aside,onState,onMessage,onSilent,onOpen,onClose}) {
     const asked = [];
     let isOpen = true;
     const events = {
-      state:onState,silent:onSilent,closed:onClose,
+      state:onState,silent:onSilent,closed:end,
       site:({message}) => onMessage?.(message),
       window:({opened:number}) => onOpen?.(number),
       picture:({url}) => asked.shift()?.(url),
@@ -44,12 +45,17 @@ module.exports = ({pages,zoom}) => ({
       isOpen = false;
       page.close();
     }
+    function end() {
+      if (!isOpen) return;
+      close();
+      onClose?.();
+    }
     const picture = () => new Promise(resolve => {
       asked.push(resolve);
       post('picture');
     });
     const pictured = keepPlace(place,{
-      aside,gone:close,
+      aside,gone:end,
       place:box => post('place',{...box,zoom:zoom()}),
       capture:async () => pictured(await picture())
     });
