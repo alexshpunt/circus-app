@@ -76,7 +76,7 @@ const scenarios = {
     await hc('send','--from','boxes',address,'The boxes are here');
     await chat.answered('I pack the mugs.');
     const looks = async () => {
-      assert.deepEqual(await app.locator('#chat .bubble').allInnerTexts(),['How many mugs?']);
+      assert.deepEqual(await app.locator('#chat .bubble:visible').allInnerTexts(),['How many mugs?']);
       assert.equal(await app.locator('#chat .hc',{hasText:'The boxes are here'}).count(),1);
     };
     await looks();
