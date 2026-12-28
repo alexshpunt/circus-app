@@ -97,7 +97,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 | No output for 3 minutes, or a used up limit | The icon leans and stands still | **Silent 8 min**, **Until 18:40** |
 | Asleep | Gray icon and name | None |
 
-- An icon moves only while its agent works or waits for the user. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
+- An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - If the user has to act, a word comes with the color.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. A background question counts only when it is urgent: the agent works on without the answer.
 - A folded project shows the most urgent state inside.
