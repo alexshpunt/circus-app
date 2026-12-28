@@ -57,7 +57,7 @@ const draftEditor=(()=>{
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
   }
   /*RESOURCES*/
-  // A recording that the agent host kept shows as a file in an answer.
+  // The file of a recording that the agent host kept. The embeds draw its player.
   function recordingPlace(token){
     const address=token.attrGet('src');
     return token.content===voiceText.NAME&&address.startsWith('/')&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:voiceText.NAME},esc);
