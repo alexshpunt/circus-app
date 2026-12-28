@@ -42,7 +42,7 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     function show() {
       if (!isStarted) start();
       if (!root.isConnected) document.getElementById('documents').append(root);
-      panel.openReview(root,'',label,again && guard(again),reopen && {by:id,state:state && guard(state)});
+      panel.openReview(root,'',label,icon,again && guard(again),reopen && {by:id,state:state && guard(state)});
     }
     return {
       box,isOpen,open:show,

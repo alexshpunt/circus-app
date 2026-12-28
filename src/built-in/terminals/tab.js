@@ -53,8 +53,10 @@ module.exports = function createTab(circus, look) {
     else names.focus();
   },true);
   // A name goes to any place of the side panel, as a tab does.
-  tabs.takeOut({area:names.names,selector:'button',nameOf:({dataset}) => nameOf(work.find(dataset.id)),open:({dataset}) => moveOut(dataset.id)});
+  tabs.takeOut({area:names.names,selector:'.tab',nameOf:({dataset}) => nameOf(work.find(dataset.id)),open:({dataset}) => moveOut(dataset.id)});
+  names.dress(look.themesOf(look.get()));
   look.watch(now => {
+    names.dress(look.themesOf(now));
     panes.forEach(pane => pane.dress(now));
     own.dress(now);
     paint();

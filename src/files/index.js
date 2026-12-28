@@ -48,7 +48,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
 
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);
-    panels.openReview(root,viewer.current()?.source || '','Files',undefined,{by:'files',state:() => {
+    panels.openReview(root,viewer.current()?.source || '','Files','folder',undefined,{by:'files',state:() => {
       const doc = viewer.current();
       return {path:doc?.isText ? undefined : doc?.name};
     }});

@@ -1,5 +1,6 @@
 // A workbook: a grid with letters and numbers, and a tab for each sheet. A press on a cell comments on it,
 // a drag on a range, a press on a chart on the chart.
+const {createTab,nameTab,chooseTab,followRow} = require('tabs/look');
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const ROW = 22, NUMBERS = 34;
 
@@ -39,15 +40,21 @@ module.exports = function drawSheet(doc,{notes,esc}) {
   const {annotations,show,refresh,close} = notes, {page} = doc, {sheet:sheets} = doc.file;
   page.classList.add('sheet-page');
   page.innerHTML = sheets.map(sheet => sheetHtml(sheet,esc)).join('') +
-    `<div class="review-bar sheet-bar"><div class="sheet-tabs button-plate" role="radiogroup" aria-label="Sheets">${sheets.map(({name}) => `<button role="radio">${esc(name)}</button>`).join('')}</div></div>`;
-  const grids = [...page.querySelectorAll('.sheet-grid')], tabs = [...page.querySelector('.sheet-tabs').children];
+    `<div class="review-bar tab-bar hanging sheet-bar"><div class="sheet-tabs tab-row" role="tablist" aria-label="Sheets"></div></div>`;
+  const grids = [...page.querySelectorAll('.sheet-grid')], row = page.querySelector('.sheet-tabs');
+  row.append(...sheets.map(({name}) => {
+    const tab = createTab({closes:false});
+    nameTab(tab,name);
+    return tab;
+  }));
+  followRow(row);
+  const tabs = [...row.children], buttons = tabs.map(tab => tab.firstElementChild);
   let current;
   function turn(name) {
     current = name;
     grids.forEach((grid,index) => {
       grid.hidden = grid.dataset.sheet !== name;
-      tabs[index].setAttribute('aria-checked',String(!grid.hidden));
-      tabs[index].tabIndex = grid.hidden ? -1 : 0;
+      chooseTab(tabs[index],!grid.hidden);
     });
     const first = page.querySelector('.sheet-grid:not([hidden]) td');
     first.tabIndex = 0;
@@ -59,13 +66,13 @@ module.exports = function drawSheet(doc,{notes,esc}) {
     refresh();
   };
   turn(sheets[0].name);
-  tabs.forEach((tab,index) => tab.onclick = () => change(sheets[index].name));
-  page.querySelector('.sheet-tabs').onkeydown = event => {
-    const step = {ArrowLeft:-1,ArrowRight:1}[event.key], next = step && tabs.indexOf(event.target) + step;
-    if (!tabs[next]) return;
+  buttons.forEach((button,index) => button.onclick = () => change(sheets[index].name));
+  row.onkeydown = event => {
+    const step = {ArrowLeft:-1,ArrowRight:1}[event.key], next = step && buttons.indexOf(event.target) + step;
+    if (!buttons[next]) return;
     event.preventDefault();
     change(sheets[next].name);
-    tabs[next].focus();
+    buttons[next].focus();
   };
 
   // A place is a chart, or a range of cells from its first corner to the last.

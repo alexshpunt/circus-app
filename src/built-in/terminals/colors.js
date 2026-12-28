@@ -34,6 +34,6 @@ const rule = colors => {
 // A terminal names two themes: one for the light Circus and one for the dark one.
 module.exports = {
   light,dark,
-  styles:[...light,...dark].map(([id,,colors]) => `.term-screen.term-screen[data-light=${id}] ${rule(colors)}
-[data-theme=ink] .term-screen.term-screen[data-dark=${id}] ${rule(colors)}`).join('\n')
+  styles:[...light,...dark].map(([id,,colors]) => `:is(.term-screen.term-screen,.term-names)[data-light=${id}] ${rule(colors)}
+[data-theme=ink] :is(.term-screen.term-screen,.term-names)[data-dark=${id}] ${rule(colors)}`).join('\n')
 };

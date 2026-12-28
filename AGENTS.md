@@ -36,6 +36,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 
 - A button with only an icon is always [icon-button.js](./src/icon-button.js). Do not set the size of its plate or icon where it stands.
 - Everything that opens has the chevron from [chevron.js](./src/chevron.js), on the right of its name. The only cross is in [cross.js](./src/cross.js).
+- Every tab, in every row, is from [look.js](./src/tabs/look.js).
 - Every button has a `title`. [tooltip.js](./src/tooltip.js) shows it.
 - A menu of the right button opens with [at-pointer.js](./src/at-pointer.js). An opened block scrolls into view with [reveal.js](./src/reveal.js).
 

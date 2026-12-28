@@ -11,41 +11,43 @@ module.exports = function createNames({kit,act,tools}) {
     node.append(...children);
     return node;
   };
-  const names = make('div',{className:'term-names'}),ended = make('button',{type:'button',className:'term-ended',title:'Terminals that ended'});
+  const {createTab,nameTab,chooseTab,followRow} = kit.tabs;
+  const names = make('div',{className:'term-names tab-row'}),ended = make('button',{type:'button',className:'term-ended',title:'Terminals that ended'});
   const add = make('button',{type:'button',className:'icon-button',title:'Start a terminal of your own',innerHTML:kit.icon('plus')});
   const count = make('span');
   names.setAttribute('role','tablist');
   names.setAttribute('aria-label','Terminals');
   ended.append(count);
   ended.insertAdjacentHTML('beforeend',kit.chevron());
-  const bar = make('div',{className:'review-bar term-bar'},names,add,ended,...tools);
+  const bar = make('div',{className:'review-bar tab-bar term-bar'},names,add,ended,...tools);
   add.setAttribute('aria-label',add.title);
   add.addEventListener('click',act.start);
   let over = [],drawn;
-  const buttonOf = id => [...names.children].find(({dataset}) => dataset.id === id);
+  const buttonOf = id => [...names.children].find(({dataset}) => dataset.id === id)?.firstElementChild;
 
   names.addEventListener('click',({target}) => {
-    const id = target.closest('button')?.dataset.id;
-    if (id) act.choose(id,true);
+    const id = target.closest('.tab')?.dataset.id;
+    if (id && target.closest('.dismiss')) act.end(id);
+    else if (id) act.choose(id,true);
   });
   // The middle button closes a terminal of the user, as it closes a tab. The agent still needs its own ones.
   names.addEventListener('mousedown',event => { if (event.button === 1) event.preventDefault(); });
   names.addEventListener('auxclick',event => {
-    const id = event.button === 1 && event.target.closest('button')?.dataset.id;
+    const id = event.button === 1 && event.target.closest('.tab')?.dataset.id;
     if (id) act.end(id);
   });
   names.addEventListener('contextmenu',event => {
-    const button = event.target.closest('button');
-    if (!button) return;
+    const tab = event.target.closest('.tab');
+    if (!tab) return;
     event.preventDefault();
     event.stopPropagation();
-    kit.menu({anchor:button,point:{x:event.clientX,y:event.clientY},items:act.menuOf(button.dataset.id),onPick:row => row.run()});
+    kit.menu({anchor:tab,point:{x:event.clientX,y:event.clientY},items:act.menuOf(tab.dataset.id),onPick:row => row.run()});
   });
   names.addEventListener('keydown',event => {
     const way = {ArrowLeft:-1,ArrowRight:1}[event.key];
     if (!way) return;
     event.preventDefault();
-    const all = [...names.children],{id} = all[(all.indexOf(document.activeElement) + way + all.length) % all.length].dataset;
+    const all = [...names.children],{id} = all[(all.indexOf(document.activeElement.closest('.tab')) + way + all.length) % all.length].dataset;
     act.choose(id,false);
     buttonOf(id)?.focus();
   });
@@ -55,8 +57,11 @@ module.exports = function createNames({kit,act,tools}) {
     {name:'Clear ended',lead:kit.icon('trash'),run:act.clear}
   ]}));
 
+  followRow(names);
   return {
     bar,names,
+    /** themes: the ids of the colors. The tab in use has those of its terminal. */
+    dress(themes) { Object.assign(names.dataset,themes); },
     focus:() => (names.querySelector('[aria-selected=true]') ?? add).focus(),
     // An ended one stands in the bar only while it shows. The others are in the menu, so that the bar stays short.
     draw(list, current, isStarting) {
@@ -69,20 +74,20 @@ module.exports = function createNames({kit,act,tools}) {
       const hadFocus = names.contains(document.activeElement);
       names.replaceChildren(...shown.map(terminal => {
         const {id,isRunning,exit,command,isOwn} = terminal,isCurrent = id === current;
-        const node = make('button',{type:'button',className:isRunning ? '' : 'over',title:isOwn ? 'Your own terminal. The agent does not hear of it. The middle button ends it.' : command,tabIndex:isCurrent ? 0 : -1},make('span',{textContent:nameOf(terminal)}));
-        if (isOwn) node.insertAdjacentHTML('afterbegin',kit.icon('terminal'));
+        // The agent still needs its own ones, so only those of the user have a cross.
+        const node = createTab({closes:!!isOwn}),[button,dismiss] = node.children;
+        nameTab(node,nameOf(terminal),isOwn ? kit.icon('terminal') : '');
+        chooseTab(node,isCurrent);
         node.dataset.id = id;
-        node.setAttribute('role','tab');
-        node.setAttribute('aria-selected',isCurrent);
-        node.setAttribute('aria-pressed',isCurrent);
-        node.setAttribute('aria-label',nameOf(terminal) + (isOwn ? ', yours' : '') + (isRunning ? '' : exit ? ', failed' : ', ended'));
+        button.title = isOwn ? 'Your own terminal. The agent does not hear of it.' : command;
+        if (dismiss) dismiss.title = isRunning ? 'End this terminal' : 'Close';
+        dismiss?.setAttribute('aria-label',dismiss.title);
+        button.setAttribute('aria-label',nameOf(terminal) + (isOwn ? ', yours' : '') + (isRunning ? '' : exit ? ', failed' : ', ended'));
         return node;
       }));
       ended.hidden = !over.length;
       count.textContent = 'Ended ' + over.length;
-      const own = buttonOf(current);
-      own?.scrollIntoView({block:'nearest',inline:'nearest'});
-      if (hadFocus) own?.focus({preventScroll:true});
+      if (hadFocus) buttonOf(current)?.focus({preventScroll:true});
     }
   };
 };

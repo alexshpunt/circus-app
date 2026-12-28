@@ -456,6 +456,9 @@
   "tabs": [
     "../../tabs/index.js"
   ],
+  "tabs/look": [
+    "../../tabs/look.js"
+  ],
   "tabs/keys": [
     "../../tabs/keys.js"
   ],
