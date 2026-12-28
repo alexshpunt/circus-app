@@ -42,7 +42,7 @@ function build() {
     focusChat:() => shell.current().demo.focusDraft()
   });
   root.addEventListener('pointerdown',event => closePopups(event.target.closest?.('.chat-tab.current')?.dataset.chat),true);
-  document.addEventListener('keydown',findKey,true);
+  shell.page.document.addEventListener('keydown',findKey,true);
   root.addEventListener('keydown',forwardKey);
   drop = require('workspace/drop')({area,root,page:shell.page,least,current:() => space,stripAt,idOf});
   sashes = require('workspace/sashes')({area,least,place});
