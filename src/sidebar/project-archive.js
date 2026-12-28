@@ -18,7 +18,7 @@ async function archiveProject(project) {
   // What was in the archive of the project before stays there when the project comes back.
   for (const item of inside) item.closedWith = project.id;
   putAway(project,[project,...inside]);
-  offerUndo({restore() {
+  offerUndo({chats:inside,restore() {
     reopen(project);
     if (inside.includes(selected)) selectTopic(selected);
     else render(project);

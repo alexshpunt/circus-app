@@ -262,6 +262,16 @@ async function closedMeanwhile(page) {
   await page.waitForFunction(() => resumed.includes('Owner') && resumed.includes('Free'));
   assert.equal(await tree.locator('.fold').count(),0);
   assert.deepEqual(await page.evaluate(() => resumed.filter(name => ['Scout','Deeper'].includes(name))),[],'a closed chat does not start its agent');
+
+  // Undo does not bring back a helper that an agent closed after the archive.
+  await page.evaluate(() => follow({freeOwner:'Owner'}));
+  await tree.getByTitle('Show 1 helper of Owner').waitFor();
+  await row('Owner').hover();
+  await row('Owner').locator('[data-action=park]').click();
+  const undo = tree.locator('#notice',{hasText:'Archived Owner and 1 helper'});
+  await undo.waitFor();
+  await page.evaluate(() => closeHelpers('Scout','Deeper','Free'));
+  await undo.waitFor({state:'hidden'});
 }
 
 (async () => {

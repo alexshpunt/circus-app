@@ -84,8 +84,8 @@ function closeChat(item) {
 // A chat outside the archive goes there first. If its agent does not stop, the chat comes back instead.
 async function deleteChat(item) {
   if (!item.parked && !await archiveChat(item)) return;
-  // The user opened it again while its agent stopped.
-  if (!item.parked) return;
+  // The user opened it again while its agent stopped, or an agent closed it for good.
+  if (!item.parked || !get(item.id)) return;
   withoutRow(item,() => {
     forgetMove();
     removeChat(item);
@@ -114,8 +114,10 @@ function takeAway(chats) {
   // Who reads a closed helper goes on with the next tab, or with the chat that asked for the helper.
   const near = seen && (ancestors(seen).findLast(stays) ?? neighbor(seen,chats));
   if (chats.includes(confirming?.item)) closeConfirm();
-  const {item,chats:restored = [item]} = state.undo ?? {};
-  if (restored.some(chat => chats.includes(chat))) forgetMove();
+  // A drag and an Undo must not bring a closed chat back, or look for their place beside it.
+  finishDrag(false);
+  const {item,before,chats:restored = []} = state.undo ?? {};
+  if ([item,before,...restored].some(chat => chats.includes(chat))) forgetMove();
   const next = chats.map(({id}) => workspace.drop(id)).findLast(id => id && stays(get(id)));
   for (const chat of chats) Object.assign(chat,{parked:true,awake:false,unread:false});
   if (seen) selectTopic(next ? get(next) : near ?? launcher(state.root),true);
