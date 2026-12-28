@@ -77,7 +77,7 @@ function startWatcher({home,env}, take) {
 /** Starts everything and opens the window. Returns {page, app, model, home, folder, reload, chat, killHost, close}. */
 async function startApp(browser) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model);
-  const page = await (await browser.newContext({viewport:{width:1500,height:950}})).newPage();
+  const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
   let isReady = false,sent = Promise.resolve();
@@ -88,9 +88,22 @@ async function startApp(browser) {
     if (type === 'ready') isReady = true;
     if (type === 'agents') watcher.send(message);
   });
-  await openNative(page,{agents:true},() => watcher.page);
+  async function close() {
+    await context.close();
+    await watcher.close();
+    await run(hc,['server','stop'],{env}).catch(() => {});
+    for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
+    model.close();
+    rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
   const app = appOf(page);
-  await app.locator('#input:visible').waitFor();
+  try {
+    await openNative(page,{agents:true},() => watcher.page);
+    await app.locator('#input:visible').waitFor();
+  } catch (error) {
+    await close();
+    throw error;
+  }
   return {
     page,app,model,home,folder,
     async reload() {
@@ -120,14 +133,7 @@ async function startApp(browser) {
       if (hosts.length !== 1) throw new Error(`${hosts.length} agent hosts run`);
       process.kill(hosts[0],'SIGKILL');
     },
-    async close() {
-      await page.context().close();
-      await watcher.close();
-      await run(hc,['server','stop'],{env}).catch(() => {});
-      for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
-      model.close();
-      rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
-    }
+    close
   };
 }
 

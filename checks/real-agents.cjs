@@ -27,7 +27,7 @@ const scenarios = {
     await chat.answered('There are twelve mugs.');
     await chat.send('And plates?');
     await chat.answered('There are');
-    await killHost();
+    killHost();
     // The agent goes on while no host listens, or just after the next one starts.
     rest.resolve();
     await chat.answered('There are nine plates.');
