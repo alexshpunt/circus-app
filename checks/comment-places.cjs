@@ -87,8 +87,13 @@ let failed;
   // The text of a question takes a comment in its tab. "Nobody" is an option of both questions.
   await openView(app,'Questions');
   const questions = find('#docExtension-questions');
-  await questions.getByRole('button',{name:'All',exact:true}).click();
+  const all = questions.getByRole('button',{name:'All',exact:true});
+  await all.click();
   await questions.locator('.ask-head').getByText(PAY).waitFor();
+  const {y} = await all.boundingBox();
+  await questions.locator('.ask-steps button').first().click();
+  await questions.locator('.inspect:visible').waitFor();
+  assert.equal((await all.boundingBox()).y,y,'The steps move under the pointer');
   assert.equal(await questions.locator('.inspect:visible').count(),1,'The tab shows its buttons once');
   await comment(questions,questions.locator('.ask-head').getByText(PAY),'Both ways');
   await shot('question');
