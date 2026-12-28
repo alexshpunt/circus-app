@@ -47,6 +47,8 @@ class FakeHost {
   searches = 0;
   /** The requests that gave a helper back to its owner. */
   givenBack = [];
+  /** Answers a search. A host from before the search has none. */
+  search;
   /** The extensions of each window that came. */
   brought = [];
 
@@ -113,6 +115,7 @@ class FakeHost {
       const {language,sessions} = JSON.parse(body);
       return response.end(JSON.stringify(sessions.map(place => ({...place,messages:[{from_user:false,id:'a1',text:language}]}))));
     }
+    if (request.url === '/search') return this.search ? this.search(JSON.parse(body),response) : response.writeHead(404).end();
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
     response.writeHead(202).end();
     this.#take(JSON.parse(body));
@@ -373,6 +376,34 @@ test('the window reads what a terminal printed from the machine of its chat',asy
   far.outputs['pc/t1'] = 'tick 1\ntick 2\n';
   assert.equal(await agents.on('far').output('pc/t1'),'tick 1\ntick 2\n');
   await assert.rejects(agents.on('far').output('pc/t2'),/gone/);
+});
+
+test('a new search from the same field takes the place of the one before',async () => {
+  const host = await new FakeHost('here','Hi').listen(),agents = await openAgents(),link = agents.on(),started = [];
+  await link.opened;
+  let gone = 0;
+  host.search = ({words:[word]},response) => {
+    started.push(word);
+    response.on('close',() => {if (!response.writableEnded) gone++});
+    if (word !== 'slow') response.end(JSON.stringify([{word}]));
+  };
+  const ask = (field, word) => link.search({field,words:[word],messages:true,steps:false,limit:1,sessions:[]});
+  const other = ask('chat','slow'),first = ask('chats','slow').then(() => 'answered',error => error.message);
+  other.catch(() => {});
+  await until(() => started.length === 2);
+  assert.deepEqual(await ask('chats','next'),[{word:'next'}]);
+  assert.notEqual(await first,'answered');
+  await until(() => gone);
+  assert.equal(gone,1,'the search of the other field goes on');
+  // The connection lives after the end of a search.
+  assert.deepEqual(await ask('chats','last'),[{word:'last'}]);
+});
+
+test('a host from before the search tells that it is too old',async () => {
+  await new FakeHost('here','Hi').listen();
+  const agents = await openAgents(),link = agents.on();
+  await link.opened;
+  await assert.rejects(link.search({field:'chats',words:['a'],messages:true,steps:false,limit:1,sessions:[]}),/too old for this search/);
 });
 
 test('a chat goes on after a break in the connection to the same host',async () => {
