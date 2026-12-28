@@ -270,6 +270,14 @@ async function main() {
   disk.write('media/photo.png',Buffer.concat([longer['media/photo.png'],Buffer.from('new')]));
   for (const end = Date.now() + 8000; await shown.getAttribute('src').catch(() => old) === old;) assert.ok(Date.now() < end,'The text keeps the old picture');
 
+  // A picture that the agent broke has no tools for drawing any more.
+  await openFile('media/photo.png');
+  await files$('.picture-bar').waitFor();
+  disk.write('media/photo.png',Buffer.from('broken'));
+  await sheet.getByRole('heading',{name:'photo.png'}).waitFor();
+  await files$('.picture-bar').waitFor({state:'hidden'});
+  disk.write('media/photo.png',longer['media/photo.png']);
+
   // A file without a view says what it is and takes comments.
   await openFile('bin/shop.pak');
   await sheet.getByText('Circus has no view for PAK files.').waitFor();

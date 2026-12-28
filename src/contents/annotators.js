@@ -18,16 +18,18 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,
     // The picture of what a view shows.
     contentOf,sameContent,visibleBox,overlap,still:require('snapshots/still')});
-  // It failed at the start.
-  if (!made) return () => '';
+  // It failed at the start, and can listen to the page already.
+  if (!made) {
+    ending.abort();
+    return () => '';
+  }
   const part = messageParts.add(made.part),takeBack = contents.provide(made);
   return () => {
     const texts = [];
     // After an error in the annotator the rest of Circus must still get rid of it.
-    for (const take of [contents.takeUnsent,made.stop]) {
+    for (const take of [contents.takeUnsent,made.stop,takeBack]) {
       try { texts.push(...[take()].flat().filter(Boolean)); } catch (error) { console.error(error); }
     }
-    takeBack();
     part.remove();
     ending.abort();
     return texts.join('\n\n');

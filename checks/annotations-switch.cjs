@@ -229,6 +229,10 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await openView(app,'Changes');
     await at('#docChanges .diff-page').waitFor();
     assert.deepEqual(await left(app),[],'Changes');
+    await openView(app,'Browser');
+    await at('.browser .address').waitFor();
+    assert.deepEqual(await left(app),[],'Browser');
+    assert.equal(await at('.note-bar').isVisible(),false,'an empty bar stays in the browser');
 
     // On again without a restart.
     await turn(page,app,true);

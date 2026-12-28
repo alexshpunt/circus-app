@@ -160,13 +160,35 @@ const PLAN = `export default function (circus) {
   await shot('again');
 
   // The agent gets the comments with their words and the picture with the drawing.
+  // The agent can run on this machine, so the message goes without a network too.
+  await page.context().setOffline(true);
   await at('#input').click();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.sent.length > 0);
+  await page.context().setOffline(false);
   const [{prompt}] = await page.evaluate(() => window.sent),text = prompt.map(part => part.text ?? '').join('\n');
   for (const part of ['Plan view','Come earlier','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
   assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
+
+  // A window without the side panel has views too.
+  {
+    const page = await browser.newPage({viewport:{width:1100,height:900},reducedMotion:'reduce'});
+    page.setDefaultTimeout(6000);
+    page.on('pageerror',error => errors.push(error.stack));
+    const hasPanel = 'hasProjects:w=>byWindow(w)?.projectLayout,';
+    const app = await openWithExtensions(page,{extensions:{plan:'Plan'},entries:[],readFile:() => PLAN,change(html) {
+      assert.ok(html.includes(hasPanel));
+      return html.replace(hasPanel,'hasProjects:()=>false,');
+    }});
+    await app.locator('.extension-frame').getByText('comes at noon').click({clickCount:3});
+    const popup = app.locator('.review-thread:popover-open');
+    await popup.locator('[data-act=comment]').click();
+    await popup.locator('textarea').fill('Come earlier');
+    await popup.locator('textarea').press('Enter');
+    await app.locator('.annotations').filter({hasText:'1 annotation'}).waitFor();
+    await page.close();
+  }
   assert.deepEqual(errors,[]);
 
   await browser.close();

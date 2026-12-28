@@ -1,6 +1,8 @@
 // The window of a comment on a content.
 const createWindow=require('./window'),menuPlace=require('./menu-place');
 const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,isCalling,answer}=require('./core');
+// A comment that goes at once needs the network. The message itself does not: the agent can run on this machine.
+const cannotReach=()=>isOffline()||!navigator.onLine;
 
 /** documents: where the comments go: the message (collection.js) or another place of an extension. */
 module.exports=function reviewThread({stage,refresh,close,annotations,documents}){
@@ -110,7 +112,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     const job=clock.after(()=>{
       if(a.job!==job)return;
       a.job=null;
-      if(isOffline())a.error='No connection. Question not sent.';
+      if(cannotReach())a.error='No connection. Question not sent.';
       else{
         const draft=a.mark&&!a.mark.sent&&a.mark;
         a.messages.push({question,answer:(a.doc.answer||answer)(a,question),attachments:explain?[]:a.attachments});
@@ -142,7 +144,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       a.error='Enter a comment or question.';a.retry=null;draw(a);focus();return;
     }
     if(mode==='ask')return askHere(a,false);
-    if(mode==='send'&&(isOffline()||isCalling())){
+    if(mode==='send'&&(cannotReach()||isCalling())){
       a.error=isCalling()?'End the voice call to send.':'No connection. Comment not sent.';
       draw(a);return;
     }
@@ -153,8 +155,9 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     remember(a);
     close();getSelection().removeAllRanges();
     documents.commit(mark);
-    if(!a.pin&&!a.doc.takesMany)panels.closeIfCompact();
-    if(panels.currentPane())a.doc.page.focus({preventScroll:true});
+    // A window without the side panel has views of extensions too.
+    if(!a.pin&&!a.doc.takesMany)panels?.closeIfCompact();
+    if(panels?.currentPane())a.doc.page.focus({preventScroll:true});
   }
   function dismiss(){
     const page=current.doc.page;
@@ -169,7 +172,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       // Undo in the message can return this number, so a new mark takes the next one.
       if(mark)view.quotedNumber=Math.max(view.quotedNumber||0,a.number);
       dismiss();
-      panels.showChat();
+      panels?.showChat();
       documents.quote(quoteOf(a),mark&&{owner:a,changed:count=>quoted(a,count),sent(gone){
         a.quoted=view.quotedNumber=0;
         if(!gone||a.mark)return;

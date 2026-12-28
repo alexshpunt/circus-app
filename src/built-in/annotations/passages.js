@@ -8,7 +8,7 @@ const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,section,blockquote,ul';
 // `picked(value)` runs when the choice of an element starts and ends.
 const {selectedIn,isAt,isSelecting} = require('./core');
 
-module.exports = function createPassages({root,inspect,docs,current,notes,panels,Pop,parts,picked = () => {},isShown = () => panels.currentPane() === root.id}) {
+module.exports = function createPassages({root,inspect,docs,current,notes,isShown,Pop,parts,picked = () => {}}) {
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');
   const listening = new AbortController(),{signal} = listening;
   let picking = false, hovered;

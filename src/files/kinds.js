@@ -157,7 +157,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
       for (const key of ['image','film','sound','picture']) delete doc[key];
     }
     doc.page.classList.remove('diff-page','text-page');
-    for (const key of ['goTo','diff','parts']) delete doc[key];
+    for (const key of ['goTo','diff','parts','hasPen']) delete doc[key];
     // The page of an HTML file stays, and its places with it.
     if (!doc.live) delete doc.places;
     doc.kind = kind;

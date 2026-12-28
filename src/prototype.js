@@ -484,7 +484,7 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
   },
   chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
   draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
-  isOffline:()=>disconnected||connecting||!navigator.onLine,isCalling:()=>!!speechMode,
+  isOffline:()=>disconnected||connecting,isCalling:()=>!!speechMode,
   composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
   reviewPicture,pictureToolbar,markedPicture
 });
