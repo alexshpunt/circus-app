@@ -29,7 +29,7 @@ module.exports = function addReactions(circus, picker) {
     if (box.dataset.state === state) return;
     const hadFocus = box.contains(document.activeElement);
     box.dataset.state = state;
-    box.innerHTML = own ? `<${isUser ? 'span role="img"' : 'button type="button" aria-pressed="true"'} class="reaction" title="${label}" aria-label="${label}">${kit.esc(own.emoji)}</${isUser ? 'span' : 'button'}>`
+    box.innerHTML = own ? `<${isUser ? 'span role="img"' : 'button type="button" aria-pressed="true"'} class="reaction" title="${kit.esc(label)}" aria-label="${kit.esc(label)}">${kit.esc(own.emoji)}</${isUser ? 'span' : 'button'}>`
       : isUser ? '' : `<button type="button" class="iconbtn" title="React" aria-haspopup="dialog">${kit.textIcon('emoji')}</button>`;
     const button = box.querySelector('button');
     if (hadFocus) button?.focus();

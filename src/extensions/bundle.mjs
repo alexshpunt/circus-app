@@ -9,7 +9,7 @@ const FOLDER = 'built-in/';
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
-    const {circus: {name, title, extensions, window, instructions,core}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
+    const {circus: {name, title, extensions, window, instructions, core}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
     const isOfCore = file => file.endsWith('.ts');
     const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore)].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
     const factories = files.filter(file => !isOfCore(file)).map(file =>
