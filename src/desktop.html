@@ -283,10 +283,11 @@ function enableProjects(owner,initial){
       const {real,state}=sessionOf(item);
       await runner.agents.on(state.machine).giveBack(real.session);
     },
-    // A chat whose page is not loaded.
-    rename(item,title){
-      const session=sessionOf(item);
-      if(session)Object.assign(session,{title,named:true});
+    isNamed:item=>!!sessionOf(item)?.named,
+    // Changes the saved data of a chat whose page is not loaded.
+    edit(item,change){
+      // A chat of the samples has no data before its page opens.
+      change(sessionOf(item)??(item.stored={title:item.name,state:{folder:item.path||'~',...(item.harness&&{harness:item.harness})}}));
       sync();
     },
     // Copies the whole session for a chat of its own.
