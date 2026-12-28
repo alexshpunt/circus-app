@@ -1,6 +1,7 @@
 module.exports = `
 .pop.emoji-picker {padding:8px;overflow:hidden}
 .emoji-box {display:grid;gap:8px}
+.emoji-box .find-field>.ico {flex:none;width:16px;height:16px}
 .emoji-tabs {display:flex;gap:4px}
 .emoji-tabs button {height:28px;padding:0 12px;border:0;border-radius:6px;background:none;color:var(--ink-secondary);font:13.2px/18px 'Segoe UI',system-ui,sans-serif;cursor:pointer}
 .emoji-tabs button:hover {background:var(--hover)}

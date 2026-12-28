@@ -9,7 +9,7 @@ module.exports = function createPicker(circus) {
   box.className = 'emoji-box';
   box.innerHTML = `<div class="emoji-tabs" role="tablist" aria-label="What to add">
       <button type="button" role="tab" data-tab="emoji">Emoji</button><button type="button" role="tab" data-tab="gifs">GIFs</button></div>
-    <label class="find-field">${kit.textIcon('find')}<input type="text" spellcheck="false" autocomplete="off"></label>
+    <label class="find-field">${kit.icon('find')}<input type="text" spellcheck="false" autocomplete="off"></label>
     <div class="emoji-content" role="tabpanel"></div>`;
   const field = box.querySelector('input'),content = box.querySelector('.emoji-content');
   let popup,tab = 'emoji';

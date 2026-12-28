@@ -14,15 +14,16 @@ const read = language => JSON.parse(readFileSync(join(folder,language,'data.json
 const russian = new Map(read('ru').map(emoji => [emoji.hexcode,emoji]));
 
 function lineOf({emoji,label,tags = [],hexcode}) {
-  const own = russian.get(hexcode),known = new Set(label.split(' '));
-  const words = [...tags,own?.label ?? '',...own?.tags ?? []].join(' ').toLowerCase().replaceAll('ё','е').split(/[\s,:«»()]+/);
-  return [emoji,label,[...new Set(words)].filter(word => word && !known.has(word)).join(' ')].join('|');
+  const own = russian.get(hexcode),plain = text => text.toLowerCase().replaceAll('ё','е');
+  const name = plain(own?.label ?? ''),known = new Set([...label.split(' '),...name.split(' ')]);
+  const words = plain([...tags,...own?.tags ?? []].join(' ')).split(/[\s,:«»()]+/);
+  return [emoji,label,name,[...new Set(words)].filter(word => word && !known.has(word)).join(' ')].join('|');
 }
 const groups = Object.entries(GROUPS).map(([number,name]) => {
   const own = read('en').filter(({group,version,emoji}) => group === Number(number) && version <= NEWEST && !COUNTRY.test(emoji));
   return `  [${JSON.stringify(name)},${JSON.stringify(own.sort((a,b) => a.order - b.order).map(lineOf).join('\t'))}]`;
 });
-writeFileSync(new URL('./emoji/data.js',import.meta.url),`// Written by ../emoji-data.mjs from emojibase-data (MIT). [[group, "emoji|name|other words in English and Russian" with tabs between]]
+writeFileSync(new URL('./emoji/data.js',import.meta.url),`// Written by ../emoji-data.mjs from emojibase-data (MIT). [[group, "emoji|name|name in Russian|other words of both" with tabs between]]
 module.exports = [
 ${groups.join(',\n')}
 ];
