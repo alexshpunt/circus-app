@@ -57,6 +57,10 @@ const {appOf} = require('./lib/app.cjs');
     await button.click();
     await checkRow('expanded');
     assert.deepEqual(await button.boundingBox(),pressed);
+    // The header of the panel starts next to the name of the chat, and the name is whole.
+    const [name,close,firstTab] = [await at('#paneTitle').boundingBox(),await at('#closePane').boundingBox(),await at('#paneTabs [role=tab]').first().boundingBox()];
+    assert.ok(close.x-name.x-name.width < 24 && firstTab.x > close.x,'The tabs of the panel stand next to the name');
+    assert.ok(await at('#paneTitle').locator('bdi').evaluate(node => node.scrollWidth <= node.clientWidth),'The name is not cut');
     assert.equal(await width('#activity'),await width('#main'));
     assert.ok(await at('#chat').isHidden() && await at('#composer').isHidden());
     await button.click();

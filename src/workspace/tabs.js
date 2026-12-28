@@ -26,8 +26,22 @@ function paintStrips(panes) {
     if (tabs.some((tab,index) => strip.children[index] !== tab) || strip.children.length > tabs.length) {
       strip.replaceChildren(...tabs);
     }
+    tellWidth(strip,pane.active);
     fitStrip(pane.active);
   }
+}
+// Over an expanded side panel the chat keeps only the room that its tabs need. The page of the chat cannot see them.
+function tellWidth(strip, id) {
+  const page = shell.ready(id) && shell.frame(id)?.contentDocument;
+  if (!page) return;
+  const {scrollLeft} = strip,{maxWidth} = strip.style;
+  strip.hidden = false;
+  strip.style.maxWidth = 'none';
+  const {width} = strip.getBoundingClientRect();
+  strip.style.maxWidth = maxWidth;
+  strip.scrollLeft = scrollLeft;
+  // One pixel more, so that a rounded width never cuts a name.
+  if (width) page.documentElement.style.setProperty('--chats-width',Math.ceil(width)+1+'px');
 }
 const tabIn = (strip,id) => [...strip.children].find(tab => tab.dataset.chat === id);
 
