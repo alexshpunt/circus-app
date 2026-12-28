@@ -32,6 +32,8 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed audio {display:block;width:min(100%,420px)}
 /* A bubble is as wide as its content, so a part of its width would be nothing. */
 .bubble .embed-sound {width:420px;margin:0}
+/* A cell is as wide as its content too, and a container counts there as nothing. */
+:is(td,th)>.reply-embed.framed {min-width:min(240px,45vw)}
 /* A file of the user stands as it did when it went. */
 .reply-embed.reply-embed.attached {display:inline-block;vertical-align:middle}
 .reply-embed.attached>:is(img,.resource) {margin-block:0}

@@ -9,6 +9,9 @@ module.exports = function createContexts(circus, getStore) {
   const targets = new Map(),views = new Map();
   // What the user reads and how far: {key: {name, tops}}. It is the same in the tab and in the Inbox.
   const reading = new Map();
+  // The files that the user opened from a question, in the side panel: {question and path: {key, tab, viewer}}.
+  const opened = new Map();
+  let fileTabs;
 
   /** The place that collects the comments of an answer. */
   function targetOf({key}) {
@@ -36,6 +39,36 @@ module.exports = function createContexts(circus, getStore) {
   const send = group => getStore().send(group,async () =>
     Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(wordsOf))));
 
+  /** The files of this chat follow its folder. */
+  const placeOf = chat => chat === circus.chat.id ? undefined : getStore().describe(chat)?.place;
+  function drop(id) {
+    const {tab,viewer} = opened.get(id);
+    viewer?.close();
+    tab.remove();
+    opened.delete(id);
+  }
+  /** Shows a file that the agent named, next to the question. A comment on it belongs to the answer. */
+  function openFile({key,chat}, {path,line}) {
+    const id = JSON.stringify([key,path]);
+    if (!opened.has(id)) {
+      // The first kind of tabs is Questions, and its place in the stored layout has no number.
+      fileTabs ??= circus.addTabs({name:'File of a question',icon:'file'});
+      const tab = fileTabs.create({label:fileName(path)});
+      // The view of the file has all the buttons.
+      tab.box.classList.add('ask-user-tab');
+      opened.set(id,{key,tab});
+    }
+    const own = opened.get(id);
+    own.tab.open();
+    own.viewer ??= comments.addFiles({box:own.tab.box,into:targetOf({key}),place:placeOf(chat),bring:own.tab.open});
+    try { own.viewer.open(path,{line}); } catch {
+      drop(id);
+      kit.toast(`${fileName(path)} is not in this sample`);
+      return;
+    }
+    return own.viewer;
+  }
+
   function createView(question, place) {
     const {key,before,files,chat} = question,names = [...before ? [MESSAGE] : [],...files];
     if (!reading.has(key)) reading.set(key,{name:names[0],tops:new Map()});
@@ -51,8 +84,7 @@ module.exports = function createContexts(circus, getStore) {
     box.addEventListener('scroll',({target}) => {if (target === page()) own.tops.set(own.name,target.scrollTop)},true);
     function start() {
       viewer ??= comments.addFiles({box,into:targetOf(question),head:steps,texts:before ? [{name:MESSAGE,text:before}] : [],
-        // The files of this chat follow its folder.
-        place:chat === circus.chat.id ? undefined : getStore().describe(chat)?.place,
+        place:placeOf(chat),openFile:target => openFile(question,target),
         shown(name) {
           own.name = name;
           buttons.forEach((step,index) => step.setAttribute('aria-pressed',names[index] === name));
@@ -71,6 +103,8 @@ module.exports = function createContexts(circus, getStore) {
         if (next) show(next);
       },
       reveal(mark) {
+        // The user commented on a file from the text.
+        if (mark.disk && !files.includes(mark.artifact)) return openFile(question,{path:mark.artifact})?.reveal(mark);
         start();
         viewer.reveal(mark);
       },
@@ -93,7 +127,7 @@ module.exports = function createContexts(circus, getStore) {
   }
 
   return {
-    send,viewOf,
+    send,viewOf,openFile,
     shelfOf:(question, jump) => comments.createShelf(targetOf(question),{jump}),
     hasContext:({before,files}) => !!before || files.length > 0,
     /** Takes the comments from the other views of the window, and closes what belongs to no open question. */
@@ -106,6 +140,7 @@ module.exports = function createContexts(circus, getStore) {
           targets.delete(key);
         }
       }
+      for (const [id,{key}] of opened) if (!getStore().find(key)) drop(id);
       // The same question later in the chat has another message above it.
       for (const [id,view] of views) if (getStore().find(view.key)?.before !== view.before) {
         view.close();

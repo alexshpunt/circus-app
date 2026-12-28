@@ -41,7 +41,7 @@
 .review-list span {max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .review-stage {position:relative;min-height:0;flex:1}
 .review-page {height:100%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;overflow-wrap:anywhere;outline-offset:-2px}
-.review-page .md {max-width:90ch;margin:auto;padding:20px 24px;line-height:1.55}
+.review-page>.md:not(.reply) {max-width:90ch;margin:auto;padding:20px 24px;line-height:1.55}
 .review-page.over-note {cursor:pointer}
 .picking .review-page,.picking .review-page * {cursor:crosshair;user-select:none}
 .review-target {outline:1px dashed var(--panel-accent);outline-offset:2px}

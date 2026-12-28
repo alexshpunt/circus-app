@@ -201,7 +201,7 @@ function createPanels(){
     if(compaction)renderProgress(compaction.turn);
   }
   function openPane(key,place){
-    if(home)return;
+    if(isHome())return;
     if(!panelTabs.has(key)){
       registerPane(key,...views[key]);
       panelTabs.get(key).comesBack={by:key};
@@ -349,6 +349,11 @@ function createPanels(){
     openDraft:()=>openPane('draft'),
     closeIfCompact,
     // For actions that lead to the chat.
-    showChat(){expand(false);closeIfCompact()}
+    showChat(){expand(false);closeIfCompact()},
+    /** A page takes the place of the chat, and the button of the panel stands in its header. Without a header the chat is back. */
+    hostPage(header){
+      header?header.append($('actToggle')):$('textWidth').after($('actToggle'));
+      if(!header&&home)paintPane('');
+    }
   };
 }

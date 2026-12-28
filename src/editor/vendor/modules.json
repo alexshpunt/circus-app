@@ -763,6 +763,9 @@
   "embeds/memory": [
     "../../embeds/memory.js"
   ],
+  "embeds/answer": [
+    "../../embeds/answer.js"
+  ],
   "embeds/attached": [
     "../../embeds/attached.js"
   ],
