@@ -166,6 +166,7 @@ async function playKlipy(page) {
   await remove.click();
   await remove.waitFor({state:'hidden'});
   assert.equal(await savedKey(),null);
+  assert.equal(await keyField.inputValue(),'','the field looks as if it still has a key');
   await page.setViewportSize({width:380,height:560});
   await shot('settings-empty-380');
   await page.setViewportSize({width:1200,height:800});

@@ -45,7 +45,7 @@ module.exports = function createKeyForm({service,problem = '',canRemove = false,
   form.oninput = () => {error.textContent = ''};
   remove.onclick = () => {
     service.setKey('');
-    error.textContent = '';
+    field.value = error.textContent = '';
     paint();
     field.focus();
   };
