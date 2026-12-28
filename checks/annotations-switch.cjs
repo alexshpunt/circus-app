@@ -1,11 +1,11 @@
 // Settings → Extensions → Annotations: off leaves all views and messages without comments, and what the user did not send
 // goes to the message field. The first part has a canvas of an extension with its own places, press and tool.
 const assert = require('node:assert/strict');
-const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
 const {openWithExtensions} = require('./lib/extension-agent.cjs');
 const {openView,openFile} = require('./lib/panel.cjs');
-const {reloadNative} = require('./lib/native.cjs');
+const {openNative,reloadNative} = require('./lib/native.cjs');
 
 const shots = process.env.SHOTS;
 let failed;
@@ -197,14 +197,18 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
 
   // The views of Circus with the samples of the prototype.
   {
-    const page = await open(),app = page.frameLocator('iframe:visible'),at = selector => app.locator(selector);
-    await page.goto(pathToFileURL('prototype.html').href + '#review');
-    await at('#docFiles').waitFor();
+    const page = await open(),app = appOf(page),at = selector => app.locator(selector);
+    await openNative(page);
+    await at('#projects').getByTitle('Open Website',{exact:true}).click();
+    await at('#chat .bubble').first().waitFor();
+    await openView(app,'Files');
+    await openFile(app,'docs');
     await openFile(app,'Mobile.png');
     await turn(page,app,false);
     const content = '#docFiles .review-page:not([hidden])';
     async function pressIn(name) {
-      const box = await at(content).locator('canvas:visible,td:visible,p:visible,.sound-frame:visible,.line:visible,iframe:visible').first().boundingBox() ?? await at(content).boundingBox();
+      const parts = at(content).locator('canvas:visible,td:visible,p:visible,.sound-frame:visible,.line:visible,iframe:visible');
+      const box = await (await parts.count() ? parts.first() : at(content)).boundingBox();
       await page.mouse.click(box.x + Math.min(box.width / 2,300),box.y + Math.min(box.height / 2,200));
       await page.waitForTimeout(150);
       assert.deepEqual(await left(app),[],name);
