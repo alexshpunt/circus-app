@@ -81,7 +81,7 @@ function treeGaps(tree) {
         return style.outlineStyle === 'solid' && Math.round((next.getBoundingClientRect().left+room-ring)*10)/10;
       }),2,'The focus ring leaves 2px to the next button');
     }
-    await tree.locator('.finder input').fill('the');
+    await tree.locator('.finder input[type=text]').fill('the');
     await tree.locator('#found mark').first().waitFor();
     await look('search-all');
     await tree.locator('.finder .find-options').click();
