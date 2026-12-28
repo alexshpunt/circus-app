@@ -5,8 +5,8 @@ const PART_SIZES = [10,20,50];
 
 const textField = (label, name) => `<label class="settings-field"><span>${label}</span><textarea data-field="${name}" rows="3" spellcheck="false"></textarea></label>`;
 
-/** agents: {list(), learn(id)}. pickers: the menus of models and levels that the composer has too. */
-module.exports = function createSummarySettings({source,agents,Pop,pickers,harnessIcon,chevron,esc,toast}) {
+/** agents: see agent-menus.js. */
+module.exports = function createSummarySettings({source,agents,Pop,harnessIcon,chevron,esc,toast}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Work summaries</h2>
     <p>A small model writes one line about each finished block of work. The chat and History show the line as the heading of the steps.</p>
@@ -22,7 +22,6 @@ module.exports = function createSummarySettings({source,agents,Pop,pickers,harne
   const find = (query, inside = box) => inside.querySelector(query);
   const rows = new Map(),learning = new Set();
   const summaries = () => source.settings().summaries;
-  const agentOf = id => agents.list().find(agent => agent.id === id);
 
   function change(edit) {
     const settings = structuredClone(source.settings());
@@ -80,29 +79,15 @@ module.exports = function createSummarySettings({source,agents,Pop,pickers,harne
     if (own) find('textarea',row).focus();
   }
 
-  async function learn(id) {
-    learning.add(id);
-    paint();
-    try { await agents.learn(id); }
-    catch (error) { toast(error.message); }
-    learning.delete(id);
-    paint();
+  function pick(open, id, anchor, save) {
+    const {model,effort} = summaries().agents[id] ?? {};
+    open({agent:id,anchor,model,level:effort,normal:DEFAULT_LEVEL,pick:save,loading(isOn) {
+      learning[isOn ? 'add' : 'delete'](id);
+      paint();
+    }}).catch(error => toast(error.message));
   }
-  async function pickModel(id, anchor) {
-    if (!agentOf(id).models.length) await learn(id);
-    const {models,recent,levels} = agentOf(id),choice = summaries().agents[id];
-    if (!models.length || !anchor.offsetParent) return;
-    Pop.open({anchor,align:'right',view:pickers.model({models,recent,current:choice?.model,pick(model) {
-      const offered = levels(model),effort = choice?.effort;
-      changeAgent(id,{model,...(offered.length && !offered.includes(effort) && {effort:offered.includes(DEFAULT_LEVEL) ? DEFAULT_LEVEL : offered[0]})});
-    }})});
-  }
-  async function pickLevel(id, anchor) {
-    if (!agentOf(id).models.length) await learn(id);
-    const {model,effort} = summaries().agents[id],levels = agentOf(id).levels(model);
-    if (!levels.length || !anchor.offsetParent) return;
-    Pop.open({anchor,align:'right',view:pickers.level({levels,normal:DEFAULT_LEVEL,level:effort,set:effort => changeAgent(id,{effort})})});
-  }
+  const pickModel = (id, anchor) => pick(agents.pickModel,id,anchor,({model,level}) => changeAgent(id,{model,...(level && {effort:level})}));
+  const pickLevel = (id, anchor) => pick(agents.pickLevel,id,anchor,effort => changeAgent(id,{effort}));
 
   const partName = size => `Every ${size} calls`;
   find('[data-do=part]').onclick = ({currentTarget:anchor}) => {

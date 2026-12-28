@@ -14,15 +14,17 @@ const folderSource=require('folders/source')({
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const {harnessIcon}=require('agents/icon');
+const agentMenus=require('settings/agent-menus')({
+  Pop,pickers:{model:modelPicker,level:levelPicker},
+  agents:require('settings/agents')({
+    link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
+  })
+});
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[require('settings/summaries')({
-    source:settingsSource,Pop,chevron,esc,toast,harnessIcon:require('agents/icon').harnessIcon,
-    pickers:{model:modelPicker,level:levelPicker},
-    agents:require('settings/agents')({
-      link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
-    }),
-  }),require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+  sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,Pop,chevron,esc,toast,harnessIcon}),
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -544,7 +546,7 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 extensions.begin({
-  panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
+  panel:panels,passwords,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},

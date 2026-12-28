@@ -1,0 +1,85 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="workflow" name="Workflow">
+<mxGraphModel dx="1600" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="920" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="w-x1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Workflow: which model does which work" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="w-l0" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="Exists" vertex="1">
+<mxGeometry height="36" width="140" x="40" y="80" as="geometry" />
+</mxCell>
+<mxCell id="w-l1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="Decided" vertex="1">
+<mxGeometry height="36" width="140" x="190" y="80" as="geometry" />
+</mxCell>
+<mxCell id="w-l2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="Proposed" vertex="1">
+<mxGeometry height="36" width="140" x="340" y="80" as="geometry" />
+</mxCell>
+<mxCell id="w-l3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Alternative" vertex="1">
+<mxGeometry height="36" width="140" x="490" y="80" as="geometry" />
+</mxCell>
+<mxCell id="w-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · What you do. Example: profile &quot;Scout&quot; for searches, on a small and fast model" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
+</mxCell>
+<mxCell id="w-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Settings → Workflow&lt;/b&gt;&lt;br&gt;The list of your profiles, in your order: name, when to use it, what runs it" vertex="1">
+<mxGeometry height="110" width="480" x="40" y="190" as="geometry" />
+</mxCell>
+<mxCell id="w-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · The form of one profile&lt;/b&gt;&lt;br&gt;Name, when to use it, agent, model, reasoning level, a fallback, and instructions for the helper" vertex="1">
+<mxGeometry height="110" width="480" x="560" y="190" as="geometry" />
+</mxCell>
+<mxCell id="w-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · You ask in the chat&lt;/b&gt;&lt;br&gt;&quot;Find where the login is checked&quot;. You name no model. If you do name one, the agent takes yours" vertex="1">
+<mxGeometry height="110" width="480" x="1080" y="190" as="geometry" />
+</mxCell>
+<mxCell id="w-e3" edge="1" parent="1" source="w-1a" target="w-1b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="w-x4" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2 · What the agent does" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="330" as="geometry" />
+</mxCell>
+<mxCell id="w-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · Looks at the profiles&lt;/b&gt;&lt;br&gt;The extension tells each agent to run &quot;hc agents profiles&quot; before it starts a helper" vertex="1">
+<mxGeometry height="120" width="340" x="40" y="380" as="geometry" />
+</mxCell>
+<mxCell id="w-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · Chooses by the description&lt;/b&gt;&lt;br&gt;&quot;hc agents start --profile Scout&quot; and the task. It does not have to know your models" vertex="1">
+<mxGeometry height="120" width="340" x="433" y="380" as="geometry" />
+</mxCell>
+<mxCell id="w-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · The helper starts&lt;/b&gt;&lt;br&gt;The agent host takes agent, model and level from the profile, and puts the instructions before the task" vertex="1">
+<mxGeometry height="120" width="340" x="826" y="380" as="geometry" />
+</mxCell>
+<mxCell id="w-2d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2D · The start fails&lt;/b&gt;&lt;br&gt;For example, the model is gone. The host starts the fallback and tells the agent the reason" vertex="1">
+<mxGeometry height="120" width="340" x="1220" y="380" as="geometry" />
+</mxCell>
+<mxCell id="w-e5" edge="1" parent="1" source="w-2a" target="w-2b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="w-e6" edge="1" parent="1" source="w-2b" target="w-2c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="w-e7" edge="1" parent="1" source="w-2c" target="w-2d" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="w-x8" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3 · Where the profiles are" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="530" as="geometry" />
+</mxCell>
+<mxCell id="w-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · In the settings of the agent host&lt;/b&gt;&lt;br&gt;The agent finds them without a window. A switch in Settings → Extensions hides them from the agents and keeps the list" vertex="1">
+<mxGeometry height="110" width="480" x="40" y="580" as="geometry" />
+</mxCell>
+<mxCell id="w-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · Each computer has its own&lt;/b&gt;&lt;br&gt;An agent on another machine gets the profiles of that machine: other agents and logins are there" vertex="1">
+<mxGeometry height="110" width="480" x="560" y="580" as="geometry" />
+</mxCell>
+<mxCell id="w-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · In the database of the extension&lt;/b&gt;&lt;br&gt;Only the window could read it, so no agent finds a profile when Circus is closed" vertex="1">
+<mxGeometry height="110" width="480" x="1080" y="580" as="geometry" />
+</mxCell>
+<mxCell id="w-x9" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4 · When the owner hears of a helper" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="720" as="geometry" />
+</mxCell>
+<mxCell id="w-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · The helper needs its owner&lt;/b&gt;&lt;br&gt;It finished, asks something or failed. The answer comes as a message and starts a turn of the owner" vertex="1">
+<mxGeometry height="110" width="740" x="40" y="770" as="geometry" />
+</mxCell>
+<mxCell id="w-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;4B · The helper waits for its own helper&lt;/b&gt;&lt;br&gt;Nobody has to act, so the owner sleeps on. This also counts when that helper waits too, or when its answer is still on the way" vertex="1">
+<mxGeometry height="110" width="740" x="820" y="770" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

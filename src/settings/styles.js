@@ -31,8 +31,8 @@ module.exports = `
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
 .settings-field>span {font-size:13px;line-height:18px;color:var(--muted)}
-.settings-field textarea {
-  display:block;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
+.settings-field :is(textarea,input) {
+  display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
 #settings :is(textarea,input,button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}

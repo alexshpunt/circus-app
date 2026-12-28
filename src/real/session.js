@@ -79,7 +79,7 @@ const extensions=require('extensions/index')({
     showStep
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
+    icon:composerIcon,textIcon,goto:ICONS.goto,chevron,answerField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
