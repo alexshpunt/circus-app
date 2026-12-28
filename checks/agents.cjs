@@ -80,10 +80,12 @@ const {appOf} = require('./lib/app.cjs');
     await at('.launch-error').waitFor();
     assert.equal(await word('Budget').textContent(),'Failed');
     await shot('failed');
+    // The rest of the work after the restart is short, so slow it down, and hold it while the sidebar asks.
+    await page.locator('#rate').selectOption('0.5');
     await at('[data-retry]').click();
     await at('#chat .now').waitFor();
-    // The rest of the work is short, so hold it while the sidebar asks.
     await page.locator('#play').click();
+    await page.locator('#rate').selectOption('1');
 
     // Only work in progress asks before the chat closes. It comes back from the archive and wakes with a message.
     const names = () => tree.locator('.row .name').allTextContents();
