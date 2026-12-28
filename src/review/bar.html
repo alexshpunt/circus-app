@@ -6,12 +6,7 @@
 <button id="apply">Apply & pause</button><button id="reset">Clear options</button><p>Uses your selected agent and model. Apply rebuilds the preview only. Pause freezes time, not your controls.</p>
 </section>
 <footer hidden><strong>Terminals</strong>
-<span id="termMock"><select data-look="layout" aria-label="Layout"><option value="one">A · One terminal</option><option value="tiles">B · All that run</option></select>
-<select data-look="colors" aria-label="Colors"><option value="circus">Paper, as Circus</option><option value="dark">Dark, warm</option><option value="ink">Ink, as Herdr</option></select>
-<select data-look="font" aria-label="Font"><option value="fira">Fira Code</option><option value="jetbrains">JetBrains Mono</option></select>
-<select data-look="size" aria-label="Size"><option>12</option><option selected>13</option><option>14</option><option>16</option></select>
-<select data-look="typing" aria-label="Typing"><option value="free">Type at any time</option><option value="take">Take over first</option></select>
-<select data-scene aria-label="State"><option value="normal">Everything works</option><option value="watch">Codex, Claude Code: read only</option><option value="lost">Connection lost</option><option value="fault">Stop fails</option><option value="empty">Nothing runs</option></select></span>
+<span id="termMock"><select data-scene aria-label="State"><option value="normal">Everything works</option><option value="watch">Codex, Claude Code: read only</option><option value="lost">Connection lost</option><option value="fault">Stop fails</option><option value="empty">Nothing runs</option></select></span>
 <details id="reviewRest"><summary>Other states</summary>
 <select id="scene" aria-label="Review state"><optgroup label="First message"><option value="draft">Before send</option><option value="markdown">Markdown editor</option><option value="connect" selected>First send</option><option value="starting">Starting agent</option><option value="sending">Connected · sending</option><option value="sent">Message sent</option><option value="fail">Launch failure</option></optgroup>
 <optgroup label="Turn"><option value="playback">Session replay</option><option value="work">Working</option><option value="read">Reading file</option><option value="bash">Running command</option><option value="stream">Streaming reply</option><option value="ask">Waiting for answer</option><option value="stop">Stopped</option><option value="done">Complete</option><option value="annotations">Long reply · Annotations</option></optgroup>

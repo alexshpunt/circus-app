@@ -53,10 +53,12 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * before: the name of the view that the row stands before, by default the last one.
      * Returns {create({label, again})}, which gives a tab as addTab does. again() opens a closed one anew.
+     * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
+     * list, to any place of the side panel. open(part) opens a tab for the part.
      */
     addTabs(options) {
-      const {create} = addTabs(options);
-      return {create};
+      const {create,takeOut} = addTabs(options);
+      return {create,takeOut};
     },
     /** Adds a page to Settings. paint() runs when it shows. Returns {open()}. */
     addSettings({name:label,icon,box,paint}) {

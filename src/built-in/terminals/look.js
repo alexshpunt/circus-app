@@ -1,29 +1,39 @@
-// How the terminals look. One set of choices for all terminals of the window.
-const NORMAL = {layout:'one',colors:'circus',font:'fira',size:13,typing:'free'};
-const FAMILIES = {fira:'TermFira',jetbrains:'TermJetBrains'};
+// How the terminals look. One set of choices for all terminals of all chats.
+const KEY = 'circus.terminals.look',ROW = 19;
+// Without a choice the text is that of the code in the chat: the same font and the same size.
+const NORMAL = {colors:'circus',font:'chat',size:'chat',typing:'free'};
+const BUILT_IN = 'JetBrains Mono',FACE = 'CircusJetBrainsMono';
 
-/** Returns {get(), set(changes), watch(run), ready()}. ready() resolves when the font can be measured. */
+function read() {
+  try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; }
+}
+
+/** Returns {get(), set(changes), watch(run), ready(), fontOf(look)}. ready() resolves when the font can be measured. */
 module.exports = function createLook() {
-  const fonts = require('./fonts'),watchers = new Set();
-  const faces = Object.entries(fonts).map(([id,url]) => new FontFace(FAMILIES[id],`url(${url})`,{weight:'300 700'}));
-  faces.forEach(face => document.fonts.add(face));
-  let look = {...NORMAL};
-  // The review bar of the mockup changes the same choices.
-  const bar = 'BroadcastChannel' in window ? new BroadcastChannel('circus-terminal-look') : null;
-  function set(changes) {
-    look = {...look,...changes};
-    watchers.forEach(run => run(look));
-  }
-  bar?.addEventListener('message',({data}) => data.look && set(data.look));
-  bar?.postMessage({ask:true});
+  const watchers = new Set(),face = new FontFace(FACE,`url(${require('./fonts').jetbrains})`,{weight:'300 700'});
+  document.fonts.add(face);
+  let look = {...NORMAL,...read()};
+  const tell = () => watchers.forEach(run => run(look));
+  // Another chat or window changed it.
+  window.addEventListener('storage',({key}) => {
+    if (key !== KEY) return;
+    look = {...NORMAL,...read()};
+    tell();
+  });
+  const chatFont = () => getComputedStyle(document.getElementById('main')).getPropertyValue('--mono') || 'monospace';
   return {
     get:() => look,
     set(changes) {
-      set(changes);
-      bar?.postMessage({chosen:look});
+      look = {...look,...changes};
+      try { localStorage.setItem(KEY,JSON.stringify(look)); } catch {}
+      tell();
     },
     watch(run) { watchers.add(run); },
-    ready:() => Promise.all(faces.map(face => face.load())),
-    familyOf:({font}) => FAMILIES[font]
+    ready:() => Promise.all([face.load(),document.fonts.load('13px RunnerMono').catch(() => {})]),
+    /** Returns {family, size, row} for CSS. The font of the chat stands behind each other one and has the signs of the prompts. */
+    fontOf({font,size}) {
+      const own = font === 'chat' ? '' : `"${font === BUILT_IN ? FACE : font.replace(/["\\]/g,'')}",`;
+      return {family:own + chatFont(),size:size === 'chat' ? 'var(--mono-size,11.5px)' : size + 'px',row:(size === 'chat' ? ROW : Math.round(size * 1.45)) + 'px'};
+    }
   };
 };

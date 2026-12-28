@@ -2,8 +2,8 @@
 const createScreen = require('./screen');
 const {factsOf} = require('./text');
 
-/** Returns {box, focus(), draw(terminal, state), dress(look), close()}. state: {isStopping, fault, isLost, isTaken}. */
-module.exports = function createPane({terminal,attach,look,clock,act,head}) {
+/** tools: the buttons at the end of the line. Returns {box, focus(), draw(terminal, state), dress(look), close()}. state: {isStopping, fault, isLost, isTaken}. */
+module.exports = function createPane({terminal,attach,look,clock,act,tools}) {
   const make = (tag, properties) => Object.assign(document.createElement(tag),properties);
   const box = make('section',{className:'term-pane'}),foot = make('footer',{className:'term-foot'});
   const command = make('code',{textContent:terminal.command,title:terminal.command}),words = make('span'),action = make('button',{type:'button',className:'minibtn'});
@@ -21,8 +21,8 @@ module.exports = function createPane({terminal,attach,look,clock,act,head}) {
       foot.classList.add('refused');
     }});
   action.addEventListener('click',() => run());
-  foot.append(command,words,action);
-  box.append(...head ? [head] : [],screen.box,foot);
+  foot.append(command,words,action,...tools);
+  box.append(screen.box,foot);
 
   function offer(name, title, does) {
     action.hidden = !name;
@@ -32,7 +32,11 @@ module.exports = function createPane({terminal,attach,look,clock,act,head}) {
     run = does;
   }
   return {
-    box,focus:screen.focus,dress:screen.dress,close:screen.close,
+    box,focus:screen.focus,dress:screen.dress,
+    close() {
+      screen.close();
+      box.remove();
+    },
     draw(own, {isStopping,fault,isLost,isTaken}) {
       const takes = look.get().typing === 'take',canType = own.isRunning && !own.readOnly && !isLost && (!takes || isTaken);
       screen.draw(own,canType);
@@ -45,6 +49,7 @@ module.exports = function createPane({terminal,attach,look,clock,act,head}) {
       if (words.textContent !== notes) words.textContent = words.title = notes;
       foot.classList.toggle('failed',!!fault || isLost && own.isRunning || !!own.exit);
       if (fault && !isLost) offer('Try again','Stop this terminal',() => act.stop(own.id));
+      else if (!own.isRunning) offer('Clear','Take it off the list, with its output',() => act.clear([own.id]));
       else if (takes && own.isRunning && !own.readOnly && !isLost)
         offer(isTaken ? 'Hand back' : 'Take over',isTaken ? 'The agent types again' : 'Type in the place of the agent',() => { act.take(own.id,!isTaken); screen.focus(); });
       else offer();

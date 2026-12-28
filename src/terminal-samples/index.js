@@ -4,7 +4,7 @@ const shell = require('terminal-samples/shell');
 
 const KEPT = 200000,MINUTE = 60000;
 
-/** clock: that of the chat. changed(): the list is another one. Returns {list, attach, stop, output}. */
+/** clock: that of the chat. changed(): the list is another one. Returns {list, attach, stop, output, forget}. */
 module.exports = function createTerminalSamples({clock,changed}) {
   let count = 0,isReady = false,scene = 'normal';
   const all = [];
@@ -61,7 +61,7 @@ module.exports = function createTerminalSamples({clock,changed}) {
   add('build','npm run build',programs.build,{minutes:18,exit:0,lasted:2300});
   isReady = true;
   // The review bar of the mockup chooses the state.
-  new BroadcastChannel('circus-terminal-look').addEventListener('message',({data}) => { if (data.scene && data.scene !== scene) setScene(data.scene); });
+  new BroadcastChannel('circus-terminal-samples').addEventListener('message',({data}) => { if (data.scene && data.scene !== scene) setScene(data.scene); });
   function setScene(name) {
     scene = name;
     all.forEach(one => one.lose(name === 'lost' && one.isRunning));
@@ -75,6 +75,10 @@ module.exports = function createTerminalSamples({clock,changed}) {
     },
     attach:(id, options) => find(id).attach(options),
     output:async() => '',
+    forget(ids) {
+      for (const id of ids) all.splice(all.findIndex(one => one.id === id),1);
+      changed();
+    },
     async stop(id) {
       await new Promise(done => setTimeout(done,600));
       if (scene === 'fault') throw new Error('The agent did not answer in 10 s.');

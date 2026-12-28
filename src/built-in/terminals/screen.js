@@ -12,24 +12,28 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
 
   function dress(now) {
     box.dataset.colors = now.colors;
-    box.style.setProperty('--term-font-family',`${look.familyOf(now)}, var(--mono, monospace)`);
-    box.style.setProperty('--term-font-size',now.size + 'px');
-    box.style.setProperty('--term-row-height',Math.round(now.size * 1.5) + 'px');
+    const {family,size,row} = look.fontOf(now);
+    for (const [name,value] of Object.entries({'font-family':family,'font-size':size,'row-height':row,'line-height':row})) box.style.setProperty('--term-' + name,value);
+    // The engine keeps the first height of a row on its own element.
+    host.style.setProperty('--term-row-height',row);
     engine?.fit();
     // The engine reads the colors of the page again.
     engine?.setThemeColors(null);
   }
   const isAtEnd = () => host.scrollHeight - host.scrollTop - host.clientHeight < 24;
-  // Only the user stops the following. A new size of the panel or of the letters does not.
-  let height = 0,follows = true;
+  // Only the hand of the user stops the following. New output, a new size of the panel or of the letters does not.
+  let follows = true,touched = -Infinity,isHeld = false;
+  for (const name of ['wheel','touchmove','keydown']) host.addEventListener(name,() => { touched = performance.now(); },{capture:true,passive:true});
+  host.addEventListener('pointerdown',() => { isHeld = true; });
+  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => { isHeld = false; });
   host.addEventListener('scroll',() => {
-    if (host.clientHeight !== height && follows) toEnd();
-    else follows = isAtEnd();
-    height = host.clientHeight;
+    if (isHeld || performance.now() - touched < 300) follows = isAtEnd();
+    else if (follows) toEnd();
     latest.hidden = follows;
   });
   function toEnd() { host.scrollTop = host.scrollHeight; }
   latest.addEventListener('click',() => {
+    follows = true;
     toEnd();
     engine.focus();
   });

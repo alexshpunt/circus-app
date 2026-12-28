@@ -95,11 +95,6 @@ $('tools').onchange=e=>{const mode=e.target.value;e.target.value='';if(!mode)ret
 };
 compatible();
 
-// The mockup of the terminals: the choices go to all chats, and those of Settings come back.
-const termChannel=new BroadcastChannel('circus-terminal-look'),termLook=[...document.querySelectorAll('[data-look]')],termScene=document.querySelector('[data-scene]');
-const sendLook=()=>termChannel.postMessage({look:Object.fromEntries(termLook.map(({dataset,value})=>[dataset.look,dataset.look==='size'?Number(value):value])),scene:termScene.value});
-for(const field of [...termLook,termScene])field.onchange=sendLook;
-termChannel.onmessage=({data})=>{
-  if(data.ask)return sendLook();
-  if(data.chosen)for(const field of termLook)field.value=data.chosen[field.dataset.look];
-};
+// The mockup of the terminals: the state of the samples.
+const termChannel=new BroadcastChannel('circus-terminal-samples'),termScene=document.querySelector('[data-scene]');
+termScene.onchange=()=>termChannel.postMessage({scene:termScene.value});
