@@ -3,9 +3,9 @@ const {create,button} = require('./dom');
 const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
 
 const LOOKS = [
-  {icon:'M8 1.75 15 14H1ZM8 6v4M8 12v.2',color:'Coral',tint:true},
-  {icon:'M2 2.5h12V11H7.5l-3 3v-3H2Z',color:'Amber',tint:true},
-  {icon:'M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 0 0 0-12.5M8 4.5V8l2.5 1.5',color:'Teal',tint:true}
+  {icon:'Warning',color:'Coral'},
+  {icon:'Chat',color:'Amber'},
+  {icon:'Clock',color:'Teal'}
 ];
 const isToday = date => date.toDateString() === new Date().toDateString();
 /** at: a date, or the time of a sample. */

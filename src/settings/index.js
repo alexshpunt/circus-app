@@ -1,9 +1,9 @@
 // The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
 // above or next to the chosen one.
 const LOOKS = {
-  Chat:{icon:'M2 2.5h12V11H7.5l-3 3v-3H2Z',color:'Violet',tint:true},
-  Sidebar:{icon:'M1.5 2.5h13v11h-13ZM6 2.5v11',color:'Teal',tint:true},
-  App:{icon:'M1.5 3h13v10h-13ZM1.5 6h13',color:'Amber',tint:true}
+  Chat:{icon:'Chat',color:'Violet'},
+  Sidebar:{icon:'Board',color:'Teal'},
+  App:{icon:'Laptop',color:'Amber'}
 };
 
 /**

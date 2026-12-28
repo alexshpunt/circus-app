@@ -44,7 +44,7 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
     choose:id => current?.choose(id),
     /**
      * rows(): {groups: [{name, look, note, rows: [{id, name, about, icon, chat, state, word, title, chosen}]}], empty}.
-     * look: {icon, color, tint} of a project. icon: a name or a path from chat-icons.js. chat: the ID of the chat whose
+     * look: {icon, color} of a project. icon: a name from sidebar/icon-library.js. chat: the ID of the chat whose
      * icon the row has instead. about: a second line. state: "needs" or "failed". empty: the text without rows.
      * choose(id): the user chose a row. takeEscape(): returns true when the page used the key itself.
      */

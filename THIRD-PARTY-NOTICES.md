@@ -4,7 +4,7 @@ Circus contains the work of others under these licenses.
 
 ## Icons
 
-The color icons of the interface come from Fluent System Icons, some of them changed. The pictures for chats come from Fluent Emoji, and most icons of projects from Phosphor Icons. The marks of the agents come from Lobe Icons, and the mark of Pi from Pi. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
+The color icons of the interface come from Fluent System Icons, some of them changed. The pictures for chats and projects come from Fluent Emoji. The marks of the agents come from Lobe Icons, and the mark of Pi from Pi. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
 
 ```text
 Fluent System Icons, https://github.com/microsoft/fluentui-system-icons
@@ -12,9 +12,6 @@ Copyright (c) 2020 Microsoft Corporation
 
 Fluent Emoji, https://github.com/microsoft/fluentui-emoji
 Copyright (c) Microsoft Corporation
-
-Phosphor Icons, https://github.com/phosphor-icons/core
-Copyright (c) 2023 Phosphor Icons
 
 Lobe Icons, https://github.com/lobehub/lobe-icons
 Copyright (c) 2023 LobeHub

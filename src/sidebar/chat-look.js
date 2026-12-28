@@ -1,13 +1,11 @@
 // The chat header and the sidebar show the same icon and color.
 // A chat keeps its harness mark and a neutral card until the user picks its own.
-// The icon is a name from chat-icons.js or chat-emoji.js, or an uploaded image as a data URL.
+// The icon is a name from icon-library.js, or an uploaded image as a data URL.
 // The color is a project color name or '#rrggbb'.
-const chatIcons = new Map(Object.entries({...chatIconSources,...chatEmojiSources}).map(([name,svg]) =>
-  [name,'data:image/svg+xml,'+encodeURIComponent(svg)]));
 function chatIcon({appearance,harness}) {
   const icon = appearance?.icon;
   if (!icon) return harnessIcon(harness);
-  return `<img class="harness" draggable="false" alt="" src="${chatIcons.get(icon) ?? icon}">`;
+  return `<img class="harness" draggable="false" alt="" src="${libraryIcons.get(icon) ?? icon}">`;
 }
 // Lay the color over the card and the chat header, so every state keeps its own background.
 function chatTint(color) {
@@ -35,7 +33,7 @@ const quickChatIcons = ['Star','Planet','Code block','Megaphone','Home','Food','
 // The header of a chat edits its own icon and color. Colors stay valid in every document.
 const lookOf = item => ({
   quick:quickChatIcons,
-  groups:chatIconGroups,
+  groups:iconGroups,
   colors:projectColors,
   get:() => item.appearance ?? {},
   set({icon,color}) {
