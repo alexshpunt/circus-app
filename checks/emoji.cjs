@@ -1,4 +1,4 @@
-// The button to the left of the microphone: emoji for the text, GIFs for the message, and the switches in Settings.
+// The button to the left of the microphone: emoji for the text, GIFs for the message, and the key and the switches in Settings.
 const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {chromium} = require('./lib/browser.cjs');
@@ -147,6 +147,39 @@ async function playKlipy(page) {
   await at('#shelf .open-image').waitFor();
   assert.equal(await input.inputValue(),'a😀🚀b','the GIF changed the text');
   await shot('attached');
+
+  // Settings has the same key: a new one, a wrong one that does not replace it, and none.
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections').getByRole('button',{name:'GIFs',exact:true}).click();
+  const settings = at('#settings .gif-key'),keyField = settings.getByLabel('Key'),remove = settings.getByRole('button',{name:'Remove'});
+  const savedKey = () => at('#settings').evaluate(() => localStorage.getItem('circus.emoji.klipy-key'));
+  assert.equal(await keyField.getAttribute('placeholder'),'Saved. Type a new one to replace it.');
+  assert.equal(await keyField.inputValue(),'','the page shows the saved key');
+  await shot('settings-saved');
+  await settings.getByRole('button',{name:'Save'}).click();
+  await settings.getByText('Paste the key.').waitFor();
+  await keyField.fill('bad-key');
+  await page.keyboard.press('Enter');
+  await settings.getByText('KLIPY does not know this key.').waitFor();
+  await shot('settings-wrong');
+  assert.equal(await savedKey(),KEY,'a wrong key took the place of the good one');
+  await remove.click();
+  await remove.waitFor({state:'hidden'});
+  assert.equal(await savedKey(),null);
+  await page.setViewportSize({width:380,height:560});
+  await shot('settings-empty-380');
+  await page.setViewportSize({width:1200,height:800});
+  klipy.state.fails = true;
+  await keyField.fill(KEY);
+  await page.keyboard.press('Enter');
+  await settings.getByText('KLIPY does not answer.').waitFor();
+  assert.equal(await savedKey(),null,'a key was saved without a check');
+  klipy.state.fails = false;
+  await settings.getByRole('button',{name:'Save'}).click();
+  await remove.waitFor();
+  assert.equal(await savedKey(),KEY);
+  assert.equal(await keyField.evaluate(element => element === document.activeElement),true,'the field lost the focus');
+  await app.locator('.back').click();
 
   // Each extension has its own switch.
   async function turn(name, isOn) {

@@ -133,7 +133,7 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 
 - **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
 - **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the two addresses of KLIPY that pass, and [the check](../checks/emoji.cjs) has the same limit.
-- **Each user has a key of their own.** The tab asks for it and keeps it on the computer. A key in this public repository would be open to all, and all users would share its limit.
+- **Each user has a key of their own.** The tab asks for it, and **Settings → GIFs** changes or removes it. Both use [one form](../src/built-in/emoji/key-form.js), which tries a key at KLIPY before it saves it on the computer. A key in this public repository would be open to all, and all users would share its limit.
 - **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
 - **The prototype has samples** and no network.
 
