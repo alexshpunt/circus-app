@@ -124,8 +124,15 @@ let failed;
   await ask(chat,PAY).getByRole('button',{name:'Open in Questions'}).click();
   await ask(tab,PAY).locator('[role=radio][aria-checked=true]',{hasText:'Ledger'}).waitFor();
   await tab.getByRole('button',{name:'All',exact:true}).click();
-  assert.match(await tab.locator('.ask-list').innerText(),/Waits for you[^]*Ledger · not sent[^]*Start, Pair · not sent[^]*When you have time[^]*for now: I write Team/);
-  await shot('all');
+  const list = tab.locator('.ask-list'),card = words => list.locator('.fold-card:not(.carrier)',{hasText:words});
+  assert.match(await list.innerText(),/Not answered\s*3[^]*Ledger · not sent[^]*Start, Pair · not sent[^]*for now: I write Team/);
+  assert.equal(await list.locator('.mainbtn').count(),0,'a folded question has no button');
+  // A question unfolds in its place, and its own button sends it.
+  await card(PLANS).locator('summary').click();
+  assert.equal(await card(PLANS).locator('.mainbtn').textContent(),'Send 2 answers');
+  await card(PLANS).locator('[role=checkbox][aria-checked=true]',{hasText:'Pair'}).waitFor();
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('all');
 
   // The Inbox: the urgent one is first, with the message of the agent and the file of its machine.
   await inbox.click();
@@ -212,45 +219,45 @@ let failed;
   assert.ok(await chat.isVisible());
   await shot('empty');
 
-  // A background question outlives another message, an ordinary one does not.
+  // Another message does not close a question. An ordinary one leaves the Inbox, because the agent went on.
   await page.evaluate(words => say('shop',words),[block('','Now or later?'),block(' background','Which color?')].join('\n\n'));
   await inbox.filter({hasText:'2'}).waitFor();
   await needy('Payments');
   await shot('needs');
+  await ask(chat,'Now or later?').locator('.answer-input').fill('Later');
   await find('#input').fill('Something else');
   await find('#input').press('Enter');
   await inbox.filter({hasText:'1'}).waitFor();
-  assert.equal(await ask(chat,'Which color?').count(),1);
-  assert.equal(await ask(chat,'Now or later?').count(),0);
   await needy();
-  await tab.locator('.ask-list').getByText('Now or later?').waitFor();
-  const list = tab.locator('.ask-list');
-  assert.match(await list.innerText(),/No answer\s*Clear[^]*Now or later\?\s*Answer[^]*Answered\s*Clear[^]*Webhook[^]*Not needed/);
-  assert.match(await row.innerText(),/^\s*Questions\s*1 open · 1 without answer\s*$/);
+  assert.equal(await ask(chat,'Which color?').count(),1);
+  assert.equal(await ask(chat,'Now or later?').locator('.answer-input').inputValue(),'Later');
+  assert.match(await list.innerText(),/Not answered\s*2\s*Clear[^]*Now or later\?\s*Later · not sent[^]*Answered\s*3\s*Clear[^]*Webhook[^]*Not needed/);
+  assert.match(await row.innerText(),/^\s*Questions\s*2 open\s*$/);
+  await card(PAY).locator('summary').click();
+  await card(PAY).locator('.card-body').getByText('Webhook').waitFor();
+  await card('Now or later?').locator('summary').click();
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await looks('over');
   await keepsAll('#docExtension-questions');
 
-  // The user can still answer it, from the list and from the chat, also when another message came between.
-  await list.getByRole('button',{name:/Now or later/}).click();
-  await ask(tab,'Now or later?').locator('.answer-input').fill('Later');
-  await find('#input').fill('One more thing');
-  await find('#input').press('Enter');
+  // Clear takes it away, and Undo brings it back with the text.
+  const waiting = list.locator('.ask-waiting>summary'),done = list.locator('.ask-answered>summary');
+  await waiting.getByRole('button',{name:'Clear'}).click();
   await ask(chat,'Now or later?').waitFor({state:'detached'});
-  assert.match(await list.innerText(),/Now or later\?\s*Later · not sent/);
   await shot('over-chat');
-  await chat.getByRole('button',{name:'Answer',exact:true}).click();
-  await ask(chat,'Now or later?').locator('..').getByRole('button',{name:'Send answer'}).click();
+  await waiting.getByRole('button',{name:'Undo'}).click();
+  await ask(chat,'Now or later?').waitFor();
+  await card('Now or later?').getByRole('button',{name:'Send answer'}).click();
   await answered('shop','**Now or later?** Later');
 
-  // Cleared questions leave the list, and Undo brings them back.
-  await list.getByText('Webhook').waitFor();
-  await list.getByRole('button',{name:'Clear'}).click();
-  await list.getByText('Webhook').waitFor({state:'detached'});
+  // The answered ones have the same way out and back.
+  await list.getByText('Webhook').first().waitFor();
+  await done.getByRole('button',{name:'Clear'}).click();
+  await card(PAY).waitFor({state:'detached'});
   await shot('cleared');
-  await list.getByRole('button',{name:'Undo'}).click();
-  await list.getByText('Webhook').waitFor();
-  await list.getByRole('button',{name:'Clear'}).click();
+  await done.getByRole('button',{name:'Undo'}).click();
+  await card(PAY).waitFor();
+  await done.getByRole('button',{name:'Clear'}).click();
   await row.filter({hasText:/^\s*Questions\s*1 open\s*$/}).waitFor();
 
   // The page of a new tab has it too, and the text of the user is there after a restart.

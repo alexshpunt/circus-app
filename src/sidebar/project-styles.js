@@ -1,8 +1,7 @@
 module.exports = `${require('look-choices')}${require('icon-picker').css}
 .project {border-radius:var(--radius)}
 :is(#tree,#sections) > .project, #preview:not(.nested) .project {
-  background-image:linear-gradient(var(--glint),transparent var(--row));
-  box-shadow:inset 0 1px var(--rim),0 1px 2px var(--lift),0 2px 6px var(--ambient);
+  ${require('cards').carrier('var(--row)')}
 }
 /* A project is a card, open or closed. Its chats are cards on it, so it is never a recess. */
 .entry.project {min-width:min-content}

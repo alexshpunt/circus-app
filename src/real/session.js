@@ -86,6 +86,8 @@ const extensions=require('extensions/index')({
       const {anchor}=options,isOpen=()=>Pop.isOpen()&&Pop.anchor===anchor;
       return {isOpen,place(){if(isOpen())Pop.position()},close(){if(isOpen())Pop.close()}};
     },
+    /** A card that folds, or one with such cards on it, see cards.js. */
+    card:require('cards').createCard,
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,

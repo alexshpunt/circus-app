@@ -2,7 +2,6 @@ module.exports=`
 :host {
   color-scheme: light;
   --paper:var(--sidebar-paper); --grain:#e7dfd1; --sheet:#faf6ee; --select:var(--chosen); --edge:#a69e90;
-  --glint:#ffffff42; --ambient:#5940190c;
   --fg:var(--ink-secondary); --ink:#393530; --muted:#726b62; --line:#898176;
   --on-select:var(--chosen-ink); --hover:#ebe3d5; --focus:var(--row-focus); --error:#a62626;
   --base:#fffdf9; --panel:#faf7f1; --rule:var(--sidebar-rule); --shade:#3624091c;
@@ -12,7 +11,6 @@ module.exports=`
 }
 :host-context([data-theme=ink]) {
   color-scheme: dark;
-  --glint:#ffffff09; --ambient:#0002;
   --sheet:#302e2c; --grain:#383531; --edge:#928374;
   --ink:#ebdbb2; --muted:#bdae93; --line:#a89984;
   --hover:#3c3836; --error:#fb8674;
