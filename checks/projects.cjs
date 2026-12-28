@@ -235,9 +235,12 @@ async function check(browser, native) {
     const positions = () => tree.locator('.row').evaluateAll(rows => rows.map(r => r.getBoundingClientRect().top));
     const checkLauncher = async () => {
       assert.equal(await tree.locator('.current').count(),1);
-      // A chat without an agent has no menu, so nothing there can close.
+      // A chat without an agent has no menu. That of a chat that starts can only stop it. So nothing there can close.
       await tree.locator('.current').click({button:'right'});
-      assert.equal(await at('.sidebar-menu.show').count(),0);
+      const menu = at('.sidebar-menu.show');
+      assert.equal(await menu.getByRole('menuitem',{name:/^(Archive|Delete)$/,disabled:false}).count(),0);
+      if (await menu.count()) await key('Escape');
+      await menu.waitFor({state:'hidden'});
     };
     await checkLauncher();
     await visit('Website');
@@ -414,7 +417,7 @@ async function check(browser, native) {
     // The message is sent, so the chat has its row before the agent runs.
     await tree.locator('.current.s-working').waitFor();
     assert.equal(await activeMark(),'Codex');
-    // The chat has no Close until the agent runs, so the clock starts only after this look.
+    // Nothing can close the chat until the agent runs, so the clock starts only after this look.
     await checkLauncher();
     await page.locator('#play').click();
     await visit('Website');
