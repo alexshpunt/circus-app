@@ -12,8 +12,8 @@ const TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 
 /**
  * assets: the attachments of the page by their reference. save(reference, asset) adds one. takesAudio(): the agent hears
- * recordings. toText(reference): the words of a recording for an agent that
- * does not hear, see speech/transcripts.js. keepFile({file, name, told}): brings a file to the machine of the agent and resolves with its path.
+ * recordings. toText(reference): the words of a recording for an agent that does not hear, see speech/transcripts.js.
+ * keepFile({file, name, told}): brings a file to the machine of the agent and resolves with its path.
  */
 module.exports = function createPictures({assets,save,takesAudio = () => false,toText,keepFile}) {
   // The same picture comes again in the journal and in a replay.

@@ -85,7 +85,8 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
         if (!recording) continue;
         const one = {recording,state:'done',text:words,instead:true,prompt};
         set(one);
-        await keep(one);
+        // The message is worth more than its player, so it goes also without the host.
+        await save(one);
       }
     },
     /** The text of a message with the recordings in the place of their words. id: {prompt} or {message}. */
