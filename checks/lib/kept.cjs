@@ -68,11 +68,11 @@ function lost(scope,{controls,apart,heads}) {
     else if (left.width < least.width-1.5 || left.height < least.height-1.5) problems.push(`${name(el)} is cut to ${Math.round(left.width)}×${Math.round(left.height)} of ${Math.round(box.width)}×${Math.round(box.height)}`);
     else if (control) {
       const x = box.left+box.width/2,y = box.top+box.height/2,hit = onTop(x,y);
-      // Content that is scrolled away has another part at its place.
+      // Content that is scrolled away has another part at its place. At the very edge the browser rounds to a pixel.
       let scrolled = false;
       for (let up = parent(el); up; up = parent(up)) if (/auto|scroll/.test(getComputedStyle(up).overflow)) {
         const area = up.getBoundingClientRect();
-        scrolled ||= x < area.left || x > area.right || y < area.top || y > area.bottom;
+        scrolled ||= x < area.left+1 || x > area.right-1 || y < area.top+1 || y > area.bottom-1;
       }
       if (hit && !scrolled && !inside(hit,el) && !inside(el,hit)) problems.push(name(el)+' is under '+name(hit));
     }
