@@ -47,6 +47,9 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   parent.append(box);
   const find = selector => box.querySelector(selector);
   const tools = find('.comment-tools'),edit = find('.comment-edit'),input = find('textarea'),actions = find('.edit-actions');
+  const body = find('.thread-body'),status = find('.thread-status');
+  // The field is in the page only while the user can write.
+  edit.remove();
   let expanded = false,picker = false,side;
   const reactions = require('annotations/reaction-list')(box,() => {picker = false});
   const frame = require('annotations/popup-frame')(box,() => position(true));
@@ -80,7 +83,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   function paintTools() {
     tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes).tools;
     resize();
-    // The small menu has no field. A field that moves in the page loses the caret.
+    // A field that moves in the page loses the caret.
     if (!expanded) edit.remove();
     else if (!edit.parentNode) tools.after(edit);
     position();
@@ -141,7 +144,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   }
 
   return {
-    box,input,actions,body:find('.thread-body'),status:find('.thread-status'),
+    box,input,actions,body,status,
     button:id => actions.querySelector(`[data-act="${id}"]`),
     show(large) {
       box.hidden = false;
@@ -154,6 +157,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     hide() {
       box.hidden = true;
       picker = expanded = false;
+      edit.remove();
       if (box.isConnected) box.hidePopover();
     },
     /** Only shows a comment that the agent already has. */
