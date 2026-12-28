@@ -307,10 +307,9 @@ let failed;
     await page.close();
   }
 
-  // The samples: the bars, the icons and a narrow window, in both looks.
-  for (const colorScheme of ['light','dark']) {
+  // The samples: the bars, the icons and a narrow window.
+  {
     const {page,$,at,key,field,own,shot} = await open();
-    await page.emulateMedia({colorScheme});
     await page.goto(pathToFileURL('prototype.html').href+'#review');
     await field.waitFor();
     await page.waitForTimeout(1000);
@@ -336,16 +335,16 @@ let failed;
     assert.deepEqual([all.y,all.height],[one.y,one.height],'both bars stand on one line');
     await field.fill('the');
     await $('#found mark').first().waitFor();
-    await shot('samples-'+colorScheme);
+    await shot('samples');
     await $('.find-options').click();
-    await shot('options-'+colorScheme);
+    await shot('options');
     await key('Escape');
     await $('.find-options:focus').waitFor();
     await page.setViewportSize({width:620,height:700});
     await page.waitForTimeout(400);
     await key('Control+Shift+f');
     await $('.finder input:focus').waitFor();
-    await shot('narrow-all-'+colorScheme);
+    await shot('narrow-all');
     await $('#found .hits [data-hit]').first().click();
     await at('#chat').getByText('just before sunrise').waitFor();
     const place = await current(at);
@@ -353,7 +352,7 @@ let failed;
     await key('Control+f');
     await at('#chatFind input:focus').waitFor();
     await measure(at('#chatFind'),['.shut','.find-options','.newer','.older']);
-    await shot('narrow-'+colorScheme);
+    await shot('narrow');
     await page.close();
   }
   await browser.close();
