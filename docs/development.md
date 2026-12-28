@@ -1,6 +1,6 @@
 # Development
 
-Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files.
+Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files and the generated `prototype.html`.
 
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
