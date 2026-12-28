@@ -153,6 +153,8 @@ The built-in extension [Questions and Inbox](../src/built-in/questions/index.js)
 
 The comments are the built-in extension [Annotations](../src/built-in/annotations/index.js) with a switch in Settings, on by default. Not everybody needs them. It has all of the comments: the window, the list, the pen, the choice of an element and the text for the agent.
 
+An extension gets its comments from the shared calls and builds none of its own. [The skill for agents](../.agents/skills/extension-comments/SKILL.md) says which call fits which content.
+
 What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs, blocks and views of extensions. A view of `addView` is too small for buttons, so only its text takes comments.
 
 - **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/built-in/annotations/drawing.js) works over all of it.
