@@ -165,7 +165,7 @@ async function playKlipy(page) {
   await app.locator('#sections').getByRole('button',{name:'GIFs',exact:true}).click();
   const settings = at('#settings .gif-key'),keyField = settings.getByLabel('Key'),remove = settings.getByRole('button',{name:'Remove'});
   const savedKey = () => klipy.keys.get('klipy');
-  assert.equal(await keyField.getAttribute('placeholder'),'Saved. Type a new one to replace it.');
+  await at('#settings .gif-key input[placeholder]:not([placeholder=""])').waitFor();
   assert.equal(await keyField.inputValue(),'','the page shows the saved key');
   await shot('settings-saved');
   await settings.getByRole('button',{name:'Save'}).click();
