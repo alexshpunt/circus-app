@@ -110,6 +110,13 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 
 `circus.instructions` in `package.json` is a list of lines that Circus adds to the instructions of each agent while the extension is on. An extension that draws a block needs it, because no agent writes a block that it does not know. In a check with Pi, Codex and Claude Code, a skill was not enough: the agents did not open it, or did not know that they run in Circus.
 
+There are two places, so that nothing is written twice:
+
+- **What an answer can show is in the instructions, with an example of each.** The built-in extension [Guide for agents](../src/built-in/guide/package.json) has the lines about files, pictures and HTML, which Circus itself draws. It has no script. An extension that draws a block of its own keeps the lines about it, so they go away with its switch. [A check](../checks/built-in.test.mjs) refuses a block without an example.
+- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, and to read the manual. The manual comes with the program, so it always fits the version.
+
+Without the guide the chat still draws everything, but agents do not know it.
+
 Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode cannot take instructions.
 
 The watcher and the host look for the extensions again with each new page. So an extension that the user installed or updated works in the next page, without a restart of the host or of an agent.

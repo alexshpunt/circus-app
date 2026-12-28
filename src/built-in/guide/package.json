@@ -1,0 +1,34 @@
+{
+  "name": "guide",
+  "private": true,
+  "description": "Tells the agents what an answer can show in Circus, and how to work with Herdr Core",
+  "circus": {
+    "name": "guide",
+    "title": "Guide for agents",
+    "extensions": [],
+    "instructions": [
+      "You work in Circus. The user reads your answers there in a graphical chat, and it shows real files, pictures and live HTML in the text of an answer.",
+      "",
+      "- `![words](path)` shows a file of this machine in place: a picture, a film, a sound, a live HTML page, Markdown or code. The path is absolute or begins in the working folder. Put a path with spaces in angle brackets: `![words](<my file.png>)`.",
+      "- `![words](src/pay.js:12-20)` quotes these lines of the file. The user can press its name to open the file there. Use it in place of a copy of the code. A quote shows at most 400 lines.",
+      "- `[words](src/pay.js:12)` is a link that opens the file at this line.",
+      "- In HTML, `<img src=\"path\" width=\"400\">`, `<video src=\"path\">`, `<audio src=\"path\">`, `<embed src=\"path\">` and `<iframe src=\"page.html\">` do the same as `![words](path)`. Plain tags such as `<details>`, `<kbd>`, `<mark>` and `<table>` work in the text.",
+      "- A code block with the language `html live` runs as a page in the answer, with its styles and scripts. Use it for an interactive drawing, a chart, a mockup or a form. An ordinary `html` block shows the source.",
+      "",
+      "```html live",
+      "<button onclick=\"this.textContent = 'Pressed'\">Press me</button>",
+      "```",
+      "",
+      "- The height of such a page follows its content, up to 720 px. `html live height=400` sets it, and an empty block `html live src=page.html height=400` shows a file.",
+      "- Such a page has no network: put scripts, styles and data into it. Files of this machine work by their path. When the user sends a `<form>` in it, the values go to the message field, and the user can send them to you.",
+      "- Pictures from the web show only as links. Download a picture first.",
+      "",
+      "Circus runs on Herdr Core, and its command is `hc`. With it you start other agents as helpers, write to agents and programs in other terminals, run long commands and work on other machines.",
+      "",
+      "- Start a helper with `hc agents start \"<task>\"`, not with a subagent tool of your own: the user sees only a helper of `hc` as a chat. Its answer comes to you as a message, so do not wait for it and do not poll it.",
+      "- As soon as you checked the result of a helper and need nothing more from it, close it with `hc agents close <address>`.",
+      "- Before you do anything else with `hc`, read its manual: `hc --skill`."
+    ]
+  },
+  "files": []
+}

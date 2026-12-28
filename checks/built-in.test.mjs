@@ -78,6 +78,30 @@ test('the comments name no kind of content',() => {
   }
 });
 
+/** Returns what an answer can draw, but no line for the agents names. lines: of one extension. */
+const missing = (names, lines) => names.filter(name => !lines.some(line => line.startsWith('```' + name) || line.includes('`<' + name)));
+const linesOf = folder => describe(folder).circus.instructions ?? [];
+
+test('the agents know each block that an extension draws',() => {
+  // Returns the languages that the files of an extension draw.
+  const languagesOf = files => Object.values(files).flatMap(text => [...text.matchAll(/\.addBlock\(\s*(?:'([^']+)'|(\w+))/g)]
+    .map(([,language,name]) => language ?? Object.values(files).join('\n').match(new RegExp(`\\b${name}\\s*[=:]\\s*'([^']+)'`))?.[1] ?? name));
+  for (const folder of folders) assert.deepEqual(missing(languagesOf(filesOf(folder)),linesOf(folder)),[],`Add an example to built-in/${folder}/package.json`);
+  assert.deepEqual(languagesOf(filesOf('questions')),['question']);
+  assert.deepEqual(missing(languagesOf({'index.js':"circus.addBlock('chart',draw)"}),linesOf('questions')),['chart']);
+});
+
+test('the agents know each tag and block that Circus itself draws in an answer',() => {
+  const markup = read('embeds/markup.js'),[,tags] = markup.match(/\bMEDIA = new Set\(\[(.*?)\]\)/);
+  // Such as /^html\s+live(?:…)?$/: the words after ``` of a block that Circus draws.
+  const blocks = [...markup.matchAll(/= \/\^(\w+)\\s\+(\w+)\(/g)].map(([,...words]) => words.join(' '));
+  // <source> is only a part of a film or a sound.
+  const names = [...[...tags.matchAll(/'(\w+)'/g)].map(([,tag]) => tag).filter(tag => tag !== 'source'),...blocks];
+  assert.ok(names.includes('img') && names.includes('html live'));
+  assert.deepEqual(missing(names,linesOf('guide')),[],'Add an example to built-in/guide/package.json');
+  assert.deepEqual(missing(['model'],linesOf('guide')),['model']);
+});
+
 test('an import of the core fails when the extension starts',() => {
   const file = `built-in/${folders[0]}/index.js`;
   const [{source}] = bundleBuiltIn(path => path === file ? "require('panels/index');\nmodule.exports = () => {};" : read(path));

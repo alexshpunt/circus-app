@@ -674,9 +674,6 @@
   "embeds/styles": [
     "../../embeds/styles.js"
   ],
-  "embeds/instructions": [
-    "../../embeds/instructions.js"
-  ],
   "review/photo-walk": [
     "../../review/photo-walk.js"
   ],
