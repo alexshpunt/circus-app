@@ -15,7 +15,7 @@ nav.on-page :is(.find-options,.find-note,.find-settings) {display:none!important
 #found .lines .name {font-weight:400}
 .hits {display:grid;margin:2px 0 6px 11px;padding-left:9px;border-left:1px solid var(--rule)}
 .hits button,.rest {min-height:0;padding:3px 6px;border-radius:5px;text-align:left;font-size:12px;line-height:16px;color:var(--fg)}
-.hits button:not(.rest) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-height:38px}
+.hits button>span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .hits b {font-weight:600;color:var(--muted)}
 .rest {color:var(--muted)!important}
 /* A quick answer shows no word about the wait. */
