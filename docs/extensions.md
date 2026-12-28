@@ -21,14 +21,14 @@ A real extension must need a call before we add it. [api.js](../src/extensions/a
 The form of `ask_user` needs these calls:
 
 - `addBlock` draws a type of code block in the answers of the agent in place. Without the extension it is an ordinary code block. The block gets the text above it and the next message of the user.
-- `addTab` adds a tab to the side panel and a row to the page of a new tab.
+- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name.
 - `draft` keeps what the user has not sent, next to the draft of the message. Its text moves to the message field when the extension goes off.
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
 The browser needs these calls:
 
-- `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
+- `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. With `comments:{tab}` the user can comment on the page, as in the Browser. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
 - `openLinks` opens the web links of the chat in the extension.
 - `onKey` gets the keys that nothing in the chat took.
 - `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind.
@@ -44,7 +44,7 @@ For files and comments there are these calls:
 - `addFileKind` adds a view for a kind of file. It works in Files and in each view that shows files. The extension draws the content, and Circus adds the comments and the pen.
 - `addComments().addFiles` shows files of the chat with comments in a view of the extension.
 - `addComments().createTarget` is a place that collects comments, such as an answer. Without it the comments go into the message.
-- A tab of an extension that does not call `addComments` gets the comments from Circus. The extension can draw its content again at any time: each comment looks for its words, and stays in the list without them. The words in a block of `addBlock` take comments as the other words of the answer.
+- A tab and a view get the comments from Circus. Only a part with comments of the extension itself, from `addComments`, keeps its own. The extension can draw its content again at any time: each comment looks for its words, and stays in the list without them. The words in a block of `addBlock` take comments as the other words of the answer.
 
 The questions of all chats in one Inbox added these on 2026-12-27:
 

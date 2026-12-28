@@ -96,8 +96,9 @@ let failed;
   // The agent gets the name of the thing.
   await find('#input').fill('Look');
   await find('#input').press('Enter');
-  await page.waitForFunction(() => sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('Both ways'))));
-  const text = await page.evaluate(() => sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text).join('\n'));
+  const last = () => talks.shop.findLast(({from_user,text}) => from_user && text.includes('Both ways'))?.text;
+  await page.waitForFunction(last);
+  const text = await page.evaluate(last);
   assert.match(text,/Terminals tab · dev-server\s*\n.*ready on port 3000/);
   assert.match(text,/Questions tab · Which way to pay\?\s*\n.*Which way to pay\?/);
 
