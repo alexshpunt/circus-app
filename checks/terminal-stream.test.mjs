@@ -23,8 +23,9 @@ const attach = load('real/screens');
 const folder = mkdtempSync(join(tmpdir(),'circus-terminal-'));
 after(() => rmSync(folder,{recursive:true,force:true}));
 
+const pause = ms => new Promise(done => setTimeout(done,ms));
 async function until(check) {
-  for (const end = Date.now() + LIMIT_MS; Date.now() < end; await new Promise(done => setTimeout(done,10))) if (check()) return;
+  for (const end = Date.now() + LIMIT_MS; Date.now() < end; await pause(10)) if (check()) return;
   assert.fail('It did not happen in time');
 }
 /** What the user sees: a screen that starts empty after each clear(). */
@@ -105,7 +106,7 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   server.close();
 });
 
-test('a real terminal goes on after a restart of the core, without lost or double text',{skip:!process.env.HC},async () => {
+test('a real terminal goes on after a restart of the core, without lost or double text',{skip:!process.env.HC,timeout:3 * LIMIT_MS},async () => {
   const home = join(folder,'home'),{HC} = process.env;
   Object.assign(process.env,{HOME:home,HC_SESSION:'circus-check',HC_SOCKET:'',SHELL:'/bin/bash'});
   for (const name of ['STATE','CONFIG','DATA','CACHE']) process.env[`XDG_${name}_HOME`] = join(home,name);
@@ -124,6 +125,12 @@ test('a real terminal goes on after a restart of the core, without lost or doubl
     const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)});
     await hosts.join(send);
 
+    // The chat learns of a terminal from the host, so the host knows it before a window asks for it.
+    let isKnown = false;
+    while (!isKnown) isKnown = await agents.output('server').then(() => true,({message}) => {
+      assert.equal(message,'The terminal is gone');
+      return pause(50);
+    });
     const screen = createScreen(agents,'server');
     await until(() => screen.text.includes('ready'));
     screen.line.write('first\r');
