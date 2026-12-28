@@ -4,7 +4,7 @@
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
-<mxCell id="c-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Extensions of the core (wanted since 2026-12-28, the design is proposed)" vertex="1">
+<mxCell id="c-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Extensions of the core (decided on 2026-12-28, yellow is still open)" vertex="1">
 <mxGeometry height="36" width="1000" x="40" y="30" as="geometry" />
 </mxCell>
 <mxCell id="c-l0" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Exists" vertex="1">
@@ -28,7 +28,7 @@
 <mxCell id="c-1b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1B · Agent host (Rust)&lt;/b&gt;&lt;br&gt;the chats, their history,&lt;br&gt;messages between agents and windows" vertex="1">
 <mxGeometry height="130" width="340" x="610" y="140" as="geometry" />
 </mxCell>
-<mxCell id="c-1c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;1C · One Node for all extensions&lt;/b&gt;&lt;br&gt;TypeScript, starts at the first command or event&lt;br&gt;an extension can ask for a process of its own:&lt;br&gt;heavy work, or another language such as Rust" vertex="1">
+<mxCell id="c-1c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1C · One Node for all extensions&lt;/b&gt;&lt;br&gt;TypeScript, starts at the first command or event&lt;br&gt;an extension can ask for a process of its own:&lt;br&gt;heavy work, or another language such as Rust" vertex="1">
 <mxGeometry height="130" width="380" x="1180" y="140" as="geometry" />
 </mxCell>
 <mxCell id="c-1d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1D · Agents&lt;/b&gt;&lt;br&gt;Claude Code, Codex, Pi, OpenCode&lt;br&gt;Pi also has its own extensions" vertex="1">
@@ -76,16 +76,16 @@
 <mxCell id="c-h3" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3. You or an agent change the extension. Nothing is built, and nothing else restarts" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="690" as="geometry" />
 </mxCell>
-<mxCell id="c-3a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3A · You save a TypeScript file&lt;/b&gt;&lt;br&gt;in the folder of the extension" vertex="1">
+<mxCell id="c-3a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3A · You save a TypeScript file&lt;/b&gt;&lt;br&gt;in the folder of the extension" vertex="1">
 <mxGeometry height="100" width="340" x="40" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3B · A new Node starts with all extensions&lt;/b&gt;&lt;br&gt;the old one finishes its commands and ends&lt;br&gt;agents and terminals work on" vertex="1">
+<mxCell id="c-3b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3B · A new Node starts with all extensions&lt;/b&gt;&lt;br&gt;the old one finishes its commands and ends&lt;br&gt;agents and terminals work on" vertex="1">
 <mxGeometry height="100" width="340" x="430" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3C · The new code runs&lt;/b&gt;&lt;br&gt;in the next event or call" vertex="1">
+<mxCell id="c-3c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3C · The new code runs&lt;/b&gt;&lt;br&gt;in the next event or call" vertex="1">
 <mxGeometry height="100" width="340" x="820" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3D · It crashes or hangs&lt;/b&gt;&lt;br&gt;Circus starts Node again without it&lt;br&gt;and shows its name and the error" vertex="1">
+<mxCell id="c-3d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3D · It crashes or hangs&lt;/b&gt;&lt;br&gt;Circus starts Node again without it&lt;br&gt;and shows its name and the error" vertex="1">
 <mxGeometry height="100" width="340" x="1220" y="740" as="geometry" />
 </mxCell>
 <mxCell id="c-e8" edge="1" parent="1" source="c-3a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-3b" value="">
@@ -97,7 +97,7 @@
 <mxCell id="c-h4" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4. The ways to do it" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="880" as="geometry" />
 </mxCell>
-<mxCell id="c-4a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4A · A process outside of Rust (proposed)&lt;/b&gt;&lt;br&gt;+ all npm packages, as in Pi&lt;br&gt;+ a crash does not touch the host&lt;br&gt;+ 10 small extensions: 31 MB in one Node,&lt;br&gt;about 250 MB with a process or thread for each&lt;br&gt;- one that hangs stops the others until the restart" vertex="1">
+<mxCell id="c-4a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4A · A process outside of Rust (decided)&lt;/b&gt;&lt;br&gt;+ all npm packages, as in Pi&lt;br&gt;+ a crash does not touch the host&lt;br&gt;+ 10 small extensions: 31 MB in one Node,&lt;br&gt;about 250 MB with a process or thread for each&lt;br&gt;- one that hangs stops the others until the restart" vertex="1">
 <mxGeometry height="150" width="350" x="40" y="930" as="geometry" />
 </mxCell>
 <mxCell id="c-4b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="&lt;b&gt;4B · A JavaScript engine inside Rust&lt;/b&gt;&lt;br&gt;+ no Node&lt;br&gt;- many npm packages do not work&lt;br&gt;- a larger program and a slower build&lt;br&gt;- a crash of the engine stops the host" vertex="1">
