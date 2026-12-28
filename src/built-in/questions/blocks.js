@@ -1,6 +1,6 @@
 // The questions in the text of the agent. An open one is a form, and one that is over shows its answer.
 const {create,button,drawing} = require('./dom');
-const {createForm,isSendKey,chooseByKey,createFault,sendText} = require('./form');
+const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen} = require('./form');
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten} = require('./text');
 
 /** showInTab(key, act): opens the question in the tab. act(view) gets its context. */
@@ -23,10 +23,14 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   // another control, such as the message field.
   circus.onKey(event => {
     if (!isSendKey(event) || !used?.box.isConnected || !used.box.checkVisibility()) return;
-    const {activeElement} = document,group = getStore()?.find(used.key)?.group;
-    if (!group || !used.box.contains(activeElement) && !activeElement.contains(used.box)) return;
+    const {activeElement} = document,question = getStore()?.find(used.key);
+    if (!question || !used.box.contains(activeElement) && !activeElement.contains(used.box)) return;
     event.preventDefault();
-    if (!event.repeat) contexts.send(group);
+    if (event.repeat) return;
+    const open = nextOpen(getStore(),question),block = open && blocks.findLast(({key}) => key === open.key);
+    if (!block) return contexts.send(question.group);
+    block.form.start();
+    block.box.scrollIntoView({block:'nearest'});
   });
 
   function toTab(key) {
@@ -57,8 +61,8 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   function paintEnd(end, group) {
     const store = getStore(),fault = store.faultOf(group);
     if (fault) return end.replaceChildren(createFault(fault,() => contexts.send(group)));
-    const send = button('mainbtn',sendText(store,group),() => contexts.send(group),'Ctrl+Enter');
-    send.disabled = store.isSending(group) || !store.count(group);
+    const wait = waitText(store,group),send = button('mainbtn',sendText(store,group),() => contexts.send(group),wait || 'Ctrl+Enter');
+    send.disabled = store.isSending(group) || !!wait;
     end.replaceChildren(create('div',{className:'ask-actions'},send));
   }
   function paintBlock(block, isLatest) {

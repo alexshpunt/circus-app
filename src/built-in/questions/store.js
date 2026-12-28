@@ -75,6 +75,8 @@ module.exports = function createStore({chats,storage,changed}) {
     changed();
   }
   const count = group => group.questions.filter(question => isAnswered(answerOf(question))).length;
+  /** How many questions of the group still need an answer. The answers go only together. */
+  const missing = group => group.questions.length - count(group);
 
   const closedOf = chat => known.get(chat)?.closed ?? [];
   const clearedKey = chat => JSON.stringify(['cleared',chat]);
@@ -113,7 +115,7 @@ module.exports = function createStore({chats,storage,changed}) {
   });
 
   return {
-    levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,
+    levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,
     groups:() => groups,
     groupsOf:chat => groups.filter(group => group.chat === chat),
     find:findQuestion,
@@ -151,7 +153,7 @@ module.exports = function createStore({chats,storage,changed}) {
     /** getWords(): {key: the comments of this question as Markdown}. The answers stay when they do not arrive. */
     async send(group, getWords = async () => ({})) {
       const {id,chat,questions} = group;
-      if (sending.has(id) || !groups.includes(group) || !count(group)) return;
+      if (sending.has(id) || !groups.includes(group) || missing(group)) return;
       // A message of the user can end the questions while the pictures of the comments load.
       const given = questions.map(answerOf);
       sending.add(id);
