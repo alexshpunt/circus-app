@@ -52,9 +52,10 @@ function renameChat(item) {
   box.querySelector('input').select();
 }
 function setChatName(item, name) {
-  item.name = name;
   if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.rename(name);
   else shell.edit(item,chat => require('chat-name').rename(chat,name));
+  // The saved data takes the name from before out of the row.
+  item.name = name;
   render();
 }
 
