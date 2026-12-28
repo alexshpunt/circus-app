@@ -29,6 +29,7 @@ export class AgentHost {
   #described = [];
   /** The chats that agents started for their own work. */
   #helpers = [];
+  #closed = [];
   #settings;
   #journal;
   #lastSeq = 0;
@@ -106,7 +107,7 @@ export class AgentHost {
 
   #introduction() {
     const agents = this.#agents.map(agent => ({...agent,...this.#index.facts(agent.id)}));
-    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,...this.#settings,...(this.#isReading && {reading:true})};
+    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,closed:this.#closed,...this.#settings,...(this.#isReading && {reading:true})};
   }
   #broadcast(message) {
     for (const send of this.#pages) this.#tell(send,message);
@@ -130,12 +131,16 @@ export class AgentHost {
     await this.#readHelpers();
   }
   async #readHelpers() {
+    this.#helpers = await this.#askForList('/helpers');
+    this.#closed = await this.#askForList('/helpers/closed');
+  }
+  async #askForList(path) {
     try {
-      this.#helpers = await this.#connection.ask('/helpers');
+      return await this.#connection.ask(path);
     } catch (error) {
       if (error instanceof LostConnection) throw error;
-      // A host from before the helpers does not know the question.
-      this.#helpers = [];
+      // An older host does not know the question.
+      return [];
     }
   }
   async #tellHelpers() {
@@ -237,6 +242,8 @@ export class AgentHost {
     this.#lastSeq = 0;
     this.#isNewJournal = true;
     this.#restarts++;
+    // The window takes the closed helpers away first, because a chat that resumes is not closed anymore.
+    this.#broadcast(this.#introduction());
     this.#broadcast({op:'restarted'});
     return this.#openJournal();
   }
