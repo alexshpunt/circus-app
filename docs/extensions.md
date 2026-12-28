@@ -201,7 +201,7 @@ The built-in extension [Terminals](../src/built-in/terminals/index.js) shows wha
 - **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window opens a stream to the terminal, and only while the user looks at it. The core first paints the screen with its history. So a window that lost its connection clears its screen and attaches again, and no text is lost or doubled. Codex and Claude Code send the output themselves.
 - **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
 
-The user starts a terminal with the plus in the tab **Terminals**, or with the row **Terminal** of a new tab. It runs the normal shell of the user, in the folder and on the machine of the chat.
+The user starts a terminal with the plus in the tab **Terminals**. A new tab has one row for all terminals, **Terminals**. When there is nothing to show, this row starts a terminal at once. It runs the normal shell of the user, in the folder and on the machine of the chat.
 
 - **The agent does not hear of it.** Its state does not list it, and the next message does not tell that the user typed there. The output goes to the agent only with a comment. This is no protection: the agent runs as the same user of the system and can find each terminal with `hc`.
 - **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.

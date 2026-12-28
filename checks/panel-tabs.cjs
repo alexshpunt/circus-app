@@ -46,19 +46,21 @@ const {openView} = require('./lib/panel.cjs');
   await at('#chat .acts button[title="Show in history"]').last().click();
   assert.equal(await shown(),'History');
 
-  // The row "Terminal" starts one each time, and each is its own.
-  await openView(app,'Terminal');
+  // Terminals has one row. The plus starts one more, and each is its own.
+  await openView(app,'Terminals');
   const line = text => at('.term-pane:visible .term-row').filter({hasText:text}).first();
-  await at('.term-pane:visible').waitFor();
+  await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
   await line('package.json').waitFor();
   await shot('terminal');
-  await at('#addPane').click();
-  await at('.view-row').filter({hasText:/^\s*Terminal\s*$/}).click();
-  await at('.term-pane:visible').waitFor();
-  assert.deepEqual(await tabs(),['History','Terminal','Terminal 2']);
+  await at('.term-bar').getByRole('button',{name:'Start a terminal of your own'}).click();
+  await at('.term-names').getByRole('tab',{name:'Terminal, yours',selected:true}).waitFor();
+  await line('shop').waitFor();
   assert.equal(await line('package.json').count(),0);
+  assert.deepEqual(await tabs(),['History','Terminals 5']);
+  await at('#addPane').click();
+  assert.equal(await at('#docNew .view-row').filter({hasText:'Terminal'}).count(),1);
 
   assert.deepEqual(errors,[]);
   await browser.close();

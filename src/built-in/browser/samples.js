@@ -15,7 +15,7 @@ const PARTS = 'a,label,input,figure,form,header,.brand';
 
 module.exports = function startSamples(circus) {
   const {kit} = circus,{icon,textIcon,clock,row:rowHtml} = kit,history = createSampleHistory(),bookmarks = shareChanges(history.bookmarks);
-  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminal',open:() => openBrowser()});
+  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminals',open:() => openBrowser()});
   const comments = circus.addComments({open:openBrowser,knows:mark => Object.hasOwn(known,mark.artifact)});
   const {anchorOf,restoreNote} = comments;
 

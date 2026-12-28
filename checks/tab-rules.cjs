@@ -26,41 +26,41 @@ const press = async (page,...keys) => {for (const key of keys) await page.keyboa
 async function panel(browser) {
   const {page,errors,until,shot,app} = await open(browser);
   const at = selector => app.locator(selector),tab = name => at('.pane-tab').filter({hasText:name});
-  // The tab in use has a star.
-  const tabs = () => at('.pane-tab').evaluateAll(all => all.map(one => one.innerText.trim() + (one.querySelector('[aria-selected=true]') ? '*' : '')));
+  // The tab in use has a star. A number after Terminals counts those that run.
+  const tabs = () => at('.pane-tab').evaluateAll(all => all.map(one => one.innerText.trim().replace(/^Terminals \d+$/,'Terminals') + (one.querySelector('[aria-selected=true]') ? '*' : '')));
   const menu = name => at('.tab-menu').getByRole('menuitem',{name});
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await at('#chat .bubble').first().waitFor();
   await page.keyboard.press('Control+j');
   await at('.view-row').filter({hasText:'14 files'}).click();
-  for (const name of ['Changes','Terminal','History']) await openView(app,name);
-  await until(tabs,['Files','Changes','Terminal','History*']);
+  for (const name of ['Changes','Terminals','History']) await openView(app,name);
+  await until(tabs,['Files','Changes','Terminals','History*']);
 
   // The keys follow the user into the panel. They go around, and a digit goes to a place.
   await press(page,'Control+Tab');
-  await until(tabs,['Files*','Changes','Terminal','History']);
+  await until(tabs,['Files*','Changes','Terminals','History']);
   await press(page,'Control+Shift+Tab','Control+PageUp','Control+PageDown','Control+2');
-  await until(tabs,['Files','Changes*','Terminal','History']);
+  await until(tabs,['Files','Changes*','Terminals','History']);
   await press(page,'Control+9');
-  await until(tabs,['Files','Changes','Terminal','History*']);
+  await until(tabs,['Files','Changes','Terminals','History*']);
   await press(page,'Control+Shift+PageUp','Control+Shift+PageUp');
-  await until(tabs,['Files','History*','Changes','Terminal'],'The tab moves');
+  await until(tabs,['Files','History*','Changes','Terminals'],'The tab moves');
   await press(page,'Control+Shift+PageDown','Control+Shift+PageDown','Control+Shift+PageDown');
-  await until(tabs,['Files','Changes','Terminal','History*'],'It stops at the end');
+  await until(tabs,['Files','Changes','Terminals','History*'],'It stops at the end');
 
   // The middle button closes any tab without a look at it. The closed tab comes back to its place.
   await tab('Changes').click({button:'middle'});
-  await until(tabs,['Files','Terminal','History*']);
+  await until(tabs,['Files','Terminals','History*']);
   await tab('History').click({button:'middle'});
-  await until(tabs,['Files','Terminal*']);
+  await until(tabs,['Files','Terminals*']);
   await press(page,'Control+Shift+T');
-  await until(tabs,['Files','Terminal','History*']);
+  await until(tabs,['Files','Terminals','History*']);
   await press(page,'Control+Shift+T');
-  await until(tabs,['Files','Changes*','Terminal','History']);
+  await until(tabs,['Files','Changes*','Terminals','History']);
 
   // A closed terminal runs on, and comes back with its text.
   await tab('Terminal').locator('[role=tab]').click();
-  await at('.term-pane:visible .term-screen').click();
+  await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await press(page,'p','w','d','Enter');
   const printed = () => at('.term-pane:visible .term-row').filter({hasText:'/work/shop'}).first().waitFor();
   await printed();
@@ -69,10 +69,10 @@ async function panel(browser) {
   // Keys work in another keyboard layout too.
   await at('body').evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
     {key:'Е',code:'KeyT',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true})));
-  await until(tabs,['Files','Changes','Terminal*','History']);
+  await until(tabs,['Files','Changes','Terminals*','History']);
   await printed();
   await press(page,'Control+t');
-  await until(tabs,['Files','Changes','Terminal','History','New tab*']);
+  await until(tabs,['Files','Changes','Terminals','History','New tab*']);
   await press(page,'Control+F4');
 
   // The menu opens at the pointer. The kept tab comes to the front before the shown one goes.

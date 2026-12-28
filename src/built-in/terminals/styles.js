@@ -28,7 +28,6 @@ module.exports = `
 .term-foot .icon-button+.icon-button {margin-left:-12px}
 .term-foot.refused .minibtn {animation:term-refused .5s}
 @keyframes term-refused {30% {background:var(--chosen);color:var(--chosen-ink)}}
-.term-empty .minibtn {justify-self:center;margin-top:8px}
 .term-empty {display:grid;gap:4px;padding:24px;text-align:center}
 .term-empty span {color:var(--ink-secondary)}
 

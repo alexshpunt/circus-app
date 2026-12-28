@@ -16,8 +16,7 @@ module.exports = function createTab(circus, look) {
   const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere,reopen});
-  circus.addTabs({name:'Terminal',icon:'terminal',open:() => own.start()});
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showOrStart,reopen});
   // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
   const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
@@ -79,8 +78,8 @@ module.exports = function createTab(circus, look) {
       tab.shows();
       tools.hide();
       const isOut = work.known().length > 0;
-      empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'No terminal runs';
-      empty.lastChild.textContent = isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
+      empty.firstChild.textContent = work.isStarting() ? 'Starting…' : isOut ? 'Each terminal has a tab of its own' : 'No terminal runs';
+      empty.lastChild.textContent = work.isStarting() ? '' : isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
         : 'What the agent leaves running shows here, such as a server or a build. The plus starts a terminal of your own.';
       return;
     }
@@ -144,6 +143,13 @@ module.exports = function createTab(circus, look) {
   function showHere() {
     openHere();
     panes.get(current)?.focus();
+  }
+  /** The row of a new tab. With nothing to show it starts a terminal of the user, so that one press is enough. */
+  function showOrStart() {
+    showHere();
+    if (here().length || work.isStarting()) return;
+    box.focus();
+    start();
   }
   /** The user goes to a comment on this terminal. */
   function goTo(id) {
