@@ -100,7 +100,7 @@ const RECORDED_MS = 1200;
   await record();
   await shot('new-chat');
   await at('#sendTake').click();
-  await player.waitFor();
+  await at('#chat .bubble audio').waitFor();
   await page.waitForFunction(() => messages.some(({message}) => message?.message?.params?.prompt?.some(({type}) => type === 'audio')));
   assert.equal(await at('#input').inputValue(),DRAFT);
   assert.match(await page.locator('.shell .chat-tab.current').innerText(),/Voice message/);
