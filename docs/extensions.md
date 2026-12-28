@@ -159,9 +159,9 @@ export default function (pi) {
 
 An agent that speaks ACP needs no extension: it tells `audio` in its prompt capabilities.
 
-## The terminals of an agent
+## Terminals
 
-The built-in extension [Terminals of the agent](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.
+The built-in extension [Terminals](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The user can also start terminals of their own there. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.
 
 - **The list has terminals, not processes.** Most processes under an agent are its own plumbing, and the user cannot do anything with them.
 - **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time.
@@ -175,6 +175,14 @@ The built-in extension [Terminals of the agent](../src/built-in/terminals/index.
 - **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
 - **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window opens a stream to the terminal, and only while the user looks at it. The core first paints the screen with its history. So a window that lost its connection clears its screen and attaches again, and no text is lost or doubled. Codex and Claude Code send the output themselves.
 - **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
+
+The user starts a terminal with the plus in the tab **Terminals**, or with the row **Terminal** of a new tab. It runs the normal shell of the user, in the folder and on the machine of the chat.
+
+- **The agent does not hear of it.** Its state does not list it, and the next message does not tell that the user typed there. The output goes to the agent only with a comment. This is no protection: the agent runs as the same user of the system and can find each terminal with `hc`.
+- **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.
+- **It lives in Circus Core.** So it goes on after a restart of Circus, and also when the agent sleeps. The agent host starts it and tells all windows which ones there are.
+- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list. A shell that failed stays with its output until **Clear**, because the reason can stand there.
+- **It belongs to the chat, not to the session.** A new chat has no session before the first message, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
 
 ## Workflow
 

@@ -146,6 +146,8 @@ module.exports = function createTab(circus, look) {
     else if (work.find(id)) choose(id);
   }
   function show() {
+    // A tab that the user just closed gives its terminal back first.
+    paint();
     const out = work.running().find(({id}) => own.has(id));
     if (out && !here().some(({isRunning}) => isRunning)) own.open(out.id);
     else showHere();

@@ -63,7 +63,7 @@ module.exports = function createTerminalSamples({title,clock,changed}) {
     add('dev-server','npm run dev',programs.server,{minutes:26});
     add('unit-tests','npx vitest --watch',programs.tests,{minutes:8});
     add('create-api','npm create api@latest orders-api',programs.question,{minutes:3});
-    add('shell','zsh',shell,{minutes:12,machine:'workstation'});
+    add('shell','zsh',io => shell(io,['git status','ls']),{minutes:12,machine:'workstation'});
     add('lint','npm run lint',programs.lint,{minutes:9,exit:1});
     add('build','npm run build',programs.build,{minutes:18,exit:0,lasted:2300});
   }

@@ -34,6 +34,7 @@ const {openView} = require('./lib/panel.cjs');
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await at('#chat .bubble').first().waitFor();
   for (const name of ['Changes','Files','Terminal']) await openView(app,name);
+  await at('.term-pane:visible').waitFor();
   assert.deepEqual(await rows(),['Changes Files Terminal**']);
 
   // The lower side of the panel takes the tab. Esc leaves all as it was.
@@ -44,7 +45,7 @@ const {openView} = require('./lib/panel.cjs');
   assert.deepEqual(await rows(),['Changes Files Terminal**']);
   await drag('Terminal',...await side('.panel-tiles',.5,.9));
   assert.deepEqual(await rows(),['Changes Files*','Terminal**']);
-  const upper = await box('#docFiles'),lower = await box('.terminal:visible');
+  const upper = await box('#docFiles'),lower = await box('.term-pane:visible');
   assert(upper.height > 200 && upper.y + upper.height < lower.y,'Files stands over the terminal');
 
   // A pane at the side makes the panel wide enough, and the chat stays next to it.
@@ -70,11 +71,11 @@ const {openView} = require('./lib/panel.cjs');
   assert.deepEqual(lost,[]);
 
   // The pane that the user works in gets the keys, the new tabs and the settings.
-  await at('.terminal:visible').click();
+  await at('.term-pane:visible .term-screen').click();
   assert.deepEqual(await rows(),['Changes*','Files*','Terminal**']);
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
-  await at('.terminal:visible').getByText('package.json').first().waitFor();
+  await at('.term-pane:visible .term-row').filter({hasText:'package.json'}).first().waitFor();
   await at('.pane-bar').filter({hasText:'Terminal'}).getByTitle('New tab').click();
   assert.deepEqual(await rows(),['Changes*','Files*','Terminal New tab**']);
   await at('#docNew .view-row').filter({hasText:'History'}).click();

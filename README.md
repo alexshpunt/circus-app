@@ -69,7 +69,7 @@ When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminal
 
 ## What is missing
 
-- Changes, Terminal, dictation and calls. The [prototype](./docs/prototype.md) simulates them.
+- Changes, dictation and calls. The [prototype](./docs/prototype.md) simulates them.
 - Views for PDF, Office files and 3D models. **Files** shows text, code, Markdown, pictures, films, sounds and HTML.
 - Plans of an agent, and files other than pictures in a message.
 - Your own programs open only files of this computer. A file on another machine opens in **Files**.

@@ -147,7 +147,7 @@ function takeAway(chats) {
 }
 function askToDelete(item) {
   const name = `<strong>${esc(item.name)}</strong>`,busy = !item.parked && busyWith(item);
-  const work = busy ? `${name} ${busy}. ` : '';
+  const work = busy ? `${name} ${busy}. ` : '',endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
   ask({item,key:'delete',label:'Delete chat',yes:'Delete',run:() => deleteChat(item),
-    text:work + (shell.isReal(item) ? `Delete ${busy ? 'it' : name} from Circus? The agent keeps its own copy of the session.` : `Delete ${busy ? 'it' : name} for good?`)});
+    text:work + (shell.isReal(item) ? `Delete ${busy ? 'it' : name} from Circus? The agent keeps its own copy of the session.${endsTerminals ? ' Your terminals in it end.' : ''}` : `Delete ${busy ? 'it' : name} for good?`)});
 }

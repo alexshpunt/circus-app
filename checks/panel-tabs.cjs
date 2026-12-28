@@ -46,29 +46,19 @@ const {openView} = require('./lib/panel.cjs');
   await at('#chat .acts button[title="Show in history"]').last().click();
   assert.equal(await shown(),'History');
 
-  // Each terminal is its own. A command prints its lines one after another, and Ctrl+C ends a running one.
+  // The row "Terminal" starts one each time, and each is its own.
   await openView(app,'Terminal');
-  const log = at('.terminal:visible [role=log]'),input = at('.terminal:visible input');
-  await page.keyboard.type('cat pack');
-  await page.keyboard.press('Tab');
+  const line = text => at('.term-pane:visible .term-row').filter({hasText:text}).first();
+  await at('.term-pane:visible').waitFor();
+  await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
-  assert.match(await log.innerText(),/cat package\.json[\s\S]*"lantern-checkout"/);
-  await page.keyboard.type('npm test');
-  await page.keyboard.press('Enter');
-  await log.getByText('pass 23').waitFor();
-  await page.keyboard.type('npm start');
-  await page.keyboard.press('Enter');
-  await log.getByText('Listening on').waitFor();
-  assert.ok(await at('.terminal:visible > .terminal-prompt > span').isHidden(),'A running command has no prompt');
-  await page.keyboard.press('Control+c');
-  assert.ok(await at('.terminal:visible > .terminal-prompt > span').isVisible());
-  await page.keyboard.press('ArrowUp');
-  assert.equal(await input.inputValue(),'npm start');
+  await line('package.json').waitFor();
   await shot('terminal');
   await at('#addPane').click();
   await at('.view-row').filter({hasText:/^\s*Terminal\s*$/}).click();
+  await at('.term-pane:visible').waitFor();
   assert.deepEqual(await tabs(),['History','Terminal','Terminal 2']);
-  assert.equal(await log.innerText(),'');
+  assert.equal(await line('package.json').count(),0);
 
   assert.deepEqual(errors,[]);
   await browser.close();

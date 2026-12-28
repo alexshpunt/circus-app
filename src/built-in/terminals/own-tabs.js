@@ -80,6 +80,8 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
     if (!terminal) return void kit.toast('This terminal is not in the list any more.');
     if (!made.has(id)) made.set(id,create(id,nameOf(terminal)));
     const own = made.get(id);
+    // Closed a moment ago, and nothing was painted since.
+    if (own.pane && !own.tab.isOpen()) shut(own);
     if (!own.pane) fill(own,terminal);
     own.tab.open();
     draw(own,terminal);
