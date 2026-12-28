@@ -94,6 +94,7 @@ module.exports=({steps,markedPicture})=>(doc,{view,annotations,show,close,refres
   page.addEventListener('keydown',history.keydown);
   doc.places={
     of:({point,normal,part,view,number})=>({point,normal,part,view,number}),
+    facts:({view})=>({still:view.join()}),
     find(mark){
       const {number,...spot}=mark.anchor;
       return spot.point?Object.assign(note(spot,number),{mark,text:mark.sent?'':mark.comment}):null;

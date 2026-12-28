@@ -193,10 +193,10 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
     function keep(mark) {
       const text = docs.find(entry => entry.isText && entry.name === mark.artifact);
       if (!disk || !text && !mark.disk) return;
-      const entry = text ? ready(text) : docAt(mark.artifact),{shot,number,strokes} = mark.anchor;
+      const entry = text ? ready(text) : docAt(mark.artifact),{shot} = mark.anchor;
       content.wait(entry,mark);
       // The message takes the picture of a mark at once, so it has to be here.
-      if (!text && !mark.sent && !shot && (number || strokes)) content.load(entry);
+      if (!text && !mark.sent && !shot && mark.picture) content.load(entry);
     }
 
     // The viewer follows the disk while the user sees it.

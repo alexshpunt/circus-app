@@ -462,6 +462,8 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
       const still={...(film&&{moment}),...(doc.shot&&{shot:doc.shot})};
       return strokes?{strokes,...still}:{x,y,number,...still,...(stroke&&{strokes:[stroke]})};
     },
+    facts:a=>film&&{order:a.moment,still:String(a.moment)},
+    isUnseen:a=>!!(doc.shot||a.stroke),
     words:a=>(a.pin&&!a.stroke?'Point, ':'')+a.quote,
     find(mark){
       const {number,x,y,strokes}=mark.anchor;

@@ -1,6 +1,6 @@
 // `documents` is where the comments go: the message (annotations/collection.js) or another place (annotations/target.js).
 function reviewThread({stage,refresh,close,annotations,documents}){
-  const selectionTools=require('annotations/toolbar'),{markOf,placeOf,wordsOf}=require('annotations/places');
+  const selectionTools=require('annotations/toolbar'),{markOf,quoteOf}=require('annotations/places');
   const box=document.createElement('div');
   box.className='format-menu feedback-popup review-thread';
   box.hidden=true;
@@ -219,8 +219,7 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       if(mark)view.quotedNumber=Math.max(view.quotedNumber||0,a.number);
       dismiss();
       panels.showChat();
-      documents.quote({artifact:a.doc.name,scope:mark?[a.when,'Mark '+a.number].filter(Boolean).join(' · '):a.scope,
-        quote:wordsOf(a),...(a.code!==undefined&&{code:a.code,words:!!a.range}),...((a.doc.shot||a.stroke)&&{anchor:placeOf(a)})},mark&&{owner:a,changed:count=>quoted(a,count),sent(gone){
+      documents.quote(quoteOf(a),mark&&{owner:a,changed:count=>quoted(a,count),sent(gone){
         a.quoted=view.quotedNumber=0;
         if(!gone||a.mark)return;
         a.mark={...markOf(a),comment:'',sent:true};

@@ -123,7 +123,11 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
     }
   };
   return {
-    aside:sheet.aside,addSheet:sheet.addSheet,share,
+    aside:sheet.aside,share,
+    addSheet(entry) {
+      sheet.addSheet(entry);
+      entry.places = {...entry.places,facts:({place}) => place?.element && {about:'Element: `' + place.css.join(' >>> ') + '`'}};
+    },
     isReady:() => ready,
     /** Shows another document, or none. */
     show(next) {

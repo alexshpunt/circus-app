@@ -53,22 +53,21 @@ module.exports=function createFormatter({quoteRange,owner,quoteMarkdown,feedback
     if(to<end)runs.push({text:text.slice(to,end)});
     return runs;
   }
-  // The annotations of a video or a sound go together, in the order of time.
-  function inTime(batch){
-    const when=({anchor})=>anchor?.moment??anchor?.from;
-    const films=Map.groupBy(batch.filter(mark=>when(mark)!=null),mark=>mark.artifact);
+  // The annotations of a content with an order, such as a video or a sound, go together in this order.
+  function inOrder(batch){
+    const ordered=Map.groupBy(batch.filter(mark=>mark.order!=null),mark=>mark.artifact);
     return batch.flatMap(mark=>{
-      if(when(mark)==null)return [mark];
-      const all=films.get(mark.artifact)||[];
-      films.delete(mark.artifact);
-      return all.toSorted((a,b)=>when(a)-when(b));
+      if(mark.order==null)return [mark];
+      const all=ordered.get(mark.artifact)||[];
+      ordered.delete(mark.artifact);
+      return all.toSorted((a,b)=>a.order-b.order);
     });
   }
   function formatBatch(batch){
-    // Each picture goes once, before its first annotation. Each frame of a video, each view of a 3D model and each snapshot is a picture.
+    // Each picture goes once, before its first annotation. A content can have several pictures, such as the frames of a video.
     const pictures=new Set(),picture=require('annotations/quoted-picture').keyOf;
-    return inTime(batch).map(mark=>{
-      const parts=[quoteMarkdown(quoteRuns(mark)),mark.anchor?.element&&'Element: `'+mark.anchor.css.join(' >>> ')+'`',feedbackText(mark),
+    return inOrder(batch).map(mark=>{
+      const parts=[quoteMarkdown(quoteRuns(mark)),mark.about,feedbackText(mark),
         ...(mark.attachments||[]).map(src=>'![Attachment]('+src+')')];
       if(mark.picture&&!pictures.has(picture(mark))){
         pictures.add(picture(mark));

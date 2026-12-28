@@ -2,6 +2,10 @@
 // A content sets `doc.places`. All of it is optional, and without it the comments use the text and the elements of the page:
 //   of(note)          the place as data that only the content reads. A note can also have it ready in `note.place`.
 //   words(note)       the place in words for the agent, if they are not the quote of the note
+//   facts(note)       what the message must know of the place, because it does not read the place itself:
+//                     {order, still, about}. `order` is a number: the comments of one content go to the agent in this order.
+//                     `still` names the picture, if the content has several. `about` is a line for the agent.
+//   isUnseen(note)    the agent cannot see this place in the file, so a quote takes the picture with it
 //   find(mark, note)  the comment at its place in the content of now, or null. `note` is the comment that waits for it.
 //   shows(note)       whether the user sees its place now
 //   reach(note)       opens the part of the content with the place
@@ -33,13 +37,22 @@ function placeInPage({doc:{page},target,range}) {
 /** The place of a comment as data. Of a comment whose content is gone, only the old place is known. */
 const placeOf = note => note.lost || note.place || (note.doc.places?.of ?? placeInPage)(note);
 
+// The agent gets whole lines, and the words if the user marked only a part of them.
+const codeOf = note => note.code !== undefined && {code:note.code,words:!!note.range};
+
 /** The place in words for the agent. */
 const wordsOf = note => note.doc.places?.words?.(note) ?? note.quote;
+
+const factsOf = note => note.doc.places?.facts?.(note);
+
+/** A quote of the place for the message field. */
+const quoteOf = note => ({artifact:note.doc.name,scope:note.pin ? [note.when,'Mark ' + note.number].filter(Boolean).join(' · ') : note.scope,quote:wordsOf(note),
+  ...codeOf(note),...(note.doc.places?.isUnseen?.(note) && {anchor:placeOf(note),...factsOf(note)})});
 
 /** The comment as the message keeps it. `disk`: its view finds its place before it has the file. */
 const markOf = note => ({artifact:note.doc.name,disk:(note.doc.host || note.doc).disk,
   picture:!!(note.pin || note.strokes) && !!note.doc.places?.picture,passage:note.passage,scope:note.scope,quote:note.quote,
-  ...(note.code !== undefined && {code:note.code,words:!!note.range}),anchor:placeOf(note)});
+  ...codeOf(note),...factsOf(note),anchor:placeOf(note)});
 
 /** The comment of a mark on the text or on an element of a page. Its range is missing if the text is another one now. */
 function noteInPage(doc,mark) {
@@ -67,4 +80,4 @@ function findPlace(doc,mark,{note = {},inPage = noteInPage} = {}) {
   return mark.anchor.target ? inPage(doc,mark) : null;
 }
 
-module.exports = {placeOf,wordsOf,markOf,noteInPage,findPlace};
+module.exports = {placeOf,quoteOf,markOf,noteInPage,findPlace};

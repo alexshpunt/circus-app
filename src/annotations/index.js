@@ -1,11 +1,12 @@
 // Only serializable chat and document anchors cross the window boundary, never DOM ranges.
 module.exports=function createAnnotations(options){
+  const upgrade=require('annotations/old-marks');
   const {chat,turns,entries=[],renderComposer,updateJump}=options;
   const styles=document.createElement('style');
   styles.textContent=require('annotations/styles');
   document.head.append(styles);
   const marks=entries.filter(m=>m.artifact||turns[m.turn])
-    .map(m=>m.artifact?{...m}:{...m,turn:turns[m.turn]});
+    .map(m=>m.artifact?upgrade({...m}):{...m,turn:turns[m.turn]});
   const drafts=()=>marks.filter(m=>!m.sent);
   const meaning=r=>({'❓':'Explain this','🚫':'Exclude this'}[r]||r);
   const shared={...options,marks,drafts,meaning};

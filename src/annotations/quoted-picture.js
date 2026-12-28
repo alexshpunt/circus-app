@@ -1,6 +1,6 @@
 // The picture next to the message, with the marks that the message quotes and their numbers.
 // Several quotes from one picture bring it once.
-const keyOf = ({artifact,anchor}) => artifact + '@' + (anchor?.shot?.id ?? anchor?.moment ?? anchor?.view ?? '');
+const keyOf = ({artifact,anchor,still}) => artifact + '@' + (anchor?.shot?.id ?? still ?? '');
 const pictures = new Map();
 module.exports = {
   keyOf,

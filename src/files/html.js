@@ -133,7 +133,7 @@ function showPage(entry,{follow,lost,...view}) {
   marks.addSheet(entry);
   page.append(entry.sheet,frame.element);
   page.onfocus = () => {if (!marks.aside()) frame.focus()};
-  entry.places = {
+  Object.assign(entry.places,{
     surface:() => entry.sheet,
     bring:marks.bring,
     /** A comment that was here before keeps what it has on the sheet. */
@@ -143,7 +143,7 @@ function showPage(entry,{follow,lost,...view}) {
       const {place,siteId,source,target,rows} = note;
       return {place,siteId,source,target,rows};
     }
-  };
+  });
   marks.show(entry);
 
   return {

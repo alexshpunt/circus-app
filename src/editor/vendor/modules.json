@@ -639,6 +639,9 @@
   "files/viewer": [
     "../../files/viewer.js"
   ],
+  "annotations/old-marks": [
+    "../../annotations/old-marks.js"
+  ],
   "annotations/places": [
     "../../annotations/places.js"
   ],

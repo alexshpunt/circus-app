@@ -1,13 +1,15 @@
 // A place for comments outside the message, such as the answer to a question. A view of documents takes it instead of
 // the message (collection.js), and the comments look and work the same.
 
+const upgrade = require('annotations/old-marks');
+
 /**
  * name: how the buttons call the place, such as "answer". marks: the comments from an earlier start.
  * changed(): runs after each change. send(mark): sends one comment at once. Without it the view has no "Send now".
  * format(marks): the text of comments for the agent.
  */
 module.exports = function createTarget({name,marks = [],changed = () => {},send,format}) {
-  const list = [...marks],views = new Set();
+  const list = marks.map(upgrade),views = new Set();
   function update() {
     for (const sync of views) sync();
     changed();
@@ -43,7 +45,7 @@ module.exports = function createTarget({name,marks = [],changed = () => {},send,
     /** Takes the comments that the place has now, for example after a change in another chat of the window. */
     set(marks) {
       if (marks.length === open().length && marks.every(mark => list.includes(mark))) return;
-      list.splice(0,list.length,...marks);
+      list.splice(0,list.length,...marks.map(upgrade));
       for (const sync of views) sync();
     },
     /** These comments as Markdown for the agent, with their pictures. */

@@ -185,6 +185,7 @@ module.exports=tools=>{
     player.show();
     doc.places={
       of:({from,to,number})=>({from,to,number}),
+      facts:({from})=>({order:from}),
       find(mark){
         const {from,to,number}=mark.anchor;
         return from===undefined?null:Object.assign(note(from,to??undefined,number),{mark,text:mark.sent?'':mark.comment});
