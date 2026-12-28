@@ -23,7 +23,7 @@ let failed;
   const page = await browser.newPage({viewport:{width:1500,height:950},reducedMotion:'reduce'}),errors = [];
   page.setDefaultTimeout(15000);
   page.on('pageerror',error => errors.push(error.stack));
-  const app = appOf(page),find = selector => app.locator(selector);
+  const app = appOf(page),find = (selector, options) => app.locator(selector,options);
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/terminals-${name}.png`})};
   // The same view in the dark theme and in a narrow window.
   async function looks(name) {
