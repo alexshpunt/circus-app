@@ -18,6 +18,7 @@ root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-style
     <div id="drag-status" role="status" class="sr-only"></div>
     <div id="news" role="status" class="sr-only"></div>
     <div id="notice" role="status" hidden><span></span><button data-action="undo">Undo</button></div>
+    <div id="foot"></div>
   </nav>
   <div id="sidebarEdge" role="separator" aria-orientation="vertical" aria-label="Sidebar width"
     tabindex="0" title="Drag to resize · Double-click to reset"></div>

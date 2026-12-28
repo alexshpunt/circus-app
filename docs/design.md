@@ -155,6 +155,10 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 The buttons inside a search field are flat, because the field is a recess and a raised plate in it would be a second layer. Their plate comes with the pointer. They keep 4px to each edge of the field, as the buttons of a card do.
 
+## Settings
+
+**Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. The menu of the name **Circus** and Ctrl+, open the settings too. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out.
+
 ## Archive
 
 × closes a chat in one step. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
@@ -177,7 +181,7 @@ Circus deletes its own chat and never the session files of the agent.
 **Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.
 
 - **The place stays.** Hide is a mark on the row and not a move. **Show** brings the row back between the same neighbors.
-- **Hidden keeps to the bottom edge,** outside the scroll of the list, so it is always one press away. It takes at most half of the sidebar and scrolls inside. Without a hidden row there is no block.
+- **Hidden keeps to the bottom, right above Settings,** outside the scroll of the list, so it is always one press away. It takes at most half of the sidebar and scrolls inside. Without a hidden row there is no block.
 - **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
 - **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
 - **No notice after Hide and Show.** Each of them undoes the other in one step.
