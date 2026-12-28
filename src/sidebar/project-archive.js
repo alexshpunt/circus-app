@@ -56,16 +56,19 @@ async function deleteProject(project) {
   if (!project.parked) return;
   withoutRow(project,() => {
     forgetMove();
-    const chats = descendants(project).filter(item => item.type === 'topic'),main = chats.find(chat => chat.main);
-    for (const chat of chats) {
-      // An empty first chat has nothing to delete.
-      if (chat === main && !chat.harness) continue;
-      windows.delete(chat);
-      shell.remove(chat);
-    }
-    project.parent.children.splice(project.parent.children.indexOf(project),1);
-    if (main) keepMain(main);
+    removeProject(project);
   });
+}
+function removeProject(project) {
+  const chats = descendants(project).filter(item => item.type === 'topic'),main = chats.find(chat => chat.main);
+  for (const chat of chats) {
+    // An empty first chat has nothing to delete.
+    if (chat === main && !chat.harness) continue;
+    windows.delete(chat);
+    shell.remove(chat);
+  }
+  project.parent.children.splice(project.parent.children.indexOf(project),1);
+  if (main) keepMain(main);
 }
 // The first chat holds the sidebar of the window, so it stays in the tree, out of sight if it was used.
 function keepMain(main) {

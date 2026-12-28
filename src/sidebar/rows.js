@@ -59,8 +59,9 @@ function archiveSection(parent) {
   const closed = archived(parent);
   if (!closed.length) return '';
   const {id,name} = archiveRow(parent),open = !!parent.archiveOpen;
-  const title = 'Show or hide archived chats'+(parent === state.root ? '' : ' in '+parent.name);
-  return `<div class="entry"><div class="row history" data-id="${id}">${primary(icon('history')+text('name',name)+chevron(),title,`aria-expanded="${open}"`)}</div>
+  const place = parent === state.root ? '' : parent.name,title = 'Show or hide archived chats'+(place && ' in '+place);
+  return `<div class="entry"><div class="row history" data-id="${id}">${primary(icon('history')+text('name',name)+chevron(),title,`aria-expanded="${open}"`)}
+    ${action('delete','Empty the archive'+(place && ' of '+place))}</div>
     ${open ? `<div class="children">${closed.map(entry).join('')}</div>` : ''}</div>`;
 }
 function focusItem(item, action='open') {
@@ -109,7 +110,9 @@ nav.addEventListener('click', event => {
       return isClosed(item) ? restoreProject(item) : toggle(item);
     case 'fold': return toggle(item,'fold');
     case 'park': return item.type === 'group' ? closeProject(item) : closeChat(item);
-    case 'delete': return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
+    case 'delete':
+      if (item.type === 'history') return askToEmpty(item.parent);
+      return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
     case 'undo': return undoMove();
     case 'chat': return startChat(item);
     case 'project': return createProject(item);

@@ -125,6 +125,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 × on a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
 
+The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
+
 Circus deletes its own chat and never the session files of the agent.
 
 ## Comments on everything

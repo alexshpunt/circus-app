@@ -504,6 +504,7 @@
     "../../sidebar/helpers.js",
     "../../sidebar/question.js",
     "../../sidebar/archive.js",
+    "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
     "../../sidebar/move.js",
