@@ -88,6 +88,8 @@ function treeGaps(tree) {
     await page.keyboard.press('Escape');
     await at('#paneTitle').click();
     await look('chat-look');
+    await at('#chatLook').getByRole('button',{name:'More icons'}).click();
+    await look('chat-icons');
     await page.keyboard.press('Escape');
     await at('#modelChip').click();
     await look('models');

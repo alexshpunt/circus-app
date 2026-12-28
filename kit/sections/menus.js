@@ -13,6 +13,7 @@ const chatRows=(name,agent,{color,note}={})=>[
   {name:'Restart',icon:actionIcon('restart'),run:nothing},
   {name:'Fork',icon:actionIcon('branch'),off:!!note,run:nothing},
   {name:'Rename',key:'F2',icon:actionIcon('rename'),run:nothing},
+  {name:'Change Icon',icon:harness(agent),run:nothing},
   {name:'Stop',icon:actionIcon('stop'),off:!note,run:nothing},
   {},
   {name:'Delete',danger:true,icon:actionIcon('trash'),run:nothing}];

@@ -80,6 +80,7 @@ Every button has a tooltip, because an icon alone does not say what it does.
 ## Two sets of icons
 
 - **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
+- **The user chooses icons from two libraries.** A chat takes a color icon: a gradient from Fluent System Icons or a picture from Fluent Emoji. A project takes an outline over a pale fill, in the color of the project. So the sidebar shows at a glance what is a project and what is an agent.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
 
 Signs without a body, such as arrows, the plus, the cross and the buttons of the window, are plain in both places.

@@ -1,5 +1,5 @@
 let piece;
-/** A card next to a row for one thing of its project or chat. keep() can refuse to close the card, undo() runs on Escape. */
+/** A card next to a row for one thing of its project or chat. content: HTML or an element. keep() can refuse to close the card, undo() runs on Escape. */
 function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
   closePiece();
   const box = document.createElement('div');
@@ -8,7 +8,8 @@ function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
   box.tabIndex = -1;
   box.setAttribute('role','dialog');
   box.setAttribute('aria-label',label+': '+item.name);
-  box.innerHTML = content;
+  if (content instanceof Node) box.append(content);
+  else box.innerHTML = content;
   nav.append(box);
   placeAtRow(box,item);
   piece = {box,item};
@@ -18,6 +19,8 @@ function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
   box.addEventListener('keydown',event => {
     event.stopPropagation();
     if (event.isComposing || !['Enter','Escape'].includes(event.key)) return;
+    // Enter on a button of the card presses it.
+    if (event.key === 'Enter' && event.target.closest('button')) return;
     event.preventDefault();
     if (event.key === 'Escape') undo();
     else if (!keep()) return;

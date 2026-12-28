@@ -9,14 +9,7 @@
       <label>Name<input type="text" id="chatName" autocomplete="off" spellcheck="false"></label>
       <button class="icon-button" id="resetName" title="Reset to default name" aria-label="Reset to default name"></button>
     </div>
-    <fieldset><legend>Icon</legend>
-      <div class="look-choices"><div id="chatIcons"></div><button id="moreIcons" class="look-more" title="More icons" aria-label="More icons" aria-expanded="false" aria-controls="iconLibrary"></button></div>
-      <div id="iconLibrary" class="look-extra" hidden>
-        <div id="libraryIcons" class="look-choices"></div>
-        <button id="uploadIcon">Upload image…</button><input type="file" id="iconFile" accept="image/*" aria-label="Icon image" hidden>
-        <p id="iconError" role="alert"></p>
-      </div>
-    </fieldset>
+    <div id="chatIcons"></div>
     <fieldset><legend>Color</legend>
       <div class="look-choices"><div id="chatColors"></div><button id="customColor" class="look-more" title="Custom color" aria-label="Custom color" aria-expanded="false" aria-controls="colorPicker"><span></span></button></div>
       <div id="colorPicker" class="look-extra" hidden></div>

@@ -9,8 +9,8 @@ function projectMenu(project) {
   return [
     {head:project.name,icon:projectIcon(look),color},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),run:() => renameProject(project)},
-    {name:'Change Icon',icon:projectIcon(look),run:() => changeLook(project,'Change icon',iconChoices)},
-    {name:'Change Color',icon:`<span class="color-dot" style="background:${color}"></span>`,run:() => changeLook(project,'Change color',look => colorChoices(look) + tintChoice(look))},
+    {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
+    {name:'Change Color',icon:`<span class="color-dot" style="background:${color}"></span>`,run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
     {},
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:!projectAction(project),run:() => askToDeleteProject(project)}
@@ -58,16 +58,29 @@ function keepRename(draw) {
   renaming.moves = false;
 }
 
-// The project itself shows each choice at once, so the card needs no preview and no Save.
-function changeLook(project, label, choices) {
+// The project itself shows each choice at once, so the cards need no preview and no Save.
+function setAppearance(project, change) {
+  project.appearance = {...projectAppearance(project),custom:true,...change};
+  render();
+}
+function putBack(project) {
   const before = project.appearance;
-  const show = appearance => {
-    project.appearance = appearance;
+  return () => {
+    project.appearance = before;
     render();
   };
-  const box = openPiece(project,{label,content:choices(projectAppearance(project)),undo:() => show(before)});
+}
+function changeProjectIcon(project) {
+  const picker = projectIconPicker({icon:projectAppearance(project).icon,color:() => projectAppearance(project).color,
+    choose:icon => setAppearance(project,{icon}),toggled:() => placeAtRow(box,project)});
+  const box = openPiece(project,{label:'Change icon',content:picker.element,undo:putBack(project)});
+  box.querySelector('input:checked').focus();
+}
+function changeProjectColor(project) {
+  const look = projectAppearance(project);
+  const box = openPiece(project,{label:'Change color',content:colorChoices(look) + tintChoice(look),undo:putBack(project)});
   box.addEventListener('change',({target:{name,value,checked}}) =>
-    show({...projectAppearance(project),custom:true,[name]:name === 'tint' ? checked : value}));
+    setAppearance(project,{[name]:name === 'tint' ? checked : value}));
   box.querySelector('input:checked').focus();
 }
 let pickProjectFolder;

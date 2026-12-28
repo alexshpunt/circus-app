@@ -5,7 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 
 const errors = [];
-const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Stop','Sleep','Delete'];
+const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Change Icon','Stop','Sleep','Delete'];
 
 async function open(browser) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
@@ -99,6 +99,29 @@ async function resetName({page,row,choice,choose}) {
     await choose('Second name','Reset to Default Name');
     await row(name).waitFor();
     assert.ok(await isOff(name));
+  }
+}
+
+// A chat takes an icon also while its page is not loaded, and the open chat shows it in its header.
+async function changeIcon({page,tree,row,choose}) {
+  const piece = tree.locator('.piece'),mark = name => row(name).locator('.harness').first().getAttribute('src');
+  for (const name of ['Website','Payments']) {
+    const before = await mark(name);
+    const open = async () => {
+      await choose(name,'Change Icon');
+      assert.ok(await piece.getByRole('radio',{name:'Agent icon'}).isChecked());
+      await piece.getByRole('button',{name:'More icons'}).click();
+      await piece.locator('.icon-library').getByRole('radio',{name:'Fox',exact:true}).check();
+      assert.notEqual(await mark(name),before,'the row shows the icon at once');
+    };
+    await open();
+    await shot(page,'icons-'+name.toLowerCase());
+    await page.keyboard.press('Escape');
+    assert.equal(await mark(name),before,'Escape brings the old icon back');
+    await open();
+    await page.keyboard.press('Enter');
+    assert.equal(await piece.count(),0);
+    assert.notEqual(await mark(name),before);
   }
 }
 
@@ -198,6 +221,7 @@ async function remove({page,row,choose,question,current}) {
     await openMenu(view);
     await rename(view);
     await resetName(view);
+    await changeIcon(view);
     await fork(view);
     await stopAndRestart(view);
     await remove(view);

@@ -17,8 +17,10 @@ function placeAtRow(box, item) {
   const left = Math.min((place.left - area.left) / scale,area.width / scale - box.offsetWidth - 8);
   const below = (place.bottom - area.top) / scale + 4;
   const above = (place.top - area.top) / scale - box.offsetHeight - 4;
+  const lowest = area.height / scale - box.offsetHeight - 8;
   box.style.left = Math.max(8,left)+'px';
-  box.style.top = (below + box.offsetHeight + 8 > area.height / scale ? above : below)+'px';
+  // A high card can fit neither below nor above its row. Then it covers the row, but stays in the window.
+  box.style.top = Math.max(8,below <= lowest ? below : above >= 8 ? above : lowest)+'px';
 }
 /** key: the kind of question. text: HTML. run: what a yes does. */
 function ask({item,key,label,text,yes,run}) {
