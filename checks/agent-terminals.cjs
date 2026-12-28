@@ -97,6 +97,10 @@ let failed;
   const pane = find('.term-pane:visible'),screen = pane.locator('.term-screen'),foot = pane.locator('.term-foot');
   const printed = (place, text) => place.locator('.term-row').filter({hasText:text}).first().waitFor();
   const keys = () => page.evaluate(() => window.keys.splice(0));
+  const typed = async (...wanted) => {
+    await page.waitForFunction(count => window.keys.length >= count,wanted.length).catch(() => {});
+    assert.deepEqual(await keys(),wanted);
+  };
   const textsOf = place => place.allInnerTexts().then(all => all.map(text => text.trim()));
   const barTabs = () => textsOf(find('.pane-tab:visible'));
   await printed(screen,'ready on port 3000');
@@ -109,7 +113,7 @@ let failed;
   // The keys go to the program at once, also those of the chat. The agent will learn of it.
   await page.keyboard.type('hi');
   for (const key of ['Enter','ArrowUp','Escape','Control+c']) await page.keyboard.press(key);
-  assert.deepEqual(await keys(),['h','i','\r','\x1b[A','\x1b','\x03'].map(key => ['server',key]));
+  await typed(...['h','i','\r','\x1b[A','\x1b','\x03'].map(key => ['server',key]));
   await foot.getByText('You typed here, the agent will know').waitFor();
   assert.ok(await screen.isVisible(),'Escape belongs to the program');
   // An answer of the screen itself is not the hand of the user.
@@ -125,7 +129,7 @@ let failed;
   await names.locator(':focus',{hasText:'dev-server'}).waitFor();
   await page.keyboard.press('F6');
   await page.keyboard.type('x');
-  assert.deepEqual(await keys(),[['server','x']]);
+  await typed(['server','x']);
 
   // The next message tells it once, and only that. What the user typed stays out of it.
   const field = find('#input,.composer [contenteditable=true]').first();
@@ -181,7 +185,7 @@ let failed;
   assert.deepEqual((await barTabs()).filter(name => /server|Terminals/.test(name)),['Terminals 1','dev-server']);
   await printed(screen,'GET /cart 260');
   await page.keyboard.type('y');
-  assert.deepEqual(await keys(),[['server','y']]);
+  await typed(['server','y']);
   await looks('own-tab');
   await find('.pane-tab',{hasText:'Terminals'}).click();
   const from = await names.getByRole('tab',{name:'npm test'}).boundingBox(),space = await find('.panel-tiles').boundingBox();
@@ -298,7 +302,7 @@ let failed;
   assert.deepEqual(await keys(),[]);
   await foot.getByRole('button',{name:'Take over'}).click();
   await page.keyboard.type('z');
-  assert.deepEqual(await keys(),[['tests','z']]);
+  await typed(['tests','z']);
   await foot.getByRole('button',{name:'Hand back'}).click();
   await page.keyboard.type('z');
   assert.deepEqual(await keys(),[]);
