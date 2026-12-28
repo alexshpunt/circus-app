@@ -4,8 +4,8 @@ module.exports = function primaryAction(button, icon, startCall, begin) {
     if (button.dataset.action === 'wave') startCall();
     else begin();
   };
-  return function renderPrimary({hasDraft, activeRun, launching, unavailable, sendLabel}) {
-    const action = launching || (activeRun && !hasDraft) ? 'stop' : hasDraft || !startCall ? 'send' : 'wave';
+  return function renderPrimary({hasVoice, hasDraft, activeRun, launching, unavailable, sendLabel}) {
+    const action = launching || (activeRun && !hasDraft) ? 'stop' : hasDraft || !startCall || !hasVoice ? 'send' : 'wave';
     if (button.dataset.action !== action) {
       button.dataset.action = action;
       button.innerHTML = icon(action);

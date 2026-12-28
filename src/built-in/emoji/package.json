@@ -1,0 +1,22 @@
+{
+  "name": "emoji",
+  "private": true,
+  "circus": {
+    "name": "emoji",
+    "title": "Emoji and GIFs",
+    "extensions": [
+      "./index.js"
+    ]
+  },
+  "files": [
+    "index.js",
+    "picker.js",
+    "emoji-list.js",
+    "find-emoji.js",
+    "data.js",
+    "gif-list.js",
+    "gifs.js",
+    "samples.js",
+    "styles.js"
+  ]
+}

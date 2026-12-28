@@ -1,0 +1,14 @@
+{
+  "name": "voice",
+  "private": true,
+  "circus": {
+    "name": "voice",
+    "title": "Voice messages",
+    "extensions": [
+      "./index.js"
+    ]
+  },
+  "files": [
+    "index.js"
+  ]
+}

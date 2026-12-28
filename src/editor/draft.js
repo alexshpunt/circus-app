@@ -194,6 +194,10 @@ const draftEditor=(()=>{
       remember();attached.push(...refs);draw();focus();
     }
   }
+  function insertText(text){
+    if(!active())return replacePlain(text);
+    view.dispatch(view.state.tr.insertText(text).scrollIntoView());view.focus();
+  }
   $('file').onchange=e=>{insert(e.target.files,false);e.target.value=''};
   /*FORMAT*/
   function inline(regex,mark,attrs){return new InputRule(regex,(state,m,start,end)=>{
@@ -285,7 +289,7 @@ const draftEditor=(()=>{
     draw();input.setSelectionRange(...selection);focus();
   }
   const quote=replyQuote.create({schema,serializer,input,active,open,getView:()=>view});
-  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,selectAll};
+  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,selectAll};
 })();
 
 // Change the layout around the same editor so selection, undo and files survive.

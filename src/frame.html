@@ -237,6 +237,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
       <textarea id="input" rows="1" placeholder="Write a message…"></textarea>
       <div class="crow">
         <button class="iconbtn" id="attach" title="Add file, skill or prompt" aria-label="Add attachment" aria-haspopup="menu"></button>
+        <span id="messageTools"></span>
         <button class="iconbtn voice-action" id="dictate" title="Dictate message" aria-label="Dictate message"></button>
         <button class="sendbtn" id="send"></button>
       </div>
@@ -300,6 +301,7 @@ function textIcon(name) {
     collapse:'<path d="M20 10h-6V4m0 6 7-7M4 14h6v6m0-6-7 7"/>',
     side:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M14 4h5a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 19 20h-5Z" fill="currentColor"/>',
     bottom:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M2.5 14h19v3.5A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5Z" fill="currentColor"/>',
+    emoji:'<circle cx="12" cy="12" r="9"/><path d="M8 14.2a4.800 4.800 0 0 0 8 0M9 9v.900M15 9v.900"/>',
     undo:'<path d="M8 4 3.500 8.500 8 13M4 8.500h10.500a5.500 5.500 0 0 1 0 11H9" stroke-width="1.9"/>',
     redo:'<path d="m16 4 4.500 4.500L16 13m4-4.500H9.500a5.500 5.500 0 0 0 0 11H15" stroke-width="1.9"/>',
     'draw-pen':'<path d="m4 20 1.200-4.800L16 4.400a2 2 0 0 1 2.800 0l.8.8a2 2 0 0 1 0 2.800L8.800 18.800ZM13.500 7l3.500 3.500" stroke-width="1.7"/>',
@@ -496,8 +498,9 @@ function renderComposer() {
   $("modelChip").hidden = !$("modelChip").textContent;
   $("levelChip").textContent = st.level;
   $("levelChip").hidden = !st.level;
-  $("dictate").hidden = !canRecord();
+  $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
   renderPrimary({
+    hasVoice: messageTools.hasVoice(),
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,
     launching: launch && launch.phase !== 'failed',

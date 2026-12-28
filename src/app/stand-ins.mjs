@@ -26,6 +26,7 @@ export const standIns = {
   'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
+  'built-in/emoji/samples.js':'module.exports=[];',
   // The agent of the chat tells its own.
   'terminal-samples/index.js':'module.exports=()=>({list:()=>[]});',
   'editor/command-samples.js':'const sampleCommands=[];',

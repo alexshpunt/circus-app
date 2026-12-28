@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, agents, profiles, databases, isSample, addAnnotator}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, messageTools, passwords, agents, profiles, databases, isSample, addAnnotator}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,agents,profiles,databases,isSample,addAnnotator} = parts;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,messageTools,passwords,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -161,6 +161,17 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       undo(remove);
       return {update};
     },
+    /** The message field. The user sees each change before it goes. */
+    message:{
+      /** Adds a button to the left of the microphone. icon: a name for kit.textIcon. press(button) can open kit.menu({anchor:button}). */
+      addButton({icon,title,press}) { undo(messageTools.addButton({icon,title,press:guard(press)})); },
+      /** Puts a text at the cursor. */
+      insert:messageTools.insert,
+      /** Puts files of any type on the shelf, as a drop of them does. */
+      attach:messageTools.attach
+    },
+    /** Shows the microphone in the message field, for an agent that hears recordings. */
+    addVoiceMessages() { undo(messageTools.addVoice()); },
     /**
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.
      * draw(box, {path, blob}) draws the content, and again after a change of the file. The user can select its text and

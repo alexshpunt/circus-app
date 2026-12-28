@@ -269,6 +269,9 @@
   "speech/voice-text": [
     "../../speech/voice-text.js"
   ],
+  "editor/message-tools": [
+    "../../editor/message-tools.js"
+  ],
   "message/attached-file": [
     "../../message/attached-file.js"
   ],
