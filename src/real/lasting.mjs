@@ -36,7 +36,10 @@ export function findLasting(lines, isOpen) {
     } else if (line.message.method && line.message.id !== undefined) {
       // Without the first lines of its replay, a chat would take the rest for the whole conversation.
       if (isOpen(line) && !line.message.params?.replayFrom) last.set(line,line);
-    } else if (line.direction === 'from_agent') end = undefined;
+    } else if (line.message.method && line.direction === 'from_agent') {
+      // An answer does not count here: the one to a close comes after the end.
+      end = undefined;
+    }
   }
   return end ? [end,...last.values()] : [...last.values()];
 }

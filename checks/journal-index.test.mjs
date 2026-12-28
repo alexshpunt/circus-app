@@ -102,6 +102,8 @@ test('the end of a session counts until the session works again',() => {
   };
   assert.deepEqual(readSmall([asks('q'),says('a'),says('b'),ends]),[ends,says('last')]);
   assert.deepEqual(readSmall([says('a'),ends,says('b'),says('c')]),[says('last')]);
+  const close = {agent:'pi',direction:'to_agent',message:{id:'x',method:'session/close',params:{sessionId:'s1'}}};
+  assert.deepEqual(readSmall([says('a'),close,ends,answer('x')]),[ends,says('last')]);
 });
 
 test('knows from where on the journal has all lines',() => {
