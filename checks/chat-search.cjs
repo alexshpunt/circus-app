@@ -68,7 +68,11 @@ function playHost({TURNS,PART}) {
       updates.forEach(update);
       update({sessionUpdate:'replay_complete',_meta:{'app.circus/history':{before}}});
     }
-    if (method === 'session/prompt') update({sessionUpdate:'user_message',messageId:'new',content:params.prompt});
+    if (method === 'session/prompt') {
+      update({sessionUpdate:'user_message',messageId:'new'+id,content:params.prompt});
+      // A chat that works asks before it goes to the archive.
+      update({sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'});
+    }
     line('from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
   };
 }
