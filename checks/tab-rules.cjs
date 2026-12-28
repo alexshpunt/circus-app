@@ -74,6 +74,8 @@ async function panel(browser) {
   await printed();
   await press(page,'Control+w');
   await until(tabs,['Files','Changes*','History']);
+  // The panel lets its screens go within a second. The tab must fill itself again after that.
+  await page.waitForTimeout(1300);
   // Keys work in another keyboard layout too.
   await at('body').evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
     {key:'Е',code:'KeyT',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true})));
