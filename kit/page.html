@@ -14,7 +14,7 @@
 <script>/*VENDOR*/</script>
 <script>
 const appCss=/*APP_CSS*/+/*PANELS_CSS*/, proposalsCss=/*PROPOSALS_CSS*/;
-const browserBar=/*BROWSER_BAR*/,browserCss=/*BROWSER_CSS*/,annotationsCss=/*ANNOTATIONS_CSS*/,selectionToolbar=/*SELECTION_TOOLS*/,addressField=/*ADDRESS_FIELD*/,historyView=/*HISTORY_VIEW*/;
+const browserBar=/*BROWSER_BAR*/,browserCss=/*BROWSER_CSS*/,annotationsCss=/*ANNOTATIONS_CSS*/,annotationButtons=/*ANNOTATION_BUTTONS*/,selectionToolbar=/*SELECTION_TOOLS*/,addressField=/*ADDRESS_FIELD*/,historyView=/*HISTORY_VIEW*/;
 function productCode(host){
 /*KIT_JS*/
 /*COMPOSER_ICONS*/
@@ -29,7 +29,7 @@ const harnessNames=new Map([piAgent,codexAgent,claudeAgent,antigravityAgent].map
 harnessImages=brandImages(PI_LOGO);
 return {icon,shapes,harnessIcon,projectIcon,projectIcons,projectColors,projectStyle,projectAppearance,appearanceControls,chatIconSources};
 })();
-return {ICONS,PI_LOGO,ico,esc,Pop,modelCatalog,modelPicker,levelPicker,piAgent,sharedLevels,composerIcon,textIcon,deliveryIcons,callHtml,thoughtHtml,paymentSteps:require('steps/example').tools,workGroupHtml,workPartHtml,workBlockHtml,chevron,compactDivider,editDiff,changeLayout:require('changes/layout')({diffParts,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,chevron,esc}),fileTree:require('files/tree'),newTab:require('panels/new-tab'),browserBar,addressField,historyView,filePages:require('files/pages'),fileSheet:require('files/sheet'),fileFate,sidebar,
+return {ICONS,PI_LOGO,ico,esc,Pop,modelCatalog,modelPicker,levelPicker,piAgent,sharedLevels,composerIcon,textIcon,deliveryIcons,callHtml,thoughtHtml,paymentSteps:require('steps/example').tools,workGroupHtml,workPartHtml,workBlockHtml,chevron,compactDivider,editDiff,changeLayout:require('changes/layout')({diffParts,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,chevron,esc}),fileTree:require('files/tree'),newTab:require('panels/new-tab'),browserBar,annotationButtons,addressField,historyView,filePages:require('files/pages'),fileSheet:require('files/sheet'),fileFate,sidebar,
   harnesses:[piAgent,codexAgent,claudeAgent,antigravityAgent]};
 }
 /*PAGE_JS*/

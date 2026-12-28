@@ -1,5 +1,6 @@
 // Comments over one content (contents/index.js): the buttons in the bar of its view, the list, the window, the pen, selected
 // text and the choice of an element.
+const barButtons = require('./bar-buttons');
 const createNotes = require('./notes');
 const createPassages = require('./passages');
 const createGoneText = require('./gone-text');
@@ -20,8 +21,9 @@ module.exports = ({feedback,snapshots,Pop,composerIcon}) => function annotate(co
     content.quoting();
     into.documents.quote(...request);
   }} : into.documents;
-  const inspect = takesText && element(`<button class="inspect" aria-pressed="false" aria-label="Select element" title="Select an element to annotate (Esc to cancel)">${composerIcon('select')}<span class="inspect-name">Select element</span></button>`);
-  const counter = element(`<button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>`);
+  const buttons = barButtons(composerIcon);
+  const inspect = takesText && element(buttons.inspect);
+  const counter = element(buttons.counter);
   const list = element('<div class="review-list" hidden aria-label="Annotations"></div>');
   const bar = content.bar ?? root.querySelector('.review-head .review-bar'),controls = [inspect,counter].filter(Boolean);
   bar?.append(...controls);

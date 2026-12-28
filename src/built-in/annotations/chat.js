@@ -3,7 +3,7 @@
 const core=require('./core');
 
 module.exports=function startComments(){
-  const {chat,marks,views,draftEditor,renderComposer,composerIcon,chevron}=core;
+  const {chat,chatPlaces,marks,views,draftEditor,renderComposer,composerIcon,chevron}=core;
   const drafts=()=>marks.filter(m=>!m.sent);
   const meaning=r=>({'❓':'Explain this','🚫':'Exclude this'}[r]||r);
   const drawings=require('./drawing')(core);
@@ -24,16 +24,8 @@ module.exports=function startComments(){
   collection.updateShelf();
 
   function returned(queue){
-    for(const mark of queue.flatMap(({marks:own=[]})=>own))if(marks.includes(mark))selection.refresh(selection.rowFor(mark));
+    for(const mark of queue.flatMap(({marks:own=[]})=>own))if(marks.includes(mark))selection.refresh(chatPlaces.rowOf(mark));
     collection.updateShelf();
-  }
-  function shown(){
-    const row=chat.lastElementChild;
-    const bubble=row.querySelector('.u-wrap .bubble');
-    if(bubble.getBoundingClientRect().top<chat.getBoundingClientRect().top){
-      chat.follow=false;
-      (row.querySelector('.u-time')||bubble).scrollIntoView({block:'start'});
-    }
   }
   return {
     annotate:require('./annotator')({...core,feedback:{documents},snapshots:drawings}),
@@ -43,7 +35,7 @@ module.exports=function startComments(){
     part:{
       has:()=>drafts().length>0,hold:collection.hold,take:collection.take,sent:core.save,
       leaving:documents.sendQuotes,draftChanged:documents.countQuotes,
-      returned,drawn:selection.refresh,shown,failNext:collection.failNext
+      returned,drawn:selection.refresh,shown:chatPlaces.showLast,failNext:collection.failNext
     },
     /** The comments that the user did not send become text. The others stay in `marks`, but nothing shows them. */
     stop(){

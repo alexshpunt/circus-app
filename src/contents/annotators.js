@@ -10,8 +10,9 @@ const {contentOf,sameContent,visibleBox,overlap} = require('snapshots/content');
  * user did not send yet out of `marks` and returns their text. add() returns such a stop() for all places with comments.
  */
 module.exports = ({contents,messageParts,...chat}) => function add(create) {
+  const chatPlaces = require('contents/chat-places')(chat);
   const ending = new AbortController();
-  const made = create({...chat,signal:ending.signal,
+  const made = create({...chat,chatPlaces,signal:ending.signal,
     // How the contents tell about their places.
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,

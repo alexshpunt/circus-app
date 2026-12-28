@@ -26,6 +26,7 @@ export function composeKit(read,frame) {
     BROWSER_BAR:fileOfBrowser(read,'bar.js'),
     BROWSER_CSS:fileOfBrowser(read,'styles.js') + '+' + fileOfBrowser(read,'history-styles.js'),
     ANNOTATIONS_CSS:fileOf(read,'annotations','styles.js'),
+    ANNOTATION_BUTTONS:fileOf(read,'annotations','bar-buttons.js'),
     SELECTION_TOOLS:fileOf(read,'annotations','toolbar.js'),
     ADDRESS_FIELD:fileOfBrowser(read,'address-field.js'),
     HISTORY_VIEW:fileOfBrowser(read,'history-view.js'),

@@ -1,7 +1,7 @@
 module.exports=function createCollection({revealDocument,syncDocument,drafts,marks,composerIcon,chevron,meaning,closePanel,
-  selection:{refresh,rowFor,quoteRange,owner,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isCalling,signal,submit,sendMessage,save,renderComposer,toast}){
+  chatPlaces,selection:{refresh,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isCalling,signal,submit,sendMessage,save,renderComposer,toast}){
   const canSend=()=>!isOffline()&&!isCalling();
-  const {formatBatch,quoteRuns}=require('./context')({quoteRange,owner,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
+  const {formatBatch,quoteRuns}=require('./context')({chatPlaces,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
   let failed=false,pending,failNext=false,previousAlt;
   const {element:shelf,update:drawShelf}=require('./shelf')({composerIcon,chevron,marks:drafts,remove,
     jump:m=>m.artifact?revealDocument(m):reveal(m),
@@ -25,7 +25,7 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   }
   function changed(m){
     cancelPending();
-    refresh(rowFor(m));
+    refresh(chatPlaces.rowOf(m));
     renderComposer();
     save();
   }
@@ -76,7 +76,7 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
     const batch=drafts(),text=formatBatch(batch);
     batch.forEach(m=>m.sent=true);
     updateShelf();
-    for(const row of new Set(batch.map(rowFor)))refresh(row);
+    for(const row of new Set(batch.map(chatPlaces.rowOf)))refresh(row);
     return {text,marks:batch};
   }
   document.addEventListener('input',e=>{

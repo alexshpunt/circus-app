@@ -645,6 +645,12 @@
   "contents/kept": [
     "../../contents/kept.js"
   ],
+  "contents/chat-places": [
+    "../../contents/chat-places.js"
+  ],
+  "contents/step-places": [
+    "../../contents/step-places.js"
+  ],
   "contents/annotators": [
     "../../contents/annotators.js"
   ]

@@ -76,6 +76,7 @@ async function checkPrimary(page) {
   const focusRing = () => app.locator('.draft-shell').evaluate(el =>
     getComputedStyle(el, '::after').outlineStyle);
   assert.equal(await focusRing(), 'none');
+  assert.deepEqual(await app.locator('.extension-error').allInnerTexts(), [], 'All extensions work');
   await app.locator('#actToggle').focus();
   await page.keyboard.press('Tab');
   assert.equal(await focusRing(), 'solid', 'Tab went to ' + await app.locator(':focus').evaluate(el => el.outerHTML.slice(0, 200)));

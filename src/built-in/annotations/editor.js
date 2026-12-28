@@ -1,7 +1,6 @@
-module.exports=function createEditor({signal,chat,history,marks,drafts,composerIcon,meaning,draftEditor,collection,
-  selection:{lights,quoteRange,selectedQuote,wholeStep,owner}}){
+module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts,composerIcon,meaning,draftEditor,collection,
+  selection:{lights}}){
   const createWindow=require('./window'),{isAt,isSelecting}=require('./core');
-  const columns=[chat,history];
   let current,original,anchor;
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
     buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)',main:true}],
@@ -15,7 +14,7 @@ module.exports=function createEditor({signal,chat,history,marks,drafts,composerI
     check();
   }
   function place({box,kept}){
-    const lines=[...quoteRange(current)?.getClientRects()||[]];
+    const lines=[...places.rangeOf(current)?.getClientRects()||[]];
     const first=anchor?.isConnected?anchor.getBoundingClientRect():lines[0];
     if(first)return createWindow.besideWords(box,{rects:[first,...lines.slice(-1)],frame:new DOMRect(0,0,innerWidth,innerHeight),kept});
   }
@@ -90,45 +89,41 @@ module.exports=function createEditor({signal,chat,history,marks,drafts,composerI
   window.addEventListener('resize',()=>popup.position(),{signal});
   document.addEventListener('scroll',e=>{
     if(!current||popup.box.contains(e.target))return;
-    if(!popup.isExpanded()&&columns.includes(e.target)){
-      const r=quoteRange(current)?.getBoundingClientRect();
+    if(!popup.isExpanded()&&places.columns.includes(e.target)){
+      const r=places.rangeOf(current)?.getBoundingClientRect();
       if(!r||r.bottom<0||r.top>innerHeight)return closePanel();
     }
     popup.position();
   },{capture:true,signal});
 
-  function same(a,b){
-    return ['turn','index','own','step','from','to'].every(name=>a[name]===b[name]);
-  }
   /** The comment on a whole step. */
   function openStep(step){
-    const mark=wholeStep(step);
-    const old=drafts().find(m=>same(mark,m));
-    if(old)old.side=mark.side;
+    const mark=places.whole(step);
+    const old=drafts().find(m=>places.isSame(mark,m));
+    if(old)places.moveTo(old,places.columnOf(mark));
     openEditor(old||mark);
   }
   function showSelection(){
-    const q=selectedQuote();
+    const q=places.selected();
     if(!q||popup.isExpanded())return;
-    const old=drafts().find(m=>same(q,m));
-    if(old)old.side=q.side;
+    const old=drafts().find(m=>places.isSame(q,m));
+    if(old)places.moveTo(old,places.columnOf(q));
     const selectedText=getSelection().toString().trim()||q.quote;
     current=old?{...old}:{...q,passage:selectedText};
     original=old||null;
     anchor=null;
     open(false);
   }
-  for(const column of columns){
+  for(const column of places.columns){
     column.addEventListener('pointerup',e=>{
       if(e.button===0&&!e.target.closest('.quote-tag'))requestAnimationFrame(showSelection);
     },{signal});
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
-      const side=column===history;
-      const m=marks.find(m=>owner(m,side)?.contains(e.target)&&isAt(quoteRange(m,side),e));
+      const m=marks.find(m=>places.rootOf(m,column)?.contains(e.target)&&isAt(places.rangeOf(m,column),e));
       if(!m)return;
       // The comment opens where the user pressed.
-      if(m.step!==undefined)m.side=side;
+      places.moveTo(m,column);
       openEditor(m);
     },{signal});
   }
