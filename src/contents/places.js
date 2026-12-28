@@ -55,8 +55,8 @@ const factsOf = note => note.doc.places?.facts?.(note);
 const quoteOf = note => ({artifact:note.doc.name,scope:note.pin ? [note.when,'Mark ' + note.number].filter(Boolean).join(' · ') : note.scope,quote:wordsOf(note),
   ...codeOf(note),...(note.doc.places?.isUnseen?.(note) && {anchor:placeOf(note),...factsOf(note)})});
 
-/** The comment as the message keeps it. `disk`: its view finds its place before it has the file. */
-const markOf = note => ({artifact:note.doc.name,disk:(note.doc.host || note.doc).disk,
+/** The comment as the message keeps it. `disk`: its view finds its place before it has the file. `thing`: see extensions/plain-comments.js. */
+const markOf = note => ({artifact:note.doc.name,disk:(note.doc.host || note.doc).disk,thing:(note.doc.host || note.doc).thing,
   picture:!!(note.pin || note.strokes) && !!note.doc.places?.picture,passage:note.passage,scope:note.scope,quote:note.quote,
   ...codeOf(note),...factsOf(note),anchor:placeOf(note)});
 

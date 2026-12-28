@@ -1,5 +1,4 @@
 // The browser of the Windows app: real web pages in the side panel, each in a web view of the app over its tab.
-// The comments and drawings on it: site-notes.js.
 const {bar,noteBar,menuTool,showLoading} = require('./bar');
 const {urlOf,searchUrl,shownUrl,readableUrl,pageName} = require('./address');
 const createHistory = require('./history');
@@ -9,16 +8,15 @@ const createStar = require('./bookmark-star');
 const createBookmarkStart = require('./bookmark-start');
 const createAddressField = require('./address-field');
 const savedPasswords = require('./password-key');
-const createSiteNotes = require('./site-notes');
-const insideScript = require('./inside/index');
+const signIn = require('./inside/sign-in');
 const NO_PAGE = {url:'',title:'',loading:false,back:false,forward:false};
 
 /** openPasswords: shows the saved passwords in Settings. */
 module.exports = function startSites(circus,{openPasswords}) {
   const {webPages,passwords,kit} = circus,{icon,textIcon,menu:openMenu,toast} = kit;
   const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminal',open:() => openSite()});
-  const comments = circus.addComments({open:url => openSite({url}),knows:({artifact}) => /^https?:/.test(artifact)});
-  const script = insideScript(comments.insideSource),sites = new Set();
+  circus.addComments({open:url => openSite({url}),knows:({artifact}) => /^https?:/.test(artifact)});
+  const sites = new Set();
   // An older build of the app has no database, and so no history and no bookmarks.
   const history = circus.database && createHistory(circus.database),bookmarks = history && shareChanges(history.bookmarks);
   const lost = error => console.error('The browsing history does not answer:',error);
@@ -35,24 +33,23 @@ module.exports = function startSites(circus,{openPasswords}) {
     const site = {tab,get url() {return state.url},showPage:() => visits?.close()};
     let state = NO_PAGE,wanted = '',last = '',recorded = '',title = '';
 
-    const page = webPages.connect(place,{script,opened,
-      aside:() => !start.hidden || marks.aside(),
+    const page = webPages.connect(place,{opened,
+      // Each address is a document of its own.
+      comments:{tab,bar:root.querySelector('.note-bar'),stage,visit,uncover:() => site.showPage(),nameOf:({url}) => pageName(url)},
+      inside:`() => ({signIn:${signIn}})`,
+      aside:() => !start.hidden,
       onState(data) {
         state = data.url === 'about:blank' ? {...data,url:''} : data;
         if (!state.loading) wanted = '';
         last = state.url || last;
-        marks.go(state.url && pageName(state.url),state.title);
         remember();
         paint();
       },
-      onMessage:message => marks.take(message),
-      onSilent:() => marks.lose(),
       onOpen:opened => openSite({opened}),
       onClose:tab.close
     });
     const accounts = passwords && savedPasswords({button:menu,page:page.id,icon:icon('key'),passwords,openMenu,toast,openSettings:openPasswords});
-    const marks = createSiteNotes({tab,place,page,visit,showPage:site.showPage,comments,isDemo:circus.chat.isDemo});
-    site.notes = marks.notes;
+    site.notes = page.notes;
 
     const openNew = url => openSite({url});
     if (history) createAddressField({field,history,kit,urlOf,searchUrl,shownUrl,readableUrl,visit,openNew});
@@ -155,9 +152,6 @@ module.exports = function startSites(circus,{openPasswords}) {
     tab.open();
     for (const other of sites) if (!other.tab.isOpen()) sites.delete(other);
     sites.add(site);
-    comments.addTab({root,notes:marks.notes});
-    marks.drawBar();
-    marks.notes.refresh();
     if (!opened) drawStart();
     if (url) visit(url);
     else {

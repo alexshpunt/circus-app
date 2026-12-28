@@ -11,7 +11,8 @@ module.exports = ({pages,zoom}) => ({
    * one lives on behind it.
    * onState({url, title, loading, failed, back, forward}): failed says that the page at this address did not load.
    * onMessage(what the script sent), onSilent(): no script runs in
-   * the page, onOpen(number of a page that this one opened), onClose(): the page wants to close.
+   * the page, onOpen(number of a page that this one opened), onClose(): the page wants to
+   * close, or its element left the document.
    */
   connect(place,{script = null,opened,aside,onState,onMessage,onSilent,onOpen,onClose}) {
     const asked = [];
@@ -49,7 +50,10 @@ module.exports = ({pages,zoom}) => ({
       post('picture');
     });
     const pictured = keepPlace(place,{
-      aside,gone:close,
+      aside,gone() {
+        close();
+        onClose?.();
+      },
       place:box => post('place',{...box,zoom:zoom()}),
       capture:async () => pictured(await picture())
     });

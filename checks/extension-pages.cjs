@@ -20,8 +20,26 @@ const VIEWER = `export default function (circus) {
     page.go('https://status.example/');
   }
 }`;
+// The page takes comments with one option.
+const BOARD = `export default function (circus) {
+  const tab = circus.addTab({name:'Board',icon:'branch',open});
+  let page;
+  function open() {
+    tab.open();
+    if (page) return;
+    const place = document.createElement('div');
+    tab.box.replaceChildren(place);
+    page = circus.webPages.connect(place,{
+      comments:{tab},
+      inside:"send => {addEventListener('click',() => send({pressed:'a card'}));return {double:value => 2 * value}}",
+      onMessage:({pressed}) => tab.rename(pressed),
+      onClose() {page = undefined}
+    });
+    page.go('https://board.example/');
+  }
+}`;
 const NOTE = `export default circus => circus.addView('end-of-chat',box => {box.innerHTML = '<p class="other-extension">I work</p>'})`;
-const FILES = {viewer:VIEWER,note:NOTE};
+const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -31,7 +49,7 @@ const FILES = {viewer:VIEWER,note:NOTE};
     const page = await browser.newPage({viewport:{width:1600,height:900}});
     page.setDefaultTimeout(8000);
     const app = await openWithExtensions(page,{
-      extensions:{viewer:'Viewer',note:'Note'},entries:[],start:{pages:true},readFile:name => FILES[name],
+      extensions:{viewer:'Viewer',board:'Board',note:'Note'},entries:[],start:{pages:true},readFile:name => FILES[name],
       change(html) {
         if (!planted) return html;
         assert.ok(html.includes(planted[0]),`The browser has no "${planted[0]}"`);
@@ -58,10 +76,66 @@ const FILES = {viewer:VIEWER,note:NOTE};
     assert.equal(await errors.count(),0);
     await page.keyboard.press('Control+,');
     await app.locator('#sections').getByRole('button',{name:'Extensions'}).click();
-    assert.deepEqual(await app.locator('.settings-extensions label').allInnerTexts(),['Annotations','Browser','Guide for agents','Questions and Inbox','Terminals of the agent','Viewer','Note']);
+    assert.deepEqual(await app.locator('.settings-extensions label').allInnerTexts(),['Annotations','Browser','Guide for agents','Questions and Inbox','Terminals of the agent','Viewer','Board','Note']);
     await app.locator('[data-extension=viewer]').uncheck();
     await app.locator('#docExtension-viewer').waitFor({state:'detached'});
     await page.waitForFunction(id => messages.some(message => message.op === 'close' && message.id === id),id);
+    await page.close();
+  }
+
+  // The user comments on the page of an extension, and the comment opens the tab again after it was closed.
+  {
+    const {page,app,sent,answer,errors} = await start(),tab = app.locator('#docExtension-board'),popup = tab.locator('.review-thread');
+    const view = {x:0,y:0,width:600,height:500,full:[600,500]},place = {element:true,css:['#card']},rects = [{x:40,y:60,width:200,height:40}];
+    const load = async () => {
+      const {id} = (await sent('open')).at(-1),site = message => answer(id,'site',{message});
+      await answer(id,'state',{url:'https://board.example/',title:'All cards',loading:false,back:false,forward:false});
+      await site({hello:true,view});
+      return site;
+    };
+    await openView(app,'Board');
+    let site = await load();
+    await tab.locator('.inspect:visible:enabled').waitFor();
+    assert.equal(await tab.locator('.inspect:visible').count(),1);
+    await site({own:{pressed:'a card'}});
+    await app.locator('#paneTabs [aria-selected=true]').filter({hasText:'a card'}).waitFor();
+    await site({chosen:{place,quote:'Paint the wall',scope:'This week',rects}});
+    await popup.locator('[data-act=comment]').click();
+    await popup.locator('textarea').fill('In blue');
+    await popup.locator('textarea').press('Enter');
+    await popup.waitFor({state:'hidden'});
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/page-comments.png'});
+
+    await app.locator('#paneTabs [aria-selected=true] .close, #paneTabs [aria-selected=true]~.close').first().click();
+    await tab.waitFor({state:'detached'});
+    await page.waitForFunction(() => messages.some(({type,op}) => type === 'page' && op === 'close'));
+    const draft = app.locator('.annotations');
+    await draft.getByRole('button').first().click();
+    await draft.locator('.jump-note',{hasText:'In blue'}).click();
+    await tab.waitFor();
+    site = await load();
+    const notes = (await sent('tell')).findLast(({message}) => message.notes?.length)?.message.notes;
+    assert.deepEqual(notes?.map(({place}) => place),[place],'The page does not get its comment back');
+    await site({places:{[notes[0].id]:rects}});
+    await popup.locator('textarea').waitFor();
+    assert.equal(await popup.locator('textarea').inputValue(),'In blue');
+    await page.keyboard.press('Escape');
+    await app.locator('#input').fill('Look');
+    await app.locator('#input').press('Enter');
+    await page.waitForFunction(() => sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('In blue'))));
+    assert.match(await page.evaluate(() => sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text).join('\n')),/Board page · This week\s*\n.*Paint the wall/);
+    assert.equal(await errors.count(),0);
+
+    // The script really runs in a page: the marks of the user, the messages of the extension and its functions.
+    const real = await browser.newPage();
+    await real.setContent('<h2>This week</h2><button id="card">Paint the wall</button>');
+    await real.evaluate((await sent('script')).at(-1).source);
+    const next = () => real.evaluate(() => circus.next(7).then(JSON.parse));
+    assert.ok((await next()).some(({hello}) => hello));
+    await real.locator('#card').click();
+    assert.ok((await next()).some(({own}) => own?.pressed === 'a card'));
+    assert.deepEqual(await real.evaluate(() => [circus.double(7,4),circus.double(6,4)]),[8,'gone']);
+    await real.close();
     await page.close();
   }
 
