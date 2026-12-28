@@ -244,7 +244,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
        * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
        * with the end of its output, and stop(id) when the agent took it.
        * attach(id, screen) shows the terminal itself. screen: {cols, rows, clear(), show(output), size({cols, rows}),
-       * lost(isLost), ended()}. clear() runs before the screen with its history comes, also after a lost connection.
+       * lost(isLost), ended(reason)}. clear() runs before the screen with its history comes, also after a lost connection.
        * show(output) gets the bytes that the program prints. size(): the terminal has another size now, because another
        * window uses it. Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the
        * screen to the program, and not the hand of the user.

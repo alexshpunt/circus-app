@@ -10,7 +10,7 @@ const FINAL = ['exited','killed','gone'];
  *   show(bytes)         the program printed this
  *   size({cols, rows})  the terminal has another size now
  *   lost(isLost)        the connection broke or is back
- *   ended()             nothing comes any more
+ *   ended(reason)       nothing comes any more: the program 'exited' or was 'killed', or the terminal is 'gone'
  * Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the screen to the program, and
  * not the hand of the user.
  */
@@ -39,7 +39,7 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
     if (FINAL.includes(reason)) {
       clearInterval(alive);
       setLost(false);
-      return ended();
+      return ended(reason);
     }
     setLost(true);
     retry = setTimeout(start,RETRY);

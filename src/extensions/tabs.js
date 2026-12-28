@@ -60,7 +60,7 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
   }
   return {
     create,
-    /** open(part) opens a tab and returns it. */
+    /** open(part) opens a tab, which is then the current one. */
     takeOut({area,selector,nameOf,open:give}) {
       panel?.takeOut({area,selector,nameOf:guard(nameOf),open(part) {
         guard(give)(part);

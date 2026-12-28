@@ -114,6 +114,9 @@ let failed;
   await page.keyboard.type('hi');
   for (const key of ['Enter','ArrowUp','Escape','Control+c']) await page.keyboard.press(key);
   await typed(...['h','i','\r','\x1b[A','\x1b','\x03'].map(key => ['server',key]));
+  // It begins as an answer of the screen does, but it is a key.
+  await page.keyboard.press('Alt+Shift+P');
+  await typed(['server','\x1bP']);
   await foot.getByText('You typed here, the agent will know').waitFor();
   assert.ok(await screen.isVisible(),'Escape belongs to the program');
   // An answer of the screen itself is not the hand of the user.
@@ -257,6 +260,7 @@ let failed;
   await shot('ended');
   await menu.getByText('npm run lint').click();
   await foot.getByText(/^exit 1 · 1 min$/).waitFor();
+  await printed(screen,'The output is gone.');
   await foot.getByRole('button',{name:'Clear'}).click();
   await ended.filter({hasText:'Ended 2'}).waitFor();
   await ended.click();
@@ -296,7 +300,12 @@ let failed;
   await size.press('Enter');
   await find('body').evaluate(() => window.demo.pages.close());
   assert.equal(await colorOf(),'rgb(255, 255, 255)');
-  // Now a key needs Take over.
+  // Now a key needs Take over. The mouse over a program that follows it is no key.
+  await print('tests','\x1b[?1003h\x1b[?1006h');
+  await host.hover();
+  await page.mouse.move(...await host.boundingBox().then(({x,y}) => [x + 40,y + 60]),{steps:4});
+  assert.ok(!await foot.evaluate(node => node.classList.contains('refused')));
+  await print('tests','\x1b[?1003l\x1b[?1006l');
   await host.click();
   await page.keyboard.type('z');
   assert.deepEqual(await keys(),[]);
