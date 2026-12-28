@@ -1,6 +1,6 @@
 # Circus
 
-Read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
+Use the skill [circus-interface](./.agents/skills/circus-interface/SKILL.md) and read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
 
 ## Share the checkout
 

@@ -219,7 +219,7 @@ let failed;
   assert.ok(await chat.isVisible());
   await shot('empty');
 
-  // Another message does not close a question. An ordinary one leaves the Inbox, because the agent went on.
+  // Another message does not close a question. An ordinary one does not need the user any more, because the agent went on.
   await page.evaluate(words => say('shop',words),[block('','Now or later?'),block(' background','Which color?')].join('\n\n'));
   await inbox.filter({hasText:'2'}).waitFor();
   await needy('Payments');
@@ -227,8 +227,15 @@ let failed;
   await ask(chat,'Now or later?').locator('.answer-input').fill('Later');
   await find('#input').fill('Something else');
   await find('#input').press('Enter');
-  await inbox.filter({hasText:'1'}).waitFor();
   await needy();
+  assert.equal(await inbox.getAttribute('title'),'Inbox: 2 when you have time');
+  await inbox.click();
+  await rows.nth(1).filter({hasText:'Now or later?'}).waitFor();
+  assert.equal(await rows.count(),2);
+  await shot('inbox-passed');
+  await rows.nth(1).click();
+  assert.equal(await ask(view,'Now or later?').locator('.answer-input').inputValue(),'Later');
+  await view.getByRole('button',{name:'Go to the chat'}).click();
   assert.equal(await ask(chat,'Which color?').count(),1);
   assert.equal(await ask(chat,'Now or later?').locator('.answer-input').inputValue(),'Later');
   assert.match(await list.innerText(),/Not answered\s*2\s*Clear[^]*Now or later\?\s*Later · not sent[^]*Answered\s*3\s*Clear[^]*Webhook[^]*Not needed/);
@@ -247,8 +254,15 @@ let failed;
   await shot('over-chat');
   await waiting.getByRole('button',{name:'Undo'}).click();
   await ask(chat,'Now or later?').waitFor();
+  await card('Now or later?').locator('.answer-input').fill('Later. ' + 'The release is close. '.repeat(20));
   await card('Now or later?').getByRole('button',{name:'Send answer'}).click();
   await answered('shop','**Now or later?** Later');
+  // A long answer makes its row neither tall nor wider than its card, and only the header has an icon.
+  await list.locator('.ask-answered').getByText('Now or later?').waitFor();
+  assert.equal(await card('Now or later?').locator('summary').evaluate(row => row.getBoundingClientRect().height),36);
+  assert.equal(await list.evaluate(box => box.scrollWidth - box.clientWidth),0);
+  assert.equal(await list.locator('.ask-answered svg.color-icon').count(),1);
+  await looks('long-answer');
 
   // The answered ones have the same way out and back.
   await list.getByText('Webhook').first().waitFor();

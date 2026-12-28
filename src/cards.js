@@ -14,7 +14,7 @@ const part = (tag, className, ...children) => {
 };
 /**
  * lead: a node in front of the name. actions: buttons on the right. isCarrier: the content is cards. toggled(isOpen).
- * Returns {element, body, note(text)}. The note is the text on the right.
+ * Returns {element, body, note(text)}. The note is the text on the right, in one line. The opened card has all of it.
  */
 exports.createCard = function createCard({name,lead,actions = [],isCarrier = false,open = false,toggled}) {
   const words = part('span','card-name'),note = part('small',''),head = part('summary',''),body = part('div','card-body');
@@ -36,12 +36,12 @@ exports.css = `
 .fold-card>summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .fold-card>summary>.card-name {min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .fold-card>summary>.chevron {margin-left:-2px}
-.fold-card>summary>small {flex:1;min-width:64px;color:var(--ink-secondary);font-size:12px;text-align:right;overflow-wrap:anywhere}
+.fold-card>summary>small {flex:1;min-width:64px;overflow:hidden;color:var(--ink-secondary);font-size:12px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .fold-card>.card-body {padding:4px 12px 12px}
 .fold-card.carrier {background-color:color-mix(in srgb,var(--card-tint,var(--chrome)) var(--card-share,50%),var(--bg));${exports.carrier('36px')}}
 .fold-card.carrier>summary {padding-inline:8px}
 .fold-card.carrier>summary>.card-name {font-weight:600}
-.fold-card.carrier>.card-body {display:grid;gap:4px;padding:0 4px 4px 30px}
+.fold-card.carrier>.card-body {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:0 4px 4px 30px}
 /* In the place of the cards, as in an empty project of the sidebar. */
 .fold-card .card-empty {padding:8px 12px;border-radius:6px;background:color-mix(in srgb,var(--raised-fill) 50%,transparent);color:var(--ink-secondary)}
 `;
