@@ -140,7 +140,7 @@ const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
     // A page that closes itself is gone, and the tab opens a new one with the comments.
     const {id:gone} = (await sent('open')).at(-1);
     await answer(gone,'closed');
-    await tab.locator('.review-head:visible').waitFor({state:'detached'});
+    await tab.locator('.site-stage').waitFor({state:'detached'});
     assert.equal((await sent('close')).filter(({id}) => id === gone).length,1);
     await openView(app,'Board');
     await load();
