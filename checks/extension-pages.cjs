@@ -137,6 +137,16 @@ const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
     await load();
     await tab.locator('.review-list button').filter({hasText:'Hang the door'}).waitFor({state:'attached'});
 
+    // A page that closes itself is gone, and the tab opens a new one with the comments.
+    const {id:gone} = (await sent('open')).at(-1);
+    await answer(gone,'closed');
+    await tab.locator('.review-head:visible').waitFor({state:'detached'});
+    assert.equal((await sent('close')).filter(({id}) => id === gone).length,1);
+    await openView(app,'Board');
+    await load();
+    assert.notEqual((await sent('open')).at(-1).id,gone);
+    await tab.locator('.review-list button').filter({hasText:'Hang the door'}).waitFor({state:'attached'});
+
     // Without comments the page has no row of buttons, and the script of the extension still works.
     await page.keyboard.press('Control+,');
     await app.locator('#sections').getByRole('button',{name:'Extensions'}).click();
