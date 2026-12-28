@@ -253,6 +253,7 @@ let failed;
     await $('#found [data-more]').filter({hasText:'28 more'}).waitFor();
     assert.equal(await quotes.count(),2);
     // The request of an earlier search fails late. The new one does not tell it.
+    await key('Escape');
     await page.evaluate(() => {window.holds = true});
     await $('#found [data-more]').filter({hasText:'28 more'}).click();
     await page.waitForFunction(() => window.refuse);
