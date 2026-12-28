@@ -4,6 +4,7 @@ import { createAttachments } from './attachments.mjs';
 import { LostConnection,Refusal } from './core.mjs';
 import { createFiles } from './files.mjs';
 import { JournalIndex } from './index.mjs';
+import { createKeeper } from './kept-files.mjs';
 
 /** Names the journal. Each start of the host has a new one. */
 const JOURNAL_HEADER = 'circus-journal';
@@ -59,7 +60,8 @@ export class AgentHost {
     this.#files = createFiles({
       ask:path => this.#askAgain(() => this.#connection.ask(path)),
       read:(...part) => this.#askAgain(() => this.#connection.read(...part)),
-      home:() => this.#home,programs,machine
+      home:() => this.#home,programs,machine,
+      keep:createKeeper({home:() => this.#home,copy:machine && ((from,to) => core.copy(machine,from,to))})
     });
     this.#describe = describe;
   }

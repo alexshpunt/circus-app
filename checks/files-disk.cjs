@@ -312,6 +312,8 @@ async function main() {
   if (!await at('#docFiles').isVisible()) await openView(app,'Files');
   assert.equal(await count.innerText(),before);
   disk.write('src/pay.js',code(['later','early',...LINES]));
+  // An open comment holds the old lines, so the new ones come first.
+  await line(1).filter({hasText:'later'}).waitFor();
   await showNotes();
   await note('line3').click();
   await popup.waitFor();

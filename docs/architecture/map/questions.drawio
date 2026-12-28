@@ -61,7 +61,7 @@
 <mxCell id="q-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · The agent writes in its work&lt;/b&gt;&lt;br&gt;```question background&lt;br&gt;Which color has the button?&lt;br&gt;It says what it takes until you answer, and works on" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="610" as="geometry" />
 </mxCell>
-<mxCell id="q-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · It goes to the queue&lt;/b&gt;&lt;br&gt;in the Inbox under &quot;When you have time&quot;. Your other messages in the chat do not close it" vertex="1">
+<mxCell id="q-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · It goes to the queue&lt;/b&gt;&lt;br&gt;in the Inbox under &quot;When you have time&quot;, and the chat says &quot;Needs you&quot;. Your other messages do not change that" vertex="1">
 <mxGeometry height="130" width="340" x="433" y="610" as="geometry" />
 </mxCell>
 <mxCell id="q-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · You answer later&lt;/b&gt;&lt;br&gt;also after the agent has finished. The answer goes to the agent as your message and wakes it if it sleeps" vertex="1">

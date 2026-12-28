@@ -26,6 +26,7 @@ function playSteps(turn,{steps,reply},at=0){
   });
 }
 function currentStep(turn){
+  if(turn.sending)return turn.sending;
   if(turn.launch||turn.starting)return 'Starting '+HH().name;
   if(agentTurn.connecting())return 'Connecting to '+HH().name;
   if(connecting)return 'Restarting '+HH().name;

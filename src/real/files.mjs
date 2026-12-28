@@ -7,8 +7,9 @@ const PART_BYTES = 1024 * 1024;
 /**
  * ask, read: a question to the host, and a part of a file from it. home: the home of the user there.
  * programs: those of the user. They open only files of this computer. machine: its name when it is another one.
+ * keep: takes a file of the user, see kept-files.mjs.
  */
-export function createFiles({ask,read,home,programs,machine}) {
+export function createFiles({ask,read,home,programs,machine,keep}) {
   /** Resolves with null when nothing is there. */
   async function orNothing(work) {
     try {
@@ -37,7 +38,7 @@ export function createFiles({ask,read,home,programs,machine}) {
     return null;
   }
   const actions = {
-    find,look,
+    find,look,keep,
     /** The Git branch that is checked out in the folder, or null. */
     async branch({folder}) {
       try {

@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# A new commit stops the run of the former one: the last commit has the changes of both.
+# In a pull request a new commit stops the run of the former one: the last commit has the changes of both.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+  # On main many agents push. A run there goes to its end, and only the newest commit waits for the next one.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   unit:

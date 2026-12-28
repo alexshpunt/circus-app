@@ -9,7 +9,12 @@ const {nameOf} = require('./text');
  */
 module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,arrived}) {
   // id: {tab, pane, tools, isWaiting}. Without a pane the tab is closed, or it waits for its terminal.
-  const made = new Map(),has = id => !!made.get(id)?.pane;
+  const made = new Map();
+  /** A tab that the user just closed keeps its pane until the next paint, but it has the terminal no longer. */
+  function has(id) {
+    const own = made.get(id);
+    return !!own?.pane && own.tab.isOpen();
+  }
   function draw({pane,tools}, terminal) {
     const state = work.of(terminal.id);
     pane.draw(terminal,state);

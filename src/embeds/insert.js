@@ -85,4 +85,4 @@ module.exports = function createInserts({icon,give,changed}) {
     return {parts:[head,body],update};
   };
 };
-Object.assign(module.exports,{create});
+Object.assign(module.exports,{create,linkTo});

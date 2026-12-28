@@ -29,7 +29,8 @@ const agentMessages=require('message/from-agent').createAgentMessages({
 function connectChat(){
   const start={...cfg.state};
   showMachines();
-  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
+    keepFile:asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset)});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
@@ -149,6 +150,13 @@ function addToMessage(text){
   $('input').value+=added;
   draftEditor.changed();draftEditor.reconcile();
 }
+// No agent has this message. Its text and its files go back to the message field, after what the user wrote since then.
+function takeBack({value}){
+  const files=[];
+  const text=value.replace(/^(?:!\[[^\]]*\]\(attachment:[^)]+\)\s*)+/,shelf=>{files.push(...shelf.match(/attachment:[^)]+/g));return ''});
+  if(files.length)draftEditor.attach(files);
+  if(text)addToMessage(text);
+}
 async function openReal(start){
   const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
   if(!installed)st.harness=agents[0].id;
@@ -198,7 +206,8 @@ function showReal(){
   if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
   render();
   olderTurns.fill();
-  if(conversation.returned.length)messageParts.returned(conversation.returned.splice(0));
+  const returned=conversation.returned.splice(0);
+  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
   host.changed(window);
 }
 // The replay changed turns that the chat already shows.

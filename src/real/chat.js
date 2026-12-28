@@ -28,7 +28,7 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
 module.exports = function createRealChat({links,saved,state,terminals,clock,pictures,ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
-  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show});
+  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -301,7 +301,12 @@ module.exports = function createRealChat({links,saved,state,terminals,clock,pict
   }
   // Each message waits for the one before it and for the agent. It does not wait for the answer to the one before.
   async function post(id, text, mode, before) {
-    const content = pictures.toContent(text);
+    const turn = conversation.startedBy(id);
+    const content = pictures.toContent(text,({name,share}) => {
+      if (!turn) return;
+      turn.sending = `Sending ${name}` + (share ? ` · ${Math.floor(share * 100)}%` : '');
+      changed();
+    }).finally(() => {delete turn?.sending});
     content.catch(() => {});
     // Without the agent all of them go back at once.
     await before.catch(error => {
