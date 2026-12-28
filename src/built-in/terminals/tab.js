@@ -5,12 +5,14 @@ const createOwnTabs = require('./own-tabs');
 const createNames = require('./names');
 const createTools = require('./tools');
 const createWork = require('./work');
+const createTyped = require('./typed');
 const {nameOf} = require('./text');
 
 const TICK = 1000;
 
 /** Returns {paint(), show(), drawEntry(box), entryKey()}. */
 module.exports = function createTab(circus, look) {
+  const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
   const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere}),tab = tabs.create({goTo}),{box} = tab;
@@ -29,7 +31,7 @@ module.exports = function createTab(circus, look) {
       ];
     }
   };
-  const paneOf = (terminal, tools = []) => createPane({terminal,look,clock,tools,act:{...act,changed:paint},attach:options => work.attach(terminal.id,options)});
+  const paneOf = (terminal, tools = []) => createPane({terminal,typed,look,clock,tools,act:{...act,changed:paint},attach:options => work.attach(terminal.id,options)});
   const own = createOwnTabs({tabs,work,kit,act:{stop:act.stop,showStep:act.showStep},paneOf,changed:paint,back:id => { current = id; }});
   const tools = createTools({kit,act}),names = createNames({kit,act,tools:tools.nodes}),panes = new Map();
   let current,ticks;

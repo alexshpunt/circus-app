@@ -1,13 +1,21 @@
 // One real terminal: the engine draws what the program prints and gives it the keys.
 const {WTerm,GhosttyCore} = require('./engine');
 
-/** attach({cols, rows, show}): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
+// What the engine tells the program by itself: answers to its questions, and that the terminal has the focus or lost it.
+const AUTOMATIC = /^\x1b(?:[\]P_]|\[(?:[?>=].*|[\d;]*[nt]|[IO])$)/;
+// The mouse moved or its wheel turned. The program gets it, but the user changed nothing.
+const MOTION = /^\x1b\[<(?:3[2-9]|[4-9]\d|\d{3,});/;
+const NEW_SCREEN = '\x1bc\x1b[3J';
+
+/** attach(screen): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
 module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   const box = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
   box.className = 'term-screen';
   host.setAttribute('aria-label','Terminal ' + terminal.command);
   Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
   box.append(host,latest);
+  // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
+  let isPrinting = false,isTold = false;
   let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false;
 
   function dress(now) {
@@ -40,23 +48,38 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   // The keys belong to the program. The tab takes F6 before it comes here.
   host.addEventListener('keydown',event => event.stopPropagation());
 
+  function print(output) {
+    isPrinting = true;
+    engine.write(output);
+    isPrinting = false;
+  }
   async function start() {
     const [core] = await Promise.all([GhosttyCore.load({wasmPath:require('./engine-core')}),look.ready()]);
     if (isClosed) return;
     engine = new WTerm(host,{core,autoResize:true,
       onData(data) {
+        if (isPrinting || AUTOMATIC.test(data)) return line?.write(data,true);
         if (!canType) return refused();
         line.write(data);
-        typed();
+        if (!MOTION.test(data)) typed();
       },
       onResize(cols, rows) {
-        line?.resize(cols,rows);
+        if (!isTold) line?.resize(cols,rows);
         if (follows) requestAnimationFrame(toEnd);
       }});
     await engine.init();
     if (isClosed) return engine.destroy();
     engine.fit();
-    line = attach({cols:engine.cols,rows:engine.rows,show:text => engine.write(text)});
+    line = attach({cols:engine.cols,rows:engine.rows,
+      clear:() => print(NEW_SCREEN),show:print,ended() {},
+      size({cols,rows}) {
+        // Another window has the terminal too. The last one that used it decides on the size.
+        if (cols === engine.cols && rows === engine.rows) return;
+        isTold = true;
+        engine.resize(cols,rows);
+        isTold = false;
+      }});
+    host.addEventListener('focusin',() => engine.fit());
     if (isEnded) engine.write('\x1b[?25l');
     if (wantsFocus) engine.focus();
   }

@@ -141,6 +141,16 @@ class Connection {
     });
   }
 
+  /** Returns a stream that goes both ways: more of the request and more of the answer. */
+  async exchange(path) {
+    const {status,stream} = await this.#orLost(async () => {
+      const stream = this.#http.request({':method':'POST',':path':path});
+      return {status:(await headersOf(stream))[':status'],stream};
+    });
+    if (status >= 300) throw new Refusal(status,await text(stream));
+    return stream;
+  }
+
   /** Returns the value of a JSON answer. */
   async ask(path, options) {
     const answer = await this.text(path,options);

@@ -12,6 +12,8 @@
     "index.js",
     "tab.js",
     "work.js",
+    "cleared.js",
+    "typed.js",
     "names.js",
     "tools.js",
     "own-tabs.js",

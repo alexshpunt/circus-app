@@ -1,0 +1,142 @@
+// A page works in a terminal of an agent, and the connection breaks meanwhile.
+// Run: node --test checks/terminal-stream.test.mjs
+// With HC=/path/to/hc it also runs with this Circus Core, in a session of its own.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http2';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test, { after } from 'node:test';
+import { createAttachments } from '../src/real/attachments.mjs';
+import { Core } from '../src/real/core.mjs';
+import { AgentHosts } from '../src/real/hosts.mjs';
+import { writeHc } from './lib/fake-hc.mjs';
+import { load } from './load-modules.mjs';
+
+const LIMIT_MS = 20000;
+const DATA = 0,CREDIT = 1,CLOSE = 2,RESIZE = 3,AUTOMATIC_INPUT = 6,SIZE_CONTROL = 7;
+const link = readFileSync(new URL('../src/real/link.js',import.meta.url),'utf8');
+const {connectAgents,connectHost} = new Function('window',link + ';return {connectAgents,connectHost}')({});
+const attach = load('real/screens');
+
+const folder = mkdtempSync(join(tmpdir(),'circus-terminal-'));
+after(() => rmSync(folder,{recursive:true,force:true}));
+
+async function until(check) {
+  for (const end = Date.now() + LIMIT_MS; Date.now() < end; await new Promise(done => setTimeout(done,10))) if (check()) return;
+  assert.fail('It did not happen in time');
+}
+/** What the user sees: a screen that starts empty after each clear(). */
+function createScreen(link, terminal) {
+  const screen = {text:'',losses:0,isEnded:false,sizes:[]},decoder = new TextDecoder();
+  screen.line = attach(link,terminal,{cols:80,rows:24,
+    clear() { screen.text = ''; },
+    show(bytes) { screen.text += decoder.decode(bytes,{stream:true}); },
+    size({cols,rows}) { screen.sizes.push(`${cols}x${rows}`); },
+    lost(isLost) { screen.losses += isLost; },
+    ended() { screen.isEnded = true; }
+  });
+  return screen;
+}
+const timesOf = (text, part) => text.split(part).length - 1;
+
+function frame(kind, content) {
+  const payload = Buffer.from(content),head = Buffer.alloc(5);
+  head.writeUInt8(kind);
+  head.writeUInt32LE(payload.length,1);
+  return Buffer.concat([head,payload]);
+}
+
+test('the keys keep their order, the page takes a lot of output, and a lost connection paints the screen again',async () => {
+  // Plays the host: the terminal paints what it printed before.
+  let printed = 'ready ';
+  const received = [],paths = [];
+  let screenOf;
+  const server = createServer((request,response) => {
+    paths.push(request.url);
+    if (request.url.startsWith('/terminals/none/')) return response.writeHead(404).end('The terminal is gone');
+    screenOf = response;
+    request.on('error',() => {}).on('data',bytes => received.push(...bytes));
+    response.writeHead(200);
+    // In two parts, in the middle of a frame.
+    const first = Buffer.concat([frame(SIZE_CONTROL,[80,0,24,0,1]),frame(DATA,printed)]);
+    response.write(first.subarray(0,7));
+    setTimeout(() => response.write(first.subarray(7)),20);
+  });
+  await new Promise(done => server.listen(join(folder,'here'),done));
+  const core = new Core({program:writeHc(folder),version:''});
+  let connection = await core.connect();
+  const attachments = createAttachments(path => connection.exchange(path));
+  const page = connectHost(message => attachments.receive(message,answer => page.receive(answer)),() => {});
+
+  const screen = createScreen(page.api,'t/1');
+  await until(() => screen.text === 'ready ');
+  assert.equal(paths[0],'/terminals/t%2F1/attach?cols=80&rows=24');
+  assert.deepEqual(screen.sizes,['80x24']);
+  for (const key of 'héllo') screen.line.write(key);
+  screen.line.write('\x1b[I',true);
+  screen.line.resize(300,20);
+  const wanted = Buffer.concat([...[...'héllo'].map(key => frame(DATA,key)),frame(AUTOMATIC_INPUT,'\x1b[I'),frame(RESIZE,[44,1,20,0])]);
+  await until(() => received.length === wanted.length);
+  assert.deepEqual(Buffer.from(received),wanted);
+
+  received.length = 0;
+  screenOf.write(frame(DATA,'x'.repeat(70000)));
+  await until(() => received.length);
+  const credit = Buffer.from(received);
+  assert.equal(credit[0],CREDIT);
+  assert.equal(credit.readUInt32LE(5),70006,'the page tells what it took');
+
+  printed += 'more ';
+  connection.close();
+  await until(() => screen.losses === 1);
+  screen.line.write('nobody expects this later');
+  connection = await core.connect();
+  await until(() => screen.text === 'ready more ');
+  assert.match(paths.at(-1),/cols=300&rows=20/);
+
+  screenOf.end(frame(CLOSE,'{"reason":"exited","exit_code":0}'));
+  await until(() => screen.isEnded);
+  const gone = createScreen(page.api,'none');
+  await until(() => gone.isEnded);
+  assert.equal(gone.losses,0);
+  connection.close();
+  server.close();
+});
+
+test('a real terminal goes on after a restart of the core, without lost or double text',{skip:!process.env.HC},async () => {
+  const home = join(folder,'home'),{HC} = process.env;
+  Object.assign(process.env,{HOME:home,HC_SESSION:'circus-check',HC_SOCKET:'',SHELL:'/bin/bash'});
+  for (const name of ['STATE','CONFIG','DATA','CACHE']) process.env[`XDG_${name}_HOME`] = join(home,name);
+  delete process.env.HC_TERMINAL_ID;
+  delete process.env.HC_SOCKET;
+  execFileSync('mkdir',['-p',home]);
+  const hc = (...words) => JSON.parse(execFileSync(HC,['--json',...words]) || 'null');
+  try {
+    const script = 'echo ready; while read line; do echo "got <$line>"; done',label = JSON.stringify({
+      session:'server',agent:'chat',background:true,started:'2026-01-01T00:00:00Z',command:script
+    });
+    const {address} = hc('run','--bg','--outlive-parent','--label','pi.shell=' + label,'sh','-c',script);
+    const hosts = new AgentHosts({core:new Core({program:HC,version:''}),extensions:() => []});
+    let take;
+    const send = message => take(message);
+    const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)});
+    await hosts.join(send);
+
+    const screen = createScreen(agents,'server');
+    await until(() => screen.text.includes('ready'));
+    screen.line.write('first\r');
+    await until(() => screen.text.includes('got <first>'));
+    hc('server','restart');
+    hc('send',address,'second');
+    await until(() => screen.losses > 0 && screen.text.includes('got <second>'));
+    screen.line.write('third\r');
+    await until(() => screen.text.includes('got <third>'));
+    for (const text of ['ready','got <first>','got <second>','got <third>']) assert.equal(timesOf(screen.text,text),1,`${text} in ${JSON.stringify(screen.text)}`);
+    screen.line.write('\x04');
+    await until(() => screen.isEnded);
+  } finally {
+    hc('server','stop');
+  }
+});

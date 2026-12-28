@@ -1,5 +1,6 @@
 // One chat with a real agent. The conversation follows the journal of its session, and this part sends
 // what the user does: messages, answers, choices of a model, a stop and a restart.
+const attachTo = require('real/screens');
 const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
@@ -317,6 +318,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       list:() => conversation.terminals(),
       /** Resolves with the text. */
       output:async id => conversation.outputOf(id) ?? await link().output(id),
+      attach:(id, screen) => conversation.attachTo(id,screen) ?? attachTo(link(),id,screen),
       stop:id => ask('terminal/cancel',{terminalId:id})
     },
     /** Returns the data that extensions stored in the session under this type. */

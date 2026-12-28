@@ -105,11 +105,6 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
-  // The mockup of the terminals starts in the chat that has them.
-  setTimeout(() => {
-    const item = topics(state.root).find(({name}) => name === 'Backend');
-    if (item) selectTopic(item);
-  },800);
   workspace = require('workspace')({shell,chats:{
     describe(id) {
       const item = get(id),{classes,title} = topicState(item);

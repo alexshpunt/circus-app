@@ -2,17 +2,17 @@
 const createScreen = require('./screen');
 const {factsOf} = require('./text');
 
-/** tools: the buttons at the end of the line. Returns {box, focus(), draw(terminal, state), dress(look), close()}. state: {isStopping, fault, isLost, isTaken}. */
-module.exports = function createPane({terminal,attach,look,clock,act,tools}) {
+/** typed: see typed.js. tools: the buttons at the end of the line. Returns {box, focus(), draw(terminal, state), dress(look), close()}. state: {isStopping, fault, isLost, isTaken}. */
+module.exports = function createPane({terminal,attach,typed,look,clock,act,tools}) {
   const make = (tag, properties) => Object.assign(document.createElement(tag),properties);
   const box = make('section',{className:'term-pane'}),foot = make('footer',{className:'term-foot'});
   const command = make('code',{textContent:terminal.command,title:terminal.command}),words = make('span'),action = make('button',{type:'button',className:'minibtn'});
   words.setAttribute('role','status');
-  let isTyped = false,run;
+  let run;
   const screen = createScreen({terminal,attach,look,
     typed() {
-      if (isTyped) return;
-      isTyped = true;
+      if (typed.has(terminal.id)) return;
+      typed.add(terminal);
       act.changed();
     },
     refused() {
@@ -45,7 +45,7 @@ module.exports = function createPane({terminal,attach,look,clock,act,tools}) {
         : isLost ? 'No connection. Trying again…'
         : fault ? 'Not stopped: ' + fault
         : own.readOnly ? 'Read only · ' + facts
-        : isTyped && !isStopping ? 'You typed here, the agent will know' : facts;
+        : typed.has(own.id) && !isStopping ? 'You typed here, the agent will know' : facts;
       if (words.textContent !== notes) words.textContent = words.title = notes;
       foot.classList.toggle('failed',!!fault || isLost && own.isRunning || !!own.exit);
       if (fault && !isLost) offer('Try again','Stop this terminal',() => act.stop(own.id));

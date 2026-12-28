@@ -16,6 +16,6 @@ module.exports = function showTerminals(circus) {
     shown = tab.entryKey();
     entry.update();
   });
-  // The mockup shows its subject at once.
-  if (circus.chat.isDemo && shown) setTimeout(tab.show,900);
+  // The agent got the message about the terminals that the user typed in, or the draft is back after a restart.
+  circus.on('draft',tab.paint);
 };

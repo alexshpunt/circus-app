@@ -1,0 +1,78 @@
+// The terminals that the chat shows, over the connection of the page to an agent host.
+const RETRY = 1000,ALIVE = 30000,CREDIT = 64 * 1024; // ms, ms and bytes
+// How the core tells that the program ended or that nobody has the terminal any more.
+const FINAL = ['exited','killed','gone'];
+
+/**
+ * Shows a terminal of an agent. link: the connection to the host that has it, see link.js. screen:
+ *   cols, rows          its size
+ *   clear()             the whole screen with its history comes again
+ *   show(bytes)         the program printed this
+ *   size({cols, rows})  the terminal has another size now
+ *   lost(isLost)        the connection broke or is back
+ *   ended()             nothing comes any more
+ * Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the screen to the program, and
+ * not the hand of the user.
+ */
+module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost,ended}) {
+  let id,isNew,isLost = false,consumed = 0,retry;
+  const tell = (does, more) => { if (id) link.terminal({does,id,...more}); };
+  function leave() {
+    link.leaveTerminal(id);
+    id = undefined;
+  }
+  function start() {
+    id = crypto.randomUUID();
+    isNew = true;
+    consumed = 0;
+    link.watchTerminal(id,take);
+    tell('attach',{terminal,cols,rows});
+  }
+  function setLost(next) {
+    if (isLost === next) return;
+    isLost = next;
+    lost(isLost);
+  }
+  function end({reason}) {
+    leave();
+    if (FINAL.includes(reason)) {
+      clearInterval(alive);
+      setLost(false);
+      return ended();
+    }
+    setLost(true);
+    retry = setTimeout(start,RETRY);
+  }
+  function take(news) {
+    if (news.end) return end(news.end);
+    if (isNew) {
+      isNew = false;
+      setLost(false);
+      clear();
+    }
+    if (news.size) return size(news.size);
+    const bytes = Uint8Array.from(atob(news.data),character => character.charCodeAt(0));
+    show(bytes);
+    // The core sends no more before the page has taken what it got.
+    consumed += bytes.length;
+    if (consumed < CREDIT) return;
+    tell('consumed',{bytes:consumed});
+    consumed = 0;
+  }
+  const alive = setInterval(tell,ALIVE,'alive');
+  start();
+  return {
+    // What the user types without a connection would come at a time that nobody expects.
+    write(data, isAutomatic = false) { if (!isNew) tell('type',{data,isAutomatic}); },
+    resize(...next) {
+      [cols,rows] = next;
+      tell('resize',{cols,rows});
+    },
+    close() {
+      clearInterval(alive);
+      clearTimeout(retry);
+      tell('detach');
+      leave();
+    }
+  };
+};

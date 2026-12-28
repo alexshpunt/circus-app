@@ -4,7 +4,7 @@ const shell = require('terminal-samples/shell');
 
 const KEPT = 200000,MINUTE = 60000;
 
-/** clock: that of the chat. changed(): the list is another one. Returns {list, attach, stop, output, forget}. */
+/** clock: that of the chat. changed(): the list is another one. Returns {list, attach, stop, output}. */
 module.exports = function createTerminalSamples({clock,changed}) {
   let count = 0,isReady = false,scene = 'normal';
   const all = [];
@@ -22,7 +22,7 @@ module.exports = function createTerminalSamples({clock,changed}) {
       cols:80,rows:24,exit:end,
       out(text) {
         past = (past + text).slice(-KEPT);
-        for (const show of screens) if (!one.isLost) show(text);
+        for (const {show} of screens) if (!isLost) show(text);
       },
       after(go, ms) {
         const timer = setTimeout(() => { timers.delete(timer); go(); },ms);
@@ -32,19 +32,24 @@ module.exports = function createTerminalSamples({clock,changed}) {
     };
     const program = run(io);
     all.push(Object.assign(one,{
-      attach({cols,rows,show}) {
-        Object.assign(io,{cols,rows});
-        if (past) show(past);
-        screens.add(show);
+      attach(screen) {
+        Object.assign(io,{cols:screen.cols,rows:screen.rows});
+        if (past) screen.show(past);
+        screens.add(screen);
+        if (isLost) screen.lost(true);
         return {
-          write:data => { if (one.isRunning && !one.isLost) program.key(data); },
+          write:data => { if (one.isRunning && !isLost) program.key(data); },
           resize(cols, rows) { Object.assign(io,{cols,rows}); if (one.isRunning) program.size?.(); },
-          close:() => screens.delete(show)
+          close:() => screens.delete(screen)
         };
       },
       lose(next) {
-        if (isLost && !next) for (const show of screens) show('\x1bc' + past);
-        isLost = one.isLost = next;
+        if (isLost === next) return;
+        isLost = next;
+        for (const {lost,show} of screens) {
+          lost(isLost);
+          if (!isLost) show('\x1bc' + past);
+        }
       },
       finish:end
     }));
@@ -60,7 +65,7 @@ module.exports = function createTerminalSamples({clock,changed}) {
   add('lint','npm run lint',programs.lint,{minutes:9,exit:1});
   add('build','npm run build',programs.build,{minutes:18,exit:0,lasted:2300});
   isReady = true;
-  // The review bar of the mockup chooses the state.
+  // A check chooses the state.
   new BroadcastChannel('circus-terminal-samples').addEventListener('message',({data}) => { if (data.scene && data.scene !== scene) setScene(data.scene); });
   function setScene(name) {
     scene = name;
@@ -75,10 +80,6 @@ module.exports = function createTerminalSamples({clock,changed}) {
     },
     attach:(id, options) => find(id).attach(options),
     output:async() => '',
-    forget(ids) {
-      for (const id of ids) all.splice(all.findIndex(one => one.id === id),1);
-      changed();
-    },
     async stop(id) {
       await new Promise(done => setTimeout(done,600));
       if (scene === 'fault') throw new Error('The agent did not answer in 10 s.');

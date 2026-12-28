@@ -14,5 +14,3 @@ footer,#settings{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:
 /* Keep the simulated title bar below Plannotator's floating comment tools. */
 body.embedded-review{padding:56px 36px 0}
 @media (width < 392px){body.embedded-review{padding:134px 0 0}}
-
-#termMock,#reviewRest[open]{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#reviewRest summary{cursor:pointer;color:#bbb}
