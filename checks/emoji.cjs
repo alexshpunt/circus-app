@@ -7,16 +7,22 @@ const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const FOLDER = '/home/ada/shop',KEY = 'good-key';
 const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../src/built-in/emoji/samples.js'),'utf8'))[1],'base64');
 
+// The addresses that the Windows app opens for its page. It answers all others with 403, and so does this check.
+const OPEN = readFileSync(require.resolve('../windows/WebServices.cs'),'utf8').match(/"https:[^"]+"/g).map(address => JSON.parse(address));
+const isOpen = request => request.method() === 'GET' && OPEN.some(address => request.url().startsWith(address));
+
 /** Plays the service. asked has the words of each search, and state.fails breaks the network. */
 async function playKlipy(page) {
   const asked = [],state = {fails:false};
   const media = {gif:{url:'https://static.klipy.com/one.gif',width:150,height:120,size:GIF.length}};
   const named = title => ({title,file:{md:media,sm:media,xs:media}});
-  await page.route('https://static.klipy.com/**',route => route.fulfill({body:GIF,contentType:'image/gif',headers:{'access-control-allow-origin':'*'}}));
+  await page.route('https://static.klipy.com/**',route => isOpen(route.request())
+    ? route.fulfill({body:GIF,contentType:'image/gif',headers:{'access-control-allow-origin':'*'}}) : route.fulfill({status:403}));
   await page.route('https://api.klipy.com/**',async route => {
     const url = new URL(route.request().url()),words = url.searchParams.get('q') ?? '',number = Number(url.searchParams.get('page'));
     const answer = (status,body) => route.fulfill({status,json:body,headers:{'access-control-allow-origin':'*'}}).catch(() => {});
     asked.push([words,number]);
+    if (!isOpen(route.request())) return route.fulfill({status:403});
     if (state.fails) return route.abort();
     if (!url.pathname.startsWith(`/api/v1/${KEY}/gifs/`)) return answer(404,{result:false,errors:{message:['The provided API key is invalid']}});
     // The first search is slow, so a later one is there before it.
