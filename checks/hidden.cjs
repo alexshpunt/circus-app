@@ -123,6 +123,22 @@ async function hideProject(view) {
   assert.ok(await seen('Lighting').isVisible() && await seen('Choose a countertop').isVisible());
   assert.deepEqual(await names(shelf),['Hidden','Renovation','Bathroom tiles']);
   await show('Renovation');
+  await emptyProject(view);
+}
+// The words in a project tell apart what is empty and what only looks so.
+async function emptyProject({page,app,tree,list,shelf,seen,away,hide,show}) {
+  await tree.getByTitle('New project',{exact:true}).click();
+  await app.locator('#new-name').fill('Garden');
+  await page.keyboard.press('Enter');
+  await seen('Garden').waitFor();
+  await hide('Garden');
+  if (await away('Garden').locator('.primary').getAttribute('aria-expanded') === 'false') await away('Garden').locator('.primary').click();
+  await shelf.getByText('Empty project').waitFor();
+  await show('Garden');
+  await list.getByText('Empty project').waitFor();
+  await hide('Choose a countertop');
+  await hide('Lighting');
+  await list.getByText('All in this project is hidden').waitFor();
 }
 
 async function active(view) {
@@ -181,6 +197,11 @@ async function besideArchive(view) {
   assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website','Provider docs']);
   await show('Provider docs');
   await seen('Provider docs').waitFor();
+  assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website']);
+  // Its owner comes back from the archive and takes it along.
+  await hide('Provider docs');
+  await seen('Backend').locator('.primary').click();
+  await tree.getByTitle('Archive Backend with its helpers').waitFor({state:'attached'});
   assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website']);
 }
 

@@ -48,7 +48,7 @@ function entry(item) {
     return helpers.length ? ownerEntry(item,helpers) : `<div class="entry">${topicRow(item)}</div>`;
   }
   const children = visibleChildren(item);
-  const empty = `<div class="empty">${holdsHidden(item) ? 'All in this project is hidden' : 'Empty project'}</div>`;
+  const empty = `<div class="empty">${hiddenIn(item).length ? 'All in this project is hidden' : 'Empty project'}</div>`;
   const body = item.expanded && !item.parked
     ? `<div class="children">${children.map(entry).join('') + archiveSection(item) || empty}</div>`
     : '';
