@@ -66,6 +66,25 @@ const scenarios = {
     assert.ok(model.asked.some(prompt => prompt.includes(QUESTION) && prompt.includes('Red')),'the model did not get the answer');
   },
 
+  async 'a message of another agent is no bubble of the user'({app,chat,model,hc,reload}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('The boxes are here','I pack the mugs.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    await hc('send','--from','boxes',address,'The boxes are here');
+    await chat.answered('I pack the mugs.');
+    const looks = async () => {
+      assert.deepEqual(await app.locator('#chat .bubble:visible').allInnerTexts(),['How many mugs?']);
+      assert.equal(await app.locator('#chat .hc',{hasText:'The boxes are here'}).count(),1);
+    };
+    await looks();
+    await reload();
+    await chat.answered('I pack the mugs.');
+    await looks();
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
