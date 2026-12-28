@@ -213,7 +213,7 @@ let failed;
   assert.deepEqual(await textsOf(names.locator('button')),['dev-server','npm test']);
   assert.equal((await page.evaluate(() => stopped)).length,before);
   await names.getByRole('tab',{name:'npm test'}).click({button:'right'});
-  await find('.menu:visible,[role=menu]:visible').getByText('Open in a tab of its own').click();
+  await find('.pop:visible').getByText('Open in a tab of its own').click();
   await find('.pane-tab',{hasText:'npm test'}).waitFor();
   await closeTab('npm test');
   await row.click();
@@ -252,7 +252,7 @@ let failed;
   await started.waitFor();
 
   // Ended ones: the menu shows each one, Clear takes one off, Clear ended the others.
-  const ended = tab.getByRole('button',{name:/^Ended/}),menu = find('.menu:visible,[role=menu]:visible');
+  const ended = tab.getByRole('button',{name:/^Ended/}),menu = find('.pop:visible');
   assert.equal((await ended.innerText()).trim(),'Ended 3');
   await ended.click();
   await shot('ended');

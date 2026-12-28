@@ -25,7 +25,7 @@ module.exports = function createTab(circus, look) {
       const {call,isRunning,canStop} = work.find(id);
       return [
         {name:'Open in a tab of its own',lead:kit.icon('window'),run:() => moveOut(id)},
-        ...call ? [{name:'Show the step that started it',lead:kit.goto,run:() => act.showStep(id)}] : [],
+        ...call ? [{name:'Show the step that started it',lead:`<span class="ico">${kit.goto}</span>`,run:() => act.showStep(id)}] : [],
         {sep:true},
         isRunning ? {name:'Stop',lead:kit.icon('stop'),off:!canStop,run:() => work.stop(id)} : {name:'Clear',lead:kit.icon('trash'),run:() => work.clear([id])}
       ];
