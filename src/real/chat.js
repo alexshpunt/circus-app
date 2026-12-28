@@ -47,6 +47,9 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   }
   const keepLine = ({message}) => message?.method === ENTRIES && keepEntries(message.params.entries);
 
+  // The host tells others about the agent too, such as its state for the terminal. Several of these come in a second.
+  const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_');
+
   const link = () => links.on(state.machine);
   const facts = () => link().agents().find(({id}) => id === state.harness);
   const options = () => conversation.options.length ? conversation.options : facts()?.options ?? [];
@@ -99,6 +102,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     unfollow?.();
     unfollow = link().follow(state.harness,session,line => {
       if (line.message?.method === ENTRIES) return keepLine(line);
+      if (isNotice(line)) return;
       const {lost} = conversation;
       conversation.take(line);
       followFolder();

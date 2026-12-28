@@ -64,6 +64,12 @@ A web page is a separate WebView2 above the page of the app. The scripts of a si
 
 An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
 
+### Only the chats on the screen draw
+
+All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
+
+An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.
+
 ## Page of the app and prototype
 
 One set of sources gives two pages. The Windows app and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.
