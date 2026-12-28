@@ -23,6 +23,14 @@ The color set is the default. The line set is the exception.
 - Keep the note on the right of a row in one line with an ellipsis. The opened row shows all of it. A note that wraps makes a tall empty card.
 - Say in an empty group that it is empty, as **Empty project** in the sidebar.
 
+## Content in an answer
+
+Everything that Circus puts into an answer, a question or a block of an extension can be copied and expanded.
+
+- Add a new kind of content to [kinds.js](../../../src/embeds/kinds.js). It draws only the content and says what Copy gives. The header with Expand, Open and Copy comes from [insert.js](../../../src/embeds/insert.js). Do not build a second one.
+- Copy gives the source of the content, and not the part on the screen.
+- Add a short and a long sample of the kind to `checks/embeds-kinds.cjs`. The check fails without them.
+
 ## Before you report
 
 Look at the changed place with real content: a long name, a long note, many rows and no rows, in the light and in the dark theme.

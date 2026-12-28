@@ -295,7 +295,7 @@ async function copy(text){
     toast('Copied');
   }catch{
     // A sandboxed review has no clipboard.
-    toast('Copied to prototype clipboard');
+    toast(cfg.live?'Could not copy: the clipboard is blocked here':'Copied to prototype clipboard');
   }
 }
 function revealHistory(){
@@ -452,7 +452,15 @@ document.addEventListener('keydown',e=>{
 const contents=require('contents/index')();
 let changesReview,filesReview,fileViewers,terminals,largePicture;
 const embeds=require('embeds/index')({
-  render:draftEditor.render,steps:{editDiff,codeRow,esc},openLink:require('links/index').open,
+  render:draftEditor.render,steps:{editDiff,codeRow,esc},openLink:require('links/index').open,icon:ico('copy'),
+  async give(content){
+    try{
+      const got=await content();
+      if(typeof got==='string')return copy(got);
+      await require('picture-menu').copyPicture(got);
+      toast('Copied');
+    }catch(error){toast('Could not copy: '+(error.name==='NotAllowedError'?'the clipboard is blocked here':error.message))}
+  },
   async openFile(name){
     const {system,sampleFile,openWith}=fileParts??{};
     const found=system?await system.file('find',{name,folder:st.folder}):sampleFile?.(name)&&openWith.targetOf(sampleFile(name));
@@ -514,7 +522,8 @@ agentTurn.ready();
 let fileParts;
 if(panels&&(cfg.synthetic||real)){
   const projectFiles=require('files/example')(samplePicture());
-  const openWith=require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder});
+  const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system});
+  const openWith=programs(()=>st.folder);
   // The examples know only the files of the sample project.
   const sampleFile=name=>projectFiles.find(({path})=>path===name||path.endsWith('/'+name));
   // The files of a chat are on its machine, which a new chat can still change.
@@ -524,14 +533,15 @@ if(panels&&(cfg.synthetic||real)){
     return files.file(...request);
   }};
   const system=systemOn(()=>st.machine);
-  const openReal=system&&require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder,system});
+  const openReal=system&&programs(()=>st.folder,system);
   const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
   const diskOf=system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine}));
   fileViewers=require('files/viewer')({disk,diskOf,players:documentPlayers,contents,
     steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,
     openWith:openReal||openWith,openLink:require('links/index').open});
   fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
-  embeds.connect({disk,project:()=>st.folder,diskOf});
+  const openWithOf=({machine,folder})=>programs(()=>folder,systemOn(()=>machine));
+  embeds.connect({disk,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 extensions.begin({
   panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,

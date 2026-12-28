@@ -675,6 +675,12 @@
   "embeds/index": [
     "../../embeds/index.js"
   ],
+  "embeds/insert": [
+    "../../embeds/insert.js"
+  ],
+  "embeds/kinds": [
+    "../../embeds/kinds.js"
+  ],
   "embeds/markup": [
     "../../embeds/markup.js"
   ],
