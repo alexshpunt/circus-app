@@ -4,7 +4,7 @@ const accent='#2b6fd6',loud='#d92d2d';
 const hold=require('document-review/hold'),markHistory=require('document-review/mark-history'),{uses,fixed}=require('document-review/mark-uses');
 
 module.exports=tools=>{
-  const {time,composerIcon,Pop,documentAnchor,steps}=tools;
+  const {time,composerIcon,Pop,steps}=tools;
   const style=document.createElement('style');
   style.textContent=require('document-review/sound-styles');document.head.append(style);
   const soundPlayer=require('document-review/sound-player')(tools);
@@ -16,7 +16,7 @@ module.exports=tools=>{
     const frame=page.firstChild,canvas=frame.firstChild,head=canvas.nextSibling,remove=frame.lastChild;
     canvas.setAttribute('aria-label','Wave of '+doc.name);
     let bars=[],fresh,pressing=false;
-    const history=markHistory({doc,annotations,close,refresh,put,fields:['from','to'],documentAnchor,documents});
+    const history=markHistory({doc,annotations,close,refresh,put,fields:['from','to'],documents});
     const {own,save,drop}=history,busy=on=>{pressing=on};
     // A new mark is only on the wave until the user comments on it or quotes it. Closing its menu takes it away.
     const all=()=>[...new Set([...own(),...(fresh&&isActive(fresh.target)?[fresh]:[])])];
@@ -183,14 +183,19 @@ module.exports=tools=>{
     });
     new ResizeObserver(measure).observe(frame);
     player.show();
-    return {
-      player,reach(){},
-      refresh(){history.record();paint()},
-      step(name){history[name]();page.focus({preventScroll:true})},
-      restore(mark){
+    doc.places={
+      of:({from,to,number})=>({from,to,number}),
+      find(mark){
         const {from,to,number}=mark.anchor;
-        return Object.assign(note(from,to??undefined,number),{mark,text:mark.sent?'':mark.comment});
-      }
+        return from===undefined?null:Object.assign(note(from,to??undefined,number),{mark,text:mark.sent?'':mark.comment});
+      },
+      // The user listens while the comment is open.
+      holds:element=>!!element.closest('.sound-bar,.remove-line')
+    };
+    return {
+      player,
+      refresh(){history.record();paint()},
+      step(name){history[name]();page.focus({preventScroll:true})}
     };
   };
 };

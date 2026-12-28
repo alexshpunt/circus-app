@@ -28,7 +28,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
   picture:marks => pictureOf(markedPicture,marks),
   // The message takes the picture of a mark at once, so the picture has to be loaded before.
   load:photoOf,
-  // `current` gives the document in the view: {name, page, surface?, image?, real?}. `surface` is what scrolls, if it is not the page.
+  // `current` gives the document in the view: {name, page, places?, image?, real?}. `places.surface()` is what scrolls, if it is not the page.
   // `real` gives the picture, the content and the visible box of a web page (live-page/sheet.js).
   // A document with an `image` has its own marks. `before` is the button after the pen, which opens the tools.
   // `into` is a bar of annotations. It has the tools always, and a press on one starts the drawing.
@@ -52,7 +52,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       root.querySelector('.review-head').append(tools.bar);
     }
 
-    const surfaceOf = (host,part) => host.surface?.(part) || host.page;
+    const surfaceOf = (host,part) => host.places?.surface?.(part) || host.page;
     const boxOf = host => host.real?.box() || visibleBox(surfaceOf(host));
     const contentAt = (host,shot) => host.real ? host.real.contentOf(shot) : contentOf(surfaceOf(host,shot.part),shot.box);
     const plain = () => {const host = current();return host && !host.image ? host : null};
@@ -109,7 +109,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       const box = boxOf(host);
       // A picture without marks and without steps to return is of no use any more.
       for (const entry of [...entries]) if (!marksOf(entry).length && !done.includes(entry) && !undone.includes(entry)) forget(entry);
-      const shot = {id:`${Date.now()}-${++serial}`,box,part:host.part?.()};
+      const shot = {id:`${Date.now()}-${++serial}`,box,part:host.places?.part?.()};
       shot.content = contentAt(host,shot);
       const entry = open(host,shot);
       // First the line under the pointer, then the picture.
@@ -310,7 +310,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       restore(host,mark) {
         const {shot} = mark.anchor, entry = entries.find(({doc}) => doc.shot.id === shot.id) || open(host,shot);
         photoOf(shot);
-        return entry.image.restore(mark);
+        return entry.doc.places.find(mark);
       }
     };
     return own;

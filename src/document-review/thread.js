@@ -1,6 +1,6 @@
 // `documents` is where the comments go: the message (annotations/collection.js) or another place (annotations/target.js).
 function reviewThread({stage,refresh,close,annotations,documents}){
-  const selectionTools=require('annotations/toolbar');
+  const selectionTools=require('annotations/toolbar'),{markOf,placeOf,wordsOf}=require('annotations/places');
   const box=document.createElement('div');
   box.className='format-menu feedback-popup review-thread';
   box.hidden=true;
@@ -176,7 +176,7 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       a.error=speechMode?'End the voice call to send.':'No connection. Comment not sent.';
       draw(a);return;
     }
-    if(!a.mark||a.mark.sent)a.mark=documentMark(a);
+    if(!a.mark||a.mark.sent)a.mark=markOf(a);
     const mark=a.mark;
     mark.reaction=a.reaction;
     mark.comment=a.text.trim();
@@ -220,10 +220,10 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       dismiss();
       panels.showChat();
       documents.quote({artifact:a.doc.name,scope:mark?[a.when,'Mark '+a.number].filter(Boolean).join(' · '):a.scope,
-        quote:(mark&&!a.stroke&&!a.doc.sound&&!a.doc.model?'Point, ':'')+a.quote,...(a.code!==undefined&&{code:a.code,words:!!a.range}),...((a.doc.shot||a.stroke)&&{anchor:documentAnchor(a)})},mark&&{owner:a,changed:count=>quoted(a,count),sent(gone){
+        quote:wordsOf(a),...(a.code!==undefined&&{code:a.code,words:!!a.range}),...((a.doc.shot||a.stroke)&&{anchor:placeOf(a)})},mark&&{owner:a,changed:count=>quoted(a,count),sent(gone){
         a.quoted=view.quotedNumber=0;
         if(!gone||a.mark)return;
-        a.mark={...documentMark(a),comment:'',sent:true};
+        a.mark={...markOf(a),comment:'',sent:true};
         documents.keep(a.mark);
       }});
       return;

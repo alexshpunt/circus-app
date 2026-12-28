@@ -7,10 +7,10 @@ function facing([x,y,z]){
   return sides.filter(([n])=>Math.abs(n)>.4).sort(([a],[b])=>Math.abs(b)-Math.abs(a)).map(([n,to,away])=>n>0?to:away).slice(0,2).join(' and ');
 }
 
-module.exports=({documentAnchor,steps,markedPicture})=>(doc,{view,annotations,show,close,refresh,place,isActive,dismissed,documents})=>{
+module.exports=({steps,markedPicture})=>(doc,{view,annotations,show,close,refresh,place,isActive,dismissed,documents})=>{
   const {page}=doc;
   let viewer,fresh,wanted,staying=false,still=false;
-  const history=markHistory({doc,annotations,close,refresh,put,fields:['point','normal','part','view'],picture:true,documentAnchor,documents});
+  const history=markHistory({doc,annotations,close,refresh,put,fields:['point','normal','part','view'],documents});
   const {own,save,drop}=history;
   // A new mark is only on the model until the user comments on it or quotes it.
   const all=()=>[...new Set([...own(),...(fresh&&isActive(fresh.target)?[fresh]:[])])];
@@ -92,28 +92,33 @@ module.exports=({documentAnchor,steps,markedPicture})=>(doc,{view,annotations,sh
     fresh=note(spot);view.append(fresh.target);open(fresh);
   }
   page.addEventListener('keydown',history.keydown);
+  doc.places={
+    of:({point,normal,part,view,number})=>({point,normal,part,view,number}),
+    find(mark){
+      const {number,...spot}=mark.anchor;
+      return spot.point?Object.assign(note(spot,number),{mark,text:mark.sent?'':mark.comment}):null;
+    },
+    reach(a){
+      if(staying)return;
+      if(viewer)viewer.look(a.view);else wanted=a.view;
+    },
+    // The user turns the model while the comment is open.
+    holds:element=>!!element.closest('.model-view>canvas,.model-bar'),
+    // The model from the side where the user looked, with the numbers on it.
+    picture(marks){
+      if(!viewer)return;
+      const spots=[],photo=viewer.photo(marks[0].anchor.view,()=>{
+        for(const {anchor:{number,point}} of marks){const {x,y}=viewer.project(point);spots.push({anchor:{number,x,y}})}
+      });
+      return {name:doc.name+' view.png',url:markedPicture(photo,spots)};
+    }
+  };
   return {
     click,follow,chosen,
     // An open comment stays in its place while the user turns the model.
     turned(){still=!!document.querySelector('.review-thread.wide:popover-open')},
     ready(next){viewer=next;if(wanted)viewer.look(wanted,true);wanted=null;paint()},
     refresh(){history.record();paint()},
-    reach(a){
-      if(staying)return;
-      if(viewer)viewer.look(a.view);else wanted=a.view;
-    },
-    step(name){history[name]();page.focus({preventScroll:true})},
-    // The picture for the agent: the model from the side where the user looked, with the numbers on it.
-    marked(marks){
-      if(!viewer)return;
-      const spots=[],photo=viewer.photo(marks[0].anchor.view,()=>{
-        for(const {anchor:{number,point}} of marks){const {x,y}=viewer.project(point);spots.push({anchor:{number,x,y}})}
-      });
-      return {name:doc.name+' view.png',url:markedPicture(photo,spots)};
-    },
-    restore(mark){
-      const {number,...spot}=mark.anchor;
-      return Object.assign(note(spot,number),{mark,text:mark.sent?'':mark.comment});
-    }
+    step(name){history[name]();page.focus({preventScroll:true})}
   };
 };

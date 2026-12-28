@@ -13,7 +13,7 @@ const LOOK_MS = 2000;
  * `disk` has the files of a real chat (files/disk.js). Without it a viewer shows only the files that it gets.
  * diskOf({machine, folder}): the files of another place.
  */
-module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,reviewThread,Pop,composerIcon,steps,snapshots,documentMark,restoreDocumentNote,openWith,...services}) {
+module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,reviewThread,Pop,composerIcon,steps,snapshots,openWith,...services}) {
   const {fileName,esc} = steps;
   // Changes, Files and the tabs of extensions share these. The app can have no Changes, so they come from here.
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('changes/styles') + require('files/tree-styles')}));
@@ -76,7 +76,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
     const fileOf = note => note.doc.host || note.doc;
 
     const notes = createNotes({root,stage,counter,list:find('.review-list'),feedback,reviewThread,Pop,isShown,
-      shows:note => fileOf(note) === doc && !note.waiting && !note.lost && (doc.shows?.(note) ?? true),
+      shows:note => fileOf(note) === doc && !note.waiting && !note.lost && (doc.places?.shows?.(note) ?? true),
       repaint() {
         doc?.image?.refresh();
         doc?.live?.share();
@@ -94,8 +94,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
           return false;
         }
         if (note.lost) showGone(note);
-        doc.reach?.(note);
-        doc.image?.reach(note);
+        doc.places?.reach?.(note);
         drawing.reach(note);
         if (!note.strokes) return true;
         note.target.scrollIntoView({block:'nearest'});
@@ -103,14 +102,14 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
       },
       bring(note) {
         const {target} = note;
-        if (doc.live && !note.lost) return doc.live.bring(note);
+        if (doc.places?.bring && !note.lost) return doc.places.bring(note);
         const details = target.closest('details'), trial = target.closest('.trial');
         if (details) details.open = true;
         if (trial) trial.hidden = false;
         target.scrollIntoView({block:'center',inline:'nearest'});
       },
-      // A drawing and the bars of a player keep the comment open.
-      stays:(event,active) => !!event.target.closest('.sound-bar,.sound-frame .remove-line,.model-view>canvas,.model-bar') ||
+      // The number of a drawing keeps its comment open.
+      stays:(event,active) => doc?.places?.holds?.(event.target) ||
         active?.pin && (event.target === active.target || active.band?.contains(event.target))});
     const {annotations,documents,show,close,refresh} = notes;
     const gone = createGoneText(stage);
@@ -128,7 +127,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
     const {prepare,draw,drawSample,showCut,canPick} = createKinds({...services,disk,steps,openWith,added,
       unknown:(...request) => content.unknown(...request),
       viewer:{notes,drawing,passages,open,docAt,showGone,changed:entry => {if (entry === doc) refreshHead()}}});
-    const content = disk && require('files/content')({disk,prepare,draw,notes,documentMark,restoreDocumentNote,esc,fileName,
+    const content = disk && require('files/content')({disk,prepare,draw,notes,esc,fileName,
       formatOf:path => added(path) && {kind:'added'},
       shown:entry => entry === doc && isShown(),
       done(entry) {
@@ -170,7 +169,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
       if (doc !== next) return;
       if (line) next.goTo?.(line);
       // The keys of a player work at once.
-      if (doc.film || doc.sound || doc.model) doc.page.focus({preventScroll:true});
+      if (doc.image?.player) doc.page.focus({preventScroll:true});
       look();
     }
 
@@ -246,7 +245,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
         const [mark] = marks,entry = docs.find(({name}) => name === mark.artifact);
         // A quote in the message has no comment here, but its mark has all that the picture needs.
         const isElsewhere = !notes.has(mark) && viewers.some(viewer => viewer.has(mark));
-        const picture = !isElsewhere && entry?.image?.marked(marks);
+        const picture = !isElsewhere && entry?.places?.picture?.(marks);
         return picture && {...picture,name:fileName(picture.name)};
       },
       /**

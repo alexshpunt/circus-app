@@ -1,15 +1,15 @@
 // The marks of a sound or a 3D model: their place in the draft and one history for Undo.
 // `fields` are the properties that say where a mark is.
-const {onlyQuoted}=require('document-review/mark-uses');
+const {onlyQuoted}=require('document-review/mark-uses'),{markOf}=require('annotations/places');
 
-module.exports=({doc,annotations,close,refresh,put,fields,picture,documentAnchor,documents})=>{
+module.exports=({doc,annotations,close,refresh,put,fields,documents})=>{
   const back=[],forward=[];
   let last=[],sent=0,quiet=false;
   const own=()=>annotations.filter(a=>a.doc===doc);
 
   function save(a,values={}){
     a.mark??={};
-    Object.assign(a.mark,{artifact:doc.name,disk:doc.disk,picture,scope:a.scope,passage:a.passage,quote:a.quote,anchor:documentAnchor(a),sent:false},values);
+    Object.assign(a.mark,markOf(a),{sent:false},values);
     documents.commit(a.mark);
   }
   function drop(a){

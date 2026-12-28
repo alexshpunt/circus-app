@@ -2,11 +2,12 @@
 // The popup, the list and the way into the draft are those of Files (document-review/notes.js).
 const {scopeOf} = require('changes/lines');
 const {rowsOf,createTree} = require('files/tree');
+const {findPlace} = require('annotations/places');
 const SPLIT_WIDTH = 760;
 // The least width of the panel that has room for the tree next to the diff.
 const treeRoom = split => split ? 980 : 660;
 
-module.exports = function startChanges({files,options,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,restoreDocumentNote,steps,openWith}) {
+module.exports = function startChanges({files,options,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,steps,openWith}) {
   const {editDiff,diffText,changeCount,fileName,counted,fileFate,chevron,esc} = steps;
   const layout = require('changes/layout')(steps);
 
@@ -215,7 +216,7 @@ module.exports = function startChanges({files,options,save,panels,feedback,revie
   draw();
   for (const mark of feedback.documents.entries()) {
     if (mark.artifact === sheet.name) {
-      annotations.push(Object.assign(restoreDocumentNote([sheet],mark),{mark}));
+      annotations.push(Object.assign(findPlace(sheet,mark),{mark}));
       continue;
     }
     const doc = mark.anchor?.rows && !mark.anchor.file && docs.find(({name}) => name === mark.artifact);

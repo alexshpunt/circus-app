@@ -1,5 +1,6 @@
 // Finds the place of a comment again: after a restart, and after the agent changed the file.
 // The place counts only if its text is still the same. A comment without its text stays in the list with its quote.
+const {noteInPage} = require('annotations/places');
 const plain = text => text.replace(/\s/g,'');
 
 /** Where the page says `quote`. Nothing if it says it twice: a wrong place is worse than none. */
@@ -27,8 +28,8 @@ function rangeOf(page,quote) {
 }
 
 /** A comment on the text or on an element of a page. */
-function inPage(entry,mark,restoreDocumentNote) {
-  const note = restoreDocumentNote([entry],mark),{page} = entry,says = element => plain(element.dataset.quote ?? element.innerText) === plain(mark.quote);
+function inPage(entry,mark) {
+  const note = noteInPage(entry,mark),{page} = entry,says = element => plain(element.dataset.quote ?? element.innerText) === plain(mark.quote);
   if (mark.anchor.start) {
     if (note.range) return note;
     note.range = rangeOf(page,mark.quote);

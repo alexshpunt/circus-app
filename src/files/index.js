@@ -1,11 +1,12 @@
 // Files: the documents of the agent and any file of the project in the side panel, with comments as in Changes.
 // The tree chooses the file, and a viewer shows it (viewer.js).
 const {rowsOf,artifactRows,createTree} = require('files/tree');
+const {findPlace} = require('annotations/places');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js). */
-module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,feedback,composerIcon,steps,restoreDocumentNote,openWith}) {
+module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,feedback,composerIcon,steps,openWith}) {
   const {fileName,counted,chevron,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -105,7 +106,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
     // The same file can have a comment in Changes.
     if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
     ready(entry);
-    const note = entry.restore && !mark.anchor.shot ? entry.restore(mark) : restoreDocumentNote(docs,mark);
+    const note = findPlace(entry,mark);
     if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
   }
   notes.refresh();

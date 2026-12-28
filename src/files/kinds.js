@@ -1,5 +1,5 @@
-// How each kind of file looks in a viewer (viewer.js). A kind has to draw. It can also find the place of a comment again
-// and go to a line. Without that, the text of the page can be selected, and the pen works over all of it.
+// How each kind of file looks in a viewer (viewer.js). A kind has to draw. It can also set doc.places, see
+// annotations/places.js, and doc.goTo(line). Without places, the text of the page can be selected, and the pen works over all of it.
 const {sizeText} = require('files/formats');
 const {wholePage,showPage} = require('files/html');
 const lineOf = require('links/line');
@@ -159,7 +159,9 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
       for (const key of ['image','film','sound','picture']) delete doc[key];
     }
     doc.page.classList.remove('diff-page','text-page');
-    for (const key of ['restore','goTo','diff','parts']) delete doc[key];
+    for (const key of ['goTo','diff','parts']) delete doc[key];
+    // The page of an HTML file stays, and its places with it.
+    if (!doc.live) delete doc.places;
     doc.kind = kind;
     doc.shots = drawing;
     const top = doc.page.scrollTop;

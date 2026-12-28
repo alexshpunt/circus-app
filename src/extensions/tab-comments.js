@@ -5,12 +5,13 @@ const createNotes = require('document-review/notes');
 const createPassages = require('document-review/passages');
 const createGoneText = require('document-review/gone-text');
 const {inPage} = require('files/again');
+const {markOf,findPlace} = require('annotations/places');
 
 /**
  * root: the empty frame of the tab. box: what the extension fills. name: the name of the tab for the agent.
  * open(): shows the tab. markup: the elements of a review, see files/viewer.js. Returns the notes.
  */
-module.exports = function coverTab({root,box,name,open},{markup,feedback,snapshots,reviewThread,panels,Pop,documentMark,restoreNote}) {
+module.exports = function coverTab({root,box,name,open},{markup,feedback,snapshots,reviewThread,panels,Pop}) {
   root.innerHTML = markup();
   const find = selector => root.querySelector(selector);
   const stage = find('.review-stage'),inspect = find('.inspect'),page = document.createElement('div');
@@ -30,7 +31,7 @@ module.exports = function coverTab({root,box,name,open},{markup,feedback,snapsho
     shows:note => !note.lost && !note.doc.shot,
     repaint() {
       const active = notes.active();
-      if (active && !marks.has(active) && isOnText(active)) marks.set(active,documentMark(active));
+      if (active && !marks.has(active) && isOnText(active)) marks.set(active,markOf(active));
       drawing.refresh();
       gone.refresh(active);
     },
@@ -48,10 +49,10 @@ module.exports = function coverTab({root,box,name,open},{markup,feedback,snapsho
   passages.watch(doc);
 
   function settle(note) {
-    const mark = marks.get(note),found = inPage(doc,mark,restoreNote);
+    const mark = marks.get(note),found = inPage(doc,mark);
     if (found.lost) return void Object.assign(note,{lost:mark.anchor,range:null,target:page});
     Object.assign(note,{lost:null,range:found.range,target:found.target});
-    marks.set(note,documentMark(note));
+    marks.set(note,markOf(note));
   }
   function follow() {
     const known = new Set([...notes.annotations,notes.active()].filter(note => note && marks.has(note)));
@@ -67,7 +68,7 @@ module.exports = function coverTab({root,box,name,open},{markup,feedback,snapsho
   // Comments from an earlier start of the window.
   for (const mark of feedback.documents.entries()) {
     if (mark.artifact !== name) continue;
-    const note = restoreNote([doc],mark);
+    const note = findPlace(doc,mark);
     notes.annotations.push(note);
     if (!isOnText(note)) continue;
     marks.set(note,mark);

@@ -143,9 +143,11 @@ module.exports = function drawSheet(doc,{notes,esc}) {
   };
   // A drawing is on the picture of one sheet.
   const sheetOf = note => note.doc.shot?.part || note.place.sheet;
-  doc.surface = (name = current) => grids.find(({dataset}) => dataset.sheet === name);
-  doc.part = () => current;
-  doc.shows = note => sheetOf(note) === current;
-  doc.reach = note => {if (sheetOf(note) !== current) turn(sheetOf(note))};
-  doc.restore = mark => noteAt(mark.anchor);
+  doc.places = {
+    find:mark => mark.anchor.sheet ? noteAt(mark.anchor) : null,
+    shows:note => sheetOf(note) === current,
+    reach(note) {if (sheetOf(note) !== current) turn(sheetOf(note))},
+    surface:(name = current) => grids.find(({dataset}) => dataset.sheet === name),
+    part:() => current
+  };
 };

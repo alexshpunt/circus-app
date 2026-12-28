@@ -79,7 +79,7 @@ function build(read, {samples, kitOf, validate}) {
     REVIEW: read('review.js') + read('review/states.js'),
     REAL_CHAT: read('real/session.js') + read('real/stored.js'),
     DOCUMENT_REVIEW: ['document-review/picture-sample.js', 'document-review/film-sample.js', 'document-review/pricing.js', 'document-review/shapes.js', 'document-review/picture.js', 'document-review/picture-tools.js', 'document-review/player.js', 'document-review/thread.js',
-      'document-review/anchors.js', 'document-review/review.js'].map(read).join('\n'),
+      'document-review/review.js'].map(read).join('\n'),
   });
   const session = fill(read('frame.html'), {
     KIT_CSS: ['kit.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),

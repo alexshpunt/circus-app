@@ -5,14 +5,13 @@ const createPassages = require('document-review/passages');
 const createPageMarks = require('live-page/marks');
 const insideSource = require('live-page/source');
 const createTarget = require('annotations/target');
+const {placeOf,findPlace} = require('annotations/places');
 const coverTab = require('extensions/tab-comments');
 
 /**
- * anchorOf, restoreNote: the place of a comment in a document as data, and the comment back from it. documentMark: the
- * comment as the message keeps it.
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,createShelf,anchorOf,documentMark,restoreNote}) {
+module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,createShelf}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
@@ -110,7 +109,12 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
             if (mark.artifact === document.name && !isKnown(mark)) own.annotations.push(restore(mark));
           }
         },
-        anchorOf,restoreNote,
+        /** The place of a comment as data, and the comment back from it, see annotations/places.js. */
+        anchorOf:placeOf,
+        restoreNote(documents,mark) {
+          const document = documents.find(({name}) => name === mark.artifact);
+          return document && findPlace(document,mark);
+        },
         /** Comments and drawings on a page of webPages, see live-page/marks.js. */
         createPageMarks:options => createPageMarks(guardAll(options)),
         /** The text of startInside() for the script in such a page, see live-page/inside.js. */
@@ -139,7 +143,7 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
       /** Returns whether the tab got the comments. */
       cover(tab) {
         if (!isNeeded()) return false;
-        tabs.push(coverTab(tab,{markup:viewers().markup,feedback,snapshots,reviewThread,panels,Pop,documentMark,restoreNote}));
+        tabs.push(coverTab(tab,{markup:viewers().markup,feedback,snapshots,reviewThread,panels,Pop}));
         return true;
       },
       remove() {

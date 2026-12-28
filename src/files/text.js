@@ -31,10 +31,10 @@ module.exports = function drawText(doc,{editDiff,codeRow,fileName,notes}) {
   const {noteAt} = require('changes/line-notes')({page:doc.page,docOf:() => doc,fileName,notes,anchor:{file:true},
     codeText:lines => lines.map(({text}) => text).join('\n')});
   // The agent can change the file after the comment.
-  doc.restore = mark => {
-    const place = require('files/again').inRows(doc.diff.rows,mark);
-    return place && noteAt(doc,place);
-  };
+  doc.places = {find(mark) {
+    const place = mark.anchor.rows && require('files/again').inRows(doc.diff.rows,mark);
+    return place ? noteAt(doc,place) : null;
+  }};
   doc.goTo = line => {
     const row = doc.page.querySelector(`[data-row="${Math.min(line,doc.diff.rows.length) - 1}"]`);
     if (row) require('files/show-line')(row);

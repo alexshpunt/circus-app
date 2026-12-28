@@ -132,8 +132,8 @@ module.exports = function createLargePicture({preview,feedback,snapshots,reviewP
   for (const mark of documents.entries()) {
     const shot = mark.anchor?.shot;
     if (!shot?.whole) continue;
-    const {image} = docOf(shot);
-    notes.annotations.push(image.restore(mark));
+    const {places} = docOf(shot);
+    notes.annotations.push(places.find(mark));
   }
   notes?.refresh();
   return {has:mark => !!notes?.has(mark),sync:() => notes?.sync(),reveal:mark => notes.reveal(mark),picture:() => null};

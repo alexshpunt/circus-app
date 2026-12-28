@@ -238,7 +238,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
 
   function save(a,values={}){
     a.mark??={};
-    Object.assign(a.mark,{artifact:doc.name,disk:(doc.host||doc).disk,picture:true,scope:a.scope,passage:a.passage,quote:a.quote,anchor:documentAnchor(a),sent:false},values);
+    Object.assign(a.mark,require('annotations/places').markOf(a),{sent:false},values);
     documents.commit(a.mark);
   }
   function drop(a){
@@ -456,6 +456,32 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
   if(film)player.go(0);
   else photo.onload=()=>{paint();place()};
   new ResizeObserver(grow).observe(photo);
+  doc.places={
+    // All marks of one picture have the same object, so the picture is there only once.
+    of({strokes,stroke,x,y,number,moment}){
+      const still={...(film&&{moment}),...(doc.shot&&{shot:doc.shot})};
+      return strokes?{strokes,...still}:{x,y,number,...still,...(stroke&&{strokes:[stroke]})};
+    },
+    words:a=>(a.pin&&!a.stroke?'Point, ':'')+a.quote,
+    find(mark){
+      const {number,x,y,strokes}=mark.anchor;
+      if(!number&&!strokes)return null;
+      moment=mark.anchor.moment||0;
+      const a=strokes&&!number?{doc,moment,target:frame,strokes,scope:mark.scope,source:source(),passage:mark.passage,quote:mark.quote,messages:[]}:pin(x,y,{number,stroke:strokes?.[0]});
+      moment=0;
+      return Object.assign(a,{mark,text:mark.sent?'':mark.comment});
+    },
+    // Go to the frame of this annotation.
+    reach(a){if(a.moment!==moment||player?.playing)player.go(a.moment)},
+    // One frame of a film, with the marks of this frame.
+    picture(marks){
+      if(!film)return {name:doc.name,url:markedPicture(photo,marks)};
+      const still=document.createElement('canvas'),{moment}=marks[0].anchor;
+      Object.assign(still,{width:film.width,height:film.height});
+      film.paint(still.getContext('2d'),moment);
+      return {name:doc.name+' '+filmTime(film.starts[moment],3)+'.png',url:markedPicture(still,marks)};
+    }
+  };
   return {
     player,
     refresh(){
@@ -465,8 +491,6 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     },
     // The file has new content. The marks keep their places.
     renew(url){photo.src=url},
-    // Go to the frame of this annotation.
-    reach(a){if(a.moment!==moment||player?.playing)player.go(a.moment)},
     draw,
     pickTool(name){pen.tool=name;chosen=null;paint();page.focus({preventScroll:true})},
     // For the selected drawing and for the next ones. Changes with the same `pick` are one step for Undo.
@@ -477,21 +501,6 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
       change(chosen,{...chosen,...next});
       joined=false;lastPick=pick;
     },
-    step(name){name==='undo'?undo():redo();page.focus({preventScroll:true})},
-    // The picture for the agent: one frame of a film, with the marks of this frame.
-    marked(marks){
-      if(!film)return {name:doc.name,url:markedPicture(photo,marks)};
-      const still=document.createElement('canvas'),{moment}=marks[0].anchor;
-      Object.assign(still,{width:film.width,height:film.height});
-      film.paint(still.getContext('2d'),moment);
-      return {name:doc.name+' '+filmTime(film.starts[moment],3)+'.png',url:markedPicture(still,marks)};
-    },
-    restore(mark){
-      const {number,x,y,strokes}=mark.anchor;
-      moment=mark.anchor.moment||0;
-      const a=strokes&&!number?{doc,moment,target:frame,strokes,scope:mark.scope,source:source(),passage:mark.passage,quote:mark.quote,messages:[]}:pin(x,y,{number,stroke:strokes?.[0]});
-      moment=0;
-      return Object.assign(a,{mark,text:mark.sent?'':mark.comment});
-    }
+    step(name){name==='undo'?undo():redo();page.focus({preventScroll:true})}
   };
 }
