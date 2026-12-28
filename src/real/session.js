@@ -79,7 +79,7 @@ const extensions=require('extensions/index')({
     showStep
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,answerField,
+    icon:composerIcon,textIcon,goto:ICONS.goto,chevron,answerField,
     toast,esc,clock,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){

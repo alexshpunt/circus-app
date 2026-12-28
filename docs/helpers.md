@@ -2,6 +2,8 @@
 
 An agent can start other agents for its own work, with the commands of [Circus Core](./architecture.md). Such a chat is a **helper**, and the chat that asked for it is its **owner**. The core starts the helper and passes the messages. The window only shows the relation, so it is still [no orchestrator](./design.md#the-product).
 
+The user can describe the kinds of helpers with their models in [Settings → Workflow](./extensions.md#workflow).
+
 - **Under its owner.** A helper is a chat like any other: the user can open it, read it and write to it. It stands inside the card of its owner, at any depth.
 - **Folded: one card.** The row has the name of the owner, up to two icons of its helpers and their number. Helpers that need the user come first, then those that failed, then those with news. Each icon has the state of its agent and opens it. The word about the owner itself, such as **Needs you**, takes the place of one icon.
 - **One press for the chat.** A press anywhere on the row of the owner opens its chat, as in every other row. Only the chevron, the icons and × do something else.
