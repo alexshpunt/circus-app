@@ -110,6 +110,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
 - The chat opens at its end. It never plays its past again.
+- **While the agent restarts**, a small clown runs on his ball above the message field, with the name of the agent below him. The conversation makes room for him and stays readable. Nothing else in the chat tells about the restart.
 
 ## The workspace
 

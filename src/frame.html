@@ -398,10 +398,10 @@ function fitDraftToColumns(){
 function reserveDraftSpace(){
   if(document.body.matches('.home,.editing'))return;
   const stack=document.querySelector('.compose-stack');
-  const height=stack.offsetHeight+$('status').offsetHeight;
+  const clown=restarting.view,height=stack.offsetHeight+$('status').offsetHeight+clown.offsetHeight;
   const main=$('main');
   const plus=$('attach').getBoundingClientRect();
-  const edge=plus.height ? plus.top+plus.height/2 : $('composer').getBoundingClientRect().top;
+  const edge=!clown.hidden ? clown.getBoundingClientRect().top : plus.height ? plus.top+plus.height/2 : $('composer').getBoundingClientRect().top;
   const cutoff=(main.getBoundingClientRect().bottom-edge)/(panels?paneZoom():1);
   main.style.setProperty('--draft-height',height+'px');
   main.style.setProperty('--draft-cutoff',cutoff+'px');

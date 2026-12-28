@@ -30,6 +30,7 @@ The browser needs these calls:
 
 - `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
 - `openLinks` opens the web links of the chat in the extension.
+- `onKey` gets the keys that nothing in the chat took.
 - `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind.
 - `addComments` gives a view the comments, drawings and selected passages that all views of Circus have. They go with the message.
 - `addSettings` adds a page to Settings, and `addStyles` adds CSS.
@@ -133,7 +134,7 @@ The built-in extension [Questions and Inbox](../src/built-in/questions/index.js)
 - **The context takes all the height, and the question stands below it** and does not fold. The context is the message above the question and the files of its `Context: <path>` lines, one at a time. The line between them can be dragged.
 - **What Circus can open, the user can annotate.** **Add to answer** collects the comments above the answer field, and a comment alone is an answer. **Send now** sends the answer at once, and the question is over.
 - **A choice does not go to the next question.** Enter or Next does. An own text next to a choice is a note, alone it is the answer. Pictures go with it. "Not needed" is an answer too, with an optional reason, and wakes the agent.
-- **Questions that belong together have one Send.** If sending fails, the answers stay, with **Try again**.
+- **Questions that belong together have one Send.** Ctrl+Enter does the same in the chat, in the tab and in the Inbox. In the chat it sends the answer that the user worked on last, until they go to another control. In the message field it sends the message. If sending fails, the answers stay, with **Try again**.
 - **Nothing about questions is stored a second time.** They come from the stored chats, and the answers from the messages of the user. Only two things are kept on this computer, also when the extension goes off: an answer that the user began, without its attached files, and which questions the user cleared.
 
 ### Files and comments

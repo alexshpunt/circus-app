@@ -28,7 +28,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   });
   const steps = create('div',{className:'ask-steps'}),bar = create('div',{className:'review-bar'},steps),body = create('div',{className:'ask-body'});
   const main = button('mainbtn','',forward),part = button('minibtn','',() => contexts.send(group())),end = create('div',{className:'ask-end'});
-  main.title = 'Enter';
+  part.title = 'Ctrl+Enter';
   head.append(mark,name,time,toChat);
   view.classList.add('ask-user-tab','ask-inbox');
   view.append(bar,body);
@@ -101,6 +101,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     time.textContent = timeText(own.at);
     form.paint();
     main.textContent = left.length && !isSending ? 'Next' : sendText(store,own.group);
+    main.title = left.length ? 'Enter' : 'Enter or Ctrl+Enter';
     main.disabled = isSending || !left.length && !store.count(own.group);
     part.hidden = isSending || !left.length || !store.count(own.group);
     part.textContent = sendText(store,own.group);
@@ -125,6 +126,6 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     return true;
   }
   contexts.readByKeys(view,context);
-  answerByKeys(view,{store:getStore,current:question,form:() => form,forward,step});
+  answerByKeys(view,{store:getStore,current:question,form:() => form,forward,step,send:() => group() && contexts.send(group())});
   return {paint:() => {if (page.isOpen()) paint()}};
 };

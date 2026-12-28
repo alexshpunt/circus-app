@@ -15,7 +15,12 @@ function button(className, text, press, title) {
 }
 /** markup: an icon of Circus. */
 const drawing = markup => document.createRange().createContextualFragment(markup);
+/** Whether the element is in a part of the view that has these keys itself. The view can have the class of such a part too. */
+function isInside(view, element, parts) {
+  const part = element.closest(parts);
+  return !!part && part !== view && view.contains(part);
+}
 const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
 const fileName = path => path.split(/[\\/]/).pop();
 
-module.exports = {create,button,drawing,count,fileName};
+module.exports = {create,button,drawing,isInside,count,fileName};

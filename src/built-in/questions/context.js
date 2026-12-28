@@ -1,5 +1,5 @@
 // What a question is about: the message of the agent above it and its files. The comments on them belong to the answer.
-const {create,button,drawing,fileName} = require('./dom');
+const {create,button,drawing,isInside,fileName} = require('./dom');
 
 const MESSAGE = 'Message';
 
@@ -121,7 +121,7 @@ module.exports = function createContexts(circus, getStore) {
     readByKeys(box, view) {
       box.addEventListener('keydown',event => {
         const {key,target,shiftKey} = event;
-        if (!view() || event.ctrlKey || event.altKey || event.metaKey || target.closest('textarea,input,.sash,.review-frame')) return;
+        if (!view() || event.ctrlKey || event.altKey || event.metaKey || isInside(box,target,'textarea,input,.sash,.review-frame')) return;
         const page = view().page(),by = {ArrowLeft:-1,ArrowRight:1}[key];
         if (shiftKey && by) view().go(by);
         else {
