@@ -265,15 +265,16 @@ let failed;
   assert.deepEqual(await textsOf(names.locator('button')),['npm test']);
 
   // One that the agent runs by itself, as those of Codex: only its output, as text.
-  await page.evaluate(() => {outputs.own = 'from the agent\n'});
+  const say = text => tell({sessionUpdate:'terminal_output_chunk',terminalId:'own',data:Buffer.from(text).toString('base64')});
   await tell({sessionUpdate:'terminal_update',terminalId:'own',command:'make watch',capabilities:{cancel:{}}},runs('running','tests','own'));
+  await say('from the agent\n');
   await names.getByRole('tab',{name:'make watch'}).click();
   await printed(screen,'from the agent');
   await foot.getByText(/^Read only/).waitFor();
   await host.click();
   await page.keyboard.type('z');
   assert.deepEqual(await keys(),[]);
-  await page.evaluate(() => {outputs.own += 'one more\n'});
+  await say('one more\n');
   await printed(screen,'one more');
   await tell(runs('running','tests'));
 
