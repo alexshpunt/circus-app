@@ -26,6 +26,8 @@ A message shows in the chat at once. If the agent does not start, the message st
 
 The microphone stands in the message field only while the agent hears recordings. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
 
+The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
+
 ## Minimal intervention
 
 The interface moves only as much as the action needs.
