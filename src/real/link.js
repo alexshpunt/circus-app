@@ -191,6 +191,8 @@
       terminal(message){post({op:'terminal',...message})},
       watchTerminal(id,take){screens.set(id,take)},
       leaveTerminal(id){screens.delete(id)},
+      // The chat of the agent in a terminal: {agent, session, title}.
+      chatIn:terminal=>ask({op:'chat_in',terminal}),
       bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{

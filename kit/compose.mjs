@@ -42,6 +42,7 @@ export function composeKit(read,frame) {
       slice(read('work-group/group.js'),'function workPartHtml(','// The steps of one block.'),
       slice(read('work-group/summaries.js'),'function summaryHeading(','// The lines came or went'),
       slice(read('work-group/history.js'),'function workBlockHtml(','function historyHtml('),
+      "const {rowHtml:agentMessageHtml}=require('message/from-agent');",
       slice(read('compaction/view.js'),'const compactIcon=','function summaryOf('),
     ].join('\n'),
     SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),

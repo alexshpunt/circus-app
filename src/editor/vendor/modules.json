@@ -254,6 +254,15 @@
   "real/pictures": [
     "../../real/pictures.js"
   ],
+  "real/agent-message": [
+    "../../real/agent-message.js"
+  ],
+  "message/senders": [
+    "../../message/senders.js"
+  ],
+  "message/from-agent": [
+    "../../message/from-agent.js"
+  ],
   "real/reader": [
     "../../real/reader.js"
   ],

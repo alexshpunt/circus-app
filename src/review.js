@@ -32,7 +32,7 @@ function showRecents(){
   Pop.showChild(Pop.items.findIndex(i=>i.submenu===recentMenu));
 }
 window.demo={
-  showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
+  showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   ...(panels&&{setTextWidth:require('text-width')({chat:$('chat'),button:$('textWidth'),choose:width=>window.demo.chooseTextWidth(width),fit(){fitDraftToColumns();followColumns()}})}),
   focusDraft:()=>draftEditor.focus(),

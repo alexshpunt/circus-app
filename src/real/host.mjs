@@ -92,6 +92,7 @@ export class AgentHost {
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
+      else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});

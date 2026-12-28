@@ -4,6 +4,18 @@ const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$
   // The place of the reader is known only when the last part is drawn.
   if($('chat').firstElementChild?.turn===turns[0])real.loadOlder();
 }});
+// The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
+const senders=require('message/senders')({
+  ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
+  projects:()=>window.demo?.projects,machine:()=>host.agents?.machineOf(st.machine),
+  changed:()=>redraw(turns.filter(({messages})=>messages?.length)),
+});
+const agentMessages=require('message/from-agent').createAgentMessages({
+  senders,copy,icons:ICONS,markdown:text=>draftEditor.renderAnswer(text),once:stepOnce,
+  messageOf:row=>stepIn(turnOf(row.dataset.t),row.dataset.j),
+  // A chat that begins with a message of another agent is a helper.
+  isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
+});
 function connectChat(){
   const start={...cfg.state};
   showMachines();

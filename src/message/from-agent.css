@@ -1,0 +1,15 @@
+/* A message of another agent is a row like a step: who, what happened, and the start of the text. */
+#main .hc>summary {--actions:52px}
+#main .hc>summary>strong {flex:0 1 auto;max-width:46%}
+.hc .sender {display:flex;align-self:center;flex:none}
+.hc .word {flex:none;margin-left:-4px;color:var(--muted)}
+.hc .word.bad {color:var(--err);font-weight:600}
+#main .hc[open]>summary>.argument {visibility:hidden} /* The full text is right below. */
+.hc-body {padding:9px 12px 11px;color:var(--text);white-space:normal;overflow-wrap:anywhere;user-select:text}
+.hc-body>:first-child {margin-top:0}
+.hc-body>:last-child {margin-bottom:0}
+/* The message that woke the agent stands before its reply, outside of the work. */
+#chat .reply>.hc {margin-block:-4px}
+#chat .reply>.hc:not([open])>summary {padding-left:6px}
+#chat .reply>.hc[open] {margin:2px 0 4px}
+@media (max-width:680px) {.hc .word {margin-left:0}}
