@@ -320,8 +320,8 @@
   "extensions/tabs": [
     "../../extensions/tabs.js"
   ],
-  "extensions/tab-comments": [
-    "../../extensions/tab-comments.js"
+  "extensions/plain-comments": [
+    "../../extensions/plain-comments.js"
   ],
   "document-review/gone-text": [
     "../../document-review/gone-text.js"

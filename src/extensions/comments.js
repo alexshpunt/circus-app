@@ -6,7 +6,7 @@ const createPageMarks = require('live-page/marks');
 const insideSource = require('live-page/source');
 const createTarget = require('annotations/target');
 const {placeOf,findPlace} = require('annotations/places');
-const coverTab = require('extensions/tab-comments');
+const {coverTab,coverView} = require('extensions/plain-comments');
 
 /**
  * viewers(): the viewers of files, see files/viewer.js.
@@ -123,32 +123,33 @@ module.exports = function createComments({viewers,contents,feedback,snapshots,re
     };
   }
   /**
-   * The comments on one kind of tabs of an extension that does nothing for them itself, see tab-comments.js.
+   * The comments on a view or on one kind of tabs of an extension that does nothing for them itself, see plain-comments.js.
    * name: the first tab, as a comment knows it. open(): opens a tab that the user has not opened since the start.
-   * isNeeded(): the extension has no comments of its own. Returns {cover(tab), remove()}.
+   * isNeeded(): the extension has no comments of its own. Returns {coverTab(tab), coverView(view), remove()}.
    */
   function addPlain({name,open,isNeeded}) {
-    const tabs = [],holder = mark => tabs.find(({notes}) => notes.has(mark));
+    const covered = [],holder = mark => covered.find(({notes}) => notes.has(mark));
     const review = {
       has:mark => !!holder(mark) || isNeeded() && mark.artifact === name,
       reveal(mark) {
         if (!holder(mark)) open();
         holder(mark)?.notes.reveal(mark);
       },
-      sync() {for (const {notes} of tabs) notes.sync()},
+      sync() {for (const {notes} of covered) notes.sync()},
       picture() {}
     };
     reviews.push(review);
+    // Returns whether the place got the comments.
+    const add = cover => place => {
+      if (!isNeeded()) return false;
+      covered.push(cover(place,{markup:viewers().markup,contents,panels}));
+      return true;
+    };
     return {
-      /** Returns whether the tab got the comments. */
-      cover(tab) {
-        if (!isNeeded()) return false;
-        tabs.push(coverTab(tab,{markup:viewers().markup,contents,panels}));
-        return true;
-      },
+      coverTab:add(coverTab),coverView:add(coverView),
       remove() {
         reviews.splice(reviews.indexOf(review),1);
-        for (const {stop} of tabs) stop();
+        for (const {stop} of covered) stop();
       }
     };
   }

@@ -24,8 +24,9 @@ module.exports = function createContents() {
 
   /**
    * content:
-   *   root              the view. Its `.review-bar` gets the buttons.
+   *   root              the view. Its `.review-bar` gets the buttons. Without one the user can only comment on selected text.
    *   stage             the element with the documents
+   *   room              where the window of a comment can stand, by default the stage
    *   current()         the document that the user sees: {name, page, places}, see annotations/places.js
    *   docs()            all documents, by default only the current one
    *   isShown()         whether the user sees the view

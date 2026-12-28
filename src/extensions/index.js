@@ -34,10 +34,12 @@ module.exports = function createExtensions(host) {
 
   function showView(own, place, draw) {
     if (!places[place]) throw new Error(`There is no place "${place}". Places: ${Object.keys(places).join(', ')}`);
-    const box = document.createElement('div');
+    const frame = document.createElement('div'),box = document.createElement('div');
+    frame.className = 'extension-frame';
     box.className = 'extension-view';
     box.addEventListener('input',changed);
-    places[place].append(box);
+    frame.append(box);
+    places[place].append(frame);
     own.views.push(box);
     function update() {
       if (!own.views.includes(box)) return;
@@ -46,7 +48,7 @@ module.exports = function createExtensions(host) {
       fields.swap(own.extension.name,box,next);
     }
     update();
-    return {update};
+    return {frame,box,update};
   }
   /** Calls run(value) for each value from the half in the window, see window.js. */
   function followWindow(own, run) {
@@ -74,7 +76,7 @@ module.exports = function createExtensions(host) {
     const {name} = own.extension,texts = [...fields.take(own.views),kept[name]?.text].filter(Boolean);
     delete kept[name];
     own.listeners = [];
-    for (const box of own.views.splice(0)) box.remove();
+    for (const box of own.views.splice(0)) box.parentElement.remove();
     for (const undo of own.undo.splice(0).reverse()) undo();
     if (blocks.remove(own)) repaint();
     if (texts.length) toMessage(texts.join('\n\n'));

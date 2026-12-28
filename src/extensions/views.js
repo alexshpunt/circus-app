@@ -11,6 +11,10 @@ module.exports = {
 .tab-page {display:flex;flex-direction:column;scrollbar-gutter:auto}
 .tab-content {display:flex;flex-direction:column;flex:1;min-height:0}
 .home :is(#extensionViews,#extensionErrors) {display:none}
+/* The words of an open comment that are gone take a line of their own in a view, which has no room to spare. */
+.extension-frame>.gone-text {position:static;max-height:15vh;margin-bottom:8px}
+.extension-view {outline:none}
+.extension-view.over-note {cursor:pointer}
 /* A row above the message field. The chat scrolls below it. */
 .extension-view>.view-row {width:100%;margin-bottom:8px;background:linear-gradient(var(--raised-fill) 0 0) var(--bg)}
 .extension-view>.view-row:hover {background:linear-gradient(var(--raised-hover) 0 0) var(--bg)}

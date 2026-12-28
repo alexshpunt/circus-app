@@ -12,7 +12,7 @@ const EVENTS = ['entries','draft','terminals'];
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
   const {panel,webPages,links,settings,pages,comments,fileKinds,passwords,databases,isSample} = parts;
-  let kinds = 0,hasComments = false;
+  let kinds = 0,views = 0,hasComments = false;
   const undo = take => {own.undo.push(take)};
   const guardAll = options => Object.fromEntries(Object.entries(options)
     .map(([key,value]) => [key,typeof value === 'function' ? guard(value) : value]));
@@ -20,14 +20,20 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
   function addTabs(options) {
     const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open),isNeeded:() => !hasComments});
     undo(plain.remove);
-    const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.cover},options);
+    const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.coverTab},options);
     undo(tabs.remove);
     return tabs;
   }
 
   return {
-    /** Shows what draw(box) puts into the box. Returns {update()}, which draws again. */
-    addView:(place, draw) => showView(own,place,draw),
+    /** Shows what draw(box) puts into the box. The user can comment on its text. Returns {update()}, which draws again. */
+    addView(place, draw) {
+      const {frame,box,update} = showView(own,place,draw),title = `${own.extension.title} view${views++ ? ' ' + views : ''}`;
+      const plain = comments.addPlain({name:title,open() {},isNeeded:() => !hasComments});
+      undo(plain.remove);
+      plain.coverView({root:frame,box,name:title,room:frame.closest('.workspace')});
+      return {update};
+    },
     /**
      * Draws the code blocks of this language in the answers of the agent. draw(box, {info, source, before, reply})
      * runs again in the same box when the reply changes. info: the words after the language. before: the text of the
