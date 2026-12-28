@@ -72,10 +72,13 @@ module.exports = function createComments({viewers,contents,panels}) {
           const viewer = create({root,into,place,changed(file) {
             if (file) shown?.(file.name);
             Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''});
-          },bring:bring && guard(bring),isShown:() => root.getClientRects().length > 0});
+          },bring:bring && guard(bring),restore,isShown:() => root.getClientRects().length > 0});
           files.push(viewer);
           for (const {name,text} of texts) viewer.addText(name,text);
-          for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
+          function restore() {
+            if (viewer.notes.isOn()) for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
+          }
+          restore();
           function close() {
             if (!files.includes(viewer)) return;
             files.splice(files.indexOf(viewer),1);

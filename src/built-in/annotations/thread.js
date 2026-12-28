@@ -34,11 +34,12 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     const rects=Array.from(range?.getClientRects()||rows?.map(row=>row.getBoundingClientRect())||[]).filter(r=>r.width&&r.bottom>frame.top&&r.top<frame.bottom);
     return createWindow.besideWords(box,{rects:rects.length?rects:[target.getBoundingClientRect()],frame,zoom,kept});
   }
-  stage.addEventListener('scroll',e=>{
+  function follow(e){
     if(!current||e.target!==(current.doc.scroller||current.doc.page))return;
     const r=(current.range||current.target).getBoundingClientRect(),frame=stage.getBoundingClientRect();
     if(!popup.isExpanded()&&(r.bottom<frame.top||r.top>frame.bottom))close();else popup.position();
-  },true);
+  }
+  stage.addEventListener('scroll',follow,true);
   const canAsk=a=>(a.doc.host||a.doc).answer!==false;
   const remember=a=>{if(!annotations.includes(a))annotations.push(a)};
   function forget(a){
@@ -131,7 +132,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   function keepTyped(){
     if(current)remember(current);
     for(const a of [...annotations]){
-      const isSaved=a.mark&&!a.mark.sent&&a.mark.comment===a.text?.trim();
+      const isSaved=a.mark&&!a.mark.sent&&a.mark.comment===a.text?.trim()&&(!a.attachments||a.attachments===a.mark.attachments);
       if(!isSaved&&(a.text?.trim()||a.attachments?.length))documents.commit(write(a,false));
     }
   }
@@ -204,6 +205,9 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,focus:()=>popup.expand(true),place:()=>popup.position(),
     keepTyped,
     hide(){current=null;popup.hide()},
-    remove:()=>popup.remove()
+    remove(){
+      stage.removeEventListener('scroll',follow,true);
+      popup.remove();
+    }
   };
 };

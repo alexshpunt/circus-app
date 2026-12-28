@@ -39,7 +39,7 @@ module.exports=function startComments(){
     },
     /** The comments that the user did not send become text. The others stay in `marks`, but nothing shows them. */
     stop(){
-      editor.closePanel();
+      editor.keepTyped();
       collection.cancelPending();
       const batch=drafts(),text=batch.length?format(batch):'';
       for(const mark of batch)marks.splice(marks.indexOf(mark),1);

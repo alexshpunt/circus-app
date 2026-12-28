@@ -50,6 +50,10 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     closePanel();
     collection.changed(m);
   }
+  /** Adds what the user wrote and did not save. */
+  function keepTyped(){
+    if(current&&!current.sent&&valid())commitEdit();else closePanel();
+  }
   function press(id){
     if(id==='close')return closePanel();
     if(id==='quote'){
@@ -130,5 +134,5 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
   document.addEventListener('keyup',e=>{
     if(isSelecting(e))showSelection();
   },{signal});
-  return {openEditor,openStep,closePanel,selected:()=>current};
+  return {openEditor,openStep,closePanel,keepTyped,selected:()=>current};
 }

@@ -140,6 +140,9 @@ module.exports = function createContents() {
     run(!!annotator);
   }
 
+  function checkFree() {
+    if (annotator) throw new Error('The views have an annotator already');
+  }
   /**
    * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
    * comments that the message has, next.format(marks) their text for the agent, and next.createShelf(options) the list of the
@@ -147,7 +150,7 @@ module.exports = function createContents() {
    * have keepTyped(), which adds the text of open windows to the comments. Returns a function that takes the annotator away.
    */
   function provide(next) {
-    if (annotator) throw new Error('The views have an annotator already');
+    checkFree();
     annotator = next;
     for (const entry of contents) entry.attach();
     tell();
@@ -158,6 +161,6 @@ module.exports = function createContents() {
       tell();
     };
   }
-  return {add,provide,follow,collect,takeUnsent,createShelf,
+  return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,
     commentStep:step => annotator?.commentStep(step),saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };

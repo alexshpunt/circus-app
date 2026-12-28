@@ -595,7 +595,6 @@ new ResizeObserver(()=>{
   fitDraftToColumns();
   followColumns();
 }).observe($('chat'));
-let feedback;
 const messageParts=require('message-parts')({canSend:()=>!disconnected&&!connecting,message:()=>draftEditor.markdown(),submit:(...request)=>submit(...request),changed:()=>renderComposer()});
 /*DEMO*/
 if(host.native)Object.assign(window,{save,showSize});

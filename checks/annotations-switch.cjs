@@ -17,7 +17,7 @@ const SKY = `export default function (circus) {
   const tab = circus.addTab({name:'Sky',icon:'file',open:() => tab.open()});
   const answer = comments.createTarget({name:'answer'});
   const stage = '<div class="review-stage" style="height:300px;flex:none"><div class="review-page" tabindex="0"><canvas width="400" height="280"></canvas></div></div>';
-  tab.box.innerHTML = '<div class="sky" style="flex:1"><div class="review-head"><div class="review-bar"><button>All stars</button><button>Turn</button></div></div>' + stage + '</div><div class="moon">' + stage + '</div>';
+  tab.box.innerHTML = '<div class="sky" style="flex:1"><div class="review-head"><div class="review-bar"><button>All stars</button><button>Turn</button></div></div>' + stage + '</div><div class="moon">' + stage + '</div><button>Send answer</button><div class="night" style="height:160px;flex:none;display:flex"></div>';
   const root = tab.box.querySelector('.sky'),canvas = root.querySelector('canvas'),paint = canvas.getContext('2d');
   const doc = {name:'Night sky',scope:'Sky',page:root.querySelector('.review-page')};
   let turned = false,active;
@@ -66,7 +66,11 @@ const SKY = `export default function (circus) {
   const moonDoc = {name:'Moon',scope:'Moon',page:moonPage};
   const second = comments.addContent({root:moon,stage:moon.querySelector('.review-stage'),into:answer,current:() => moonDoc,isShown:tab.isCurrent,open() {}});
   second.passages.watch(moonDoc);
+  comments.addFiles({box:tab.box.querySelector('.night'),into:answer,texts:[{name:'Night',text:'The night is long.'}]}).open('Night');
+  tab.box.querySelector(':scope > button').onclick = answer.sent;
 }`;
+// Another extension that wants to have the comments too.
+const SECOND = `export default circus => circus.addAnnotator(() => {throw new Error('It started')})`;
 // What must not be anywhere while the switch is off.
 const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.annotations,.quote-tag,[data-comment-call]';
 
@@ -97,7 +101,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
   // A canvas without any text: its own places, its own way to point and a tool of its own.
   {
     const page = await open();
-    const app = await openWithExtensions(page,{extensions:{sky:'Sky'},entries:[],readFile:() => SKY,reply:'Look at the sky tonight.\n\nIt will be clear.'});
+    const app = await openWithExtensions(page,{extensions:{sky:'Sky',second:'Second'},entries:[],readFile:name => name === 'sky' ? SKY : SECOND,reply:'Look at the sky tonight.\n\nIt will be clear.'});
     const at = selector => app.locator(selector),field = at('#input'),message = at('#composer .ProseMirror:visible, #input:visible'),draft = at('.annotations');
     const canvas = at('.sky canvas'),popup = at('.sky .review-thread'),words = popup.locator('textarea'),marked = () => canvas.getAttribute('data-marked');
     const press = (x,y) => canvas.click({position:{x,y}});
@@ -110,6 +114,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
       await where.locator('textarea').press('Enter');
       await where.waitFor({state:'hidden'});
     }
+    await at('.extension-error').filter({hasText:'The views have an annotator already'}).waitFor();
     await openView(app,'Sky');
     await press(120,100);
     const star = await canvas.boundingBox(),menu = await popup.boundingBox();
@@ -170,6 +175,10 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await comment('Blue');
     await at('.reply').first().getByText('It will be clear.').click({clickCount:3});
     await comment('Bring a coat',chatPopup);
+    const night = at('.night');
+    await night.getByText('The night is long.').click({clickCount:3});
+    await comment('How long?',night.locator('.review-thread'));
+    await app.getByRole('button',{name:'Send answer'}).click();
     await message.click();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.sent.length > 1);
@@ -182,6 +191,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await turn(page,app,true);
     assert.equal(await marked(),'Altair','a sent comment is lost');
     assert.equal(await at('.reply .quote-tag').count(),1,'a sent comment on the chat is lost');
+    assert.equal(await night.locator('.review-count').innerText(),'1','a sent comment on a file is lost');
 
     // After a start, the chat keeps only the comments on its contents.
     await turn(page,app,false);
@@ -192,6 +202,29 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await turn(page,app,true);
     await openView(app,'Sky');
     assert.equal(await marked(),'Altair','a sent comment is lost after a start');
+
+    // Another window turns the switch while the user writes, and while a comment that is saved gets a file.
+    const turnElsewhere = off => page.evaluate(off => playApp({op:'change_settings',settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:off}}),off);
+    await press(120,100);
+    await comment('Too bright');
+    await draft.getByRole('button').first().click();
+    await draft.locator('.jump-note',{hasText:'Too bright'}).click();
+    await words.evaluate(field => {
+      const files = new DataTransfer();
+      files.items.add(new File(['x'],'star.png',{type:'image/png'}));
+      field.dispatchEvent(new ClipboardEvent('paste',{clipboardData:files,bubbles:true,cancelable:true}));
+    });
+    await turnElsewhere(['annotations']);
+    await popup.waitFor({state:'hidden'});
+    const kept = await field.inputValue();
+    assert.ok(kept.includes('Too bright') && kept.includes('![Attachment]'),`the file is missing in ${kept}`);
+    await turnElsewhere([]);
+    await at('.sky .review-count').waitFor();
+    await at('.reply').first().getByText('It will be clear.').click({clickCount:3});
+    await write('Half a word',chatPopup);
+    await turnElsewhere(['annotations']);
+    await chatPopup.waitFor({state:'hidden'});
+    assert.ok((await field.inputValue()).includes('Half a word'),'the text of an open window is lost');
     await page.close();
   }
 

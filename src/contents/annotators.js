@@ -10,6 +10,8 @@ const {contentOf,sameContent,visibleBox,overlap} = require('snapshots/content');
  * user did not send yet out of `marks` and returns their text. add() returns such a stop() for all places with comments.
  */
 module.exports = ({contents,messageParts,...chat}) => function add(create) {
+  // Before the second one starts: it would put the comments into the message once more.
+  contents.checkFree();
   const chatPlaces = require('contents/chat-places')(chat);
   const ending = new AbortController();
   const made = create({...chat,chatPlaces,signal:ending.signal,
