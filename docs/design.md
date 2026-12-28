@@ -65,7 +65,7 @@ The tokens are in [kit.css](../src/kit.css).
 
 ## Gaps and sizes
 
-- A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px.
+- A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.

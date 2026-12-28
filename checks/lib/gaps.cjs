@@ -64,7 +64,8 @@ function uneven() {
     measured++;
     // Only a card has edges at the sides. The controls of a bar or a strip follow the column of the page.
     const card = !isBar(holder) && getComputedStyle(holder).boxShadow !== 'none';
-    const sides = card ? ['top','left','right'] : ['top'];
+    // In a row with two lines a button stands in the middle, in one column with the button of its group.
+    const sides = card && !holder.matches('.two-lines') ? ['top','left','right'] : ['top'];
     const wrong = sides.filter(side => near(side) && Math.abs(gap[side]-gap.bottom) > .6);
     if (wrong.length) problems.push(`${name(el)} in ${name(holder)}: `+['bottom',...wrong].map(side => side+' '+gap[side].toFixed(1)).join(', '));
   }

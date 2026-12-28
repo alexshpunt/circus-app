@@ -34,7 +34,7 @@ module.exports = function createStore({chats,storage,changed}) {
         last.set(question.key,question);
         const own = sent.get(question.key);
         const answer = replies.map(reply => findAnswer(question,reply,all)).find(answer => answer !== undefined) ?? (own?.at === time ? own.answer : undefined);
-        if (answer !== undefined || question.passed && cleared.has(question.id)) closed.push({question,answer:answer ?? NO_ANSWER});
+        if (answer !== undefined || cleared.has(question.id)) closed.push({question,answer:answer ?? NO_ANSWER});
         else if (question.background) open.push([question]);
         else {
           if (!plain.length) open.push(plain);
@@ -142,6 +142,11 @@ module.exports = function createStore({chats,storage,changed}) {
       const [{chat}] = questions,before = clearedOf(chat),ids = new Set(closedOf(chat).map(({question}) => question.id));
       setCleared(chat,[...before.filter(id => ids.has(id)),...questions.map(({id}) => id)]);
       return () => setCleared(chat,before);
+    },
+    /** Takes these groups out of the Inbox, also those that an agent waits for. It hears nothing. Returns the way back. */
+    clearGroups(groups) {
+      const undo = [...Map.groupBy(groups.flatMap(({questions}) => questions),({chat}) => chat).values()].map(questions => this.clear(questions));
+      return () => undo.forEach(run => run());
     },
     /** Opens a question that the user cleared without an answer. */
     reopen({key,id,chat}) {

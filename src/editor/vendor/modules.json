@@ -88,6 +88,9 @@
   "picture-menu": [
     "../../picture-menu.js"
   ],
+  "goto-icon": [
+    "../../goto-icon.js"
+  ],
   "cross": [
     "../../cross.js"
   ],

@@ -106,7 +106,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
     const {prepare,draw,drawSample,showCut,canPick} = createKinds({...services,disk,steps,openWith,added,
       unknown:(...request) => content.unknown(...request),
       viewer:{notes,drawing,passages,review:comments.review,open,docAt,changed:entry => {if (entry === doc) refreshHead()}}});
-    const content = disk && require('files/content')({disk,prepare,draw,notes,esc,fileName,
+    const content = disk ? require('files/content')({disk,prepare,draw,notes,esc,fileName,
       formatOf:path => added(path) && {kind:'added'},
       shown:entry => entry === doc && isShown(),
       done(entry) {
@@ -115,7 +115,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
           if (entry.file.cut) showCut(entry);
         }
         refresh();
-      }});
+      }}) : undefined;
     function refreshHead() {
       changed(doc);
       comments.show();

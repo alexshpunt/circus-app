@@ -46,6 +46,8 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
      * rows(): {groups: [{name, look, note, rows: [{id, name, about, icon, chat, state, word, title, chosen}]}], empty}.
      * look: {icon, color} of a project. icon: a name from sidebar/icon-library.js. chat: the ID of the chat whose
      * icon the row has instead. about: a second line. state: "needs" or "failed". empty: the text without rows.
+     * A group and a row can also have buttons: [{icon, name, run}], which show under the pointer. icon: a name from
+     * sidebar/icons.js. run() can answer {text, restore}: the sidebar says what happened, with Undo.
      * choose(id): the user chose a row. takeEscape(): returns true when the page used the key itself.
      */
     add({id,title,rows,choose,takeEscape}) {
