@@ -4,21 +4,40 @@ const { execFileSync } = require('node:child_process');
 const maxLines = 1000;
 // Package managers write these files whole, and nobody reads or splits them.
 const lockFile = /(^|\/)(Cargo\.lock|package-lock\.json)$/;
-const git = (...args) => execFileSync('git', args, { maxBuffer: Infinity });
+const NEWLINE = 10;
+const git = (args, input) => execFileSync('git', args, { input, maxBuffer: Infinity });
+
+/** Reads all objects with one process of Git: a process for each file makes a commit slow. Returns their contents in the same order. */
+function readObjects(objects) {
+  const output = git(['cat-file', '--batch'], objects.map(object => object + '\n').join(''));
+  let at = 0;
+  return objects.map(object => {
+    // Each object is "<id> <type> <size>", a new line, the content and a new line.
+    const end = output.indexOf(NEWLINE, at);
+    const header = output.toString('utf8', at, end);
+    const [id, type, size] = header.split(' ');
+    if (end < 0 || id !== object || type !== 'blob') throw new Error(`Git did not give the file ${object}: ${header}`);
+    at = end + 1 + Number(size) + 1;
+    return output.subarray(end + 1, at - 1);
+  });
+}
 
 // Read the index, including partial stages. Paths may contain tabs and newlines.
-const entries = git('ls-files', '--stage', '-z').toString().split('\0');
-for (const entry of entries) {
+const files = [];
+for (const entry of git(['ls-files', '--stage', '-z']).toString().split('\0')) {
   if (!entry) continue;
   const tab = entry.indexOf('\t');
   const [mode, object] = entry.slice(0, tab).split(' ');
   const path = entry.slice(tab + 1);
   if (mode === '160000') continue; // A submodule points to a commit, not a file.
   if (lockFile.test(path)) continue;
+  files.push({ path, object });
+}
 
-  const data = git('cat-file', 'blob', object);
-  let lines = data.length && data.at(-1) !== 10 ? 1 : 0;
-  for (const byte of data) if (byte === 10) lines++;
+for (const [index, data] of readObjects(files.map(file => file.object)).entries()) {
+  const { path } = files[index];
+  let lines = data.length && data.at(-1) !== NEWLINE ? 1 : 0;
+  for (const byte of data) if (byte === NEWLINE) lines++;
   if (lines > maxLines) {
     console.error(`${JSON.stringify(path)}: ${lines} lines (limit: ${maxLines}). Split the file before committing.`);
     process.exitCode = 1;
