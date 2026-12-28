@@ -4,6 +4,7 @@
 const createSteps = require('real/steps');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
+const readAgentMessages = require('real/agent-message');
 const voiceText = require('speech/voice-text');
 
 const DELIVERY = 'app.circus/delivery';
@@ -29,6 +30,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let folder = startFolder,now,cancelling = false;
   // A replay comes at once, long after the conversation, and only some agents tell its times.
   let replaying = false,dated = true;
+  // The agent wrote its reply or stopped, so the next message begins something new.
+  let replied = false;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
   const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',
@@ -65,8 +68,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
 
   function startTurn(user, receipt, turn = {}) {
     if (last() && last() !== turn) leave(last());
-    Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],...(receipt && {receipt})});
+    Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],messages:[],...(receipt && {receipt})});
     if (last() !== turn) turns.push(turn);
+    replied = false;
     work(turn);
     return turn;
   }
@@ -136,17 +140,30 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const known = texts.get(id);
     // Codex starts with an empty message and sends its text after that.
     if (known) {
-      if (known.foreign) known.turn.user += text;
-      else keepRecording(known.turn,text);
-      return;
+      if (!known.foreign) return keepRecording(known.turn,text);
+      known.turn.user += text;
+      const told = readAgentMessages(known.turn.user);
+      if (!told) return;
+      known.turn.user = '';
+      return takeAgentMessages(id,told,known.turn);
     }
     const plain = voiceText.withoutAddress(text.trim());
-    const entry = sent.find(({value}) => voiceText.withoutAddress(value) === plain) ?? sent[0];
+    const own = sent.find(({value}) => voiceText.withoutAddress(value) === plain);
+    const told = !own && readAgentMessages(text);
+    if (told) return takeAgentMessages(id,told);
+    const entry = own ?? sent[0];
     if (entry) {
       const turn = deliver(entry);
       texts.set(id,{turn});
       keepRecording(turn,text);
     } else if (text && !isCommand(text)) texts.set(id,{turn:startTurn(text),foreign:true});
+  }
+  // A message of another agent stands in the work of this one, not in the place of the user. After a reply it starts a
+  // turn: a replay does not tell that the work ended there.
+  function takeAgentMessages(id, told, turn = isBusy() && last() && !replied ? last() : startTurn('')) {
+    const items = told.map(message => ({...message,agentId:id,at:now,t:stamp()}));
+    turn.messages.push(...items);
+    texts.set(id,{turn,item:items[0]});
   }
   function promptAnswered(entry, {result,error}) {
     if (!error) {
@@ -168,6 +185,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       const turn = last(),item = {agentId:id,at:now,text:'',[kind === 'responses' ? 'rt' : 't']:stamp()};
       turn[kind].push(item);
       texts.set(id,entry = {turn,item});
+      replied = kind === 'responses';
     }
     const text = textOf(content);
     entry.item.text = whole ? text : entry.item.text + text;
@@ -193,6 +211,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (!call) return;
     if (!last()) startTurn('');
     last().tools.push(call.step);
+    replied = false;
     callTurns.set(call.id,last());
   }
   function takeState({state,stopReason,error,background}) {
@@ -201,6 +220,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (session.closing) return;
     if (state === 'running' && last() && !sent.length && !session.compaction) work(last());
     if (state === 'idle') {
+      replied = true;
       if (stopReason === 'cancelled') cancelling = true;
       // The end of the agent and a lost agent have a note of their own.
       const gone = session.exited || session.lost;
@@ -418,7 +438,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,addOlder,items,adopt,keep,
+    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     // The messages that the agent has not shown yet.
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) || entry.command && entry.local),

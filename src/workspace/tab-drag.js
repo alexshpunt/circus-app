@@ -5,6 +5,12 @@ module.exports = function createTabDrag({area,selector,idOf,page,root,body,descr
     const tab = event.target.closest(selector);
     if (!tab || event.button !== 0 || !event.isPrimary || event.target.closest('.dismiss')) return;
     moving = {tab,id:idOf(tab),x:event.clientX,y:event.clientY,pointer:event.pointerId};
+    // A quick hand is out of the area before the tab has the pointer.
+    page.addEventListener('pointermove',move);
+    page.addEventListener('pointerup',release);
+  }
+  function release(event) {
+    if (moving?.pointer === event.pointerId) finish(true);
   }
   function move(event) {
     if (moving?.pointer !== event.pointerId) return;
@@ -23,6 +29,8 @@ module.exports = function createTabDrag({area,selector,idOf,page,root,body,descr
     if (!moving) return;
     const {active,tab,id,target,pointer} = moving;
     moving = null;
+    page.removeEventListener('pointermove',move);
+    page.removeEventListener('pointerup',release);
     if (!active) return;
     if (tab.hasPointerCapture(pointer)) tab.releasePointerCapture(pointer);
     tab.classList.remove('dragged');
@@ -43,8 +51,6 @@ module.exports = function createTabDrag({area,selector,idOf,page,root,body,descr
     finish(false);
   }
   area.addEventListener('pointerdown',press);
-  area.addEventListener('pointermove',move);
-  area.addEventListener('pointerup',event => {if (moving?.pointer === event.pointerId) finish(true)});
   area.addEventListener('pointercancel',() => finish(false));
   area.addEventListener('lostpointercapture',event => {if (event.target === moving?.tab) finish(false)});
 };

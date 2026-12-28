@@ -178,6 +178,18 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   attachPanel();
   attachMenus();
   const extensions = connectExtensions(extensionSwitches);
+  // A page asks for many chats at once, so the list serves until the end of its work.
+  let bySession;
+  const sessionKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine]);
+  /** The chat with this session of an agent, also in the archives. */
+  function withSession(session) {
+    if (!bySession) {
+      const chats = [...topics(state.root),...topics(state.root,true)].map(chat => [shell.sessionOf(chat),chat]);
+      bySession = new Map(chats.filter(([known]) => known).map(([known,chat]) => [sessionKey(known),chat]));
+      setTimeout(() => {bySession = undefined});
+    }
+    return bySession.get(sessionKey(session));
+  }
   return {main,extensions,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);
@@ -207,6 +219,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
+    withSession,
     asks,setAsks,keepsClosed,setKeepsClosed,
     launched:rememberLaunch,startOf,
     select:requestTopic,

@@ -82,14 +82,14 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     /**
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again})}, which gives a tab as addTab does, but without shows(). again() opens a closed one anew.
+     * Returns {create({label, again, goTo})}, which gives a tab as addTab does. again() opens a closed one anew. A tab that
+     * calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
+     * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
+     * list, to any place of the side panel. open(part) opens a tab for the part.
      */
     addTabs(options) {
-      const {create} = addTabs(options);
-      return {create({label,again} = {}) {
-        const {shows,...tab} = create({label,again});
-        return tab;
-      }};
+      const {create,takeOut} = addTabs(options);
+      return {create,takeOut};
     },
     /**
      * Adds a page to Settings. paint() runs when it shows and after a change of the settings. fromHost: the page opens only
@@ -151,7 +151,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     },
     /**
      * Adds something to the next message of the user: {has(), take()}. The message goes with it, also without a text of the
-     * user. take() gives {text} when the message goes. More of a part is in message-parts.js. Returns {update()}: has()
+     * user, or with `rides: true` only next to something else. take() gives {text} when the message goes. More of a part is in message-parts.js. Returns {update()}: has()
      * changed.
      */
     addMessagePart(part) {
@@ -254,8 +254,14 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       /**
        * What the agent runs in the background. list() returns those that run first, and then the ended ones: [{id, name,
        * command, program, machine, call, began, end, exit, isRunning, canStop}]. program: what runs in it now. machine:
-       * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. exit: absent
-       * when somebody stopped it. output(id) resolves with the end of its output, and stop(id) when the agent took it.
+       * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. readOnly:
+       * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
+       * with the end of its output, and stop(id) when the agent took it.
+       * attach(id, screen) shows the terminal itself. screen: {cols, rows, clear(), show(output), size({cols, rows}),
+       * lost(isLost), ended(reason)}. clear() runs before the screen with its history comes, also after a lost connection.
+       * show(output) gets the bytes that the program prints. size(): the terminal has another size now, because another
+       * window uses it. Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the
+       * screen to the program, and not the hand of the user.
        */
       terminals:chat.terminals,
       /** Goes to a step in the chat. Returns false when the chat has not loaded it. */

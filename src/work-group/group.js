@@ -44,10 +44,9 @@ function workHtml(group,turn,index){
   if(preference.live&&!live&&$('chat').follow===false)preference.open??=true;
   preference.live=live;
   const rows=stepRows(group,turn,index,id=>{
-    if(id.startsWith('t'))return thoughtHtml(turn.thoughts[id.slice(1)],index,id);
-    const call=turn.tools[id];
+    const call=stepIn(turn,id);
     const label=call.progress?`<div class="work-progress"><time>${esc(call.progressAt||call.t)}</time><span>·</span><em>${esc(call.progress)}</em></div>`:'';
-    return label+callHtml(call,index,id);
+    return label+stepHtml(turn,index,id);
   });
   const heading=workHeading(group,turn.started),summary=live?unfinishedWork:workSummary(turn,group);
   const duration=live?spentTime(turn):workDuration(heading);
@@ -60,19 +59,19 @@ function workPartHtml({key='',line,duration='',rows,side=false,open=false}){
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 // The steps of one block. A part with a line folds under it, so the steps without one are the latest.
-function stepRows(work,turn,index,stepHtml,side=false){
-  const stepOf=id=>id.startsWith('t')?turn.thoughts[id.slice(1)]:turn.tools[id];
-  if(!settingsSource.settings()?.summaries.enabled)return work.memberIds.map(stepHtml).join('');
+function stepRows(work,turn,index,rowHtml,side=false){
+  const stepOf=id=>stepIn(turn,id);
+  if(!settingsSource.settings()?.summaries.enabled)return work.memberIds.map(rowHtml).join('');
   const keyOf=ids=>index+'-'+work.id+'-'+ids[0],own=key=>workPreference((side?'block-':'')+key);
   const preference=own(index+'-'+work.id),follows=$(side?'activity':'chat').follow!==false;
   const isRead=id=>stepOf(id)[side?'sideOpen':'open']||id.startsWith('t')&&$((side?'side-':'inline-')+index+'-'+id)?.open;
   const rows=splitParts(work.memberIds,stepOf,isUnfinished(work,turn));
   const html=rows.map(({id,line,ids})=>{
-    if(id!==undefined)return stepHtml(id);
+    if(id!==undefined)return rowHtml(id);
     const key=keyOf(ids),part=own(key);
     // A new line must not take the steps away from a reader who looks at them.
     if(preference.apart?.has(ids[0])&&(!follows||ids.some(isRead)))part.open??=true;
-    return workPartHtml({key,line,duration:partDuration(ids.map(stepOf),turn),rows:ids.map(stepHtml).join(''),side,open:part.open});
+    return workPartHtml({key,line,duration:partDuration(ids.map(stepOf),turn),rows:ids.map(rowHtml).join(''),side,open:part.open});
   }).join('');
   preference.apart=new Set(rows.map(({id})=>id).filter(id=>id!==undefined));
   return html;

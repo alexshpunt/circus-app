@@ -1,0 +1,118 @@
+// One real terminal: the engine draws what the program prints and gives it the keys.
+const {WTerm,GhosttyCore} = require('./engine');
+
+// What the engine tells the program by itself: answers to its questions, and that the terminal has the focus or lost it.
+// A string has more after its first letter: Alt+Shift+P alone is a key.
+const AUTOMATIC = /^\x1b(?:[\]P_].|\[(?:[?>=].*|[\d;]*[nt]|[IO])$)/;
+// The mouse moved or its wheel turned. The program gets it, but the user changed nothing.
+const MOTION = /^\x1b\[<(?:3[2-9]|[4-9]\d|\d{3,});/;
+const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
+
+/** attach(screen): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
+module.exports = function createScreen({terminal,attach,look,typed,refused}) {
+  const box = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
+  box.className = 'term-screen';
+  host.setAttribute('aria-label','Terminal ' + terminal.command);
+  Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
+  box.append(host,latest);
+  // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
+  let isPrinting = false,isTold = false;
+  let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true;
+  const life = new AbortController();
+
+  function dress(now) {
+    Object.assign(box.dataset,look.themesOf(now));
+    const {family,size,row} = look.fontOf(now);
+    for (const [name,value] of Object.entries({'font-family':family,'font-size':size,'row-height':row,'line-height':row})) box.style.setProperty('--term-' + name,value);
+    // The engine keeps the first height of a row on its own element.
+    host.style.setProperty('--term-row-height',row);
+    engine?.fit();
+    // The engine reads the colors of the page again.
+    engine?.setThemeColors(null);
+  }
+  const isAtEnd = () => host.scrollHeight - host.scrollTop - host.clientHeight < 24;
+  // Only the hand of the user stops the following. New output, a new size of the panel or of the letters does not.
+  let follows = true,touched = -Infinity,isHeld = false;
+  for (const name of ['wheel','touchmove','keydown']) host.addEventListener(name,() => { touched = performance.now(); },{capture:true,passive:true});
+  host.addEventListener('pointerdown',() => { isHeld = true; });
+  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => { isHeld = false; },{signal:life.signal});
+  host.addEventListener('scroll',() => {
+    if (isHeld || performance.now() - touched < 300) follows = isAtEnd();
+    else if (follows) toEnd();
+    latest.hidden = follows;
+  });
+  function toEnd() { host.scrollTop = host.scrollHeight; }
+  latest.addEventListener('click',() => {
+    follows = true;
+    toEnd();
+    engine.focus();
+  });
+  // The keys belong to the program. Each tab takes F6 before it comes here, so that the keyboard can leave.
+  host.addEventListener('keydown',event => event.stopPropagation());
+
+  function print(output) {
+    isBlank = false;
+    isPrinting = true;
+    engine.write(output);
+    isPrinting = false;
+  }
+  async function start() {
+    const [core] = await Promise.all([GhosttyCore.load({wasmPath:require('./engine-core')}),look.ready()]);
+    if (isClosed) return;
+    engine = new WTerm(host,{core,autoResize:true,
+      onData(data) {
+        if (isPrinting || AUTOMATIC.test(data)) return line?.write(data,true);
+        const isMotion = MOTION.test(data);
+        if (canType) line.write(data);
+        if (isMotion) return;
+        if (canType) typed();
+        else refused();
+      },
+      onResize(cols, rows) {
+        if (!isTold) line?.resize(cols,rows);
+        if (follows) requestAnimationFrame(toEnd);
+      }});
+    await engine.init();
+    if (isClosed) return engine.destroy();
+    engine.fit();
+    line = attach({cols:engine.cols,rows:engine.rows,
+      clear:() => print(NEW_SCREEN),show:print,
+      ended(reason) {
+        if (reason === 'gone' && isBlank) print('\x1b[2mThe output is gone.\x1b[22m');
+        // The screen with the history came after the end and has the cursor again.
+        engine.write(HIDE_CURSOR);
+      },
+      size({cols,rows}) {
+        // Another window has the terminal too. The last one that used it decides on the size.
+        if (cols === engine.cols && rows === engine.rows) return;
+        isTold = true;
+        engine.resize(cols,rows);
+        isTold = false;
+      }});
+    host.addEventListener('focusin',() => engine.fit());
+    if (isEnded) engine.write(HIDE_CURSOR);
+    if (wantsFocus) engine.focus();
+  }
+  dress(look.get());
+  start();
+  return {
+    box,dress,
+    focus() {
+      wantsFocus = true;
+      engine?.focus();
+    },
+    draw({isRunning}, mayType) {
+      canType = mayType;
+      box.classList.toggle('reads-only',!mayType);
+      if (!isRunning && !isEnded) engine?.write(HIDE_CURSOR);
+      isEnded = !isRunning;
+    },
+    close() {
+      isClosed = true;
+      life.abort();
+      line?.close();
+      engine?.destroy();
+      box.remove();
+    }
+  };
+};

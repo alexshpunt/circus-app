@@ -21,10 +21,12 @@ A real extension must need a call before we add it. [api.js](../src/extensions/a
 The form of `ask_user` needs these calls:
 
 - `addBlock` draws a type of code block in the answers of the agent in place. Without the extension it is an ordinary code block. The block gets the text above it and the next message of the user.
-- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name.
+- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name. With `takeOut` the user drags a part of the tab to a place of the side panel, and it opens in a tab of its own.
 - `draft` keeps what the user has not sent, next to the draft of the message. Its text moves to the message field when the extension goes off.
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
+
+`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number.
 
 The browser needs these calls:
 
@@ -58,12 +60,12 @@ The questions of all chats in one Inbox added these on 2026-12-27:
 The comments became an extension on 2026-12-28. They need these calls:
 
 - `addAnnotator` puts comments over all contents of Circus. [The core gives it](../src/contents/annotators.js) the message, the chat and the search for selected text. Only one extension can do this.
-- `addMessagePart` lets a message take more than the text of the user. The message field does not know what the part is.
+- `addMessagePart` lets a message take more than the text of the user. The message field does not know what the part is. A part with `rides` goes only with a message that has something else, so it never makes a message alone.
 - `addComments().addContent` registers a content that takes comments, with its places, its own way to point and its own tools. See [Files and comments](#files-and-comments).
 
 The terminals of the agent added these on 2026-12-27:
 
-- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal and stops it. The event `terminals` tells about a change.
+- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal, shows the terminal itself with `attach` and stops it. The event `terminals` tells about a change.
 - `chat.showStep` goes to the step of the chat that started something.
 
 Workflow added these on 2026-12-28:
@@ -164,9 +166,13 @@ The built-in extension [Terminals of the agent](../src/built-in/terminals/index.
 - **The list has terminals, not processes.** Most processes under an agent are its own plumbing, and the user cannot do anything with them.
 - **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time.
 - **Every agent uses one format**, the list `background` of ACP. The agent host makes it from the terminals of the core for Pi. OpenCode reports nothing, so its chats have an empty list.
-- **The user only reads.** The agent expects to be the only one who types into its terminal.
+- **The user types at once.** The terminal is a real one: colors, full-screen programs, the mouse and all keys. Until 2026-12-28 the user only read, because the agent expects to be the only one who types. Now the next message tells the agent the names of the terminals where the user typed. It never tells what the user typed, because that can be a password. A setting asks for **Take over** first.
+- **Codex and Claude Code run their terminals themselves**, outside the core. The user only reads there.
+- **The core stays the multiplexer.** The page is only a screen for it. The engine is wterm on libghostty, the same emulator as in the core, so both agree on each program.
+- **A terminal can have a tab of its own**, and tabs stand side by side as all others. To close the tab does not stop the terminal: it goes back into the tab **Terminals**.
+- **Clear only hides.** The core keeps the ended terminal, so the agent can still read it.
 - **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
-- **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window reads the end of the output each second, and only while the user looks at it. Codex and Claude Code send the output themselves.
+- **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window opens a stream to the terminal, and only while the user looks at it. The core first paints the screen with its history. So a window that lost its connection clears its screen and attaches again, and no text is lost or doubled. Codex and Claude Code send the output themselves.
 - **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
 
 ## Workflow

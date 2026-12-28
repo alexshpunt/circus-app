@@ -16,6 +16,18 @@ module.exports = `
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
+/* A name and its control. All controls of a page begin at one line. */
+.settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:baseline;gap:8px 16px;min-height:32px}
+/* The label, the value and the note beside it differ in size, so they share a baseline and not a middle. */
+.settings-row>:last-child {display:flex;align-items:baseline;gap:8px;min-width:0}
+.settings-row .icon-button {align-self:center}
+/* A button that shows a choice and opens the menu with the others. It is as wide as its longest value (pick.js), up to a limit. */
+.settings-pick.settings-pick {display:flex;align-items:center;gap:8px;max-width:min(240px,100%);height:32px;padding:0 10px;text-align:left}
+.settings-value {min-width:0;white-space:nowrap}
+.settings-value>span:first-child {display:block;overflow:hidden;text-overflow:ellipsis}
+.settings-value>[aria-hidden] {display:grid;height:0;overflow:hidden;visibility:hidden}
+.settings-pick>.chevron {margin-left:auto}
+.settings-pick small {margin-left:8px;color:var(--muted);font-size:13px}
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
 .settings-field>span {font-size:13px;line-height:18px;color:var(--muted)}
@@ -46,6 +58,7 @@ module.exports = `
   #settings nav button {width:auto;white-space:nowrap}
 }
 @container (max-width:480px) {
+  .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}
   .settings-agent .who {flex-basis:100%}
 }
 `;

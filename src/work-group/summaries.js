@@ -5,7 +5,7 @@ function workSummary(turn,work){
   // A line about stopped work could say that it was finished.
   if(work.stopped||work.state!=='done'||!settingsSource.settings()?.summaries.enabled)return '';
   // The first step of the work keeps the line. The host can see more pauses in the work than the chat.
-  if(real)return work.memberIds.map(id=>id.startsWith('t')?turn.thoughts[id.slice(1)]:turn.tools[id]).find(step=>step?.line)?.line??'';
+  if(real)return work.memberIds.map(id=>stepIn(turn,id)).find(step=>step?.line)?.line??'';
   const sample=turn.recorded&&host.example?.find(({date,t})=>date===turn.date&&t===turn.t);
   // The sample line is about all steps. A steering message can end the replayed work earlier.
   if(sample&&work.last&&turn.tools.length<sample.tools.length)return '';

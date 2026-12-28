@@ -4,7 +4,7 @@
 const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js',
   'review/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
   'document-review/pricing.css','terminal/commands.js','built-in/browser/pages.js','built-in/browser/sample-history.js',
-  'review/bar.css','review/bar.html'];
+  'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js'];
 const noView = 'module.exports=()=>null;';
 
 export const standIns = {
@@ -27,6 +27,7 @@ export const standIns = {
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
   // The agent of the chat tells its own.
+  'terminal-samples/index.js':'module.exports=()=>({list:()=>[]});',
   'editor/command-samples.js':'const sampleCommands=[];',
   // The Windows app and the host of the agents have these.
   'folders/samples.js':'',

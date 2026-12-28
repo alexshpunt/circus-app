@@ -42,6 +42,16 @@ A menu, a popup or a dialog has a shadow and lies above all other content, also 
 
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
+## Choices
+
+One of several values is always chosen in a menu, never in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
+
+- A button shows the current value and opens the menu below it. A long list has a filter.
+- The button is as wide as its longest value, and a number field as its longest number. A wide empty control promises a long text. The width does not change with the choice. A very long name ends with an ellipsis. Only a control under a picture of its value, such as the sample of a theme, takes the width of the picture.
+- A row of a font is drawn in that font, and a row of a theme shows its colors.
+- A number has a [number field](../src/number-field.js): the user types it or steps through it. Fixed sizes to press are not enough.
+- Yes or no is a checkbox. A choice that a checkbox makes for the user stays in its place, dim, with the value in use.
+
 ## Menus at the pointer
 
 A menu of the right button opens at the pointer. It does not open at the row or the block, because that place can be far from the hand. The menu key has no pointer, so then the menu opens below the element. [at-pointer.js](../src/at-pointer.js) places all such menus.
@@ -110,6 +120,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - The chat is the only thing that scrolls in its column. Finished work folds under one line of text, such as "Worked for 13s".
 - **A step says what the agent did**: "Edited", "Read 2 files", "Ran". The name of the tool is in the tooltip. A change shows its size and opens to the diff. A failure shows its reason without a click.
+- **A message of another agent is a step, not a message of the user.** Only what the user wrote stands on the right. The row has the icon of the agent, the name of its chat, what happened, such as "finished" or "failed", and the start of the text. It opens to the whole text, and its arrow leads to that chat. A message during the work stands between the steps. One that woke the agent always stays in sight before the reply, because it tells why the agent works. The address of the terminal and the tags of Circus Core are only for agents, so the row does not show them.
 - **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
 - The chat opens at its end. It never plays its past again.

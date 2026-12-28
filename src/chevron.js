@@ -14,6 +14,7 @@ exports.css=`
 .chevron.right>svg,details:not([open])>summary .chevron>svg,
 [aria-expanded=false]:not([aria-haspopup])>.chevron>svg {transform:rotate(-90deg)}
 .chevron.left>svg {transform:rotate(90deg)}
+.chevron.up>svg {transform:rotate(180deg)}
 :is(summary,button,.pop-row):hover .chevron {color:var(--icon-hover)}
 /* Alone in a button, the drawing is in the center of the button, not on a line of text. */
 button>.chevron:only-child {display:grid}

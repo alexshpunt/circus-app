@@ -10,7 +10,7 @@ const SHOWN = ['queue','returned','lined','options','commands','audio','title','
 const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
-const KINDS = ['tools','thoughts','responses'];
+const KINDS = ['tools','thoughts','responses','messages'];
 
 const asksForReplay = ({direction,message}) => direction === 'to_agent' && !!message?.params?.replayFrom;
 const endsReplay = ({message,text}) => /^(Exited|Lost the connection)/.test(text) || message?.method === 'session/close';
@@ -23,6 +23,8 @@ module.exports = function createConversation(options) {
   // The chat holds this list, so it stays the same one.
   const turns = [],redrawn = [];
   let current = createReader(options),next;
+  // The open terminals whose output the agent sends: {id, screen, line}.
+  const screens = new Set();
   current.adopt(turns,new Map());
 
   function drop() {
@@ -45,6 +47,7 @@ module.exports = function createConversation(options) {
     }
     return pairs;
   }
+  const countItems = turn => KINDS.reduce((count,kind) => count + turn[kind].length,0);
   // The replay can begin in the middle of a turn. The chat keeps what it has from before that place.
   function joinStart(shown, turn, ids) {
     const at = Math.min(...KINDS.flatMap(kind => turn[kind].map(item => item.at)));
@@ -87,10 +90,9 @@ module.exports = function createConversation(options) {
         continue;
       }
       if (isCut && turn === told[0]) {
-        const count = turn.tools.length + turn.thoughts.length + turn.responses.length;
+        const count = countItems(turn);
         joinStart(shown,turn,ids);
-        const joined = turn.tools.length + turn.thoughts.length + turn.responses.length;
-        if (joined > count || shown.user) before = current.before;
+        if (countItems(turn) > count || shown.user) before = current.before;
       }
       update(shown,turn);
       redrawn.push(shown);
@@ -109,6 +111,7 @@ module.exports = function createConversation(options) {
     if (current.closing) next.close();
     current = next;
     drop();
+    for (const own of screens) own.line = current.attachTo(own.id,own.screen);
     for (const entry of waiting) carry(entry,taken);
   }
   // The messages of the user that the chat did not know before the replay.
@@ -178,6 +181,16 @@ module.exports = function createConversation(options) {
         next.addOlder(page);
         arrive();
       } else if (current.before === before) current.addOlder(page);
+    },
+    /** Shows a terminal, also after a replay. Undefined for a terminal that the agent host has. screen: see screens.js. */
+    attachTo(id, screen) {
+      const own = {id,screen,line:current.attachTo(id,screen)};
+      if (!own.line) return;
+      screens.add(own);
+      return {...own.line,close() {
+        screens.delete(own);
+        own.line?.close();
+      }};
     },
     prompt:(id, text, choice) => current.prompt(id,text,{...choice,local:true}),
     /** The agent host does not have the message. */

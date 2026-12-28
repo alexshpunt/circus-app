@@ -1,5 +1,6 @@
 // Connects the pages to the agent host of one machine: follows its journal and passes the messages of the chats to
 // the agents.
+import { createAttachments } from './attachments.mjs';
 import { LostConnection } from './core.mjs';
 import { createFiles } from './files.mjs';
 import { JournalIndex } from './index.mjs';
@@ -19,6 +20,7 @@ export class AgentHost {
   #core;
   #machine;
   #files;
+  #attachments = createAttachments(path => this.#connection.exchange(path));
   #describe;
   #connection;
   #index = new JournalIndex();
@@ -76,7 +78,11 @@ export class AgentHost {
   }
 
   /** Does what a page asks for. `send` answers only this page. */
-  async receive({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,id = message?.id}, send) {
+  async receive(request, send) {
+    if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
+    return this.#answer(request,send);
+  }
+  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -86,6 +92,7 @@ export class AgentHost {
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
+      else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});

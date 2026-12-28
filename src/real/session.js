@@ -4,6 +4,18 @@ const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$
   // The place of the reader is known only when the last part is drawn.
   if($('chat').firstElementChild?.turn===turns[0])real.loadOlder();
 }});
+// The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
+const senders=require('message/senders')({
+  ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
+  projects:()=>window.demo?.projects,machine:()=>host.agents?.machineOf(st.machine),
+  changed:()=>redraw(turns.filter(({messages})=>messages?.length)),
+});
+const agentMessages=require('message/from-agent').createAgentMessages({
+  senders,copy,icons:ICONS,markdown:text=>draftEditor.renderAnswer(text),once:stepOnce,
+  messageOf:row=>stepIn(turnOf(row.dataset.t),row.dataset.j),
+  // A chat that begins with a message of another agent is a helper.
+  isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
+});
 function connectChat(){
   const start={...cfg.state};
   showMachines();
@@ -62,24 +74,30 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 const CHAT_ID=window.frameElement?.topic?.id;
+const terminalSamples=!cfg.live&&require('terminal-samples/index')({title:cfg.title,clock,changed:()=>extensions?.emit('terminals')});
 // Every chat has the built-in extensions. Those of the machine need the agent host.
 const extensions=require('extensions/index')({
   builtIn:require('extensions/built-in'),
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:terminalSamples,showStep}:{
     isDemo:false,id:CHAT_ID,folder:()=>st.folder,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
-    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),stop:id=>real.terminals.stop(id)},
+    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),stop:id=>real.terminals.stop(id)},
     showStep
   },
   kit:{
     icon:composerIcon,textIcon,goto:ICONS.goto,chevron,answerField,
     toast,esc,clock,
+    chevron:require('chevron').chevron,
+    /** The inside of a button that shows a choice, see settings/pick.js. */
+    pickValue:require('settings/pick'),
+    /** A field for a number, see number-field.js. */
+    numberField:require('number-field').createNumberField,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);

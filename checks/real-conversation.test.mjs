@@ -521,6 +521,30 @@ test('another agent sends the output of its terminals in the background',() => {
   assert.deepEqual(conversation.terminals(),[]);
 });
 
+test('an open terminal of another agent goes on after a replay, without lost or double text',() => {
+  const {conversation,page,agent,update} = chat({toClock:at => at});
+  const print = value => update('terminal_output_chunk',{terminalId:'c1',data:btoa(value)});
+  function replay(id, output) {
+    page({...resume,id});
+    update('user_message',{messageId:'u1',content:[text('Start it')]});
+    update('tool_call_update',{toolCallId:'c1',title:'npm run dev',kind:'execute',status:'in_progress'});
+    print(output);
+    update('state_update',{state:'running',background:background('c1')});
+    update('replay_complete',{});
+    agent({id,result:{}});
+  }
+  replay('r1','ready\n');
+  let shown = '';
+  const line = conversation.attachTo('c1',{clear() { shown = ''; },show(bytes) { shown += new TextDecoder().decode(bytes); }});
+  print('one\n');
+  replay('r2','ready\none\n');
+  print('two\n');
+  assert.equal(shown,'ready\r\none\r\ntwo\r\n');
+  line.close();
+  print('three\n');
+  assert.equal(shown,'ready\r\none\r\ntwo\r\n');
+});
+
 test('a patch keeps the place of each change',() => {
   const [changed,created] = readPatch(`diff --git a/app/a.js b/app/a.js
 --- a/app/a.js

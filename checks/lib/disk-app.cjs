@@ -51,6 +51,34 @@ function playApp({reply,extensions,talks:first}) {
   // The output of each terminal by its ID, and the terminals that the user stopped.
   window.outputs = {};
   window.stopped = [];
+  // The screens of the page that show a terminal: {ID of the screen: ID of the terminal}. And what they sent.
+  const screens = new Map();
+  window.keys = [];
+  /** The text of each message that the agent got. */
+  window.prompts = [];
+  const showIn = (id, news) => fromApp({type:'agents',message:{op:'terminal',id,...news}});
+  const toBytes = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+  function useTerminal({does,id,terminal,cols,rows,data,isAutomatic}) {
+    if (does === 'attach') {
+      if (window.outputs[terminal] === undefined) return showIn(id,{end:{reason:'gone'}});
+      if (window.isBroken) return showIn(id,{end:{reason:'lost'}});
+      screens.set(id,terminal);
+      showIn(id,{size:{cols,rows}});
+      showIn(id,{data:toBytes(window.outputs[terminal])});
+    }
+    if (does === 'type' && !isAutomatic) window.keys.push([screens.get(id),data]);
+    if (does === 'detach') screens.delete(id);
+  }
+  window.print = (terminal, text) => {
+    window.outputs[terminal] = (window.outputs[terminal] ?? '') + text;
+    for (const [id,own] of screens) if (own === terminal) showIn(id,{data:toBytes(text)});
+  };
+  window.breakTerminals = isBroken => {
+    window.isBroken = isBroken;
+    if (!isBroken) return;
+    for (const id of screens.keys()) showIn(id,{end:{reason:'lost'}});
+    screens.clear();
+  };
   const talks = JSON.parse(sessionStorage.getItem('talks')) ?? first;
   const text = text => [{type:'text',text}];
   function addTo(session, isUser, words, content) {
@@ -88,6 +116,7 @@ function playApp({reply,extensions,talks:first}) {
       if (result && message.file.action === 'find' && !machine) Object.assign(result,{editors:['VS Code'],runs:result.path.endsWith('.js')});
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
+    if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
     if (message.op !== 'send' || !message.message.id) return;
@@ -95,6 +124,7 @@ function playApp({reply,extensions,talks:first}) {
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32000,message}}),300,window.fails);
     line(session,'to_agent',message.message);
+    if (method === 'session/prompt') window.prompts.push(params.prompt.map(({text}) => text ?? '').join('\n'));
     if (method === 'terminal/cancel') {
       window.stopped.push(params.terminalId);
       return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
@@ -126,8 +156,10 @@ function playApp({reply,extensions,talks:first}) {
  * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
  * extension by its name. `slowness` is how long a disk thinks, in ms. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
  * window.talks, say(session, text, machine) lets the agent write, tell(session, update, machine) sends another update, and
- * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID, window.stopped
- * the terminals that the user stopped, and while window.stopFails has a text, no terminal stops.
+ * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID,
+ * print(terminal, text) adds to it, window.keys has what the user typed as [terminal, text], breakTerminals(isBroken) cuts
+ * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
+ * window.stopFails has a text, no terminal stops.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent.
  */

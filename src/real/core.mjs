@@ -10,7 +10,7 @@ import { buffer, text } from 'node:stream/consumers';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
-const VERSION = '0.1.23-fork.639.1832';
+const VERSION = '0.1.23-fork.661.2018';
 /** A core with an agent host names it among its features. */
 const FEATURE = 'agents';
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */
@@ -139,6 +139,18 @@ class Connection {
       const body = this.#request(path,options);
       return {headers:await headersOf(body),body};
     });
+  }
+
+  /** Returns a stream that goes both ways: more of the request and more of the answer. */
+  async exchange(path) {
+    const {status,stream} = await this.#orLost(async () => {
+      const stream = this.#http.request({':method':'POST',':path':path});
+      return {status:(await headersOf(stream))[':status'],stream};
+    });
+    if (status < 300) return stream;
+    // This side of the stream is still open. Without this the refused streams would fill the connection.
+    stream.destroy();
+    throw new Refusal(status,`The host refused ${path}`);
   }
 
   /** Returns the value of a JSON answer. */

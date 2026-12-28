@@ -31,6 +31,13 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
   require('workspace/tab-drag')({area:main,selector:'.pane-tab',idOf,page:window,root:document,body:document.body,
     describe:key => ({icon:'',name:nameOf(key)}),drop,join});
 
+  /**
+   * A part of a view goes into a tab of its own when the user drags it to a place of the panel. area and selector: the
+   * parts. open(part) opens the tab and returns its key.
+   */
+  const takeOut = ({area,selector,nameOf:name,open:give}) => require('workspace/tab-drag')({area,selector,idOf:part => part,page:window,root:document,
+    body:document.body,describe:part => ({icon:'',name:name(part)}),drop,join:(part,target) => join(give(part),target)});
+
   function barOf(pane) {
     if (bars.has(pane.id)) return bars.get(pane.id);
     const bar = document.createElement('div');
@@ -142,7 +149,7 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       if (used.includes(key)) used.splice(used.indexOf(key),1);
       used.push(key);
     },
-    take,
+    take,takeOut,
     first:() => space && layout.panes(space.root)[0],
     paneOf:key => space && layout.paneOf(space,key),
     pane:id => space && layout.panes(space.root).find(pane => pane.id === id),
