@@ -171,7 +171,8 @@ body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-hei
 body.editing #rich{flex:1;min-height:0}
 .ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;line-height:1.55;cursor:text}
 .ProseMirror-selectednode{outline:2px solid var(--text)}
-.ProseMirror img:not(.ProseMirror-separator),.md img{max-width:min(100%,520px);max-height:300px;object-fit:contain;vertical-align:middle;border-radius:8px;margin-block:5px}
+/* Only the pictures of the text: a row in a reply also has the icon of its agent. :where() keeps the weight of the rule. */
+.ProseMirror img:not(.ProseMirror-separator),.md img:where(:not(.harness)){max-width:min(100%,520px);max-height:300px;object-fit:contain;vertical-align:middle;border-radius:8px;margin-block:5px}
 .ProseMirror img.ProseMirror-separator{width:0;height:0;margin:0;border:0}
 .bubble.md{white-space:normal;overflow-wrap:anywhere}
 :is(.md,.ProseMirror) :is(p,ul,ol,pre,blockquote){margin:0 0 .65em}
