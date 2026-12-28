@@ -74,7 +74,7 @@ function startWatcher({home,env}, take) {
   };
 }
 
-/** Starts everything and opens the window. Returns {page, app, model, home, folder, hc, reload, chat, killHost, close}. */
+/** Starts everything and opens the window. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
 async function startApp(browser) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model);
   const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
@@ -108,6 +108,8 @@ async function startApp(browser) {
     page,app,model,home,folder,
     /** Runs a command of Circus Core outside of the chats and returns its JSON. */
     hc:async (...args) => JSON.parse((await run(hc,args,{env})).stdout),
+    /** The same as the agent in this terminal. */
+    hcIn:async (terminal, ...args) => JSON.parse((await run(hc,args,{env:{...env,HC_TERMINAL_ID:terminal}})).stdout),
     async reload() {
       isReady = false;
       await reloadNative(page);
