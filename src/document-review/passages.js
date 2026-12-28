@@ -6,6 +6,8 @@ const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,.brand,section,blockquote,ul,
 // `docs` gives all documents, `current` the one in the panel. `parts` are more elements to choose from,
 // also those that one document has.
 // `picked(value)` runs when the choice of an element starts and ends.
+const {selectedIn,isAt,isSelecting} = require('annotations/text');
+
 module.exports = function createPassages({root,inspect,docs,current,notes,panels,Pop,parts,picked = () => {},isShown = () => panels.currentPane() === root.id}) {
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');
   const listening = new AbortController(),{signal} = listening;
@@ -52,17 +54,10 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     hovered = picking && event ? elementAt(event) : null;
     hovered?.classList.add('review-hover');
   }
-  function hit(event) {
-    const inside = rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
-    return notes.annotations.find(note => note.doc === current() && note.range && [...note.range.getClientRects()].some(inside));
-  }
+  const hit = event => notes.annotations.find(note => note.doc === current() && isAt(note.range,event));
   function selected() {
-    const selection = getSelection();
-    if (picking || selection.isCollapsed || !selection.rangeCount) return;
-    const range = selection.getRangeAt(0).cloneRange(),{page} = current();
-    // Three clicks on the last paragraph select up to the text after the page.
-    if (page.contains(range.startContainer) && !page.contains(range.endContainer)) range.setEnd(page,page.childNodes.length);
-    if (!page.contains(range.commonAncestorContainer) || !selection.toString().trim()) return;
+    const range = picking ? null : selectedIn(current().page,{clip:true});
+    if (!range) return;
     const node = range.startContainer;
     create(node.nodeType === 1 ? node : node.parentElement,range);
   }
@@ -85,7 +80,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
       if (event.button !== 0 || picking) return;
       requestAnimationFrame(() => {if (doc === current() && isShown() && !picking) selected()});
     };
-    page.onkeyup = event => {if (event.shiftKey && event.key.startsWith('Arrow')) selected()};
+    page.onkeyup = event => {if (isSelecting(event)) selected()};
     page.onkeydown = event => {
       if (!picking || !['Enter',' '].includes(event.key) || !elementAt(event)) return;
       event.preventDefault();

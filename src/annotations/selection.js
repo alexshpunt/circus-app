@@ -1,3 +1,4 @@
+const {offsetOf,rangeIn,selectedIn}=require('annotations/text');
 module.exports=function createSelection({chat,history,openStep,marks,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
   const replies=row=>[...row.querySelectorAll('.reply .response')];
   const rowFor=m=>[...chat.children].find(row=>row.turn===m.turn);
@@ -21,42 +22,21 @@ module.exports=function createSelection({chat,history,openStep,marks,composerIco
     if(!root)return;
     follow(m,root);
     if(root.textContent.slice(m.from,m.to)!==m.quote)return;
-    const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    const range=new Range();
-    let base=0;
-    while(walk.nextNode()){
-      const n=walk.currentNode;
-      const end=base+n.length;
-      if(base<=m.from&&m.from<end)range.setStart(n,m.from-base);
-      if(base<m.to&&m.to<=end){
-        range.setEnd(n,m.to-base);
-        return range;
-      }
-      base=end;
-    }
+    return rangeIn(root,m.from,m.to)||undefined;
   }
   function selectedQuote(){
-    const s=getSelection();
-    if(!s.rangeCount||s.isCollapsed)return;
-    const r=s.getRangeAt(0).cloneRange();
-    const el=r.startContainer;
+    const el=getSelection().rangeCount&&getSelection().getRangeAt(0).startContainer;
+    if(!el)return;
     const node=el.nodeType===1?el:el.parentElement,step=node&&steps.at(node);
     const root=step?.root||node?.closest('#chat .reply .response,#chat .turn>.u-wrap .bubble');
-    if(!root)return;
-    if(!root.contains(r.endContainer)){
-      // Three clicks on the last line select up to the start of the next text, with nothing of it.
-      if(r.endOffset)return;
-      r.setEnd(root,root.childNodes.length);
-    }
+    const r=root&&selectedIn(root);
+    if(!r)return;
     // Three clicks on a line of code end after the number of the next line, which is not part of the words.
     const next=!r.endOffset&&(r.endContainer.parentElement?.closest('.code-row'));
     if(next&&!next.contains(el))r.setEndBefore(next);
     const raw=r.toString(),quote=raw.trim();
     if(!quote)return;
-    const prefix=new Range();
-    prefix.selectNodeContents(root);
-    prefix.setEnd(el,r.startOffset);
-    const from=prefix.toString().length+raw.indexOf(quote);
+    const from=offsetOf(root,el,r.startOffset)+raw.indexOf(quote);
     const row=root.closest('.turn');
     const place=step?.place||{turn:row.turn,...(root.matches('.bubble')?{own:true}:{index:replies(row).indexOf(root)})};
     return {...place,from,to:from+quote.length,quote};

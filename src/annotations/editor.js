@@ -1,6 +1,6 @@
 module.exports=function createEditor({chat,history,marks,drafts,composerIcon,meaning,draftEditor,collection,
   selection:{lights,quoteRange,selectedQuote,wholeStep,owner}}){
-  const createWindow=require('annotations/window');
+  const createWindow=require('annotations/window'),{isAt,isSelecting}=require('annotations/text');
   const columns=[chat,history];
   let current,original,anchor;
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
@@ -125,8 +125,7 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
       const side=column===history;
-      const m=marks.find(m=>owner(m,side)?.contains(e.target)&&[...quoteRange(m,side)?.getClientRects()||[]]
-        .some(r=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom));
+      const m=marks.find(m=>owner(m,side)?.contains(e.target)&&isAt(quoteRange(m,side),e));
       if(!m)return;
       // The comment opens where the user pressed.
       if(m.step!==undefined)m.side=side;
@@ -134,7 +133,7 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
     });
   }
   document.addEventListener('keyup',e=>{
-    if(e.shiftKey&&e.key.startsWith('Arrow'))showSelection();
+    if(isSelecting(e))showSelection();
   });
   return {openEditor,openStep,closePanel,selected:()=>current};
 }

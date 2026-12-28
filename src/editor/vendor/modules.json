@@ -645,6 +645,9 @@
   "annotations/window": [
     "../../annotations/window.js"
   ],
+  "annotations/text": [
+    "../../annotations/text.js"
+  ],
   "annotations/places": [
     "../../annotations/places.js"
   ],
