@@ -91,10 +91,9 @@ const {appOf} = require('./lib/app.cjs');
     await at('#sidebarToggle').click();
     await checkRow('zoom-sidebar');
     await page.keyboard.press('Control+0');
-    // The menu of the name opens the UI kit. Its button shows only there and leads back.
+    // The bar below the window opens the UI kit. Its button shows only there and leads back.
     assert.ok(await at('#kitToggle').isHidden());
-    await at('.sidebar-head .circus-brand').click();
-    await at('.brand-menu').getByRole('menuitem',{name:'UI Kit'}).click();
+    await page.locator('#tools').selectOption('kit');
     await checkRow('kit');
     await at('#kitToggle').click();
     assert.ok(await at('#kitToggle').isHidden());

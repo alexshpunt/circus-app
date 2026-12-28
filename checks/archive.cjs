@@ -72,8 +72,7 @@ async function deleteChats({page,app,tree,row,press,archive,isGone,question}) {
   assert.ok(await isGone('Backend'));
 
   // The settings turn the question on again. The question about work in progress was never off.
-  await app.locator('.circus-brand').click();
-  await app.locator('.brand-menu').getByText('Settings…').click();
+  await app.locator('#foot button').click();
   const settings = app.locator('#settings');
   await app.locator('#sections button',{hasText:'Questions'}).click();
   assert.ok(await settings.locator('[data-question=archive]').isChecked());

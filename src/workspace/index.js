@@ -35,6 +35,8 @@ function build() {
   body.prepend(bar);
   controls = window.demo.windowControls({bar,area:root,box:body,page:shell.page});
   shell.box.showSize = controls.showSize;
+  // Only the prototype has the button.
+  shell.box.openKit = () => bar.querySelector('#kitToggle').click();
   require('tooltip')({page:shell.page,home:body});
   update = require('updates/button')({
     caption:bar,root:body,updates:window.demo.updates,
@@ -48,13 +50,6 @@ function build() {
   sashes = require('workspace/sashes')({area,least,place});
   listenToTabs();
   textWidth = require('workspace/text-width')({page:shell.page,changed() {if (space) place()}});
-  const chat = () => shell.current().demo,actionIcon = require('action-icons');
-  const kitButton = bar.querySelector('#kitToggle');
-  require('brand-menu')({root:body,items:[
-    {name:'Settings…',icon:actionIcon('settings'),key:'Ctrl+,',run:() => chat().openSettings()},
-    {name:'Command Palette…',icon:actionIcon('terminal'),key:'Ctrl+Shift+P',run:() => chat().palette()},
-    ...(kitButton ? [{},{name:'UI Kit (prototype)',icon:actionIcon('window'),run:() => kitButton.click()}] : [])
-  ]});
 }
 // The bar over a chat belongs to its tabs, also next to them.
 function stripAt(x, y) {

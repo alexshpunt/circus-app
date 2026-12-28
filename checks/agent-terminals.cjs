@@ -106,7 +106,13 @@ let failed;
   await printed(screen,'ready on port 3000');
   assert.deepEqual(await textsOf(names.locator('button')),['dev-server','npm test']);
   assert.ok((await barTabs()).includes('Terminals 2'),String(await barTabs()));
-  assert.match(await foot.innerText(),/npm run dev[^]*1 h 6 min/);
+  // The command of the agent is the first line, and the output begins below it.
+  const command = screen.locator('.term-command');
+  assert.equal(await command.textContent(),'npm run dev -- --port 3000 --host 0.0.0.0 --strict-port --open=false');
+  assert.ok((await command.boundingBox()).y < (await screen.locator('.wterm').boundingBox()).y);
+  const lettersOf = place => place.evaluate(node => { const {fontFamily,fontSize} = getComputedStyle(node); return fontFamily + ' ' + fontSize; });
+  assert.equal(await lettersOf(command),await lettersOf(screen.locator('.wterm')));
+  assert.match(await foot.innerText(),/^1 h 6 min/);
   await looks('screen');
   await keepsAll('#docExtension-terminals');
 

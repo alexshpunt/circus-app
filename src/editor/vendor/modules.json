@@ -378,9 +378,6 @@
   "settings/styles": [
     "../../settings/styles.js"
   ],
-  "brand-menu": [
-    "../../brand-menu.js"
-  ],
   "workspace/type-ahead": [
     "../../workspace/type-ahead.js"
   ],

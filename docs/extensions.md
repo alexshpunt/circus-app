@@ -149,6 +149,7 @@ The built-in extension [Terminals of the agent](../src/built-in/terminals/index.
 - **Every agent uses one format**, the list `background` of ACP. The agent host makes it from the terminals of the core for Pi. OpenCode reports nothing, so its chats have an empty list.
 - **The user types at once.** The terminal is a real one: colors, full-screen programs, the mouse and all keys. Until 2026-12-28 the user only read, because the agent expects to be the only one who types. Now the next message tells the agent the names of the terminals where the user typed. It never tells what the user typed, because that can be a password. A setting asks for **Take over** first.
 - **Codex and Claude Code run their terminals themselves**, outside the core. The user only reads there.
+- **The first line is the command of the agent.** It stays there while the output scrolls, because the name of a terminal often does not tell what runs. A long command shows four lines and scrolls.
 - **The core stays the multiplexer.** The page is only a screen for it. The engine is wterm on libghostty, the same emulator as in the core, so both agree on each program.
 - **A terminal can have a tab of its own**, and tabs stand side by side as all others. To close the tab does not stop the terminal: it goes back into the tab **Terminals**.
 - **Clear only hides.** The core keeps the ended terminal, so the agent can still read it.
