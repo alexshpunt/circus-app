@@ -26,6 +26,7 @@ module.exports = function coverTab({root,box,name,open},{markup,contents,panels}
 
   const comments = contents.add({root,stage,current:() => doc,isShown:() => panels.currentPane() === root.id,
     shows:note => !note.doc.shot,
+    changed:restore,
     repaint() {
       const active = notes.active();
       if (active && !marks.has(active) && isOnText(active)) marks.set(active,markOf(active));
@@ -55,16 +56,19 @@ module.exports = function coverTab({root,box,name,open},{markup,contents,panels}
   changes.observe(box,{childList:true,characterData:true,subtree:true});
 
   // Comments from an earlier start of the window.
-  for (const mark of notes.documents.entries()) {
-    if (mark.artifact !== name) continue;
-    const note = findPlace(doc,mark);
-    notes.annotations.push(note);
-    if (!isOnText(note)) continue;
-    marks.set(note,mark);
-    settle(note);
+  function restore() {
+    for (const mark of notes.documents.entries()) {
+      if (mark.artifact !== name) continue;
+      const note = findPlace(doc,mark);
+      notes.annotations.push(note);
+      if (!isOnText(note)) continue;
+      marks.set(note,mark);
+      settle(note);
+    }
+    comments.show();
+    notes.refresh();
   }
-  comments.show();
-  notes.refresh();
+  restore();
   return {
     notes,
     stop() {

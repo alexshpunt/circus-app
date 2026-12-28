@@ -75,13 +75,14 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
     const row = event.target.closest('.code-row');
     // The text of the other side stays out of the selection.
     if (row) page.dataset.side = sideOf(row) || '';
+    if (!notes.isOn()) return;
     if (event.target.closest('.number') && row) return pickLines(event,row);
     if (!event.target.closest('button,summary')) page.addEventListener('pointerup',() => requestAnimationFrame(selected),{once:true});
   };
   page.onkeyup = event => {if (isSelecting(event)) selected()};
 
   function selected() {
-    const range = selectedIn(page);
+    const range = notes.isOn() && selectedIn(page);
     if (!range) return;
     const from = elementOf(range.startContainer).closest('.code-row');
     let to = elementOf(range.endContainer).closest('.code-row');

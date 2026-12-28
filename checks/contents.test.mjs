@@ -5,6 +5,12 @@ import {createRequire} from 'node:module';
 
 const createContents = createRequire(import.meta.url)('../src/contents/index.js');
 
+/** The element of a view, with only what the views share. */
+function createRoot() {
+  const classes = new Set();
+  return {classes,classList:{toggle:(name,isOn) => classes[isOn ? 'add' : 'delete'](name)}};
+}
+
 /** An annotator that keeps what the views ask it. */
 function createAnnotator() {
   const calls = [],log = name => (...request) => {calls.push([name,...request])};
@@ -12,11 +18,11 @@ function createAnnotator() {
     calls.push(['attach',content.name]);
     annotations.push({mark:'kept'});
     return {
-      notes:{active:() => 'open',dismissed:() => false,show:log('show'),close:log('close'),refresh:log('refresh'),sync:log('sync'),
+      notes:{isOn:() => true,active:() => ({target:'pin'}),dismissed:() => false,show:log('show'),close:log('close'),refresh:log('refresh'),sync:log('sync'),
         has:mark => mark === 'kept',reveal:log('reveal'),place:log('place'),showGone:log('showGone')},
       drawing:{show:log('drawing.show'),refresh() {},stop() {},reach() {},restore:() => 'restored'},
       passages:{pick:log('pick'),watch:log('watch'),isPicking:() => true},
-      tools:'tools',review:'review',documents:{entries:() => ['kept'],commit() {},remove() {},unquote() {}},
+      tools:{update:log('update'),history:log('history')},documents:{entries:() => ['kept'],commit() {},remove() {},unquote() {}},
       show:log('head'),isBusy:() => true,stop:() => calls.push(['stop',content.name])
     };
   };
@@ -24,7 +30,9 @@ function createAnnotator() {
 }
 
 test('a view without an annotator works and has no comments',() => {
-  const {notes,drawing,passages,review,isBusy,show,remove} = createContents().add({});
+  const root = createRoot(),{notes,drawing,passages,review,isBusy,show,remove} = createContents().add({root});
+  assert.ok(root.classes.has('no-comments'));
+  assert.equal(notes.isOn(),false);
   notes.show({});
   notes.refresh();
   notes.thread.place();
@@ -34,9 +42,9 @@ test('a view without an annotator works and has no comments',() => {
   assert.equal(notes.has('kept'),false);
   assert.deepEqual(notes.documents.entries(),[]);
   assert.deepEqual(notes.annotations,[]);
-  assert.equal(drawing.tools,null);
+  drawing.tools.update({},{});
   assert.equal(drawing.restore({},{}),null);
-  assert.deepEqual(review().documents.entries(),[]);
+  assert.deepEqual(review.documents.entries(),[]);
   assert.equal(isBusy(),false);
   remove();
 });
@@ -44,7 +52,7 @@ test('a view without an annotator works and has no comments',() => {
 test('the annotator comes and goes under the same object',() => {
   const contents = createContents(),{annotate,calls} = createAnnotator();
   let changes = 0;
-  const {notes,drawing,passages,review,isBusy} = contents.add({name:'first',changed:() => {changes++}}),{annotations,show} = notes;
+  const {notes,drawing,passages,review,isBusy} = contents.add({name:'first',root:createRoot(),changed:() => {changes++}}),{annotations,show} = notes;
 
   const takeBack = contents.provide(annotate);
   assert.equal(changes,1);
@@ -53,13 +61,15 @@ test('the annotator comes and goes under the same object',() => {
   assert.deepEqual(calls.at(-1),['show','note',true]);
   assert.equal(notes.has('kept'),true);
   assert.deepEqual(notes.documents.entries(),['kept']);
-  assert.equal(drawing.tools,'tools');
+  drawing.tools.history(1,0);
+  assert.deepEqual(calls.at(-1),['history',1,0]);
   assert.equal(drawing.restore({},{}),'restored');
-  assert.equal(review(),'review');
+  assert.equal(review.isOn(),true);
+  assert.equal(review.isActive('pin'),true);
   assert.equal(passages.isPicking(),true);
   assert.equal(isBusy(),true);
 
-  contents.add({name:'late'});
+  contents.add({name:'late',root:createRoot()});
   assert.deepEqual(calls.at(-1),['attach','late']);
 
   takeBack();
@@ -74,9 +84,22 @@ test('the annotator comes and goes under the same object',() => {
   assert.equal(notes.has('kept'),true);
 });
 
+test('the pages with text of a view get the next annotator too',() => {
+  const contents = createContents(),{annotate,calls} = createAnnotator();
+  const root = createRoot(),{passages} = contents.add({root,canPick:doc => doc.kind === 'text'});
+  const text = {kind:'text',page:{}},renewed = {kind:'text',page:{}},sheet = {kind:'text',page:{}};
+  for (const doc of [text,renewed,sheet]) passages.watch(doc);
+  // Both show something else now: one in a new page, one as another kind.
+  renewed.page = {};
+  sheet.kind = 'sheet';
+  contents.provide(annotate);
+  assert.deepEqual(calls.filter(([name]) => name === 'watch'),[['watch',text]]);
+  assert.equal(root.classes.has('no-comments'),false);
+});
+
 test('a view that is gone gets no annotator, and there is only one annotator',() => {
   const contents = createContents(),{annotate,calls} = createAnnotator();
-  const {remove} = contents.add({name:'gone'});
+  const {remove} = contents.add({name:'gone',root:createRoot()});
   contents.provide(annotate);
   assert.throws(() => contents.provide(annotate),/annotator already/);
   remove();

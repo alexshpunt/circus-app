@@ -25,7 +25,7 @@ module.exports = function startTerminals({files,panels,clock,contents}) {
       if (!root.isConnected) document.getElementById('documents').append(root);
       panels.openReview(root,'',label);
     };
-    const comments = contents.add({root,stage,current:() => doc,takesText:false,isShown:() => panels.currentPane() === root.id,
+    const comments = contents.add({root,stage,current:() => doc,takesText:false,changed:() => comments.show(),isShown:() => panels.currentPane() === root.id,
       open() {
         if (panels.currentPane() !== root.id) openPanel();
       },

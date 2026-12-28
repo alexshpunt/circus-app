@@ -191,6 +191,7 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       if(jump&&!a.job)focus();
     },
     keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,focus:()=>popup.expand(true),place:()=>popup.position(),
-    hide(){current=null;popup.hide()}
+    hide(){current=null;popup.hide()},
+    remove:()=>box.remove()
   };
 }

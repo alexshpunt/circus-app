@@ -7,15 +7,14 @@ const documents = {entries:() => [],commit:nothing,remove:nothing,unquote:nothin
 
 /** What a view gets while there is no annotator. An annotator gives the same parts for one content. */
 const EMPTY = {
-  notes:{active:() => null,dismissed:never,show:nothing,close:nothing,refresh:nothing,sync:nothing,has:never,reveal:nothing,
+  notes:{isOn:never,active:() => null,dismissed:never,show:nothing,close:nothing,refresh:nothing,sync:nothing,has:never,reveal:nothing,
     place:nothing,showGone:nothing},
   drawing:{show:nothing,refresh:nothing,stop:nothing,reach:nothing,restore:() => null},
   passages:{pick:nothing,watch:nothing,isPicking:never},
-  tools:null,
+  // The tools and Undo for the marks of a picture, a sound or a model.
+  tools:{update:nothing,history:nothing},
   // The comments that the message or another place has.
   documents,
-  // What a view with marks of its own needs, such as a picture or a sound.
-  review:{annotations:[],show:nothing,close:nothing,refresh:nothing,place:nothing,isActive:never,dismissed:never,documents},
   show:nothing,isBusy:never,stop:nothing
 };
 
@@ -40,31 +39,44 @@ module.exports = function createContents() {
    *   canDraw()         whether the pen can draw now, by default yes
    *   into              where the comments go, see annotations/target.js. By default into the message.
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
-   * Returns the comments of the view. They stay the same objects when the annotator comes or goes.
+   * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
+   * whether it is there. A view asks this before a press makes a mark. Without it the root has the class `no-comments`.
    */
   function add(content) {
     const annotations = [];
     let now = EMPTY;
     const through = part => Object.fromEntries(Object.keys(EMPTY[part]).map(name => [name,(...request) => now[part][name](...request)]));
     const notes = {...through('notes'),annotations,documents:through('documents')};
+    const {isOn,show,close,refresh,place,dismissed} = notes,passages = through('passages');
+    // The pages where the user can select text.
+    const watched = new Map();
+    const paint = () => content.root.classList.toggle('no-comments',!isOn());
     const entry = {
       attach() {
         now = annotator(content,annotations);
+        paint();
+        for (const [doc,page] of watched) if (doc.page === page && content.canPick?.(doc) !== false) now.passages.watch(doc);
       },
       detach() {
         now.stop();
         now = EMPTY;
         annotations.length = 0;
+        paint();
       },
       changed:() => content.changed?.()
     };
     contents.add(entry);
     if (annotator) entry.attach();
+    else paint();
     return {
-      notes:Object.assign(notes,{thread:{place:notes.place}}),
-      drawing:Object.defineProperty(through('drawing'),'tools',{get:() => now.tools}),
-      passages:through('passages'),
-      review:() => now.review,
+      notes:Object.assign(notes,{thread:{place}}),
+      drawing:{...through('drawing'),tools:through('tools')},
+      passages:{...passages,watch(doc) {
+        watched.set(doc,doc.page);
+        passages.watch(doc);
+      }},
+      // What a view with marks of its own needs, such as a picture or a sound.
+      review:{annotations,isOn,show,close,refresh,place,dismissed,documents:notes.documents,isActive:element => notes.active()?.target === element},
       /** After another document came into the view. */
       show:() => now.show(),
       /** A comment or a drawing is open, so it takes Esc first. */

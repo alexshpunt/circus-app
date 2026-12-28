@@ -33,8 +33,9 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
   // A document with an `image` has its own marks. `before` is the button after the pen, which opens the tools.
   // `into` is a bar of annotations. It has the tools always, and a press on one starts the drawing.
   create({root,current,before,into,notes,started = () => {}}) {
+    const listening = new AbortController();
     const pen = {tool:'pen',look:{ink:'red',width:'medium',dash:'solid'}};
-    const entries = [], done = [], undone = [];
+    const entries = [], done = [], undone = [], {signal} = listening;
     let drawing = false, stepping = false, commented = false, last, revealed, waiting;
     const button = document.createElement('button');
     button.className = 'draw-view';
@@ -230,13 +231,13 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       event.stopImmediatePropagation();
       last = pictureAt(event);
       last.doc.page.onpointerdown(event);
-    },true);
-    root.addEventListener('pointerup',() => {if (last && entries.includes(last)) photograph(last)},true);
+    },{capture:true,signal});
+    root.addEventListener('pointerup',() => {if (last && entries.includes(last)) photograph(last)},{capture:true,signal});
     root.addEventListener('click',event => {
       if (!drawing || !onPage(event) || event.target.closest('.snapshot button')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-    },true);
+    },{capture:true,signal});
     // The tools lie over the top of the view, in a wide annotation bar none of them. At its start, one more turn of the wheel brings that part out.
     root.addEventListener('wheel',event => {
       if (!drawing || event.ctrlKey || !event.deltaY || !onPage(event)) return;
@@ -247,7 +248,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       surface.style.translate = up ? `0 ${cover.offsetHeight}px` : '';
       event.preventDefault();
       event.stopPropagation();
-    },{capture:true,passive:false});
+    },{capture:true,passive:false,signal});
     const typing = event => event.target.closest('input,textarea,[contenteditable],.review-thread');
     root.addEventListener('keydown',event => {
       const command = (event.ctrlKey || event.metaKey) && !event.altKey;
@@ -255,7 +256,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       event.preventDefault();
       event.stopImmediatePropagation();
       own.step(event.shiftKey || event.code === 'KeyY' ? 'redo' : 'undo');
-    },true);
+    },{capture:true,signal});
     root.addEventListener('keydown',event => {
       if (!drawing || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       const tool = {KeyP:'pen',KeyA:'arrow',KeyR:'box',KeyO:'oval'}[event.code];
@@ -267,10 +268,20 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       else return;
       event.preventDefault();
       event.stopPropagation();
-    });
+    },{signal});
 
     const own = {
       tools,show,stop:() => setDrawing(false),
+      /** Takes the pen and all drawings off the view. */
+      remove() {
+        setDrawing(false);
+        listening.abort();
+        sizes.disconnect();
+        changes.disconnect();
+        cancelAnimationFrame(waiting);
+        for (const entry of [...entries]) forget(entry);
+        for (const part of [button,tools.bar,tools.steps]) part.remove();
+      },
       pickTool(name) {
         pen.tool = name;
         latest()?.image.pickTool(name);

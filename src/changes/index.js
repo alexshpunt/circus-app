@@ -46,7 +46,16 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     open() {
       if (panels.currentPane() !== root.id) openPanel();
     },
-    repaint:() => tree.counts(edit => annotations.filter(note => note.doc.changes === edit).length)});
+    changed() {
+      restore();
+      refresh();
+      count();
+      comments.show();
+    },
+    repaint:count});
+  function count() {
+    tree.counts(edit => annotations.filter(note => note.doc.changes === edit).length);
+  }
   const {notes,drawing} = comments;
   sheet.shots = drawing;
   const {annotations,show,close,refresh} = notes;
@@ -207,14 +216,17 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   views.hidden = !docs.length;
   if (!docs.length) page.innerHTML = '<p class="no-changes">The agent has not changed any files yet.</p>';
   draw();
-  for (const mark of notes.documents.entries()) {
-    if (mark.artifact === sheet.name) {
-      annotations.push(Object.assign(findPlace(sheet,mark),{mark}));
-      continue;
+  function restore() {
+    for (const mark of notes.documents.entries()) {
+      if (mark.artifact === sheet.name) {
+        annotations.push(Object.assign(findPlace(sheet,mark),{mark}));
+        continue;
+      }
+      const doc = mark.anchor?.rows && !mark.anchor.file && docs.find(({name}) => name === mark.artifact);
+      if (doc) annotations.push(Object.assign(noteAt(doc,mark.anchor),{mark,text:mark.sent ? '' : mark.comment}));
     }
-    const doc = mark.anchor?.rows && !mark.anchor.file && docs.find(({name}) => name === mark.artifact);
-    if (doc) annotations.push(Object.assign(noteAt(doc,mark.anchor),{mark,text:mark.sent ? '' : mark.comment}));
   }
+  restore();
   refresh();
   panels.offer({name:'Changes',icon:'changes',facts:docs.length ? counted(docs.length,'file') : '',open:openPanel});
   return {...notes,picture:() => null};

@@ -25,6 +25,8 @@
 /* The drawing tools are a second bar. A picture has it always. Over other content it lies on the top of the view,
    so that nothing moves when the drawing starts or stops. */
 .review-head {position:relative;flex:none}
+/* Without comments the bar of a simple view has no buttons. */
+.no-comments>.review-head:has(>.review-bar:empty) {display:none}
 .review-head:has(>.picture-bar.over) {z-index:4}
 .picture-bar.over {position:absolute;inset:100% 0 auto;background:var(--bg);box-shadow:var(--shadow);clip-path:inset(0 0 -100vh)}
 .review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}

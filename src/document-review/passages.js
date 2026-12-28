@@ -63,25 +63,25 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
   }
 
   function watch(doc) {
-    const {page} = doc, {annotations,show} = notes;
-    page.onpointermove = event => {
+    const {page} = doc, {annotations,show} = notes, handlers = {};
+    handlers.onpointermove = event => {
       hover(event);
       page.classList.toggle('over-note',!picking && !!hit(event));
     };
-    page.onpointerleave = () => hover();
+    handlers.onpointerleave = () => hover();
     // A marked field does not take the keys: they start the comment.
-    page.onmousedown = event => {
+    handlers.onmousedown = event => {
       if (!picking || !event.target.closest('input,textarea,select')) return;
       event.preventDefault();
       page.focus({preventScroll:true});
     };
-    page.onfocusin = event => {if (picking) hover(event)};
-    page.onpointerup = event => {
+    handlers.onfocusin = event => {if (picking) hover(event)};
+    handlers.onpointerup = event => {
       if (event.button !== 0 || picking) return;
       requestAnimationFrame(() => {if (doc === current() && isShown() && !picking) selected()});
     };
-    page.onkeyup = event => {if (isSelecting(event)) selected()};
-    page.onkeydown = event => {
+    handlers.onkeyup = event => {if (isSelecting(event)) selected()};
+    handlers.onkeydown = event => {
       if (!picking || !['Enter',' '].includes(event.key) || !elementAt(event)) return;
       event.preventDefault();
       create(elementAt(event));
@@ -102,7 +102,13 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
       if (event.target.closest('button,summary')) return;
       const note = hit(event) || annotations.find(entry => entry.doc === doc && !entry.range && entry.target === elementAt(event));
       if (note) show(note,true);
-    },true);
+    },{capture:true,signal});
+    Object.assign(page,handlers);
+    signal.addEventListener('abort',() => {
+      page.classList.remove('over-note');
+      // A page that shows another kind of file now has the handlers of that kind.
+      for (const [name,handler] of Object.entries(handlers)) if (page[name] === handler) page[name] = null;
+    });
   }
 
   document.addEventListener('pointerdown',event => {
@@ -115,6 +121,11 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     pick(false);
     inspect.focus({preventScroll:true});
   },{capture:true,signal});
-  new MutationObserver(() => {if (root.hidden && picking) pick(false)}).observe(root,{attributes:true,attributeFilter:['hidden']});
-  return {pick,watch,stop:() => listening.abort(),isPicking:() => picking};
+  const hidden = new MutationObserver(() => {if (root.hidden && picking) pick(false)});
+  hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
+  return {pick,watch,stop() {
+    listening.abort();
+    hidden.disconnect();
+    inspect.onclick = null;
+  },isPicking:() => picking};
 };

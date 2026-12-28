@@ -41,6 +41,8 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
   function share() {
     if (!ready || !doc) return;
     const active = notes().active(),shown = ownNotes();
+    // A comment that is gone leaves its marks.
+    for (const row of doc.sheet?.querySelectorAll('.site-mark') ?? []) if (!shown.some(({rows}) => rows?.includes(row))) row.remove();
     const {looks,tones} = looksOf(),lookOf = note => note === active ? 'current' : note.mark && !note.mark.sent ? 'draft' : 'saved';
     for (const note of shown) if (!note.place.element) for (const row of note.rows) {
       row.classList.add('words');
@@ -68,7 +70,7 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
   const placed = (note,place) => Object.assign(note,{place,siteId:++serial,source:sourceOf(note)});
 
   function chosen({place,quote,scope,rects}) {
-    if (!doc) return;
+    if (!doc || !notes().isOn()) return;
     const key = JSON.stringify(place),old = ownNotes().find(note => JSON.stringify(note.place) === key);
     notes().show(lay(old || placed({doc,quote,scope:scope || doc.title,messages:[],text:''},place),rects));
     // The next key belongs to the page again: Enter starts the comment, Ctrl+C copies the text.

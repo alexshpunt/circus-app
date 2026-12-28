@@ -60,7 +60,7 @@ module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => functio
       notes.thread.place();
     }},
     drawing,passages:passages || {pick() {},watch() {},isPicking:() => false},
-    tools:drawing.tools,review:notes.review,documents:notes.documents,
+    tools:drawing.tools,documents:notes.documents,
     show() {
       if (inspect) inspect.hidden = content.canPick?.(current()) === false;
       drawing.show();
@@ -69,9 +69,10 @@ module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => functio
     stop() {
       notes.close();
       passages?.pick(false);
-      drawing.stop();
+      drawing.remove();
       passages?.stop();
       notes.stop();
+      gone.remove();
       for (const part of [...controls,list]) part.remove();
     }
   };

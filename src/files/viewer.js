@@ -29,8 +29,9 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
    * root: has the elements of markup(). into: where the comments go, by default into the message.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
    * place: {machine, folder} of the files, by default those of this chat. counted(): the comments changed. looked(): runs with each look at the disk.
+   * restore(): puts back the comments that the viewer does not find itself.
    */
-  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},place,isHome = false}) {
+  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,isHome = false}) {
     const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
     const stage = find('.review-stage');
@@ -75,6 +76,17 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
         doc?.image?.refresh();
         doc?.live?.share();
         counted();
+      },
+      changed() {
+        for (const {image,live} of docs) {
+          image?.refresh();
+          live?.share();
+        }
+        restore();
+        refreshHead();
+        refresh();
+        counted();
+        look();
       },
       open(note) {
         if (fileOf(note) !== doc || !isShown()) open(fileOf(note));

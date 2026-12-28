@@ -26,7 +26,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   const rows = [...artifactRows(made),...rowsOf(files,{all:false})];
   // What the machine knows about the folder of the chat.
   let folder, place;
-  const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,
+  const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,restore,
     isShown:() => root.isConnected && panels.currentPane() === root.id,
     bring({file}) {
       tree.choose(file);
@@ -65,6 +65,23 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
     treePlace.place();
   }
 
+  // The comments from before, and the question that the example has.
+  function restore() {
+    if (!notes.isOn()) return;
+    if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
+    for (const mark of notes.documents.entries()) {
+      if (disk) {
+        viewer.keep(mark);
+        continue;
+      }
+      const entry = docs.find(({name}) => name === mark.artifact);
+      // The same file can have a comment in Changes.
+      if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
+      ready(entry);
+      const note = findPlace(entry,mark);
+      if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
+    }
+  }
   async function looked() {
     if (place !== disk.place()) await enter();
     if (!treeBox.hidden) await source.renew();
@@ -96,19 +113,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   });
 
   viewer.refreshHead();
-  if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
-  for (const mark of notes.documents.entries()) {
-    if (disk) {
-      viewer.keep(mark);
-      continue;
-    }
-    const entry = docs.find(({name}) => name === mark.artifact);
-    // The same file can have a comment in Changes.
-    if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
-    ready(entry);
-    const note = findPlace(entry,mark);
-    if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
-  }
+  restore();
   notes.refresh();
   panels.offer({name:'Files',icon:'folder',facts:[made.length && counted(made.length,'artifact'),!disk && counted(files.length,'file')].filter(Boolean).join(' · '),open:openView});
   if (made.length) open(docs[0]);

@@ -7,10 +7,10 @@ function facing([x,y,z]){
   return sides.filter(([n])=>Math.abs(n)>.4).sort(([a],[b])=>Math.abs(b)-Math.abs(a)).map(([n,to,away])=>n>0?to:away).slice(0,2).join(' and ');
 }
 
-module.exports=({steps,markedPicture})=>(doc,{view,annotations,show,close,refresh,place,isActive,dismissed,documents})=>{
+module.exports=({steps,markedPicture})=>(doc,{view,annotations,show,close,refresh,place,isActive,dismissed,documents,isOn})=>{
   const {page}=doc;
   let viewer,fresh,wanted,staying=false,still=false;
-  const history=markHistory({doc,annotations,close,refresh,put,fields:['point','normal','part','view'],documents});
+  const history=markHistory({doc,annotations,isOn,close,refresh,put,fields:['point','normal','part','view'],documents});
   const {own,save,drop}=history;
   // A new mark is only on the model until the user comments on it or quotes it.
   const all=()=>[...new Set([...own(),...(fresh&&isActive(fresh.target)?[fresh]:[])])];
@@ -87,6 +87,7 @@ module.exports=({steps,markedPicture})=>(doc,{view,annotations,show,close,refres
   // A click beside an open menu only closes it.
   function click(e){
     if(dismissed())return close();
+    if(!isOn())return;
     const spot=viewer.hit(e);
     if(!spot)return;
     fresh=note(spot);view.append(fresh.target);open(fresh);

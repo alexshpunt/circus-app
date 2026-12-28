@@ -4,8 +4,7 @@ const {uses}=require('document-review/mark-uses');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();
-function paint(root,ranges){
-  painted.set(root,ranges);
+function paint(){
   for(const name of ['saved','draft','current']){
     CSS.highlights.set('review-'+name,new Highlight(...[...painted.values()].flatMap(set=>set[name])));
   }
@@ -29,7 +28,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations=[],feed
       if(a.range)ranges[a===active?'current':a.mark&&!a.mark.sent?'draft':'saved'].push(a.range);
       else for(const el of a.rows||[a.target])el.classList.add(a===active?'review-current':'review-target');
     }
-    paint(root,ranges);
+    painted.set(root,ranges);paint();
   }
   function statusOf(a){
     if(a.job)return 'Asking…';
@@ -110,7 +109,8 @@ module.exports=function createNotes({root,stage,counter,list,annotations=[],feed
       e.preventDefault();e.stopImmediatePropagation();thread.focus();
     }
   },{capture:true,signal});
-  new MutationObserver(()=>{if(root.hidden)close()}).observe(root,{attributes:true,attributeFilter:['hidden']});
+  const hidden=new MutationObserver(()=>{if(root.hidden)close()});
+  hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
 
   function sync(){
     for(const a of annotations)if(a.mark?.sent&&a.text===a.mark.comment)a.text='';
@@ -128,11 +128,18 @@ module.exports=function createNotes({root,stage,counter,list,annotations=[],feed
   // Another place for comments than the message tells its views itself when it changes.
   documents.follow?.(sync);
   return {
-    stop(){listening.abort();documents.unfollow?.(sync)},
+    /** Takes the comments and their marks off the view. */
+    stop(){
+      listening.abort();hidden.disconnect();documents.unfollow?.(sync);
+      thread.remove();
+      painted.delete(root);paint();
+      root.querySelectorAll('.review-target,.review-current').forEach(el=>el.classList.remove('review-target','review-current'));
+    },
+    isOn:()=>true,
     annotations,documents,thread,show,close,refresh,sync,
     active:()=>active,dismissed:()=>dismissed,
     // What a view with marks of its own needs, such as a picture or a sound.
-    review:{annotations,show,close,refresh,place:thread.place,documents,isActive:element=>active?.target===element,dismissed:()=>dismissed},
+    review:{annotations,isOn:()=>true,show,close,refresh,place:thread.place,documents,isActive:element=>active?.target===element,dismissed:()=>dismissed},
     has:mark=>!!noteOf(mark),
     reveal(mark){const a=noteOf(mark);if(a)show(a,true)}
   };

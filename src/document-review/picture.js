@@ -69,12 +69,12 @@ function markedPicture(photo,marks){
   return canvas.toDataURL('image/png');
 }
 
-function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismissed,tools,documents}){
+function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismissed,tools,documents,isOn}){
   const {page,film}=doc,{uses,fixed,onlyQuoted}=require('document-review/mark-uses');
   page.classList.add('picture-page');
   page.innerHTML=`<div class="picture-frame"><div class="grown" hidden></div>${film?'<canvas role="img"></canvas>':'<img alt="" draggable="false">'}<svg aria-hidden="true"></svg>
     <button class="remove-line cross-button" title="Delete line (Delete)" aria-label="Delete line" hidden>${composerIcon('close')}</button></div>
-    <p class="picture-hint">Click a place or a drawing to comment. Drag to draw.</p>`;
+    <p class="picture-hint comment-hint">Click a place or a drawing to comment. Drag to draw.</p>`;
   const frame=page.firstChild,photo=frame.querySelector('img,canvas'),svg=frame.querySelector('svg'),remove=frame.querySelector('.remove-line'),grown=frame.querySelector('.grown');
   if(film){Object.assign(photo,{width:film.width,height:film.height});photo.setAttribute('aria-label',doc.name)}
   else{photo.src=doc.picture;photo.alt=doc.name}
@@ -159,7 +159,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     film.paint(photo.getContext('2d'),moment,()=>film.paint(photo.getContext('2d'),moment));
     page.classList.toggle('playing',playing);
     if(playing)return;
-    if(!last.has(moment))last.set(moment,state());
+    if(isOn()&&!last.has(moment))last.set(moment,state());
     paint();
   }
   // Annotations can also change from outside, such as from the draft, on a frame that is not in view.
@@ -366,6 +366,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     // A press stops the film. A drag draws on this frame at once, a click only stops.
     const stopped=player?.playing;
     if(stopped)player.pause();
+    if(!isOn())return;
     const start=point(e),hit=lines()[e.target.dataset.line];
     if(hit&&hit===chosen)return moveLine(e,hit,start);
     const skip=stopped||dismissed()||!!chosen,stroke={...pen.look,points:[start],...(pen.tool!=='pen'&&{shape:pen.tool})};
@@ -444,6 +445,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
   }
   remove.onclick=removeLine;
   page.addEventListener('keydown',e=>{
+    if(!isOn())return;
     const command=(e.ctrlKey||e.metaKey)&&!e.altKey;
     if(command&&['KeyZ','KeyY'].includes(e.code))(e.shiftKey||e.code==='KeyY'?redo:undo)();
     else if(!command&&!e.altKey&&toolKeys[e.code]){pen.tool=toolKeys[e.code];chosen=null;close();paint()}
@@ -487,7 +489,9 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
   return {
     player,
     refresh(){
-      if(!quiet)everywhere(()=>{settle();record()});
+      // Without comments there is nothing to return to.
+      if(!isOn()){back.length=forward.length=sent=0;last.clear();owners.clear();chosen=null}
+      else if(!quiet)everywhere(()=>{settle();record()});
       film?.keep?.(own().map(a=>a.moment));
       if(!player?.playing)paint();
     },

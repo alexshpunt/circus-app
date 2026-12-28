@@ -24,6 +24,8 @@ module.exports = `
   position:absolute;z-index:1;top:-2px;right:4px;width:26px;height:22px;display:grid;place-items:center;opacity:0;
   border-radius:6px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge);
 }
+#main .no-comments .change-note {display:none}
+#main .no-comments .diff-page .code-row .number {cursor:auto}
 #main .change-note :is(.ico,svg) {width:14px;height:14px}
 #main .change-note:hover {background:var(--raised-hover)}
 #main :is(.code-row.hot>.change-note,.change-note:focus-visible) {opacity:1}
