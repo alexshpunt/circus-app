@@ -35,7 +35,7 @@ function chat({options = [],learned} = {}) {
     }
   };
   const real = createRealChat({
-    links:link,state,clock:Date,
+    links:link,state,terminals:{get() {}},clock:Date,
     pictures:{async toContent(text) {
       if (text.includes('LOST')) throw new Error('The attachment is lost');
       return [{type:'text',text}];

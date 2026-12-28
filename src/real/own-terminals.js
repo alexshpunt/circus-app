@@ -21,15 +21,15 @@ module.exports = function createOwnTerminals({links,place,kept,toClock,changed})
   // It tells about its terminals as soon as it is connected.
   machines().forEach(links.on);
   let shown = JSON.stringify(all());
-  const unwatch = links.watchShells(() => {
-    const now = JSON.stringify(all());
-    if (now === shown) return;
-    shown = now;
-    changed();
-  });
-  window.addEventListener('pagehide',unwatch);
 
   return {
+    /** The list of a machine changed, maybe for another chat. */
+    look() {
+      const now = JSON.stringify(all());
+      if (now === shown) return;
+      shown = now;
+      changed();
+    },
     has:id => !!find(id),
     list:() => all().map(({id,number,machine,started_at,ended_at,exit_code}) => ({
       id,machine,isOwn:true,name:'Terminal' + (number > 1 ? ' ' + number : ''),command:'',program:'',canStop:true,

@@ -44,6 +44,7 @@ function connectChat(){
   meetHost(start);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
+  window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
   return chat;
 }
 // The first entry is this computer. The machine of a saved chat can be unknown to Circus Core by now.
