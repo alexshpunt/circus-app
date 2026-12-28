@@ -1,6 +1,6 @@
 module.exports=function createEditor({chat,history,marks,drafts,composerIcon,meaning,draftEditor,collection,
   selection:{lights,quoteRange,selectedQuote,wholeStep,owner}}){
-  const createWindow=require('annotations/window'),{isAt,isSelecting}=require('annotations/text');
+  const createWindow=require('annotations/window'),{isAt,isSelecting}=require('contents/text');
   const columns=[chat,history];
   let current,original,anchor;
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',

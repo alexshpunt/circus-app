@@ -1,6 +1,6 @@
 // Only serializable chat and document anchors cross the window boundary, never DOM ranges.
 module.exports=function createAnnotations(options){
-  const upgrade=require('annotations/old-marks');
+  const upgrade=require('contents/old-marks');
   const {chat,turns,entries=[],renderComposer,updateJump}=options;
   const styles=document.createElement('style');
   styles.textContent=require('annotations/styles');

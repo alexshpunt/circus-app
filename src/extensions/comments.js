@@ -2,14 +2,14 @@
 // with the message, and comes back when its document is shown again.
 const createPageMarks = require('live-page/marks');
 const insideSource = require('live-page/source');
-const createTarget = require('annotations/target');
-const {placeOf,findPlace} = require('annotations/places');
+const createTarget = require('contents/target');
+const {placeOf,findPlace} = require('contents/places');
 const {coverTab,coverView} = require('extensions/plain-comments');
 
 /**
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,contents,feedback,panels,createShelf}) {
+module.exports = function createComments({viewers,contents,panels}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
@@ -27,7 +27,7 @@ module.exports = function createComments({viewers,contents,feedback,panels,creat
       picture() {}
     };
     reviews.push(review);
-    const files = [];
+    const files = [],forget = [];
     // The message can have been sent while the extension was off.
     review.sync();
 
@@ -35,20 +35,26 @@ module.exports = function createComments({viewers,contents,feedback,panels,creat
       remove() {
         reviews.splice(reviews.indexOf(review),1);
         for (const viewer of files.splice(0)) viewer.close();
+        for (const stop of forget) stop();
       },
       comments:{
         /** Comments, drawings and the choice of an element on a view, see contents/index.js for the options and the result. */
         addContent:options => contents.add(guardAll(options)),
         /**
-         * A place of the extension that collects comments, such as an answer, see annotations/target.js. Give it as
-         * `into` to addContent() or addFiles(). Without it the comments go into the message.
+         * A place of the extension that collects comments, such as an answer, see contents/target.js. Give it as
+         * `into` to addContent() or addFiles(). Without it the comments go into the message. close(): the place is gone, and
+         * its comments with it.
          */
-        createTarget:options => createTarget({...guardAll(options),format:feedback.format}),
+        createTarget(options) {
+          const target = createTarget({...guardAll(options),format:contents.format}),stop = contents.collect(target);
+          forget.push(stop);
+          return {...target,close:stop};
+        },
         /**
          * The list of the comments of a target, as over the message field. jump(mark): goes to a comment.
          * Returns {element, update()}.
          */
-        createShelf:(target, {jump}) => createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
+        createShelf:(target, {jump}) => contents.createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
         /**
          * Shows files with comments in the box: {box, into, bring()}. bring() makes the box visible. The box has to be in
          * the page. place: of describe() in the window half, for the files of another chat. texts: [{name, text}] in
@@ -104,7 +110,7 @@ module.exports = function createComments({viewers,contents,feedback,panels,creat
             if (mark.artifact === document.name && !isKnown(mark)) own.annotations.push(restore(mark));
           }
         },
-        /** The place of a comment as data, and the comment back from it, see annotations/places.js. */
+        /** The place of a comment as data, and the comment back from it, see contents/places.js. */
         anchorOf:placeOf,
         restoreNote(documents,mark) {
           const document = documents.find(({name}) => name === mark.artifact);

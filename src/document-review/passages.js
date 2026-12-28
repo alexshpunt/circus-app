@@ -6,7 +6,7 @@ const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,.brand,section,blockquote,ul,
 // `docs` gives all documents, `current` the one in the panel. `parts` are more elements to choose from,
 // also those that one document has.
 // `picked(value)` runs when the choice of an element starts and ends.
-const {selectedIn,isAt,isSelecting} = require('annotations/text');
+const {selectedIn,isAt,isSelecting} = require('contents/text');
 
 module.exports = function createPassages({root,inspect,docs,current,notes,panels,Pop,parts,picked = () => {},isShown = () => panels.currentPane() === root.id}) {
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');

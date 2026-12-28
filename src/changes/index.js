@@ -2,7 +2,7 @@
 // The comments are those of all views (contents/index.js).
 const {scopeOf} = require('changes/lines');
 const {rowsOf,createTree} = require('files/tree');
-const {findPlace} = require('annotations/places');
+const {findPlace} = require('contents/places');
 const SPLIT_WIDTH = 760;
 // The least width of the panel that has room for the tree next to the diff.
 const treeRoom = split => split ? 980 : 660;

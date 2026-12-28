@@ -469,7 +469,8 @@ feedback=require('annotations')({
   canSend:()=>!disconnected&&!connecting&&!speechMode,submit,sendMessage:messageParts.send,renderComposer,toast,save,updateJump
 });
 messageParts.add(feedback.part);
-contents.provide({annotate:require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}),saved:feedback.documents.entries});
+contents.provide({annotate:require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}),saved:feedback.documents.entries,
+  format:feedback.format,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
@@ -503,7 +504,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,feedback,panels,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels})
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;

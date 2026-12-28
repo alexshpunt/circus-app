@@ -639,14 +639,14 @@
   "files/viewer": [
     "../../files/viewer.js"
   ],
-  "annotations/old-marks": [
-    "../../annotations/old-marks.js"
+  "contents/old-marks": [
+    "../../contents/old-marks.js"
   ],
   "annotations/window": [
     "../../annotations/window.js"
   ],
-  "annotations/text": [
-    "../../annotations/text.js"
+  "contents/text": [
+    "../../contents/text.js"
   ],
   "message-parts": [
     "../../message-parts.js"
@@ -657,11 +657,11 @@
   "annotations/annotator": [
     "../../annotations/annotator.js"
   ],
-  "annotations/places": [
-    "../../annotations/places.js"
+  "contents/places": [
+    "../../contents/places.js"
   ],
-  "annotations/target": [
-    "../../annotations/target.js"
+  "contents/target": [
+    "../../contents/target.js"
   ],
   "files/index": [
     "../../files/index.js"

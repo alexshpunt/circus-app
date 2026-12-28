@@ -238,7 +238,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
 
   function save(a,values={}){
     a.mark??={};
-    Object.assign(a.mark,require('annotations/places').markOf(a),{sent:false},values);
+    Object.assign(a.mark,require('contents/places').markOf(a),{sent:false},values);
     documents.commit(a.mark);
   }
   function drop(a){

@@ -1,4 +1,4 @@
-const {offsetOf,rangeIn,selectedIn}=require('annotations/text');
+const {offsetOf,rangeIn,selectedIn}=require('contents/text');
 module.exports=function createSelection({chat,history,openStep,marks,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
   const replies=row=>[...row.querySelectorAll('.reply .response')];
   const rowFor=m=>[...chat.children].find(row=>row.turn===m.turn);

@@ -2,7 +2,7 @@
 // The extension can draw its content again at any time, so each comment finds its words again. A comment without its
 // words stays.
 const {inPage} = require('files/again');
-const {markOf,findPlace} = require('annotations/places');
+const {markOf,findPlace} = require('contents/places');
 
 /** content: for contents.add(), without its document. page: has the words. box: what the extension fills. Returns {notes, stop()}. */
 function cover({page,box,name,...content},contents) {

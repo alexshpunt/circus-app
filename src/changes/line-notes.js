@@ -1,7 +1,7 @@
 // Comments on lines and words of code. Changes uses it for a diff and Files for a plain file.
 // A press on a line number marks the line, a drag marks more lines, a selection marks words.
 const {scopeOf,codeOf,quoteOf} = require('changes/lines');
-const {offsetOf,rangeIn,selectedIn,isAt,isSelecting} = require('annotations/text');
+const {offsetOf,rangeIn,selectedIn,isAt,isSelecting} = require('contents/text');
 
 const elementOf = node => node.nodeType === 1 ? node : node.parentElement;
 const sideOf = row => row.closest('.code-side')?.dataset.side;

@@ -19,7 +19,7 @@ const EMPTY = {
 };
 
 module.exports = function createContents() {
-  const contents = new Set(),followers = new Set();
+  const contents = new Set(),followers = new Set(),targets = new Set(),shelves = new Set();
   let annotator;
 
   /**
@@ -28,7 +28,7 @@ module.exports = function createContents() {
    *   bar               the bar in `.review-head` for the buttons, if the view has several. It has the drawing tools always.
    *   stage             the element with the documents
    *   room              where the window of a comment can stand, by default the stage
-   *   current()         the document that the user sees: {name, page, places}, see annotations/places.js
+   *   current()         the document that the user sees: {name, page, places}, see contents/places.js
    *   docs()            all documents, by default only the current one
    *   isShown()         whether the user sees the view
    *   open(note)        shows the view with the document of the comment. It returns false if the comment has no place yet.
@@ -40,7 +40,7 @@ module.exports = function createContents() {
    *   picked(value)     runs when the choice of an element starts and ends
    *   parts             a selector of more elements that the user can select
    *   isReady()         whether the content can take marks now, by default yes
-   *   into              where the comments go, see annotations/target.js. By default into the message.
+   *   into              where the comments go, see contents/target.js. By default into the message.
    *   quoting()         runs before a quote of a comment goes to the message field
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
@@ -94,6 +94,40 @@ module.exports = function createContents() {
   function tell() {
     for (const run of followers) run(!!annotator);
     for (const entry of [...contents]) entry.changed();
+    for (const shelf of [...shelves]) {
+      if (shelf.element.isConnected) shelf.update();
+      else shelves.delete(shelf);
+    }
+  }
+  /** Keeps a place outside the message that has comments, see contents/target.js. Returns a function that forgets it. */
+  function collect(target) {
+    targets.add(target);
+    return () => {targets.delete(target)};
+  }
+  /** Takes the comments that the user did not send yet out of all such places. Returns their text for the agent. */
+  function takeUnsent() {
+    const texts = [];
+    for (const target of targets) {
+      const marks = target.marks();
+      if (!marks.length) continue;
+      texts.push(target.text(marks));
+      marks.forEach(target.remove);
+    }
+    return texts;
+  }
+  /** The list of the comments of such a place. It is empty without an annotator. Returns {element, update()}. */
+  function createShelf(options) {
+    const element = document.createElement('div');
+    let from,list;
+    const shelf = {element,update() {
+      shelves.add(shelf);
+      if (from === annotator) return list?.update();
+      from = annotator;
+      list = annotator?.createShelf(options);
+      element.replaceChildren(...list ? [list.element] : []);
+    }};
+    shelf.update();
+    return shelf;
   }
   /** Calls run(isOn) now and each time when the annotator comes or goes. For a view that registers only after its first comment. */
   function follow(run) {
@@ -103,7 +137,8 @@ module.exports = function createContents() {
 
   /**
    * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
-   * comments that the message has. Returns a function that takes the annotator away.
+   * comments that the message has, next.format(marks) their text for the agent, and next.createShelf(options) the list of the
+   * comments in another place. Returns a function that takes the annotator away.
    */
   function provide(next) {
     if (annotator) throw new Error('The views have an annotator already');
@@ -117,5 +152,6 @@ module.exports = function createContents() {
       tell();
     };
   }
-  return {add,provide,follow,saved:() => annotator?.saved() ?? []};
+  return {add,provide,follow,collect,takeUnsent,createShelf,
+    saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };

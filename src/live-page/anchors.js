@@ -1,6 +1,6 @@
 // Runs inside a web page. Describes an element or a selected text so that it can be found again after a reload.
 // A page can change: a place whose text is gone gives nothing, not a false mark.
-const {offsetOf,rangeIn} = require('annotations/text');
+const {offsetOf,rangeIn} = require('contents/text');
 
 module.exports = function createAnchors() {
   const START = 80; // characters that tell two elements apart

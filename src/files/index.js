@@ -1,7 +1,7 @@
 // Files: the documents of the agent and any file of the project in the side panel, with comments as in Changes.
 // The tree chooses the file, and a viewer shows it (viewer.js).
 const {rowsOf,artifactRows,createTree} = require('files/tree');
-const {findPlace} = require('annotations/places');
+const {findPlace} = require('contents/places');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 

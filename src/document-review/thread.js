@@ -1,6 +1,6 @@
-// `documents` is where the comments go: the message (annotations/collection.js) or another place (annotations/target.js).
+// `documents` is where the comments go: the message (annotations/collection.js) or another place (contents/target.js).
 function reviewThread({stage,refresh,close,annotations,documents}){
-  const createWindow=require('annotations/window'),{markOf,quoteOf}=require('annotations/places');
+  const createWindow=require('annotations/window'),{markOf,quoteOf}=require('contents/places');
   const menuPlace=require('document-review/menu-place'),{uses}=require('document-review/mark-uses');
   let current;
   const popup=createWindow({parent:stage,draftEditor,composerIcon,quotes:!!documents.quote,

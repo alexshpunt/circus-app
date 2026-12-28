@@ -1,7 +1,7 @@
 // The content of a file from the disk: it comes when the file opens, and again when the file changes.
 // The comments of the file wait in the list meanwhile. Then each one finds its place again.
 const {inPage} = require('files/again');
-const {markOf,findPlace} = require('annotations/places');
+const {markOf,findPlace} = require('contents/places');
 const {sizeText} = require('files/formats');
 // A short wait shows nothing, so the panel does not flicker.
 const PATIENCE_MS = 300;

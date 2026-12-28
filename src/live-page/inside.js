@@ -2,7 +2,7 @@
 // cannot see it, call it or answer in its name. In the frame of an HTML file it has not.
 // It finds what the user marks and tells where that lies. The comments, the menus and the drawing are in the app.
 // The page can still write any text into itself. So the app takes all that comes from here as plain text.
-const {isSelecting} = require('annotations/text');
+const {isSelecting} = require('contents/text');
 const createAnchors = require('live-page/anchors'),createLayer = require('live-page/layer');
 const {contentOf} = require('snapshots/content'),still = require('snapshots/still');
 

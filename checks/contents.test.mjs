@@ -106,3 +106,19 @@ test('a view that is gone gets no annotator, and there is only one annotator',()
   remove();
   assert.deepEqual(calls.filter(([name]) => name === 'stop'),[['stop','gone']]);
 });
+
+test('unsent comments leave the places outside the message as text',() => {
+  const contents = createContents();
+  function createTarget(...marks) {
+    return {marks:() => [...marks],text:() => contents.format(marks),remove:mark => marks.splice(marks.indexOf(mark),1)};
+  }
+  const answer = createTarget('one','two'),empty = createTarget(),closed = createTarget('three');
+  contents.collect(answer);
+  contents.collect(empty);
+  contents.collect(closed)();
+  assert.equal(answer.text(),'');
+  contents.provide({format:marks => marks.join(' and ')});
+  assert.deepEqual(contents.takeUnsent(),['one and two']);
+  assert.deepEqual(answer.marks(),[]);
+  assert.deepEqual(closed.marks(),['three']);
+});

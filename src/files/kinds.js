@@ -1,5 +1,5 @@
 // How each kind of file looks in a viewer (viewer.js). A kind has to draw. It can also set doc.places, see
-// annotations/places.js, and doc.goTo(line). Without places, the text of the page can be selected, and the pen works over all of it.
+// contents/places.js, and doc.goTo(line). Without places, the text of the page can be selected, and the pen works over all of it.
 const {sizeText} = require('files/formats');
 const {wholePage,showPage} = require('files/html');
 const lineOf = require('links/line');
