@@ -238,9 +238,6 @@
   "circus-runner": [
     "../../circus-runner.js"
   ],
-  "clown-wait": [
-    "../../clown-wait.js"
-  ],
   "agents/state": [
     "../../agents/state.js"
   ],

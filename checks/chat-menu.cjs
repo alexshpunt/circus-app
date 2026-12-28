@@ -123,7 +123,6 @@ async function stopAndRestart({page,row,choice,choose,question,menu}) {
   assert.ok(await choice('Stop').isDisabled());
   await choice('Restart').click();
   assert.equal(await question.count(),0,'an idle agent restarts at once');
-  await clown({page,app});
   assert.equal(await menu.count(),0);
 }
 

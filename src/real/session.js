@@ -190,7 +190,7 @@ function launchReal(own,turn){
 }
 function restartReal(){
   real.restart().then(()=>status(''),error=>status(error.message)).finally(()=>{
-    disconnected=false;busy(false);restarting.hide();showReal();
+    disconnected=false;busy(false);showReal();
   });
 }
 async function sleepReal(){
