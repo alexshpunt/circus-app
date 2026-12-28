@@ -3,10 +3,12 @@
 /**
  * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
  * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
- * before: the view that the row stands before. Returns {create(), takeOut(), remove()}.
+ * before: the view that the row stands before. reopen(state, label): opens a tab again after a restart. Without it the
+ * tabs do not come back. Returns {create(), takeOut(), remove()}.
  */
-module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open}) {
+module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open,reopen}) {
   const takeOffer = panel?.offer({name,icon,before,open:guard(open)});
+  const takeReturn = reopen && panel?.returns(id,guard(reopen));
   const roots = [];
 
   function createFrame() {
@@ -18,9 +20,9 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
   }
   /**
    * again() opens a closed tab anew, when its view itself cannot come back. goTo(id) shows the thing of a comment, see shows() of
-   * addTab() in api.js.
+   * addTab() in api.js. state(): plain data for reopen().
    */
-  function create({label = name,again,goTo} = {}) {
+  function create({label = name,again,goTo,state} = {}) {
     const index = roots.length,box = createFrame();
     let root = box,isStarted = false,comments,thing;
     root.id = id + (index ? '-' + (index + 1) : '');
@@ -40,7 +42,7 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     function show() {
       if (!isStarted) start();
       if (!root.isConnected) document.getElementById('documents').append(root);
-      panel.openReview(root,'',label,again && guard(again));
+      panel.openReview(root,'',label,again && guard(again),reopen && {by:id,state:state && guard(state)});
     }
     return {
       box,isOpen,open:show,
@@ -69,6 +71,7 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     },
     remove() {
       takeOffer?.();
+      takeReturn?.();
       for (const root of roots) {
         panel?.takeView(root.id);
         root.remove();

@@ -11,6 +11,7 @@ internal sealed class Program : ApplicationContext
     readonly HashSet<int> hidden = [];
     readonly Preview preview;
     readonly UpdateControl updates;
+    readonly OpenWindows open;
     readonly StartOptions options;
     int nextId, seedCount;
 
@@ -44,6 +45,7 @@ internal sealed class Program : ApplicationContext
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
         preview = new Preview(options);
         updates = new UpdateControl(options, preview, () => windows.OrderBy(entry => entry.Key).Select(entry => entry.Value));
+        open = new OpenWindows(() => windows);
         Open(0);
     }
 
@@ -59,9 +61,12 @@ internal sealed class Program : ApplicationContext
         var window = new SessionWindow(preview);
         windows.Add(id, window);
         window.Activated += (_, _) => Touch(id);
-        window.FormClosed += (_, _) =>
+        window.FormClosed += (_, closed) =>
         {
             windows.Remove(id);
+            // The last window, an update and the end of Windows close the app, and then all windows come back.
+            if (windows.Count > 0 && updates.RestartPlace == null && window.Failure == null && closed.CloseReason == CloseReason.UserClosing)
+                open.Forget(id);
             CheckStart(window);
             if (!saved.ContainsKey(id) && id > seedCount)
             {
@@ -77,7 +82,8 @@ internal sealed class Program : ApplicationContext
             switch (message.GetProperty("type").GetString())
             {
                 case "ready":
-                    if (nextId == 0) Seed(message.GetProperty("seeds"));
+                    var isStart = nextId == 0;
+                    if (isStart) Seed(message.GetProperty("seeds"));
                     if (id == 0)
                     {
                         windows.Remove(id);
@@ -85,12 +91,14 @@ internal sealed class Program : ApplicationContext
                         windows.Add(id, window);
                     }
                     saved.TryGetValue(id, out var snapshot);
-                    window.Start(id, snapshot.ValueKind == JsonValueKind.Object ? snapshot : null, simulate);
+                    window.Start(id, snapshot.ValueKind == JsonValueKind.Object ? snapshot : null, simulate, open.Ids);
                     simulate = null;
+                    open.Save();
                     Touch(id);
                     window.Post(Catalog());
                     window.Post(updates.State);
                     updates.PageStarted();
+                    if (isStart) OpenOthers(id);
                     break;
                 case "update":
                     updates.Receive(window, message);
@@ -120,7 +128,19 @@ internal sealed class Program : ApplicationContext
             }
         };
         window.Show();
-        if (id == 0 && options.Placement != null) WindowPlace.Restore(window.Handle, options.Placement);
+        var place = id == 0 ? options.Placement ?? open.PlaceOf(OpenWindows.First) : open.PlaceOf(id);
+        if (place != null) WindowPlace.Restore(window.Handle, place);
+        open.Watch(window);
+    }
+
+    // The windows that were open at the end of the last run. The first one stays in front.
+    void OpenOthers(int first)
+    {
+        var others = open.Ids.Where(id => id != first).ToArray();
+        if (others.Length == 0) return;
+        nextId = Math.Max(nextId, others.Max());
+        foreach (var id in others) Open(id);
+        windows[first].BringForward();
     }
 
     // The installer reads the exit without a start as a failure and tries again. Without it the user must know.
@@ -174,6 +194,7 @@ internal sealed class Program : ApplicationContext
     {
         if (disposing)
         {
+            open.Dispose();
             updates.Dispose();
             preview.Dispose();
         }

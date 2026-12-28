@@ -44,19 +44,3 @@ test('keeps the older lines until the agent told all, and after a failure', () =
   const failed = [...lines,answer('b',{error:{message:'No'}})];
   assert.deepEqual(readAll(failed).history('pi','s1'),failed);
 });
-
-test('knows whether the sessions of an agent hear recordings',() => {
-  const AUDIO = 'app.circus/audio',index = new JournalIndex();
-  assert.equal(index.facts('pi').audio,false);
-  index.take(answer('i',{result:{capabilities:{session:{prompt:{audio:{}}}}}}));
-  assert.equal(index.facts('pi').audio,true);
-  index.take(answer('n',{result:{sessionId:'s1',_meta:{[AUDIO]:false}}}));
-  const before = index.facts('pi');
-  assert.equal(before.audio,false);
-  const update = audio => ({agent:'pi',direction:'from_agent',
-    message:{method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'session_info_update',_meta:{[AUDIO]:audio}}}}});
-  index.take(update(false));
-  assert.equal(index.facts('pi'),before,'the same is no news');
-  index.take(update(true));
-  assert.equal(index.facts('pi').audio,true);
-});

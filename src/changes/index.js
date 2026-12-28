@@ -94,7 +94,7 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   // The page holds the view only after it opens, so a chat that never shows its changes pays nothing for them.
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);
-    panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes');
+    panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes',undefined,{by:'changes'});
     refresh();
   }
   function bring({doc,target}) {
@@ -229,5 +229,6 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   restore();
   refresh();
   panels.offer({name:'Changes',icon:'changes',facts:docs.length ? counted(docs.length,'file') : '',open:openPanel});
+  panels.returns('changes',openPanel);
   return {...notes,picture:() => null};
 };

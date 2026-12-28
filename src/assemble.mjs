@@ -22,8 +22,8 @@ function editorRuntime(read) {
     'require.source=name=>String(factories[name]);return require})();';
 }
 
-// The page has a limit of lines, and nobody reads the comments there.
-const withoutComments = source => source.replace(/^\s*\/\/.*\n/gm, '');
+// The page has a limit of lines, and nobody reads the comments there. An empty line goes too.
+const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/)?\n/gm, '');
 
 /** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
 export function assemble(read, fixture, scenario = 'demo', validate) {

@@ -68,22 +68,24 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * Adds the tab of the extension to the side panel, one for each extension. The user can comment on what it shows,
      * except where the extension has comments of its own: in the root of an addContent() and in the box of an addFiles(). If
      * the whole box is such a root, call addContent() before the tab opens for the first time.
-     * open() runs when the user asks for the tab. Returns {box, open(), close(), rename(label), isOpen(), isCurrent(), shows(thing)}.
+     * open() runs when the user asks for the tab, and after a restart for a tab that was open. Returns {box, open(), close(), rename(label), isOpen(), isCurrent(), shows(thing)}.
      * A tab that shows several things in turn, such as one of many terminals, calls shows({id, name}) each time before it
      * draws one, and shows() for the content without a thing, such as the list. A comment then stays with its thing, and
      * the agent reads its name. id: a text that stays the same after a restart. open(id) runs when the user goes to such a
      * comment, with undefined for the list. The content can come later.
      */
     addTab(options) {
-      const {create} = addTabs(options),tab = create({goTo:options.open});
+      const {create} = addTabs({...options,reopen:() => options.open()}),tab = create({goTo:options.open});
       if (webPages) keepPageComments(tab,options);
       return tab;
     },
     /**
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again, goTo})}, which gives a tab as addTab does. again() opens a closed one anew. A tab that
-     * calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
+     * Returns {create({label, again, goTo, state})}, which gives a tab as addTab does. again() opens a closed one anew. A tab
+     * that calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
+     * state() gives plain data of the tab, and reopen(state, label) opens a tab with it after a restart of Circus.
+     * Without reopen() these tabs do not come back.
      * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */

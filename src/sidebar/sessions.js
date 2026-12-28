@@ -173,7 +173,11 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     }
     if (dialog.open || event.key === 'Escape') event.stopPropagation();
   });
-  const known = id => topics(state.root).some(item => item.id === id);
+  // Also a new chat without an agent keeps its place.
+  const known = id => {
+    const item = get(id);
+    return item?.type === 'topic' && !item.parked && !item.gone;
+  };
   workspace.restore(restore?.groups,known);
   attachPanel();
   attachMenus();

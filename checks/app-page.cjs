@@ -27,7 +27,7 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   await shot(page,'start');
   assert.equal(await page.locator('footer').count(),0,'the review bar is in the app');
   assert.equal(await at('#kitToggle').isVisible(),false,'the UI kit is in the app');
-  assert.equal(await at('#dictate').isVisible(),false,'no agent told that it hears recordings');
+  assert.equal(await at('#dictate').isVisible(),false,'dictation has no service yet');
   assert.equal(await at('#projects .project-row, #projects [data-kind=group]').count(),0,'the app starts with a project');
 
   const inside = await at('#composer').evaluate(composer => {

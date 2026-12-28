@@ -375,36 +375,6 @@ test('a picture goes to the agent as a block and comes back as the same attachme
   assert.equal(await other.get(shown.match(/\((.*)\)/)[1]).file.text(),'pixels');
 });
 
-test('a recording goes to an agent that hears it, and its file comes back in its place',async () => {
-  const recording = {file:new Blob(['RIFF'],{type:'audio/wav'}),name:'Voice message'},assets = new Map([['attachment:0a',recording]]);
-  const save = (key,asset) => assets.set(key,asset),message = 'Listen\n\n![Voice message](attachment:0a)';
-  await assert.rejects(load('real/pictures')({assets,save}).toContent(message),/Voice message is none/);
-  const pictures = load('real/pictures')({assets,save,takesAudio:() => true}),prompt = await pictures.toContent(message);
-  assert.deepEqual(prompt,[text('Listen'),{type:'audio',data:btoa('RIFF'),mimeType:'audio/wav'}]);
-
-  const {conversation,page,update} = chat({showPicture:pictures.show});
-  page({id:'p1',method:'session/prompt',params:{prompt:[text('First')]}});
-  page({id:'p2',method:'session/prompt',params:{prompt}});
-  assert.deepEqual(conversation.queue.map(({value}) => value),[message]);
-  const kept = {type:'resource_link',uri:'file:///data/a.wav',name:'Voice message',mimeType:'audio/wav'};
-  // The agent takes them in another order, so the text must find its message.
-  update('user_message',{messageId:'u2',content:[text('Listen'),kept]});
-  assert.deepEqual(conversation.turns.map(({user}) => user),['First','Listen\n\n![Voice message](</data/a.wav>)']);
-  assert.equal(conversation.queue.length,0);
-});
-
-test('a session tells whether its agent hears recordings, and takes it back',() => {
-  const {conversation,page,agent,update} = chat(),AUDIO = 'app.circus/audio';
-  assert.equal(conversation.audio,undefined);
-  page({id:'n',method:'session/new',params:{cwd:'/work/app'}});
-  agent({id:'n',result:{sessionId:'s1',_meta:{[AUDIO]:true}}});
-  assert.equal(conversation.audio,true);
-  update('session_info_update',{title:'Trip'});
-  assert.equal(conversation.audio,true);
-  update('session_info_update',{_meta:{[AUDIO]:false}});
-  assert.equal(conversation.audio,false);
-});
-
 test('the text of a message can follow its empty start',() => {
   const {conversation,update,prompt} = chat();
   prompt('p1','Hello');

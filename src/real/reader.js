@@ -5,7 +5,6 @@ const createSteps = require('real/steps');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
-const voiceText = require('speech/voice-text');
 
 const DELIVERY = 'app.circus/delivery';
 const EXTENSION_TEXT = 'app.circus/customType';
@@ -14,18 +13,14 @@ const HISTORY = 'app.circus/history';
 const WORK_LINE = 'app.circus/workLine';
 const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
-const AUDIO = 'app.circus/audio';
 const STOP_NOTES = {max_tokens:'The reply reached the length limit.',max_turn_requests:'The agent reached the limit of its steps.',refusal:'The model refused to continue.'};
 
 const clockText = at => new Date(at).toTimeString().slice(0,8);
 const textOf = content => [content].flat().map(part => part.text ?? `[${part.type}]`).join('');
-// The agent host keeps the recording as a file on the machine of the agent.
-const isKeptRecording = ({type,mimeType}) => type === 'resource_link' && /^audio\//.test(mimeType);
-const isMedia = part => ['image','audio'].includes(part.type) || isKeptRecording(part);
 const isCommand = text => /^\/compact\b/.test(text);
 
 // The chat measures time on its own clock: toClock gives its time for a time of the journal.
-// showPicture gives the text that stands for a picture or a recording in a message of the user.
+// showPicture gives the text that stands for a picture in a message of the user.
 module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]'} = {}) {
   let folder = startFolder,now,cancelling = false;
   // A replay comes at once, long after the conversation, and only some agents tell its times.
@@ -34,9 +29,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let replied = false;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
-  const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',
-    // Whether the agent hears recordings, if it told it for this session.
-    audio:undefined,usage:undefined,compaction:undefined,closing:false,exited:false,
+  const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',usage:undefined,compaction:undefined,closing:false,exited:false,
     // The host does not hear the agent any more, but the agent works on.
     lost:false,
     request:undefined,
@@ -58,12 +51,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // Messages that the agent has not shown yet, in the order in which they were sent.
   const sent = [];
   const last = () => turns.at(-1);
-  const show = part => isKeptRecording(part) ? voiceText.write(part.uri.replace(/^file:\/\//,'')) : showPicture(part);
   // A picture stands in a paragraph of its own.
   const messageOf = content => {
     const parts = [content].flat();
-    if (!parts.some(isMedia)) return foldSkill(textOf(parts));
-    return parts.map(part => isMedia(part) ? `\n\n${show(part)}\n\n` : foldSkill(textOf(part))).join('').trim();
+    if (!parts.some(({type}) => type === 'image')) return foldSkill(textOf(parts));
+    return parts.map(part => part.type === 'image' ? `\n\n${showPicture(part)}\n\n` : foldSkill(textOf(part))).join('').trim();
   };
 
   function startTurn(user, receipt, turn = {}) {
@@ -132,31 +124,23 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     forget(entry);
     return entry.turn;
   }
-  // The file of the agent host stays, and the attachment of this window goes with the window.
-  function keepRecording(turn, text) {
-    if (voiceText.isIn(text)) turn.user = text;
-  }
   function takeUserMessage(id, text) {
     const known = texts.get(id);
     // Codex starts with an empty message and sends its text after that.
     if (known) {
-      if (!known.foreign) return keepRecording(known.turn,text);
+      if (!known.foreign) return;
       known.turn.user += text;
       const told = readAgentMessages(known.turn.user);
       if (!told) return;
       known.turn.user = '';
       return takeAgentMessages(id,told,known.turn);
     }
-    const plain = voiceText.withoutAddress(text.trim());
-    const own = sent.find(({value}) => voiceText.withoutAddress(value) === plain);
+    const own = sent.find(({value}) => value === text.trim());
     const told = !own && readAgentMessages(text);
     if (told) return takeAgentMessages(id,told);
     const entry = own ?? sent[0];
-    if (entry) {
-      const turn = deliver(entry);
-      texts.set(id,{turn});
-      keepRecording(turn,text);
-    } else if (text && !isCommand(text)) texts.set(id,{turn:startTurn(text),foreign:true});
+    if (entry) texts.set(id,{turn:deliver(entry)});
+    else if (text && !isCommand(text)) texts.set(id,{turn:startTurn(text),foreign:true});
   }
   // A message of another agent stands in the work of this one, not in the place of the user. After a reply it starts a
   // turn: a replay does not tell that the work ended there.
@@ -319,7 +303,6 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     session_info_update({title,_meta}) {
       if (title) session.title = title;
       moveTo(_meta?.[FOLDER]);
-      session.audio = _meta?.[AUDIO] ?? session.audio;
     },
     config_option_update({configOptions}) { session.options = configOptions; },
     available_commands_update({availableCommands}) { session.commands = availableCommands; }
@@ -396,7 +379,6 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     }
     if (message.error) return;
     moveTo(message.result?._meta?.[FOLDER]);
-    session.audio = message.result?._meta?.[AUDIO] ?? session.audio;
     if (message.result?.configOptions) session.options = message.result.configOptions;
     if (message.result?.availableCommands) session.commands = message.result.availableCommands;
     // The answer to a close comes after the exit. The next message has to resume the session.

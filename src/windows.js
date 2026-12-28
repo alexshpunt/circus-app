@@ -3,7 +3,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   const bridge=window.chrome.webview;
   const post=(type,data={})=>bridge.postMessage({type,...data});
   const {open:openFrame,save:saveFrame,caption,changed}=runner;
-  let main, reviewId=0, deferred=false, takeAgentMessage, memory, firstWindow, loaded=false, startState=null;
+  let main, soon=0, reviewId=0, deferred=false, takeAgentMessage, memory, firstWindow, loaded=false, startState=null;
   // Each window asks for the agents again after a reload.
   const agentTransport={
     post(message){post('agents',{message})},
@@ -90,6 +90,11 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
         post('refresh');
       }
     },
+    // A change of the layout must outlive also a crash, so it does not wait for the next regular copy.
+    remember(){
+      if(!memory||soon)return;
+      soon=setTimeout(()=>{soon=0;memory.remember()},1000);
+    },
     minimize(){post('minimize')},
     toggleSize(){post('toggle')},
     drag(){post('drag')},
@@ -109,7 +114,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   // What the next start of the app does not bring back. The app asks before it restarts for an update.
   window.restartLosses=()=>{
     if(!loaded)return null;
-    // Only the first window comes back.
+    // An app from before 2026-12-28 brings back only the first window.
     if(!memory)return [`The window “${document.title}” closes and does not open again.`];
     return hasAttachments()?['A draft with files or quotes is lost.']:[];
   };
@@ -143,21 +148,25 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   function storedDraft(draft){
     return hasFiles(draft)?{attached:[],refs:[],text:'',start:0,end:0,fields:draft.fields}:draft;
   }
-  // The app keeps the state only for a reload of the page. So the first window stores a copy in the profile of
-  // the app, and its projects and chats come back after a restart.
+  // The app keeps the state only for a reload of the page. So each window stores a copy in the profile of
+  // the app, and its projects and chats come back after a restart. The first window has the name without a number.
   const STATE='circus.window';
-  const storedWindow=()=>JSON.parse(localStorage.getItem(STATE));
-  function createWindowMemory(id,capture){
+  const storedWindow=(key=STATE)=>JSON.parse(localStorage.getItem(key));
+  // kept: the windows that the app brings back. The numbers of closed ones can be given again.
+  function forgetWindows(isGone){
+    for(const key of Object.keys(localStorage))if(key.startsWith(STATE+'.')&&isGone(Number(key.slice(STATE.length+1))))localStorage.removeItem(key);
+  }
+  function createWindowMemory(id,key,capture){
     const REMEMBER_MS=30_000;
     function remember(){
       const state=capture();
       if(!state)return;
       // A full storage must not stop a reload or the closing of the window.
-      try{localStorage.setItem(STATE,JSON.stringify({...state,id}))}
+      try{localStorage.setItem(key,JSON.stringify({...state,id}))}
       catch(error){console.error('The window was not stored:',error)}
     }
     setInterval(remember,REMEMBER_MS);
-    const stored=storedWindow();
+    const stored=storedWindow(key);
     return {remember,restore:stored&&renumber(stored,id)};
   }
   // A chat in a project has the number of its window in its ID, and the app can give another number.
@@ -205,8 +214,10 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       let {session,restore}=data;
       startState=restore??null;
       // Until its next start, an app from before 2026-12-27 has another number for the first window.
-      if(data.agents&&(id===firstWindow||storedWindow()?.id===id)){
-        memory=createWindowMemory(id,captureForRestart);
+      const {kept}=data,isFirst=id===firstWindow||storedWindow()?.id===id;
+      if(data.agents&&(isFirst||kept)){
+        if(kept)forgetWindows(other=>!kept.includes(other)&&(isFirst||other===id));
+        memory=createWindowMemory(id,isFirst?STATE:STATE+'.'+id,captureForRestart);
         // After a reload the app has the newer state.
         if(!restore&&memory.restore)({session=session,...restore}=memory.restore);
       }

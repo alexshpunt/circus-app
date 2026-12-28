@@ -1,6 +1,5 @@
 // Sorts the journal of the agent host by session, so that a page gets only what a chat needs.
 const DELIVERY = 'app.circus/delivery';
-const AUDIO = 'app.circus/audio';
 
 const sessionKey = (agent, session) => agent + '\n' + session;
 
@@ -9,9 +8,9 @@ export class JournalIndex {
   #requests = new Map();
   #facts = new Map();
 
-  /** What the last session of an agent told about its options and commands, how it takes messages during work and whether it hears recordings. */
+  /** What the last session of an agent told about its options and commands, and how it takes messages during work. */
   facts(agent) {
-    return this.#facts.get(agent) ?? {options:[],commands:[],delivers:false,audio:false};
+    return this.#facts.get(agent) ?? {options:[],commands:[],delivers:false};
   }
   history(agent, session) {
     return this.#sessions.get(sessionKey(agent,session)) ?? [];
@@ -34,7 +33,6 @@ export class JournalIndex {
     else if (message.id !== undefined) this.#requests.set(sessionKey(agent,message.id),{session,line});
     const update = message.params?.update;
     if (update?.sessionUpdate === 'config_option_update') this.#know(agent,{options:update.configOptions});
-    if (update?.sessionUpdate === 'session_info_update') this.#knowAudio(agent,update._meta?.[AUDIO]);
     if (update?.sessionUpdate === 'available_commands_update') this.#knowCommands(agent,update.availableCommands);
     if (!session) return [];
     // Only the answer names a new session. Its request belongs to the session too.
@@ -72,11 +70,6 @@ export class JournalIndex {
     if (result?.availableCommands) this.#knowCommands(agent,result.availableCommands);
     const {_meta,session} = result?.capabilities ?? {};
     if (_meta?.[DELIVERY] || session?._meta?.[DELIVERY]) this.#know(agent,{delivers:true});
-    // What a session tells counts more than what stands for all of them.
-    this.#knowAudio(agent,result?._meta?.[AUDIO] ?? (session?.prompt?.audio ? true : undefined));
-  }
-  #knowAudio(agent, audio = this.facts(agent).audio) {
-    if (audio !== this.facts(agent).audio) this.#know(agent,{audio});
   }
   // Each start of a session tells all of them again. The pages need only news, and an agent that still loads tells none.
   #knowCommands(agent, commands) {

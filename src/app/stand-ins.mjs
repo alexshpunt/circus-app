@@ -14,8 +14,9 @@ export const standIns = {
   'changes/example.js':'module.exports=[];',
   'terminal/index.js':noView,
   'files/example.js':'module.exports=()=>[];',
-  // The agent gets the recording itself: no service turns speech into text yet.
-  'speech/dictation.js':{file:'speech/voice-message.js'},
+  // No service turns speech into text yet.
+  'speech/sound-row.js':"const speechMode='';",
+  'speech/dictation.js':"$('dictate').hidden=true;\nfunction closeDictation(){}",
   'speech/call.js':'var startCall;\nfunction endCall(){}',
   // A real chat brings its own machines, agents, models, steps and context.
   'models/catalog.js':{file:'app/models.js'},

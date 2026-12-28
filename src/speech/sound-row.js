@@ -17,14 +17,17 @@ function closeSoundRow(row){
   for(const id of lockedInCall)$(id).inert=false;
   draftEditor.focus();renderComposer();reserveDraftSpace();
 }
-// Draws the sound until clock.cancel(), and the time if the row shows it. The timer is slow in a hidden window, so it does not measure the time. sound(n) returns a level and, for the agent, its class.
+// A level from 0 to 1 that looks like speech: words with short pauses.
+function sampleLevel(n){
+  return Math.sin(n/9)<-.62?.06:.2+.8*Math.abs(Math.sin(n*1.7)*Math.cos(n*.37));
+}
+// Draws the sound until clock.cancel(), and the time if the row shows it. sound(n) returns a level and, for the agent, its class.
 function drawSound(row,sound){
   const wave=row.querySelector('.take-wave'),time=row.querySelector('.time');
-  const began=clock.now();
   let count=0;
   wave.replaceChildren();if(time)time.textContent='0:00';
   return clock.every(()=>{
-    const bar=document.createElement('i'),seconds=Math.floor((clock.now()-began)/1000),[level,by='']=sound(++count);
+    const bar=document.createElement('i'),seconds=Math.floor(++count*.08),[level,by='']=sound(count);
     bar.style.setProperty('--level',level.toFixed(2));bar.className=by;
     wave.append(bar);
     if(wave.childElementCount>500)wave.firstChild.remove();

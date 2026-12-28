@@ -24,8 +24,6 @@ The interface answers each action on the next paint, also when the work itself i
 
 A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field.
 
-The microphone stands in the message field only while the agent hears recordings. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
-
 ## Minimal intervention
 
 The interface moves only as much as the action needs.
@@ -149,6 +147,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
 - **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the [archive](#archive), or removes it when the archive is off.
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
+- **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
+- The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
 
 ## Settings

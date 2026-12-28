@@ -251,12 +251,6 @@
   "real/requests": [
     "../../real/requests.js"
   ],
-  "speech/recorder": [
-    "../../speech/recorder.js"
-  ],
-  "speech/voice-text": [
-    "../../speech/voice-text.js"
-  ],
   "real/pictures": [
     "../../real/pictures.js"
   ],
@@ -489,6 +483,9 @@
   ],
   "panels/tiles": [
     "../../panels/tiles.js"
+  ],
+  "panels/saved-layout": [
+    "../../panels/saved-layout.js"
   ],
   "panels/tile-styles": [
     "../../panels/tile-styles.js"

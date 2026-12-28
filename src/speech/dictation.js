@@ -7,11 +7,6 @@ $('dropTake').innerHTML=textIcon('close');
 keepTake.innerHTML=textIcon('tick');
 sendTake.innerHTML=textIcon('send');
 
-// A level from 0 to 1 that looks like speech: words with short pauses.
-function sampleLevel(n){
-  return Math.sin(n/9)<-.62?.06:.2+.8*Math.abs(Math.sin(n*1.7)*Math.cos(n*.37));
-}
-function canRecord(){return true}
 function showTake(phase){
   recorder.dataset.phase=phase;
   recorder.querySelector('.note').textContent=

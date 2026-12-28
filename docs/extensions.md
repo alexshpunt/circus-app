@@ -21,7 +21,7 @@ A real extension must need a call before we add it. [api.js](../src/extensions/a
 The form of `ask_user` needs these calls:
 
 - `addBlock` draws a type of code block in the answers of the agent in place. Without the extension it is an ordinary code block. The block gets the text above it and the next message of the user.
-- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name. With `takeOut` the user drags a part of the tab to a place of the side panel, and it opens in a tab of its own.
+- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name. With `takeOut` the user drags a part of the tab to a place of the side panel, and it opens in a tab of its own. The tab opens again after a restart of Circus, with the same `open()`.
 - `draft` keeps what the user has not sent, next to the draft of the message. Its text moves to the message field when the extension goes off.
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
@@ -33,7 +33,7 @@ The browser needs these calls:
 - `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. With `comments:{tab}` the user can comment on the page, as in the Browser. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
 - `openLinks` opens the web links of the chat in the extension.
 - `onKey` gets the keys that nothing in the chat took.
-- `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind.
+- `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind. The tabs come back after a restart if the kind has `reopen(state, label)`. Then `state()` of a tab gives the plain data for it, such as an address.
 - `addComments` gives a view the comments, drawings and selected passages that all views of Circus have. They go with the message.
 - `addSettings` adds a page to Settings, and `addStyles` adds CSS.
 - `passwords` gives the sites and usernames of the saved passwords and fills one into a page. Its answers never have a password. But an extension can put a script into its page, and that script can read a filled field. So this call is no protection against an extension that the user does not trust.
@@ -140,25 +140,6 @@ Pi follows the switch from its next turn. Codex and Claude Code learn about a ch
 
 The watcher and the host look for the extensions again with each new page. So an extension that the user installed or updated works in the next page, without a restart of the host or of an agent.
 
-## Voice messages for Pi
-
-Pi has no audio in its messages, but an extension of Pi can add it to the request of the model. Such an extension emits `circus:voice`, and Circus shows the microphone in the message field. No other part of Circus knows which model hears.
-
-```js
-export default function (pi) {
-  const tell = model => pi.events.emit('circus:voice', {message: hears(model)});
-  pi.on('session_start', (event, ctx) => tell(ctx.model));
-  pi.on('model_select', event => tell(event.model));
-  pi.on('before_provider_request', event => addRecordings(event.payload));
-}
-```
-
-- The agent host keeps the recording as a WAV file on the machine of the agent, with one channel of 16-bit samples at 16 kHz. The message in Pi has the line `<voice-message path="/…/recording.wav"/>` in its place.
-- `addRecordings` finds these lines in the messages of the user, reads the files and adds the sound in the form of the provider. Do it for all messages of the request, not only for the last one: the model gets the whole conversation each time.
-- The line stays in the session as text. So the queue, a retry and a reopened chat work without more code, and a model that does not hear sees the path.
-
-An agent that speaks ACP needs no extension: it tells `audio` in its prompt capabilities.
-
 ## The terminals of an agent
 
 The built-in extension [Terminals of the agent](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.
@@ -170,7 +151,7 @@ The built-in extension [Terminals of the agent](../src/built-in/terminals/index.
 - **Codex and Claude Code run their terminals themselves**, outside the core. The user only reads there.
 - **The first line is the command of the agent.** It stays there while the output scrolls, because the name of a terminal often does not tell what runs. A long command shows four lines and scrolls.
 - **The core stays the multiplexer.** The page is only a screen for it. The engine is wterm on libghostty, the same emulator as in the core, so both agree on each program.
-- **A terminal can have a tab of its own**, and tabs stand side by side as all others. To close the tab does not stop the terminal: it goes back into the tab **Terminals**.
+- **A terminal can have a tab of its own**, and tabs stand side by side as all others. To close the tab does not stop the terminal: it goes back into the tab **Terminals**. After a restart of Circus the tab is there again and waits until the agent tells about its terminal.
 - **Clear only hides.** The core keeps the ended terminal, so the agent can still read it.
 - **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
 - **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window opens a stream to the terminal, and only while the user looks at it. The core first paints the screen with its history. So a window that lost its connection clears its screen and attaches again, and no text is lost or doubled. Codex and Claude Code send the output themselves.

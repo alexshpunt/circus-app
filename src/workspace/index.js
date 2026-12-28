@@ -180,6 +180,7 @@ function place() {
   paintStrips(panes);
   sashes.paint(lines);
   chats.changed();
+  shell.remember();
 }
 
 function leave(id) {
