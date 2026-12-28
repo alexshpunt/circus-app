@@ -9,6 +9,8 @@ import { createKeeper } from './kept-files.mjs';
 
 /** Names the journal. Each start of the host has a new one. */
 const JOURNAL_HEADER = 'circus-journal';
+/** The first number from which the journal has all lines. An older host keeps all of them and does not send it. */
+const FIRST_HEADER = 'circus-journal-first';
 /** The host sends it after the last line of the past. */
 const CAUGHT_UP = ': caught up';
 /** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
@@ -100,7 +102,7 @@ export class AgentHost {
     try {
       if (op === 'history') {
         await this.#past.promise;
-        reply({op,agent,session,lines:this.#index.history(agent,session)});
+        reply({op,agent,session,lines:this.#index.history(agent,session),since:this.#index.since(agent,session)});
       } else if (op === 'send') await this.#send(agent,message);
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
@@ -338,9 +340,15 @@ export class AgentHost {
     const {headers,body} = await this.#connection.open('/journal?native=false',options);
     const known = this.#journal;
     this.#journal = headers[JOURNAL_HEADER];
+    const first = Number(headers[FIRST_HEADER] ?? 1);
+    // After a long break the lines that we did not read can be gone.
+    const misses = this.#lastSeq > 0 && this.#lastSeq + 1 < first;
     // The first journal, or the same one after a break in the connection.
-    if (known === undefined || known === this.#journal) return body;
-    // The host before ended. The new one knows nothing of the sessions, so the chats resume them.
+    if (known === undefined || known === this.#journal && !misses) {
+      this.#index.first = first;
+      return body;
+    }
+    // The host before ended, and the new one knows nothing of the sessions. So the chats resume them, also after missing lines.
     body.destroy();
     this.#index.forgetLines();
     this.#lastSeq = 0;
@@ -357,14 +365,14 @@ export class AgentHost {
       const lines = (rest + text).split('\n');
       rest = lines.pop();
       for (const line of lines) {
-        if (line.startsWith('data:')) this.#take(JSON.parse(line.slice(5)));
+        if (line.startsWith('data:')) this.#take(JSON.parse(line.slice(5)),line.length);
         else if (line === CAUGHT_UP) this.#catchUp();
       }
     }
   }
-  #take(line) {
+  #take(line, size) {
     this.#lastSeq = line.seq;
-    const before = this.#index.facts(line.agent),lines = this.#index.take(line);
+    const before = this.#index.facts(line.agent),lines = this.#index.take(line,size);
     if (this.#isNewJournal) return;
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});

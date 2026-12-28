@@ -303,13 +303,13 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   // A reload of the page breaks off a message that waits for its agent. The next page sends it.
   async function sendUnsent() {
     if (!unsent.length) return;
-    const lines = await link().history(state.harness,session);
+    const {lines,since} = await link().history(state.harness,session);
     const arrived = new Set(lines.map(({direction,message}) => direction === 'to_agent' && message?.id));
     const left = unsent.filter(({id}) => !arrived.has(id));
     unsent = [];
     for (const {id,value,mode,at} of left) {
-      // The files went with the page before. A host that began later cannot tell whether the agent has the message.
-      const text = value.replace(ATTACHMENTS,'').trim(),isKnown = Date.parse(lines[0]?.time) <= at;
+      // The files went with the page before. A journal that begins later cannot tell whether the agent has the message.
+      const text = value.replace(ATTACHMENTS,'').trim(),isKnown = Date.parse(since) <= at;
       if (isKnown && text === value.trim()) send(value,{id,later:mode === 'follow-up'});
       else if (text) conversation.returned.push({id,value:text,mode,at});
     }
@@ -456,7 +456,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
         conversation.exited = sleeps;
         shown?.(hasHistory);
         if (sleeps) return follow();
-        const lines = await link().history(state.harness,session);
+        const {lines} = await link().history(state.harness,session);
         conversation.takePast(lines);
         followFolder();
         lines.forEach(keepLine);

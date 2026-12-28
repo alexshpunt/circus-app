@@ -11,5 +11,6 @@ src/real/host.mjs
 src/real/hosts.mjs
 src/real/index.mjs
 src/real/kept-files.mjs
+src/real/lasting.mjs
 src/real/programs.mjs
 src/windows-preview.mjs

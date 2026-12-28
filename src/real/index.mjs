@@ -1,37 +1,69 @@
-// Sorts the journal of the agent host by session, so that a page gets only what a chat needs.
+// Sorts the journal of the agent host by session, so that a page gets only what a chat needs. The oldest lines go away
+// when there are too many. Then a page that opens the chat asks the agent for its conversation.
+import { findLasting,isEnd } from './lasting.mjs';
+
+/** All lines together, in characters of JSON. Twenty busy chats write about 150 million in an hour. */
+const LIMIT = 128 * 1024 * 1024;
 const DELIVERY = 'app.circus/delivery';
 const AUDIO = 'app.circus/audio';
 
 const sessionKey = (agent, session) => agent + '\n' + session;
 
+const isPrompt = ({message}) => message?.method === 'session/prompt';
+
 export class JournalIndex {
+  /** The first number from which the journal has all lines. The ones before it are what still counts of older ones. */
+  first = 1;
+  #limit;
+  /** The size of all lines, without the single ones. */
+  #size = 0;
+  #sizes = new WeakMap();
+  /** By session: {lines, single, size}. The first `single` lines are what still counts of the ones before the others. */
   #sessions = new Map();
   #requests = new Map();
   #facts = new Map();
+
+  constructor({limit = LIMIT} = {}) {
+    this.#limit = limit;
+  }
 
   /** What the last session of an agent told about its options and commands, how it takes messages during work and whether it hears recordings. */
   facts(agent) {
     return this.#facts.get(agent) ?? {options:[],commands:[],delivers:false,audio:false};
   }
   history(agent, session) {
-    return this.#sessions.get(sessionKey(agent,session)) ?? [];
+    return this.#sessions.get(sessionKey(agent,session))?.lines ?? [];
+  }
+  /** The time from which no line of the session is missing. Nothing for a session without such lines. */
+  since(agent, session) {
+    const own = this.#sessions.get(sessionKey(agent,session));
+    return own?.lines[own.single]?.time;
   }
 
   /** The facts stay: they describe the agents, not a host. */
   forgetLines() {
     this.#sessions.clear();
     this.#requests.clear();
+    this.#size = 0;
   }
 
-  /** Keeps a line and returns the lines that a chat can now get, each with its session. */
-  take(line) {
-    const {agent,message,text} = line;
-    if (/^(Exited|Lost the connection)/.test(text)) return this.#keepEnd(line);
+  /** Keeps a line and returns the lines that a chat can now get, each with its session. size: the length of its JSON. */
+  take(line, size = 0) {
+    this.#sizes.set(line,size);
+    const kept = this.#sort(line);
+    if (this.#size > this.#limit) this.#shorten();
+    return kept;
+  }
+  #sort(line) {
+    const {agent,message} = line;
+    if (isEnd(line)) return this.#keepEnd(line);
     if (!message) return [];
     const opening = message.method === undefined && this.#takeRequest(agent,message.id);
     const session = opening ? opening.session ?? message.result?.sessionId : message.params?.sessionId;
     if (message.method === undefined) this.#learn(agent,message);
     else if (message.id !== undefined) this.#requests.set(sessionKey(agent,message.id),{session,line});
+    // The agent does not wait for the answer any more.
+    if (message.method === '$/cancel_request' && line.direction === 'from_agent') this.#takeRequest(agent,message.params.requestId);
     const update = message.params?.update;
     if (update?.sessionUpdate === 'config_option_update') this.#know(agent,{options:update.configOptions});
     if (update?.sessionUpdate === 'session_info_update') this.#knowAudio(agent,update._meta?.[AUDIO]);
@@ -44,10 +76,30 @@ export class JournalIndex {
     return kept;
   }
 
-  // The agent told the whole conversation again, so a chat would read the lines before it only to drop them.
+  // The agent told the whole conversation again, so a chat would read the lines before it only to drop them. But a replay
+  // does not have the messages that still wait for the agent.
   #forgetBefore(agent, session, line) {
-    const lines = this.#sessions.get(sessionKey(agent,session));
-    lines.splice(0,Math.max(0,lines.lastIndexOf(line)));
+    const own = this.#sessions.get(sessionKey(agent,session)),count = own.lines.lastIndexOf(line);
+    if (count > 0) this.#cut(own,count,isPrompt);
+  }
+  // Quiet chats keep all of their lines, and the largest one loses half.
+  #shorten() {
+    const own = [...this.#sessions.values()].reduce((a, b) => b.size > a.size ? b : a);
+    let count = own.single;
+    for (let left = own.size; left > own.size / 2; count++) left -= this.#sizes.get(own.lines[count]);
+    this.#cut(own,count);
+  }
+  #cut(own, count, stays = () => true) {
+    const gone = own.lines.slice(0,count);
+    for (const line of gone.slice(own.single)) this.#grow(own,-this.#sizes.get(line));
+    const isOpen = line => this.#requests.get(sessionKey(line.agent,line.message.id))?.line === line;
+    const lasting = findLasting(gone,isOpen).filter(stays);
+    own.lines = lasting.concat(own.lines.slice(count));
+    own.single = lasting.length;
+  }
+  #grow(own, size) {
+    own.size += size;
+    this.#size += size;
   }
 
   #takeRequest(agent, id) {
@@ -57,8 +109,11 @@ export class JournalIndex {
   }
   #keep(agent, session, line) {
     const key = sessionKey(agent,session);
-    if (!this.#sessions.has(key)) this.#sessions.set(key,[]);
-    this.#sessions.get(key).push(line);
+    if (!this.#sessions.has(key)) this.#sessions.set(key,{lines:[],single:0,size:0});
+    const own = this.#sessions.get(key);
+    own.lines.push(line);
+    if (line.seq < this.first) own.single++;
+    else this.#grow(own,this.#sizes.get(line));
     return {session,line};
   }
   // Each session has its own process, and the note names the session.

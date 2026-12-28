@@ -32,6 +32,10 @@ class FakeHost {
   #connections = new Set();
   #lines = [];
   #reader;
+  /** The first line that the journal still has. */
+  first = 1;
+  /** Pi works, so a message waits in its queue. */
+  isBusy = false;
   /** The messages of the user in our own history. */
   stored = [];
   /** The past of the journal does not end. */
@@ -99,11 +103,12 @@ class FakeHost {
     if (request.url.startsWith('/helpers')) return this.#listHelpers(request.url,response);
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
     if (request.url === '/journal?native=false') {
-      response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal});
+      response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal,...(this.first > 1 && {'circus-journal-first':this.first})});
       response.write(': open\n\n');
       this.#reader = response;
       if (this.isEndless) this.#tellForever(response);
-      this.#lines.slice(Number(request.headers['last-event-id'])).forEach(line => this.#show(line));
+      const lastSeen = Number(request.headers['last-event-id']);
+      this.#lines.filter(line => line.seq > lastSeen && (line.seq >= this.first || line.isLasting)).forEach(line => this.#show(line));
       if (!this.isEndless) response.write(': caught up\n\n');
       return;
     }
@@ -167,10 +172,12 @@ class FakeHost {
     this.#update({sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Hello'}]});
     this.#update({sessionUpdate:'agent_message',messageId:'a1',content});
     this.#update({sessionUpdate:'replay_complete'});
+    if (this.isBusy) this.#update({sessionUpdate:'state_update',state:'running'});
     this.#add('from_agent',{id:message.id,result:{}});
   }
   /** A host knows only the sessions that a chat resumed there. */
   #prompt({id,params}) {
+    if (this.isBusy) return;
     if (!this.resumes.length) return this.#add('from_agent',{id,error:{message:'No such session'}});
     this.#update({sessionUpdate:'user_message',messageId:id,content:params.prompt});
     this.#add('from_agent',{id,result:{}});
@@ -202,6 +209,12 @@ class FakeHost {
   startHelper(helper) {
     this.helpers = [...this.helpers,helper];
     this.#add('host',{method:'_circus/helpers_changed',params:helper});
+  }
+  /** Removes the old files of the journal. The messages without an answer stay. */
+  forget() {
+    const answered = new Set(this.#lines.map(({message}) => !message?.method && message?.id));
+    for (const line of this.#lines) line.isLasting = line.message?.method === 'session/prompt' && !answered.has(line.message.id);
+    this.first = this.#lines.length + 1;
   }
   #add(direction, message, text) {
     const line = {seq:this.#lines.length + 1,time:new Date().toISOString(),agent:'pi',direction,message,text};
@@ -361,6 +374,32 @@ test('a message goes back to the composer when nobody can tell whether the agent
   const second = await new FakeHost('new','Hi').listen(),chat = await openNextPage(saved);
   assert.equal(countPrompts(second),0);
   assert.deepEqual(chat.conversation.returned.map(({value}) => value),['More','Look']);
+});
+
+test('a chat asks for its conversation again when lines are gone after a long break',async () => {
+  const host = await new FakeHost('limited','Hi').listen(),{answers} = await openWindow();
+  host.disconnect();
+  host.answer = 'Hi and more';
+  host.say('a2','lost');
+  host.forget();
+  host.say('a3','later');
+  await until(() => answers() === 'Hi and more');
+  assert.equal(host.resumes.length,2);
+  // Nothing is missing after the next break.
+  host.disconnect();
+  await pause(1500);
+  assert.equal(host.resumes.length,2);
+});
+
+test('a message that waits for the agent stays in the queue when its line is old',async () => {
+  const host = await new FakeHost('queue','Hi').listen(),{chat} = await openWindow();
+  host.isBusy = true;
+  chat.send('Later');
+  await until(() => host.received.includes('session/prompt'));
+  const saved = chat.save();
+  host.forget();
+  const next = await openNextPage(saved);
+  assert.deepEqual([next.conversation.queue.map(({value}) => value),countPrompts(host)],[['Later'],1]);
 });
 
 test('a chat that opens at the time without a host shows its history from the next one and stays asleep',async () => {

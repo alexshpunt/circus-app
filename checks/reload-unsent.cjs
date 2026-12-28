@@ -22,7 +22,7 @@ function playAgent() {
   window.prompts = () => journal.filter(({message}) => message.method === 'session/prompt').map(({message}) => message.params.prompt);
   function playApp({op,id,message}) {
     if (op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[model]}],folders:['~'],helpers:[],closed:[]});
-    if (op === 'history') send({op,agent:'pi',session:SESSION,lines:journal});
+    if (op === 'history') send({op,agent:'pi',session:SESSION,lines:journal,since:journal[0]?.time});
     if (op === 'page') send({op:'done',id,result:{updates:[],before:null}});
     if (op !== 'send' || !message.id || message.method === window.holds) return;
     line('to_agent',message);
