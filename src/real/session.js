@@ -62,13 +62,15 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 const CHAT_ID=window.frameElement?.topic?.id;
+// The mockup: only the chat Backend has terminals.
+const terminalSamples=!cfg.live&&(cfg.title==='Backend'?require('terminal-samples/index'):()=>({list:()=>[],output:noAgent,stop:noAgent}))({clock,changed:()=>extensions?.emit('terminals')});
 // Every chat has the built-in extensions. Those of the machine need the agent host.
 const extensions=require('extensions/index')({
   builtIn:require('extensions/built-in'),
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:terminalSamples,showStep}:{
     isDemo:false,id:CHAT_ID,folder:()=>st.folder,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},

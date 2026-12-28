@@ -688,5 +688,17 @@
   ],
   "contents/annotators": [
     "../../contents/annotators.js"
+  ],
+  "terminal-samples/ansi": [
+    "../../terminal-samples/ansi.js"
+  ],
+  "terminal-samples/programs": [
+    "../../terminal-samples/programs.js"
+  ],
+  "terminal-samples/shell": [
+    "../../terminal-samples/shell.js"
+  ],
+  "terminal-samples/index": [
+    "../../terminal-samples/index.js"
   ]
 }

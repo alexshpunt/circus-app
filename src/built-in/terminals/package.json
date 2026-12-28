@@ -11,8 +11,16 @@
   "files": [
     "index.js",
     "tab.js",
-    "output.js",
+    "pane.js",
+    "screen.js",
+    "look.js",
+    "settings.js",
     "text.js",
-    "styles.js"
+    "colors.js",
+    "styles.js",
+    "fonts.js",
+    "engine.js",
+    "engine-core.js",
+    "engine-styles.js"
   ]
 }

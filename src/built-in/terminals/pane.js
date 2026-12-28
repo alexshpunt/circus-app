@@ -1,0 +1,53 @@
+// A terminal with its line below: the command, where it runs and how long, and what stands in the way.
+const createScreen = require('./screen');
+const {factsOf} = require('./text');
+
+/** Returns {box, focus(), draw(terminal, state), dress(look), close()}. state: {isStopping, fault, isLost, isTaken}. */
+module.exports = function createPane({terminal,attach,look,clock,act,head}) {
+  const make = (tag, properties) => Object.assign(document.createElement(tag),properties);
+  const box = make('section',{className:'term-pane'}),foot = make('footer',{className:'term-foot'});
+  const command = make('code',{textContent:terminal.command,title:terminal.command}),words = make('span'),action = make('button',{type:'button',className:'minibtn'});
+  words.setAttribute('role','status');
+  let isTyped = false,run;
+  const screen = createScreen({terminal,attach,look,
+    typed() {
+      if (isTyped) return;
+      isTyped = true;
+      act.changed();
+    },
+    refused() {
+      foot.classList.remove('refused');
+      void foot.offsetWidth;
+      foot.classList.add('refused');
+    }});
+  action.addEventListener('click',() => run());
+  foot.append(command,words,action);
+  box.append(...head ? [head] : [],screen.box,foot);
+
+  function offer(name, title, does) {
+    action.hidden = !name;
+    if (!name) return;
+    if (action.textContent !== name) action.textContent = name;
+    action.title = title;
+    run = does;
+  }
+  return {
+    box,focus:screen.focus,dress:screen.dress,close:screen.close,
+    draw(own, {isStopping,fault,isLost,isTaken}) {
+      const takes = look.get().typing === 'take',canType = own.isRunning && !own.readOnly && !isLost && (!takes || isTaken);
+      screen.draw(own,canType);
+      const facts = factsOf(own,clock.now(),isStopping);
+      const notes = !own.isRunning ? facts
+        : isLost ? 'No connection. Trying again…'
+        : fault ? 'Not stopped: ' + fault
+        : own.readOnly ? 'Read only · ' + facts
+        : isTyped && !isStopping ? 'You typed here, the agent will know' : facts;
+      if (words.textContent !== notes) words.textContent = words.title = notes;
+      foot.classList.toggle('failed',!!fault || isLost && own.isRunning || !!own.exit);
+      if (fault && !isLost) offer('Try again','Stop this terminal',() => act.stop(own.id));
+      else if (takes && own.isRunning && !own.readOnly && !isLost)
+        offer(isTaken ? 'Hand back' : 'Take over',isTaken ? 'The agent types again' : 'Type in the place of the agent',() => { act.take(own.id,!isTaken); screen.focus(); });
+      else offer();
+    }
+  };
+};

@@ -2,8 +2,12 @@
 const createTab = require('./tab');
 
 module.exports = function showTerminals(circus) {
+  circus.addStyles(require('./engine-styles'));
+  circus.addStyles(require('./colors'));
   circus.addStyles(require('./styles'));
-  const tab = createTab(circus);
+  const look = require('./look')();
+  circus.addSettings(require('./settings')({look}));
+  const tab = createTab(circus,look);
   const entry = circus.addView('end-of-chat',tab.drawEntry);
   let shown = tab.entryKey();
   circus.on('terminals',() => {
@@ -12,4 +16,6 @@ module.exports = function showTerminals(circus) {
     shown = tab.entryKey();
     entry.update();
   });
+  // The mockup shows its subject at once.
+  if (circus.chat.isDemo && shown) setTimeout(tab.show,900);
 };
