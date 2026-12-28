@@ -60,7 +60,7 @@ const {openView} = require('./lib/panel.cjs');
   await choose('Narrow Text');
   const narrow = await width();
   await shot('narrow');
-  assert.ok(wide > medium + 60 && medium > narrow + 60,`${wide}, ${medium}, ${narrow}`);
+  for (const [seen,line] of [[wide,780],[medium,650],[narrow,520]]) assert.ok(Math.abs(seen - line) <= 1,`${wide}, ${medium}, ${narrow}`);
 
   // At the end of the chat the end stays in view. In the middle the text that the user reads stays.
   const chat = at('#chat'),toEnd = () => chat.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight);
