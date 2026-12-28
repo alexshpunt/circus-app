@@ -11,6 +11,7 @@ module.exports = function createPane({terminal,attach,typed,look,clock,act,tools
   let run;
   const screen = createScreen({terminal,attach,look,
     typed() {
+      // The agent does not hear of the terminals of the user.
       if (terminal.isOwn || typed.has(terminal.id)) return;
       typed.add(terminal);
       act.changed();

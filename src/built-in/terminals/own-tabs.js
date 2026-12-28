@@ -72,8 +72,10 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
       try { await work.start(id); } catch (error) {
         // The user closed the tab in the meantime.
         if (!own.tab.isOpen()) return;
+        // The user can write a message in the meantime.
+        const hadFocus = own.tab.box.contains(document.activeElement);
         say(own,'The terminal did not start',error.message,again);
-        if (own.tab.isCurrent()) again.focus();
+        if (hadFocus) again.focus();
       }
     }
     again.addEventListener('click',run);

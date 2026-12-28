@@ -63,6 +63,8 @@ let failed;
   await looks('empty');
   await plus.click();
   await printed('ada@shop');
+  // The empty tab hid the buttons of a terminal.
+  for (const name of ['Open in a tab of its own','Stop this terminal']) assert.ok(await tab.getByRole('button',{name}).isVisible(),name);
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
   const first = await idOf(1);
