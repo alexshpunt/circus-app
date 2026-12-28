@@ -166,7 +166,7 @@ const extensions=require('extensions/index')({
     fileName:file=>host.images?.get(file)?.name,
     split:options=>require('panels/content-split')({...options,zoom:paneZoom})
   },
-  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)})},
+  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
   command:words=>host.agents.command(words),
   toMessage:addToMessage,changed:()=>host.changed(window),openSettings:()=>appSettings.open('extensions')
 });

@@ -74,10 +74,12 @@ function workRows(turn){
   return rows.sort((a,b)=>rowTime(a)-rowTime(b));
 }
 function turnTime(turn,t){return Date.parse(`${turn.date||'2000-01-01'}T${t}Z`)}
-// What extensions draw at this time of the chat. A sample has no times, so all of it stands in the last turn.
+// What extensions draw at this time of the chat. What came before the first message stands in the first turn, unless the
+// chat has older turns that are not here yet.
 function drawnRows(turn){
   const next=turns[turns.indexOf(turn)+1],began=({at,...own})=>at??turnTime(own,own.t);
-  return answerEntries?.rows(began(turn),next?began(next):Infinity)??[];
+  const isFirst=turn===turns[0]&&!real?.conversation.before;
+  return answerEntries?.rows(isFirst?-Infinity:began(turn),next?began(next):Infinity)??[];
 }
 function agentGroups(turn,work){
   const live=!!(turn.working||turn.tools.some(c=>c.live)),drawn=drawnRows(turn);

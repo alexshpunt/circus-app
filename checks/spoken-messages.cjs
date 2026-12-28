@@ -42,8 +42,8 @@ function createVoice() {
 }
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
-  const page = await browser.newPage({viewport:{width:1200,height:800}}),errors = [],voice = createVoice();
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [],voice = createVoice();
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   await page.exposeFunction('runCommand',voice.run);
@@ -53,7 +53,7 @@ function createVoice() {
   await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{shop:talk,news:talk}});
   await openChat(page,{title:'News',session:'news',folder:FOLDER});
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
-  const app = appOf(page),at = selector => app.locator(selector),side = page.locator('#projects');
+  const app = appOf(page),at = (selector, options) => app.locator(selector,options),side = page.locator('#projects');
   const card = name => side.locator('.row.topic').filter({hasText:name}),stop = name => card(name).getByRole('button',{name:'Stop speaking'});
   const spoken = text => at('.spoken').filter({hasText:text}),player = text => spoken(text).locator('audio');
   let count = 0;
@@ -107,7 +107,7 @@ function createVoice() {
   assert.ok((await speechOfAgents()).some(line => line.includes('hc voice say')));
   await shot('settings');
   await row('speed').locator('.settings-pick').click();
-  await at('#pop').getByText('1.75×').click();
+  await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
   await row('voice').getByRole('button',{name:'Stop'}).waitFor();
   assert.equal(voice.speed,1.75);
   await row('voice').getByRole('button',{name:'Stop'}).click();
@@ -120,6 +120,7 @@ function createVoice() {
   await became('shop',id,['speaking']);
   assert.equal(await player('The tests passed.').evaluate(audio => audio.playbackRate),1.75);
   await card('Shop').getByText('Speaking').waitFor();
+  await page.waitForTimeout(500);
   await shot('speaking');
   await stop('Shop').click();
   await plays('The tests passed.',false);
@@ -139,6 +140,7 @@ function createVoice() {
   voice.seconds = 6;
   await say('shop','A long report.');
   await plays('A long report.',true);
+  await page.evaluate(() => tell('shop',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':true}}));
   await at('#dictate').click();
   await plays('A long report.',false);
   await stop('Shop').waitFor();
@@ -158,6 +160,7 @@ function createVoice() {
   voice.seconds = 1;
   await say('shop','I fix it in ten minutes.');
   await spoken('I fix it in ten minutes.').getByText('a couple of minutes').waitFor();
+  await stop('Shop').waitFor({state:'detached'});
   voice.problem = 'OpenRouter has no credit left.';
   id = await say('shop','This one fails.');
   await became('shop',id,['failed']);
@@ -174,7 +177,7 @@ function createVoice() {
   await say('shop','Too long for me.');
   await plays('Too long for me.',true);
   await card('Shop').click({button:'right'});
-  await at('body').getByText('Turn Off Speech').or(page.getByText('Turn Off Speech')).first().click();
+  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Turn Off Speech'}).click();
   await plays('Too long for me.',false);
   const made = voice.made.length;
   id = await say('shop','Muted.');
@@ -187,12 +190,14 @@ function createVoice() {
 
   // After a new start the messages are there, and nothing speaks by itself.
   await page.reload();
+  await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
   await spoken('The tests passed.').getByRole('button',{name:'Listen'}).waitFor();
   assert.equal(await at('.spoken audio').count(),0);
   for (const width of [1200,380]) {
     await page.setViewportSize({width,height:800});
     const box = await spoken('The tests passed.').boundingBox();
     assert.ok(box.x >= 0 && box.x + box.width <= width,`a spoken message leaves the window at ${width}px`);
+    await shot('reopened-' + width);
   }
   assert.deepEqual(errors,[]);
   await browser.close();

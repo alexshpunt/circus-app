@@ -1,8 +1,8 @@
 // What extensions draw in the text of an answer for the data in the history of the chat, such as a spoken message. Each
 // entry stands where the answer was when the entry came.
 
-/** entries(type): [{id, time, data}] of the chat. fail(own, error): an extension could not draw. */
-module.exports = function createAnswerEntries({fail,entries}) {
+/** entries(type): [{id, time, data}] of the chat. fail(own, error): an extension could not draw. follow: the height of the chat changed. */
+module.exports = function createAnswerEntries({fail,entries,follow}) {
   const drawers = new Map();
   let shown = 0;
   const all = () => [...drawers.keys()].flatMap(type => entries(type).map(entry => ({...entry,type})));
@@ -11,7 +11,10 @@ module.exports = function createAnswerEntries({fail,entries}) {
     if (!entry) return;
     try { drawer.draw(box,entry); } catch (error) { fail(drawer.own,error); }
   }
-  const update = type => {for (const box of document.querySelectorAll('.answer-entry')) if (box.dataset.type === type) drawIn(box)};
+  function update(type) {
+    for (const box of document.querySelectorAll('.answer-entry')) if (box.dataset.type === type) drawIn(box);
+    follow();
+  }
   return {
     add(own, type, draw) {
       if (drawers.has(type)) throw new Error(`Another extension already draws entries of the type "${type}".`);
