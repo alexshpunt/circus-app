@@ -142,6 +142,8 @@ module.exports = function createTab(circus) {
     if (stopping.has(id)) return;
     stopping.add(id);
     faults.delete(id);
+    // The pressed button goes away. The focus stays in the tab, so that Escape still goes back to the list.
+    box.focus({preventScroll:true});
     paint();
     // It still stands as stopping after the answer, until the agent tells its end.
     try { await terminals.stop(id); } catch (error) {

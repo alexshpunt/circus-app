@@ -138,6 +138,10 @@ let failed;
   assert.equal(await fault.count(),0);
   assert.deepEqual(await page.evaluate(() => stopped),['server','server']);
   await shot('stopped');
+  // The pressed button is gone, and Escape still goes back.
+  await page.keyboard.press('Escape');
+  await tab.locator('.view-row:focus',{hasText:'dev-server'}).waitFor();
+  await page.keyboard.press('Enter');
 
   // The step that started it, also when it is folded.
   const started = find('#chat .call',{hasText:'npm run dev'});
