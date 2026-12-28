@@ -94,7 +94,7 @@ module.exports = function createTab(circus) {
     fault.reason = faults.get(id);
     fault.replaceChildren();
     if (!fault.reason) return;
-    const again = button('minibtn','Try again',() => end(id));
+    const again = button('minibtn','Try again',() => end(current));
     again.textContent = 'Try again';
     const own = create('div',{className:'launch-error'},create('strong',{textContent:'The terminal still runs'}),create('span',{textContent:fault.reason}),again);
     own.setAttribute('role','alert');
