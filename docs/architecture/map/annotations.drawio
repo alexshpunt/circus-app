@@ -1,0 +1,106 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="annotations" name="Annotations">
+<mxGraphModel dx="1600" dy="1560" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1560" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="a-x1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Annotations as an extension with a switch" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="30" as="geometry" />
+</mxCell>
+<mxCell id="a-l0" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="Exists" vertex="1">
+<mxGeometry height="36" width="140" x="40" y="80" as="geometry" />
+</mxCell>
+<mxCell id="a-l1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="Decided" vertex="1">
+<mxGeometry height="36" width="140" x="190" y="80" as="geometry" />
+</mxCell>
+<mxCell id="a-l2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="Proposed" vertex="1">
+<mxGeometry height="36" width="140" x="340" y="80" as="geometry" />
+</mxCell>
+<mxCell id="a-l3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Alternative" vertex="1">
+<mxGeometry height="36" width="140" x="490" y="80" as="geometry" />
+</mxCell>
+<mxCell id="a-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · What you see when you turn it off. Example: chat &quot;Website&quot;, file plan.md" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
+</mxCell>
+<mxCell id="a-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Switch on&lt;/b&gt;&lt;br&gt;You select words in plan.md. The menu has Quote, Comment and reactions. The pen draws. The comments wait above the message field" vertex="1">
+<mxGeometry height="140" width="360" x="40" y="190" as="geometry" />
+</mxCell>
+<mxCell id="a-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Switch off&lt;/b&gt;&lt;br&gt;plan.md opens as before, and a film still plays. There is no menu on selected words, no pen and no list of comments. Copy still works" vertex="1">
+<mxGeometry height="140" width="360" x="426" y="190" as="geometry" />
+</mxCell>
+<mxCell id="a-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · Comments that you did not send&lt;/b&gt;&lt;br&gt;Their text goes to the message field, as with each extension that goes off. Nothing is lost" vertex="1">
+<mxGeometry height="140" width="360" x="812" y="190" as="geometry" />
+</mxCell>
+<mxCell id="a-1d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1D · Comments that you sent&lt;/b&gt;&lt;br&gt;They are ordinary text in your message. They stay in the chat, also without the extension" vertex="1">
+<mxGeometry height="140" width="360" x="1200" y="190" as="geometry" />
+</mxCell>
+<mxCell id="a-x3" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="2 · Now: the comments are a part of each place" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="370" as="geometry" />
+</mxCell>
+<mxCell id="a-2a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2A · Message field&lt;/b&gt;&lt;br&gt;Before each send it asks the comments if they have something, and lets them send the message" vertex="1">
+<mxGeometry height="140" width="360" x="40" y="420" as="geometry" />
+</mxCell>
+<mxCell id="a-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · Chat&lt;/b&gt;&lt;br&gt;It has its own comment window and its own search for the words. The views in the side panel have a second window for the same work" vertex="1">
+<mxGeometry height="140" width="360" x="426" y="420" as="geometry" />
+</mxCell>
+<mxCell id="a-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · Files, Changes, Terminal&lt;/b&gt;&lt;br&gt;Each one makes its comments, list and pen itself, and tells them when its content changed" vertex="1">
+<mxGeometry height="140" width="360" x="812" y="420" as="geometry" />
+</mxCell>
+<mxCell id="a-2d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2D · Pictures, films, sounds, 3D&lt;/b&gt;&lt;br&gt;The viewer and the marks on it are the same code. This is the hardest part to divide" vertex="1">
+<mxGeometry height="140" width="360" x="1200" y="420" as="geometry" />
+</mxCell>
+<mxCell id="a-2e" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2E · Browser and Questions&lt;/b&gt;&lt;br&gt;They are extensions already. They get the comments from Circus with one call, addComments" vertex="1">
+<mxGeometry height="90" width="746" x="40" y="580" as="geometry" />
+</mxCell>
+<mxCell id="a-2f" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;2F · The module belongs to the core (2026-12-27)&lt;/b&gt;&lt;br&gt;Reason: Files, Changes, Browser and Terminal need it when all extensions are off. With part 3 they do not need it any more" vertex="1">
+<mxGeometry height="90" width="748" x="812" y="580" as="geometry" />
+</mxCell>
+<mxCell id="a-x4" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3 · Proposed: a view says what it shows, and the extension does the rest" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="700" as="geometry" />
+</mxCell>
+<mxCell id="a-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · Circus: list of open views&lt;/b&gt;&lt;br&gt;Chat, Files, Changes, Terminal, a web page. Each one says: this is my content, it changed, go to this place. It knows nothing about comments" vertex="1">
+<mxGeometry height="150" width="440" x="40" y="750" as="geometry" />
+</mxCell>
+<mxCell id="a-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · Extension &quot;Annotations&quot;&lt;/b&gt;&lt;br&gt;The menu, one comment window, the pen, the list and the marks on pictures and films. It stores the comments that you did not send" vertex="1">
+<mxGeometry height="150" width="440" x="580" y="750" as="geometry" />
+</mxCell>
+<mxCell id="a-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · Circus: parts of a message&lt;/b&gt;&lt;br&gt;An extension adds a part to the next message and hears if it was sent, failed or came back" vertex="1">
+<mxGeometry height="150" width="440" x="1120" y="750" as="geometry" />
+</mxCell>
+<mxCell id="a-3d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;3D · Browser, Questions and other extensions&lt;/b&gt;&lt;br&gt;They ask for the comments and get nothing while the switch is off. Then a question has only its answer field, and a page has only its content. They also hear when a comment is added, changed, removed or sent" vertex="1">
+<mxGeometry height="150" width="440" x="580" y="970" as="geometry" />
+</mxCell>
+<mxCell id="a-e5" parent="1" source="a-3a" target="a-3b" edge="1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#666666;fontSize=13;fontColor=#222222;labelBackgroundColor=#ffffff;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="a-e6" parent="1" source="a-3b" target="a-3c" edge="1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#666666;fontSize=13;fontColor=#222222;labelBackgroundColor=#ffffff;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="a-e7" parent="1" source="a-3b" target="a-3d" edge="1" style="edgeStyle=orthogonalEdgeStyle;html=1;strokeColor=#666666;fontSize=13;fontColor=#222222;labelBackgroundColor=#ffffff;" value="">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="a-x8" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4 · The way there. Circus works after each step" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1150" as="geometry" />
+</mxCell>
+<mxCell id="a-4a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4A · One folder, one way in&lt;/b&gt;&lt;br&gt;All code of the comments comes together. The two comment windows become one. You see no change" vertex="1">
+<mxGeometry height="140" width="360" x="40" y="1200" as="geometry" />
+</mxCell>
+<mxCell id="a-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4B · Views let go&lt;/b&gt;&lt;br&gt;Files, Changes, Terminal and the chat only tell what they show. Viewers of pictures and films work without marks" vertex="1">
+<mxGeometry height="140" width="360" x="426" y="1200" as="geometry" />
+</mxCell>
+<mxCell id="a-4c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4C · Message lets go&lt;/b&gt;&lt;br&gt;The message field takes parts from any extension and knows no comments" vertex="1">
+<mxGeometry height="140" width="360" x="812" y="1200" as="geometry" />
+</mxCell>
+<mxCell id="a-4d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;4D · The switch&lt;/b&gt;&lt;br&gt;The folder moves to the built-in extensions, on by default. The checks also run with the switch off" vertex="1">
+<mxGeometry height="140" width="360" x="1200" y="1200" as="geometry" />
+</mxCell>
+<mxCell id="a-x9" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · The other way" vertex="1">
+<mxGeometry height="36" width="1520" x="40" y="1370" as="geometry" />
+</mxCell>
+<mxCell id="a-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · Only 4A and 4B&lt;/b&gt;&lt;br&gt;The comments become a clean module of the core, without a switch. Less work, but nobody can turn them off or replace them" vertex="1">
+<mxGeometry height="100" width="746" x="40" y="1420" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
