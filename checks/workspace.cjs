@@ -170,8 +170,8 @@ async function group(browser) {
   await shot('expanded-panel');
   assert.deepEqual([await frames(),await spread.boundingBox()],[wide,under]);
   assert.ok(await chat.locator('#chat').isHidden() && await tab(backend).isVisible());
-  const strip = await tab(backend).locator('xpath=..').boundingBox(),shut = await chat.locator('#closePane').boundingBox();
-  assert.ok(shut.x >= strip.x+strip.width && shut.x-strip.x-strip.width < 24,'The side panel starts next to the tabs of the chats');
+  const strip = await tab(backend).locator('xpath=..').boundingBox(),beside = await chat.locator('#paneTabs [role=tab]').first().boundingBox();
+  assert.ok(beside.x >= strip.x+strip.width && beside.x-strip.x-strip.width < 24,'The side panel starts next to the tabs of the chats');
   await spread.click();
   await chat.locator('#closePane').click();
   await page.keyboard.press('Control+Alt+KeyB');
