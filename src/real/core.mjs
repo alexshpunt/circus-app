@@ -12,7 +12,7 @@ import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
-export const VERSION = '0.1.23-fork.706.2082';
+export const VERSION = '0.1.23-fork.756.2147';
 /** A core with an agent host names it among its features. */
 const FEATURE = 'agents';
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */

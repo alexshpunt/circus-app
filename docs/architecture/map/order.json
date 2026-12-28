@@ -5,6 +5,7 @@
   "roles",
   "extensions",
   "core-extensions",
+  "emoji",
   "connect",
   "questions",
   "terminals",
