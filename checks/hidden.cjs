@@ -123,6 +123,12 @@ async function hideProject(view) {
   assert.ok(await seen('Lighting').isVisible() && await seen('Choose a countertop').isVisible());
   assert.deepEqual(await names(shelf),['Hidden','Renovation','Bathroom tiles']);
   await show('Renovation');
+  // A project brings back also what was hidden in it before.
+  await hide('Lighting');
+  await hide('Renovation');
+  await show('Renovation');
+  assert.equal(await shelf.isVisible(),false);
+  assert.deepEqual(await names(list),before);
   await emptyProject(view);
 }
 // The words in a project tell apart what is empty and what only looks so.

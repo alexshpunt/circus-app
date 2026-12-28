@@ -21,10 +21,15 @@ function hide(item) {
     item.hidden = true;
   });
 }
+// A project comes back with all in it, also with what the user hid there before.
 function show(item) {
   forgetMove();
   bringOut(item);
+  unmarkInside(item);
   render(item);
+}
+function unmarkInside(place) {
+  for (const item of descendants(place)) delete item.hidden;
 }
 // One row leaves a hidden project alone: each other row there gets a mark of its own.
 function bringOut(item) {
@@ -37,12 +42,10 @@ function bringOut(item) {
   }
   for (const project of projects) project.expanded = true;
 }
-// A project that is itself in sight brings back all that is hidden in it.
+// A project that is itself in sight opens, so the rows that come back can be seen.
 function showAllIn(project) {
-  forgetMove();
-  for (const item of descendants(project)) delete item.hidden;
-  for (const place of [...ancestors(project),project]) place.expanded = true;
-  render(project);
+  project.expanded = true;
+  show(project);
 }
 // A message or another agent can wake a hidden agent, and an agent that is active must be in sight.
 const activeHidden = () => descendants(state.root).filter(item => item.type === 'topic' && canShow(item) && keepsInSight(item));
