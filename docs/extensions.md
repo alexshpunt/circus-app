@@ -185,7 +185,7 @@ An agent that speaks ACP needs no extension: it tells `audio` in its prompt capa
 
 ## Terminals
 
-The built-in extension [Terminals](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The user can also start terminals of their own there. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.
+The built-in extension [Terminals](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows this part. The user can also start terminals of their own there.
 
 - **The list has terminals, not processes.** Most processes under an agent are its own plumbing, and the user cannot do anything with them.
 - **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time.

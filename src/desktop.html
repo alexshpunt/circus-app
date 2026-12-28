@@ -23,6 +23,7 @@ function sync(){
   for(const f of frames.keys()){
     // The workspace of a window shows and hides its own chats.
     if(!f.owner)f.hidden=f!==active;
+    if(!f.hidden)api(f)?.comeToFront?.();
     if(box(f)!==f)box(f).hidden=box(f)!==box(active);
   }
   reviewBar?.listWindows();

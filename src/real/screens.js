@@ -4,14 +4,14 @@ const RETRY = 1000,ALIVE = 30000,CREDIT = 64 * 1024; // ms, ms and bytes
 const FINAL = ['exited','killed','gone'];
 
 /**
- * Shows a terminal of an agent. link: the connection to the host that has it, see link.js. screen:
+ * Shows a terminal of an agent or of the user. link: the connection to the host that has it, see link.js. screen:
  *   cols, rows          its size
  *   clear()             the whole screen with its history comes again
  *   show(bytes)         the program printed this
  *   size({cols, rows})  the terminal has another size now
  *   lost(isLost)        the connection broke or is back
  *   ended(reason)       nothing comes any more: the program 'exited' or was 'killed', or the terminal is 'gone'
- * isRunning(): the agent says that the terminal runs.
+ * isRunning(): the list of the chat says that the terminal runs.
  * Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the screen to the program, and
  * not the hand of the user.
  */

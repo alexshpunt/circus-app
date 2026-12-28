@@ -77,7 +77,7 @@ module.exports = function createTab(circus, look) {
     names.draw(list,current,work.isStarting());
     if (!current) {
       tab.shows();
-      tools.nodes.forEach(node => { node.hidden = true; });
+      tools.hide();
       const isOut = work.known().length > 0;
       empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'No terminal runs';
       empty.lastChild.textContent = isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
@@ -116,8 +116,13 @@ module.exports = function createTab(circus, look) {
   /** Each press starts one more terminal of the user. */
   async function start() {
     const id = crypto.randomUUID();
-    try { await work.start(id); } catch (error) { return kit.toast('The terminal did not start: ' + error.message); }
-    choose(id,true);
+    // The user can write a message in the meantime. The plus itself is off then, so the page has the focus.
+    const isElsewhere = () => document.activeElement !== document.body && !box.contains(document.activeElement);
+    try { await work.start(id); } catch (error) {
+      if (!isElsewhere()) names.focus();
+      return kit.toast('The terminal did not start: ' + error.message);
+    }
+    choose(id,!isElsewhere());
   }
   function moveOut(id) {
     own.open(id);

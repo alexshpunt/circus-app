@@ -199,16 +199,26 @@ function showReal(){
   showRealCompaction(conversation.compaction);
   if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
+  isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
+  if(!isBehind)drawReal(conversation);
+  const returned=conversation.returned.splice(0);
+  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
+  host.changed(window);
+}
+// Many agents work at the same time in chats behind the one that the user sees. Drawing each of their steps there takes
+// the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
+let isBehind=false;
+const isOutOfSight=()=>!!window.frameElement?.hidden;
+function comeToFront(){if(isBehind)showReal()}
+function drawReal(conversation){
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));
   // An answer can go on in its turn after the next message.
-  if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
+  const shown=$('chat').childElementCount;
+  redraw(turns.slice(Math.max(0,shown-2),shown-1));
   render();
   olderTurns.fill();
-  const returned=conversation.returned.splice(0);
-  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
-  host.changed(window);
 }
 // The replay changed turns that the chat already shows.
 function redraw(changed){

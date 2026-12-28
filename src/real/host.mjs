@@ -14,6 +14,7 @@ const FIRST_HEADER = 'circus-journal-first';
 const CAUGHT_UP = ': caught up';
 /** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
 const HELPERS_CHANGED = '_circus/helpers_changed';
+/** The user started a terminal, or one of them ended. */
 const SHELLS_CHANGED = '_circus/shells_changed';
 /** An agent finished the task of its user, or the user gave it the next one. */
 const DONE_CHANGED = '_circus/done_changed';

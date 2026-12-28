@@ -193,6 +193,7 @@ function place() {
     const hidden = !seen.has(frame);
     if (hidden && !frame.hidden) frame.contentWindow.demo?.leave();
     frame.hidden = hidden;
+    if (!hidden) frame.contentWindow.demo?.comeToFront();
   }
   paintStrips(panes);
   sashes.paint(lines);
