@@ -14,6 +14,7 @@ Use the first row that fits each thing that the extension shows. An extension ca
 | The extension shows | Do this |
 | --- | --- |
 | A block in an answer, a tab or a view with ordinary text and elements | Nothing. `addBlock`, `addTab`, `addTabs` and `addView` bring the comments |
+| A tab with a row of its own, such as names or buttons | Give the row as `bar` to `create()` of `addTabs`. The buttons of the comments stand at its end |
 | One of several things in turn in a tab, such as one of many terminals | `tab.shows({id, name})` before you draw a thing, and `open(id)` of `addTab` goes to it. Follow [the terminals](../../../src/built-in/terminals/tab.js) |
 | A page of `addPage` with content of its own | `addComments().addContent`. `addPage` brings no comments |
 | Files or texts of the chat | `addComments().addFiles` |

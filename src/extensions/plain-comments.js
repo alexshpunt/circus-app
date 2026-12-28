@@ -139,11 +139,16 @@ function cover({page,box,name,show,thing:first,goTo,...content},contents) {
 
 /**
  * All tools for comments, also Select element and the pen. root: the empty frame of the tab. box: what the extension
- * fills. name: the name of the tab for the agent. open(): shows the tab. thing, goTo(id): see cover(). viewers(): the viewers
- * of files, see files/viewer.js. A window without the side panel has none.
+ * fills. bar: that of the tab itself, which gets the buttons. Without it they have a bar of their own. name: the name of the
+ * tab for the agent. open(): shows the tab. thing, goTo(id): see cover(). viewers(): the viewers of files, see
+ * files/viewer.js. A window without the side panel has none.
  */
-function coverTab({root,box,name,open,thing,goTo},{viewers,contents,panels}) {
+function coverTab({root,box,bar,name,open,thing,goTo},{viewers,contents,panels}) {
   root.innerHTML = viewers().markup();
+  if (bar) {
+    bar.classList.add('review-bar');
+    root.querySelector('.review-bar').replaceWith(bar);
+  }
   const stage = root.querySelector('.review-stage'),page = document.createElement('div');
   page.className = 'review-page tab-page';
   page.tabIndex = 0;

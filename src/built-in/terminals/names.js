@@ -2,10 +2,10 @@
 const {nameOf,factsOf} = require('./text');
 
 /**
- * act: {choose(id, takesFocus), menuOf(id), clear(), start(), end(id)}. end: the user closes one of their own. tools: the nodes at the end of the bar.
- * Returns {bar, names, focus(), draw(list, current, isStarting)}.
+ * act: {choose(id, takesFocus), menuOf(id), clear(), start(), end(id)}. end: the user closes one of their own.
+ * Returns {bar, names, focus(), draw(list, current, isStarting)}. Circus puts the buttons of the comments at the end of the bar.
  */
-module.exports = function createNames({kit,act,tools}) {
+module.exports = function createNames({kit,act}) {
   const make = (tag, properties, ...children) => {
     const node = Object.assign(document.createElement(tag),properties);
     node.append(...children);
@@ -14,12 +14,13 @@ module.exports = function createNames({kit,act,tools}) {
   const {createTab,nameTab,chooseTab,followRow} = kit.tabs;
   const names = make('div',{className:'term-names tab-row'}),ended = make('button',{type:'button',className:'term-ended',title:'Terminals that ended'});
   const add = make('button',{type:'button',className:'icon-button',title:'Start a terminal of your own',innerHTML:kit.icon('plus')});
-  const count = make('span');
+  const count = document.createTextNode('');
   names.setAttribute('role','tablist');
   names.setAttribute('aria-label','Terminals');
-  ended.append(count);
-  ended.insertAdjacentHTML('beforeend',kit.chevron());
-  const bar = make('div',{className:'review-bar tab-bar term-bar'},names,add,ended,...tools);
+  // In a narrow panel the icon stands for the word.
+  ended.innerHTML = kit.icon('terminal') + '<span><span class="term-word">Ended </span></span>' + kit.chevron();
+  ended.querySelector('.term-word').after(count);
+  const bar = make('div',{className:'review-bar tab-bar term-bar'},names,add,ended);
   add.setAttribute('aria-label',add.title);
   add.addEventListener('click',act.start);
   let over = [],drawn;
@@ -86,7 +87,8 @@ module.exports = function createNames({kit,act,tools}) {
         return node;
       }));
       ended.hidden = !over.length;
-      count.textContent = 'Ended ' + over.length;
+      count.data = over.length;
+      ended.setAttribute('aria-label','Ended ' + over.length);
       if (hadFocus) buttonOf(current)?.focus({preventScroll:true});
     }
   };

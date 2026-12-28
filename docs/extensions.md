@@ -33,7 +33,7 @@ The browser needs these calls:
 - `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. With `comments:{tab}` the user can comment on the page, as in the Browser. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
 - `openLinks` opens the web links of the chat in the extension.
 - `onKey` gets the keys that nothing in the chat took.
-- `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind. The tabs come back after a restart if the kind has `reopen(state, label)`. Then `state()` of a tab gives the plain data for it, such as an address.
+- `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind. The tabs come back after a restart if the kind has `reopen(state, label)`. Then `state()` of a tab gives the plain data for it, such as an address. A tab with a row of its own, such as names or buttons, gives it as `bar` to `create()`. The buttons of the comments then stand at its end, and the tab has no second bar.
 - `addComments` gives a view the comments, drawings and selected passages that all views of Circus have. They go with the message.
 - `addSettings` adds a page to Settings, and `addStyles` adds CSS.
 - `passwords` gives the sites and usernames of the saved passwords and fills one into a page. Its answers never have a password. But an extension can put a script into its page, and that script can read a filled field. So this call is no protection against an extension that the user does not trust.

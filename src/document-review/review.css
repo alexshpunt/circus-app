@@ -22,6 +22,9 @@
   .review-bar button {padding-inline:5px;gap:4px}
   .review-bar .inspect-name {display:none}
 }
+/* The names in a row of tabs need the room, and they alone give way. */
+.tab-bar>button {flex:none}
+.tab-bar .inspect-name {display:none}
 /* The drawing tools are a second bar. A picture has it always. Over other content it lies on the top of the view,
    so that nothing moves when the drawing starts or stops. */
 .review-head {position:relative;flex:none}
