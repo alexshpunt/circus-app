@@ -58,7 +58,7 @@ const FILES = {viewer:VIEWER,note:NOTE};
     assert.equal(await errors.count(),0);
     await page.keyboard.press('Control+,');
     await app.locator('#sections').getByRole('button',{name:'Extensions'}).click();
-    assert.deepEqual(await app.locator('.settings-extensions label').allInnerTexts(),['Browser','Questions and Inbox','Viewer','Note']);
+    assert.deepEqual(await app.locator('.settings-extensions label').allInnerTexts(),['Browser','Questions and Inbox','Terminals of the agent','Workflow','Viewer','Note']);
     await app.locator('[data-extension=viewer]').uncheck();
     await app.locator('#docExtension-viewer').waitFor({state:'detached'});
     await page.waitForFunction(id => messages.some(message => message.op === 'close' && message.id === id),id);
