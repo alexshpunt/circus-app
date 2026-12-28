@@ -15,9 +15,10 @@ const {openView} = require('./lib/panel.cjs');
   const tab = name => at('.pane-tab').filter({hasText:name});
   const box = selector => at(selector).boundingBox();
   // The rows of tabs from left to right and from top to bottom. The shown tab has a star, the one in use has two.
+  // A number after Terminals counts those that run.
   const rows = () => at('#paneTabs:visible,.pane-tabs:visible').evaluateAll(all => all.map(row => {
     const {x,y} = row.getBoundingClientRect();
-    return {x,y,text:[...row.children].map(each => each.innerText.trim() + (each.querySelector('[aria-selected=true]') ? each.matches('.current') ? '**' : '*' : '')).join(' ')};
+    return {x,y,text:[...row.children].map(each => each.innerText.trim().replace(/^Terminals \d+$/,'Terminals') + (each.querySelector('[aria-selected=true]') ? each.matches('.current') ? '**' : '*' : '')).join(' ')};
   }).sort((a,b) => Math.abs(a.y - b.y) > 9 ? a.y - b.y : a.x - b.x).map(({text}) => text));
   const drag = async (name,x,y,{drop = true} = {}) => {
     const from = await tab(name).boundingBox();
@@ -33,25 +34,26 @@ const {openView} = require('./lib/panel.cjs');
   };
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await at('#chat .bubble').first().waitFor();
-  for (const name of ['Changes','Files','Terminal']) await openView(app,name);
+  for (const name of ['Changes','Files','Terminals']) await openView(app,name);
+  await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await at('.term-pane:visible').waitFor();
-  assert.deepEqual(await rows(),['Changes Files Terminal**']);
+  assert.deepEqual(await rows(),['Changes Files Terminals**']);
 
   // The lower side of the panel takes the tab. Esc leaves all as it was.
   await drag('Terminal',...await side('.panel-tiles',.5,.9),{drop:false});
   await at('.drop-preview').waitFor();
   await page.keyboard.press('Escape');
   await page.mouse.up();
-  assert.deepEqual(await rows(),['Changes Files Terminal**']);
+  assert.deepEqual(await rows(),['Changes Files Terminals**']);
   await drag('Terminal',...await side('.panel-tiles',.5,.9));
-  assert.deepEqual(await rows(),['Changes Files*','Terminal**']);
+  assert.deepEqual(await rows(),['Changes Files*','Terminals**']);
   const upper = await box('#docFiles'),lower = await box('.term-pane:visible');
   assert(upper.height > 200 && upper.y + upper.height < lower.y,'Files stands over the terminal');
 
   // A pane at the side makes the panel wide enough, and the chat stays next to it.
   const before = (await box('.panel-tiles')).width;
   await drag('Files',...await side('#docFiles',.95,.5));
-  assert.deepEqual(await rows(),['Changes*','Files**','Terminal*']);
+  assert.deepEqual(await rows(),['Changes*','Files**','Terminals*']);
   assert((await box('.panel-tiles')).width > before);
   assert((await box('#chat')).width >= 360);
   const label = at('#tab-docFiles');
@@ -72,14 +74,14 @@ const {openView} = require('./lib/panel.cjs');
 
   // The pane that the user works in gets the keys, the new tabs and the settings.
   await at('.term-pane:visible .term-screen').click();
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals**']);
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
   await at('.term-pane:visible .term-row').filter({hasText:'package.json'}).first().waitFor();
   await at('.pane-bar').filter({hasText:'Terminal'}).getByTitle('New tab').click();
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal New tab**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals New tab**']);
   await at('#docNew .view-row').filter({hasText:'History'}).click();
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal History**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals History**']);
   const history = await box('#activity'),files = await box('#docFiles');
   assert(history.y > files.y + files.height && history.height > 200,'History stands in the lower pane');
   await shot('history');
@@ -94,7 +96,7 @@ const {openView} = require('./lib/panel.cjs');
 
   // Over the whole chat each pane has a bar of its own.
   await at('#expandPanel').click();
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal History**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals History**']);
   assert((await box('#docChanges')).x < (await box('#chatHeader')).x + 5);
   await shot('expanded');
   await at('#expandPanel').click();
@@ -104,25 +106,25 @@ const {openView} = require('./lib/panel.cjs');
   await at('#docFiles').waitFor({state:'hidden'});
   await page.keyboard.press('Control+j');
   await at('#docFiles').waitFor({timeout:5000});
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal History**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals History**']);
 
   // A message that moves into the panel takes a tab, and the others stay.
   await page.keyboard.press('Control+Shift+P');
   await at('.pop-row').filter({hasText:'Move Draft to Side Panel'}).click();
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal History Draft**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals History Draft**']);
   const draft = await box('#composer');
   assert(draft.y > files.y && draft.y + draft.height < 870,'The draft stands in its pane');
   await shot('draft');
   await page.keyboard.press('Escape');
-  assert.deepEqual(await rows(),['Changes*','Files*','Terminal History**']);
+  assert.deepEqual(await rows(),['Changes*','Files*','Terminals History**']);
 
   // The neighbor takes the room of the last tab that goes. A tab goes back between the others.
   await tab('History').locator('.dismiss').click();
   const changes = await tab('Changes').boundingBox();
   await drag('Terminal',changes.x + 5,changes.y + 15);
-  assert.deepEqual(await rows(),['Terminal** Changes','Files*']);
+  assert.deepEqual(await rows(),['Terminals** Changes','Files*']);
   await tab('Files').locator('.dismiss').click();
-  assert.deepEqual(await rows(),['Terminal** Changes']);
+  assert.deepEqual(await rows(),['Terminals** Changes']);
   assert.equal(await at('.panel-tiles .sash').count(),0);
   assert.equal(Math.round((await box('.panel-tiles')).width),Math.round(before),'The panel gets its width back');
 

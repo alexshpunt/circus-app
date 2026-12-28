@@ -57,14 +57,26 @@ let failed;
   const printed = text => screen.locator('.term-row').filter({hasText:text}).first().waitFor();
   const closeTab = name => find('.pane-tab',{hasText:name}).click({button:'middle'});
 
-  // The plus starts one in the folder of the chat, and one more each time. The keys go into it at once.
+  // Terminals has one row in a new tab. With nothing to show it starts one at once. A start that fails gives the reason, and Enter tries again.
+  await page.evaluate(() => {window.startFails = 'The core does not answer'});
   await openView(app,'Terminals');
+  await find('body').getByText('The terminal did not start: The core does not answer').first().waitFor();
   await find('.term-empty:visible').getByText('No terminal runs').waitFor();
   await looks('empty');
-  await plus.click();
+  await page.evaluate(() => {window.startFails = undefined});
+  await page.keyboard.press('Enter');
   await printed('ada@shop');
+  await leave(1);
+  await find('.term-empty:visible').getByText('No terminal runs').waitFor();
+  await closeTab('Terminals');
+  await openView(app,'Terminals');
+  assert.equal(await find('#docNew .view-row').filter({hasText:'Terminal'}).count(),1);
+  await printed('ada@shop');
+  await until(named,['Terminal']);
+
   // The empty tab hid the buttons of a terminal.
   for (const name of ['Open in a tab of its own','Stop this terminal']) assert.ok(await tab.getByRole('button',{name}).isVisible(),name);
+  // It runs in the folder of the chat. The keys go into it at once, and the plus starts one more each time.
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
   const first = await idOf(1);
@@ -73,8 +85,8 @@ let failed;
   await until(named,['Terminal','Terminal 2']);
   await names.getByRole('tab',{name:'Terminal 2, yours',selected:true}).waitFor();
   const started = await page.evaluate(() => window.started);
-  assert.deepEqual(started.map(({folder}) => folder),[SHOP,SHOP]);
-  assert.equal(started[0].chat,started[1].chat);
+  assert.deepEqual(started.map(({folder}) => folder),[SHOP,SHOP,SHOP]);
+  assert.equal(new Set(started.map(({chat}) => chat)).size,1);
 
   // The user tells them from those of the agent. Those of the agent only have the row above the message field.
   await page.evaluate(() => {
@@ -108,8 +120,10 @@ let failed;
   await leave(3);
   await until(named,['dev-server','Terminal','Terminal 2']);
 
-  // The row "Terminal" of a new tab starts one in a tab of its own. To close the tab does not stop it.
-  await openView(app,'Terminal');
+  // One can have a tab of its own. To close the tab does not stop it.
+  await plus.click();
+  await until(named,['dev-server','Terminal','Terminal 2','Terminal 3']);
+  await tab.getByRole('button',{name:'Open in a tab of its own'}).click();
   await until(tabs,['Terminals 3','Terminal 3']);
   await printed('ada@shop');
   await page.keyboard.type('x');
@@ -131,20 +145,11 @@ let failed;
   await foot.getByRole('button',{name:'Clear'}).click();
   await until(named,['dev-server','Terminal']);
 
-  // A start that fails gives the reason. In a tab of its own the user can try again there.
-  await page.evaluate(() => {window.startFails = 'The core does not answer'});
+  // The next one takes the number that is free.
   await plus.click();
-  await find('body').getByText('The terminal did not start: The core does not answer').first().waitFor();
-  await until(named,['dev-server','Terminal']);
-  await openView(app,'Terminal');
-  const empty = find('.term-empty:visible');
-  await empty.getByText('The terminal did not start').waitFor();
-  await empty.getByText('The core does not answer').waitFor();
-  await looks('fault');
-  await page.evaluate(() => {window.startFails = undefined});
-  await page.keyboard.press('Enter');
-  await printed('ada@shop');
-  const last = Math.max(...(await shells()).map(({number}) => number)),name = 'Terminal ' + last;
+  await until(named,['dev-server','Terminal','Terminal 2']);
+  await tab.getByRole('button',{name:'Open in a tab of its own'}).click();
+  const name = 'Terminal 2';
   await until(tabs,['Terminals 2',name]);
 
   // After a restart of Circus the tab has its terminal again.

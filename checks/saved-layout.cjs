@@ -68,6 +68,8 @@ const STORED_MS = 1500;
   await open(window,'One');
   await openView(window.app,'Files');
   await openFile(window.app,'notes.md');
+  // The next page of this check would not know a terminal that starts here.
+  await window.page.evaluate(() => {window.startFails = 'The core does not run'});
   await openView(window.app,'Terminals');
   await openView(window.app,'Browser');
   await window.page.keyboard.type(SITE);

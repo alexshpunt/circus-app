@@ -109,7 +109,7 @@ const {openView} = require('./lib/panel.cjs');
   await shot('quote');
 
   // A sheet and a terminal work the same.
-  await openView(app,'Terminal');
+  await openView(app,'Terminals');
   await at('.review-frame:visible .draw-view').click();
   // At the start of the view the wheel brings out what lies under the tools, and takes it back.
   const start = await at('.term-pane:visible').boundingBox();
