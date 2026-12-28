@@ -16,7 +16,7 @@ The Windows app shows each commit of its checkout at once. Commit only a complet
 ## Structure
 
 - Give each screen, panel, control and state a module of its own. Keep its markup, styles and behavior together. Keep the composition in the parent and shared elements in the kit.
-- No tracked file has more than 1,000 lines, except lock files. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
+- No tracked file has more than 1,000 lines, except lock files and the generated `prototype.html`. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
 - Never edit the generated `prototype.html` by hand.
 - Register a new file in `src/editor/vendor/modules.json`, and update [the list of the files](./docs/source-map.md).
 - A new file that the watcher imports also goes into `windows/watcher-files.txt`.

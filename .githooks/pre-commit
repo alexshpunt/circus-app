@@ -2,8 +2,9 @@
 const { execFileSync } = require('node:child_process');
 
 const maxLines = 1000;
-// Package managers write these files whole, and nobody reads or splits them.
-const lockFile = /(^|\/)(Cargo\.lock|package-lock\.json)$/;
+// Programs write these files whole, and nobody reads or splits them: the lock files of the package managers, and the
+// page that src/build.mjs makes.
+const generated = /(^|\/)(Cargo\.lock|package-lock\.json)$|^prototype\.html$/;
 const NEWLINE = 10;
 const git = (args, input) => execFileSync('git', args, { input, maxBuffer: Infinity });
 
@@ -30,7 +31,7 @@ for (const entry of git(['ls-files', '--stage', '-z']).toString().split('\0')) {
   const [mode, object] = entry.slice(0, tab).split(' ');
   const path = entry.slice(tab + 1);
   if (mode === '160000') continue; // A submodule points to a commit, not a file.
-  if (lockFile.test(path)) continue;
+  if (generated.test(path)) continue;
   files.push({ path, object });
 }
 
