@@ -1,8 +1,8 @@
 // The whole of Circus on a home of its own: the page, the watcher of the app, Circus Core with its agent host, and Pi. Only the
 // window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
-const {spawn,execFile} = require('node:child_process');
+const {execFile,execFileSync,spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {promisify} = require('node:util');
@@ -32,6 +32,16 @@ async function createHome(model) {
   return {home,folder,hc,env};
 }
 
+/** The watcher shows only commits. So it gets a repository with the sources as they are now. */
+function commitSources(home) {
+  const checkout = path.join(home,'checkout'),git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=Check','-c','user.email=check@example.com',...args]);
+  for (const part of ['src','kit']) cpSync(part,path.join(checkout,part),{recursive:true});
+  git('init','-q');
+  git('add','.');
+  git('commit','-qm','The sources of this check');
+  return checkout;
+}
+
 /** The processes of this home. All of them have it in their environment. */
 function processesOf(home) {
   return readdirSync('/proc').filter(name => /^\d+$/.test(name)).filter(pid => {
@@ -39,15 +49,20 @@ function processesOf(home) {
   }).map(Number);
 }
 
-/** The watcher of the app. take(message) gets what it tells the page. */
-function startWatcher(env, take) {
-  const watcher = spawn(process.execPath,['src/windows-preview.mjs'],{env,stdio:['pipe','pipe','inherit']});
+/** The watcher, started as an installed app does it. page: the text of the page. take(message) gets what it tells the page. */
+function startWatcher({home,env}, take) {
+  const program = path.resolve('src/windows-preview.mjs'),page = Promise.withResolvers();
+  const watcher = spawn(process.execPath,[program],{cwd:commitSources(home),env:{...env,CIRCUS_APP:path.dirname(program)},stdio:['pipe','pipe','inherit']});
+  watcher.on('exit',() => page.reject(new Error('The watcher ended without a page')));
+  page.promise.catch(() => {});
   createInterface({input:watcher.stdout}).on('line',line => {
     const message = JSON.parse(line);
-    // A text is the page of the last commit. The check opens the one of this checkout. A list is for the app itself.
-    if (typeof message === 'object' && !Array.isArray(message)) take(message);
+    if (typeof message === 'string') page.resolve(message);
+    // A list is for the app itself.
+    else if (!Array.isArray(message)) take(message);
   });
   return {
+    page:page.promise,
     send:message => watcher.stdin.write(JSON.stringify(message) + '\n'),
     async close() {
       if (watcher.exitCode !== null || watcher.signalCode) return;
@@ -64,14 +79,14 @@ async function startApp(browser) {
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
   let isReady = false,sent = Promise.resolve();
-  const watcher = startWatcher(env,message => {
+  const watcher = startWatcher({home,env},message => {
     sent = sent.then(() => isReady && page.evaluate(message => fromApp({type:'agents',message}),message)).catch(() => {});
   });
   await page.exposeFunction('toHost',({type,message}) => {
     if (type === 'ready') isReady = true;
     if (type === 'agents') watcher.send(message);
   });
-  await openNative(page,{agents:true});
+  await openNative(page,{agents:true},() => watcher.page);
   const app = appOf(page);
   await app.locator('#input:visible').waitFor();
   return {
