@@ -1,7 +1,7 @@
 const actionIcon = require('action-icons');
 const {chevron} = require('chevron');
 const {reveal} = require('reveal');
-const colorIcons = {project:'newProject',chat:'newChat',history:'archive',delete:'trash'};
+const colorIcons = {project:'newProject',chat:'newChat',history:'archive',delete:'trash',hide:'hide',show:'show'};
 const shapes = {
   folder:'M1 13V3a1 1 0 0 1 1-1h4l2 2h5a1 1 0 0 1 1 1M1 13l2.4-6h12l-2.6 6.5H1Z'
 };

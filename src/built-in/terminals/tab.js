@@ -13,7 +13,7 @@ const TICK = 1000;
 module.exports = function createTab(circus, look) {
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere}),tab = tabs.create(),{box} = tab;
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere}),tab = tabs.create({goTo}),{box} = tab;
   const act = {
     stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,
     showStep(id) {
@@ -65,6 +65,7 @@ module.exports = function createTab(circus, look) {
     names.bar.hidden = view.hidden = !current;
     empty.hidden = !!current;
     if (!current) {
+      tab.shows();
       const isOut = work.known().length > 0;
       empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'Nothing runs in the background';
       empty.lastChild.textContent = isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
@@ -79,6 +80,8 @@ module.exports = function createTab(circus, look) {
       view.append(panes.get(current).box);
     }
     for (const [id,pane] of panes) pane.box.hidden = id !== current;
+    // A comment belongs to its terminal.
+    tab.shows({id:current,name:nameOf(terminal)});
     panes.get(current).draw(terminal,state);
   }
   function tick() {
@@ -109,6 +112,11 @@ module.exports = function createTab(circus, look) {
     paint();
     watch();
     panes.get(current)?.focus();
+  }
+  /** The user goes to a comment on this terminal. */
+  function goTo(id) {
+    if (own.has(id)) own.open(id);
+    else if (work.find(id)) choose(id);
   }
   function show() {
     const out = work.running().find(({id}) => own.has(id));

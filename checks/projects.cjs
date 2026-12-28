@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {projectRow} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 async function check(browser, native) {
@@ -105,7 +106,7 @@ async function check(browser, native) {
     await page.setViewportSize({width:1200,height:420});
     const top = await head.boundingBox();
     await row('Tax return').focus();
-    assert.ok(await tree.locator('#tree').evaluate(el => el.scrollTop > 0));
+    assert.ok(await tree.locator('#list').evaluate(el => el.scrollTop > 0));
     assert.deepEqual(await head.boundingBox(),top);
     await named('New chat').press('ArrowDown');
     assert.equal(await tree.locator(':focus').getAttribute('title'),'Open New chat');
@@ -122,15 +123,17 @@ async function check(browser, native) {
     assert.notEqual(draftEdge, 'none');
     assert.equal(draftEdge, await row('Website').locator('..').evaluate(shadow));
     const change = async (name,choice) => {
-      await named('Project: '+name).click({button:'right'});
+      await projectRow(tree,name).click({button:'right'});
       await at('.sidebar-menu.show').getByRole('menuitem',{name:choice}).click();
     };
     const piece = tree.locator('.piece');
-    // A closed project adds the state of its chats to the title.
-    const settings = tree.getByTitle(/^Project: Development( · |$)/);
+    const settings = projectRow(tree,'Development');
+    // The state of the chats comes after the folder in a closed project.
+    assert.match(await settings.getAttribute('title'),/^\/work\/website( · |$)/);
+    assert.match(await projectRow(tree,'Marketing').getAttribute('title'),/^Project: Marketing( · |$)/);
     const preview = tree.locator('#preview');
     const pick = name => tree.getByRole('radio',{name,exact:true});
-    const card = name => named('Project: '+name).locator('../..');
+    const card = name => projectRow(tree,name).locator('../..');
     const iconOf = place => place.locator('.project-icon').getAttribute('src');
     const neutral = await surface(row('Website').locator('..'));
     const violet = await surface(card('Product launch'));
@@ -142,10 +145,10 @@ async function check(browser, native) {
     await defaults('Development');
     await defaults('Marketing');
     // The menu names the project and shows what is set now.
-    await named('Project: Product launch').click({button:'right'});
+    await projectRow(tree,'Product launch').click({button:'right'});
     const look = at('.sidebar-menu.show');
     assert.equal(await look.locator('.title').innerText(),'Product launch');
-    const now = await iconOf(named('Project: Product launch'));
+    const now = await iconOf(projectRow(tree,'Product launch'));
     assert.equal(await iconOf(look.locator('.menu-head')),now);
     assert.equal(await iconOf(look.getByRole('menuitem',{name:'Change Icon'})),now);
     assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(121, 89, 185)');
@@ -198,13 +201,13 @@ async function check(browser, native) {
       assert.equal(await pathOf(),star);
       const card = settings.locator('../..');
       assert.equal(await surface(card),coral);
-      assert.notEqual(await surface(named('Project: Product launch').locator('../..')),coral);
+      assert.notEqual(await surface(projectRow(tree,'Product launch').locator('../..')),coral);
       const bounds = await card.boundingBox();
       const last = await row('Backend').boundingBox();
       assert.ok(bounds.y + bounds.height > last.y + last.height);
     };
     await savedAppearance();
-    await named('Project: Marketing').dragTo(named('Project: Development'));
+    await projectRow(tree,'Marketing').dragTo(projectRow(tree,'Development'));
     await defaults('Marketing');
     await tree.getByText('Undo',{exact:true}).click();
     await defaults('Marketing');
@@ -362,7 +365,7 @@ async function check(browser, native) {
     await visit('Backend');
     await visit('Morning photo walk');
     assert.equal(await at('#chat').evaluate(el => el.scrollTop),100);
-    await row('Website').dragTo(named('Project: Marketing'));
+    await row('Website').dragTo(projectRow(tree,'Marketing'));
     await tree.getByText('Moved Website to Marketing').waitFor();
     await tree.getByText('Undo',{exact:true}).click();
     await row('Website').focus();
@@ -371,8 +374,8 @@ async function check(browser, native) {
     await tree.getByText('Undo',{exact:true}).click();
     // Below the last row, a chat goes to the end of the top level.
     const toEnd = async name => {
-      const {width,height} = await tree.locator('#tree').boundingBox();
-      await row(name).dragTo(tree.locator('#tree'),{targetPosition:{x:width/2,y:height-8}});
+      const {width,height} = await tree.locator('#list').boundingBox();
+      await row(name).dragTo(tree.locator('#list'),{targetPosition:{x:width/2,y:height-8}});
     };
     await toEnd('Website');
     await tree.getByText('Moved Website to top level').waitFor();
@@ -388,7 +391,7 @@ async function check(browser, native) {
       assert.ok(await notice.isVisible());
       await notice.waitFor({state:'hidden',timeout:2000});
     }
-    await named('Project: Development').hover();
+    await projectRow(tree,'Development').hover();
     await named('New chat in Development').click();
     await at('body.home').waitFor();
     assert.equal(await at('#folder .path').innerText(),'/work/website');
@@ -401,7 +404,7 @@ async function check(browser, native) {
     await row('Website').press('Enter');
     await waitForChat('Website');
     assert.equal(await tree.locator('.topic .harness[aria-label=Agent]').count(),0);
-    await named('Project: Development').hover();
+    await projectRow(tree,'Development').hover();
     await named('New chat in Development').click();
     await at('body.home').waitFor();
     assert.equal(await input.inputValue(),'A new project chat');
@@ -459,7 +462,7 @@ async function check(browser, native) {
     await named('Restore Website').click();
     await waitForChat('Website');
     assert.equal(await input.inputValue(),'Website only');
-    await named('Project: Marketing').hover();
+    await projectRow(tree,'Marketing').hover();
     await named('New project in Marketing').click();
     assert.ok(await pick('No color').isChecked());
     assert.equal(await surface(preview.locator('.group')),neutral);
@@ -472,16 +475,16 @@ async function check(browser, native) {
     await pick('Olive').check();
     assert.equal(await preview.innerText(),'Campaign');
     await key('Enter');
-    assert.notEqual(await surface(named('Project: Campaign').locator('../..')),neutral);
+    assert.notEqual(await surface(projectRow(tree,'Campaign').locator('../..')),neutral);
     await change('Campaign','Change Color');
     assert.ok(await pick('Olive').isChecked());
     await key('Escape');
     // The name is edited in its row, and a new drawing of the tree keeps the text and the caret.
     const nameField = tree.getByRole('textbox',{name:'Project name'});
-    await named('Project: Campaign').press('F2');
+    await projectRow(tree,'Campaign').press('F2');
     await nameField.fill('Discarded');
     await key('Escape');
-    await named('Project: Campaign').waitFor();
+    await projectRow(tree,'Campaign').waitFor();
     await change('Campaign','Rename');
     await page.keyboard.type('Spring');
     await key('ArrowLeft');
@@ -500,22 +503,22 @@ async function check(browser, native) {
     assert.equal(await nameField.inputValue(),'Sprinng');
     await nameField.fill('  ');
     await key('Enter');
-    await named('Project: Campaign').press('F2');
+    await projectRow(tree,'Campaign').press('F2');
     await nameField.fill('Spring sale');
     await key('Enter');
-    await named('Project: Spring sale').press('F2');
+    await projectRow(tree,'Spring sale').press('F2');
     await nameField.fill('Campaign');
     await input.click();
-    await named('Project: Campaign').press('Shift+F10');
+    await projectRow(tree,'Campaign').press('Shift+F10');
     await at('.sidebar-menu.show').waitFor();
     await key('Escape');
-    assert.ok(await named('Project: Campaign').evaluate(el => el.getRootNode().activeElement === el));
+    assert.ok(await projectRow(tree,'Campaign').evaluate(el => el.getRootNode().activeElement === el));
     await change('Campaign','Set Default Folder');
     await page.locator('.folder-menu.show').getByText('Choose Folder…').click();
     await page.getByLabel('Folder path').fill('/work/design');
     await key('Enter');
     await page.locator('.folder-dialog').waitFor({state:'hidden'});
-    await named('Project: Campaign').hover();
+    await projectRow(tree,'Campaign').hover();
     await named('New chat in Campaign').click();
     await at('body.home').waitFor();
     assert.equal(await at('#folder .path').innerText(),'/work/design');
@@ -525,16 +528,16 @@ async function check(browser, native) {
     await named('New project').click();
     await tree.locator('#new-name').fill('Personal');
     await key('Enter');
-    await named('Project: Personal').press('ArrowLeft');
+    await projectRow(tree,'Personal').press('ArrowLeft');
     await key('ArrowLeft');
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
     await key('Tab');
     await key('Enter');
-    await tree.locator('#tree > .entry > .topic.current').waitFor();
+    await tree.locator('#list > .entry > .topic.current').waitFor();
     assert.equal(await at('#folder .path').innerText(),originalFolder);
     assert.equal(await input.inputValue(),'Stay in launcher');
     assert.equal(await card('Campaign').locator('.topic').count(),0);
-    await named('Project: Personal').hover();
+    await projectRow(tree,'Personal').hover();
     await named('New chat in Personal').click();
     await card('Personal').locator('.topic.current').waitFor();
     await at('body.home #folder .path').filter({hasText:'Automatic'}).waitFor();

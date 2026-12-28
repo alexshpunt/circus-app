@@ -2,8 +2,8 @@
 const {create,button,drawing,isInside,count,fileName} = require('./dom');
 const {isAnswered,plain} = require('./text');
 
-/** A number, a tick or a dash in front of a row. */
-const leadOf = (kit, content) => content === 'tick' ? drawing(kit.textIcon('tick')) : create('small',{className:'ask-key',textContent:content});
+/** A number in front of a row, or the icon of an answer. */
+const leadOf = (kit, content) => content === 'done' ? drawing(kit.icon('done')) : create('small',{className:'ask-key',textContent:content});
 
 function placeholderOf({skip,picked}, hasOptions) {
   if (skip) return 'Why not (optional)…';
@@ -50,7 +50,7 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,
       const isPicked = answer.picked.includes(options[index].label);
       if (row.getAttribute('aria-checked') === String(isPicked)) return;
       row.setAttribute('aria-checked',isPicked);
-      row.firstElementChild.replaceWith(leadOf(kit,isPicked ? 'tick' : String(index + 1)));
+      row.firstElementChild.replaceWith(leadOf(kit,isPicked ? 'done' : String(index + 1)));
     });
     skip.setAttribute('aria-pressed',answer.skip);
     field.paint({text:answer.text,files:answer.files,placeholder:placeholderOf(answer,rows.length > 0)});
@@ -120,11 +120,11 @@ function nextOpen(store, question) {
 function drawSteps(kit, store, questions, current, show) {
   return questions.map((question,index) => {
     const answer = store.answerOf(question),step = button('','',() => show(question.key),plain(question.prompt));
-    if (isAnswered(answer) && !answer.skip) step.append(drawing(kit.textIcon('tick')));
+    if (isAnswered(answer) && !answer.skip) step.append(drawing(kit.icon('done')));
     else step.textContent = answer.skip ? '–' : String(index + 1);
     step.setAttribute('aria-pressed',question === current);
     return step;
   });
 }
 
-module.exports = {createForm,leadOf,isSendKey,chooseByKey,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps};
+module.exports = {createForm,isSendKey,chooseByKey,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps};

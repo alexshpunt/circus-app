@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {projectRow} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 const errors = [];
@@ -36,14 +37,14 @@ async function closeAndRestore({page,tree,row,press,archive,isGone,question}) {
   assert.ok(await isGone('Backend'));
   await archive('Development').click();
   await row('Backend').waitFor();
-  assert.deepEqual(await tree.locator('.project').filter({has:page.getByTitle('Project: Development')}).last().locator('.name').allTextContents(),
+  assert.deepEqual(await projectRow(tree,'Development').locator('../..').locator('.name').allTextContents(),
     ['Development','Website','Release notes','Archive','Backend']);
   // A chat of the top level goes to the archive of the top level. It has no work in progress, so one press is enough.
   await press('Tax return','park');
   assert.equal(await question.count(),0);
   await archive().click();
   await row('Tax return').waitFor();
-  assert.equal(await tree.locator('#tree > .entry').last().locator('.name').allTextContents().then(names => names.join()),'Archive,Tax return');
+  assert.equal(await tree.locator('#list > .entry').last().locator('.name').allTextContents().then(names => names.join()),'Archive,Tax return');
   await shot(page,'open');
   await row('Backend').locator('.primary').click();
   await archive('Development').waitFor({state:'detached'});

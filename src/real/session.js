@@ -11,7 +11,7 @@ function connectChat(){
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
-    terminals:()=>extensions.emit('terminals'),
+    terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
@@ -102,6 +102,7 @@ const extensions=require('extensions/index')({
     answer(text,place){
       const box=Object.assign(document.createElement('div'),{className:'md',innerHTML:draftEditor.renderAnswer(text)});
       embeds.paint(box,{place});
+      if(place)require('links/where').setPlace(box,()=>place);
       return box;
     },
     /** Shows a file of the chat in a text, as a picture, a page or its first lines. */

@@ -1,6 +1,8 @@
 // Only the layout. Every plate, color, icon, field and button has the styles of Circus.
 module.exports = `
 .ask-user-tab {outline:none}
+/* The context brings its own buttons for comments. A second row, only on the list, would move the steps under the pointer. */
+.review-frame:has(>.changes-view .ask-user-tab)>.review-head {display:none}
 .ask-user-tab [hidden] {display:none}
 .ask-body {display:flex;flex:1;flex-direction:column;min-height:0}
 .ask-steps {display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}

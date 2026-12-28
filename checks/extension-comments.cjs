@@ -34,6 +34,15 @@ const PLAN = `export default function (circus) {
   });
 }`;
 
+// It has comments of its own on a part of its tab. All other text keeps the automatic ones.
+const SHELF = `export default function (circus) {
+  const comments = circus.addComments(),tab = circus.addTab({name:'Shelf',icon:'file',open:() => tab.open()});
+  tab.box.innerHTML = '<p class="outer">The books are above.</p><div class="inner" style="position:relative;height:200px"><div class="review-page" tabindex="0"><p>The box is empty.</p></div></div>';
+  const root = tab.box.querySelector('.inner'),page = root.firstElementChild,doc = {name:'Box',page,scope:'Lid'};
+  comments.addContent({root,stage:root,current:() => doc,isShown:tab.isCurrent,open() {}}).passages.watch(doc);
+  circus.addView('end-of-chat',box => {box.innerHTML = '<p>The shelf is full.</p>'});
+}`;
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),errors = [];
   const page = await browser.newPage({viewport:{width:1500,height:900},reducedMotion:'reduce'});
@@ -44,7 +53,7 @@ const PLAN = `export default function (circus) {
     console.error(errors.join('\n'));
     await shot('failed');
   };
-  const app = await openWithExtensions(page,{extensions:{plan:'Plan'},entries:[],readFile:() => PLAN,
+  const app = await openWithExtensions(page,{extensions:{plan:'Plan',shelf:'Shelf'},entries:[],readFile:name => ({plan:PLAN,shelf:SHELF})[name],
     reply:'Here is the plan.\n\n```plan\nWe move on Sunday.\n```\n\nTell me what is missing.'});
   const at = selector => app.locator(selector),marked = name => at('body').evaluate((body,name) => [...CSS.highlights.get(name) ?? []].map(String),name);
   const draft = at('.annotations'),block = at('.reply-block');
@@ -170,6 +179,27 @@ const PLAN = `export default function (circus) {
   for (const part of ['Plan view','Come earlier','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
   assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
+
+  // Own comments on a part of the tab leave the automatic ones on all other text, and on the view.
+  await openView(app,'Shelf');
+  const shelf = at('#docExtension-shelf'),note = shelf.locator('.review-thread');
+  for (const [words,sent] of [['The books are above.','Shelf tab · Start'],['The box is empty.','Box · Lid']]) {
+    await shelf.getByText(words).click({clickCount:3});
+    await note.locator('[data-act=comment]').first().click();
+    assert.equal(await note.count(),1,'two windows for ' + words);
+    await note.locator('textarea').fill('About ' + sent);
+    await note.locator('textarea').press('Enter');
+    await note.waitFor({state:'hidden'});
+  }
+  await at('.extension-frame').getByText('The shelf is full.').click({clickCount:3});
+  await viewPopup.locator('[data-act=comment]').click();
+  await viewPopup.locator('textarea').fill('Not yet');
+  await viewPopup.locator('textarea').press('Enter');
+  await at('#input').click();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('Not yet'))));
+  const last = await page.evaluate(() => window.sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text ?? '').join('\n'));
+  for (const part of ['Shelf tab · Start','Box · Lid','Shelf view']) assert.ok(last.includes(part),`${part} is missing in ${last}`);
   assert.deepEqual(errors,[]);
 
   await browser.close();

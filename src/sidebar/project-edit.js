@@ -12,6 +12,7 @@ function projectMenu(project) {
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
     {name:'Change Color',icon:color ? `<span class="color-dot" style="background:${color}"></span>` : '<span class="look-none"></span>',run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
+    ...visibilityRow(project),
     {},
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:!projectAction(project),run:() => askToDeleteProject(project)}
   ];
@@ -85,5 +86,8 @@ let pickProjectFolder;
 function changeFolder(project) {
   pickProjectFolder ??= createFolderMenu({root:workspace.body,page:shell.page,folders});
   pickProjectFolder({at:tree.querySelector(`.row[data-id="${project.id}"]`),machine:machineOf(project),automatic:true,current:project.path,
-    choose:path => changeDefaultFolder(project,path)});
+    choose(path) {
+      changeDefaultFolder(project,path);
+      patchAgents();
+    }});
 }

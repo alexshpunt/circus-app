@@ -13,6 +13,7 @@ function chatMenu(item) {
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
+    ...visibilityRow(item),
     {},
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops,run:() => askToDelete(item)}
   ];

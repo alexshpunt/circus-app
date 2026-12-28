@@ -12,6 +12,11 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');
   const listening = new AbortController(),{signal} = listening;
   let picking = false, hovered;
+  // A view inside this one can have comments of its own, such as a file in the tab of an extension.
+  function isOwn(node) {
+    const view = (node.closest ? node : node.parentElement).closest('.takes-comments');
+    return !view || view === root || !root.contains(view);
+  }
 
   // A document of pages knows its text better than the selection: its lines are separate elements.
   function quoteOf(doc,target,range) {
@@ -23,9 +28,9 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
     const doc = current(), {annotations,show} = notes, quote = quoteOf(doc,target,range).trim();
     if (!quote) return;
     const title = () => [...doc.page.querySelectorAll('h1,h2')].filter(element => element === target || element.compareDocumentPosition(target) & 4).at(-1)?.textContent;
-    const scope = target.closest('[data-scope]')?.dataset.scope || title() || doc.scope || doc.name;
+    const scope = target.closest('[data-scope]')?.dataset.scope || title() || (doc.scope ?? doc.name);
     const sameStart = other => other?.startContainer === range.startContainer && other.startOffset === range.startOffset;
-    const existing = annotations.find(note => note.target === target && note.quote === quote && (range ? sameStart(note.range) : !note.range));
+    const existing = annotations.find(note => note.doc === doc && note.target === target && note.quote === quote && (range ? sameStart(note.range) : !note.range));
     show(existing || {doc,target,range,scope,quote,messages:[],text:'',...(doc.placeOf && {source:doc.placeOf(scope)})});
   }
   function pick(value) {
@@ -47,7 +52,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
   inspect.onclick = () => pick(!picking);
   function elementAt(event) {
     const target = event.target.closest(withParts(ELEMENTS,current()));
-    return current().page.contains(target) ? target : null;
+    return current().page.contains(target) && isOwn(event.target) ? target : null;
   }
   function hover(event) {
     hovered?.classList.remove('review-hover');
@@ -57,13 +62,15 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
   const hit = event => notes.annotations.find(note => note.doc === current() && isAt(note.range,event));
   function selected() {
     const range = picking ? null : selectedIn(current().page,{clip:true});
-    if (!range) return;
+    // Three clicks on the last line before such a view select up to its first text, with nothing of it.
+    if (!range || !isOwn(range.startContainer) || range.endOffset && !isOwn(range.endContainer)) return;
     const node = range.startContainer;
     create(node.nodeType === 1 ? node : node.parentElement,range);
   }
 
-  function watch(doc) {
-    const {page} = doc, {annotations,show} = notes, handlers = {};
+  // One page can show several documents in turn, such as a tab with one of many terminals.
+  function watch({page}) {
+    const {annotations,show} = notes, handlers = {}, isCurrent = () => current()?.page === page;
     handlers.onpointermove = event => {
       hover(event);
       page.classList.toggle('over-note',!picking && !!hit(event));
@@ -78,7 +85,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
     handlers.onfocusin = event => {if (picking) hover(event)};
     handlers.onpointerup = event => {
       if (event.button !== 0 || picking) return;
-      requestAnimationFrame(() => {if (doc === current() && isShown() && !picking) selected()});
+      requestAnimationFrame(() => {if (isCurrent() && isShown() && !picking) selected()});
     };
     handlers.onkeyup = event => {if (isSelecting(event)) selected()};
     handlers.onkeydown = event => {
@@ -94,13 +101,14 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
         if (target) create(target);
         return;
       }
+      if (!isOwn(event.target)) return;
       if (!getSelection().isCollapsed && page.contains(getSelection().anchorNode)) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
       }
       if (event.target.closest('button,summary')) return;
-      const note = hit(event) || annotations.find(entry => entry.doc === doc && !entry.range && entry.target === elementAt(event));
+      const note = hit(event) || annotations.find(entry => entry.doc === current() && !entry.range && entry.target === elementAt(event));
       if (note) show(note,true);
     },{capture:true,signal});
     Object.assign(page,handlers);

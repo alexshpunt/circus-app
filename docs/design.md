@@ -130,7 +130,10 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
 - **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
 - Pictures from the web are links. To load one tells its server that the user reads the chat.
+- **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.
+- A script in a page can change a link between the look and the press. Then the press shows the new address, and only the next one opens it.
 - A page is as high as its content, up to 720 px. Each place loads when it comes near the screen, so a long chat opens fast.
+- **What the user saw once does not load or jump again.** A place has its last height before its content comes, also after a restart. A file that did not change is not read again. A page goes on, with what the user did in it, while the agent writes and steps come above it. [This check](../checks/embeds-speed.cjs) prints what each of these costs.
 
 ## The workspace
 
@@ -148,6 +151,18 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
 Circus deletes its own chat and never the session files of the agent.
+
+## Hidden
+
+**Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.
+
+- **The place stays.** Hide is a mark on the row and not a move. **Show** brings the row back between the same neighbors.
+- **Hidden keeps to the bottom edge,** outside the scroll of the list, so it is always one press away. It takes at most half of the sidebar and scrolls inside. Without a hidden row there is no block.
+- **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
+- **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
+- **No notice after Hide and Show.** Each of them undoes the other in one step.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs a terminal in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. Circus knows only the terminals that the agent reports, and no other processes.
+- **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
 
 ## Comments on everything
 

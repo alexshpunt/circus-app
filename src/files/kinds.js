@@ -9,6 +9,7 @@ const kindOf = ({kind,path,pages,sheet,picture,film,sound,model,source}) => kind
   sound ? 'sound' : model ? 'model' : source ? 'page' : /\.(md|markdown)$/i.test(path) ? 'markdown' : 'text';
 
 // The path of a file that a document names.
+const {setPlace} = require('links/where');
 const pathIn = ({name,file},href) => pathFrom(name,href,file.facts?.project);
 
 /**
@@ -60,6 +61,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
     markdown(doc) {
       doc.page.innerHTML = `<div class="md">${render(doc.file.text,disk && imageOf(doc))}</div>`;
       if (disk) showPictures(doc);
+      setPlace(doc.page,() => ({folder:doc.file.facts?.project,name:doc.name}));
       // The last block that starts at the line or before it. A paragraph has no lines of its own on the screen.
       doc.goTo = line => {
         const block = [...doc.page.querySelectorAll('[data-line]')].findLast(block => block.dataset.line <= line);
@@ -89,6 +91,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
           else openLink(href,outside);
         }
       });
+      setPlace(doc.page,() => ({folder:doc.file.facts?.project,name:doc.name}));
       await doc.live.load(doc.file.html);
     },
     unknown(doc) {

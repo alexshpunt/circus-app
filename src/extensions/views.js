@@ -10,6 +10,11 @@ module.exports = {
 /* What an extension draws in its tab keeps the size that it has without the comments. */
 .tab-page {display:flex;flex-direction:column;scrollbar-gutter:auto}
 .tab-content {display:flex;flex-direction:column;flex:1;min-height:0}
+/* A content with comments of its own in the tab brings the buttons. */
+.review-frame:has(>.changes-view .takes-comments .review-bar .inspect)>.review-head {display:none}
+/* The Windows app paints a page above the window, also above the line that resizes the panel. So the page starts beside it. */
+.site-stage {margin-left:var(--grip-room)}
+.site-place {position:absolute;inset:0;background:0 0 / 100% auto no-repeat}
 .home :is(#extensionViews,#extensionErrors) {display:none}
 /* The words of an open comment that are gone take a line of their own in a view, which has no room to spare. */
 .extension-frame>.gone-text {position:static;max-height:15vh;margin-bottom:8px}

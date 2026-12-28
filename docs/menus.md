@@ -30,6 +30,7 @@ A closed menu is empty. The gradients of the color icons have fixed names, and a
 A new chat, the default folder of a project and the window for a new project use the same menu, [folders/index.js](../src/folders/index.js).
 
 - **The last folders come first.** The menu has the last eight folders that the user chose or started a chat in, for each machine apart. Until there are eight, the folders of the chats in the sidebar fill the list. Folders of helpers do not count, because the user did not choose them.
-- **Choose Folder…** is the last row. It opens a dialog with the folders of the machine. The folder dialog of Windows sees only this computer, and an agent can run on any machine, so Circus has one dialog of its own for all of them.
-- **The path and the list are one.** A press on a folder opens it and puts it into the path. A typed name filters the list. The dialog refuses a path that is not a folder on the machine, and it keeps what the user typed.
-- Folders with a dot at the start show only after the user types the dot.
+- **Choose Folder…** is the last row. For this computer it opens the [folder dialog of Windows](../windows/FolderDialog.cs), because the user knows it and it has the drives, the favorites and the search. It shows the folders of Windows and of WSL. The agents run in WSL, so `C:\dev` becomes `/mnt/c/dev`. The app refuses a folder that WSL cannot open, such as a network folder, and shows the dialog again.
+- **Another machine has a dialog of Circus**, because the dialog of Windows cannot see its folders. The prototype shows this dialog for all machines.
+- **In the dialog of Circus, the path and the list are one.** A press on a folder opens it and puts it into the path. A typed name filters the list. The dialog refuses a path that is not a folder on the machine, and it keeps what the user typed.
+- In the dialog of Circus, folders with a dot at the start show only after the user types the dot.

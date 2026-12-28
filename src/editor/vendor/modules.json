@@ -287,6 +287,9 @@
   "extensions/plain-comments": [
     "../../extensions/plain-comments.js"
   ],
+  "extensions/page-comments": [
+    "../../extensions/page-comments.js"
+  ],
   "extensions/comments": [
     "../../extensions/comments.js"
   ],
@@ -356,6 +359,9 @@
   ],
   "links/path": [
     "../../links/path.js"
+  ],
+  "links/where": [
+    "../../links/where.js"
   ],
   "links/files": [
     "../../links/files.js"
@@ -484,6 +490,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",
@@ -514,6 +521,9 @@
   ],
   "live-page/source": [
     "../../live-page/source.js"
+  ],
+  "live-page/script": [
+    "../../live-page/script.js"
   ],
   "live-page/styles": [
     "../../live-page/styles.js"
@@ -673,6 +683,9 @@
   ],
   "embeds/markup": [
     "../../embeds/markup.js"
+  ],
+  "embeds/memory": [
+    "../../embeds/memory.js"
   ],
   "embeds/page": [
     "../../embeds/page.js"

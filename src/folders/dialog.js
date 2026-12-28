@@ -1,5 +1,5 @@
-// Finds a folder on the machine of a chat or a project. The dialog of Windows sees only this computer, so Circus has
-// one of its own for all machines. The path and the list are one: a name in the list goes into the path, and a typed
+// Finds a folder on another machine. The dialog of Windows sees only this computer, and there Circus uses it, see
+// folders/index. The path and the list are one: a name in the list goes into the path, and a typed
 // name filters the list.
 const createPrompt = require('prompt-dialog');
 const actionIcon = require('action-icons');

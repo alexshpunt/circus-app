@@ -73,7 +73,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       entry.steps = undo;
     }
 
-    const latest = () => last && entries.includes(last) && last.doc.scroller === surfaceOf(current()) ? last : null;
+    const latest = () => last && entries.includes(last) && last.doc.host === current() && last.doc.scroller === surfaceOf(current()) ? last : null;
 
     // The layer of one picture: transparent, at the place that the picture shows.
     function open(host,shot) {
@@ -121,7 +121,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       const host = plain(), scroller = surfaceOf(host);
       const box = scroller.getBoundingClientRect(), zoom = box.width / scroller.offsetWidth || 1;
       const point = {x:(event.clientX - box.left) / zoom + scroller.scrollLeft,y:(event.clientY - box.top) / zoom + scroller.scrollTop,width:1,height:1};
-      return entries.findLast(entry => entry.doc.scroller === scroller && overlap(point,entry.doc.shot.box) && same(entry)) || take(host);
+      return entries.findLast(entry => entry.doc.host === host && entry.doc.scroller === scroller && overlap(point,entry.doc.shot.box) && same(entry)) || take(host);
     }
     // A drawing that goes past its picture gets a new one, which shows all of it.
     function handOver(entry,stroke) {
@@ -151,7 +151,12 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       commented = !!revealed && open === revealed;
       for (const entry of entries) {
         const {doc} = entry, {page,scroller} = doc;
-        if (doc.host !== host || root.hidden || !scroller.clientHeight) continue;
+        if (root.hidden || !scroller.clientHeight) continue;
+        if (doc.host !== host) {
+          // The page shows another document now.
+          if (host?.page === doc.host.page) page.classList.add('gone');
+          continue;
+        }
         // A page that was drawn again has lost its layers.
         if (page.parentNode !== scroller) scroller.append(page);
         const fits = same(entry,areaOf(entry)), wanted = revealed === doc || open === doc;

@@ -16,10 +16,13 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     frame.setAttribute('aria-label',name);
     return frame;
   }
-  /** again() opens a closed tab anew, when its view itself cannot come back. */
-  function create({label = name,again} = {}) {
+  /**
+   * again() opens a closed tab anew, when its view itself cannot come back. goTo(id) shows the thing of a comment, see shows() of
+   * addTab() in api.js.
+   */
+  function create({label = name,again,goTo} = {}) {
     const index = roots.length,box = createFrame();
-    let root = box,isStarted = false;
+    let root = box,isStarted = false,comments,thing;
     root.id = id + (index ? '-' + (index + 1) : '');
     roots.push(root);
     const isOpen = () => !!document.getElementById('tab-' + root.id);
@@ -27,7 +30,8 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     function start() {
       isStarted = true;
       const frame = createFrame();
-      if (!cover({root:frame,box,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show})) return;
+      comments = cover({root:frame,box,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show,thing,goTo:goTo && guard(goTo)});
+      if (!comments) return;
       frame.id = box.id;
       box.removeAttribute('id');
       box.classList.replace('review-frame','tab-content');
@@ -41,6 +45,10 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     return {
       box,isOpen,open:show,
       isCurrent:() => panel?.currentPane() === root.id,
+      shows(next) {
+        thing = next;
+        comments?.shows(thing);
+      },
       close() {
         if (isOpen()) panel.closeTab(root.id);
       },

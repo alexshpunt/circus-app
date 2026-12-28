@@ -45,6 +45,8 @@ module.exports = function createContents() {
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
    * whether it is there. A view asks this before a press makes a mark. Without it the root has the class `no-comments`.
+   * A view can lie in another one, such as a file in the tab of an extension. Then its own comments are the ones that work there:
+   * the class `takes-comments` tells the view around it.
    */
   function add(content) {
     const annotations = [];
@@ -55,7 +57,7 @@ module.exports = function createContents() {
     // The pages where the user can select text.
     const watched = new Map();
     const paint = () => content.root.classList.toggle('no-comments',!isOn());
-    const entry = {
+    const entry = {root:content.root,
       attach() {
         now = annotator.annotate(content,annotations);
         paint();
@@ -71,6 +73,7 @@ module.exports = function createContents() {
       changed:() => content.changed?.()
     };
     contents.add(entry);
+    content.root.classList.add('takes-comments');
     if (annotator) entry.attach();
     else paint();
     return {
@@ -87,7 +90,9 @@ module.exports = function createContents() {
       /** A comment or a drawing is open, so it takes Esc first. */
       isBusy:() => now.isBusy(),
       remove() {
-        if (contents.delete(entry)) now.stop();
+        if (!contents.delete(entry)) return;
+        now.stop();
+        if (![...contents].some(({root}) => root === entry.root)) entry.root.classList.remove('takes-comments');
       }
     };
   }

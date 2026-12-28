@@ -1,6 +1,7 @@
 // The interface `circus` that an extension gets. Each call that adds something also writes down how to take it back,
 // so an extension can go off at any time. The errors of its functions come to guard().
 const createTabs = require('extensions/tabs');
+const connectPage = require('extensions/page-comments');
 
 const EVENTS = ['entries','draft','terminals'];
 
@@ -12,24 +13,44 @@ const EVENTS = ['entries','draft','terminals'];
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
   const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,databases,isSample,addAnnotator} = parts;
-  let kinds = 0,views = 0,hasComments = false;
+  // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
+  let kinds = 0,views = 0,ownComments;
+  const pageComments = new WeakMap();
   const undo = take => {own.undo.push(take)};
   const guardAll = options => Object.fromEntries(Object.entries(options)
     .map(([key,value]) => [key,typeof value === 'function' ? guard(value) : value]));
 
   function addTabs(options) {
-    const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open),isNeeded:() => !hasComments});
+    const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open)});
     undo(plain.remove);
     const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.coverTab},options);
     undo(tabs.remove);
     return tabs;
+  }
+  /** A comment on the web page of this tab opens it, also after a restart. */
+  function keepPageComments(tab,{name:title,open}) {
+    const name = title + ' page';
+    let last;
+    const added = comments.add({name:`${own.extension.name} page`,guard,guardAll},{knows:mark => mark.artifact === name,open() {
+      open();
+      return last;
+    }});
+    undo(added.remove);
+    pageComments.set(tab,{comments:added.comments,name,connected(page) {last = page}});
+  }
+  function connectWithComments(place,options) {
+    const kept = pageComments.get(options.comments.tab) ?? {comments:ownComments};
+    if (!kept.comments) throw new Error('Comments on a page in a tab of addTabs() need addComments({open, knows}) first');
+    const page = connectPage({webPages,isDemo:chat.isDemo,...kept},place,{...guardAll(options),comments:guardAll(options.comments)});
+    kept.connected?.(page);
+    return page;
   }
 
   return {
     /** Shows what draw(box) puts into the box. The user can comment on its text. Returns {update()}, which draws again. */
     addView(place, draw) {
       const {frame,box,update} = showView(own,place,draw),title = `${own.extension.title} view${views++ ? ' ' + views : ''}`;
-      const plain = comments.addPlain({name:title,open() {},isNeeded:() => !hasComments});
+      const plain = comments.addPlain({name:title,open() {}});
       undo(plain.remove);
       plain.coverView({root:frame,box,name:title,room:frame.closest('.workspace')});
       return {update};
@@ -44,15 +65,25 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       repaint();
     },
     /**
-     * Adds the tab of the extension to the side panel, one for each extension. The user can comment on what it shows.
-     * An extension that calls addComments() before takes care of that itself, for all its tabs. open() runs when the user
-     * asks for the tab. Returns {box, open(), close(), rename(label), isOpen(), isCurrent()}.
+     * Adds the tab of the extension to the side panel, one for each extension. The user can comment on what it shows,
+     * except where the extension has comments of its own: in the root of an addContent() and in the box of an addFiles(). If
+     * the whole box is such a root, call addContent() before the tab opens for the first time.
+     * open() runs when the user asks for the tab. Returns {box, open(), close(), rename(label), isOpen(), isCurrent(), shows(thing)}.
+     * A tab that shows several things in turn, such as one of many terminals, calls shows({id, name}) each time before it
+     * draws one, and shows() for the content without a thing, such as the list. A comment then stays with its thing, and
+     * the agent reads its name. id: a text that stays the same after a restart. open(id) runs when the user goes to such a
+     * comment, with undefined for the list. The content can come later.
      */
-    addTab:options => addTabs(options).create(),
+    addTab(options) {
+      const {create} = addTabs(options),tab = create({goTo:options.open});
+      if (webPages) keepPageComments(tab,options);
+      return tab;
+    },
     /**
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again})}, which gives a tab as addTab does. again() opens a closed one anew.
+     * Returns {create({label, again, goTo})}, which gives a tab as addTab does. again() opens a closed one anew. A tab that
+     * calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
      * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */
@@ -94,16 +125,18 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       undo(links.opensInside(guard(open)));
     },
     /**
-     * The comments of the user on the views of the extension, one call for each extension. They go with the message.
+     * Comments that the extension takes care of itself, one call for each extension: on a content without text and
+     * elements, on files, and for a place of its own, such as an answer. Tabs, views, blocks and web pages have comments
+     * without it. The comments go with the message.
      * open(document) shows a document and returns its tab {root, notes}. knows(mark) tells whether the document of a
      * comment belongs to the extension. Without documents of its own the extension needs neither. For the result see
      * comments.js.
      */
     addComments(options) {
-      hasComments = true;
       const added = comments.add({name,guard,guardAll},options);
       undo(added.remove);
-      return added.comments;
+      ownComments = added.comments;
+      return ownComments;
     },
     /**
      * Puts comments over all contents of Circus. Only one extension can do this. For create(core) see contents/annotators.js.
@@ -138,11 +171,18 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     /**
      * Real web pages, only in the Windows app and null elsewhere. connect(element, options) shows a page over the
      * element, see web-pages/index.js. openOutside(url) opens an address in the browser of the system.
+     * With the option comments:{tab} the user can comment and draw on the page. tab: from addTab(), with the element in its
+     * box. This puts a bar with the buttons above the page. More of `comments`, for a tab of addTabs() with pages of any address:
+     * bar and stage, the own elements for the buttons and around the page. nameOf(state): the name of the document at this
+     * address. A tab of addTab() has one for the whole tab by default. visit(name) goes to it. uncover() takes away what lies
+     * over the page. The extension then needs addComments({open, knows}).
+     * With `comments` the option `inside` takes the place of `script`: the text of a function inside(send) that runs in each
+     * document of the page. send(value) goes to onMessage(value). What it sends before the page has loaded can be lost.
      */
     webPages:webPages && {
       openOutside:webPages.openOutside,
       connect(place, options) {
-        const page = webPages.connect(place,guardAll(options));
+        const page = options.comments ? connectWithComments(place,options) : webPages.connect(place,guardAll(options));
         undo(page.close);
         return page;
       }
