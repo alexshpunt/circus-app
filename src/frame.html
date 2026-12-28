@@ -372,13 +372,14 @@ function historyShots(turn){
   return '<div class="history-shots">'+turn.shots.map(index=>`<img src="${host.shots[index]}" alt="Screenshot ${index+1}" loading="lazy">`).join('')+'</div>';
 }
 const {patchContent,keepSelection,stepOnce}=require('patch');
+const {withName:nameRecordings}=require('speech/voice-text');
 const deliveryIcons={"rpc-steer":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/></svg>","rpc-follow-up":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.5V8l2.5 1.5\"/></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 8.5 3.5 3.5L13 4.5\"/></svg>"};
 function receipt(turn,side=false){
   if(!turn.receipt)return '';
   const steer=turn.receipt==='steer';
   if(side){
     const label=steer?'Steer delivered':'Follow-up started the turn';
-    return `<div class="delivery ${turn.receipt}">${deliveryIcons['rpc-'+turn.receipt]}<span>${label} · ${esc(turn.user)}</span><time>${turn.t}</time></div>`;
+    return `<div class="delivery ${turn.receipt}">${deliveryIcons['rpc-'+turn.receipt]}<span>${label} · ${esc(nameRecordings(turn.user))}</span><time>${turn.t}</time></div>`;
   }
   return `<div class="delivery delivered" role="status">${deliveryIcons.check}${steer?'Delivered mid-turn':'Delivered · '+turn.t}</div>`;
 }
@@ -417,7 +418,7 @@ function renderQueue(){
     const stack=document.querySelector('.compose-stack');
     if(queued.parentNode!==stack)stack.prepend(queued);
     patchContent(queued,st.queue.map(({value},i)=>`<div class="delivery follow-up">
-      ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(value)}</bdi>
+      ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(nameRecordings(value))}</bdi>
       ${!i&&!compaction&&!disconnected?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
     return;
   }

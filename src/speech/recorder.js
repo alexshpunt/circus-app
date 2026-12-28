@@ -34,10 +34,12 @@ async function startRecorder() {
   recorder.ondataavailable = ({data}) => parts.push(data);
   const ended = new Promise(resolve => {recorder.onstop = resolve;});
   recorder.start();
+  let closing;
+  // Runs again when the user discards a recording that already ended, and the recorder ends itself without the microphone.
   function end() {
     if (recorder.state !== 'inactive') recorder.stop();
     for (const track of stream.getTracks()) track.stop();
-    if (context.state !== 'closed') context.close();
+    closing ??= context.close();
   }
   return {
     /** How loud it is now, from 0 to 1. */
