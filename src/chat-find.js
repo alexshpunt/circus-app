@@ -165,12 +165,20 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     drawCount();
     if (isOlder && !walking) countOlder(++run);
   }
+  // Resolves when the next older part is in the page. It draws a moment after it came.
+  async function loadPart(own) {
+    if (!await history.loadOlder()) return false;
+    for (const until = Date.now()+OPENING; own === run && Date.now() < until && !rowOf(history.conversation.turns[0]);) {
+      await new Promise(resolve => setTimeout(resolve,20));
+    }
+    return own === run;
+  }
   // Loads older parts until one has a place, and goes to it.
   async function walkBack(own) {
     const known = ranges.length;
     walking = true;
     drawCount();
-    while (own === run && ranges.length === known && hasOlder() && await history.loadOlder()) lookAgain();
+    while (own === run && ranges.length === known && hasOlder() && await loadPart(own)) lookAgain();
     if (own !== run) return;
     walking = false;
     if (ranges.length > known) now = ranges.length-known-1;
@@ -238,7 +246,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
       const turn = history ? history.conversation.turnOf(id) : turns()[id];
       if (turn && rowOf(turn)) return turn;
       if (hasOlder()) {
-        if (!await history.loadOlder()) return;
+        if (!await loadPart(own)) return;
       } else if (turns().length && !history || Date.now() > until) return;
       else await new Promise(resolve => setTimeout(resolve,ASK_AGAIN));
     }
