@@ -159,6 +159,31 @@ async function active(view) {
   assert.deepEqual((await names(list)).filter(name => name !== 'New chat'),before.filter(name => name !== 'New chat'));
 }
 
+// A chat goes to the archive while Hidden shows the projects around a row. A helper without its owner is a row of its own.
+async function besideArchive(view) {
+  const {page,tree,shelf,seen,away,names,hide,show} = view;
+  await hide('Website');
+  await seen('Backend').locator('.primary').click();
+  await seen('Backend').and(page.locator('.current')).waitFor();
+  await seen('Backend').hover();
+  await tree.getByTitle('Archive Backend with its helpers').click();
+  const stop = tree.locator('.confirm').getByRole('button',{name:'Stop and archive'});
+  if (await stop.isVisible()) await stop.click();
+  await seen('Backend').waitFor({state:'detached'});
+  assert.equal(await shelf.locator('.current').count(),0,'the next chat is one in sight');
+  assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website']);
+
+  await tree.getByTitle('Show or hide archived chats in Development').click();
+  await tree.getByTitle('Show 3 helpers of Backend').click();
+  await seen('Provider docs').locator('.primary').click();
+  await tree.getByTitle('Archive Provider docs').waitFor({state:'attached'});
+  await hide('Provider docs');
+  assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website','Provider docs']);
+  await show('Provider docs');
+  await seen('Provider docs').waitFor();
+  assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website']);
+}
+
 async function dragOut(view) {
   const {page,tree,list,shelf,seen,away,names,hide} = view,notice = tree.locator('#notice');
   const before = await names(list);
@@ -169,6 +194,12 @@ async function dragOut(view) {
   await notice.getByRole('button',{name:'Undo'}).click();
   await away('Tax return').waitFor();
   assert.equal(await seen('Tax return').count(),0,'Undo hides it again');
+  // The lower half of the row above is its own place.
+  const above = seen(before[before.indexOf('Tax return')-1]).locator('.primary'),{height} = await above.boundingBox();
+  await away('Tax return').locator('.primary').dragTo(above,{targetPosition:{x:40,y:height-4}});
+  await seen('Tax return').waitFor();
+  assert.deepEqual(await names(list),before);
+  await hide('Tax return');
   // Nothing goes into the block by a drag.
   await seen('Website').locator('.primary').dragTo(away('Tax return').locator('.primary'));
   assert.equal(await away('Website').count(),0);
@@ -221,7 +252,7 @@ async function restart(browser) {
 
 (async () => {
   const browser = await chromium.launch();
-  const parts = {hideAndShow,hideProject,active,dragOut,small};
+  const parts = {hideAndShow,hideProject,active,besideArchive,dragOut,small};
   try {
     for (const [name,part] of Object.entries(parts)) {
       const view = await open(browser);

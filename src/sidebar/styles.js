@@ -52,12 +52,14 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines small {font-size:12px;color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
+#list,#sections,#shelf {
+  /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
+  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
+}
 #list,#sections {
   /* The cards keep the gap of the header buttons to every edge, so they end in one line. At the sides the scrollbar
      has a part of it. */
   scrollbar-gutter:stable both-edges;
-  /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
-  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
   padding:var(--edge-gap) calc(var(--edge-gap) - 4px);
   overflow:auto;flex:auto;
 }
@@ -68,8 +70,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .entry:last-child {margin-bottom:0}
 .children {margin-top:var(--gap)}
 /* Hidden keeps to the bottom edge. The list scrolls above it, and the notice of a move comes between them. */
-#shelf:not([hidden]) {order:1;flex:none;display:flex;max-height:50%;box-sizing:border-box;padding:var(--edge-gap);border-top:1px solid var(--rule);
-  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px}
+#shelf:not([hidden]) {order:1;flex:none;display:flex;max-height:50%;box-sizing:border-box;padding:var(--edge-gap);border-top:1px solid var(--rule)}
 #shelf>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #shelf>.entry>.row {flex:none}
 /* The scrollbar stands in the padding, so the cards end in one line with the row above them. */

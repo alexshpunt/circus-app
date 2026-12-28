@@ -43,9 +43,9 @@ function topicState(item) {
   return {word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
     classes:[classes,asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
 }
-// A folded project shows the most urgent state of its chats.
+// A folded project shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
 function groupState(item) {
-  const chats = item.expanded ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat))).filter(chat => chat !== state.selected || agentState(chat) !== 'done');
+  const chats = item.expanded ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
   const urgent = mostUrgent(chats.map(agentState));
   const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has a new reply',
     frozen:'A chat is silent',working:'A chat is working'}[urgent];

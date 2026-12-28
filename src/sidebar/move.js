@@ -34,12 +34,12 @@ function undoMove() {
   render();
 }
 function moveItem(item,parent,before,remember = true) {
-  if (!accepts(parent,item) || before === item) return;
+  if (!accepts(parent,item)) return;
   const from = item.parent;
   const index = from.children.indexOf(item);
   const next = from.children[index+1];
   const {hidden} = item;
-  if (from === parent && before === next) return hidden && show(item);
+  if (before === item || from === parent && before === next) return hidden && show(item);
   from.children.splice(index,1);
   const position = before ? parent.children.indexOf(before) : parent.children.length;
   parent.children.splice(position,0,item);

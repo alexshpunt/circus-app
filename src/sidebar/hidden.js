@@ -1,16 +1,17 @@
 // The user puts a project or a chat out of the way for some time. Hide is only a mark on the row, so its place in the tree stays.
 // The block Hidden at the bottom edge draws the same tree with only what is hidden and the projects around it.
 const isHidden = item => [item,...ancestors(item)].some(place => place.hidden);
-const holdsHidden = item => !item.parked && (item.hidden || item.type !== 'topic' && item.children.some(holdsHidden));
-const hiddenIn = place => place.children.filter(holdsHidden);
-const canShow = item => isHidden(item) && !item.parked && !ownerOf(item);
+const holdsHidden = item => !item.parked && (item.hidden || item.type !== 'topic' && hiddenIn(item).length > 0);
+const hiddenIn = place => rowsIn(place).filter(holdsHidden);
+// A helper goes with its owner, so only a row of its own can hide and come back.
+const canShow = item => isHidden(item) && !item.parked && standsAlone(item);
 const runsTerminal = chat => !!windows.get(chat)?.demo?.terminals().some(({isRunning}) => isRunning);
 
 // Only what rests can go. Answers why a chat or a project must stay in sight.
 function keepsInSight(item) {
   if (item.type === 'group') return topics(item).some(keepsInSight) ? 'Has active agents' : '';
   if (item.launching || item.forking) return 'Starts now';
-  return {working:'Works now',needs:'Waits for you'}[item.agent?.state]
+  return {working:'Works now',needs:'Waits for you'}[asksInReply(item) ? 'needs' : item.agent?.state]
     ?? (helpersOf(item).length ? 'Has helpers' : runsTerminal(item) ? 'Runs a terminal' : '');
 }
 function hide(item) {
@@ -26,14 +27,14 @@ function show(item) {
 }
 // One row leaves a hidden project alone: each other row there gets a mark of its own.
 function bringOut(item) {
-  const path = [...ancestors(item).slice(1),item];
+  const projects = ancestors(item).filter(place => place.type !== 'topic'),path = [...projects.slice(1),item];
   const inHidden = path.slice(path.findIndex(place => place.hidden));
   for (const [n,place] of inHidden.entries()) {
     delete place.hidden;
     const next = inHidden[n+1];
-    if (next) for (const child of place.children) if (child !== next && !child.parked && !isLauncher(child)) child.hidden = true;
+    if (next) for (const child of rowsIn(place)) if (child !== next && !child.parked && !isLauncher(child)) child.hidden = true;
   }
-  for (const project of ancestors(item)) project.expanded = true;
+  for (const project of projects) project.expanded = true;
 }
 // A project that is itself in sight brings back all that is hidden in it.
 function showAllIn(project) {
@@ -52,7 +53,7 @@ function bringOutActive() {
 }
 function visibilityRow(item) {
   if (canShow(item)) return [{name:'Show',icon:actionIcon('show'),run:() => show(item)}];
-  if (item.parked || ownerOf(item)) return [];
+  if (item.parked || !standsAlone(item)) return [];
   const reason = keepsInSight(item);
   return [{name:'Hide',icon:actionIcon('hide'),off:!!reason,value:reason,run:() => hide(item)}];
 }

@@ -20,7 +20,8 @@ function inside(parent,row) {
   return {parent};
 }
 function insertAt(parent,before,left,right,y) {
-  if (!accepts(parent,drag.item) || before === drag.item) return;
+  // A hidden row can also come back to its own place.
+  if (!accepts(parent,drag.item) || before === drag.item && !drag.item.hidden) return;
   const scale = dragScale();
   Object.assign(guide.style,{left:left/scale+'px',width:(right-left)/scale+'px',top:(y/scale-1)+'px'});
   guide.hidden = false;
@@ -28,9 +29,8 @@ function insertAt(parent,before,left,right,y) {
 }
 function destination(x,y) {
   const element = root.elementFromPoint(x,y);
-  if (!tree.contains(element)) return;
   // Hidden is a mark and not a place, so nothing goes there by a drag.
-  if (shelf.contains(element)) return;
+  if (!list.contains(element)) return;
   const empty = element.closest('.empty');
   if (empty) {
     const row = empty.closest('.entry')?.querySelector('.row');

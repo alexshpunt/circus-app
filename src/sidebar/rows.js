@@ -37,9 +37,10 @@ function groupRow(item,appearance) {
     ${create}${closeAction(item)}
   </div>`;
 }
+// The projects and chats that have a row of their own in a project. A helper without its owner is one of them.
+const rowsIn = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
 function visibleChildren(parent) {
-  const rows = parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
-  return rows.filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent)));
+  return rowsIn(parent).filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent)));
 }
 function entry(item) {
   if (item.type === 'topic') {
