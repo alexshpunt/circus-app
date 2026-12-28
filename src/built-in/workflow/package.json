@@ -1,0 +1,22 @@
+{
+  "name": "workflow",
+  "private": true,
+  "circus": {
+    "name": "workflow",
+    "title": "Workflow",
+    "extensions": [
+      "./index.js"
+    ],
+    "instructions": [
+      "Your user can describe kinds of helpers in Circus. Such a kind is a profile: it says when to use it, and it sets the agent, the model and the reasoning level.",
+      "Before you start another agent as a helper, run `hc agents profiles`. If a description fits the task, start the helper with `hc agents start --profile <name> \"<task>\"`, also when you would choose another model. Name the agent and the model yourself only if no profile fits or if the user asks for it."
+    ]
+  },
+  "files": [
+    "index.js",
+    "page.js",
+    "editor.js",
+    "choice.js",
+    "styles.js"
+  ]
+}
