@@ -21,11 +21,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   const page = circus.addPage({title:'Inbox',rows,choose,takeEscape});
   const {view,head} = page;
   const mark = create('span',{className:'ask-mark'}),name = create('h1'),time = create('small');
-  const toChat = button('minibtn','Go to the chat',() => {
-    const {chat} = group();
-    page.close();
-    getStore().openChat(chat);
-  });
+  const toChat = button('minibtn','Go to the chat',() => goTo(group().chat));
   const steps = create('div',{className:'ask-steps'}),bar = create('div',{className:'review-bar'},steps),body = create('div',{className:'ask-body'});
   const main = button('mainbtn','',forward),end = create('div',{className:'ask-end'});
   head.append(mark,name,time,toChat);
@@ -38,18 +34,34 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   const question = () => groups().flatMap(({questions}) => questions).find(({key}) => key === current),group = () => question()?.group;
   const context = () => question() && contexts.hasContext(question()) ? contexts.viewOf(question(),'inbox') : undefined;
 
+  function goTo(chat) {
+    page.close();
+    getStore().openChat(chat);
+  }
+  function close(one) {
+    return {text:'Closed ' + plain(one.questions[0].prompt),restore:getStore().clearGroups([one])};
+  }
+  function clear(all) {
+    return {text:`Cleared ${all.length} from the Inbox`,restore:getStore().clearGroups(all)};
+  }
+  const rowButtons = one => [{icon:'goto',name:'Go to the chat',run:() => goTo(one.chat)},
+    ...getStore().isSending(one) ? [] : [{icon:'park',name:'Close. The question stays in the chat',run:() => close(one)}]];
+  function groupButtons(own) {
+    const free = own.filter(one => !getStore().isSending(one));
+    return free.length ? [{icon:'clear',name:`Clear all ${free.length}. The questions stay in the chats`,run:() => clear(free)}] : [];
+  }
   function rowOf(one) {
     const store = getStore(),{id,chat,level,questions:[first]} = one,number = one.questions.length;
     const about = [store.describe(chat)?.name,first.urgent ?? (first.now && 'for now: ' + first.now)].filter(Boolean).join(' · ');
     const hasFailed = store.faultOf(one) !== undefined;
-    return {id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:plain(first.prompt) + '\n' + about,chosen:one === group(),
+    return {buttons:rowButtons(one),id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:plain(first.prompt) + '\n' + about,chosen:one === group(),
       search:one.questions.flatMap(({prompt,options = [],urgent,now}) => [prompt,urgent,now,...options.flatMap(({label,about}) => [label,about])]).filter(Boolean).join(' '),
       word:hasFailed ? 'Failed' : store.isSending(one) ? 'Sending…' : number > 1 ? number + ' questions' : ''};
   }
   function rows() {
     const levels = getStore()?.levels ?? [];
     return {searches:'Search the Inbox…',groups:levels.map((name,level) => ({name,level,own:groups().filter(one => one.level === level)})).filter(({own}) => own.length)
-      .map(({name,level,own}) => ({name,look:LOOKS[level],note:own.length,rows:own.map(rowOf)}))};
+      .map(({name,level,own}) => ({buttons:groupButtons(own),buttonsOf:ids => groupButtons(own.filter(({id}) => ids.includes(id))),name,look:LOOKS[level],note:own.length,rows:own.map(rowOf)}))};
   }
   function choose(key) {
     if (key || !question()) current = key ?? groups()[0]?.id;

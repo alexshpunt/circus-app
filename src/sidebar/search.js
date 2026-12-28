@@ -146,7 +146,8 @@ function filterRows(page) {
   const words = pageHasField() ? wordsOf(query.value) : [];
   if (!words.length) return page;
   const groups = page.groups.map(group => ({...group,rows:group.rows.filter(({name,about,title,search}) => fits([name,about,title,search].join(' '),words))}))
-    .filter(({rows}) => rows.length).map(group => ({...group,note:group.note && group.rows.length}));
+    .filter(({rows}) => rows.length)
+    .map(group => ({...group,note:group.note && group.rows.length,buttons:group.buttonsOf?.(group.rows.map(({id}) => id)) ?? group.buttons}));
   return {...page,groups,empty:'Nothing found for “'+query.value.trim()+'”.'};
 }
 query.oninput = () => {

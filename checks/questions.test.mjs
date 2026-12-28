@@ -173,6 +173,16 @@ test('a cleared question is over until the user opens it again',() => {
   assert.deepEqual([prompts(),store.closedOf('a')],[[['Which?']],[]]);
 });
 
+test('whole groups of several chats leave the Inbox without a word to the agents, and come back together',() => {
+  const chats = {a:[agent([block('Which?'),block('Why?')].join('\n'))],b:[agent(block('Later?',' background'))],c:[agent(block('Old?')),user('Wait')]};
+  const {store,prompts,kept} = openStore(chats),before = prompts();
+  const undo = store.clearGroups(store.groups());
+  assert.deepEqual([prompts(),store.closedOf('a').map(({answer}) => answer)],[[],['No answer','No answer']]);
+  assert.deepEqual(openStore(chats,{kept}).prompts(),[],'also after a restart');
+  undo();
+  assert.deepEqual(prompts(),before);
+});
+
 test('a question that the agent asked again is once in the list, with its last state',() => {
   const chats = {a:[agent(block('Go on?'),'09:00'),user('Wait'),agent(block('Go on?'),'09:10'),agent(block('Go on?'),'09:20')]};
   const {store,tell,prompts} = openStore(chats);

@@ -109,6 +109,12 @@ ${require('sidebar/project-styles')}
 @media (hover:hover) and (pointer:fine) {
   #tree .row:not(:hover,:has(:focus-visible)) .icon-button {opacity:0;pointer-events:none}
 }
+#sections .row.two-lines .icon-button {--plate-y:10px}
+@media (hover:hover) and (pointer:fine) {
+  /* The text of a question keeps the whole row until the pointer comes. Not display:none, as in a row of a chat with a
+     word: Tab must reach the buttons, and the first icon holds the gradients of all others with its name. */
+  #sections .row:not(:hover,:has(:focus-visible)) .icon-button {display:grid;position:absolute;opacity:0;pointer-events:none}
+}
 /* The hit area fills the height of the row, and the plate keeps one gap to its edges and to the next button. */
 .row .icon-button {--plate-y:calc((var(--row) - 26px)/2);--plate-x:var(--gap)}
 .row .icon-button + .icon-button {margin-left:calc(-1*var(--gap))}
