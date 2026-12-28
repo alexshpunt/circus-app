@@ -97,6 +97,8 @@ module.exports = function connectPage({webPages,comments,name,isDemo},place,{com
   function leave() {
     if (!isOpen) return;
     isOpen = false;
+    // Keeps the text of an open comment.
+    notes.close();
     content.remove();
     for (const {sheet} of docs.values()) sheet.remove();
     if (!head) return;

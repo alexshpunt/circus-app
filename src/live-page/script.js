@@ -4,8 +4,8 @@
 const insideSource = require('live-page/source');
 
 /**
- * inside: the text of a function inside(send) for each document of the page. send(value) goes to onMessage(value). It can
- * return functions that the host calls by their name.
+ * inside: the text of a function inside(send) for each document of the page. send(value) goes to onMessage(value). What it
+ * sends before the first request of the host is lost. It can return functions that the host calls by their name.
  */
 module.exports = (inside = '() => {}') => `(() => {
   if (window !== top || globalThis.circus) return;

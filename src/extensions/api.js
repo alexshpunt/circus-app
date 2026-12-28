@@ -40,6 +40,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
   }
   function connectWithComments(place,options) {
     const kept = pageComments.get(options.comments.tab) ?? {comments:ownComments};
+    if (!kept.comments) throw new Error('Comments on a page in a tab of addTabs() need addComments({open, knows}) first');
     const page = connectPage({webPages,isDemo:chat.isDemo,...kept},place,{...guardAll(options),comments:guardAll(options.comments)});
     kept.connected?.(page);
     return page;
@@ -176,7 +177,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * address, by default one for the whole tab. visit(name) goes to it. uncover() takes away what lies over the page. The
      * extension then needs addComments({open, knows}).
      * With `comments` the option `inside` takes the place of `script`: the text of a function inside(send) that runs in each
-     * document of the page. send(value) goes to onMessage(value).
+     * document of the page. send(value) goes to onMessage(value). What it sends before the page has loaded can be lost.
      */
     webPages:webPages && {
       openOutside:webPages.openOutside,

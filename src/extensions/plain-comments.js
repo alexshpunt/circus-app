@@ -45,8 +45,11 @@ function cover({page,box,name,show,thing:first,goTo,...content},contents) {
       if (hostOf(note) === doc) return true;
       goTo?.(hostOf(note).thing?.id);
       if (!isOnText(note)) return true;
-      // The thing itself can be gone.
-      if (hostOf(note) !== doc) return lose(note);
+      if (hostOf(note) !== doc) {
+        // The thing itself is gone. The comment opens without its words.
+        lose(note);
+        return true;
+      }
       settle(note);
       if (note.lost) wait(note);
       return !note.lost;

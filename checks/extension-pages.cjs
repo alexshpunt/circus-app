@@ -125,6 +125,32 @@ const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
     await app.locator('#input').press('Enter');
     await page.waitForFunction(() => sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('In blue'))));
     assert.match(await page.evaluate(() => sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text).join('\n')),/Board page · This week\s*\n.*Paint the wall/);
+
+    // What the user typed into a comment stays when the tab closes.
+    await site({chosen:{place:{element:true,css:['#door']},quote:'Hang the door',scope:'This week',rects}});
+    await popup.locator('[data-act=comment]').click();
+    await popup.locator('textarea').fill('On the left');
+    await app.locator('#paneTabs [aria-selected=true]').focus();
+    await page.keyboard.press('Control+w');
+    await tab.waitFor({state:'detached'});
+    await openView(app,'Board');
+    await load();
+    await tab.locator('.review-list button').filter({hasText:'Hang the door'}).waitFor({state:'attached'});
+
+    // Without comments the page has no row of buttons, and the script of the extension still works.
+    await page.keyboard.press('Control+,');
+    await app.locator('#sections').getByRole('button',{name:'Extensions'}).click();
+    await app.locator('[data-extension=annotations]').uncheck();
+    await page.keyboard.press('Escape');
+    await tab.locator('.review-head:visible').waitFor({state:'detached'});
+    await app.locator('#paneTabs [aria-selected=true]').focus();
+    await page.keyboard.press('Control+w');
+    await tab.waitFor({state:'detached'});
+    await openView(app,'Board');
+    site = await load();
+    await site({own:{pressed:'no comments'}});
+    await app.locator('#paneTabs [aria-selected=true]').filter({hasText:'no comments'}).waitFor();
+    assert.equal(await tab.locator('.review-head:visible,.inspect').count(),0);
     assert.equal(await errors.count(),0);
 
     // The script really runs in a page: the marks of the user, the messages of the extension and its functions.

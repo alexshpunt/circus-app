@@ -10,9 +10,8 @@ module.exports = ({pages,zoom}) => ({
    * opened. It has its address and its script already. aside: whether the view shows the page itself for now. The real
    * one lives on behind it.
    * onState({url, title, loading, failed, back, forward}): failed says that the page at this address did not load.
-   * onMessage(what the script sent), onSilent(): no script runs in
-   * the page, onOpen(number of a page that this one opened), onClose(): the page wants to
-   * close, or its element left the document.
+   * onMessage(what the script sent), onSilent(): no script runs in the page, onOpen(number of a page that this one
+   * opened), onClose(): the page wants to close, or its element left the document. It does not run after close().
    */
   connect(place,{script = null,opened,aside,onState,onMessage,onSilent,onOpen,onClose}) {
     const asked = [];
@@ -51,6 +50,7 @@ module.exports = ({pages,zoom}) => ({
     });
     const pictured = keepPlace(place,{
       aside,gone() {
+        if (!isOpen) return;
         close();
         onClose?.();
       },

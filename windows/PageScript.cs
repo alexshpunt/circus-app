@@ -4,7 +4,7 @@ using Microsoft.Web.WebView2.Core;
 
 namespace Circus;
 
-// The script of the app inside a real web page (such as src/built-in/browser/inside). It runs in a world of its own: the page shares
+// The script of the app inside a real web page (such as src/live-page/script.js). It runs in a world of its own: the page shares
 // its elements with it, but the scripts of the page cannot see it, call it or answer in its name.
 internal sealed class PageScript(CoreWebView2 web, Action<JsonElement> heard, Action silent)
 {
@@ -12,7 +12,7 @@ internal sealed class PageScript(CoreWebView2 web, Action<JsonElement> heard, Ac
     // The page that is in the view now. Each new document has another one.
     int? context;
     // Two documents can have the same context, because each process of the browser counts its own. So a request for a
-    // page that has just gone can land in the next one. The page knows it by this number (src/built-in/browser/inside/index.js).
+    // page that has just gone can land in the next one. The page knows it by this number (src/live-page/script.js).
     int documents;
     public int Document => documents;
 
