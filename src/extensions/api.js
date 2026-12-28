@@ -142,6 +142,15 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     },
     /** The elements of Circus. Use them, so that the extension looks and works as the rest. */
     kit,
+    /** Calls run(event) for each key that the user presses in the chat and that nothing took. */
+    onKey(run) {
+      const listen = guard(run),take = event => {
+        // The window passes on the keys of the sidebar as events of its own.
+        if (event.isTrusted && !event.defaultPrevented) listen(event);
+      };
+      document.addEventListener('keydown',take);
+      undo(() => document.removeEventListener('keydown',take));
+    },
     /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent changed. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);

@@ -23,7 +23,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   const all = button('','All',() => show(current === ALL ? open()[0]?.key : ALL));
   const steps = create('div',{className:'ask-steps'}),body = create('div',{className:'ask-body'}),end = create('div',{className:'ask-end'});
   const next = button('mainbtn','Next',forward);
-  next.title = 'Enter';
+  next.title = 'Enter, or Ctrl+Enter to send';
   box.classList.add('ask-user-tab');
   box.append(create('div',{className:'review-bar'},all,steps),body,end);
 
@@ -136,12 +136,20 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     const keys = questions().map(({key}) => key),left = open().map(({key}) => key).filter(key => key !== current);
     show(left.find(key => keys.indexOf(key) > keys.indexOf(current)) ?? left[0]);
   }
+  function send() {
+    if (current === ALL) return forward();
+    const {group} = question();
+    if (!getStore().count(group)) return;
+    contexts.send(group);
+    // The list takes the place of the form that had the focus.
+    box.focus({preventScroll:true});
+  }
   function step(by) {
     const keys = [ALL,...questions().map(({key}) => key)],wanted = keys[keys.indexOf(current) + by];
     if (wanted) show(wanted);
   }
   contexts.readByKeys(box,context);
-  answerByKeys(box,{store:getStore,current:question,form:() => form,forward,step});
+  answerByKeys(box,{store:getStore,current:question,form:() => form,forward,send,step});
   box.addEventListener('keydown',event => {
     if (event.key !== 'Escape' || !event.target.closest('.answer-input')) return;
     event.stopPropagation();

@@ -1,20 +1,32 @@
 // The questions in the text of the agent. An open one is a form, and one that is over shows its answer.
 const {create,button,drawing} = require('./dom');
-const {createForm,chooseByKey,createFault,sendText} = require('./form');
+const {createForm,isSendKey,chooseByKey,createFault,sendText} = require('./form');
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten} = require('./text');
 
 /** showInTab(key, act): opens the question in the tab. act(view) gets its context. */
 module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   const {kit,chat} = circus;
-  let blocks = [];
+  // used: the block that had the focus last.
+  let blocks = [],used;
   circus.addBlock(LANGUAGE,(box, {source,before,reply}) => {
     const known = blocks.find(block => block.box === box);
     if (known) known.reply = reply;
     else {
       const number = findBlocks(before).filter(block => block.source === source).length;
-      blocks.push({box,reply,key:keyOf(chat.id,{source,number}),question:parseQuestion(source)});
+      const block = {box,reply,key:keyOf(chat.id,{source,number}),question:parseQuestion(source)};
+      blocks.push(block);
+      box.addEventListener('focusin',() => {used = block});
     }
     paint();
+  });
+  // A press on a text takes the focus away from the form. The key still belongs to the answer until the user goes to
+  // another control, such as the message field.
+  circus.onKey(event => {
+    if (!isSendKey(event) || !used?.box.isConnected || !used.box.checkVisibility()) return;
+    const {activeElement} = document,group = getStore()?.find(used.key)?.group;
+    if (!group || !used.box.contains(activeElement) && !activeElement.contains(used.box)) return;
+    event.preventDefault();
+    if (!event.repeat) contexts.send(group);
   });
 
   function toTab(key) {
@@ -45,7 +57,7 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   function paintEnd(end, group) {
     const store = getStore(),fault = store.faultOf(group);
     if (fault) return end.replaceChildren(createFault(fault,() => contexts.send(group)));
-    const send = button('mainbtn',sendText(store,group),() => contexts.send(group));
+    const send = button('mainbtn',sendText(store,group),() => contexts.send(group),'Ctrl+Enter');
     send.disabled = store.isSending(group) || !store.count(group);
     end.replaceChildren(create('div',{className:'ask-actions'},send));
   }
