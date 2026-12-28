@@ -167,8 +167,8 @@ module.exports = function createExtensions(host) {
       windowHalves = halves;
       for (const own of [...running.values()]) for (const run of own.follows) if (isRunning(own)) meet(own,run);
     },
-    /** id: goes to choose() of the page. */
-    openPage:(name, id) => running.get(name)?.page?.open(id),
+    /** id: goes to choose() of the page. keepFocus: the focus stays where it is. */
+    openPage:(name, id, keepFocus) => running.get(name)?.page?.open(id,keepFocus),
     /** What the comments of the message need from the views of extensions. */
     reviews:() => parts?.comments.reviews() ?? [],
     /** What the user typed and chose and did not send, for restore() after a start of the window. */

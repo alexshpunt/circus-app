@@ -70,8 +70,8 @@ function showSession(target, item, pressed) {
 function updateSession(session, item) {
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
-  // A new row is selected before its chat document finishes loading.
-  if (session !== chat() || displayed !== state.selected) {
+  // A new row is selected before its chat document finishes loading. A guest is in front without its row.
+  if (session !== chat() || displayed !== state.selected || item !== displayed) {
     // A launch goes on after the user left the chat.
     if (info && readSession(info,item)) render();
     return updateAgent(session,item);

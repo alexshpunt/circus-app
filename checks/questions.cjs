@@ -149,6 +149,43 @@ let failed;
   assert.match(await rows.first().innerText(),/Old site · the lease ends tonight/);
   await context.getByText('The new site works.').waitFor();
   await shot('inbox');
+
+  // The question stands in the chat that asked it, with the side panel of that chat. The user stays in theirs.
+  const chosen = page.locator('#projects #tree .row.current .name'),tree = find('#docFiles .file-tree'),fileNamed = name => tree.locator('.tree-row').getByText(name,{exact:true});
+  assert.deepEqual(await resumed(),['shop','site'],'the chat that asks opens');
+  await openView(app,'Files');
+  await fileNamed('log.md').waitFor({state:'attached'});
+  assert.equal(await fileNamed('plan.md').count(),0,'not the files of the chat below');
+  await shot('files-of-the-agent');
+  await rows.filter({hasText:PAY}).click();
+  await ask(view,PAY).waitFor();
+  await openView(app,'Files');
+  await fileNamed('plan.md').waitFor({state:'attached'});
+  await openView(app,'Questions');
+  await find('.ask-inbox').focus();
+  await rows.first().click();
+  await ask(view,OLD).waitFor();
+  await fileNamed('log.md').waitFor({state:'attached'});
+  await find('.ask-inbox:focus').waitFor();
+  assert.ok(await find('#panelHeader').isVisible(),'the panel is as the user left it');
+  await page.keyboard.press('Escape');
+  await view.waitFor({state:'hidden'});
+  await ask(chat,PAY).waitFor();
+  assert.equal(await chosen.textContent(),'Payments','the way back leads to the chat of the user');
+  assert.equal(await page.locator('.chat-tab.current').getAttribute('data-chat'),await page.locator('#projects #tree .row.current').first().getAttribute('data-id'));
+  await find('.dockwrap :focus').waitFor();
+  await inbox.click();
+  await ask(view,OLD).waitFor();
+  // The keys of the list go on in the list when the next question is in another chat.
+  await rows.first().focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await ask(view,PAY).waitFor();
+  await page.locator('#sections :focus').waitFor();
+  await page.locator('#projects #notice').getByRole('button',{name:'Undo'}).click();
+  await rows.filter({hasText:OLD}).click();
+  await ask(view,OLD).waitFor();
   // The field over the rows finds the question, its options and the name of the chat.
   const search = page.locator('#projects .finder input[type=text]'),names = async () => (await rows.allInnerTexts()).map(words => words.split('\n')[0]);
   await page.keyboard.press('Control+f');
