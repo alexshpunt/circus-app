@@ -227,7 +227,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await page.waitForTimeout(500);
     assert.notEqual(await at('.sound-bar b').innerText(),'0:00.0');
     await openView(app,'Changes');
-    await at('.diff-page').waitFor();
+    await at('#docChanges .diff-page').waitFor();
     assert.deepEqual(await left(app),[],'Changes');
 
     // On again without a restart.
