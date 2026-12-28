@@ -1,4 +1,5 @@
-// The terminals that the agent runs in the background: a row above the message field while one runs, and the tab Terminals.
+// The terminals of the chat: a row above the message field while the agent runs one in the background, and the tab Terminals.
+// The user starts more of their own there.
 const createTab = require('./tab');
 
 module.exports = function showTerminals(circus) {

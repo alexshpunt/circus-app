@@ -11,6 +11,7 @@ const JOURNAL_HEADER = 'circus-journal';
 const CAUGHT_UP = ': caught up';
 /** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
 const HELPERS_CHANGED = '_circus/helpers_changed';
+const SHELLS_CHANGED = '_circus/shells_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 
@@ -32,6 +33,8 @@ export class AgentHost {
   /** The chats that agents started for their own work. */
   #helpers = [];
   #closed = [];
+  /** The terminals that the user started, in all chats. Nothing until the host told them. */
+  #shells;
   #settings;
   #journal;
   #lastSeq = 0;
@@ -84,7 +87,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -96,6 +99,14 @@ export class AgentHost {
       else if (op === 'search') reply({op:'done',id,result:await this.#search(search,send)});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
+      else if (op === 'start_shell') {
+        await this.#startShell({id:terminal,chat,folder});
+        reply({op:'done',id});
+      }
+      else if (op === 'end_shell') {
+        await this.#endShell(terminal);
+        reply({op:'done',id});
+      }
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});
@@ -117,7 +128,7 @@ export class AgentHost {
 
   #introduction() {
     const agents = this.#agents.map(agent => ({...agent,...this.#index.facts(agent.id)}));
-    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,closed:this.#closed,...this.#settings,...(this.#isReading && {reading:true})};
+    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,closed:this.#closed,shells:this.#shells,...this.#settings,...(this.#isReading && {reading:true})};
   }
   #broadcast(message) {
     for (const send of this.#pages) this.#tell(send,message);
@@ -139,6 +150,7 @@ export class AgentHost {
     await this.#readAgents();
     await this.#readSettings();
     await this.#readHelpers();
+    await this.#readShells();
   }
   async #readHelpers() {
     // The closed ones first: a helper that closes between the questions must not be in both lists. The window would open it
@@ -158,6 +170,33 @@ export class AgentHost {
   async #tellHelpers() {
     await this.#readHelpers();
     this.#broadcast(this.#introduction());
+  }
+  async #readShells() {
+    // A host that just started does not know them yet, and tells when it does. The windows keep the last list until then.
+    this.#shells = await this.#askForList('/shells') ?? this.#shells;
+  }
+  async #tellShells() {
+    await this.#readShells();
+    this.#broadcast(this.#introduction());
+  }
+  async #startShell(shell) {
+    try {
+      await this.#askAgain(() => this.#post('/shells',shell));
+    } catch (error) {
+      if (error.status === 404) throw new Error('This machine needs a newer Circus Core.');
+      throw error;
+    }
+    // The window finds it in the list when the answer comes.
+    await this.#tellShells();
+  }
+  async #endShell(id) {
+    try {
+      await this.#askAgain(() => this.#connection.text(`/shells/${encodeURIComponent(id)}`,{method:'DELETE'}));
+    } catch (error) {
+      // It ended by itself in the meantime.
+      if (error.status !== 404) throw error;
+    }
+    await this.#tellShells();
   }
   /** The host looks for the extensions of its machine with this question. */
   async #readAgents() {
@@ -290,6 +329,7 @@ export class AgentHost {
     const before = this.#index.facts(line.agent),lines = this.#index.take(line);
     if (this.#isNewJournal) return;
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
+    if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
     const learned = this.#index.facts(line.agent) !== before;
     if (learned) this.#broadcast(this.#introduction());
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});

@@ -3,7 +3,7 @@
 // file of src/. A path without a line here goes into both. When a view gets real content, delete its line.
 const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js',
   'review/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
-  'document-review/pricing.css','terminal/commands.js','built-in/browser/pages.js','built-in/browser/sample-history.js',
+  'document-review/pricing.css','built-in/browser/pages.js','built-in/browser/sample-history.js',
   'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js'];
 const noView = 'module.exports=()=>null;';
 
@@ -12,7 +12,6 @@ export const standIns = {
   // Views without real content yet.
   'changes/index.js':noView,
   'changes/example.js':'module.exports=[];',
-  'terminal/index.js':noView,
   'files/example.js':'module.exports=()=>[];',
   // The agent gets the recording itself: no service turns speech into text yet.
   'speech/dictation.js':{file:'speech/voice-message.js'},

@@ -6,11 +6,15 @@
     const sessionWatchers=new Set();
     const hearFrom=machine=>(agent,session)=>{for(const watcher of sessionWatchers)watcher({agent,session,machine})};
     const here=connectHost(post,hearFrom());
-    // Watches the helpers of each machine that a chat uses.
-    const helperWatchers=new Set();
-    function watchHelpersOf({api:link},machine){
-      let known,gone;
+    // Watches the helpers and the terminals of the user on each machine that a chat uses.
+    const helperWatchers=new Set(),shellWatchers=new Set();
+    function watchListsOf({api:link},machine){
+      let known,gone,shells;
       link.watch(()=>{
+        if(link.shells()!==shells){
+          shells=link.shells();
+          for(const watcher of shellWatchers)watcher();
+        }
         const helpers=link.helpers(),closed=link.closed();
         if(helpers===known&&closed===gone)return;
         [known,gone]=[helpers,closed];
@@ -21,13 +25,13 @@
     function bringTo({api:link}){
       if(brought)link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
     }
-    watchHelpersOf(here);
+    watchListsOf(here);
     // Connects again after a failure.
     function on(machine){
       if(!machine||machine===THIS_COMPUTER)return api;
       if(!far.has(machine)){
         far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine)));
-        watchHelpersOf(far.get(machine),machine);
+        watchListsOf(far.get(machine),machine);
         bringTo(far.get(machine));
         post({op:'connect',machine});
       }
@@ -55,6 +59,21 @@
         for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine,link.closed());
         return ()=>helperWatchers.delete(watcher);
       },
+      // The terminals of the user on a machine, in all chats. It does not connect to the machine.
+      shellsOn:machine=>(machine?far.get(machine)?.api:here.api)?.shells()??[],
+      watchShells(watcher){shellWatchers.add(watcher);return ()=>shellWatchers.delete(watcher)},
+      // Ends the terminals of a chat that goes for good, as soon as each machine tells about them.
+      endShells({chat,machines}){
+        for(const machine of machines){
+          const link=machine?on(machine):here.api,unwatch=link.watch(end);
+          function end(){
+            if(!link.shells())return;
+            unwatch();
+            for(const shell of link.shells())if(shell.chat===chat)link.endShell(shell.id).catch(error=>console.warn('A terminal did not end:',error));
+          }
+          end();
+        }
+      },
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
       // watcher gets {agent, session, machine} with each line of a session.
       watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
@@ -69,7 +88,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,settings,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,shells,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -99,6 +118,7 @@
         ({agents,home,extensions=[],settings,defaultPrompt}=message);
         helpers=latest(helpers,message.helpers);
         closed=latest(closed,message.closed);
+        if(message.shells)shells=latest(shells,message.shells);
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
@@ -142,6 +162,11 @@
       helpers:()=>helpers,
       // The helpers that their owners closed for good: {agent, session}.
       closed:()=>closed,
+      // The terminals that the user started, in all chats: {id, chat, number, started_at, ended_at, exit_code}.
+      shells:()=>shells,
+      // Resolves when the list has the new one.
+      startShell:(terminal,chat,folder)=>ask({op:'start_shell',terminal,chat,folder}),
+      endShell:terminal=>ask({op:'end_shell',terminal}),
       // The user is done with a helper: its owner hears of its stops again.
       giveBack:session=>ask({op:'give_back',session}),
       settings:()=>settings,defaultPrompt:()=>defaultPrompt,

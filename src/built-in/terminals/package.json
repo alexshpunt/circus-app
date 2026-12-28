@@ -3,7 +3,7 @@
   "private": true,
   "circus": {
     "name": "terminals",
-    "title": "Terminals of the agent",
+    "title": "Terminals",
     "extensions": [
       "./index.js"
     ]

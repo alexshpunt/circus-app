@@ -25,6 +25,8 @@ function editorRuntime(read) {
 // The page has a limit of lines, and nobody reads the comments there. An empty line goes too, and the last break,
 // because the page has its own one after each part.
 const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/)?\n/gm, '').trimEnd();
+// A line with only closing brackets joins the line before. Not for a source with template strings or comments after code.
+const withoutClosingLines = source => source.replace(/\n[ \t]*([})\];,]+)(?=\n)/g, '$1');
 
 /** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
 export function assemble(read, fixture, scenario = 'demo', validate) {
@@ -106,7 +108,7 @@ function build(read, {samples, kitOf, validate}) {
     REVIEW: withoutComments(read('review/bar.js')),
     SAMPLES: withoutComments(samples),
     WINDOWS: withoutComments(read('windows.js')),
-    AGENTS: withoutComments(read('real/link.js') + read('updates/link.js')),
+    AGENTS: withoutClosingLines(withoutComments(read('real/link.js') + read('updates/link.js'))),
     SANDBOX: withoutComments(read('sandbox/desktop.js')),
   });
   validate?.(frame, desktop);

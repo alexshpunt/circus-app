@@ -459,7 +459,7 @@ document.addEventListener('keydown',e=>{
 },true);
 /*DOCUMENT_REVIEW*/
 const contents=require('contents/index')();
-let changesReview,filesReview,fileViewers,terminals,largePicture;
+let changesReview,filesReview,fileViewers,largePicture;
 const embeds=require('embeds/index')({
   render:draftEditor.render,steps:{editDiff,codeRow,esc},openLink:require('links/index').open,icon:ico('copy'),
   async give(content){
@@ -482,7 +482,7 @@ const embeds=require('embeds/index')({
   },
   changed(work){work();followColumns()}
 });
-const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),terminals,largePicture].filter(Boolean);
+const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),largePicture].filter(Boolean);
 require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
 const savedMarks=require('contents/kept')(cfg.annotations,turns);
@@ -577,6 +577,5 @@ if(fileParts){
     ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
     viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
   });
-  terminals=require('terminal/index')({files:projectFiles,panels,clock,contents});
 }
 panels?.restore(home?undefined:cfg.layout);

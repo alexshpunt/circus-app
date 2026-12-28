@@ -11,7 +11,7 @@ module.exports = function createPane({terminal,attach,typed,look,clock,act,tools
   let run;
   const screen = createScreen({terminal,attach,look,
     typed() {
-      if (typed.has(terminal.id)) return;
+      if (terminal.isOwn || typed.has(terminal.id)) return;
       typed.add(terminal);
       act.changed();
     },
@@ -38,17 +38,17 @@ module.exports = function createPane({terminal,attach,typed,look,clock,act,tools
       box.remove();
     },
     draw(own, {isStopping,fault,isLost,isTaken}) {
-      const takes = look.get().typing === 'take',canType = own.isRunning && !own.readOnly && !isLost && (!takes || isTaken);
+      const takes = look.get().typing === 'take' && !own.isOwn,canType = own.isRunning && !own.readOnly && !isLost && (!takes || isTaken);
       screen.draw(own,canType);
       const facts = factsOf(own,clock.now(),isStopping);
-      const notes = !own.isRunning ? facts
+      const notes = !own.isRunning ? fault ? 'Not cleared: ' + fault : facts
         : isLost ? 'No connection. Trying again…'
         : fault ? 'Not stopped: ' + fault
         : own.readOnly ? 'Read only · ' + facts
         : typed.has(own.id) && !isStopping ? 'You typed here, the agent will know' : facts;
       if (words.textContent !== notes) words.textContent = words.title = notes;
-      foot.classList.toggle('failed',!!fault || isLost && own.isRunning || !!own.exit);
-      if (fault && !isLost) offer('Try again','Stop this terminal',() => act.stop(own.id));
+      foot.classList.toggle('failed',!!fault || isLost && own.isRunning || !!own.exit || own.isOwn && !own.isRunning);
+      if (fault && !isLost) offer('Try again',own.isRunning ? 'Stop this terminal' : 'Take it off the list, with its output',() => act.stop(own.id));
       else if (!own.isRunning) offer('Clear','Take it off the list, with its output',() => act.clear([own.id]));
       else if (takes && own.isRunning && !own.readOnly && !isLost)
         offer(isTaken ? 'Hand back' : 'Take over',isTaken ? 'The agent types again' : 'Type in the place of the agent',() => { act.take(own.id,!isTaken); screen.focus(); });

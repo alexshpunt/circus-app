@@ -1,6 +1,7 @@
 // One chat with a real agent. The conversation follows the journal of its session, and this part sends
 // what the user does: messages, answers, choices of a model, a stop and a restart.
 const attachTo = require('real/screens');
+const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
@@ -20,11 +21,13 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
 /**
  * links: the connections of the page to the agent hosts.
  * state: the choices of the chat, shared with the composer.
+ * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
- * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) {
+module.exports = function createRealChat({links,saved,state,terminals,clock,pictures,ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
+  const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
@@ -322,13 +325,14 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
 
   return {
     conversation,open,send,loadOlder,countOlder,readPicture:pictures.read,
-    /** What the agent runs in the background, see real/background. */
+    /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{
-      list:() => conversation.terminals(),
+      list:() => conversation.terminals().concat(own.list()).sort((a, b) => b.isRunning - a.isRunning),
       /** Resolves with the text. */
-      output:async id => conversation.outputOf(id) ?? await link().output(id),
-      attach:(id, screen) => conversation.attachTo(id,screen) ?? attachTo(link(),id,screen,() => conversation.terminals().some(one => one.id === id && one.isRunning)),
-      stop:id => ask('terminal/cancel',{terminalId:id})
+      output:async id => own.has(id) ? own.output(id) : conversation.outputOf(id) ?? await link().output(id),
+      attach:(id, screen) => own.has(id) ? own.attach(id,screen) : conversation.attachTo(id,screen) ?? attachTo(link(),id,screen,() => conversation.terminals().some(one => one.id === id && one.isRunning)),
+      start:own.start,
+      stop:id => own.has(id) ? own.stop(id) : ask('terminal/cancel',{terminalId:id})
     },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),

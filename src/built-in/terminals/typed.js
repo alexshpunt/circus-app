@@ -5,6 +5,7 @@ const {nameOf} = require('./text');
 /** Returns {has(id), add(terminal)}. */
 module.exports = function createTyped({draft,addMessagePart}) {
   // Kept with the draft of the message: {id, name}.
+  // The agent does not hear of the terminals of the user.
   const known = () => draft.get() ?? [],has = id => known().some(one => one.id === id);
   const part = addMessagePart({
     rides:true,
@@ -18,7 +19,7 @@ module.exports = function createTyped({draft,addMessagePart}) {
   return {
     has,
     add(terminal) {
-      if (has(terminal.id)) return;
+      if (terminal.isOwn || has(terminal.id)) return;
       draft.set([...known(),{id:terminal.id,name:nameOf(terminal)}]);
       part.update();
     }

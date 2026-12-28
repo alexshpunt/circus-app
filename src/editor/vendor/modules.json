@@ -239,6 +239,9 @@
   "real/screens": [
     "../../real/screens.js"
   ],
+  "real/own-terminals": [
+    "../../real/own-terminals.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],
@@ -603,15 +606,6 @@
   ],
   "snapshots/still": [
     "../../snapshots/still.js"
-  ],
-  "terminal/index": [
-    "../../terminal/index.js"
-  ],
-  "terminal/commands": [
-    "../../terminal/commands.js"
-  ],
-  "terminal/styles": [
-    "../../terminal/styles.js"
   ],
   "own-colors": [
     "../../own-colors.js"

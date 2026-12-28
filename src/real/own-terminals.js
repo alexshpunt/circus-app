@@ -1,0 +1,52 @@
+// The terminals that the user started in this chat. They belong to the user alone, so the agent does not hear of them.
+// They run in Circus Core on the machine that the chat had at their start, and go on without the window.
+const attachTo = require('real/screens');
+
+/**
+ * links: the connections of the page to the agent hosts. place(): the machine and the folder of the chat now.
+ * kept: {get(), set(value)}, saved with the chat: {chat, machines}. chat: the name that the core has for this chat, because
+ * a new chat has no session yet. machines: where it started terminals, '' for this computer.
+ * changed(): the list is another one. The other functions: see `terminals` in extensions/api.js.
+ */
+module.exports = function createOwnTerminals({links,place,kept,toClock,changed}) {
+  const machines = () => kept.get()?.machines ?? [];
+  function all() {
+    return machines().flatMap(machine => {
+      const own = links.shellsOn(machine).filter(({chat}) => chat === kept.get().chat);
+      return own.map(shell => ({...shell,machine}));
+    });
+  }
+  const find = id => all().find(shell => shell.id === id);
+  const linkOf = id => links.on(find(id)?.machine);
+  // It tells about its terminals as soon as it is connected.
+  machines().forEach(links.on);
+  let shown = JSON.stringify(all());
+  const unwatch = links.watchShells(() => {
+    const now = JSON.stringify(all());
+    if (now === shown) return;
+    shown = now;
+    changed();
+  });
+  window.addEventListener('pagehide',unwatch);
+
+  return {
+    has:id => !!find(id),
+    list:() => all().map(({id,number,machine,started_at,ended_at,exit_code}) => ({
+      id,machine,isOwn:true,name:'Terminal' + (number > 1 ? ' ' + number : ''),command:'',program:'',canStop:true,
+      isRunning:!ended_at,began:toClock(Date.parse(started_at)),
+      ...(ended_at && {end:toClock(Date.parse(ended_at)),exit:exit_code ?? undefined})
+    })),
+    output:id => linkOf(id).output(id),
+    attach:(id, screen) => attachTo(linkOf(id),id,screen,() => !!find(id) && !find(id).ended_at),
+    /** The caller chooses the ID. A second start with the same ID starts nothing. */
+    async start(id) {
+      const {folder,machine:name} = place(),machine = links.machineOf(name) ?? '';
+      const {chat = crypto.randomUUID()} = kept.get() ?? {};
+      if (!machines().includes(machine)) kept.set({chat,machines:[...machines(),machine]});
+      await links.on(machine).startShell(id,chat,folder);
+    },
+    async stop(id) {
+      await linkOf(id).endShell(id);
+    }
+  };
+};

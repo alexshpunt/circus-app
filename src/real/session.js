@@ -20,7 +20,7 @@ function connectChat(){
   const start={...cfg.state};
   showMachines();
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},
@@ -88,7 +88,7 @@ const extensions=require('extensions/index')({
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
-    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),stop:id=>real.terminals.stop(id)},
+    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
     showStep
   },
   kit:{

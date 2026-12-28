@@ -14,7 +14,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   const box = document.createElement('div'),stage = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
   const command = document.createElement('div');
   box.className = 'term-screen';
-  host.setAttribute('aria-label','Terminal ' + terminal.command);
+  host.setAttribute('aria-label',terminal.isOwn ? terminal.name : 'Terminal ' + terminal.command);
   Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
   stage.className = 'term-stage';
   stage.append(host,latest);
