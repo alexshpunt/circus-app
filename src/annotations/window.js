@@ -1,0 +1,173 @@
+// The window of a comment: the tools, what was said before, the field with its files and the buttons. The chat, the views of
+// the side panel and the tabs of extensions all open this one. Who opens it says what a press does and where the window stands.
+const selectionTools = require('annotations/toolbar');
+
+const inFront = {preventScroll:true};
+
+/**
+ * The place above or below the words, in the middle of their first line. `rects` are the lines of the words and `frame` is
+ * the view that the window stays in, both in pixels of the screen. `kept` is the side from before.
+ */
+function besideWords(box,{rects,frame,zoom = 1,kept}) {
+  const [first] = rects,width = box.offsetWidth,height = box.offsetHeight,high = frame.height / zoom;
+  const start = (first.top - frame.top) / zoom,end = (rects.at(-1).bottom - frame.top) / zoom;
+  const above = start - height - 7,below = end + 7,bottom = high - height - 6;
+  const side = kept || (above >= 6 || below > bottom && start > high - end ? 'above' : 'below');
+  const clamp = (value,most) => Math.max(6,Math.min(value,most));
+  const left = clamp((first.left + first.width / 2 - frame.left) / zoom - width / 2,frame.width / zoom - width - 6);
+  return {
+    side,
+    left:clamp(frame.left / zoom + left,innerWidth / zoom - width - 6),
+    top:clamp(frame.top / zoom + clamp(side === 'above' ? above : below,bottom),innerHeight / zoom - height - 6)
+  };
+}
+
+/**
+ * parent: the element that holds the window. label, placeholder: the words of the field. buttons: [{id,label,title,main}].
+ * comment(): the comment in the window, with `reaction` and `attachments`. isBusy(): the tools do nothing now.
+ * place({box,expanded,kept}): {left,top,side}, or nothing if there is no place now.
+ * fill(): puts the comment into the large window. press(id): a reaction or a button. submit(ctrl): Enter in the field.
+ * typed(text): the user changed the field. filesChanged(): the user changed the files of the comment.
+ */
+module.exports = function createWindow({parent,label,placeholder,buttons,quotes = true,draftEditor,composerIcon,
+  comment,isBusy = () => false,place,fill,press,submit,typed,filesChanged}) {
+  const box = document.createElement('div');
+  box.className = 'format-menu feedback-popup';
+  box.hidden = true;
+  // In the top layer, so that the user can drag it out of the panel.
+  box.popover = 'manual';
+  box.innerHTML = `<div class="comment-tools"></div>
+    <div class="comment-edit">
+      <div class="thread-body" aria-live="polite"></div>
+      <div class="thread-status" role="status"></div>
+      <textarea rows="2" aria-label="${label}" placeholder="${placeholder}"></textarea>
+      <div class="edit-actions">${buttons.map(({id,label:name = '',title = '',main}) =>
+        `<button class="${main ? 'mainbtn' : 'minibtn'}" data-act="${id}" title="${title}">${name}</button>`).join('')}</div>
+    </div>`;
+  parent.append(box);
+  const find = selector => box.querySelector(selector);
+  const tools = find('.comment-tools'),edit = find('.comment-edit'),input = find('textarea'),actions = find('.edit-actions');
+  let expanded = false,picker = false,side;
+  const reactions = require('annotations/reaction-list')(box,() => {picker = false});
+  const frame = require('annotations/popup-frame')(box,() => position(true));
+  const attachments = require('annotations/comment-attachments')(box,{draftEditor,target:comment,changed() {
+    filesChanged();
+    position(true);
+  }});
+
+  // While the field grows, the window stays on its side of the words.
+  function position(keepSide = false) {
+    if (box.hidden) return;
+    if (!frame.place()) {
+      const at = place({box,expanded,kept:keepSide ? side : undefined});
+      if (!at) return;
+      side = at.side;
+      box.style.left = at.left + 'px';
+      box.style.top = at.top + 'px';
+    }
+    reactions.place();
+  }
+  const layout = new ResizeObserver(sizes => position(sizes.every(({target}) => target === box)));
+  layout.observe(box);
+  if (parent !== document.body) layout.observe(parent);
+
+  const focusOn = id => find(`[data-act="${id}"]`).focus(inFront);
+  const focus = () => input.focus(inFront);
+  function resize() {
+    box.classList.toggle('wide',expanded);
+    box.classList.toggle('format-bar',!expanded);
+  }
+  function paintTools() {
+    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes).tools;
+    resize();
+    edit.hidden = !expanded;
+    position();
+  }
+  function draw() {
+    paintTools();
+    if (!expanded) return;
+    fill();
+    attachments.paint();
+    position();
+  }
+  /** Opens the field, or goes back to the small menu. The text stays for the next time. */
+  function expand(on) {
+    expanded = on;
+    picker = false;
+    if (!on) frame.reset();
+    else getSelection().removeAllRanges();
+    draw();
+    if (!on) focusOn('comment');
+    else if (!input.hidden) focus();
+  }
+  function pick(on) {
+    picker = on;
+    paintTools();
+    if (on) find('.emoji-grid button').focus(inFront);
+    else focusOn('more');
+  }
+
+  // The words stay selected and the caret stays in the field.
+  box.addEventListener('pointerdown',event => {if (event.target.closest('[data-act]')) event.preventDefault()});
+  box.addEventListener('click',event => {
+    const id = event.target.closest('button')?.dataset.act;
+    if (!id || id !== 'close' && isBusy()) return;
+    if (id === 'comment') return expand(!expanded);
+    if (id === 'more') return pick(!picker);
+    picker = false;
+    press(id);
+  });
+  input.oninput = () => typed(input.value);
+
+  /** Handles the keys of the window. Returns true if the key is done. */
+  function key(event) {
+    if (box.hidden) return false;
+    if (event.key === 'Escape' && picker) {
+      pick(false);
+      return true;
+    }
+    if (reactions.key(event) || frame.key(event)) return true;
+    if (event.key === 'Tab' || tools.contains(event.target) && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+      const items = [...box.querySelectorAll('button,textarea')].filter(item => item.getClientRects().length && !item.disabled);
+      const at = items.indexOf(event.target),back = event.shiftKey || event.key === 'ArrowLeft';
+      items[at < 0 ? back ? items.length - 1 : 0 : (at + (back ? -1 : 1) + items.length) % items.length]?.focus(inFront);
+      return true;
+    }
+    if (event.target !== input || event.key !== 'Enter' || event.shiftKey || event.isComposing) return false;
+    submit(event.ctrlKey || event.metaKey);
+    return true;
+  }
+
+  return {
+    box,input,actions,body:find('.thread-body'),status:find('.thread-status'),
+    button:id => actions.querySelector(`[data-act="${id}"]`),
+    show(large) {
+      box.hidden = false;
+      if (!box.matches(':popover-open')) box.showPopover();
+      expanded = large;
+      picker = false;
+      frame.reset();
+      draw();
+    },
+    hide() {
+      box.hidden = true;
+      picker = expanded = false;
+      if (box.isConnected) box.hidePopover();
+    },
+    /** Only shows a comment that the agent already has. */
+    showSent({title,text,files}) {
+      tools.innerHTML = `<header>${title}${selectionTools(composerIcon,comment()).action('close','Close',composerIcon('close'))}</header><div class="sent-body"></div>`;
+      tools.lastChild.textContent = text;
+      if (files?.length) tools.lastChild.append(attachments.show(files));
+      expanded = true;
+      resize();
+      edit.hidden = true;
+      position();
+      find('button').focus(inFront);
+    },
+    isExpanded:() => expanded,
+    files:attachments.show,
+    draw,paintTools,expand,focus,position,key
+  };
+};
+module.exports.besideWords = besideWords;

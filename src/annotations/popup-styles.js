@@ -1,11 +1,14 @@
 // The popup for a comment, over the text of the chat and over the views of the side panel.
 // It is a floating plate, as the menus are. Its buttons are raised, its field is a recess, and Send is the main button.
 module.exports=`
-.feedback-popup{width:max-content;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;display:block;padding:calc(var(--edge-gap) - 2px);border:0;border-radius:9px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
+.feedback-popup{inset:auto;margin:0;color:inherit;scrollbar-width:thin;width:max-content;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;display:block;padding:calc(var(--edge-gap) - 2px);border:0;border-radius:9px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
 /* The field grows with its text until the popup is as high as the window. Then the field scrolls. */
 .feedback-popup.wide:not([hidden]){display:flex;flex-direction:column;width:var(--comment-width,330px);padding:var(--edge-gap)}
 .feedback-popup.wide>*{flex-shrink:0}
-.feedback-popup.wide>textarea{flex-shrink:1}
+.feedback-popup .comment-tools{display:contents}
+.comment-tools>*,.comment-edit>:not(textarea){flex-shrink:0}
+.feedback-popup .comment-edit:not([hidden]){display:flex;flex-direction:column;flex-shrink:1;min-height:0}
+.feedback-popup [hidden]{display:none}
 .feedback-popup button:focus-visible{outline:2px solid var(--row-focus);outline-offset:-2px}
 .feedback-popup svg{width:16px;height:16px;display:block}
 .feedback-popup .tools,.feedback-popup .group,.feedback-popup header,.edit-actions{display:flex;align-items:center}
@@ -46,6 +49,13 @@ module.exports=`
 .feedback-popup.wide .popup-grip{display:block}
 .popup-grip::after{content:"";position:absolute;right:1px;bottom:1px;width:7px;height:7px;clip-path:polygon(100% 0,100% 100%,0 100%);background:repeating-linear-gradient(135deg,transparent 0 2px,var(--muted) 2px 3.2px)}
 .popup-grip:hover::after{background:repeating-linear-gradient(135deg,transparent 0 2px,var(--text) 2px 3.2px)}
+.thread-body{max-height:25vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.thread-body p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:3px 9px}
+.thread-body b{font-weight:600;margin-right:4px}
+.thread-body:not(:empty){margin-bottom:4px}
+.thread-status:not(:empty){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;color:var(--muted)}
+.thread-status:not(:empty):has(+textarea:not([hidden])){margin-bottom:4px}
+.thread-status button{color:var(--text);margin-left:auto}
 .edit-actions{gap:4px;margin-top:4px;flex-wrap:wrap}
 /* The first button stands apart: it asks here or removes. The others put the comment into the chat. */
 .edit-actions>:nth-last-child(2):not(:first-child),.edit-actions>:only-child,.edit-actions>[data-act=save]{margin-left:auto}

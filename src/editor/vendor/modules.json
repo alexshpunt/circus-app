@@ -642,6 +642,9 @@
   "annotations/old-marks": [
     "../../annotations/old-marks.js"
   ],
+  "annotations/window": [
+    "../../annotations/window.js"
+  ],
   "annotations/places": [
     "../../annotations/places.js"
   ],
