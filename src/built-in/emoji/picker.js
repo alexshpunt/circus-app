@@ -17,7 +17,10 @@ module.exports = function createPicker(kit, {lists,align}) {
     return element;
   });
   box.querySelector('.tab-row').append(...tabs);
-  box.querySelector('.tab-bar').hidden = tabs.length < 2;
+  if (tabs.length < 2) {
+    box.querySelector('.tab-bar').remove();
+    content.setAttribute('role','group');
+  }
   let popup,tab = names[0];
   const stop = () => {for (const name of names) lists[name].stop?.()};
 

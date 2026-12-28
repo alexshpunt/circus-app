@@ -6,10 +6,10 @@ module.exports = function createFooters({fail}) {
   const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;');
 
   function drawIn(box, {own,draw}) {
-    let part = [...box.children].find(one => one.dataset.extension === own.extension.name);
+    let part = [...box.children].find(one => one.dataset.footerOf === own.extension.name);
     if (!part) {
       part = document.createElement('span');
-      part.dataset.extension = own.extension.name;
+      part.dataset.footerOf = own.extension.name;
       box.append(part);
     }
     try { draw(part,box.message); } catch (error) { fail(own,error); }
@@ -23,7 +23,7 @@ module.exports = function createFooters({fail}) {
       update();
       return {update,remove() {
         drawers.delete(drawer);
-        for (const box of boxes()) for (const part of [...box.children]) if (part.dataset.extension === own.extension.name) part.remove();
+        for (const box of boxes()) for (const part of [...box.children]) if (part.dataset.footerOf === own.extension.name) part.remove();
       }};
     },
     /** The HTML of the place below an answer. ids: of the texts in it. */
