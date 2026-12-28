@@ -18,9 +18,9 @@ const REQUIRE = /\brequire\(\s*(['"`])(.*?)\1/g,IMPORT = /\bimport\s*\(|^\s*impo
 /** Returns the imports of an extension that lead out of its folder. files: {path in the folder: text}. */
 function waysOut(files) {
   return Object.entries(files).flatMap(([file,text]) => {
-    // The half for hc runs in Node.js as a module.
+    // The half for hc runs in Node.js as a module. It can load a package that it installed itself, by its address.
     if (file.endsWith('.ts')) return [...text.matchAll(/\bfrom "(.*?)"|\bimport\(\s*(.*?)\)/g)].map(([,name,late]) => name ?? late)
-      .filter(name => !name.startsWith('node:') && !(name.startsWith('./') && name.slice(2) in files)).map(name => `${file}: ${name}`);
+      .filter(name => !/^node:|^pathToFileURL\(/.test(name) && !(name.startsWith('./') && name.slice(2) in files)).map(name => `${file}: ${name}`);
     const asked = [...text.matchAll(REQUIRE)].map(([,,name]) => name).filter(name => {
       const path = posix.join(posix.dirname(file),name);
       return !/^\.\.?\//.test(name) || !(path in files || path + '.js' in files);

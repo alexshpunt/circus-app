@@ -14,6 +14,8 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 - **Hide** takes the chat out of sight, and **Show** stands there instead while it is [hidden](./design.md#hidden). The row is off with the reason while the agent is active. A helper has no such row, because it goes with its owner.
 - **Delete** always asks, unless the user turned the question off. The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).
 
+**Turn Off Speech** stands below these while agents can [speak](./extensions.md#spoken-messages). It makes this chat silent at once and later, and **Turn On Speech** stands there then. An extension adds such a row.
+
 The questions of Restart, Sleep and Delete have **Don't ask again** and a switch in **Settings → Questions**.
 
 ## A menu for something else

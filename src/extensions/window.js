@@ -74,10 +74,17 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
       isDemo:!agents,
       /**
        * Changes what the agents of new sessions read about the extension: lines as in circus.instructions of
-       * package.json, or nothing. It holds until the window closes.
+       * package.json, or nothing. It holds until the extension goes off.
        */
       instruct(lines) {
         if (JSON.stringify(lines) === JSON.stringify(told.get(name))) return;
+        if (!own.instructs) {
+          own.instructs = true;
+          own.undo.push(() => {
+            own.instructs = false;
+            if (told.delete(name)) bring();
+          });
+        }
         if (lines) told.set(name,lines); else told.delete(name);
         bring();
       },

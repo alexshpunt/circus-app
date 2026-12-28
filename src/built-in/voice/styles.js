@@ -10,7 +10,7 @@ module.exports = `
 .voice progress {display:block;width:100%;height:4px;margin-block:4px;border:0;border-radius:2px;overflow:hidden;appearance:none;background:var(--divider)}
 .voice progress::-webkit-progress-bar {background:var(--divider)}
 .voice progress::-webkit-progress-value {background:var(--chosen-ink)}
-.spoken {margin:16px 0;max-width:420px}
+.spoken {padding:8px 0;max-width:420px}
 .spoken audio {display:block;width:100%}
 .spoken p {margin:8px 0 0;overflow-wrap:anywhere}
 .spoken-problem {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}

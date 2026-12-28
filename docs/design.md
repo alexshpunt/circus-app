@@ -137,6 +137,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - **Only the agent knows that its task is done.** It says so with `hc agents done` before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
 - If the user has to act, a word comes with the color.
+- While an agent [speaks](./extensions.md#spoken-messages), its card says **Speaking** and has a button that stops it. The button stays in sight, because the sound comes without a press and must end with one.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
 - A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.
 - A folded project shows the most urgent state inside.

@@ -42,7 +42,7 @@ function createVoice() {
 }
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
   const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [],voice = createVoice();
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
@@ -53,6 +53,9 @@ function createVoice() {
   await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{shop:talk,news:talk}});
   await openChat(page,{title:'News',session:'news',folder:FOLDER});
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
+  // The app gives each new page an empty press, see LetSpeak in windows/SessionWindow.cs.
+  const letSpeak = async () => (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
+  await letSpeak();
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),side = page.locator('#projects');
   const card = name => side.locator('.row.topic').filter({hasText:name}),stop = name => card(name).getByRole('button',{name:'Stop speaking'});
   const spoken = text => at('.spoken').filter({hasText:text}),player = text => spoken(text).locator('audio');
@@ -193,6 +196,14 @@ function createVoice() {
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
   await spoken('The tests passed.').getByRole('button',{name:'Listen'}).waitFor();
   assert.equal(await at('.spoken audio').count(),0);
+  // Nobody pressed anything in this page, and the agent still speaks.
+  await letSpeak();
+  voice.seconds = 2;
+  id = await say('shop','The build is ready.');
+  await plays('The build is ready.',true);
+  await became('shop',id,['speaking']);
+  await stop('Shop').press('Enter');
+  await plays('The build is ready.',false);
   for (const width of [1200,380]) {
     await page.setViewportSize({width,height:800});
     const box = await spoken('The tests passed.').boundingBox();
