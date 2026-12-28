@@ -4,10 +4,11 @@ module.exports=function createChatSettings({$,Pop,session}){
   const style=document.createElement('style');
   style.textContent=require('chat-settings/styles');
   document.head.append(style);
-  const button=$('paneTitle'),panel=$('chatLook'),name=$('chatName');
+  const button=$('paneTitle'),panel=$('chatLook'),name=$('chatName'),resetName=$('resetName');
   const look=()=>window.demo.projects.look;
   const quickIcons=8;
-  let before,painted;
+  // The name that stands while the field is empty: the one from before, or the default one after a reset.
+  let before,kept,painted;
 
   function paint(){
     const {icon,color}=look().get(),mark=look().draw(icon);
@@ -95,10 +96,12 @@ module.exports=function createChatSettings({$,Pop,session}){
   }
   function open(){
     Pop.close();
-    before={title:session.title,look:look().get()};
+    before={name:session.name,look:look().get()};
+    kept=before.name;
     build();
     update();
-    name.value=before.title||session.unnamed();
+    name.value=kept.title||session.unnamed();
+    resetName.disabled=!kept.named;
     panel.hidden=false;
     button.setAttribute('aria-expanded','true');
     session.shown(true);
@@ -110,19 +113,37 @@ module.exports=function createChatSettings({$,Pop,session}){
     panel.hidden=true;
     button.setAttribute('aria-expanded','false');
     session.shown(false);
-    session.save(session.title!==before.title);
+    session.save();
   }
   function cancel(){
-    session.title=before.title;
+    session.name=before.name;
     look().set(before.look);
     paint();
     close();
     session.focus();
   }
+  function typeName(){
+    const title=name.value.trim();
+    session.name=kept;
+    if(title&&title!==kept.title)session.rename(title);
+    resetName.disabled=!session.name.named;
+  }
+  async function reset(){
+    const opened=before,title=await session.defaultName();
+    if(panel.hidden||before!==opened)return;
+    session.reset(title);
+    kept=session.name;
+    name.value=title;
+    name.focus();
+    name.select();
+    resetName.disabled=true;
+  }
   const toggle=()=>panel.hidden?open():close();
 
   button.onclick=toggle;
-  name.oninput=()=>{session.title=name.value.trim()||before.title;};
+  name.oninput=typeName;
+  resetName.innerHTML=session.resetIcon;
+  resetName.onclick=reset;
   panel.onchange=({target})=>{
     const chosen=look().get();
     // A quick choice closes the larger one it replaces.

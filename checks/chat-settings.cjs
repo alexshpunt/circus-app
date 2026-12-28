@@ -132,6 +132,28 @@ const {appOf} = require('./lib/app.cjs');
     assert.ok(await panel.isHidden());
     assert.equal(await title.innerText(),'Payments');
 
+    // Reset shows the default name at once, Escape takes the reset back, and a new name goes on from there.
+    const resetName = panel.getByRole('button',{name:'Reset to default name'});
+    await title.click();
+    await resetName.click();
+    await row('Backend').waitFor();
+    assert.equal(await at('#chatName').inputValue(),'Backend');
+    assert.ok(await resetName.isDisabled());
+    await shot('reset-name');
+    await page.keyboard.press('Escape');
+    await row('Payments').waitFor();
+    await title.click();
+    await resetName.press('Enter');
+    await page.keyboard.press('Enter');
+    assert.ok(await panel.isHidden());
+    assert.equal(await title.innerText(),'Backend');
+    await title.click();
+    assert.ok(await resetName.isDisabled(),'the name is the default one already');
+    await page.keyboard.type('Payments');
+    assert.ok(await resetName.isEnabled());
+    await page.keyboard.press('Enter');
+    await row('Payments').waitFor();
+
     // The look belongs to the chat, stays after switching and can be reset.
     await visit('Website');
     assert.equal(await mark(title),await mark(row('Website')));

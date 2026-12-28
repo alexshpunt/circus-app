@@ -16,6 +16,16 @@ async function storedSessions(agent,folder){
   }while(cursor);
   return sessions;
 }
+// The title that the agent gave the session of this chat, also when the agent sleeps.
+async function storedTitle(){
+  try{
+    await host.agents.on(st.machine).opened;
+    const sessions=await storedSessions(st.harness,st.folder);
+    return sessions.find(({sessionId})=>sessionId===cfg.real.session)?.title;
+  }
+  // The first message names the chat until the agent answers again.
+  catch{return undefined}
+}
 function searchStored(){
   const {harnessIcon}=require('agents/icon'),{machine,folder}=st,agents=host.agents.on(machine).agents();
   const found=[],waiting=new Set(agents.map(({name})=>name)),failed=[];

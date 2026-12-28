@@ -9,6 +9,7 @@ function chatMenu(item) {
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
+    {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
     {},
@@ -53,7 +54,7 @@ function renameChat(item) {
 function setChatName(item, name) {
   item.name = name;
   if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.rename(name);
-  else shell.rename(item,name);
+  else shell.edit(item,chat => require('chat-name').rename(chat,name));
   render();
 }
 
