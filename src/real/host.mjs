@@ -131,8 +131,10 @@ export class AgentHost {
     await this.#readHelpers();
   }
   async #readHelpers() {
-    this.#helpers = await this.#askForList('/helpers');
-    this.#closed = await this.#askForList('/helpers/closed');
+    // The closed ones first: a helper that closes between the questions must not be in both lists. The window would open it
+    // again.
+    const closed = await this.#askForList('/helpers/closed'),helpers = await this.#askForList('/helpers');
+    [this.#helpers,this.#closed] = [helpers,closed];
   }
   async #askForList(path) {
     try {
