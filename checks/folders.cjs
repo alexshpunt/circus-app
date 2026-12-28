@@ -178,8 +178,39 @@ const {openNative} = require('./lib/native.cjs');
     await native.keyboard.press('Enter');
     await real.dialog.waitFor({state:'hidden'});
     assert.equal(await realApp.locator('button#folder').innerText(),'~/dev/shop');
+    await native.close();
+
+    // With the folder dialog of Windows: the app gets the whole path and gives one back.
+    const windows = await open();
+    await windows.addInitScript(() => {
+      window.answers = [{result:'/home/user/dev/new'},{result:null},{result:'/mnt/c/dev'},{error:'No dialog'}];
+      window.toHost = ({type,id,message}) => {
+        if (type === 'folderDialog') queueMicrotask(() => window.fromApp({type,id,...answers.shift()}));
+        if (type === 'agents' && message.op === 'join') queueMicrotask(() => window.fromApp({type:'agents',
+          message:{op:'ready',agents:[{id:'pi',name:'Pi'}],home:'/home/user',settings:{summaries:{}}}}));
+      };
+    });
+    await openNative(windows,{id:21,agents:true,folderDialog:true});
+    const windowsApp = appOf(windows),system = partsOf(windowsApp),shown = windowsApp.locator('button#folder');
+    await windowsApp.locator('body.home').waitFor();
+    const starts = () => windows.evaluate(() => messages.filter(({type}) => type === 'folderDialog').map(({start}) => start));
+    const chooseInSystem = async asked => {
+      await shown.click();
+      await system.menu.getByText('Choose Folder…').click();
+      await windows.waitForFunction(count => messages.filter(({type}) => type === 'folderDialog').length === count,asked);
+    };
+    await chooseInSystem(1);
+    await shown.filter({hasText:'~/dev/new'}).waitFor();
+    await chooseInSystem(2);
+    assert.equal(await shown.innerText(),'~/dev/new','a cancellation changed the folder');
+    await chooseInSystem(3);
+    await shown.filter({hasText:'/mnt/c/dev'}).waitFor();
+    assert.equal(await system.dialog.count(),0,'our own dialog opened too');
+    await chooseInSystem(4);
+    await system.dialog.waitFor();
+    assert.deepEqual(await starts(),['/home/user','/home/user/dev/new','/home/user/dev/new','/mnt/c/dev']);
 
     assert.deepEqual(errors,[]);
-    console.log('A chat, a project and a new project choose their folder in the same menu and the same dialog.');
+    console.log('A chat, a project and a new project choose their folder in the same menu, and this computer has the dialog of Windows.');
   } finally {await browser.close();}
 })().catch(error => {console.error(error);process.exit(1)});

@@ -15,7 +15,7 @@ flowchart LR
 | Part | What it does |
 | --- | --- |
 | Interface, [src](../src) | Everything that the user sees. It knows one format of messages and no protocol of a certain agent |
-| Windows app, [windows](../windows) | Windows, web pages, saved passwords, databases of extensions and updates. It has no logic of the product |
+| Windows app, [windows](../windows) | Windows, web pages, the folder dialog, saved passwords, databases of extensions and updates. It has no logic of the product |
 | Watcher, [src/windows-preview.mjs](../src/windows-preview.mjs) | Assembles the page, connects it with the core, finds and opens files, reads extensions and builds updates |
 | Agent host, in Circus Core | Starts the agents, converts their protocols and keeps the history |
 

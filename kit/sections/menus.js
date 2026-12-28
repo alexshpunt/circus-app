@@ -66,13 +66,13 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
   {id:'brand-menu',name:'Menu of the app',note:'What belongs to the whole app and not to one chat. It opens below the name in the sidebar.',html:()=>slot,setup:shownMenus('brand-menu',appRows)},
   {id:'tab-menu',name:'Menu of a tab',note:'The right button on any tab opens it at the pointer. All tabs follow the same rules as in a browser: the middle button closes, Ctrl+T opens, Ctrl+Shift+T brings back. A new row of tabs takes them from tabs/index.js.',html:()=>slot,
     setup:shownMenus('tab-menu',[{name:'Close',key:'Ctrl+W'},{name:'Close Others'},{name:'Close to the Right',off:true},{},{name:'Reopen Closed Tab',key:'Ctrl+Shift+T'}])},
-  {id:'folder-menu',name:'Choice of a folder',sheet:'sidebar',note:'The same for a new chat, for the default folder of a project and for a new project. First the last eight folders on the machine, then the dialog that finds any other one. In code: folders/index.js.',
+  {id:'folder-menu',name:'Choice of a folder',sheet:'sidebar',note:'The same for a new chat, for the default folder of a project and for a new project. First the last eight folders on the machine, then the dialog that finds any other one. The app opens the dialog of Windows for this computer, and the dialog here for other machines. In code: folders/index.js.',
     html:()=>'<button class="open" style="padding:0 12px;border-radius:6px;background:var(--composer,#fbf7ee);box-shadow:var(--raised-edge,0 0 0 1px #36240922)">Choose a folder</button><div class="live"></div>',
     setup:root=>{
       const samples=require('folders/samples'),button=root.querySelector('.open');
       let current='~/dev/shop';
       const open=require('folders/index')({root:root.querySelector('.live'),folders:{
-        here:'laptop-wsl',nameOf:()=>'laptop · WSL',recent:machine=>samples.recent[machine],use:nothing,look:samples.look
+        here:'laptop-wsl',nameOf:()=>'laptop · WSL',recent:machine=>samples.recent[machine],use:nothing,systemDialog:nothing,look:samples.look
       }});
       button.onclick=()=>open({at:button,button,current,automatic:true,choose:path=>{current=path;button.textContent=path||'Automatic'}});
     }},
