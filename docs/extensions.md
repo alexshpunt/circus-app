@@ -88,7 +88,8 @@ The questions added these on 2026-12-28. The way from the Inbox ended at the las
 The emoji, the GIFs and the voice messages added these on 2026-12-28:
 
 - `message.addButton` puts a button to the left of the microphone. `message.insert` puts a text at the cursor, and `message.attach` puts files on the shelf, as a drop does. The user sees each change before it goes.
-- `addVoiceMessages` shows the microphone, for an agent that hears recordings. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch.
+- `addVoiceMessages` shows the microphone, for an agent that hears recordings or gets their text. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch and the page of the settings.
+- `transcription` tells who turns recordings into text, and changes it: see [the source](../src/speech/source.js). In the app this is `hc voice` of Circus Core, and an agent can also edit `~/.circus/voice.json`.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
@@ -177,7 +178,7 @@ export default function (pi) {
 }
 ```
 
-- The agent host keeps the recording as a WAV file on the machine of the agent, with one channel of 16-bit samples at 16 kHz. The message in Pi has the line `<voice-message path="/…/recording.wav"/>` in its place.
+- The agent host keeps the recording as a WAV file on the machine of the agent, with one channel of 16-bit samples at 16 kHz. The message in Pi has the line `<voice-message path="/…/recording.wav"/>` in its place. A model that does not hear gets the transcript there, if there is one.
 - `addRecordings` finds these lines in the messages of the user, reads the files and adds the sound in the form of the provider. Do it for all messages of the request, not only for the last one: the model gets the whole conversation each time.
 - The line stays in the session as text. So the queue, a retry and a reopened chat work without more code, and a model that does not hear sees the path.
 
