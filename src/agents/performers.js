@@ -26,11 +26,14 @@ const acts = {
   ])}
 };
 const tricks = Object.keys(acts).filter(name => name !== 'hop');
-// An agent that waits for the user jumps straight up two times and rests, again and again until the user acts.
+// An agent that waits for the user jumps straight up two times while its light dips once. Then it rests, again and again
+// until the user acts. One soft blink in three seconds is seen at the edge of the eye and does not disturb.
 const call = {time:1400,rest:1600,poses:() => poses([[0],[.225,0,-4,0,.98,1.04],[.5],[.725,0,-4,0,.98,1.04],[1]])};
+const dip = [1,.15,1].map(opacity => ({opacity,easing:'ease-in-out'}));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
-// stage(key) gives all icons of one agent. They move alike: the row in the tree and the line in the chat.
+// stage(key) gives all icons of one agent, and its lights while it waits for the user. They move alike: the row in the tree
+// and the line in the chat.
 function createTroupe(stage) {
   const troupe = new Map();
   let soloist = null,callers = new Set();
@@ -70,7 +73,7 @@ function createTroupe(stage) {
     if (spent >= performer.time) return;
     for (const icon of icons) {
       if (performer.motions.has(icon)) continue;
-      const motion = icon.animate(performer.frames,{duration:performer.time});
+      const motion = icon.animate(icon.matches('.light') ? dip : performer.frames,{duration:performer.time});
       motion.currentTime = spent;
       performer.motions.set(icon,motion);
     }

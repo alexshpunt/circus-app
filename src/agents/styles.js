@@ -37,16 +37,19 @@ module.exports = `
 .ask-actions button {width:auto;height:32px;padding:0 14px;border-radius:6px;font:inherit}
 .ask-actions .mainbtn {min-width:120px}
 @keyframes ring {50% {box-shadow:var(--raised-edge),0 0 0 4px #ffb52e80}}
-#titlebar #sidebarToggle[data-waits] {background-color:#ffce73;animation:call 1.1s ease-in-out 3}
+#titlebar #sidebarToggle[data-waits] {--waits:#ffce73;background-color:var(--waits);animation:call 1.1s ease-in-out 3}
+/* The light of a call goes on until the user acts, at the pace of performers.js. */
+#titlebar #sidebarToggle[data-waits=needs] {animation:call-on 3s ease-in-out infinite}
 /* The color shows 2px around the plate, half of the gap to the name of the chat. The focus ring needs the whole box. */
 #titlebar #sidebarToggle[data-waits]:not(:focus-visible) {clip-path:inset(1px 0 round 7px)}
-#titlebar #sidebarToggle[data-waits=failed] {background-color:#efaaa2}
-[data-theme=ink] #titlebar #sidebarToggle[data-waits] {background-color:#8a5c10}
-[data-theme=ink] #titlebar #sidebarToggle[data-waits=failed] {background-color:#8c3830}
+#titlebar #sidebarToggle[data-waits=failed] {--waits:#efaaa2}
+[data-theme=ink] #titlebar #sidebarToggle[data-waits] {--waits:#8a5c10}
+[data-theme=ink] #titlebar #sidebarToggle[data-waits=failed] {--waits:#8c3830}
 @keyframes call {50% {background-color:transparent}}
+@keyframes call-on {23% {background-color:transparent} 47% {background-color:var(--waits)}}
 .asleep #paneTitle {color:var(--muted)}
 .asleep #paneTitle .harness {filter:grayscale(1);opacity:.5}
 @media (prefers-reduced-motion:reduce) {
-  .ask,#titlebar #sidebarToggle[data-waits] {animation:none}
+  .ask,#titlebar #sidebarToggle[data-waits] {animation:none!important}
 }
 `;
