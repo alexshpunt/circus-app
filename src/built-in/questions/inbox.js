@@ -54,7 +54,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   }
   function rows() {
     const levels = getStore()?.levels ?? [];
-    return {empty:'No open questions',groups:levels.map((name,level) => ({name,level,own:groups().filter(one => one.level === level)})).filter(({own}) => own.length)
+    return {groups:levels.map((name,level) => ({name,level,own:groups().filter(one => one.level === level)})).filter(({own}) => own.length)
       .map(({name,level,own}) => ({name,look:LOOKS[level],note:own.length,rows:own.map(rowOf)}))};
   }
   function choose(key) {
@@ -72,9 +72,6 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     const answer = create('div',{className:'ask-answer'},form.box,end);
     body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'inbox',answer,size) : answer);
   }
-  function drawEmpty() {
-    body.replaceChildren(create('div',{className:'ask-empty'},create('strong',{textContent:'No open questions'}),create('span',{textContent:'When an agent asks you something, it appears here.'})));
-  }
   function paint() {
     const store = getStore();
     if (!store) return;
@@ -85,18 +82,17 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     }
     currentGroup = group()?.id;
     order = groups().map(({id}) => id);
-    page.update();
     const own = question();
-    for (const node of [mark,name,time,toChat]) node.hidden = !own;
-    bar.hidden = !own || own.group.questions.length < 2;
-    if (drawn !== own || !body.childElementCount) {
+    // The button of the Inbox goes away with the last question, and the user goes back to the chat.
+    if (!own) return page.close();
+    page.update();
+    bar.hidden = own.group.questions.length < 2;
+    if (drawn !== own) {
       drawn = own;
-      if (own) drawQuestion(own);
-      else drawEmpty();
+      drawQuestion(own);
       // The button of the last question had the focus and is gone.
       if (page.isOpen() && document.activeElement === document.body) view.focus({preventScroll:true});
     }
-    if (!own) return;
     // The files need their place on the page.
     if (page.isOpen() && context() && !context().page()) context().show();
     const chat = store.describe(own.chat),isSending = store.isSending(own.group),left = others(),fault = store.faultOf(own.group);

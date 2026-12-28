@@ -50,7 +50,5 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-inbox .content-split:not(.with-files) .review-stage {container-type:inline-size}
 .ask-inbox .ask-context .review-page>.md {box-sizing:border-box;max-width:836px;margin-inline:auto;padding-inline:14px}
 .ask-user-tab :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
-.ask-empty {display:grid;gap:4px;margin:auto;padding:24px;text-align:center}
-.ask-empty span {color:var(--ink-secondary)}
 @container (width < 480px) {.ask-inbox .ask-answer {padding-inline:12px}}
 `;

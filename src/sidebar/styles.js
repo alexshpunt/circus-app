@@ -42,7 +42,7 @@ nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);
   height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--rule);user-select:none;
 }
 .create {display:flex;margin-left:auto}
-nav.on-page :is(.circus-brand,.head-count,.create,#tree),nav:not(.on-page) :is(.back,#sections) {display:none}
+nav.on-page :is(.circus-brand,.head-count,.create,#tree),nav:not(.on-page) :is(.back,#sections),nav .head-count[hidden] {display:none}
 /* A button of an extension next to the name of the app. */
 nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .head-count span:empty {display:none}

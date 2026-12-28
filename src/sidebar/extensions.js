@@ -86,7 +86,8 @@ function addHeadButton({name,icon,press}) {
   head.querySelector('.back').before(button);
   return {
     /** count: 0 shows no number. tone: "calls", "urgent" or nothing. */
-    update({count,title = name,tone}) {
+    update({count,title = name,tone,hidden = false}) {
+      button.hidden = hidden;
       // Without a number it is a button with an icon as all others.
       button.className = `${count ? 'head-name' : 'icon-button'} head-count`;
       button.querySelector('span').textContent = count || '';

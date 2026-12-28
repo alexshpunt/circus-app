@@ -32,8 +32,8 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
     };
     const circus = {
       /**
-       * Adds a button next to the name Circus. icon: an SVG path of 16 × 16. Returns {update({count, title, tone})}.
-       * tone: "calls" or "urgent".
+       * Adds a button next to the name Circus. icon: an SVG path of 16 × 16. Returns {update({count, title, tone, hidden})}.
+       * tone: "calls" or "urgent". hidden: true while the button has nothing to show.
        */
       addButton({name,icon,press}) {
         const button = addButton({name,icon,press:guard(press)});

@@ -191,13 +191,14 @@ let failed;
   await context.getByRole('button',{name:'notes.md'}).click();
   await comment('Nobody opened it','Tell them this','Send now');
   await answered('site','Tell them this');
-  await view.getByText('No open questions').waitFor();
-  assert.equal(await inbox.textContent(),'');
+  // It was the last one: the Inbox closes, and its button is gone until an agent asks again.
+  await view.waitFor({state:'hidden'});
+  await inbox.waitFor({state:'hidden'});
+  assert.equal(await inbox.count(),1);
+  assert.ok(await chat.isVisible());
   await shot('empty');
 
-  // Esc leads back to the chat. A background question outlives another message, an ordinary one does not.
-  await page.keyboard.press('Escape');
-  await view.waitFor({state:'hidden'});
+  // A background question outlives another message, an ordinary one does not.
   await page.evaluate(words => say('shop',words),[block('','Now or later?'),block(' background','Which color?')].join('\n\n'));
   await inbox.filter({hasText:'2'}).waitFor();
   await find('#input').fill('Something else');
