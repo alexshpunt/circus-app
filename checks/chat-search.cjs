@@ -314,7 +314,7 @@ let failed;
     await openChat(LONG,'long','Question 29');
     const copy = async () => {
       await $('#tree .row').filter({hasText:SHORT}).click({button:'right'});
-      await $('.sidebar-menu').getByRole('menuitem',{name:'Copy Address'}).click();
+      await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Copy Address'}).click();
     };
     await page.evaluate(() => {window.noAddress = 'Its Circus Core is too old for this'});
     await copy();
