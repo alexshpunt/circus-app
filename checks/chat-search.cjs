@@ -36,7 +36,7 @@ function playHost({TURNS,PART}) {
       const hits = [],end = before ? numberOf(before) : Infinity;
       let places = 0;
       for (const [n,[user,answer,output]] of (talks[session] ?? []).entries()) if (n < end) {
-        for (const [from,id,body,isWanted] of [['user','messageId/u'+n,user,messages],['step','toolCallId/t'+n,`file-${n}.txt ${output}`,steps],['agent','messageId/a'+n,answer.replaceAll('*',''),messages]]) {
+        for (const [from,id,body,isWanted] of [['user','u'+n,user,messages],['step','t'+n,`file-${n}.txt ${output}`,steps],['agent','a'+n,answer.replaceAll('*',''),messages]]) {
           const lower = body.toLowerCase();
           if (!isWanted || !words.every(word => lower.includes(word.toLowerCase()))) continue;
           places += words.reduce((sum,word) => sum+lower.split(word.toLowerCase()).length-1,0);
