@@ -1,0 +1,99 @@
+name: windows
+
+# The Windows program needs a runner of its own kind, so it is checked only when one of its files changes.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - windows/**
+      - checks/windows-start/**
+      - checks/passwords/**
+      - checks/extension-databases/**
+      - checks/folder-dialog/**
+      # The side of the page that talks to the program, and the drawing of its icon.
+      - src/windows.js
+      - src/circus.js
+      - .github/workflows/windows.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  WSL_UTF8: "1"
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        # Without this, only the last command of a step decides whether it fails.
+        shell: pwsh -NoProfile -Command "$ErrorActionPreference='Stop'; $PSNativeCommandUseErrorActionPreference=$true; . '{0}'"
+    steps:
+      # The user gets a build from a checkout with the line ends of Linux.
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      # The python3 of the image only opens the Microsoft Store.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.nuget/packages
+            ~/AppData/Local/pip/Cache
+          key: windows-${{ hashFiles('windows/*.csproj', 'checks/*/*.csproj', '.github/workflows/windows.yml') }}
+          restore-keys: windows-
+
+      - name: Build the program
+        id: build
+        run: |
+          python3 -m pip install --disable-pip-version-check pillow==13.0.0
+          node src/build.mjs
+          dotnet publish windows/Circus.csproj -c Release -o "$env:RUNNER_TEMP/circus"
+
+      # A failed check does not hide the result of the others.
+      - name: The program starts, shows its page and closes
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet run --project checks/windows-start -- "$env:RUNNER_TEMP/circus/Circus.exe" "$env:RUNNER_TEMP/windows-start.png"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          name: windows-start
+          path: ${{ runner.temp }}/windows-start.png
+          retention-days: 7
+
+      - name: Passwords
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet run --project checks/passwords
+
+      - name: Databases of the extensions
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet run --project checks/extension-databases
+
+      # The dialog translates its paths in WSL. Alpine is the smallest system that has what it needs.
+      - name: Folder dialog
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          $system = "$env:RUNNER_TEMP/alpine.tar.gz"
+          curl.exe -fsSL --retry 3 -o $system https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64/alpine-minirootfs-3.25.1-x86_64.tar.gz
+          if ((Get-FileHash $system).Hash -ne 'b1382140c8e6c1b83d2aa7a1e2f1ea96d049110e9e75f79ea64af63ec0fa5a53') { throw 'Alpine has another content.' }
+          wsl.exe --import circus-check "$env:RUNNER_TEMP/wsl" $system
+          wsl.exe --distribution circus-check --exec mkdir -p /home/check
+          dotnet run --project checks/folder-dialog -- circus-check /home/check

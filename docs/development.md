@@ -49,7 +49,14 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 
 CI runs all of them on GitHub for each push to `main`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
-`dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is. `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system. `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL.
+### The Windows program
+
+[windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. It is not a part of the nightly run. You can also start each check by hand:
+
+- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program without agents, waits until its window shows the message field, saves a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
+- `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
+- `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
+- `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux for it.
 
 ## Architecture map
 
