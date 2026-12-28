@@ -80,7 +80,9 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   function paintTools() {
     tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes).tools;
     resize();
-    edit.hidden = !expanded;
+    // The small menu has no field. A field that moves in the page loses the caret.
+    if (!expanded) edit.remove();
+    else if (!edit.parentNode) tools.after(edit);
     position();
   }
   function draw() {
@@ -142,7 +144,6 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box,input,actions,body:find('.thread-body'),status:find('.thread-status'),
     button:id => actions.querySelector(`[data-act="${id}"]`),
     show(large) {
-      tools.after(edit);
       box.hidden = false;
       if (!box.matches(':popover-open')) box.showPopover();
       expanded = large;
