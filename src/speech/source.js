@@ -34,6 +34,11 @@ function createSample() {
   }
   return {
     state:() => ({used,models,services}),
+    latest:async () => ({used,models,services}),
+    async transcribe() {
+      await wait(CHECK_MS);
+      return 'Look at the errors of the payment page first.';
+    },
     watch(watcher) {
       watchers.add(watcher);
       return () => watchers.delete(watcher);
@@ -76,5 +81,8 @@ function createSample() {
   };
 }
 
-// The app has no service for this yet. It must not show the sample.
-module.exports = host => host.transcription ?? (host.native ? null : host.sampleTranscription ??= createSample());
+// The app asks Circus Core, see core-source.js. It must not show the sample.
+module.exports = host => {
+  if (host.agents) return require('speech/core-source')(host.agents);
+  return host.native ? null : host.sampleTranscription ??= createSample();
+};

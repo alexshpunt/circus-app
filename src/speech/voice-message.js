@@ -1,19 +1,20 @@
-// A voice message: the agent gets the recording itself. The draft stays as it is. The prototype has a dictation here.
+// A voice message: the agent gets the recording itself, or its text if it does not hear. The draft stays as it is. The prototype has a dictation here.
 const {startRecorder}=require('speech/recorder'),voiceText=require('speech/voice-text');
 const recorder=$('dictation'),sendTake=$('sendTake'),retryTake=$('retryTake');
 // {opening, recorder, timer} during a recording, {key} of the attachment for one that did not arrive.
 let take=null;
 $('dropTake').innerHTML=textIcon('close');
 sendTake.innerHTML=textIcon('send');
-// No service turns speech into text yet.
+// The text does not go into the draft.
 $('keepTake').remove();
 for(const [button,label] of [[$('dictate'),'Record a voice message'],[sendTake,'Send the recording (Enter)']]){
   button.title=label;button.setAttribute('aria-label',label);
 }
 recorder.setAttribute('aria-label','Voice message');
 
-// The agent tells it, and it can change with the model.
-function canRecord(){return !!real&&real.takesAudio()}
+// The agent tells that it hears, and it can change with the model. Another agent gets the text, if somebody makes it.
+function canRecord(){return !!real&&(real.takesAudio()||!!transcription?.state().used)}
+transcription?.watch(()=>renderComposer());
 function showTake(phase,note=''){
   recorder.dataset.phase=phase;
   recorder.querySelector('.note').textContent=note;
@@ -48,10 +49,20 @@ async function finishTake(){
     const file=await (await own.opening).stop();
     if(take!==own)return;
     const key='attachment:'+crypto.randomUUID();
-    host.saveAsset(key,{file,name:voiceText.NAME,type:file.type,size:file.size});
-    closeDictation();
-    sendRecording(key);
+    host.saveAsset(key,{file,name:voiceText.NAME,type:file.type,size:file.size,isNew:true});
+    own.key=key;
+    await prepareTake(own);
   }catch(error){if(take===own)failTake(reasonOf(error))}
+}
+// An agent that does not hear gets only the text, so the text comes first. A failure leaves the recording in the row.
+async function prepareTake(own){
+  if(!real.takesAudio()){
+    showTake('working','Transcribing…');$('dropTake').focus();
+    await real.prepareRecording(own.key);
+  }
+  if(take!==own)return;
+  closeDictation();
+  sendRecording(own.key);
 }
 async function sendRecording(key){
   const text=voiceText.write(key);
@@ -78,8 +89,8 @@ $('dictate').onclick=startTake;
 $('dropTake').onclick=closeDictation;
 sendTake.onclick=finishTake;
 retryTake.onclick=()=>{
-  const {key}=take;
+  const own=take;
+  if(own.key)return prepareTake(own).catch(error=>{if(take===own)failTake(reasonOf(error))});
   closeDictation();
-  if(key)sendRecording(key);
-  else startTake();
+  startTake();
 };

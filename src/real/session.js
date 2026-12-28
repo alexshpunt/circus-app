@@ -26,11 +26,30 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   // A chat that begins with a message of another agent is a helper.
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
+// The session starts before the constants of this page are there.
+var transcription,transcripts;
+// A message can be far above the last one.
+function showTranscripts(){
+  for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
+}
+function drawTranscripts(row){
+  const bubble=row.querySelector('.bubble');
+  if(bubble)transcripts?.draw(bubble,row.turn.user,esc);
+}
+$('chat').addEventListener('click',event=>{
+  if(event.target.closest('[data-transcribe]'))transcripts.retry(event.target.closest('[data-recording]').dataset.recording);
+});
 function connectChat(){
   const start={...cfg.state};
   showMachines();
-  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
+  const keepFile=asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset);
+  // The settings use the same source.
+  transcription=require('speech/source')(host);
+  transcripts=require('speech/transcripts')({source:transcription,assets:host.images,keepFile,
+    readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
+    toText:reference=>transcripts.textFor(reference),keepFile});
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},
@@ -148,6 +167,13 @@ function addToMessage(text){
   $('input').value+=added;
   draftEditor.changed();draftEditor.reconcile();
 }
+// No agent has this message. Its text and its files go back to the message field, after what the user wrote since then.
+function takeBack({value}){
+  const files=[];
+  const text=value.replace(/^(?:!\[[^\]]*\]\(attachment:[^)]+\)\s*)+/,shelf=>{files.push(...shelf.match(/attachment:[^)]+/g));return ''});
+  if(files.length)draftEditor.attach(files);
+  if(text)addToMessage(text);
+}
 async function openReal(start){
   const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
   if(!installed)st.harness=agents[0].id;
@@ -197,7 +223,8 @@ function showReal(){
   if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
   render();
   olderTurns.fill();
-  if(conversation.returned.length)messageParts.returned(conversation.returned.splice(0));
+  const returned=conversation.returned.splice(0);
+  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
   host.changed(window);
 }
 // The replay changed turns that the chat already shows.

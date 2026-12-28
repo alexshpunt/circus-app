@@ -10,3 +10,8 @@
 /* A waiting message is not a sheet yet. */
 #chat #queued .bubble{color:var(--muted);background:transparent;border:1px dashed var(--hairline);box-shadow:none}
 @media(max-width:680px){#chat .bubble{max-width:88%}}
+/* What the user said, below the player of a voice message. */
+.bubble .transcript {margin:8px 0 0;max-width:420px;white-space:pre-line;overflow-wrap:anywhere}
+.bubble .transcript.note {color:var(--muted)}
+.bubble .transcript.failed {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.bubble .transcript.failed>span {color:var(--err)}

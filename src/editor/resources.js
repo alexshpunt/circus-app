@@ -23,9 +23,7 @@
     }
     const label=document.createElement(compact?'span':'a');label.className='filename';label.title=name;
     if(!compact){label.href=url;label.download=name}
-    const icon=media==='video'?'M3 5h12v14H3z M15 10l6-4v12l-6-4':media==='audio'?'M9 18V5l11-2v13M9 18a3 3 0 1 1-3-3h3m11 1a3 3 0 1 1-3-3h3':'M5 2h9l5 5v15H5z M14 2v6h5 M9 13h6m-6 4h4';
-    const units=size<1024?`${size} B`:size<1048576?`${Math.ceil(size/1024)} KB`:`${(size/1048576).toFixed(1)} MB`;
-    label.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg><span>${esc(name)}</span><small>${units}</small>`;
+    label.innerHTML=require('message/file-label')({name,media,size,esc});
     card.append(label);return card;
   }
   function safeUrl(text){

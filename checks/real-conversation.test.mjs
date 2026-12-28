@@ -365,7 +365,6 @@ test('a picture goes to the agent as a block and comes back as the same attachme
   const prompt = await pictures.toContent(message);
   assert.deepEqual(prompt,[{type:'image',data:btoa('pixels'),mimeType:'image/png'},text('What is this?')]);
   assert.deepEqual(await pictures.toContent('No picture'),[text('No picture')]);
-  await assert.rejects(pictures.toContent('![Attachment](attachment:0b)'),/notes\.txt/);
 
   const conversation = createConversation({showPicture:pictures.show});
   conversation.take({time:new Date(START).toISOString(),direction:'to_agent',message:{id:'p1',method:'session/prompt',params:{prompt}}});
@@ -375,10 +374,36 @@ test('a picture goes to the agent as a block and comes back as the same attachme
   assert.equal(await other.get(shown.match(/\((.*)\)/)[1]).file.text(),'pixels');
 });
 
+test('any other file goes to the machine of the agent, and its line comes back as the same attachment',async () => {
+  const gif = {file:new Blob(['GIF89a'],{type:'image/gif'}),name:'dance.gif'},film = {file:new Blob(['film']),name:'talk.mp4'};
+  const assets = new Map([['attachment:0a',gif],['attachment:0b',film]]),heard = [];
+  const keepFile = async ({name,told}) => {
+    told(.5);
+    return `/home/me/.local/state/circus/attachments/1/${name}`;
+  };
+  const pictures = load('real/pictures')({assets,save:(key,asset) => assets.set(key,asset),keepFile});
+  const message = '![Attachment](attachment:0a) ![Attachment](attachment:0b)\n\nWhat is this?';
+  const prompt = await pictures.toContent(message,news => heard.push(news));
+  assert.deepEqual(prompt,[text('<attached-file path="/home/me/.local/state/circus/attachments/1/dance.gif" type="image/gif"/>\n\n' +
+    '<attached-file path="/home/me/.local/state/circus/attachments/1/talk.mp4" type="video/mp4"/>\n\nWhat is this?')]);
+  assert.deepEqual(heard,[{name:'dance.gif',share:.5},{name:'talk.mp4',share:.5}]);
+
+  const {conversation,page,update} = chat({showPicture:pictures.show,showFile:pictures.showFile});
+  page({id:'p1',method:'session/prompt',params:{prompt:[text('First')]}});
+  page({id:'p2',method:'session/prompt',params:{prompt}});
+  // The agent takes them in another order, so the text must find its message.
+  update('user_message',{messageId:'u2',content:prompt});
+  assert.match(conversation.turns[1].user,/^!\[Attachment\]\(attachment:0a\)\s+!\[Attachment\]\(attachment:0b\)\n\nWhat is this\?$/);
+  assert.equal(conversation.queue.length,0);
+  // A window that did not send them shows the files of the machine.
+  const other = chat();
+  other.page({id:'p1',method:'session/prompt',params:{prompt}});
+  assert.match(other.conversation.turns[0].user,/^!\[dance\.gif\]\(<\/home\/me\/.local\/state\/circus\/attachments\/1\/dance\.gif>\)/);
+});
+
 test('a recording goes to an agent that hears it, and its file comes back in its place',async () => {
   const recording = {file:new Blob(['RIFF'],{type:'audio/wav'}),name:'Voice message'},assets = new Map([['attachment:0a',recording]]);
   const save = (key,asset) => assets.set(key,asset),message = 'Listen\n\n![Voice message](attachment:0a)';
-  await assert.rejects(load('real/pictures')({assets,save}).toContent(message),/Voice message is none/);
   const pictures = load('real/pictures')({assets,save,takesAudio:() => true}),prompt = await pictures.toContent(message);
   assert.deepEqual(prompt,[text('Listen'),{type:'audio',data:btoa('RIFF'),mimeType:'audio/wav'}]);
 

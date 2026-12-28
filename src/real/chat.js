@@ -21,11 +21,13 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * links: the connections of the page to the agent hosts.
  * state: the choices of the chat, shared with the composer.
  * pictures: turns the pictures of a message into content for the agent, and back.
+ * transcripts: those of the voice messages, see speech/transcripts.js.
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) {
+module.exports = function createRealChat({links,saved,state,clock,pictures,transcripts,ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
-  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show});
+  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
+    placeWords:transcripts.place,recordingKept:transcripts.heard});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -298,7 +300,12 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   }
   // Each message waits for the one before it and for the agent. It does not wait for the answer to the one before.
   async function post(id, text, mode, before) {
-    const content = pictures.toContent(text);
+    const turn = conversation.startedBy(id);
+    const content = pictures.toContent(text,({name,share}) => {
+      if (!turn) return;
+      turn.sending = `Sending ${name}` + (share ? ` · ${Math.floor(share * 100)}%` : '');
+      changed();
+    }).finally(() => {delete turn?.sending});
     content.catch(() => {});
     // Without the agent all of them go back at once.
     await before.catch(error => {
@@ -308,6 +315,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     await connected();
     // The user stopped before the agent was there.
     if (!conversation.isLocal(id)) return {};
+    if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
     const isChoice = conversation.isQueued(id) && canQueue();
     const _meta = isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'};
     const params = {sessionId:session,prompt,...(_meta && {_meta})};
@@ -340,6 +348,9 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
     canQueue,takesAudio,
+    /** Makes the text of a recording for an agent that does not hear. */
+    prepareRecording:reference => transcripts.prepare(reference),
+    keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
     save:() => session && {session},
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -409,6 +420,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
         // Without our history the agent tells the conversation.
         const page = await loadPart().catch(() => {}),hasHistory = !!page?.updates.length;
         const sleeps = asleep && hasHistory;
+        transcripts.take(page?.transcripts);
         if (hasHistory) conversation.takePage(page);
         keepEntries(page?.entries);
         conversation.exited = sleeps;

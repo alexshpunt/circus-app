@@ -39,6 +39,19 @@ The agent keeps its session for the model. The host saves each message for the s
 
 Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.
 
+### Any file goes to the agent
+
+A picture and, for an agent that hears it, a recording go inside the message. The protocol has no place there for a GIF, a film or an archive. Circus copies such a file to the machine of the agent, into `~/.local/state/circus/attachments`, and names it in a line of the message:
+
+```text
+<attached-file path="/home/ada/.local/state/circus/attachments/<id>/cat.gif" type="image/gif"/>
+```
+
+- **Every agent can open the path** with its own tools. An extension of the agent can do more. The Pi package `pi-agent-media` puts the frames and the sound of such a file into the request of the model.
+- **The page sends the file in parts**, so a large one does not block the connection. The chat shows how much is there.
+- **The message goes after its files.** If one does not arrive, the text and the files go back to the message field.
+- **Circus never removes these files.** The conversation names them, also after months.
+
 ### WebView2 for the interface
 
 The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.

@@ -60,6 +60,7 @@ module.exports = function createPage({transcription,kit}) {
     chooser.innerHTML = pickValue(esc(source?.name ?? NOBODY),names);
     chooser.disabled = !ready().length;
     find('[data-note]').textContent = describeUse(source);
+    say(state().problem ?? '');
     draw('models',state().models.map(drawModel).join(''));
     draw('services',state().services.map(drawService).join(''));
   }

@@ -8,7 +8,7 @@ const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
-const transcription=require('speech/source')(host);
+transcription??=require('speech/source')(host);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
@@ -76,7 +76,7 @@ const menu = (anchor,items,onPick,filter=false)=>{
 const item = (name,run,key='',off=false)=>({name,run,key,off});
 // The first line with words names the chat. The text of a message has a reference in the place of an attachment.
 function nameFrom(message){
-  const words=nameRecordings(message).replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
+  const words=withoutFiles(nameRecordings(message)).replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
   return words.split('\n')[0].slice(0,60)||'Attachment';
 }
 const chatName=require('chat-name');
@@ -189,6 +189,10 @@ $('folder').onclick=()=>{
 $('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);
 $('attach').onclick=()=>draftEditor.addMenu();
 // On the filled button the icon is a white line. The color set would bring a plate of its own.
+const messageTools=require('editor/message-tools')({
+  row:$('messageTools'),drawing:textIcon,insertText:text=>draftEditor.insertText(text),attachFiles:files=>draftEditor.insertFiles(files),
+  canWrite:()=>!connecting&&!disconnected&&!speechMode,changed:()=>renderComposer(),
+});
 const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
 /*EDITOR*/
 function status(label,buttons=[]){$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
@@ -556,7 +560,7 @@ if(panels&&(cfg.synthetic||real)){
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
 });

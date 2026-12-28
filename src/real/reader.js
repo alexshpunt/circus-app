@@ -5,6 +5,7 @@ const createSteps = require('real/steps');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
+const attachedFile = require('message/attached-file');
 const voiceText = require('speech/voice-text');
 
 const DELIVERY = 'app.circus/delivery';
@@ -25,8 +26,10 @@ const isMedia = part => ['image','audio'].includes(part.type) || isKeptRecording
 const isCommand = text => /^\/compact\b/.test(text);
 
 // The chat measures time on its own clock: toClock gives its time for a time of the journal.
-// showPicture gives the text that stands for a picture or a recording in a message of the user.
-module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]'} = {}) {
+// showPicture gives the text that stands for a picture or a recording in a message of the user, and showFile the one for a
+// file on the machine of the agent. placeWords(text, id) puts recordings in the place of their words, and
+// recordingKept(reference, path) hears where the host keeps one, see speech/transcripts.js.
+module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]',showFile = attachedFile.place,placeWords = text => text,recordingKept = () => {}} = {}) {
   let folder = startFolder,now,cancelling = false;
   // A replay comes at once, long after the conversation, and only some agents tell its times.
   let replaying = false,dated = true;
@@ -62,8 +65,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // A picture stands in a paragraph of its own.
   const messageOf = content => {
     const parts = [content].flat();
-    if (!parts.some(isMedia)) return foldSkill(textOf(parts));
-    return parts.map(part => isMedia(part) ? `\n\n${show(part)}\n\n` : foldSkill(textOf(part))).join('').trim();
+    const wordsOf = part => attachedFile.replaceLines(foldSkill(textOf(part)),showFile);
+    if (!parts.some(isMedia)) return wordsOf(parts);
+    return parts.map(part => isMedia(part) ? `\n\n${show(part)}\n\n` : wordsOf(part)).join('').trim();
   };
 
   function startTurn(user, receipt, turn = {}) {
@@ -134,21 +138,24 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
   // The file of the agent host stays, and the attachment of this window goes with the window.
   function keepRecording(turn, text) {
-    if (voiceText.isIn(text)) turn.user = text;
+    if (!voiceText.isIn(text)) return;
+    const before = voiceText.addresses(turn.user);
+    turn.user = text;
+    voiceText.addresses(text).forEach((address,at) => before[at] !== address && recordingKept(before[at],address));
   }
-  function takeUserMessage(id, text) {
-    const known = texts.get(id);
+  function takeUserMessage(id, given) {
+    const known = texts.get(id),text = placeWords(given,{message:id});
     // Codex starts with an empty message and sends its text after that.
     if (known) {
       if (!known.foreign) return keepRecording(known.turn,text);
-      known.turn.user += text;
+      known.turn.user = placeWords(known.turn.user + given,{message:id});
       const told = readAgentMessages(known.turn.user);
       if (!told) return;
       known.turn.user = '';
       return takeAgentMessages(id,told,known.turn);
     }
-    const plain = voiceText.withoutAddress(text.trim());
-    const own = sent.find(({value}) => voiceText.withoutAddress(value) === plain);
+    const words = voiceText.comparable(text);
+    const own = sent.find(({value}) => voiceText.comparable(value) === words);
     const told = !own && readAgentMessages(text);
     if (told) return takeAgentMessages(id,told);
     const entry = own ?? sent[0];
@@ -261,7 +268,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     showRequest();
   }
   function addOlder({updates,before}) {
-    const older = createReader({folder,toClock,showPicture}),time = new Date(now ?? Date.now()).toISOString();
+    const older = createReader({folder,toClock,showPicture,showFile,placeWords,recordingKept}),time = new Date(now ?? Date.now()).toISOString();
     const id = 0,replay = {method:'session/resume',params:{replayFrom:{type:'start'}}};
     older.take({time,direction:'to_agent',message:{id,...replay}});
     for (const update of updates) older.take({time,message:{method:'session/update',params:{update}}});
@@ -358,7 +365,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     } else if (method === 'session/cancel') cancelling = isBusy();
     else if (method === 'session/prompt') {
       const mode = params._meta?.[DELIVERY] === 'follow_up' ? 'follow-up' : 'steer';
-      prompt(id,messageOf(params.prompt),{mode,at:now});
+      prompt(id,placeWords(messageOf(params.prompt),{prompt:id}),{mode,at:now});
     } else if (id !== undefined) {
       requests.set(id,message);
       if (method === 'session/close') close();

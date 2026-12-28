@@ -1,12 +1,14 @@
 // The way to the agent host. Circus Core starts it, here or on another machine, and `hc agents connect` passes HTTP/2 to it.
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { createReadStream } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { connect } from 'node:http2';
 import { connect as connectSocket, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
+import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
@@ -45,6 +47,17 @@ export class Core {
     // The command has its own copy. The connection ends with it.
     theirs.destroy();
     return new Connection(process,ours);
+  }
+
+  /** Copies a file of this computer to a machine. The missing folders appear. */
+  async copy(machine, from, to) {
+    const process = spawn(await this.#prepare(),['file','write','--on',machine,to],{stdio:['pipe','ignore','pipe']});
+    // The command can end before it read the whole file, and its own words say why.
+    const sent = pipeline(createReadStream(from),process.stdin).catch(error => error);
+    const [said,[code]] = await Promise.all([text(process.stderr),once(process,'close')]);
+    if (code) throw new Error(`The file did not get to ${machine}: ${reasonOf(said)}`);
+    const error = await sent;
+    if (error) throw error;
   }
 
   #prepare() {

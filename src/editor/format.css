@@ -83,16 +83,16 @@
 #main .composer .crow{margin-left:-11px;gap:8px}
 :is(body:not(.markdown) #main .composer,body :is(#main,.window-page) .answer-field):not(.recording){
   display:grid;
-  grid-template-columns:33px minmax(0,1fr) 33px auto;
+  grid-template-columns:33px minmax(0,1fr);
+  /* The other buttons follow in the order of the page. Some of them can be absent. */
+  grid-auto-flow:column;
+  grid-auto-columns:auto;
   align-items:center;
   gap:8px;
   padding:8px;
 }
-/* Without dictation Send takes its place. */
-#main #dictate[hidden]{display:none}
-body:not(.markdown) #main .composer:has(#dictate[hidden]):not(.recording,.answer-field){grid-template-columns:33px minmax(0,1fr) auto}
-/* An answer inside another block goes away with the others, so its field has no voice and no Send. */
-body :is(#main,.window-page) .draft-shell .composer.answer-field:not(.recording){grid-template-columns:33px minmax(0,1fr)}
+#main #dictate[hidden],#messageTools:empty{display:none}
+#messageTools{display:flex;gap:8px}
 :is(body:not(.markdown) .composer:not(.recording),.answer-field) .crow{display:contents}
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}

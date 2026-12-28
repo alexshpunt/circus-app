@@ -14,7 +14,7 @@ export const standIns = {
   'changes/example.js':'module.exports=[];',
   'terminal/index.js':noView,
   'files/example.js':'module.exports=()=>[];',
-  // The agent gets the recording itself: no service turns speech into text yet.
+  // In the app a recording is a message, not a draft.
   'speech/dictation.js':{file:'speech/voice-message.js'},
   'speech/call.js':'var startCall;\nfunction endCall(){}',
   // A real chat brings its own machines, agents, models, steps and context.
@@ -26,6 +26,7 @@ export const standIns = {
   'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
+  'built-in/emoji/samples.js':'module.exports=[];',
   // The agent of the chat tells its own.
   'terminal-samples/index.js':'module.exports=()=>({list:()=>[]});',
   'editor/command-samples.js':'const sampleCommands=[];',

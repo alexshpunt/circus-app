@@ -8,11 +8,5 @@ module.exports = {
     if (state === 'failed') return `<p class="transcript failed" role="alert"><span>${escape(text)}</span>
       <button class="minibtn" data-transcribe title="Write the text again. The message does not go to the agent again.">Try again</button></p>`;
     return `<p class="transcript note" role="status">${NOTES[state]}</p>`;
-  },
-  styles:`
-.bubble .transcript {margin:8px 0 0;max-width:420px;white-space:pre-line;overflow-wrap:anywhere}
-.bubble .transcript.note {color:var(--muted)}
-.bubble .transcript.failed {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
-.bubble .transcript.failed>span {color:var(--err)}
-`
+  }
 };
