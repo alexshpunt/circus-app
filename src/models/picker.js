@@ -1,7 +1,8 @@
 // The menu of models: providers on the left, models on the right, and facts about the marked model below.
-// With one provider it is a plain list. used is the size of the chat in thousands of tokens.
+// With one provider it is a plain list. used is the size of the chat in thousands of tokens. none: the name of the row for
+// no model, only where the user can leave it out. pick() gets undefined for it.
 const modelSize=n=>n>=1000?n/1000+'M':n+'k';
-function modelPicker({models,current,recent,used=0,canCompact,pick,compactAndPick}){
+function modelPicker({models,current,recent,none,used=0,canCompact,pick,compactAndPick}){
   const providers=[...new Set(models.map(m=>m.from))],many=providers.length>1,tabs=[...(recent.length?['Recent']:[]),...providers];
   const money=n=>'$'+(n<1?n.toFixed(2):n);
   let el,list,foot,filter,tab=recent.length?'Recent':models.find(m=>m.key===current)?.from??providers[0],query='',shown=[],at=0,asking;
@@ -12,13 +13,14 @@ function modelPicker({models,current,recent,used=0,canCompact,pick,compactAndPic
       const words=query.split(/\s+/);
       return models.filter(m=>words.every(word=>`${m.from} ${m.id} ${m.key}`.toLowerCase().includes(word)));
     }
-    return !many?models:tab==='Recent'?recent:models.filter(m=>m.from===tab);
+    const offered=!many?models:tab==='Recent'?recent:models.filter(m=>m.from===tab);
+    return none?[{id:none},...offered]:offered;
   }
   function fill(){
     shown=found();asking=null;
     const mixed=many&&(query||tab==='Recent');
     list.innerHTML=shown.map((m,n)=>`<div class="pop-row${m.key===current?' chosen':''}${small(m)?' small':''}" data-n="${n}" role="option" aria-selected="${m.key===current}">
-      <span class="name" title="${esc(m.id)}">${esc(m.id)}</span>${mixed?`<span class="from">${esc(m.from)}</span>`:''}${m.size?`<span class="size">${modelSize(m.size)}</span>`:''}</div>`).join('')
+      <span class="name" title="${esc(m.id)}">${esc(m.id)}</span>${mixed&&m.from?`<span class="from">${esc(m.from)}</span>`:''}${m.size?`<span class="size">${modelSize(m.size)}</span>`:''}</div>`).join('')
       ||`<div class="pop-empty">No model matches “${esc(query)}”.</div>`;
     for(const b of el.querySelectorAll('[data-tab]'))b.classList.toggle('chosen',!query&&b.dataset.tab===tab);
     list.scrollTop=0;
