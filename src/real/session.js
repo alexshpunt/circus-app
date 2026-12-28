@@ -49,7 +49,7 @@ function connectChat(){
     readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},

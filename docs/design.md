@@ -22,7 +22,7 @@ The interface answers each action on the next paint, also when the work itself i
 - Keep the input after a failure and after a cancellation.
 - Ignore a result that comes after a newer request.
 
-A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field.
+A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
 
 The microphone stands in the message field while the agent hears recordings, or while somebody turns them into text. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
 
@@ -114,11 +114,13 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 | Works | The icon of the agent moves | None |
 | Needs an answer or a permission | Warm light. Until the user acts, the icon jumps and the light blinks, softly and with pauses | **Needs you** |
 | Failed | Red light, and the icon lies on its side | **Failed** |
-| New reply that is not read | Green light and a semibold name | None |
+| The agent says that its task is done, and the user did not look yet | Green light and a semibold name | None |
+| Stopped without that, such as to wait for a build or a helper | The icon stands still | None |
 | No output for 3 minutes, or a used up limit | The icon leans and stands still | **Silent 8 min**, **Until 18:40** |
 | Asleep | Gray icon and name | None |
 
 - An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
+- **Only the agent knows that its task is done.** It says so with `hc agents done` before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
 - If the user has to act, a word comes with the color.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
 - A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.

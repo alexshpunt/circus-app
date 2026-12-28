@@ -77,7 +77,7 @@ Workflow added these on 2026-12-28:
 
 A graph of the tasks of a project, an extension in a package of its own, added this on 2026-12-28:
 
-- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network.
+- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network, except for [the addresses of KLIPY](#emoji-and-gifs).
 
 The questions added these on 2026-12-28. The way from the Inbox ended at the last place of the chat, and the user had to look for the question:
 
@@ -132,7 +132,7 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 The button to the left of the microphone opens one popup with two tabs and a search.
 
 - **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
-- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search.
+- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the two addresses of KLIPY that pass, and [the check](../checks/emoji.cjs) has the same limit.
 - **Each user has a key of their own.** The tab asks for it and keeps it on the computer. A key in this public repository would be open to all, and all users would share its limit.
 - **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
 - **The prototype has samples** and no network.

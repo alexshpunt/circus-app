@@ -88,6 +88,8 @@ internal sealed class SessionWindow : WindowFrame
                         text == null ? "Not Found" : "OK", "Content-Type: text/javascript; charset=utf-8");
                     return;
                 }
+                // Without a response of ours the request goes to the network.
+                if (WebServices.Allows(args.Request.Method, args.Request.Uri)) return;
                 if (args.Request.Uri != Home || args.ResourceContext != CoreWebView2WebResourceContext.Document)
                 {
                     args.Response = env.CreateWebResourceResponse(null, 403, "Forbidden", "");
