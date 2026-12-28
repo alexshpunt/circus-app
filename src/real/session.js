@@ -26,12 +26,30 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   // A chat that begins with a message of another agent is a helper.
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
+// The session starts before the constants of this page are there.
+var transcription,transcripts;
+// A message can be far above the last one.
+function showTranscripts(){
+  for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
+}
+function drawTranscripts(row){
+  const bubble=row.querySelector('.bubble');
+  if(bubble)transcripts?.draw(bubble,row.turn.user,esc);
+}
+$('chat').addEventListener('click',event=>{
+  if(event.target.closest('[data-transcribe]'))transcripts.retry(event.target.closest('[data-recording]').dataset.recording);
+});
 function connectChat(){
   const start={...cfg.state};
   showMachines();
+  const keepFile=asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset);
+  // The settings use the same source.
+  transcription=require('speech/source')(host);
+  transcripts=require('speech/transcripts')({source:transcription,assets:host.images,keepFile,
+    readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
-    keepFile:asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset)});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,ui:{
+    toText:reference=>transcripts.textFor(reference),keepFile});
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},

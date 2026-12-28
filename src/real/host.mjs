@@ -4,6 +4,7 @@ import { createAttachments } from './attachments.mjs';
 import { LostConnection,Refusal } from './core.mjs';
 import { createFiles } from './files.mjs';
 import { JournalIndex } from './index.mjs';
+import { runCommand,transcribe } from './commands-of-core.mjs';
 import { createKeeper } from './kept-files.mjs';
 
 /** Names the journal. Each start of the host has a new one. */
@@ -96,7 +97,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,argv,data,transcript,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -122,6 +123,12 @@ export class AgentHost {
         reply({op:'done',id});
       }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
+      else if (op === 'command') reply({op:'done',id,result:await this.#command(argv)});
+      else if (op === 'transcribe') reply({op:'done',id,result:await transcribe(data,words => this.#command(words))});
+      else if (op === 'keep_transcript') {
+        await this.#askAgain(() => this.#post('/transcripts',{agent,session,transcript},'PUT'));
+        reply({op:'done',id});
+      }
       else if (op === 'give_back') {
         await this.#post(`/helpers/${encodeURIComponent(session)}/give-back`,{});
         reply({op:'done',id});
@@ -266,6 +273,9 @@ export class AgentHost {
     } finally {
       if (running.get(field) === own) running.delete(field);
     }
+  }
+  #command(argv) {
+    return this.#askAgain(() => runCommand((path,body) => this.#post(path,body),argv,this.#home));
   }
   /** While a host ends, the next one answers. */
   async #askAgain(ask) {

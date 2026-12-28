@@ -130,7 +130,19 @@ function playApp({reply,extensions,talks:first,part}) {
       send({op:'done',id:message.id});
       introduce();
     }
-    if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) : {updates:[],before:null}});
+    const transcripts = JSON.parse(sessionStorage.getItem('transcripts')) ?? {};
+    if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) :
+      {updates:[],before:null,transcripts:Object.values(transcripts[message.session] ?? {})}});
+    if (message.op === 'keep_transcript') {
+      (transcripts[message.session] ??= {})[message.transcript.recording] = message.transcript;
+      sessionStorage.setItem('transcripts',JSON.stringify(transcripts));
+      send({op:'done',id:message.id});
+    }
+    // Who makes the text of voice messages, see useVoice().
+    if (message.op === 'command' || message.op === 'transcribe') {
+      const {error,...result} = message.op === 'transcribe' ? await window.transcribe?.(message.data) ?? {} : window.runVoice?.(message.argv) ?? {error:'Circus Core is too old for this.'};
+      send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
+    }
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
     if (message.op === 'bring') {
       window.brought = message.extensions;

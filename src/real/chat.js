@@ -17,6 +17,8 @@ const MISSED_PARTS = 10;
 const DRAW_MS = 50;
 const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
+// A chat without a page that draws them.
+const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -25,12 +27,14 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * state: the choices of the chat, shared with the composer.
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
+ * transcripts: those of the voice messages, see speech/transcripts.js.
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,unsent = [],state,terminals,clock,pictures,ui}) {
+module.exports = function createRealChat({links,saved,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
-  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile});
+  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
+    placeWords:transcripts.place,recordingKept:transcripts.heard});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -337,6 +341,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     await connected();
     // The user stopped before the agent was there.
     if (!conversation.isLocal(id)) return {};
+    if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
     const isChoice = conversation.isQueued(id) && canQueue();
     const _meta = isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'};
     const params = {sessionId:session,prompt,...(_meta && {_meta})};
@@ -371,6 +376,9 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
     canQueue,takesAudio,
+    /** Makes the text of a recording for an agent that does not hear. */
+    prepareRecording:reference => transcripts.prepare(reference),
+    keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
     save:() => session && {session,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
@@ -442,6 +450,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
         // Without our history the agent tells the conversation.
         const page = await loadPart().catch(() => {}),hasHistory = !!page?.updates.length;
         const sleeps = asleep && hasHistory;
+        transcripts.take(page?.transcripts);
         if (hasHistory) conversation.takePage(page);
         keepEntries(page?.entries);
         conversation.exited = sleeps;

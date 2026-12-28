@@ -266,8 +266,20 @@
   "real/requests": [
     "../../real/requests.js"
   ],
+  "speech/core-source": [
+    "../../speech/core-source.js"
+  ],
   "speech/recorder": [
     "../../speech/recorder.js"
+  ],
+  "speech/source": [
+    "../../speech/source.js"
+  ],
+  "speech/transcript": [
+    "../../speech/transcript.js"
+  ],
+  "speech/transcripts": [
+    "../../speech/transcripts.js"
   ],
   "speech/voice-text": [
     "../../speech/voice-text.js"

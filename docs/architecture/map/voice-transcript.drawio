@@ -1,0 +1,91 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="voice-transcript" name="Voice transcript">
+<mxGraphModel dx="1460" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="1200" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="t-title" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=24;" value="The transcript of a voice message" vertex="1">
+<mxGeometry height="44" width="780" x="40" y="24" as="geometry" />
+</mxCell>
+<mxCell id="t-l0" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Exists" vertex="1">
+<mxGeometry height="34" width="125" x="830" y="30" as="geometry" />
+</mxCell>
+<mxCell id="t-l1" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Decided" vertex="1">
+<mxGeometry height="34" width="125" x="965" y="30" as="geometry" />
+</mxCell>
+<mxCell id="t-l2" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Proposed" vertex="1">
+<mxGeometry height="34" width="125" x="1100" y="30" as="geometry" />
+</mxCell>
+<mxCell id="t-l3" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Alternative" vertex="1">
+<mxGeometry height="34" width="125" x="1235" y="30" as="geometry" />
+</mxCell>
+<mxCell id="t-1" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="1 · The agent hears. Example: Ada says “Check this order” to Pi with a model that takes audio" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="88" as="geometry" />
+</mxCell>
+<mxCell id="t-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1A · Send&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent gets the recording at once.&lt;br&gt;It does not wait for the transcript." vertex="1">
+<mxGeometry height="130" width="400" x="40" y="130" as="geometry" />
+</mxCell>
+<mxCell id="t-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1B · Circus makes the transcript beside it&lt;/b&gt;&lt;br&gt;&lt;br&gt;Only the user sees it, in italics below the player.&lt;br&gt;The agent never gets it: no second text, no second turn." vertex="1">
+<mxGeometry height="130" width="400" x="500" y="130" as="geometry" />
+</mxCell>
+<mxCell id="t-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1C · No transcript came back&lt;/b&gt;&lt;br&gt;&lt;br&gt;The message stays delivered. Below the player:&lt;br&gt;the reason and Try again. This repeats only the transcript." vertex="1">
+<mxGeometry height="130" width="400" x="960" y="130" as="geometry" />
+</mxCell>
+<mxCell id="t-2" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="2 · The agent does not hear. Example: Ada says the same to Claude Code" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="290" as="geometry" />
+</mxCell>
+<mxCell id="t-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2A · Send&lt;/b&gt;&lt;br&gt;&lt;br&gt;The row of the recording shows “Transcribing…”.&lt;br&gt;Nothing goes to the agent yet." vertex="1">
+<mxGeometry height="130" width="400" x="40" y="332" as="geometry" />
+</mxCell>
+<mxCell id="t-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2B · The agent gets only the text&lt;/b&gt;&lt;br&gt;&lt;br&gt;It is an ordinary message for the agent.&lt;br&gt;The chat shows the player and the text in italics." vertex="1">
+<mxGeometry height="130" width="400" x="500" y="332" as="geometry" />
+</mxCell>
+<mxCell id="t-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2C · No transcript came back&lt;/b&gt;&lt;br&gt;&lt;br&gt;Nothing was sent. The recording stays in the row&lt;br&gt;with the reason, Try again and Discard." vertex="1">
+<mxGeometry height="130" width="400" x="960" y="332" as="geometry" />
+</mxCell>
+<mxCell id="t-3" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="3 · What can change while the chat goes on" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="492" as="geometry" />
+</mxCell>
+<mxCell id="t-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3A · Another model in Pi&lt;/b&gt;&lt;br&gt;&lt;br&gt;The model hears no more: it gets the transcripts&lt;br&gt;in place of the old recordings.&lt;br&gt;It hears again: it gets the recordings again." vertex="1">
+<mxGeometry height="130" width="400" x="40" y="534" as="geometry" />
+</mxCell>
+<mxCell id="t-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3B · The agent still works&lt;/b&gt;&lt;br&gt;&lt;br&gt;The message waits in the queue as a text does.&lt;br&gt;It keeps its player and its transcript." vertex="1">
+<mxGeometry height="130" width="400" x="500" y="534" as="geometry" />
+</mxCell>
+<mxCell id="t-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3C · The chat opens again&lt;/b&gt;&lt;br&gt;&lt;br&gt;The player and the transcript come from the history.&lt;br&gt;One recording is paid once. Old messages&lt;br&gt;from before this feature stay as they are." vertex="1">
+<mxGeometry height="130" width="400" x="960" y="534" as="geometry" />
+</mxCell>
+<mxCell id="t-4" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="4 · Who turns speech into text. The extension “Voice messages” with its page in Settings. Off until the user chooses one" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="694" as="geometry" />
+</mxCell>
+<mxCell id="t-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4A · A model on this computer&lt;/b&gt;&lt;br&gt;&lt;br&gt;Free, and the recordings stay here.&lt;br&gt;The user downloads it once: GigaAM v4 is 255 MB.&lt;br&gt;transcribe.cpp runs it and the other models." vertex="1">
+<mxGeometry height="130" width="400" x="40" y="736" as="geometry" />
+</mxCell>
+<mxCell id="t-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4B · A service with the key of the user&lt;/b&gt;&lt;br&gt;&lt;br&gt;OpenRouter: one key for many models.&lt;br&gt;OpenAI: the key of the account.&lt;br&gt;Each new recording leaves the computer." vertex="1">
+<mxGeometry height="130" width="400" x="500" y="736" as="geometry" />
+</mxCell>
+<mxCell id="t-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4C · An own server&lt;/b&gt;&lt;br&gt;&lt;br&gt;An address with the interface of OpenAI, such as&lt;br&gt;LiteLLM, Speaches or LocalAI.&lt;br&gt;The key is optional." vertex="1">
+<mxGeometry height="130" width="400" x="960" y="736" as="geometry" />
+</mxCell>
+<mxCell id="t-5" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="5 · Where it runs" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="896" as="geometry" />
+</mxCell>
+<mxCell id="t-5A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5A · Circus on the computer of the user&lt;/b&gt;&lt;br&gt;&lt;br&gt;It runs the model, holds the keys and makes the&lt;br&gt;transcript, also for a chat on another machine.&lt;br&gt;No agent and no other machine gets a key." vertex="1">
+<mxGeometry height="130" width="400" x="40" y="938" as="geometry" />
+</mxCell>
+<mxCell id="t-5B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5B · The history of the chat&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent host keeps the recording and&lt;br&gt;the transcript next to the message." vertex="1">
+<mxGeometry height="130" width="400" x="500" y="938" as="geometry" />
+</mxCell>
+<mxCell id="t-5C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5C · Extensions of Pi&lt;/b&gt;&lt;br&gt;&lt;br&gt;circus:voice and the line with the path stay as now.&lt;br&gt;An extension that gives the sound to the model&lt;br&gt;changes nothing." vertex="1">
+<mxGeometry height="130" width="400" x="960" y="938" as="geometry" />
+</mxCell>
+<mxCell id="t-1A-1B" edge="1" parent="1" source="t-1A" target="t-1B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#666666;">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="t-2A-2B" edge="1" parent="1" source="t-2A" target="t-2B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeWidth=2;strokeColor=#666666;">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

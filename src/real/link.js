@@ -244,6 +244,11 @@
       chatIn:terminal=>ask({op:'chat_in',terminal}),
       // The address of the terminal with the agent of a session.
       addressOf:session=>ask({op:'address',session}),
+      // Runs a command that an extension adds to hc, on the machine: the words after hc. Resolves with its JSON.
+      command:argv=>ask({op:'command',argv}),
+      // data: a WAV recording in Base64. Resolves with {text, source}.
+      transcribe:data=>ask({op:'transcribe',data}),
+      keepTranscript:(agent,session,transcript)=>ask({op:'keep_transcript',agent,session,transcript}),
       bring:extensions=>ask({op:'bring',extensions}),
       // What the journal has of a session: {lines, since}. From the time `since` on, no line is missing.
       history(agent,session){

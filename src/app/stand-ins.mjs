@@ -13,7 +13,7 @@ export const standIns = {
   'changes/index.js':noView,
   'changes/example.js':'module.exports=[];',
   'files/example.js':'module.exports=()=>[];',
-  // The agent gets the recording itself: no service turns speech into text yet.
+  // In the app a recording is a message, not a draft.
   'speech/dictation.js':{file:'speech/voice-message.js'},
   'speech/call.js':'var startCall;\nfunction endCall(){}',
   // A real chat brings its own machines, agents, models, steps and context.

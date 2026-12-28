@@ -24,7 +24,13 @@ The interface answers each action on the next paint, also when the work itself i
 
 A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
 
-The microphone stands in the message field only while the agent hears recordings. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
+The microphone stands in the message field while the agent hears recordings, or while somebody turns them into text. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
+
+What the user said stands in italics below the player, because it is a reading of the message and not the message itself. Nobody makes these transcripts until the user chooses a model or a service in **Settings → Voice messages**: a recording must not leave the computer, and nothing must cost money, without that choice.
+
+- An agent that hears gets the recording at once and never the transcript. The transcript comes later. **Try again** makes only the transcript, and the message does not go again.
+- An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
+- Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 

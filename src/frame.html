@@ -456,6 +456,7 @@ function renderTurn(x,i){
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div><div class="agent-stack"></div>`;
     side.replaceChildren();
+    drawTranscripts(main);
   }
   const stack=main.querySelector(':scope>.agent-stack');
   const groups=markLastWork(agentGroups(x,workRows(x)),x);

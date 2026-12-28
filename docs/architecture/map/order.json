@@ -10,5 +10,6 @@
   "terminals",
   "workflow",
   "annotations",
-  "voice-support"
+  "voice-support",
+  "voice-transcript"
 ]
