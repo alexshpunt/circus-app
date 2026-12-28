@@ -1,6 +1,6 @@
-// The buttons of one terminal: they stand in the bar of the tab Terminals and in the last line of a tab of its own.
+// The buttons of one terminal, in its last line.
 
-/** act: {showStep(id), stop(id), moveOut(id)}. moveOut is absent in a tab of its own. Returns {nodes, hide(), paint(terminal, state)}. */
+/** act: {showStep(id), stop(id), moveOut(id)}. moveOut is absent in a tab of its own. Returns {nodes, paint(terminal, state)}. */
 module.exports = function createTools({kit,act}) {
   let id;
   const make = (title, icon, press) => {
@@ -14,11 +14,8 @@ module.exports = function createTools({kit,act}) {
   const nodes = [step,out,stop].filter(Boolean);
   return {
     nodes,
-    /** No terminal shows. */
-    hide() { for (const node of nodes) node.hidden = true; },
     paint(terminal, {isStopping}) {
       id = terminal.id;
-      if (out) out.hidden = false;
       step.hidden = !terminal.call;
       stop.hidden = !terminal.isRunning || !terminal.canStop;
       stop.disabled = isStopping;

@@ -20,9 +20,9 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
   }
   /**
    * again() opens a closed tab anew, when its view itself cannot come back. goTo(id) shows the thing of a comment, see shows() of
-   * addTab() in api.js. state(): plain data for reopen().
+   * addTab() in api.js. state(): plain data for reopen(). bar: stands above the box, and the comments put their buttons at its end.
    */
-  function create({label = name,again,goTo,state} = {}) {
+  function create({label = name,again,goTo,state,bar} = {}) {
     const index = roots.length,box = createFrame();
     let root = box,isStarted = false,comments,thing;
     root.id = id + (index ? '-' + (index + 1) : '');
@@ -32,8 +32,8 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     function start() {
       isStarted = true;
       const frame = createFrame();
-      comments = cover({root:frame,box,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show,thing,goTo:goTo && guard(goTo)});
-      if (!comments) return;
+      comments = cover({root:frame,box,bar,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show,thing,goTo:goTo && guard(goTo)});
+      if (!comments) return bar && box.prepend(bar);
       frame.id = box.id;
       box.removeAttribute('id');
       box.classList.replace('review-frame','tab-content');

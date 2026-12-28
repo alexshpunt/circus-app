@@ -97,10 +97,12 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     /**
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again, goTo, state})}, which gives a tab as addTab does. again() opens a closed one anew. A tab
+     * Returns {create({label, again, goTo, state, bar})}, which gives a tab as addTab does. again() opens a closed one anew. A tab
      * that calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
      * state() gives plain data of the tab, and reopen(state, label) opens a tab with it after a restart of Circus.
      * Without reopen() these tabs do not come back.
+     * bar: an element with the names or buttons of the tab. Circus puts it above the box, and the buttons of the comments
+     * stand at its end. Without it they have a bar of their own.
      * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */

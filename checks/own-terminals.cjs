@@ -121,6 +121,56 @@ let failed;
   await leave(3);
   await until(named,['dev-server','Terminal','Terminal 2']);
 
+  // The buttons of the comments stand at the end of the names, and those of the terminal in its last line.
+  const bar = tab.locator('.term-bar'),pen = bar.getByRole('button',{name:'Draw on the view'}),count = bar.locator('.review-count');
+  assert.equal(await tab.locator('.review-bar:visible').count(),1,'one bar only');
+  for (const button of [pen,bar.getByRole('button',{name:'Select element'}),count]) assert.ok(await button.isVisible());
+  assert.ok(await bar.locator('.inspect-name').isHidden());
+  assert.ok(await foot.getByRole('button',{name:'Stop this terminal'}).isVisible());
+  // The keyboard gets to both, and back into the terminal.
+  await screen.click();
+  await page.keyboard.press('Shift+F6');
+  await foot.locator('.icon-button:focus').waitFor();
+  await page.keyboard.press('F6');
+  await page.keyboard.press('F6');
+  await names.locator('[aria-selected=true]:focus').waitFor();
+  await page.keyboard.press('F6');
+  await screen.locator(':focus').waitFor();
+  // The names stay in reach of the mouse while the user draws.
+  await pen.click();
+  await tab.locator('.picture-bar.over').waitFor();
+  await shot('drawing');
+  await names.getByRole('tab',{name:'Terminal, yours'}).click();
+  await names.getByRole('tab',{name:'Terminal, yours',selected:true}).waitFor();
+  await tab.locator('.picture-bar').waitFor({state:'hidden'});
+
+  // With many of them the row scrolls. The one in use stays in view, and so do the buttons at the end.
+  for (let number = 3; number <= 10; number++) {
+    await plus.click();
+    await names.getByRole('tab',{name:`Terminal ${number}, yours`,selected:true}).waitFor();
+  }
+  const isInRow = async name => {
+    const [part,row] = await Promise.all([names.getByRole('tab',{name,selected:true}).boundingBox(),names.boundingBox()]);
+    return part.x >= row.x - 1 && part.x + part.width <= row.x + row.width + 1;
+  };
+  for (const width of [1500,1000,620]) {
+    await page.setViewportSize({width,height:950});
+    await until(() => isInRow('Terminal 10, yours'),true);
+    const end = await bar.boundingBox();
+    for (const button of [plus,pen,count]) {
+      const box = await button.boundingBox();
+      assert.ok(box.x >= end.x && box.x + box.width <= end.x + end.width,`a button left the bar at ${width}`);
+    }
+    assert.ok(await count.evaluate(node => node.scrollWidth <= node.clientWidth),`the number has too little room at ${width}`);
+    await shot('many-' + width);
+  }
+  await page.setViewportSize({width:1500,height:950});
+  await names.locator('[aria-selected=true]').press('ArrowRight');
+  await until(() => isInRow(/^dev-server$/),true);
+  await shot('many-first');
+  for (let number = 3; number <= 10; number++) await leave(number);
+  await until(named,['dev-server','Terminal','Terminal 2']);
+
   // One can have a tab of its own. To close the tab does not stop it.
   await plus.click();
   await until(named,['dev-server','Terminal','Terminal 2','Terminal 3']);

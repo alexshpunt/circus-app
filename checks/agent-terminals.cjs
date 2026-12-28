@@ -113,6 +113,11 @@ let failed;
   const lettersOf = place => place.evaluate(node => { const {fontFamily,fontSize} = getComputedStyle(node); return fontFamily + ' ' + fontSize; });
   assert.equal(await lettersOf(command),await lettersOf(screen.locator('.wterm')));
   assert.match(await foot.innerText(),/^1 h 6 min/);
+  // The line is painted again each second. It is red only after a failure.
+  for (let times = 0; times < 5; times++) {
+    assert.ok(!await foot.evaluate(node => node.classList.contains('failed')),'the line is red without a failure');
+    await page.waitForTimeout(400);
+  }
   await looks('screen');
   await keepsAll('#docExtension-terminals');
 
