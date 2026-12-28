@@ -194,6 +194,8 @@ const draftEditor=(()=>{
       remember();attached.push(...refs);draw();focus();
     }
   }
+  /** Puts attachments that the page has already back on the shelf. */
+  function attach(refs){remember();attached.push(...refs.filter(src=>assets.has(src)));draw()}
   function insertText(text){
     if(!active())return replacePlain(text);
     view.dispatch(view.state.tr.insertText(text).scrollIntoView());view.focus();
@@ -289,7 +291,7 @@ const draftEditor=(()=>{
     draw();input.setSelectionRange(...selection);focus();
   }
   const quote=replyQuote.create({schema,serializer,input,active,open,getView:()=>view});
-  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,selectAll};
+  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
 })();
 
 // Change the layout around the same editor so selection, undo and files survive.

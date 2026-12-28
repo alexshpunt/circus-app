@@ -9,7 +9,7 @@ const samplePage = async ({words}) => ({hasMore:false,
 
 /** choose(file): the GIF that the user pressed. */
 module.exports = function createGifList({circus,choose}) {
-  const {esc} = circus.kit,isSample = circus.isSample || circus.chat.isDemo;
+  const {esc} = circus.kit,isSample = circus.chat.isDemo;
   const element = Object.assign(document.createElement('div'),{className:'gif-list'});
   // The words that show, and what still loads for them. An older search must not draw over a newer one.
   let words,number,hasMore,loading,columns,typing;
