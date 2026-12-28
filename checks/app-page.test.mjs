@@ -28,7 +28,9 @@ test('the app has no line of a file with samples', () => {
 });
 
 test('no name of a sample is in the app', () => {
-  assert.deepEqual([...app.matchAll(new RegExp('.{0,60}(?:' + SAMPLE_WORDS.source + ').{0,30}','gi'))].map(([text]) => text), []);
+  // An emoji can have the name of a sample, such as a red paper lantern.
+  const withoutEmoji = assembleApp(file => file === 'built-in/emoji/data.js' ? 'module.exports = [];' : read(file), () => {});
+  assert.deepEqual([...withoutEmoji.matchAll(new RegExp('.{0,60}(?:' + SAMPLE_WORDS.source + ').{0,30}','gi'))].map(([text]) => text), []);
 });
 
 test('the scripts of the app compile', () => {
