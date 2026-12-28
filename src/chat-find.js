@@ -208,7 +208,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     options.setAttribute('aria-expanded',open);
     if (open) settings.querySelector('input').focus();
   }
-  function open(text) {
+  function open() {
     const chosen = String(getSelection()).trim();
     showChat();
     if (bar.hidden) {
@@ -219,7 +219,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     bar.hidden = false;
     button.setAttribute('aria-expanded',true);
     fit();
-    query.value = text ?? (chosen && !chosen.includes('\n') ? chosen : query.value || last);
+    query.value = chosen && !chosen.includes('\n') ? chosen : query.value || last;
     look();
     query.focus();
     query.select();
@@ -276,7 +276,10 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
   }
 
   button.onclick = () => bar.hidden ? open() : shut();
-  restoreButton.onclick = restore;
+  restoreButton.onclick = () => {
+    restore();
+    focusDraft();
+  };
   query.oninput = look;
   $('.older').onclick = () => step(-1);
   $('.newer').onclick = () => step(1);
@@ -297,6 +300,8 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
   document.addEventListener('pointerdown',({target}) => {
     if (!settings.hidden && !settings.contains(target) && !options.contains(target)) showSettings(false);
   },true);
+  // A press in the sidebar or in another chat.
+  window.addEventListener('blur',() => showSettings(false));
   bar.addEventListener('keydown',event => {
     const isF3 = event.key === 'F3';
     if (event.key === 'Escape') {

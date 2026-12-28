@@ -26,7 +26,7 @@ function sampleHits(chat, words, where) {
   }
   return {hits,count:hits.length};
 }
-/** Returns {hits, count} of a chat. An answer to the words before stays until the next one, as far as it fits. */
+/** Returns {hits, count, isOld} of a chat. isOld: an answer to the words before, which stays until the next one, as far as it fits. */
 function hitsOf(chat, words, where) {
   if (!where.messages && !where.steps) return {hits:[],count:0};
   const place = shell.sessionOf(chat);
@@ -34,7 +34,7 @@ function hitsOf(chat, words, where) {
   const host = hosts.get(place.machine),answer = host?.found.get(inPlace(place));
   if (!answer || host.state === 'ready') return answer ?? {hits:[],count:0};
   const hits = answer.hits.filter(({quote}) => fits(quote,words));
-  return {hits,count:hits.length};
+  return {hits,count:hits.length,isOld:true};
 }
 async function askHost(machine, places, words, {messages,steps}, limit, field) {
   const link = shell.agents.on(machine);

@@ -212,6 +212,39 @@ let failed;
     await at('#restoreChat').waitFor({state:'hidden'});
     await field.fill('');
     await row.waitFor();
+    // With the tree in sight, a message leaves the focus in its field, and a press in the archive restores the chat too.
+    const showFromArchive = async () => {
+      await row.hover();
+      await $(`#tree [title^="Archive ${SHORT}"]`).click();
+      await row.waitFor({state:'detached'});
+      await field.fill('ferry');
+      await $('#found .hits [data-hit]').first().click();
+      await at('#restoreChat').waitFor();
+      await field.fill('');
+      await $('#tree').waitFor();
+    };
+    await showFromArchive();
+    await at('#input').fill('Still here?');
+    await key('Enter');
+    await row.waitFor();
+    assert.equal(await at('#input:focus').count(),1,'the message field keeps the focus');
+    await showFromArchive();
+    await $('#tree .row').filter({hasText:'Archive'}).locator('.primary').click();
+    await row.locator('.primary').click();
+    await at('#restoreChat').waitFor({state:'hidden'});
+
+    // All quotes of a chat, until the search changes.
+    await field.fill('answer');
+    await $('#found [data-more]').filter({hasText:'28 more'}).click();
+    await quotes.nth(TURNS-1).waitFor();
+    await $('.finder .find-options').click();
+    await $('.find-settings [data-part=names]').click();
+    await $('#found [data-more]').filter({hasText:'28 more'}).waitFor();
+    assert.equal(await quotes.count(),2);
+    await $('.find-settings [data-part=names]').click();
+    // A press in the chat closes the choice.
+    await at('#input').click();
+    await $('.find-settings').waitFor({state:'hidden'});
 
     // Nothing found, and the steps are not searched yet.
     await field.fill('rope locker');

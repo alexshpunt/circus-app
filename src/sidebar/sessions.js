@@ -2,6 +2,11 @@ function requestTopic(item) {
   if (item.forking) return;
   if (state.selected === item) {
     chat().demo.pages.close();
+    // The search shows this chat, and the user takes it out of the archive.
+    if (item.parked) {
+      restoreChat(item.id);
+      chat().demo.focusDraft();
+    }
     if (overlayMode()) {
       showPanel(false);
       chat().demo.focusDraft();
@@ -30,13 +35,13 @@ function selectTopic(item, pressed, onlyShow) {
   }
   workspace.show(item.id);
 }
-// The user restores the chat or writes in it.
+// The user restores the chat or writes in it. The focus stays where it is.
 function restoreChat(id) {
   const item = get(id);
   if (!item?.parked) return;
   for (const each of [item,...workersOf(item)]) each.parked = false;
   reopenAround(item);
-  render(item === displayed ? item : undefined);
+  render();
 }
 // Answer whether the row changed.
 function readSession(info, item) {
@@ -121,7 +126,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       const item = get(id),{classes,title} = topicState(item);
       return {name:item.name,icon:chatIcon(item),fill:chatTint(item.appearance?.color),classes,title,launcher:isLauncher(item) || item.launching};
     },
-    select:(id,pressed) => selectTopic(get(id),pressed),
+    // A chat of the archive has a tab only while the search shows it.
+    select:(id,pressed) => selectTopic(get(id),pressed,get(id).parked),
     has:id => !!get(id) && !get(id).parked,
     // The chat of a new tab, in the project of the chat in use.
     fresh() {

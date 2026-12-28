@@ -18,13 +18,13 @@ const chatWords = () => wordsOf(chatText());
 const searched = () => [...topics(state.root),...wanted.archive ? topics(state.root,true) : []];
 const again = (name, action) => '<button class="again" data-'+action+'>'+name+'</button>';
 
-function card({chat,named,hits,count}, words) {
+function card({chat,named,hits,count,isOld}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
   return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
     +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(chat.parked ? text('word','Archive') : '')+'</button></div>'
     +(hits.length ? '<div class="hits">'+shown.map(({from,quote,time},n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(time ? ' · '+esc(ageOf(time)) : '')+'"><span><b>'+FROM[from]+':</b> '+marked(quote,words,esc)+'</span></button>').join('')
-      +(rest > 0 ? isOpen ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
+      +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
 }
 function block(name, look, body, count = '') {
   const shown = projectAppearance({appearance:look});
@@ -69,8 +69,8 @@ function drawFound() {
   const {activeElement} = root,buttons = [...found.querySelectorAll('button')],at = buttons.indexOf(activeElement),top = found.scrollTop;
   const results = new Map();
   for (const chat of searched()) {
-    const named = wanted.names && fits(chat.name,words),{hits,count} = hitsOf(chat,words,wanted);
-    if (named || hits.length) results.set(chat,{chat,named,hits,count});
+    const named = wanted.names && fits(chat.name,words),{hits,count,isOld} = hitsOf(chat,words,wanted);
+    if (named || hits.length) results.set(chat,{chat,named,hits,count,isOld});
   }
   const html = branch(state.root,results,words)+hostNotes()+sessionsBlock(words);
   const off = [...PARTS,...PLACES].filter(([key]) => !wanted[key]).map(([,name]) => name.toLowerCase());
@@ -81,6 +81,7 @@ function drawFound() {
 }
 function search() {
   const words = chatWords();
+  more = new Set();
   askHosts(searched(),words,wanted,drawFound);
   if (words.length && wanted.sessions) askForSessions(drawFound);
   if (!words.length) shell.current()?.demo?.find?.clear();
@@ -120,6 +121,8 @@ settingsNote.onclick = ({target}) => {
 root.addEventListener('pointerdown',({target}) => {
   if (!settings.hidden && !settings.contains(target) && !settingsButton.contains(target)) showSettings(false);
 });
+// A press in a chat takes the focus from this page.
+view().addEventListener('blur',() => showSettings(false));
 settings.onkeydown = event => {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
@@ -155,7 +158,6 @@ query.oninput = () => {
     finder.dataset.text = query.value ? 'yes' : 'no';
     return showSections(openPage);
   }
-  more = new Set();
   found.scrollTop = 0;
   search();
 };
