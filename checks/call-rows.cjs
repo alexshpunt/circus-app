@@ -21,6 +21,10 @@ async function checkRow(page,row,action) {
 
   await row.hover();
   assert.ok(await opacity('1'));
+  // The buttons that show stand together, without a hole for one that does not show.
+  const gaps = await row.locator('.call-actions').evaluate(box => [...box.children].filter(button => button.checkVisibility({visibilityProperty:true}))
+    .map(button => button.getBoundingClientRect()).map(({left},index,all) => index ? Math.round(left - all[index-1].right) : null).slice(1));
+  assert.ok(gaps.length > 0 && gaps.every(gap => gap === gaps[0] && gap < 12),'gaps between the buttons: '+gaps);
   assert.ok(!await duration.textContent() || await duration.isVisible());
   assert.deepEqual(await layout(row),rest);
 
