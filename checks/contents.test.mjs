@@ -8,7 +8,7 @@ const createContents = createRequire(import.meta.url)('../src/contents/index.js'
 /** The element of a view, with only what the views share. */
 function createRoot() {
   const classes = new Set();
-  return {classes,classList:{toggle:(name,isOn) => classes[isOn ? 'add' : 'delete'](name)}};
+  return {classes,classList:{add:name => classes.add(name),remove:(...names) => names.forEach(name => classes.delete(name)),toggle:(name,isOn) => classes[isOn ? 'add' : 'delete'](name)}};
 }
 
 /** An annotator that keeps what the views ask it. */
