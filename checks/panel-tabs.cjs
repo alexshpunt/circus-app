@@ -66,7 +66,7 @@ const {openView} = require('./lib/panel.cjs');
   assert.equal(await input.inputValue(),'npm start');
   await shot('terminal');
   await at('#addPane').click();
-  await at('.view-row').filter({hasText:'Terminal'}).click();
+  await at('.view-row').filter({hasText:/^\s*Terminal\s*$/}).click();
   assert.deepEqual(await tabs(),['History','Terminal','Terminal 2']);
   assert.equal(await log.innerText(),'');
 
