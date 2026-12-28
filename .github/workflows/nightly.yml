@@ -1,13 +1,14 @@
 name: nightly
 
 # Every night all checks run on main. The report also reads the last nightly run of Circus Core, which has no issues of its own.
+# The email about a failed run or a missed night comes from the GitHub intake service of the owner, which watches this file.
 on:
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
     inputs:
       simulate_failure:
-        description: Report a failure on purpose, to test the issue and its email.
+        description: Fail at once on purpose, to test the issue and the email. No check runs.
         type: boolean
         default: false
 
@@ -19,13 +20,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  simulate:
+    if: inputs.simulate_failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo 'This failure is a test of the nightly alerts.' && exit 1
+
   ci:
+    if: ${{ !inputs.simulate_failure }}
     uses: ./.github/workflows/ci.yml
 
-  # Keeps one open issue for each program while its nightly fails. GitHub sends an email about the issue and its comments.
+  # Keeps one open issue for each program while its nightly fails.
   # The next run that passes closes the issue. A cancelled run reports nothing.
   report:
-    needs: ci
+    needs: [simulate, ci]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -56,5 +65,5 @@ jobs:
           }
           gh label create nightly --repo "$GITHUB_REPOSITORY" --color B60205 --description 'A nightly run is failing' --force
           report 'Circus App' "$APP_RESULT" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          core="$(gh api "repos/$CORE/actions/workflows/ci.yml/runs?event=schedule&status=completed&per_page=1")"
+          core="$(gh api "repos/$CORE/actions/workflows/nightly.yml/runs?event=schedule&status=completed&per_page=1")"
           report 'Circus Core' "$(jq -r '.workflow_runs[0].conclusion // "none"' <<<"$core")" "$(jq -r '.workflow_runs[0].html_url // ""' <<<"$core")"
