@@ -6,12 +6,28 @@
     "title": "Voice messages",
     "extensions": [
       "./index.js"
-    ]
+    ],
+    "core": "./core.ts"
   },
   "files": [
     "index.js",
     "page.js",
     "editor.js",
-    "styles.js"
+    "styles.js",
+    "core.ts",
+    "core-transcripts.ts",
+    "core-speech.ts",
+    "core-settings.ts",
+    "core-keys.ts",
+    "core-json.ts",
+    "core-services.ts",
+    "core-voices.ts",
+    "core-realtime.ts",
+    "core-same-words.ts",
+    "core-sounds.ts",
+    "core-models.ts",
+    "core-local.ts",
+    "core-wav.ts",
+    "core-types.ts"
   ]
 }

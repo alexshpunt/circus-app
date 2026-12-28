@@ -1,0 +1,118 @@
+// `hc voice say`, `speech` and `speak`, with stand-ins of Circus Core, of its window and of a server that speaks.
+import assert from 'node:assert/strict';
+import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {after,beforeEach,test} from 'node:test';
+
+const home = mkdtempSync(join(tmpdir(),'circus-speech-'));
+process.env.HOME = home;
+const {default:startVoice} = await import('../src/built-in/voice/core.ts');
+const {default:hasSameWords} = await import('../src/built-in/voice/core-same-words.ts');
+
+const commands = new Map(),keys = new Map(),asked = [];
+let entries = [],chat,answer = () => {},status = 200;
+startVoice({
+  addCommand:(usage,{run}) => commands.set(usage.split(' ')[1],run),
+  ownChat:async () => chat,
+  keys:{get:async name => keys.get(name),set:async (name,key) => key ? keys.set(name,key) : keys.delete(name)},
+  async host(method,path,body) {
+    if (method === 'GET') return entries.filter(({type}) => new URLSearchParams(path.split('?')[1]).get('type') === type);
+    entries.push(body);
+    answer(body.data);
+  }
+});
+const run = async (name,args = {}) => (await commands.get(name)(args,{folder:home})).json;
+const server = createServer(async (request,response) => {
+  let body = '';
+  for await (const part of request) body += part;
+  if (request.method === 'POST') {
+    asked.push(JSON.parse(body));
+    response.statusCode = status;
+  }
+  response.end(request.method === 'POST' && status === 200 ? 'sound' : '{}');
+}).listen(0,'127.0.0.1');
+await new Promise(resolve => server.on('listening',resolve));
+const connect = () => run('connect',{service:'server',address:`http://127.0.0.1:${server.address().port}/v1`,'speech-model':'tts','voices':'nova, onyx'});
+
+beforeEach(() => {
+  rmSync(join(home,'.circus'),{recursive:true,force:true});
+  entries = [];
+  asked.length = 0;
+  chat = {agent:'pi',session:'one'};
+  answer = () => {};
+  status = 200;
+});
+after(() => {
+  server.close();
+  rmSync(home,{recursive:true});
+});
+
+test('agents of a new user only write',async () => {
+  const {isOn,models} = await run('speech');
+  assert.deepEqual([isOn,models],[false,[]]);
+  await assert.rejects(run('speech',{on:true}),{kind:'not_ready'});
+  await assert.rejects(run('speak',{text:'Hello'}),{kind:'not_found'});
+});
+
+test('the user chooses the model, the voice, the speed and the chats',async () => {
+  await connect();
+  assert.equal((await run('speech')).isOn,false);
+  await run('speech',{on:true});
+  const {isOn,model,voice,speed,chats} = await run('speech',{voice:'onyx',speed:'1.75',chats:'all'});
+  assert.deepEqual({isOn,model,voice,speed,chats},{isOn:true,model:'tts',voice:'onyx',speed:1.75,chats:'all'});
+  await assert.rejects(run('speech',{voice:'marin'}),{kind:'not_found'});
+  await assert.rejects(run('speech',{speed:'fast'}),{kind:'usage'});
+  await run('forget',{source:'server'});
+  assert.equal((await run('speech')).isOn,false);
+});
+
+test('a sound with a name costs only once',async () => {
+  await connect();
+  await run('speech',{on:true,voice:'onyx'});
+  const first = await run('speak',{text:'The tests passed.',id:'m1'});
+  assert.deepEqual(await run('speak',{text:'The tests passed.',id:'m1'}),first);
+  assert.equal(Buffer.from(first.data,'base64').toString(),'sound');
+  assert.deepEqual(asked,[{model:'tts',input:'The tests passed.',voice:'onyx',response_format:'mp3'}]);
+  await assert.rejects(run('speak',{text:'Hello',id:'../m2'}),{kind:'usage'});
+});
+
+test('a failure of the service leaves no sound',async () => {
+  await connect();
+  status = 402;
+  await assert.rejects(run('speak',{text:'Hello',id:'m3'}),/no credit left/);
+  assert.ok(!existsSync(join(home,'.circus','speech')));
+});
+
+test('the agent learns what became of its message',async () => {
+  for (const state of [{state:'speaking'},{state:'waits'},{state:'off'},{state:'muted'},{state:'closed'},{state:'failed',reason:'No credit.'}]) {
+    answer = ({id}) => entries.push({type:'speech-state',data:{id:'another',state:'waits'}},{type:'speech-state',data:{id,...state}});
+    const told = await run('say',{text:' Done. '});
+    assert.equal(told.state,state.state);
+    assert.ok(told.text.includes(state.reason ?? ''));
+    assert.equal(entries.findLast(({type}) => type === 'speech').data.text,'Done.');
+  }
+});
+
+test('without a window the message is in the chat, and nobody heard it',async () => {
+  assert.equal((await run('say',{text:'Done.'})).state,null);
+  assert.equal(entries.length,1);
+});
+
+test('only a short message of a chat is said',async () => {
+  await assert.rejects(run('say',{text:' '}),{kind:'usage'});
+  await assert.rejects(run('say',{text:'a'.repeat(1001)}),{kind:'usage'});
+  chat = null;
+  await assert.rejects(run('say',{text:'Done.'}),{kind:'not_found'});
+  assert.deepEqual(entries,[]);
+});
+
+test('numbers and foreign words may sound in another way, and other words are told',() => {
+  assert.ok(hasSameWords('Упал 1 тест из 24, всё ок.','Упал один тест из двадцати четырех все ок'));
+  assert.ok(hasSameWords('Pull request 24 влит','Пул реквест двадцать четыре влит'));
+  assert.ok(hasSameWords('Ten tests, 95% passed','10 tests, ninety-five percent passed'));
+  assert.ok(!hasSameWords('Готово. Тесты прошли.','Конечно! Готово. Тесты прошли.'));
+  assert.ok(!hasSameWords('The deploy failed','The deploy worked'));
+  assert.ok(!hasSameWords('Готово, жду ответа','Готово'));
+});
