@@ -174,9 +174,9 @@ async function check(browser, native) {
     const more = piece.getByRole('button',{name:'More icons'});
     await more.press('Enter');
     assert.equal(await more.getAttribute('aria-expanded'),'true','Enter opens the panel and keeps the card');
-    assert.ok(await piece.locator('.icon-library').getByRole('radio').count() > 200);
-    await piece.locator('.icon-library').getByRole('radio',{name:'Cat',exact:true}).check();
-    assert.ok(await piece.locator('.quick-icons').getByRole('radio',{name:'Cat'}).isChecked());
+    assert.ok(await piece.locator('.icon-library').getByRole('radio').count() > 100);
+    await piece.locator('.icon-library').getByRole('radio',{name:'Paw',exact:true}).check();
+    assert.ok(await piece.locator('.quick-icons').getByRole('radio',{name:'Paw'}).isChecked());
     assert.notEqual(await pathOf(),folderPath);
     const [cardBox,area] = await Promise.all([piece,tree.locator('nav')].map(place => place.boundingBox()));
     assert.ok(cardBox.y >= area.y && cardBox.y + cardBox.height <= area.y + area.height,'the open card stays in the sidebar');
@@ -467,7 +467,7 @@ async function check(browser, native) {
     assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
     await tree.locator('#new-name').fill('Campaign');
     await tree.getByRole('button',{name:'More icons'}).click();
-    await tree.locator('.icon-library').getByRole('radio',{name:'Rocket',exact:true}).check();
+    await tree.locator('.icon-library').getByRole('radio',{name:'Trophy',exact:true}).check();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
     assert.equal(await preview.innerText(),'Campaign');

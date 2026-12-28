@@ -3,7 +3,7 @@
 // The icon is a name from icon-library.js, or an uploaded image as a data URL.
 // The color is a project color name or '#rrggbb'.
 function chatIcon({appearance,harness}) {
-  const icon = appearance?.icon;
+  const icon = knownIcon(appearance?.icon);
   if (!icon) return harnessIcon(harness);
   return `<img class="harness" draggable="false" alt="" src="${libraryIcons.get(icon) ?? icon}">`;
 }
@@ -35,7 +35,7 @@ const lookOf = item => ({
   quick:quickChatIcons,
   groups:iconGroups,
   colors:projectColors,
-  get:() => item.appearance ?? {},
+  get:() => ({...item.appearance,icon:knownIcon(item.appearance?.icon)}),
   set({icon,color}) {
     const redraw = icon !== item.appearance?.icon;
     if (icon || color) item.appearance = {icon,color};

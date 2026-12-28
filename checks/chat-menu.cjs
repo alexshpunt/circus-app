@@ -111,7 +111,7 @@ async function changeIcon({page,tree,row,choose}) {
       await choose(name,'Change Icon');
       assert.ok(await piece.getByRole('radio',{name:'Agent icon'}).isChecked());
       await piece.getByRole('button',{name:'More icons'}).click();
-      await piece.locator('.icon-library').getByRole('radio',{name:'Fox',exact:true}).check();
+      await piece.locator('.icon-library').getByRole('radio',{name:'Paw',exact:true}).check();
       assert.notEqual(await mark(name),before,'the row shows the icon at once');
     };
     await open();
