@@ -162,7 +162,8 @@ module.exports = function createStore({chats,storage,changed}) {
     },
     /** The key of the question where this chat must go now. Only once. */
     takeTarget(chat) {
-      if (target?.chat !== chat) return;
+      // A new chat has no ID yet, and it is not the target when there is none.
+      if (!target || target.chat !== chat) return;
       const {key} = target;
       target = undefined;
       return key;
