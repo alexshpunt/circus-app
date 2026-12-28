@@ -5,11 +5,11 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { createFindKey } from "./core-keys.ts";
-import hasSameWords from "./core-same-words.ts";
 import { SERVICES } from "./core-services.ts";
 import { FILE, change, read } from "./core-settings.ts";
 import type { Settings, Speech } from "./core-settings.ts";
 import * as sounds from "./core-sounds.ts";
+import { SPEAKERS, listSpeakers } from "./core-speakers.ts";
 import { refusal } from "./core-types.ts";
 import type { Context, Core } from "./core-types.ts";
 import { listModels, makeSound } from "./core-voices.ts";
@@ -28,6 +28,7 @@ const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "failed"; reason?: string };
 type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; chats?: string };
 
+const NOBODY = `get a model with \`hc voice download ${SPEAKERS[0].id}\`, or set up a service with \`hc voice connect\``;
 const IN_CHAT = "The text is in the chat.";
 /** What the agent reads. It decides from this whether the user knows the message now. */
 const RESULTS: Record<State["state"], (state: State) => string> = {
@@ -49,9 +50,9 @@ function readText(text: string) {
 }
 
 /** What the user chose, as far as it is there. Without a model nobody speaks. */
-function speechOf(settings: Settings) {
+async function speechOf(settings: Settings) {
   const { isOn = false, model: wanted, voice, speed = 1, chats = "open" } = settings.speech ?? {};
-  const models = listModels(settings);
+  const models = await listModels(settings);
   const model = models.find(({ id }) => id === wanted);
   const isKnown = model && voice && (model.isOpen || model.voices.some(({ id }) => id === voice));
   return { isOn: Boolean(isOn && model), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, chats, models };
@@ -60,7 +61,7 @@ function speechOf(settings: Settings) {
 function findModel(models: VoiceModel[], id: string) {
   const model = models.find((model) => model.id === id);
   if (model) return model;
-  const hint = models.length ? `choose one of ${models.map(({ id }) => id).join(", ")}` : "set up a service with `hc voice connect`";
+  const hint = models.length ? `choose one of ${models.map(({ id }) => id).join(", ")}` : NOBODY;
   throw refusal("not_found", `there is no voice model ${id}`, hint);
 }
 
@@ -69,14 +70,14 @@ function checkVoice({ name, voices, isOpen }: VoiceModel, voice: string) {
   throw refusal("not_found", `${name} has no voice ${voice}`, `choose one of ${voices.map(({ id }) => id).join(", ")}`);
 }
 
-function readChanges({ on, off, model: wanted, voice, speed, chats }: Changes, settings: Settings): Partial<Speech> {
-  const known = speechOf(settings);
+async function readChanges({ on, off, model: wanted, voice, speed, chats }: Changes, settings: Settings): Promise<Partial<Speech>> {
+  const known = await speechOf(settings);
   if (on && off) throw refusal("usage", "--on and --off exclude each other");
   if (chats && chats !== "open" && chats !== "all") throw refusal("usage", "--chats is open or all");
   if (speed && !(Number(speed) >= SLOWEST && Number(speed) <= FASTEST)) {
     throw refusal("usage", `--speed is a number from ${SLOWEST} to ${FASTEST}`);
   }
-  if (on && !known.models.length) throw refusal("not_ready", "no service can speak yet", "set up one with `hc voice connect`");
+  if (on && !known.models.length) throw refusal("not_ready", "nobody can speak yet", NOBODY);
   const id = wanted ?? known.model ?? (on || voice ? known.models[0]?.id : undefined);
   const model = id || voice ? findModel(known.models, id ?? "") : undefined;
   return {
@@ -90,7 +91,7 @@ function readChanges({ on, off, model: wanted, voice, speed, chats }: Changes, s
 
 async function show() {
   const settings = await read();
-  const { models, ...speech } = speechOf(settings);
+  const { models, ...speech } = await speechOf(settings);
   const services = SERVICES.map(({ id, name, keyPage }) => ({
     id,
     name,
@@ -107,10 +108,10 @@ async function show() {
   const text = [
     `Agents ${speech.isOn ? "can speak" : "only write"}.`,
     `Speed: ${speech.speed}. Chats: ${speech.chats === "open" ? "only the open one" : "all"}.`,
-    rows.length ? `\nModels and voices:\n${rows.join("\n")}` : "\nNo service can speak yet. Set up one with `hc voice connect`.",
+    rows.length ? `\nModels and voices:\n${rows.join("\n")}` : `\nNobody can speak yet: ${NOBODY}.`,
     `\nSettings: ${FILE}`,
   ].join("\n");
-  return { text, json: { ...speech, file: FILE, models, services } };
+  return { text, json: { ...speech, file: FILE, models, here: await listSpeakers(), services } };
 }
 
 export default function addSpeech(core: Core) {
@@ -140,13 +141,13 @@ export default function addSpeech(core: Core) {
     let sound = id && (await sounds.find(id));
     if (!sound) {
       const settings = await read();
-      const speech = speechOf(settings);
+      const speech = await speechOf(settings);
       const model = findModel(speech.models, wanted ?? speech.model ?? speech.models[0]?.id ?? "");
       const chosen = voice ?? (model.id === speech.model ? speech.voice! : model.voices[0].id);
       sound = await makeSound(model, checkVoice(model, chosen), text, settings, findKey);
       if (id) await sounds.keep(id, sound);
     }
-    const said = sound.said && !hasSameWords(text, sound.said) ? sound.said : undefined;
+    const { said } = sound;
     const kilobytes = Math.round(sound.bytes.length / 1000);
     return {
       text: `${kilobytes} KB of sound.${said ? ` The voice used other words: ${said}` : ""}`,
@@ -170,13 +171,13 @@ export default function addSpeech(core: Core) {
     },
     async run(changes: Changes) {
       if (Object.values(changes).some((value) => value !== undefined && value !== false)) {
-        await change((settings) => ({ ...settings, speech: readChanges(changes, settings) }));
+        await change(async (settings) => ({ ...settings, speech: await readChanges(changes, settings) }));
       }
       return show();
     },
   });
   core.addCommand("voice speak <text>", {
-    description: "Make the sound of a text for the window of Circus. A service gets paid for it",
+    description: "Make the sound of a text for the window of Circus. A service gets paid for it, and a model of this computer is free",
     options: {
       id: { value: "ID", description: "Keep the sound under this name, and give a kept one again" },
       model: { value: "MODEL", description: "Another model than the chosen one" },

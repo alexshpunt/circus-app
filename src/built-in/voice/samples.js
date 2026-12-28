@@ -4,16 +4,31 @@ const VOICES = {
   openai:[{id:'gpt-realtime-2.1-mini',name:'GPT Realtime 2.1 mini',minute:.024,voices:['Marin','Coral','Cedar']}],
   server:[{id:'speech-1',name:'speech-1',voices:['alloy']}]
 };
+const HERE = [
+  {id:'supertonic-3',name:'Supertonic 3',about:'31 languages, also Russian with English words in it. Can put the stress on a wrong syllable.',megabytes:515,voices:['Male 1','Male 2','Female 1','Female 2']},
+  {id:'silero-5.5',name:'Silero 5.5',about:'Russian only, with the right stress. Leaves out numbers in digits and English words. Not for commercial use.',megabytes:446,voices:['Eugene','Aidar','Xenia','Kseniya','Baya']}
+];
+const STEP_MS = 100,STEPS = 20;
 const names = {openrouter:'OpenRouter',openai:'OpenAI',server:'Own server'};
 const ready = {};
 const settings = {isOn:false,speed:1,chats:'open',file:'~/.circus/voice.json'};
 
 function state() {
-  const models = Object.entries(VOICES).filter(([id]) => ready[id]).flatMap(([service,models]) =>
+  const models = [['here',HERE.filter(({isReady}) => isReady)],...Object.entries(VOICES).filter(([id]) => ready[id])].flatMap(([service,models]) =>
     models.map(model => ({...model,service,voices:model.voices.map(name => ({id:name,name}))})));
   const model = models.find(({id}) => id === settings.model) ?? models[0];
-  return {...settings,isOn:settings.isOn && !!model,model:model?.id,voice:model?.voices.some(({id}) => id === settings.voice) ? settings.voice : model?.voices[0].id,models,
+  return {...settings,isOn:settings.isOn && !!model,model:model?.id,voice:model?.voices.some(({id}) => id === settings.voice) ? settings.voice : model?.voices[0].id,models,here:HERE.map(({voices,...model}) => ({...model})),
     services:Object.entries(names).map(([id,name]) => ({id,name,...ready[id],isReady:!!ready[id]}))};
+}
+/** Fills the bar in two seconds. `cancel` ends it. */
+async function download(model) {
+  model.loaded = 0;
+  while (model.loaded !== undefined && model.loaded < model.megabytes) {
+    await new Promise(resolve => setTimeout(resolve,STEP_MS));
+    if (model.loaded !== undefined) model.loaded = Math.min(model.megabytes,model.loaded + Math.ceil(model.megabytes / STEPS));
+  }
+  if (model.loaded !== undefined) model.isReady = true;
+  delete model.loaded;
 }
 /** The options of the words after a command, such as {speed: '1.5'}. */
 function readOptions(words) {
@@ -33,6 +48,10 @@ function hum() {
 
 module.exports = async function sampleCommand([,action,id,...words]) {
   if (action === 'speak') return {data:hum(),mimeType:'audio/wav'};
+  const model = HERE.find(model => model.id === id);
+  if (action === 'download') await download(model);
+  if (action === 'cancel') delete model.loaded;
+  if (action === 'forget') model.isReady = false;
   if (action === 'connect') {
     const {address,model,'speech-model':speechModel,voices} = readOptions(words);
     ready[id] = {address,model,speechModel,voices:voices?.split(',')};

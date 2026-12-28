@@ -3,13 +3,15 @@
 import { basename, resolve } from "node:path";
 
 import { createFindKey } from "./core-keys.ts";
-import { MODELS, cancel, download, list, remove, transcribe as transcribeHere } from "./core-models.ts";
+import { cancel, download, list, remove } from "./core-downloads.ts";
+import { MODELS, transcribe as transcribeHere } from "./core-models.ts";
 import { check, SERVICES, transcribe as transcribeThere } from "./core-services.ts";
 import type { Service } from "./core-services.ts";
 import { FILE, NOBODY, change, read } from "./core-settings.ts";
 import type { Settings } from "./core-settings.ts";
 import { refusal } from "./core-types.ts";
 import type { Context, Core } from "./core-types.ts";
+import { SPEAKERS } from "./core-speakers.ts";
 import { readWav } from "./core-wav.ts";
 
 type Connection = {
@@ -24,6 +26,10 @@ type Connection = {
 
 const IDS = [NOBODY, ...MODELS.map(({ id }) => id), ...SERVICES.map(({ id }) => id)];
 
+/** All that run on this computer: some write and some speak. */
+const LOCAL = [...MODELS, ...SPEAKERS];
+const LOCAL_IDS = LOCAL.map(({ id }) => id).join(", ");
+
 const isReady = ({ id }: Service, settings: Settings) =>
   Boolean(settings[id]?.model && (id === "server" ? settings[id].address : settings[id].key));
 
@@ -33,8 +39,14 @@ function known(id: string) {
   if (!IDS.includes(id)) throw refusal("not_found", `there is no ${id}`, `choose one of ${IDS.join(", ")}`);
 }
 
+function local(id: string) {
+  const model = LOCAL.find((model) => model.id === id);
+  if (model) return model;
+  throw refusal("not_found", `there is no model ${id}`, `choose one of ${LOCAL_IDS}`);
+}
+
 async function state() {
-  const [settings, models] = await Promise.all([read(), list()]);
+  const [settings, models] = await Promise.all([read(), list(MODELS)]);
   const services = SERVICES.map((service) => ({
     ...service,
     ...settings[service.id],
@@ -90,9 +102,8 @@ export default function addTranscripts(core: Core) {
   }
 
   async function forget({ source }: { source: string }) {
-    known(source);
     if (service(source)) await core.keys.set(source, undefined);
-    else await remove(source);
+    else await remove(local(source));
     await change(({ [source]: _, ...settings }) => ({
       ...settings,
       used: settings.used === source ? NOBODY : settings.used,
@@ -122,16 +133,16 @@ export default function addTranscripts(core: Core) {
     run: use,
   });
   core.addCommand("voice download <model>", {
-    description: `Download a model that runs on this computer: ${MODELS.map(({ id }) => id).join(", ")}`,
+    description: `Download a model that runs on this computer: ${LOCAL_IDS}`,
     async run({ model }: { model: string }) {
-      await download(model);
+      await download(local(model));
       return show();
     },
   });
   core.addCommand("voice cancel <model>", {
     description: "Stop the download of a model",
     async run({ model }: { model: string }) {
-      await cancel(model);
+      await cancel(local(model));
       return show();
     },
   });

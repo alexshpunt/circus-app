@@ -162,12 +162,14 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 
 An agent says a short message aloud with `hc voice say`. **Settings → Spoken messages** has the switch, the voice and where agents speak.
 
-- **Nobody speaks before the user turns it on**, and until then no text leaves the computer and no agent hears of the command. The first service that the user sets up on the page turns it on.
+- **Nobody speaks before the user turns it on**, and until then no text leaves the computer and no agent hears of the command. The first model or service that the user sets up on the page turns it on.
 - **The agent decides what to say.** Its instructions, in [window.js](../src/built-in/voice/window.js), name the cases: the work is done, something failed, or it needs an answer. A summary of each answer would talk all day.
 - **The computer of the user makes the sound and plays it**, also for an agent on another machine. The command only stores the text in the history of the chat, and the window finds it there. So a key never goes to another machine.
 - **The command answers within seconds** with what became of the message: spoken, waits, silent with the reason, or failed. The window stores this next to the message. The command does not wait for the end of the sound, so the agent works on.
 - **One message at a time**, in all windows of the computer. While the user records a voice message, the agents wait. Only the open chat speaks, unless the user chooses all chats.
 - **The text always stays in the chat.** A message that nobody heard, or one from before a restart, has the button **Listen**. The computer keeps the last 1000 sounds in `~/.circus/speech`, and makes only a missing one. So the user pays once, and only for what sounds.
+- **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
+- **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
 - **OpenAI speaks with a realtime model**, because its models for speech stop on 2027-01-06. Such a model can use other words than the text. The chat shows them then.
 
 ## Extensions of the core

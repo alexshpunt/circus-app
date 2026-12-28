@@ -1,14 +1,18 @@
 // Who speaks for the agents, with which voice and where. The settings lie in a file of the core half, which the agents
 // can change too, so each use reads them again. The page and the speaker share this one state.
 
+const LOADING_MS = 500;
+
 /** command(words): runs `hc` on this computer and gives its JSON, see core-speech.ts. changed(state): after each new state. */
 module.exports = function createSpeech({command,changed}) {
   const watchers = new Set();
-  let state,shown,problem = '';
+  let state,shown,problem = '',reading;
   function take(next) {
     state = next;
     problem = '';
     tell();
+    clearTimeout(reading);
+    if (next.here?.some(({loaded}) => loaded !== undefined)) reading = setTimeout(() => ask().catch(() => {}),LOADING_MS);
   }
   function tell() {
     const now = JSON.stringify([state,problem]);
@@ -22,6 +26,13 @@ module.exports = function createSpeech({command,changed}) {
     take(next);
     return next;
   };
+  /** Runs a command that can bring a model. The first one is there to be used. */
+  async function bring(words) {
+    const isFirst = !state?.models.length;
+    await command(['voice',...words]);
+    const next = await ask();
+    if (isFirst && next.models.length) await ask(['--on']);
+  }
   return {
     /** The last known settings, or undefined before the first answer. */
     state:() => state,
@@ -38,11 +49,20 @@ module.exports = function createSpeech({command,changed}) {
     /** options: such as {speed: 1.5} or {off: true}. Fails with the reason. */
     set:options => ask(wordsOf(options)),
     /** Saves a service for the texts and the recordings. Fails when it does not answer. */
-    async connect({id,...options}) {
-      const isFirst = !state?.models.length;
-      await command(['voice','connect',id,...wordsOf(options)]);
-      const next = await ask();
-      if (isFirst && next.models.length) await ask(['--on']);
+    connect:({id,...options}) => bring(['connect',id,...wordsOf(options)]),
+    /** Resolves when the model of this computer is there, or after a cancellation. */
+    download(id) {
+      const loaded = bring(['download',id]);
+      reading = setTimeout(() => ask().catch(() => {}),LOADING_MS);
+      return loaded;
+    },
+    async cancel(id) {
+      await command(['voice','cancel',id]);
+      await ask();
+    },
+    async remove(id) {
+      await command(['voice','forget',id]);
+      await ask();
     },
     /** Resolves with {src, said} for a text. id: of a message, whose sound is kept. */
     async make(text, id) {

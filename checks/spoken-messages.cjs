@@ -9,9 +9,10 @@ const TURBO = 'elevenlabs/eleven-v4-turbo';
 
 /** `hc voice` with one service that speaks. */
 function createVoice() {
-  const voice = {isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],connected:[],seconds:3};
-  const state = () => ({...voice.isReady && {model:voice.model,voice:voice.voice},isOn:voice.isOn,speed:voice.speed,chats:voice.chats,
-    models:voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : [],
+  const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
+  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],connected:[],seconds:3};
+  const state = () => ({...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
+    here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
   voice.run = argv => {
     const [,action,...words] = argv,option = name => words[words.indexOf('--' + name) + 1];
@@ -21,6 +22,18 @@ function createVoice() {
       if (voice.problem) return {error:voice.problem};
       return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
     }
+    if (action === 'download') {
+      local.loaded = 100;
+      return new Promise(resolve => {
+        voice.finish = isReady => {
+          delete local.loaded;
+          local.isReady = isReady;
+          resolve(state());
+        };
+      });
+    }
+    if (action === 'cancel') voice.finish(false);
+    if (action === 'forget') local.isReady = false;
     if (action === 'connect') {
       voice.connected.push(words);
       if (option('key') === 'wrong') return {error:'OpenRouter does not accept this key.'};
@@ -28,7 +41,7 @@ function createVoice() {
     }
     if (words.includes('--on')) voice.isOn = true;
     if (words.includes('--off')) voice.isOn = false;
-    for (const name of ['voice','chats']) if (words.includes('--' + name)) voice[name] = option(name);
+    for (const name of ['model','voice','chats']) if (words.includes('--' + name)) voice[name] = option(name);
     if (words.includes('--speed')) voice.speed = Number(option('speed'));
     return state();
   };
@@ -93,6 +106,23 @@ function createVoice() {
   assert.equal(await isOn.isDisabled(),true,'speech has a switch without anybody who speaks');
   assert.equal(await row('voice').isVisible(),false);
   await shot('settings-new');
+  // A model of this computer: a cancelled download, then one that turns speech on, and its end.
+  const local = voicePage.locator('[data-list=here] li');
+  await local.getByRole('button',{name:'Download'}).click();
+  await local.getByText('100 MB of 515 MB').waitFor();
+  await shot('download');
+  await local.getByRole('button',{name:'Cancel'}).click();
+  await local.getByRole('button',{name:'Download'}).click();
+  await local.locator('progress').waitFor();
+  Object.assign(voice,{model:'supertonic-3',voice:'M1'});
+  voice.finish(true);
+  await row('voice').waitFor();
+  assert.match(await row('voice').locator('.settings-pick').innerText(),/Male 1/);
+  assert.equal(await isOn.isChecked(),true);
+  await shot('settings-local');
+  await local.getByRole('button',{name:'Remove'}).click();
+  await row('voice').waitFor({state:'hidden'});
+  Object.assign(voice,{isOn:false,model:TURBO,voice:'nikolay'});
   await voicePage.locator('[data-setup=openrouter]').click();
   await form.locator('[name=key]').fill('wrong');
   await form.getByRole('button',{name:'Save'}).click();

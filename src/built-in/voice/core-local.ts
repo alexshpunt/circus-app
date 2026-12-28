@@ -1,13 +1,12 @@
 // Runs one model on one recording in a process of its own: a fault of the native code must not end the other
 // extensions, and the memory of the model is free again after it. The model is mapped, so its load takes a moment.
 import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const [engine, model, recording] = process.argv.slice(2);
-const { resolve } = createRequire(join(engine, "package.json"));
-const { TranscribeModel } = await import(pathToFileURL(resolve("transcribe-cpp")).href);
+// `require.resolve` cannot find a package that has only modules.
+const { TranscribeModel } = await import(pathToFileURL(join(engine, "node_modules", "transcribe-cpp", "dist", "index.js")).href);
 
 const bytes = await readFile(recording);
 // Parts with facts about the recording can stand before the sound.

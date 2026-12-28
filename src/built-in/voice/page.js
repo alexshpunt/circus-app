@@ -1,12 +1,11 @@
 // The choice of the one who writes the transcripts, with the models of this computer and the services below it.
 // The form of a service takes the place of all that.
 const createEditor = require('./editor');
+const createRows = require('./source-list'),{drawList} = createRows;
 const NOBODY = 'Nobody';
 
-const size = megabytes => megabytes < 1000 ? `${megabytes} MB` : `${(megabytes / 1000).toFixed(1)} GB`;
-
 module.exports = function createPage({transcription,kit}) {
-  const {menu,pickValue,esc,icon} = kit,box = document.createElement('div');
+  const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div');
   box.className = 'voice';
   box.innerHTML = `<h2>Voice messages</h2>
     <p>Circus can turn each new voice message into text. You read it below the recording. An agent that cannot hear gets the text in place of the recording.</p>
@@ -17,7 +16,6 @@ module.exports = function createPage({transcription,kit}) {
       <h3>Services</h3><p>With your own key. Each new recording goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
   const find = query => box.querySelector(query),chooser = find('[data-do=choose]');
-  const shown = {models:'',services:''};
   // The service in the form.
   let edited = null;
   const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
@@ -28,18 +26,7 @@ module.exports = function createPage({transcription,kit}) {
   const inUse = () => ready().find(({id}) => id === state().used);
   const isLocal = source => state().models.includes(source);
   const say = text => {find('.voice-sources .settings-error').textContent = text};
-  const button = (action, {id,name}, label, hint, look = 'minibtn') =>
-    `<button class="${look}" data-${action}="${id}" title="${esc(`${hint} ${name}`)}">${label}</button>`;
-  const row = (source, buttons, lines, note = '') => `<li><div class="settings-agent"><span class="who">${esc(source.name)}${note && `<small>${note}</small>`}</span>${buttons}</div>${lines}</li>`;
 
-  function drawModel(model) {
-    const {isReady,megabytes,loaded,about} = model,isLoading = loaded !== undefined;
-    return row(model,
-      isLoading ? button('cancel',model,'Cancel','Stop the download of') :
-        isReady ? button('remove',model,'Remove','Delete the file of') : button('download',model,'Download','Download'),
-      `<p>${esc(about)}</p>${isLoading ? `<progress max="${megabytes}" value="${loaded}" aria-label="Download of ${esc(model.name)}"></progress>` : ''}`,
-      isLoading ? `${size(loaded)} of ${size(megabytes)}` : size(megabytes));
-  }
   function drawService(service) {
     const {isReady,about,model,address} = service,name = service.models?.find(({id}) => id === model)?.name ?? model;
     return row(service,
@@ -61,25 +48,8 @@ module.exports = function createPage({transcription,kit}) {
     chooser.disabled = !ready().length;
     find('[data-note]').textContent = describeUse(source);
     say(state().problem ?? '');
-    draw('models',state().models.map(drawModel).join(''));
-    draw('services',state().services.map(drawService).join(''));
-  }
-  // A download draws several times each second. The button under the pointer or with the focus stays the same one.
-  function draw(list, next) {
-    if (shown[list] === next) return;
-    const place = find(`[data-list=${list}]`),focused = place.contains(document.activeElement) && document.activeElement.closest('li');
-    const at = focused ? [...place.children].indexOf(focused) : -1;
-    const fresh = document.createElement('ul');
-    fresh.innerHTML = shown[list] = next;
-    for (const [index,item] of [...fresh.children].entries()) {
-      const old = place.children[index],bar = old?.querySelector('progress'),now = item.querySelector('progress');
-      if (bar && now) {
-        bar.value = now.value;
-        old.querySelector('small').textContent = item.querySelector('small').textContent;
-      } else if (!old) place.append(item);
-      else if (old.outerHTML !== item.outerHTML) old.replaceWith(item);
-    }
-    if (at >= 0 && !place.contains(document.activeElement)) place.children[at].querySelector('button').focus();
+    drawList(find('[data-list=models]'),state().models.map(drawModel).join(''));
+    drawList(find('[data-list=services]'),state().services.map(drawService).join(''));
   }
   async function run(action, id) {
     say('');

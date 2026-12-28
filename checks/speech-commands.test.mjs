@@ -1,13 +1,13 @@
 // `hc voice say`, `speech` and `speak`, with stand-ins of Circus Core, of its window and of a server that speaks.
 import assert from 'node:assert/strict';
-import {existsSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {after,beforeEach,test} from 'node:test';
 
 const home = mkdtempSync(join(tmpdir(),'circus-speech-'));
-process.env.HOME = home;
+Object.assign(process.env,{HOME:home,XDG_DATA_HOME:join(home,'data')});
 const {default:startVoice} = await import('../src/built-in/voice/core.ts');
 const {default:hasSameWords} = await import('../src/built-in/voice/core-same-words.ts');
 
@@ -50,8 +50,9 @@ after(() => {
 });
 
 test('agents of a new user only write',async () => {
-  const {isOn,models} = await run('speech');
+  const {isOn,models,here} = await run('speech');
   assert.deepEqual([isOn,models],[false,[]]);
+  assert.ok(here.length && here.every(({isReady}) => !isReady));
   await assert.rejects(run('speech',{on:true}),{kind:'not_ready'});
   await assert.rejects(run('speak',{text:'Hello'}),{kind:'not_found'});
 });
@@ -65,6 +66,15 @@ test('the user chooses the model, the voice, the speed and the chats',async () =
   await assert.rejects(run('speech',{voice:'marin'}),{kind:'not_found'});
   await assert.rejects(run('speech',{speed:'fast'}),{kind:'usage'});
   await run('forget',{source:'server'});
+  assert.equal((await run('speech')).isOn,false);
+});
+
+test('a model of this computer speaks without a service, and its end ends the speech',async () => {
+  mkdirSync(join(home,'data','circus','voice','supertonic-3'),{recursive:true});
+  const {isOn,model,voice} = await run('speech',{on:true});
+  assert.deepEqual([isOn,model,voice],[true,'supertonic-3','M1']);
+  await assert.rejects(run('speak',{text:'Hello'}),{kind:'model_failed'});
+  await run('forget',{source:'supertonic-3'});
   assert.equal((await run('speech')).isOn,false);
 });
 

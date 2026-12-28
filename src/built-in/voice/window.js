@@ -7,7 +7,7 @@ const INSTRUCTIONS = [
   'The user can hear you: `hc voice say "<text>"` says a short message aloud in Circus. It returns within seconds and tells you what became of it. The text also stays in the chat.',
   '',
   '- Say what the user must know now and would miss without a look at the chat: the work is done, something failed, or you need an answer. Do not say each step, and not the same thing twice.',
-  '- One or two short sentences in the language of the user, as a person says them. No code, paths, links, lists or signs. Write numbers and names so that they sound right.',
+  '- One or two short sentences in the language of the user, as a person says them. No code, paths, links, lists or signs. Write each number as a word, such as "two tests", because some voices cannot read digits. Write names so that they sound right.',
   '- Speech adds to your written answer and does not replace it. Write the details, and write each question as usual.',
   '- When it was not spoken, go on without a retry. The user chose it, or reads why in the chat.',
   '- A helper of another agent does not speak.'

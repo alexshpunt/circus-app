@@ -59,8 +59,8 @@ export async function read(): Promise<Settings> {
 let last: Promise<unknown> = Promise.resolve();
 
 /** One after the other, so that two changes at once both stay. */
-export function change(next: (settings: Settings) => Settings) {
-  const done = last.then(async () => writeJson(FILE, next(await read())));
+export function change(next: (settings: Settings) => Settings | Promise<Settings>) {
+  const done = last.then(async () => writeJson(FILE, await next(await read())));
   last = done.catch(() => {});
   return done;
 }
