@@ -7,7 +7,7 @@ const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$
 function connectChat(){
   const start={...cfg.state};
   showMachines();
-  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset)});
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),

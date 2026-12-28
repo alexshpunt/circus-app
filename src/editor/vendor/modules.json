@@ -242,6 +242,12 @@
   "real/requests": [
     "../../real/requests.js"
   ],
+  "speech/recorder": [
+    "../../speech/recorder.js"
+  ],
+  "speech/voice-text": [
+    "../../speech/voice-text.js"
+  ],
   "real/pictures": [
     "../../real/pictures.js"
   ],

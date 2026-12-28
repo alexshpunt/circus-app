@@ -53,11 +53,13 @@ function playApp({reply,extensions,talks:first}) {
   window.stopped = [];
   const talks = JSON.parse(sessionStorage.getItem('talks')) ?? first;
   const text = text => [{type:'text',text}];
-  function addTo(session, isUser, words) {
-    talks[session].push({from_user:isUser,text:words,time:new Date().toISOString()});
+  function addTo(session, isUser, words, content) {
+    talks[session].push({from_user:isUser,text:words,content,time:new Date().toISOString()});
     sessionStorage.setItem('talks',JSON.stringify(talks));
   }
-  const toUpdate = ({from_user:isUser,text:words},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content:text(words)});
+  const toUpdate = ({from_user:isUser,text:words,content = text(words)},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content});
+  // The host keeps a recording as a file.
+  const kept = part => part.type === 'audio' ? {type:'resource_link',uri:'file:///home/ada/recordings/a (1).wav',name:'Voice message',mimeType:part.mimeType} : part;
   window.talks = talks;
   let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
@@ -102,7 +104,7 @@ function playApp({reply,extensions,talks:first}) {
       {sessionUpdate:'replay_complete'}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
     if (method === 'session/prompt' && talk) {
-      addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''));
+      addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''),params.prompt.map(kept));
       line(session,'from_agent',{method:'session/update',params:{sessionId:session,update:toUpdate(talk.at(-1),talk.length - 1)}});
     }
     line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});

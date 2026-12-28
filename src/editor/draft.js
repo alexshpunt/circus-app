@@ -31,6 +31,7 @@ const draftEditor=(()=>{
     return 'attachment:'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   const {writeCommand}=require('real/commands');
+  const voiceText=require('speech/voice-text');
   const imagePattern=/!\[[^\]]*\]\((attachment:[a-f0-9-]+)\)/g;
   let attached=[],files=[],previous='',view,source,original,selection,oldSelection;
   const back=[],forward=[];
@@ -56,9 +57,14 @@ const draftEditor=(()=>{
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
   }
   /*RESOURCES*/
+  // A recording that the agent host kept shows as a file in an answer.
+  function recordingPlace(token){
+    const address=token.attrGet('src');
+    return token.content===voiceText.NAME&&address.startsWith('/')&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:voiceText.NAME},esc);
+  }
   function dress(md,options){
     md.enable('table');
-    md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
+    md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||recordingPlace(tokens[i])||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
     md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
     require('copy-block').addTo(md,ICONS.copy,options);
     return md;

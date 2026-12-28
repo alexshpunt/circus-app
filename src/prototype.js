@@ -73,7 +73,7 @@ const menu = (anchor,items,onPick,filter=false)=>{
 const item = (name,run,key='',off=false)=>({name,run,key,off});
 // The first line with words names the chat. The text of a message has a reference in the place of an attachment.
 function nameFrom(message){
-  const words=message.replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
+  const words=require('speech/voice-text').withName(message).replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
   return words.split('\n')[0].slice(0,60)||'Attachment';
 }
 const chatName=require('chat-name');
@@ -229,12 +229,16 @@ function begin(){
   if(document.body.classList.contains('editing'))setDraftLayout("bottom");
   const draft=$('input').value,file=attachment;
   if(!draft.trim()&&!file)return;
-  launch={saved:draftEditor.snapshot(),phase:'connect'};
-  const user=draftEditor.markdown().trim();
+  const saved=draftEditor.snapshot(),user=draftEditor.markdown().trim();
+  draftEditor.clear();launchWith(user,saved);
+}
+// saved: the draft that comes back after a cancelled start.
+function launchWith(user,saved){
+  launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
   home=false;cfg.title=unnamedSession();
   reportLaunch();
-  draftEditor.clear();context();launchTurn();
+  context();launchTurn();
 }
 
 $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();home?begin():submit(e.altKey)}else if(e.key==='Tab'&&e.shiftKey){e.preventDefault();pickLevel()}};

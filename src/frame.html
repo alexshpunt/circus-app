@@ -444,11 +444,11 @@ function renderTurn(x,i){
     act.append(document.createElement('div'));
   }
   const main=chat.children[i],side=act.children[i],number=firstTurn()+i;
-  if(main.turn!==x||main.number!==number){
+  if(main.turn!==x||main.number!==number||main.user!==x.user){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.style.cssText=side.style.cssText=turnStyle(number);
-    main.turn=x;main.number=number;
+    main.turn=x;main.number=number;main.user=x.user;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div><div class="agent-stack"></div>`;
     side.replaceChildren();
@@ -464,7 +464,7 @@ function renderTurn(x,i){
   main.classList.toggle('no-steps',!side.childElementCount);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
-  embeds.paint(stack,{isRunning});
+  embeds.paint(main,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }
@@ -494,6 +494,7 @@ function renderComposer() {
   $("modelChip").hidden = !$("modelChip").textContent;
   $("levelChip").textContent = st.level;
   $("levelChip").hidden = !st.level;
+  $("dictate").hidden = !canRecord();
   renderPrimary({
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,
