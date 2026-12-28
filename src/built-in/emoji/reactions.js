@@ -4,7 +4,7 @@ const TYPE = 'emoji-reaction',NOTICE_MS = 3000,QUOTE = 200;
 
 /** The text without the signs of Markdown that would only disturb a short quote. */
 const quoteOf = text => {
-  const words = text.replace(/```[^]*?(?:```|$)/g,' ').replace(/<[^>]*>/g,' ').replace(/[*_`#>]+/g,'').replace(/\s+/g,' ').trim();
+  const words = text.replace(/```[^]*?(?:```|$)/g,' ').replace(/<[^>]*>/g,' ').replace(/^\s*(?:#+|>)\s+/gm,'').replace(/[*`]+/g,'').replace(/\s+/g,' ').trim();
   return words.length > QUOTE ? words.slice(0,QUOTE).trimEnd() + '…' : words;
 };
 

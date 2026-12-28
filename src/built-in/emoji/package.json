@@ -8,9 +8,6 @@
       "./index.js"
     ],
     "core": "./core.ts",
-    "entries": [
-      "emoji-reaction"
-    ],
     "instructions": [
       "In Circus you and the user can put an emoji on a message of the other. Your chat shows it at once.",
       "",

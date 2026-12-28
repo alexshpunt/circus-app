@@ -3,7 +3,6 @@
 /** fail(own, error): an extension could not draw. */
 module.exports = function createFooters({fail}) {
   const drawers = new Set(),answers = new Map();
-  const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;');
 
   function drawIn(box, {own,draw}) {
     let part = [...box.children].find(one => one.dataset.footerOf === own.extension.name);
@@ -28,9 +27,9 @@ module.exports = function createFooters({fail}) {
     },
     /** The HTML of the place below an answer. ids: of the texts in it. */
     markup(ids, text) {
-      const key = ids.join(' ');
+      const key = encodeURIComponent(ids.join(' '));
       answers.set(key,{ids,isUser:false,text});
-      return ids.length ? `<span class="message-footer" data-message="${escape(key)}"></span>` : '';
+      return ids.length ? `<span class="message-footer" data-message="${key}"></span>` : '';
     },
     /** Draws the places in the row of a turn. id: of the message of the user, once the agent has it. */
     paint(row, {messageId,user}) {

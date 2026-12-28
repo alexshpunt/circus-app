@@ -15,7 +15,7 @@ module.exports = function createKeyForm({service,problem = '',canRemove = false,
   const [remove,save] = form.querySelectorAll('button');
 
   async function paint() {
-    const hasKey = await service.hasKey().catch(() => false);
+    const hasKey = await service.hasKey().catch(reason => {error.textContent = reason.message});
     field.placeholder = hasKey ? 'Saved. Type a new one to replace it.' : '';
     remove.hidden = !canRemove || !hasKey;
   }

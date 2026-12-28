@@ -4,8 +4,8 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const FOLDER = '/home/ada/shop',TYPE = 'emoji-reaction',NOTICE_MS = 3000;
-const ANSWER = 'The **shop** is ready. Do I [publish](https://example.com) it?';
-const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: “The shop is ready. Do I [publish](https://example.com) it?”</hc>';
+const ANSWER = 'The **shop** of `my_shop` is ready, see #12. Do I [publish](https://example.com) it?';
+const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: “The shop of my_shop is ready, see #12. Do I [publish](https://example.com) it?”</hc>';
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});

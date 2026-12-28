@@ -4,7 +4,8 @@ const FOLDER = 'built-in/';
 /**
  * read: reads a file of src. Returns [{name, title, source, window, instructions, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. instructions: lines for the agents, or
- * undefined. files: {path: text} of the half for hc, which is in TypeScript, or undefined. The require() of a script knows only the files of the extension, so an extension cannot reach into Circus.
+ * undefined. files: {path: text} of the half for hc, which is in TypeScript, or undefined. The require() of a script
+ * knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
