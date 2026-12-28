@@ -68,7 +68,7 @@
   }
   // Each chat follows its own session.
   function connectHost(post,heard){
-    const waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
+    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
     let agents=[],home='',extensions=[],helpers,closed,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
@@ -122,7 +122,11 @@
       },
       unavailable({message}){fail(new Error(message))},
       done({id,result}){settle(id,undefined,result)},
-      error({id,message}){settle(id,message)}
+      terminal({id,...news}){screens.get(id)?.(news)},
+      error({id,message}){
+        settle(id,message);
+        screens.get(id)?.({end:{reason:'lost'}});
+      }
     };
     const api={
       opened,
@@ -186,6 +190,12 @@
       search:search=>ask({op:'search',search}),
       // The end of what a terminal of an agent printed, as text.
       output:terminal=>ask({op:'output',terminal}),
+      // The terminals that a chat shows, see screens.js. id: that of one view of a terminal.
+      terminal(message){post({op:'terminal',...message})},
+      watchTerminal(id,take){screens.set(id,take)},
+      leaveTerminal(id){screens.delete(id)},
+      // The chat of the agent in a terminal: {agent, session, title}.
+      chatIn:terminal=>ask({op:'chat_in',terminal}),
       bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{
@@ -197,13 +207,15 @@
     return {api,receive:message=>receive[message.op]?.(message)};
   }
   function liveTransport(){
-    let take;
+    let take,last=Promise.resolve();
+    async function send(message){
+      const headers={'content-type':'application/json'};
+      try{await fetch('/live/messages',{method:'POST',headers,body:JSON.stringify(message)})}
+      catch{take({op:'error',id:message.id??message.message?.id,message:'The preview server does not run'})}
+    }
     return {
-      async post(message){
-        const headers={'content-type':'application/json'};
-        try{await fetch('/live/messages',{method:'POST',headers,body:JSON.stringify(message)})}
-        catch{take({op:'error',id:message.id??message.message?.id,message:'The preview server does not run'})}
-      },
+      // One after the other: two keys must not change their places.
+      post(message){last=last.then(()=>send(message))},
       listen(receive){
         take=receive;
         const lines=new EventSource('/live/lines');

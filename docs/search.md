@@ -1,6 +1,6 @@
 # Search
 
-**Ctrl+Shift+F** searches all chats, and **Ctrl+F** searches the open chat. The place of the key counts, so both also work with a Russian layout.
+**Ctrl+Shift+F** searches all chats, and **Ctrl+F** searches the open chat. The place of the key counts, so both also work with a Russian layout. In a terminal Ctrl+F belongs to the program.
 
 ## All chats
 
@@ -9,6 +9,7 @@ The field stands above the projects and chats. Its results take the place of the
 - **What it finds.** The names of the chats, and the messages of the user and the agent. All words have to be in one message, in any order. Capital letters do not matter, and a part of a word is enough.
 - **The button in the field** chooses where to look: names, messages, steps, the archive and the sessions of the agents. Steps are off at first, because commands and their output have almost every word. A line under the field shows a choice of the user, and **Reset** ends it.
 - **Results stand inside their projects,** in the order of the sidebar. A chat shows its two newest quotes and opens the rest in place. A press on a quote opens the chat at this place, also in a part that was not loaded yet.
+- **A message of another agent** has the name of its sender in the quote, not **You**. The search in the chat finds its text as a message, also between the steps.
 - **An archived chat is only shown.** It has the word **Archive** in the list and **Restore** in its header. It comes back with this button or with the next message, so a look into an old chat does not fill the sidebar.
 - **Agent sessions** are conversations that the agent has on disk and Circus does not. The search asks the agent for them, only in the folders of the chats, and compares only the name and the folder. Circus never reads the files of an agent. A press continues the session in a new chat, in the project whose chats have the same folder.
 - **Nothing hides a gap.** Without a result the list names what was not searched and offers **Search everywhere**. A machine or an agent that did not answer stands in the list with **Try again**, and the results of the others stay.

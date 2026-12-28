@@ -40,6 +40,17 @@ test('a part without marks and without a text of the user is a message too',() =
   assert.deepEqual(chat.sent,[[false,{value:'Alone'}]]);
 });
 
+test('a part that rides goes with a message and does not make one',() => {
+  const {parts,sent} = createChat();
+  parts.add(createPart('Rider',{rides:true}));
+  assert.equal(parts.has(false),false);
+  assert.equal(parts.has(true),true);
+  parts.add(createPart('One'));
+  assert.equal(parts.has(false),true);
+  parts.send(false);
+  assert.equal(sent[0][1].value,'Hello\n\nRider\n\nOne');
+});
+
 test('the message waits for a part, and nothing is taken when it cannot go',() => {
   const chat = createChat(),{parts,sent} = chat;
   let go;

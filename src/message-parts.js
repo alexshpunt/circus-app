@@ -12,6 +12,7 @@ module.exports = function createMessageParts({canSend,message,submit,changed}) {
      * part:
      *   has()             whether it has something for the next message
      *   take()            gives it away: {text, marks}. `marks` come back in returned() if the message was not delivered.
+     *   rides             true: it goes only with a message that has something else, and does not make one
      *   hold(go, alt)     runs before the message goes, and calls go() when it can go. It can show progress or wait for the user.
      *   sent()            the message with take() went
      *   leaving(value)    any message goes, also one without this part
@@ -33,7 +34,8 @@ module.exports = function createMessageParts({canSend,message,submit,changed}) {
         }
       };
     },
-    has:() => [...parts].some(part => part.has()),
+    /** hasText: the user wrote something. */
+    has:hasText => [...parts].some(part => (hasText || !part.rides) && part.has()),
     /** alt: the other way to send, see submit(). */
     send(alt) {
       const going = [...parts].filter(part => part.has());

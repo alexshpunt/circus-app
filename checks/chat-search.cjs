@@ -11,8 +11,10 @@ const LONG = 'Harbor plan',SHORT = 'Ferry times',TURNS = 30,PART = 10;
 // Runs in the page. The host has the chats `long` and `short`, and the agent has one session more.
 function playHost({TURNS,PART}) {
   const text = text => [{type:'text',text}];
+  // Another agent writes while this one works on turn 28.
+  const BUOY = 'Content 28',FROM_AGENT = '<hc from="t7 Harbor master">The buoy needs paint</hc>';
   const filler = Array.from({length:8},(_,n) => `Paragraph ${n}.`).join('\n\n');
-  const longTurn = n => [`Question ${n}`,`Answer ${n}${n === 3 ? ' about the lighthouse keeper' : ''}${n === 27 ? ' about the **light**house door' : ''}\n\n${filler}`,`Content ${n}${n === 5 ? ' of the rope locker' : ''}`];
+  const longTurn = n => [`Question ${n}`,`Answer ${n}${n === 3 ? ' about the lighthouse keeper' : ''}${n === 27 ? ' about the **light**house door' : ''}\n\n${filler}`,n === 28 ? BUOY : `Content ${n}${n === 5 ? ' of the rope locker' : ''}`];
   const talks = {
     long:Array.from({length:TURNS},(_,n) => longTurn(n)),
     short:[['When does the ferry go?','At nine, next to the lighthouse.','timetable']]
@@ -22,6 +24,7 @@ function playHost({TURNS,PART}) {
     return [
       {sessionUpdate:'user_message',messageId:'u'+n,content:text(user)},
       {sessionUpdate:'tool_call_update',toolCallId:'t'+n,title:'read',kind:'read',status:'completed',rawInput:{path:`file-${n}.txt`},content:[{type:'content',content:text(output)[0]}]},
+      ...(output === BUOY ? [{sessionUpdate:'user_message',messageId:'m'+n,content:text(FROM_AGENT)}] : []),
       {sessionUpdate:'agent_message',messageId:'a'+n,content:text(agent)}
     ].map((update,second) => ({...update,_meta:{'app.circus/time':new Date(Date.UTC(2026,0,5,9,n,second)).toISOString()}}));
   });
@@ -36,7 +39,7 @@ function playHost({TURNS,PART}) {
       const hits = [],end = before ? numberOf(before) : Infinity;
       let places = 0;
       for (const [n,[user,answer,output]] of (talks[session] ?? []).entries()) if (n < end) {
-        for (const [from,id,body,isWanted] of [['user','u'+n,user,messages],['step','t'+n,`file-${n}.txt ${output}`,steps],['agent','a'+n,answer.replaceAll('*',''),messages]]) {
+        for (const [from,id,body,isWanted] of [['user','u'+n,user,messages],['step','t'+n,`file-${n}.txt ${output}`,steps],...(output === BUOY ? [['circus','m'+n,FROM_AGENT,messages]] : []),['agent','a'+n,answer.replaceAll('*',''),messages]]) {
           const lower = body.toLowerCase();
           if (!isWanted || !words.every(word => lower.includes(word.toLowerCase()))) continue;
           places += words.reduce((sum,word) => sum+lower.split(word.toLowerCase()).length-1,0);
@@ -183,6 +186,13 @@ let failed;
     await quotes.nth(1).click();
     assert.deepEqual(await current(at),{text:'lighthouse',turn:'27',isSeen:true});
     await shot('place');
+
+    // A message of another agent stands between the steps and tells who wrote it.
+    await field.fill('buoy');
+    await quotes.filter({hasText:'Harbor master: The buoy needs paint'}).click();
+    assert.deepEqual(await current(at),{text:'buoy',turn:'28',isSeen:true});
+    await field.fill('lighthouse');
+    await quotes.nth(2).waitFor();
 
     // The arrows walk, Escape goes back to the field, empties it and returns to the chat.
     await field.click();
@@ -335,6 +345,10 @@ let failed;
     await key('Control+f');
     assert.equal(await own.inputValue(),'lighthouse');
 
+    // The text of a message from another agent counts once, and its row does not.
+    await own.fill('buoy');
+    await count('1 of 1');
+
     // The steps, and the way to all chats.
     await own.fill('rope locker');
     await at('[data-steps]').click();
@@ -399,13 +413,13 @@ let failed;
     await $('.finder .clear').click();
     await at('#chatFind .shut').click();
     await $('[title="New project"]').click();
-    await $('dialog input').first().waitFor();
+    await $('dialog #new-name').waitFor();
     await key('Control+f');
     await key('Control+Shift+f');
     assert.equal(await at('#chatFind').isVisible(),false);
-    assert.equal(await $('dialog input:focus').count(),1);
+    assert.equal(await $('dialog #new-name:focus').count(),1);
     await key('Escape');
-    await $('dialog input').waitFor({state:'detached'});
+    await $('dialog #new-name').waitFor({state:'detached'});
     await field.fill('the');
     await page.setViewportSize({width:620,height:700});
     await page.waitForTimeout(400);

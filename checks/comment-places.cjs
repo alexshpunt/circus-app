@@ -52,22 +52,22 @@ let failed;
 
   // Two terminals print the same line.
   await page.evaluate(line => {
-    outputs.server = line + '\n';
-    outputs.tests = line + '\nall green\n';
+    outputs.server = line + '\r\n';
+    outputs.tests = line + '\r\nall green\r\n';
   },LINE);
   const tell = (...updates) => page.evaluate(updates => {for (const update of updates) tell('shop',update)},updates);
   await tell(terminal('server','dev-server'),terminal('tests','unit-tests'),
     {sessionUpdate:'state_update',state:'running',background:['server','tests'].map(id => ({type:'terminal',terminalId:id}))});
   await find('.term-call').click();
-  const terminals = find('#docExtension-terminals'),log = terminals.locator('.term-log'),title = terminals.locator('.tab-content .review-bar strong').first();
+  const terminals = find('#docExtension-terminals'),log = terminals.locator('.term-pane:visible .term-row'),names = terminals.locator('.term-names');
+  const shown = names.locator('[aria-selected=true]'),wordsOf = log.filter({hasText:LINE}).first();
   const open = async name => {
-    if (await title.isVisible()) await terminals.getByRole('button',{name:'All terminals'}).click();
-    await terminals.locator('.view-row').filter({hasText:name}).click();
-    await log.filter({hasText:LINE}).waitFor();
-    assert.equal(await title.innerText(),name);
+    await names.getByRole('tab',{name}).click();
+    await wordsOf.waitFor();
+    assert.equal(await shown.innerText(),name);
   };
   await open('dev-server');
-  await comment(terminals,log,'Use another port');
+  await comment(terminals,wordsOf,'Use another port');
   await waitMarked('review-draft',[LINE]);
   await open('unit-tests');
   await page.waitForTimeout(300);
@@ -75,14 +75,11 @@ let failed;
   await shot('other-terminal');
   await jump('Use another port');
   await terminals.locator('.review-thread textarea').waitFor();
-  assert.equal(await title.innerText(),'dev-server','The comment opened another terminal');
+  assert.equal(await shown.innerText(),'dev-server','The comment opened another terminal');
   assert.equal(await terminals.locator('.gone-text').isVisible(),false);
   assert.deepEqual(await marked('review-current'),[LINE]);
   await shot('terminal');
   await page.keyboard.press('Escape');
-  await terminals.getByRole('button',{name:'All terminals'}).click();
-  await page.waitForTimeout(200);
-  assert.deepEqual(await marked('review-draft'),[],'The comment shows on the list');
 
   // The text of a question takes a comment in its tab. "Nobody" is an option of both questions.
   await openView(app,'Questions');

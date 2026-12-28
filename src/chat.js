@@ -49,6 +49,16 @@ function thoughtHtml(thought,index,id,side=false){
     <strong>Thinking</strong>${chevron()}<time></time><span class="argument">${text.replaceAll("**","")}</span>
     <div class="call-actions">${commentButton()}${jump}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
 }
+// A turn has three kinds of steps. The ID tells the kind: a thought is t0, a message of another agent m0, a call 0.
+function stepIn(turn,id){
+  const kind={t:'thoughts',m:'messages'}[id[0]];
+  return kind?turn[kind][id.slice(1)]:turn.tools[id];
+}
+function stepHtml(turn,index,id,side=false){
+  const step=stepIn(turn,id);
+  if(id[0]==='m')return agentMessages.html(step,index,id,side);
+  return (id[0]==='t'?thoughtHtml:callHtml)(step,index,id,side);
+}
 function rowTime(row){return row.startedAt??row.timestamp}
 // A step comes here when it is over: until then it is the line below. That line is away while the work
 // waits for the user or broke off, so an unfinished step stands here then.
@@ -56,6 +66,8 @@ function workRows(turn){
   const unfinished=agentTurn.unfinished(turn),thoughts=turn.thoughts||[];
   const rows=turn.tools.map((c,j)=>({kind:'tool',id:String(j),startedAt:c.at??turnTime(turn,c.t),durationMs:c.durationMs,resultTimestamp:c.end}))
     .filter(({id})=>unfinished||!turn.tools[id].live);
+  // The message that woke the agent came at the same time as its work, or just before.
+  rows.unshift(...(turn.messages??[]).map((message,j)=>({kind:'delivery',id:'m'+j,timestamp:message.at,delivery:message})));
   for(const [j,thought] of (turn.thinking?thoughts.slice(0,-1):thoughts).entries()){
     rows.push({kind:'reasoning',id:'t'+j,timestamp:thought.at});
   }
@@ -75,6 +87,7 @@ function agentGroups(turn,work){
 }
 function partHtml(part,turn,index){
   if(part.kind==='work')return workHtml(part,turn,index);
+  if(part.kind==='communication')return part.memberIds.map(id=>stepHtml(turn,index,id)).join('');
   if(part.kind==='compaction')return compactEntryHtml(turn,index,part.entry);
   return `<div class="response">${part.html}</div>`;
 }
@@ -85,22 +98,27 @@ function agentHtml(groups,turn,index){
     const timed=turn.recorded||real&&turn.t;
     const stamp=timed&&Number.isFinite(g.startedAt)?stampFor(g.startedAt):localStamp(turn,turn.t);
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
-    const start=late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
+    // The row of a message has its own time.
+    const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
     // The buttons belong to the finished reply, so a compaction after it stands below them.
     const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction')+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
+    // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
-      <div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div></div>`+html(g.parts.slice(end));
+      ${acts}</div>`+html(g.parts.slice(end));
   }).join('');
 }
 $('main').addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
   if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
+  if(b.matches('[data-copy-message],[data-open-sender]')){event.preventDefault();return agentMessages.press(b)}
   if(b.hasAttribute('data-comment-call')){event.preventDefault();return contents.commentStep(b.closest('.call,.thought'))}
   const call=b.closest('.call');
-  if(!call)return;
+  // The text of a message has buttons of its own.
+  if(!call||call.matches('.hc'))return;
   event.preventDefault();
   const entry=turnOf(call.dataset.t).tools[call.dataset.j];
   const main=entry.source||entry.cmd||entry.path||describeStep(entry).target,output=stepOutput(entry)||call.querySelector('.tool-section:last-child pre .okc')?.parentElement.textContent||'';
@@ -118,7 +136,7 @@ $('main').addEventListener('toggle',event=>{
   if(el.matches('.compact')&&el.open)return openCompactSummary(el);
   // A step opens only where the reader opened it. The other column stays as it was.
   if(el.matches('.call')){
-    turnOf(el.dataset.t).tools[el.dataset.j][el.id.startsWith('side-')?'sideOpen':'open']=el.open;
+    stepIn(turnOf(el.dataset.t),el.dataset.j)[el.id.startsWith('side-')?'sideOpen':'open']=el.open;
   }
 },true);
 

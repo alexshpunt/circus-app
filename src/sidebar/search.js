@@ -18,12 +18,16 @@ const chatWords = () => wordsOf(chatText());
 const searched = () => [...topics(state.root),...wanted.archive ? topics(state.root,true) : []];
 const again = (name, action) => '<button class="again" data-'+action+'>'+name+'</button>';
 
+function quoteHtml({from,quote}, words) {
+  const {name,text:said} = from === 'user' || from === 'circus' ? readQuote(quote) ?? {} : {};
+  return '<b>'+esc(name ?? FROM[from])+':</b> '+marked(said ?? quote,words,esc);
+}
 function card({chat,named,hits,count,isOld}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
   return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
     +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(chat.parked ? text('word','Archive') : '')+'</button></div>'
-    +(hits.length ? '<div class="hits">'+shown.map(({from,quote,time},n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(time ? ' · '+esc(ageOf(time)) : '')+'"><span><b>'+FROM[from]+':</b> '+marked(quote,words,esc)+'</span></button>').join('')
+    +(hits.length ? '<div class="hits">'+shown.map((hit,n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(hit.time ? ' · '+esc(ageOf(hit.time)) : '')+'"><span>'+quoteHtml(hit,words)+'</span></button>').join('')
       +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
 }
 function block(name, look, body, count = '') {

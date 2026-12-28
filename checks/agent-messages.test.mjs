@@ -1,0 +1,105 @@
+// The messages of other agents in the journal of a chat. Run: node --test checks/agent-messages.test.mjs
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { load } from './load-modules.mjs';
+
+const read = load('real/agent-message');
+const createConversation = load('real/conversation');
+const createSenders = load('message/senders');
+
+test('a quote that ends in the middle of a message still tells who wrote it',() => {
+  assert.deepEqual(read.readQuote('[2026-12-28T10:00:00Z] <hc from="t7 Reviewer of pay">Look at the'),{name:'Reviewer of pay',text:'Look at the'});
+  assert.deepEqual(read.readQuote('<hc from="t7">Done</hc>'),{name:'Another agent',text:'Done'});
+  assert.deepEqual(read.readQuote('<hc>t7 is done.</hc>'),{name:'Circus Core',text:'t7 is done.'});
+  assert.equal(read.readQuote('What does <hc> mean?'),undefined);
+});
+
+test('the tags of the core become a sender, what happened and the text',() => {
+  assert.deepEqual(read('<hc from="t7 Reviewer of pay">Look at **pay.js**\nand the test</hc>'),
+    [{address:'t7',name:'Reviewer of pay',text:'Look at **pay.js**\nand the test'}]);
+  assert.deepEqual(read('<hc>t7 finished its turn. Its answer:\nAll tests pass.\n\nSee: hc read t7</hc>'),
+    [{address:'t7',name:'',word:'finished',text:'All tests pass.'}]);
+  assert.deepEqual(read('[2026-01-01 10:00] <hc>box/t7 hit an error: no credit.</hc>'),
+    [{address:'box/t7',name:'',word:'failed',bad:true,text:'no credit'}]);
+  assert.deepEqual(read('<hc from="nightly">Built</hc>'),[{name:'nightly',text:'Built'}]);
+  const both = read('<hc>t7 is done.</hc>\n<hc>t8 asks you. Its answer:\nWhich key?</hc>');
+  assert.deepEqual(both.map(({address,word,text}) => [address,word,text]),[['t7','finished',''],['t8','asks','Which key?']]);
+});
+
+test('a message of the user stays one, also when it is about the tags',() => {
+  for (const text of ['Fix the login','Why does <hc from="t7">text</hc> look so?','<hc from="t7">text</hc> looks bad','<hc from="t7">half']) {
+    assert.equal(read(text),undefined,text);
+  }
+});
+
+function chat() {
+  const conversation = createConversation({folder:'/work/app'});
+  let seconds = 0;
+  const update = (sessionUpdate,fields) => conversation.take({time:new Date(Date.parse('2026-01-01T10:00:00Z') + 1000 * seconds++).toISOString(),
+    direction:'from_agent',message:{method:'session/update',params:{update:{sessionUpdate,...fields}}}});
+  return {
+    conversation,update,
+    state:state => update('state_update',{state}),
+    hear:(messageId,text) => update('user_message',{messageId,content:[{type:'text',text}]}),
+    call:id => update('tool_call_update',{toolCallId:id,title:'ls',kind:'execute',status:'completed'}),
+    reply:(messageId,text) => update('agent_message',{messageId,content:[{type:'text',text}]}),
+    shown:() => conversation.turns.map(({user,messages}) => [user,messages.map(({text}) => text)])
+  };
+}
+const from = text => `<hc from="t7 Reviewer">${text}</hc>`;
+
+test('a message during the work is a part of it, and one after the reply starts a turn',() => {
+  const {state,hear,call,reply,shown} = chat();
+  hear('u1','Start');
+  state('running');
+  call('c1');
+  hear('u2',from('One'));
+  call('c2');
+  hear('u3',from('Two'));
+  reply('a1','Done');
+  state('idle');
+  hear('u4',from('Three'));
+  state('running');
+  reply('a2','Thanks');
+  state('idle');
+  hear('u5','More');
+  assert.deepEqual(shown(),[['Start',['One','Two']],['',['Three']],['More',[]]]);
+});
+
+test('a message after stopped work starts a turn',() => {
+  const {state,hear,call,shown} = chat();
+  hear('u1','Start');
+  state('running');
+  call('c1');
+  state('idle');
+  state('running');
+  hear('u2',from('Go on'));
+  assert.deepEqual(shown(),[['Start',[]],['',['Go on']]]);
+});
+
+test('a chat learns a sender once and keeps its name',async () => {
+  const known = {},asked = [],drawn = [];
+  let chats = [];
+  const senders = createSenders({
+    known,keep() {},machine:() => undefined,changed:() => drawn.push(senders.of({address:'t7'}).name),
+    projects:() => ({withSession:({session}) => chats.find(chat => chat.session === session)}),
+    async ask(address) {
+      asked.push(address);
+      if (address !== 't7') throw new Error('The terminal is gone');
+      return {agent:'pi',session:'s7',title:'Review'};
+    }
+  });
+  assert.equal(senders.of({address:'t7',name:'Reviewer'}).name,'Reviewer');
+  assert.equal(senders.of({address:'t8',name:''}).name,'t8');
+  assert.equal(senders.of({name:'nightly'}).name,'nightly');
+  await new Promise(resolve => setTimeout(resolve));
+  senders.of({address:'t8',name:''});
+  assert.deepEqual([asked,known.t7],[['t7','t8'],{agent:'pi',session:'s7',title:'Review'}]);
+
+  chats = [{session:'s7',name:'Review of the payment'}];
+  senders.update();
+  senders.update();
+  chats = [];
+  senders.update();
+  assert.deepEqual(drawn,['Review','Review of the payment','Review']);
+});

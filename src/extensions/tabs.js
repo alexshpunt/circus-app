@@ -3,7 +3,7 @@
 /**
  * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
  * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
- * before: the view that the row stands before. Returns {create(), remove()}.
+ * before: the view that the row stands before. Returns {create(), takeOut(), remove()}.
  */
 module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open}) {
   const takeOffer = panel?.offer({name,icon,before,open:guard(open)});
@@ -60,6 +60,13 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
   }
   return {
     create,
+    /** open(part) opens a tab, which is then the current one. */
+    takeOut({area,selector,nameOf,open:give}) {
+      panel?.takeOut({area,selector,nameOf:guard(nameOf),open(part) {
+        guard(give)(part);
+        return panel.currentPane();
+      }});
+    },
     remove() {
       takeOffer?.();
       for (const root of roots) {

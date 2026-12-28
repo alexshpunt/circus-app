@@ -35,11 +35,11 @@ async function check(browser,url,width) {
   assert.equal(await list.count(),0);
 
   // Real list: open, filter, choose with the keyboard.
-  const value = page.locator('#select .ui-select');
+  const value = page.locator('#select .settings-pick');
   await value.click();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  assert.equal(await value.textContent(),'workstation');
+  assert.equal((await value.innerText()).trim(),'workstation');
 
   // A second press on the button closes its menu.
   const model = page.locator('#picker-button .demo');

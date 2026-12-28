@@ -25,10 +25,10 @@
 <mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while a background terminal runs" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="190" as="geometry" />
 </mxCell>
-<mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Tab Terminals in the side panel&lt;/b&gt;&lt;br&gt;One row for each: name or command, machine, how long it runs. Those that ended stand below with their exit code" vertex="1">
+<mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Tab Terminals in the side panel&lt;/b&gt;&lt;br&gt;One name for each in the bar, and a menu for those that ended. The terminal in use stands below with its command, machine and time. A name goes into a tab of its own" vertex="1">
 <mxGeometry height="130" width="340" x="433" y="190" as="geometry" />
 </mxCell>
-<mxCell id="t-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · Press a row&lt;/b&gt;&lt;br&gt;The live output of the terminal, and the step of the chat that started it. You only read, you do not type" vertex="1">
+<mxCell id="t-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · The terminal&lt;/b&gt;&lt;br&gt;A real terminal: colors, full-screen programs and all keys. You type at once, and the next message tells the agent where. Those of Codex and Claude Code are read only" vertex="1">
 <mxGeometry height="130" width="340" x="826" y="190" as="geometry" />
 </mxCell>
 <mxCell id="t-1d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1D · Stop&lt;/b&gt;&lt;br&gt;Ends this one terminal, and the agent works on. Codex and Claude Code have the button only if they allow it" vertex="1">
@@ -61,7 +61,7 @@
 <mxCell id="t-3a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3A · Pi&lt;/b&gt;&lt;br&gt;The core has each terminal with its owner, command, name, start and tool call. The agent host already listens to the core" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="610" as="geometry" />
 </mxCell>
-<mxCell id="t-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · Codex and Claude Code&lt;/b&gt;&lt;br&gt;They list their background terminals in state_update. The window does not read this list yet" vertex="1">
+<mxCell id="t-3b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3B · Codex and Claude Code&lt;/b&gt;&lt;br&gt;They list their background terminals in state_update and send the output with it" vertex="1">
 <mxGeometry height="130" width="340" x="433" y="610" as="geometry" />
 </mxCell>
 <mxCell id="t-3c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;3C · OpenCode&lt;/b&gt;&lt;br&gt;Lists nothing. Only a command inside a running step is visible" vertex="1">

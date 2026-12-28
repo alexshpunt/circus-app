@@ -178,6 +178,9 @@
   "cards": [
     "../../cards.js"
   ],
+  "number-field": [
+    "../../number-field.js"
+  ],
   "icon-button": [
     "../../icon-button.js"
   ],
@@ -233,6 +236,9 @@
   "agents/turn": [
     "../../agents/turn.js"
   ],
+  "real/screens": [
+    "../../real/screens.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],
@@ -259,6 +265,15 @@
   ],
   "real/pictures": [
     "../../real/pictures.js"
+  ],
+  "real/agent-message": [
+    "../../real/agent-message.js"
+  ],
+  "message/senders": [
+    "../../message/senders.js"
+  ],
+  "message/from-agent": [
+    "../../message/from-agent.js"
   ],
   "real/reader": [
     "../../real/reader.js"
@@ -356,6 +371,9 @@
   ],
   "settings/index": [
     "../../settings/index.js"
+  ],
+  "settings/pick": [
+    "../../settings/pick.js"
   ],
   "settings/styles": [
     "../../settings/styles.js"
@@ -740,5 +758,17 @@
   ],
   "contents/annotators": [
     "../../contents/annotators.js"
+  ],
+  "terminal-samples/ansi": [
+    "../../terminal-samples/ansi.js"
+  ],
+  "terminal-samples/programs": [
+    "../../terminal-samples/programs.js"
+  ],
+  "terminal-samples/shell": [
+    "../../terminal-samples/shell.js"
+  ],
+  "terminal-samples/index": [
+    "../../terminal-samples/index.js"
   ]
 }

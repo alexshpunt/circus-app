@@ -324,7 +324,7 @@ function createPanels(){
   function closeIfCompact(){if(currentPane()&&workspace.classList.contains('compact-pane'))closePane()}
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),

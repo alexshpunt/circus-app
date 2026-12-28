@@ -133,7 +133,7 @@ function stop(){
 }
 function submit(alt,batch){
   if(disconnected||connecting)return;
-  if(!batch&&messageParts.has())return messageParts.send(alt);
+  if(!batch&&messageParts.has(!!draftEditor.markdown().trim()))return messageParts.send(alt);
   const value=batch?.value??draftEditor.markdown().trim();
   if(!value){stop();return}
   if(draftEditor.expanded())setDraftLayout('bottom');

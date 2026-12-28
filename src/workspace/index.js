@@ -69,10 +69,13 @@ function stripAt(x, y) {
 // Russian layout.
 function findKey(event) {
   if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
+  const isIn = selector => event.composedPath().some(place => place.matches?.(selector));
+  // The keys in a terminal belong to its program. Ctrl+Shift+F still searches, as in other terminals.
+  if (!event.shiftKey && isIn('.term-screen')) return;
   event.preventDefault();
   event.stopPropagation();
   // A dialog is over everything, so nothing behind it opens.
-  if (event.composedPath().some(({localName}) => localName === 'dialog')) return;
+  if (isIn('dialog')) return;
   const {demo} = shell.current();
   if (event.shiftKey || covered || demo.home()) chats.search('',covered && !event.shiftKey);
   else demo.find?.open();

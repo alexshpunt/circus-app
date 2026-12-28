@@ -71,13 +71,15 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     if (output) {
       state.decoder = new TextDecoder();
       state.output = state.decoder.decode(bytes(output.data),{stream:true});
+      background.showAgain(state);
     }
     if (exitStatus) state.exit = exitStatus.exitCode ?? undefined;
     refreshTerminal(terminalId);
   }
   function addOutput({terminalId,data}) {
-    const state = terminal(terminalId);
-    state.output += state.decoder.decode(bytes(data),{stream:true});
+    const state = terminal(terminalId),added = state.decoder.decode(bytes(data),{stream:true});
+    state.output += added;
+    background.show(state,added);
     refreshTerminal(terminalId);
   }
   function refreshTerminal(id) {

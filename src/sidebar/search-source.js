@@ -2,6 +2,7 @@
 // messages and steps, and the agents tell the names of the sessions that Circus does not have.
 const {wordsOf,fits,plain,quoteOf,marked} = require('find-text');
 const {ageOf,listSessions} = require('real/session-list');
+const {readQuote} = require('real/agent-message');
 const SHOWN_HITS = 2,FIRST_HITS = 10,ALL_HITS = 500,TYPING = 200,LISTS_AT_ONCE = 2,LIST_AGE = 10*60_000;
 const machineName = machine => machine ?? 'This computer';
 const inPlace = ({agent,session}) => agent+'\n'+session;

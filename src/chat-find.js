@@ -41,7 +41,9 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
 
   const hasOlder = () => !!history?.conversation.before;
   const rowOf = turn => [...area.children].find(row => row.turn === turn);
-  const isWanted = (parent, part) => part === 'steps' ? parent.closest('.work-list')
+  // A message of another agent is a message, also between the steps. Its row repeats the start of the text.
+  const isWanted = (parent, part) => parent.closest('.hc') ? part === 'messages' && parent.closest('.hc-body')
+    : part === 'steps' ? parent.closest('.work-list')
     : parent.closest('.bubble,.reply') && !parent.closest('.work-group,.work-part');
 
   // A place can begin in one element and end in another, such as a bold word. So the texts of a block are one text.
@@ -265,7 +267,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     if (own !== run || !turn && hasOlder()) return;
     if (!turn) return toast('This place is not in the chat any more.');
     const row = rowOf(turn),part = who === 'step' ? 'steps' : 'messages',text = withoutSpaces(quote);
-    const isOwn = range => who === 'step' || !!range.startContainer.parentElement.closest('.bubble') === (who !== 'agent');
+    const isOwn = range => who === 'step' || !!range.startContainer.parentElement.closest('.bubble,.hc') === (who !== 'agent');
     const inRow = find(anyOf(words),part,row).filter(isOwn),place = inRow.find(range => isIn(text,range)) ?? inRow[0];
     ranges = find(anyOf(words),part);
     now = place ? ranges.findIndex(range => !range.compareBoundaryPoints(Range.START_TO_START,place)) : -1;

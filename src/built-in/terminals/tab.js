@@ -1,175 +1,144 @@
-// The tab Terminals: all terminals that the agent has in the background, or one of them with its output.
-const createOutput = require('./output');
-const {nameOf,factsOf} = require('./text');
+// The tab Terminals: the names of the terminals in one bar, and below it the one in use.
+// A terminal can also stand in a tab of its own, see own-tabs.js. Then it is not here.
+const createPane = require('./pane');
+const createOwnTabs = require('./own-tabs');
+const createNames = require('./names');
+const createTools = require('./tools');
+const createWork = require('./work');
+const createTyped = require('./typed');
+const {nameOf} = require('./text');
 
-const ALL = 'all',TICK = 1000;
+const TICK = 1000;
 
-function create(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag),properties);
-  node.append(...children);
-  return node;
-}
-const drawing = markup => document.createRange().createContextualFragment(markup);
-
-/** Returns {paint(), drawEntry(box)}. */
-module.exports = function createTab(circus) {
-  const {kit,chat} = circus,{terminals} = chat,{clock} = kit;
-  const tab = circus.addTab({name:'Terminals',icon:'terminal',open:id => show(id ?? ALL)}),{box} = tab;
-  // Those that the user stops, and why a stop failed.
-  const stopping = new Set(),faults = new Map();
-  let current = ALL,ticks;
-
-  const running = () => terminals.list().filter(({isRunning}) => isRunning);
-  const button = (className, title, press) => {
-    const node = create('button',{type:'button',className,title});
-    node.setAttribute('aria-label',title);
-    node.addEventListener('click',press);
-    return node;
+/** Returns {paint(), show(), drawEntry(box), entryKey()}. */
+module.exports = function createTab(circus, look) {
+  const typed = createTyped(circus);
+  const {kit,chat} = circus,{clock} = kit;
+  const work = createWork({terminals:chat.terminals,changed:paint});
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere}),tab = tabs.create({goTo}),{box} = tab;
+  const act = {
+    stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,
+    showStep(id) {
+      if (!chat.showStep(work.find(id)?.call)) kit.toast('This step is in an older part of the chat. Scroll up to load it.');
+    },
+    menuOf(id) {
+      const {call,isRunning,canStop} = work.find(id);
+      return [
+        {name:'Open in a tab of its own',lead:kit.icon('window'),run:() => moveOut(id)},
+        ...call ? [{name:'Show the step that started it',lead:`<span class="ico">${kit.goto}</span>`,run:() => act.showStep(id)}] : [],
+        {sep:true},
+        isRunning ? {name:'Stop',lead:kit.icon('stop'),off:!canStop,run:() => work.stop(id)} : {name:'Clear',lead:kit.icon('trash'),run:() => work.clear([id])}
+      ];
+    }
   };
-  const all = button('','All terminals',() => show(ALL)),name = create('strong');
-  const step = button('icon-button','Show the step that started it',showStep),stop = button('icon-button','Stop this terminal',() => end(current));
-  all.textContent = 'All';
-  step.append(drawing(kit.goto));
-  stop.append(drawing(kit.icon('stop')));
-  const facts = create('small'),command = create('code'),program = create('small'),fault = create('div');
-  const output = createOutput(terminals.output),list = create('div',{className:'term-list'});
-  const about = create('div',{className:'term-about'},command,program,facts,fault),view = create('div',{className:'term-view'},about,output.box);
+  const paneOf = (terminal, tools = []) => createPane({terminal,typed,look,clock,tools,act:{...act,changed:paint},attach:options => work.attach(terminal.id,options)});
+  const own = createOwnTabs({tabs,work,kit,act:{stop:act.stop,showStep:act.showStep},paneOf,changed:paint,back:id => { current = id; }});
+  const tools = createTools({kit,act}),names = createNames({kit,act,tools:tools.nodes}),panes = new Map();
+  let current,ticks;
+
+  const here = () => work.known().filter(({id}) => !own.has(id));
+  const make = (className, properties = {}) => Object.assign(document.createElement('div'),{className},properties);
+  const view = make('term-view'),empty = make('term-empty',{innerHTML:'<strong></strong><span></span>'});
   box.classList.add('term-tab');
-  box.append(create('div',{className:'review-bar'},all,name,step,stop),list,view);
+  box.append(names.bar,view,empty);
   box.addEventListener('keydown',event => {
-    if (event.key !== 'Escape' || current === ALL) return;
+    if (event.key !== 'F6') return;
+    event.preventDefault();
     event.stopPropagation();
-    const last = current;
-    show(ALL);
-    rowOf(last)?.focus({preventScroll:true});
+    if (names.names.contains(event.target)) panes.get(current)?.focus();
+    else names.focus();
+  },true);
+  // A name goes to any place of the side panel, as a tab does.
+  tabs.takeOut({area:names.names,selector:'button',nameOf:({dataset}) => nameOf(work.find(dataset.id)),open:({dataset}) => moveOut(dataset.id)});
+  look.watch(now => {
+    panes.forEach(pane => pane.dress(now));
+    own.dress(now);
+    paint();
   });
 
-  const rowOf = id => [...list.querySelectorAll('.view-row')].find(row => row.dataset.id === id);
-  function drawRow(terminal) {
-    const row = button('view-row',terminal.command,() => show(terminal.id));
-    row.dataset.id = terminal.id;
-    if (terminal.exit) row.classList.add('failed');
-    row.append(drawing(kit.icon('terminal')),create('span',{textContent:nameOf(terminal)}),create('small'));
-    return row;
-  }
-  function drawFacts(terminal) {
-    const row = rowOf(terminal.id),words = factsOf(terminal,clock.now(),stopping.has(terminal.id));
-    row.querySelector('small').textContent = words;
-    row.setAttribute('aria-label',`${nameOf(terminal)}, ${words}`);
-  }
-  function drawEmpty() {
-    return create('div',{className:'term-empty'},create('strong',{textContent:'Nothing runs in the background'}),
-      create('span',{textContent:'A server, a build or a test run that the agent leaves running shows here.'}));
-  }
-  let drawn;
-  function drawList() {
-    const known = terminals.list(),rows = JSON.stringify(known.map(terminal => [terminal.id,terminal.isRunning,nameOf(terminal),terminal.exit]));
-    // The rows stay while only their times go on. A new row under the pointer would lose the click.
-    if (rows !== drawn) {
-      drawn = rows;
-      const groups = [['Running',known.filter(({isRunning}) => isRunning)],['Ended',known.filter(({isRunning}) => !isRunning)]];
-      const next = groups.filter(([,own]) => own.length).flatMap(([title,own]) => [create('strong',{textContent:title}),create('div',{className:'term-rows'},...own.map(drawRow))]);
-      const focused = document.activeElement?.closest?.('.term-list .view-row')?.dataset.id;
-      list.replaceChildren(...next.length ? next : [drawEmpty()]);
-      if (focused) rowOf(focused)?.focus({preventScroll:true});
-    }
-    known.forEach(drawFacts);
-  }
-  function drawOne(terminal) {
-    const {id,isRunning,canStop} = terminal,isStopping = stopping.has(id);
-    name.textContent = name.title = nameOf(terminal);
-    command.textContent = terminal.command;
-    command.hidden = !terminal.command || terminal.command === nameOf(terminal);
-    program.textContent = 'Now: ' + terminal.program;
-    // The shell of a command has the command as its last argument, so it is no news.
-    program.hidden = !isRunning || !terminal.program || terminal.program.trim().endsWith(terminal.command.trim());
-    facts.textContent = factsOf(terminal,clock.now(),isStopping);
-    step.hidden = !terminal.call;
-    stop.hidden = !isRunning || !canStop;
-    stop.disabled = isStopping;
-    if (faults.get(id) !== fault.reason) drawFault(id);
-    output.show(terminal);
-  }
-  function drawFault(id) {
-    fault.reason = faults.get(id);
-    fault.replaceChildren();
-    if (!fault.reason) return;
-    const again = button('minibtn','Try again',() => end(current));
-    again.textContent = 'Try again';
-    const own = create('div',{className:'launch-error'},create('strong',{textContent:'The terminal still runs'}),create('span',{textContent:fault.reason}),again);
-    own.setAttribute('role','alert');
-    fault.append(own);
-  }
-
   function paint() {
-    const known = terminals.list(),count = running().length;
-    for (const own of [stopping,faults]) for (const id of own.keys()) if (!known.some(one => one.id === id && one.isRunning)) own.delete(id);
+    work.tidy();
+    own.paint();
+    const list = here(),count = list.filter(({isRunning}) => isRunning).length;
+    for (const [id,pane] of panes) if (!list.some(one => one.id === id)) { pane.close(); panes.delete(id); }
     tab.rename(count ? `Terminals ${count}` : 'Terminals');
     if (!tab.isOpen()) return;
-    const own = known.find(({id}) => id === current);
-    // An agent that sleeps tells nothing about its terminals.
-    if (!own) current = ALL;
-    all.setAttribute('aria-pressed',!own);
-    list.hidden = !!own;
-    view.hidden = !own;
-    for (const node of [name,step,stop]) node.hidden = !own;
-    // A comment belongs to one terminal, or to the list.
-    tab.shows(own && {id:own.id,name:nameOf(own)});
-    if (own) drawOne(own);
-    else {
-      // The words of a comment on the list must not stand in the hidden part too.
-      name.textContent = '';
-      drawList();
-    }
-  }
-  function tick() {
-    if (!tab.isOpen()) {
-      clock.cancel(ticks);
-      ticks = undefined;
+    if (!list.some(({id}) => id === current)) current = list[0]?.id;
+    names.bar.hidden = view.hidden = !current;
+    empty.hidden = !!current;
+    if (!current) {
+      tab.shows();
+      const isOut = work.known().length > 0;
+      empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'Nothing runs in the background';
+      empty.lastChild.textContent = isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
+        : 'A server, a build or a test run that the agent leaves running shows here.';
       return;
     }
-    if (!box.checkVisibility()) return;
-    paint();
-    const own = terminals.list().find(({id}) => id === current);
-    if (own) output.update(own);
+    const terminal = work.find(current),state = work.of(current);
+    names.draw(list,current);
+    tools.paint(terminal,state);
+    if (!panes.has(current)) {
+      panes.set(current,paneOf(terminal));
+      view.append(panes.get(current).box);
+    }
+    for (const [id,pane] of panes) pane.box.hidden = id !== current;
+    // A comment belongs to its terminal.
+    tab.shows({id:current,name:nameOf(terminal)});
+    panes.get(current).draw(terminal,state);
   }
-  function show(id) {
-    current = id;
-    tab.open();
-    paint();
-    ticks ??= clock.every(tick,TICK);
-    box.focus({preventScroll:true});
-  }
-  function showStep() {
-    const own = terminals.list().find(({id}) => id === current);
-    if (own && !chat.showStep(own.call)) kit.toast('This step is in an older part of the chat. Scroll up to load it.');
-  }
-  async function end(id) {
-    if (stopping.has(id)) return;
-    stopping.add(id);
-    faults.delete(id);
-    // The pressed button goes away. The focus stays in the tab, so that Escape still goes back to the list.
-    box.focus({preventScroll:true});
-    paint();
-    // It still stands as stopping after the answer, until the agent tells its end.
-    try { await terminals.stop(id); } catch (error) {
-      stopping.delete(id);
-      faults.set(id,error.message);
+  function tick() {
+    if (!tab.isOpen() && panes.size) {
+      // A closed tab leaves the terminals. The next look gets the history again.
+      panes.forEach(pane => pane.close());
+      panes.clear();
     }
     paint();
+    if (tab.isOpen() || work.known().some(({id}) => own.has(id))) return;
+    clock.cancel(ticks);
+    ticks = undefined;
+  }
+  function watch() { ticks ??= clock.every(tick,TICK); }
+  function choose(id, takesFocus) {
+    current = id;
+    paint();
+    if (takesFocus) panes.get(id)?.focus();
+  }
+  function moveOut(id) {
+    own.open(id);
+    watch();
+    // Without a terminal that runs the tab only takes space. It goes after the drag has placed the new one.
+    setTimeout(() => { if (!here().some(({isRunning}) => isRunning)) tab.close(); });
+  }
+  function showHere() {
+    tab.open();
+    paint();
+    watch();
+    panes.get(current)?.focus();
+  }
+  /** The user goes to a comment on this terminal. */
+  function goTo(id) {
+    if (own.has(id)) own.open(id);
+    else if (work.find(id)) choose(id);
+  }
+  function show() {
+    const out = work.running().find(({id}) => own.has(id));
+    if (out && !here().some(({isRunning}) => isRunning)) own.open(out.id);
+    else showHere();
   }
 
   return {
-    paint,
+    paint,show,
     /** Changes when the row above the message field does. */
-    entryKey:() => running().map(nameOf).join('\n'),
+    entryKey:() => work.running().map(nameOf).join('\n'),
     /** The row above the message field. It stands there only while something runs. */
     drawEntry(place) {
-      const own = running();
-      if (!own.length) return;
-      const names = own.map(nameOf).join(', '),row = button('view-row term-call','Open Terminals: ' + names,() => show(ALL));
-      row.append(drawing(kit.icon('terminal')),create('span',{textContent:own.length === 1 ? '1 terminal' : own.length + ' terminals'}),
-        create('small',{textContent:names}),drawing(kit.goto));
+      const all = work.running();
+      if (!all.length) return;
+      const list = all.map(nameOf).join(', '),row = Object.assign(document.createElement('button'),{type:'button',className:'view-row term-call',title:'Open Terminals: ' + list});
+      row.innerHTML = kit.icon('terminal') + '<span></span><small></small>' + kit.goto;
+      row.querySelector('span:not(.ico)').textContent = all.length === 1 ? '1 terminal' : all.length + ' terminals';
+      row.querySelector('small').textContent = list;
+      row.addEventListener('click',show);
       place.append(row);
     }
   };
