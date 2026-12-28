@@ -150,9 +150,9 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
 
   return {
     paint,show,
-    /** The row above the message field. It stays while the list has any question. */
+    /** The row above the message field. It stays while a question has no answer. */
     drawEntry(place) {
-      const facts = [questions().length && questions().length + ' open',closedIn(UNANSWERED).length && closedIn(UNANSWERED).length + ' without answer',closedIn(ANSWERED).length && closedIn(ANSWERED).length + ' answered'].filter(Boolean).join(' · ');
+      const facts = [questions().length && questions().length + ' open',closedIn(UNANSWERED).length && closedIn(UNANSWERED).length + ' without answer'].filter(Boolean).join(' · ');
       if (!facts) return;
       const row = button('view-row ask-call','',() => show(open()[0]?.key),'Open Questions');
       row.append(drawing(kit.icon('prompt')),create('span',{textContent:'Questions'}),create('small',{textContent:facts}),drawing(kit.goto));

@@ -208,7 +208,7 @@ let failed;
   await tab.locator('.ask-list').getByText('Now or later?').waitFor();
   const list = tab.locator('.ask-list');
   assert.match(await list.innerText(),/No answer\s*Clear[^]*Now or later\?\s*Answer[^]*Answered\s*Clear[^]*Webhook[^]*Not needed/);
-  assert.match(await row.innerText(),/1 open · 1 without answer · 3 answered/);
+  assert.match(await row.innerText(),/^\s*Questions\s*1 open · 1 without answer\s*$/);
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await looks('over');
   await keepsAll('#docExtension-questions');
