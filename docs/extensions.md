@@ -182,7 +182,7 @@ The user starts a terminal with the plus in the tab **Terminals**, or with the r
 - **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.
 - **It lives in Circus Core.** So it goes on after a restart of Circus, and also when the agent sleeps. The agent host starts it and tells all windows which ones there are.
 - **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list. A shell that failed stays with its output until **Clear**, because the reason can stand there.
-- **It belongs to the chat, not to the session.** A new chat has no session before the first message, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
+- **It belongs to the chat, not to the session.** A new chat has no session until its agent answers, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
 
 ## Workflow
 
