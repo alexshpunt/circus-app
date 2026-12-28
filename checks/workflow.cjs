@@ -119,7 +119,7 @@ async function checkHost(browser) {
   await page.evaluate(playHost,[coder]);
   await page.keyboard.press('Control+,');
   const {app,box,field,row,press,error} = partsOf(appOf(page));
-  await app.locator('#sections, #settings nav').getByRole('button',{name:'Workflow'}).filter({visible:true}).click();
+  await app.locator('#settings nav').getByRole('button',{name:'Workflow'}).click();
   assert.equal(await row('Coder').locator('.runs').innerText(),'Pi · openai/large · high');
   assert.ok(await app.locator('.settings-page').evaluate(view => view.scrollWidth <= view.clientWidth),'the page is wider than the window');
 

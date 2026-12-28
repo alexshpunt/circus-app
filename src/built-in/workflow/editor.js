@@ -29,7 +29,7 @@ module.exports = function createEditor(circus, {save,leave,isTaken}) {
   function findMistake() {
     const own = name.value.trim();
     say('name',!own ? 'Give the profile a name.' : isTaken(own) ? `There is already a profile ${own}.` : '');
-    say('description',description.value.trim() ? '' : 'Say when to use it. Agents choose by this.');
+    say('description',description.value.trim() ? '' : 'Say when to use the profile.');
     return [name,description].find(({name:place}) => form.querySelector(`[data-error=${place}]`).textContent);
   }
   function read() {

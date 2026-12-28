@@ -60,6 +60,13 @@ The terminals of the agent added these on 2026-12-27:
 - `chat.terminals` lists what the agent runs in the background, reads the output of a terminal and stops it. The event `terminals` tells about a change.
 - `chat.showStep` goes to the step of the chat that started something.
 
+Workflow added these on 2026-12-28:
+
+- `agents` lists the agents of this computer and opens the menus with their models and reasoning levels. They are the menus of the composer.
+- `profiles` reads and saves the kinds of helpers that the user described. The agent host keeps them.
+- `addSettings` takes `fromHost` for a page that shows settings of the agent host. The page opens only when the host answers, and it is painted again after a change from another window.
+- `kit.chevron` is the arrow of a button that opens a menu.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
@@ -115,6 +122,19 @@ The built-in extension [Terminals of the agent](../src/built-in/terminals/index.
 - **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
 - **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window reads the end of the output each second, and only while the user looks at it. Codex and Claude Code send the output themselves.
 - **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
+
+## Workflow
+
+An agent can start other agents as [its helpers](./helpers.md). In Settings → Workflow the user describes the kinds of helpers. Such a kind is a **profile**: when to use it, the agent, the model and the reasoning level. The agent chooses a profile by its description and does not have to know the models. The page **Workflow** of [the map](./architecture/map/workflow.drawio) shows it, and the code is in [the built-in extension](../src/built-in/workflow/index.js).
+
+- **The extension is the page and the instruction for the agents.** The list is in the settings of the agent host, because `hc agents start --profile` must find it without a window. Off hides the profiles from the agents and deletes nothing.
+- **The name is the key.** An agent types it, so there is no other ID. Two names that differ only in case are the same.
+- **What the agent names itself wins.** `--model`, `--effort` and `--set` change one start, because the user can ask for something else in the chat.
+- **The fallback is only for a failed start:** an agent that is not installed, or a model that is gone. If a helper reaches a limit later, its owner hears of it and decides. The fallback does not start when the owner named an agent or a model.
+- **The instructions stand before the task** in the first message, so every agent can have them and the user can read them in the chat.
+- **No profile comes with Circus.** The right models depend on the subscriptions of the user. Without a profile, agents start helpers as before.
+- **Profiles belong to one computer.** An agent on another machine gets the profiles of that machine, because each one has its own agents and logins.
+- **Left out:** another system prompt, and a change of the model while a helper runs.
 
 ## The questions of an agent
 
