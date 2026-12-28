@@ -59,6 +59,12 @@ async function checkSample(browser) {
   await choice('Runs on','model').click();
   await choose('claude-haiku');
   assert.equal((await choice('Runs on','level').innerText()).trim(),'medium');
+  await choice('Runs on','model').click();
+  await choose('Its usual model');
+  assert.equal((await choice('Runs on','model').innerText()).trim(),'Its usual model');
+  assert.equal(await choice('Runs on','level').isVisible(),false,'the level of a model that is not chosen any more');
+  await choice('Runs on','model').click();
+  await choose('claude-haiku');
   await choice('Fallback','agent').click();
   await choose('Codex');
   assert.match(await choice('Fallback','agent').innerText(),/Codex/);

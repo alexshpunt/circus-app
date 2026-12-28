@@ -1,5 +1,5 @@
 // One row with what runs a helper: the agent, its model and its reasoning level.
-const NORMAL_LEVEL = 'medium';
+const NORMAL_LEVEL = 'medium',USUAL_MODEL = 'Its usual model';
 
 /** none: the name of no choice at all, only where the user can leave it out. */
 module.exports = function createChoice({agents,kit}, {label,none}) {
@@ -18,7 +18,7 @@ module.exports = function createChoice({agents,kit}, {label,none}) {
     agentButton.title = 'Agent';
     modelButton.hidden = !choice;
     modelButton.disabled = loading;
-    modelButton.firstChild.textContent = loading ? 'Loading…' : choice?.model ? agents.modelName(choice.agent,choice.model) : 'Its usual model';
+    modelButton.firstChild.textContent = loading ? 'Loading…' : choice?.model ? agents.modelName(choice.agent,choice.model) : USUAL_MODEL;
     modelButton.title = choice?.model ?? 'Model';
     levelButton.hidden = !choice?.model;
     levelButton.firstChild.textContent = choice?.effort ?? 'Usual reasoning';
@@ -36,13 +36,13 @@ module.exports = function createChoice({agents,kit}, {label,none}) {
 
   function open(show, anchor, pick) {
     const {agent,model,effort} = choice;
-    show({agent,anchor,model,level:effort,normal:NORMAL_LEVEL,pick,loading(isOn) {
+    show({agent,anchor,model,none:USUAL_MODEL,level:effort,normal:NORMAL_LEVEL,pick,loading(isOn) {
       loading = isOn;
       paint();
     }}).catch(error => toast(error.message));
   }
   modelButton.onclick = () => open(agents.pickModel,modelButton,
-    ({model,level}) => choose({agent:choice.agent,model,...(level && {effort:level})}));
+    ({model,level}) => choose({agent:choice.agent,...(model && {model}),...(level && {effort:level})}));
   levelButton.onclick = () => open(agents.pickLevel,levelButton,effort => choose({...choice,effort}));
 
   return {box,get:() => choice,set:choose};
