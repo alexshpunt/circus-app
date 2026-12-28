@@ -28,7 +28,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
-  let session = saved,place = saved && placeOf(state),opening,connecting,closing,unfollow,drawing,loading = false,meeting,arrived,watched,unwatch;
+  let session = saved,place = saved && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
 
@@ -234,15 +234,23 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   });
   async function loadOlder() {
     const {before} = conversation;
-    if (!before || loading) return;
-    loading = true;
-    try {
-      conversation.addOlder(await loadPart(before),before);
+    if (!before) return false;
+    loading ??= loadPart(before).then(part => {
+      conversation.addOlder(part,before);
       changed();
-    } catch (error) {
+      return true;
+    }).catch(error => {
       ui.failed(error.message);
-    }
-    loading = false;
+      return false;
+    }).finally(() => {loading = undefined});
+    return loading;
+  }
+  // The places of a text in the part that is not loaded. `where`: {messages, steps}.
+  async function countOlder(text, where) {
+    const {before} = conversation;
+    if (!before) return 0;
+    const [found] = await link().search({field:'chat',words:[text],...where,limit:1,sessions:[{agent:state.harness,session,before}]});
+    return found?.places ?? 0;
   }
 
   const canQueue = () => !!facts()?.delivers;
@@ -311,7 +319,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   }
 
   return {
-    conversation,open,send,loadOlder,readPicture:pictures.read,
+    conversation,open,send,loadOlder,countOlder,readPicture:pictures.read,
     /** What the agent runs in the background, see real/background. */
     terminals:{
       list:() => conversation.terminals(),

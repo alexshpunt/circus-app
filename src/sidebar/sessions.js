@@ -11,12 +11,15 @@ function requestTopic(item) {
   selectTopic(item);
 }
 // A press inside a chat selects it too, and then the focus stays where the user put it.
-function selectTopic(item, pressed) {
+// onlyShow: a chat of the archive stays there until the user restores it or writes in it.
+function selectTopic(item, pressed, onlyShow) {
   // A folded chat shows the icon of its helper, so it stays folded.
-  for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
-  reopenAround(item);
+  if (!onlyShow) {
+    for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
+    reopenAround(item);
+  }
   // Helpers that are in the archive with their owner come back with it.
-  if (item.parked) for (const chat of [item,...workersOf(item)]) chat.parked = false;
+  if (item.parked && !onlyShow) for (const chat of [item,...workersOf(item)]) chat.parked = false;
   if (state.undo?.item === state.selected && isDraft(state.selected) && state.selected !== item) forgetMove();
   state.selected = item;
   render(pressed ? undefined : item);
@@ -26,6 +29,15 @@ function selectTopic(item, pressed) {
     chat().demo.focusDraft();
   }
   workspace.show(item.id);
+}
+// The chat on the screen comes out of the archive.
+function restoreShown() {
+  const item = displayed;
+  if (!item?.parked) return;
+  for (const each of [item,...workersOf(item)]) each.parked = false;
+  reopenAround(item);
+  chat().demo.find?.archived(false);
+  render(item);
 }
 // Answer whether the row changed.
 function readSession(info, item) {
@@ -41,6 +53,7 @@ function showSession(target, item, pressed) {
   state.selected = displayed = item;
   if (overlayMode()) showPanel(false);
   target.demo.showLook();
+  target.demo.find?.archived(item.parked);
   if (!away) item.unread = false;
   render();
   list.scrollTop = top;
@@ -73,6 +86,8 @@ function updateSession(session, item) {
   if (label.textContent !== item.name) label.textContent = item.name;
   if (changed) patchAgents();
   updateAgent(session,item);
+  // A message brings the chat out of the archive.
+  if (item.parked && (info?.launching || item.agent?.state === 'working')) restoreShown();
 }
 
 // Store IDs instead of parent pointers so the native live preview can round-trip JSON.
@@ -120,7 +135,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     sidebarHidden:() => mount.hidden,
     sidebarDocked:() => !mount.hidden && !overlayMode(),
-    page:showSections,
+    page:showSections,search:openSearch,
     changed:() => {if (state) patchAgents()}
   }});
   setAgents({piLogo,harnesses});
@@ -207,7 +222,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    asks,setAsks,
+    asks,setAsks,searchAll:openSearch,restoreShown,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.
@@ -222,7 +237,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
         : state.selected;
       workspace.loaded(main.id);
       // Nobody pressed anything yet, so the focus belongs to the message field.
-      selectTopic(current,true);
+      selectTopic(current,true,current.parked);
       if (restore) list.scrollTop = restore.scroll;
       reconnectAll();
     }

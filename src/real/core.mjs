@@ -171,8 +171,8 @@ class Connection {
     });
   }
 
-  #request(path, {method = 'GET',body,headers} = {}) {
-    const request = this.#http.request({':method':method,':path':path,...(body && {'content-type':'application/json'}),...headers});
+  #request(path, {method = 'GET',body,headers,signal} = {}) {
+    const request = this.#http.request({':method':method,':path':path,...(body && {'content-type':'application/json'}),...headers},{signal});
     request.end(body && JSON.stringify(body));
     return request;
   }
@@ -180,6 +180,8 @@ class Connection {
     try {
       return await work();
     } catch (error) {
+      // Who asked does not need the answer any more. The connection goes on.
+      if (error.name === 'AbortError') throw error;
       throw await this.#lost(error);
     }
   }

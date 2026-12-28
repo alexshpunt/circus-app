@@ -1,0 +1,124 @@
+// Where the search over all chats looks. The names are here. The agent host of each machine finds the words in the
+// messages and steps, and the agents tell the names of the sessions that Circus does not have.
+const {wordsOf,fits,plain,quoteOf,marked} = require('find-text');
+const {ageOf,listSessions} = require('real/session-list');
+const SHOWN_HITS = 2,FIRST_HITS = 10,ALL_HITS = 500,TYPING = 200,LISTS_AT_ONCE = 2,LIST_AGE = 10*60_000;
+const machineName = machine => machine ?? 'This computer';
+const inPlace = ({agent,session}) => agent+'\n'+session;
+
+// The machine by its name: {state: "asking", "ready" or "failed", error, found}. found: the answer by the chat.
+const hosts = new Map();
+let askNumber = 0,askTimer;
+
+// The messages of a chat of the samples are in the page.
+function sampleHits(chat, words, where) {
+  const hits = [];
+  const add = (id, from, text) => {
+    text = plain(text);
+    if (text && fits(text,words)) hits.unshift({id,from,quote:quoteOf(text,words)});
+  };
+  for (const [id,turn] of (shell.historyOf(chat) ?? []).entries()) {
+    if (where.messages) add(id,'user',turn.user);
+    if (where.steps) for (const {name,command,path,query,args,result} of turn.tools ?? []) {
+      add(id,'step',[name,command ?? path ?? query ?? args,result].filter(part => typeof part === 'string').join(' '));
+    }
+    if (where.messages) for (const {text} of turn.responses ?? []) add(id,'agent',text);
+  }
+  return {hits,count:hits.length};
+}
+/** Returns {hits, count} of a chat. An answer to the words before stays until the next one, as far as it fits. */
+function hitsOf(chat, words, where) {
+  if (!where.messages && !where.steps) return {hits:[],count:0};
+  const place = shell.sessionOf(chat);
+  if (!place) return sampleHits(chat,words,where);
+  const host = hosts.get(place.machine),answer = host?.found.get(inPlace(place));
+  if (!answer || host.state === 'ready') return answer ?? {hits:[],count:0};
+  const hits = answer.hits.filter(({quote}) => fits(quote,words));
+  return {hits,count:hits.length};
+}
+async function askHost(machine, places, words, {messages,steps}, limit, field) {
+  const link = shell.agents.on(machine);
+  await link.opened;
+  const sessions = places.map(({agent,session}) => ({agent,session}));
+  return link.search({field,words,messages,steps,limit,sessions});
+}
+/** Asks the host of each machine by itself, so one that is slow holds up nobody else. */
+function askHosts(chats, words, where, drawn) {
+  const own = ++askNumber;
+  clearTimeout(askTimer);
+  if (!words.length || !where.messages && !where.steps || !shell.agents) return hosts.clear();
+  const machines = Map.groupBy(chats.map(shell.sessionOf).filter(Boolean),({machine}) => machine);
+  for (const machine of hosts.keys()) if (!machines.has(machine)) hosts.delete(machine);
+  for (const machine of machines.keys()) hosts.set(machine,{found:new Map(),...hosts.get(machine),state:'asking'});
+  askTimer = setTimeout(() => {
+    for (const [machine,places] of machines) askHost(machine,places,words,where,FIRST_HITS,'chats')
+      .then(found => ({state:'ready',found:new Map(found.map(chat => [inPlace(chat),chat]))}),error => ({state:'failed',found:new Map(),error:error.message}))
+      .then(host => {
+        if (own !== askNumber) return;
+        hosts.set(machine,host);
+        drawn();
+      });
+  },TYPING);
+}
+/** Resolves when all hits of the chat are there. */
+async function askForAll(chat, words, where) {
+  const place = shell.sessionOf(chat),host = hosts.get(place?.machine);
+  if (!place || !host) return;
+  const [found] = await askHost(place.machine,[place],words,where,ALL_HITS,'more');
+  if (found && hosts.get(place.machine) === host) host.found.set(inPlace(place),found);
+}
+
+// The sessions of the agents by the name of the machine and the agent: {name, state, at, sessions, error}.
+const lists = new Map();
+const placesOfChats = () => {
+  const folders = new Map();
+  for (const chat of [...topics(state.root),...topics(state.root,true)]) {
+    const {machine,folder} = shell.sessionOf(chat) ?? {};
+    if (folder) folders.set(machine,(folders.get(machine) ?? new Set()).add(folder));
+  }
+  return folders;
+};
+/** Asks the agents for their sessions in the folders of the chats. The answer serves the next searches too. */
+async function askForSessions(drawn, again = false) {
+  if (!shell.agents) return;
+  for (const [machine,folders] of placesOfChats()) {
+    const link = shell.agents.on(machine);
+    link.opened.then(() => {
+      for (const {id,name} of link.agents()) {
+        const key = (machine ?? '')+'\n'+id,known = lists.get(key);
+        if (known && known.state !== 'failed' && Date.now()-known.at < LIST_AGE || known?.state === 'failed' && !again) continue;
+        const list = {machine,agent:id,name,state:'asking',at:Date.now(),sessions:known?.sessions ?? []};
+        lists.set(key,list);
+        readSessions(link,list,[...folders]).finally(drawn);
+      }
+      drawn();
+    // The results already tell that the machine did not answer.
+    },() => {});
+  }
+  async function readSessions(link, list, folders) {
+    const found = [];
+    let answers = 0;
+    async function work() {
+      for (let folder; (folder = folders.shift());) {
+        try {
+          found.push(...(await listSessions(link,list.agent,folder)).map(session => ({...session,folder,agent:list.agent,machine:list.machine})));
+          answers++;
+          list.sessions = found;
+          drawn();
+        } catch (error) {
+          // A folder can be gone. An agent that answers for no folder failed.
+          list.error = error.message;
+        }
+      }
+    }
+    await Promise.all(Array.from({length:LISTS_AT_ONCE},work));
+    list.state = answers ? 'ready' : 'failed';
+  }
+}
+/** The sessions with these words in the name or the folder, without those of the chats. The newest is the first. */
+function storedWith(words) {
+  const known = new Set(descendants(state.root).map(item => item.type === 'topic' && shell.sessionOf(item)?.session));
+  return [...lists.values()].flatMap(({sessions}) => sessions)
+    .filter(({sessionId,title,folder}) => !known.has(sessionId) && fits((title || 'Untitled session')+' '+folder,words))
+    .sort((a,b) => (Date.parse(b.updatedAt) || 0)-(Date.parse(a.updatedAt) || 0));
+}

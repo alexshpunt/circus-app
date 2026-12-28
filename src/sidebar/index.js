@@ -6,9 +6,13 @@ const view = () => mount.ownerDocument.defaultView;
 // The window of the chat in use.
 const chat = () => shell.current();
 const root = mount.attachShadow({mode:'open'});
-root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-styles')}${require('sidebar/helper-styles')}</style>
+root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-styles')}${require('sidebar/helper-styles')}${require('sidebar/search-styles')}</style>
   <nav aria-label="Projects and chats">
     <header class="sidebar-head">${require('circus').brand}${require('sidebar/back')}<div class="create"></div></header>
+    <div class="finder" role="search"><div class="find-field">${require('action-icons')('find')}<input type="text" placeholder="Search chats…" aria-label="Search chats (Ctrl+Shift+F)" title="Search chats (Ctrl+Shift+F)" spellcheck="false"><kbd>Ctrl+Shift+F</kbd><button class="icon-button clear" title="Clear (Esc)" aria-label="Clear">${require('cross').cross}</button>
+      <button class="icon-button find-options" title="What to search" aria-label="What to search" aria-expanded="false">${require('find-icons').sliders}</button></div>
+      <div class="find-note" hidden></div><div class="find-settings" role="group" aria-label="What to search" hidden></div></div>
+    <div id="found" aria-label="Found chats"></div>
     <div id="tree"><div id="list"></div><div id="shelf" hidden></div></div>
     <div id="sections"></div>
     <div id="drag-status" role="status" class="sr-only"></div>

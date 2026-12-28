@@ -43,11 +43,12 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     const about = [store.describe(chat)?.name,first.urgent ?? (first.now && 'for now: ' + first.now)].filter(Boolean).join(' · ');
     const hasFailed = store.faultOf(one) !== undefined;
     return {id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:plain(first.prompt) + '\n' + about,chosen:one === group(),
+      search:one.questions.flatMap(({prompt,options = [],urgent,now}) => [prompt,urgent,now,...options.flatMap(({label,about}) => [label,about])]).filter(Boolean).join(' '),
       word:hasFailed ? 'Failed' : store.isSending(one) ? 'Sending…' : number > 1 ? number + ' questions' : ''};
   }
   function rows() {
     const levels = getStore()?.levels ?? [];
-    return {groups:levels.map((name,level) => ({name,level,own:groups().filter(one => one.level === level)})).filter(({own}) => own.length)
+    return {searches:'Search the Inbox…',groups:levels.map((name,level) => ({name,level,own:groups().filter(one => one.level === level)})).filter(({own}) => own.length)
       .map(({name,level,own}) => ({name,look:LOOKS[level],note:own.length,rows:own.map(rowOf)}))};
   }
   function choose(key) {
