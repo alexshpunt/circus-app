@@ -101,7 +101,8 @@ async function checkSample(browser) {
 function playHost(profiles) {
   const send = message => fromApp({type:'agents',message});
   let settings = {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[],...(profiles && {profiles})};
-  const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],home:'/home/user',folders:['~'],settings});
+  const model = {id:'model',category:'model',type:'select',currentValue:'small',options:[{value:'small',name:'Small'},{value:'tiny',name:'Tiny'}]};
+  const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[model]}],home:'/home/user',folders:['~'],settings});
   window.savedSettings = [];
   window.playApp = message => {
     if (message.op === 'join') ready();
@@ -130,6 +131,13 @@ async function checkHost(browser) {
   assert.ok(await app.locator('.settings-page').evaluate(view => view.scrollWidth <= view.clientWidth),'the page is wider than the window');
 
   await press('Edit',row('Coder'));
+  // The agent tells only the names of its models, so no space stays free for facts.
+  await box.getByRole('group',{name:'Runs on'}).locator('[data-do=model]').click();
+  assert.deepEqual(await app.locator('.pop.show .pop-row').allInnerTexts(),['Its usual model','Small','Tiny']);
+  const free = await app.locator('.pop.show').evaluate(menu =>
+    menu.getBoundingClientRect().bottom - [...menu.querySelectorAll('.pop-row')].at(-1).getBoundingClientRect().bottom);
+  assert.ok(free < 12,`${free} px are empty below the last model`);
+  await page.keyboard.press('Escape');
   await field('name').fill('Writer');
   await page.evaluate(() => {window.refuses = true});
   await press('Save');

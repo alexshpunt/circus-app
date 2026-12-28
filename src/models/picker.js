@@ -62,6 +62,8 @@ function modelPicker({models,current,recent,none,used=0,canCompact,pick,compactA
         +(many?`<div class="columns"><div class="tabs">${tabs.map(name=>`<button class="pop-row" data-tab="${esc(name)}" tabindex="-1"><span class="name">${esc(name)}</span></button>`).join('')}</div>${rows}</div>`:rows)
         +'<div class="foot"></div>';
       [list,foot,filter]=['.pop-list','.foot','.pop-filter'].map(name=>el.querySelector(name));
+      // An agent can tell only the names of its models.
+      foot.hidden=!models.some(m=>m.size);
       if(filter)filter.oninput=()=>{query=filter.value.trim().toLowerCase();fill()};
       const rowAt=event=>event.target.closest('.pop-row');
       list.onmousedown=event=>event.preventDefault();
