@@ -2,7 +2,7 @@
 // messages and steps, and the agents tell the names of the sessions that Circus does not have.
 const {wordsOf,fits,plain,quoteOf,marked} = require('find-text');
 const {ageOf,listSessions} = require('real/session-list');
-const {readQuote} = require('real/agent-message');
+const {readQuote,ADDRESS} = require('real/agent-message');
 const SHOWN_HITS = 2,FIRST_HITS = 10,ALL_HITS = 500,TYPING = 200,LISTS_AT_ONCE = 2,LIST_AGE = 10*60_000;
 const machineName = machine => machine ?? 'This computer';
 const inPlace = ({agent,session}) => agent+'\n'+session;
@@ -67,6 +67,30 @@ async function askForAll(chat, words, where) {
   if (!place || !host) return;
   const [found] = await askHost(place.machine,[place],words,where,ALL_HITS,'more '+place.session);
   if (found && hosts.get(place.machine) === host) host.found.set(inPlace(place),found);
+}
+
+// The chat of the agent with the address in the search, such as t7 or vps/t7: {chat, address}. An address without a
+// machine can be there on several ones.
+let addressed = [],addressTimer;
+/** Asks the hosts whose agent has the address. A part of an address finds nothing: it would fit too many. */
+function askForAddress(chats, words, drawn) {
+  clearTimeout(addressTimer);
+  addressed = [];
+  if (!shell.agents || words.length !== 1 || !ADDRESS.test(words[0])) return;
+  const own = addressed,[terminal,wanted] = words[0].split('/').reverse();
+  const machines = new Set(chats.map(shell.sessionOf).filter(Boolean).map(({machine}) => machine));
+  addressTimer = setTimeout(() => {
+    for (const machine of machines) if (!wanted || machine?.toLowerCase() === wanted) {
+      const link = shell.agents.on(machine);
+      link.opened.then(() => link.chatIn(terminal)).then(({agent,session}) => {
+        const chat = withSession({agent,session,machine});
+        if (own !== addressed || !chat) return;
+        own.push({chat,address:machine ? machine+'/'+terminal : terminal});
+        drawn();
+      // No chat has it there. The results already tell which machine did not answer.
+      },() => {});
+    }
+  },TYPING);
 }
 
 // The sessions of the agents by the name of the machine and the agent: {name, state, at, sessions, error}.

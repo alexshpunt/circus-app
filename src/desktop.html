@@ -279,6 +279,11 @@ function enableProjects(owner,initial){
       const {real,state}=sessionOf(item)??{};
       return real&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
+    // The address of the agent of a chat in Circus Core, as other agents use it: t7, or vps/t7 on another machine.
+    async addressOf(item){
+      const {session,machine}=shell.sessionOf(item),address=await runner.agents.on(machine).addressOf(session);
+      return machine?machine+'/'+address:address;
+    },
     async giveBack(item){
       const {real,state}=sessionOf(item);
       await runner.agents.on(state.machine).giveBack(real.session);

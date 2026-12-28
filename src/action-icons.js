@@ -2,8 +2,8 @@
 // Copy, quote, comment and other tools for text use the line set in the color of the text, see kit.js and frame.html.
 // Signs without a body, such as arrows, plus and close, are plain in both sets.
 //
-// file, skill, prompt, newChat, machine, timer, reasoning, mic, history, window, changes, star, done, settings and browser come from Fluent System Icons,
-// 16 px color versions, browser is the 20 px globe. MIT License, Copyright (c) 2020 Microsoft Corporation, full text in
+// file, skill, prompt, newChat, machine, timer, reasoning, mic, history, window, changes, star, done, address, settings and browser come from Fluent System Icons,
+// 16 px color versions, browser and address are the 20 px ones. MIT License, Copyright (c) 2020 Microsoft Corporation, full text in
 // sidebar/chat-icons.js. The prompt is violet here: orange means that something waits for the user.
 // panel, folder, newProject, inbox, archive, trash, select, branch, find, side, bottom, key, terminal, rename, resetName, restart, stop, sleep, clear, show and hide are our own drawings in the same manner.
 const drawings = {
@@ -42,6 +42,8 @@ const drawings = {
   restart:'<defs><linearGradient id="ai-restart" x1="2" y1="2" x2="13" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#35c9ae"/><stop offset="1" stop-color="#137a86"/></linearGradient></defs><path stroke="url(#ai-restart)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12.900 8a4.900 4.900 0 1 1-1.500-3.500l.800.400m0-3v3h-3"/>',
   stop:'<defs><linearGradient id="ai-stop" x1="4" y1="2" x2="12" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#8b93a7"/><stop offset="1" stop-color="#4d566b"/></linearGradient></defs><circle cx="8" cy="8" r="6" fill="url(#ai-stop)"/><rect x="5.500" y="5.500" width="5" height="5" rx="1.200" fill="#fff"/>',
   clear:'<defs><linearGradient id="ai-clear" x1="4" y1="6" x2="8" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#ffd35c"/><stop offset="1" stop-color="#e8921c"/></linearGradient></defs><path stroke="#a87648" stroke-width="1.7" stroke-linecap="round" d="m13.700 2.300-5 5"/><path fill="url(#ai-clear)" d="M6.300 5.900a1 1 0 0 1 1.400 0l2.400 2.400a1 1 0 0 1 .200 1.100c-1.100 2.900-3.500 4.700-6.800 4.700-.900 0-1.700-.200-2.300-.600a.4.4 0 0 1 .1-.700c1.600-.600 2.400-1.700 2.900-3.300.400-1.500 1-2.700 2.100-3.600Z"/>',
+  // The Number of the library.
+  address:'<path fill="url(#SVGaddressa)" d="M5.5 3A2.5 2.5 0 0 0 3 5.5v9A2.5 2.5 0 0 0 5.5 17h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 14.5 3z"/><path fill="url(#SVGaddressb)" d="M9.1 6.01a.5.5 0 0 1 .39.6L9.19 8h2.48L12 6.4a.5.5 0 0 1 .98.2l-.3 1.4h.81a.5.5 0 0 1 0 1h-1.02l-.43 2H13a.5.5 0 0 1 0 1h-1.17l-.34 1.6a.5.5 0 1 1-.98-.2l.3-1.4H8.33L8 13.6a.5.5 0 1 1-.98-.2l.3-1.4H6.5a.5.5 0 0 1 0-1h1.02l.43-2H7a.5.5 0 0 1 0-1h1.17l.34-1.6a.5.5 0 0 1 .6-.39M8.55 11h2.47l.43-2H8.98z"/><defs><linearGradient id="SVGaddressa" x1="6.41" x2="14.09" y1="3" y2="17" gradientUnits="userSpaceOnUse"><stop offset=".03" stop-color="#e67eea"/><stop offset=".44" stop-color="#ad64d7"/><stop offset="1" stop-color="#794dc5"/></linearGradient><linearGradient id="SVGaddressb" x1="7.9" x2="13.96" y1="6.31" y2="16.77" gradientUnits="userSpaceOnUse"><stop stop-color="#fdfdfd"/><stop offset="1" stop-color="#f9dcfa"/></linearGradient></defs>',
   sleep:'<defs><linearGradient id="ai-sleep" x1="4" y1="3" x2="11" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b6fb"/><stop offset="1" stop-color="#5159c9"/></linearGradient></defs><path fill="url(#ai-sleep)" d="M13.6 9.9A5.92 5.92 0 1 1 6.1 2.4a5.6 5.6 0 0 0 7.5 7.5z"/>',
   // The gear of Fluent. A gear of our own with thin teeth looked like a stone wheel at 16 px. Its blue gray is ours: the gray of Fluent is pale on paper.
   settings:'<defs><linearGradient id="ai-settings" x1="4.166" y1="3.086" x2="10.874" y2="13.534" gradientUnits="userSpaceOnUse"><stop stop-color="#93a5bf"/><stop offset="1" stop-color="#4f6282"/></linearGradient></defs><path fill="url(#ai-settings)" d="M2.267 6.153A6 6 0 0 1 3.53 3.98a.36.36 0 0 1 .382-.095l1.36.484a.71.71 0 0 0 .935-.538l.26-1.416a.35.35 0 0 1 .274-.282a6.1 6.1 0 0 1 2.52 0c.14.03.248.141.274.282l.26 1.416a.708.708 0 0 0 .935.538l1.36-.484a.36.36 0 0 1 .382.095a6 6 0 0 1 1.262 2.173a.35.35 0 0 1-.108.378l-1.102.931a.703.703 0 0 0 0 1.076l1.102.931c.11.093.152.242.108.378a6 6 0 0 1-1.262 2.173a.36.36 0 0 1-.382.095l-1.36-.484a.71.71 0 0 0-.935.538l-.26 1.416a.35.35 0 0 1-.275.282a6.1 6.1 0 0 1-2.519 0a.35.35 0 0 1-.275-.282l-.259-1.416a.708.708 0 0 0-.935-.538l-1.36.484a.36.36 0 0 1-.382-.095a6 6 0 0 1-1.262-2.173a.35.35 0 0 1 .108-.378l1.102-.931a.704.704 0 0 0 0-1.076l-1.102-.931a.35.35 0 0 1-.108-.378M6.25 8a1.75 1.75 0 1 0 3.5 0a1.75 1.75 0 0 0-3.5 0"/>'
@@ -54,7 +56,7 @@ const ink = {
   show:[1.2,1.2,13.6,13.6], hide:[1.2,1.2,13.6,13.6],
   machine:[2,4,12,9], branch:[2.05,1.4,11.9,13.2], timer:[2,2,12,12], reasoning:[3.5,2,9,12], mic:[3,2,10,13], find:[1.6,1.6,12.9,12.9], history:[2,2,11.95,12.02], side:[1.5,2.5,13,11], bottom:[1.5,2.5,13,11], window:[2,2,12,12],
   browser:[2,2,16,16], changes:[3,1,12,15], star:[1.5,1.6,13,12.45], done:[2,2,12,12], terminal:[1,2,14,12], key:[1,1.3,13.7,13.7],
-  rename:[2.2,1.35,12.35,12.35], resetName:[1.65,2.15,12.45,12.7], restart:[2.25,1.05,11.5,12.7], stop:[2,2,12,12], sleep:[2.08,2.4,11.52,11.52], clear:[1,1.45,13.55,12.65], settings:[2.2,1.8,11.6,12.4]
+  rename:[2.2,1.35,12.35,12.35], resetName:[1.65,2.15,12.45,12.7], restart:[2.25,1.05,11.5,12.7], stop:[2,2,12,12], address:[3,3,14,14], sleep:[2.08,2.4,11.52,11.52], clear:[1,1.45,13.55,12.65], settings:[2.2,1.8,11.6,12.4]
 };
 function viewBox(name) {
   const [x,y,width,height] = ink[name], side = Math.max(width,height) * 16 / 15;

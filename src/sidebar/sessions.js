@@ -116,6 +116,18 @@ function revive(saved) {
   root.archiveOpen ??= saved.history;
   return {root,selected,answered:saved.answered ?? {}};
 }
+// A page asks for many chats at once, so the list serves until the end of its work.
+let bySession;
+const sessionKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine]);
+/** The chat with this session of an agent, also in the archives. */
+function withSession(session) {
+  if (!bySession) {
+    const chats = [...topics(state.root),...topics(state.root,true)].map(chat => [shell.sessionOf(chat),chat]);
+    bySession = new Map(chats.filter(([known]) => known).map(([known,chat]) => [sessionKey(known),chat]));
+    setTimeout(() => {bySession = undefined});
+  }
+  return bySession.get(sessionKey(session));
+}
 const {harnessIcon,setAgents} = require('agents/icon');
 module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source}) {
   shell = frames;
@@ -200,18 +212,6 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   attachMenus();
   attachSearch();
   const extensions = connectExtensions(extensionSwitches);
-  // A page asks for many chats at once, so the list serves until the end of its work.
-  let bySession;
-  const sessionKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine]);
-  /** The chat with this session of an agent, also in the archives. */
-  function withSession(session) {
-    if (!bySession) {
-      const chats = [...topics(state.root),...topics(state.root,true)].map(chat => [shell.sessionOf(chat),chat]);
-      bySession = new Map(chats.filter(([known]) => known).map(([known,chat]) => [sessionKey(known),chat]));
-      setTimeout(() => {bySession = undefined});
-    }
-    return bySession.get(sessionKey(session));
-  }
   return {main,extensions,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);
