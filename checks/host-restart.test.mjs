@@ -57,6 +57,8 @@ class FakeHost {
   search;
   /** The extensions of each window that came. */
   brought = [];
+  /** What extensions stored. A host from before them has no place for it. */
+  entries;
 
   constructor(journal, answer) {
     this.journal = journal;
@@ -119,6 +121,11 @@ class FakeHost {
     if (request.url === '/extensions') {
       this.brought.push(JSON.parse(body));
       return response.writeHead(204).end();
+    }
+    if (request.url === '/entries') {
+      if (!this.entries) return response.writeHead(404).end();
+      this.entries.push(JSON.parse(body));
+      return response.end('{"id":"e1"}');
     }
     if (request.url === '/blocks') {
       const {language,sessions} = JSON.parse(body);
@@ -491,6 +498,16 @@ test('the host of each machine learns the extensions of Circus and finds the blo
   far.say('a2','News');
   await until(() => heard.length);
   assert.deepEqual(heard,[{...place,machine:'far'}]);
+});
+
+test('an extension stores data on the machine of the chat',async () => {
+  await new FakeHost('inbox','Hi').listen();
+  const far = await new FakeHost('far inbox','Hi').listen('far'),agents = await openAgents(),store = data => agents.on('far').addEntry('pi',SESSION,'mark',data);
+  await agents.on('far').opened;
+  await assert.rejects(store({at:1}),/too old/);
+  far.entries = [];
+  await store({at:2});
+  assert.deepEqual(far.entries,[{agent:'pi',session:SESSION,type:'mark',data:{at:2}}]);
 });
 
 test('the window reads what a terminal printed from the machine of its chat',async () => {

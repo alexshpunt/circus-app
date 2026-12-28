@@ -123,7 +123,7 @@ export class AgentHost {
         reply({op:'done',id});
       }
       else if (op === 'entry') {
-        await this.#askAgain(() => this.#post('/entries',{agent,session,...entry}));
+        await this.#keepEntry({agent,session,...entry});
         reply({op:'done',id});
       }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
@@ -252,6 +252,15 @@ export class AgentHost {
   /** A part of our own history. */
   #page(agent, part) {
     return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** Data of an extension in the history of the session. */
+  async #keepEntry(entry) {
+    try {
+      await this.#askAgain(() => this.#post('/entries',entry));
+    } catch (error) {
+      if (error instanceof Refusal && !error.message) throw new Error('Its Circus Core is too old for this');
+      throw error;
+    }
   }
   /** The terminal with the agent of the session. */
   async #addressOf(session) {

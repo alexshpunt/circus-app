@@ -9,7 +9,7 @@ const MODEL = {id:'model',category:'model',type:'select',currentValue:'small',op
 
 // An agent that gives each new session the next ID and tells its options with the first one.
 function chat({options = [],learned} = {}) {
-  const asked = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
+  const asked = [],prompts = [],entries = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
   let sessions = 0;
   const answers = {
     'session/new'() {
@@ -29,10 +29,12 @@ function chat({options = [],learned} = {}) {
     },
     onRestart() {},
     on:() => link,
-    async request(harness, method, {sessionId}) {
+    async addEntry(...entry) {entries.push(entry)},
+    async request(harness, method, {sessionId,prompt,_meta}) {
       // The host never answers at once.
       await undefined;
       const result = answers[method]();
+      if (prompt) prompts.push({text:prompt[0].text,_meta});
       asked.push([method,sessionId ?? result.sessionId]);
       return result;
     }
@@ -45,7 +47,7 @@ function chat({options = [],learned} = {}) {
     }},
     ui:{changed:() => drawings.push(1),stored() {},failed:text => failures.push(text),connected() {}}
   });
-  return {real,state,asked,failures,drawings,tell:message => link.tell(message)};
+  return {real,state,asked,prompts,entries,answers,failures,drawings,tell:message => link.tell(message)};
 }
 // The chat draws a little later than it hears.
 const settled = () => new Promise(resolve => setTimeout(resolve,100));
@@ -143,4 +145,27 @@ test('a notice for others draws nothing in the chat',async () => {
   tell({method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'state_update',state:'running'}}});
   await settled();
   assert.equal(drawings.length,1);
+});
+
+test('an extension tells the agent something, and the user did not write it',async () => {
+  const {real,prompts,answers,failures} = chat({options:[MODEL]});
+  await real.send('Hello');
+  await real.tell('Reaction','The user reacted with 👍');
+  assert.deepEqual(prompts.at(-1),{text:'<hc from="Reaction">The user reacted with 👍</hc>',_meta:{'app.circus/fromCore':true}});
+  const written = () => real.conversation.turns.map(({user}) => user).filter(Boolean);
+  assert.deepEqual(written(),['Hello']);
+
+  answers['session/prompt'] = () => {throw new Error('The agent is gone')};
+  await assert.rejects(real.tell('Reaction','The user reacted with 🚀'),/The agent is gone/);
+  assert.deepEqual([failures,real.conversation.returned,written()],[[],[],['Hello']],'the notice came back as a message of the user');
+});
+
+test('an extension keeps data in the history, and each window hears of it',async () => {
+  const {real,entries,tell} = chat({options:[MODEL]});
+  await assert.rejects(real.addEntry('mark',{at:1}),/has not started/);
+  await real.send('Hello');
+  await real.addEntry('mark',{at:1});
+  assert.deepEqual(entries,[['pi','s1','mark',{at:1}]]);
+  tell({method:'_app.circus/entries',params:{sessionId:'s1',entries:[{id:'e1',customType:'mark',data:{at:1}},{id:'e2',customType:'other',data:{}}]}});
+  assert.deepEqual(real.entries('mark'),[{at:1}]);
 });
