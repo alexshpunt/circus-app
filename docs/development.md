@@ -85,7 +85,7 @@ CI runs all of them on GitHub for each push to `main`, for each pull request and
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program without agents, waits until its window shows the message field, saves a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
-- `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux for it.
+- `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.
 
 ## Architecture map
 
