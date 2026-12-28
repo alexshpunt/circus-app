@@ -140,6 +140,25 @@ Pi follows the switch from its next turn. Codex and Claude Code learn about a ch
 
 The watcher and the host look for the extensions again with each new page. So an extension that the user installed or updated works in the next page, without a restart of the host or of an agent.
 
+## Voice messages for Pi
+
+Pi has no audio in its messages, but an extension of Pi can add it to the request of the model. Such an extension emits `circus:voice`, and Circus shows the microphone in the message field. No other part of Circus knows which model hears.
+
+```js
+export default function (pi) {
+  const tell = model => pi.events.emit('circus:voice', {message: hears(model)});
+  pi.on('session_start', (event, ctx) => tell(ctx.model));
+  pi.on('model_select', event => tell(event.model));
+  pi.on('before_provider_request', event => addRecordings(event.payload));
+}
+```
+
+- The agent host keeps the recording as a WAV file on the machine of the agent, with one channel of 16-bit samples at 16 kHz. The message in Pi has the line `<voice-message path="/…/recording.wav"/>` in its place.
+- `addRecordings` finds these lines in the messages of the user, reads the files and adds the sound in the form of the provider. Do it for all messages of the request, not only for the last one: the model gets the whole conversation each time.
+- The line stays in the session as text. So the queue, a retry and a reopened chat work without more code, and a model that does not hear sees the path.
+
+An agent that speaks ACP needs no extension: it tells `audio` in its prompt capabilities.
+
 ## The terminals of an agent
 
 The built-in extension [Terminals of the agent](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows it.

@@ -372,13 +372,14 @@ function historyShots(turn){
   return '<div class="history-shots">'+turn.shots.map(index=>`<img src="${host.shots[index]}" alt="Screenshot ${index+1}" loading="lazy">`).join('')+'</div>';
 }
 const {patchContent,keepSelection,stepOnce}=require('patch');
+const {withName:nameRecordings}=require('speech/voice-text');
 const deliveryIcons={"rpc-steer":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/></svg>","rpc-follow-up":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.5V8l2.5 1.5\"/></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 8.5 3.5 3.5L13 4.5\"/></svg>"};
 function receipt(turn,side=false){
   if(!turn.receipt)return '';
   const steer=turn.receipt==='steer';
   if(side){
     const label=steer?'Steer delivered':'Follow-up started the turn';
-    return `<div class="delivery ${turn.receipt}">${deliveryIcons['rpc-'+turn.receipt]}<span>${label} · ${esc(turn.user)}</span><time>${turn.t}</time></div>`;
+    return `<div class="delivery ${turn.receipt}">${deliveryIcons['rpc-'+turn.receipt]}<span>${label} · ${esc(nameRecordings(turn.user))}</span><time>${turn.t}</time></div>`;
   }
   return `<div class="delivery delivered" role="status">${deliveryIcons.check}${steer?'Delivered mid-turn':'Delivered · '+turn.t}</div>`;
 }
@@ -417,7 +418,7 @@ function renderQueue(){
     const stack=document.querySelector('.compose-stack');
     if(queued.parentNode!==stack)stack.prepend(queued);
     patchContent(queued,st.queue.map(({value},i)=>`<div class="delivery follow-up">
-      ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(value)}</bdi>
+      ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(nameRecordings(value))}</bdi>
       ${!i&&!compaction&&!disconnected?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
     return;
   }
@@ -444,11 +445,11 @@ function renderTurn(x,i){
     act.append(document.createElement('div'));
   }
   const main=chat.children[i],side=act.children[i],number=firstTurn()+i;
-  if(main.turn!==x||main.number!==number){
+  if(main.turn!==x||main.number!==number||main.user!==x.user){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.style.cssText=side.style.cssText=turnStyle(number);
-    main.turn=x;main.number=number;
+    main.turn=x;main.number=number;main.user=x.user;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div><div class="agent-stack"></div>`;
     side.replaceChildren();
@@ -464,7 +465,7 @@ function renderTurn(x,i){
   main.classList.toggle('no-steps',!side.childElementCount);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
-  embeds.paint(stack,{isRunning});
+  embeds.paint(main,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }
@@ -494,6 +495,7 @@ function renderComposer() {
   $("modelChip").hidden = !$("modelChip").textContent;
   $("levelChip").textContent = st.level;
   $("levelChip").hidden = !st.level;
+  $("dictate").hidden = !canRecord();
   renderPrimary({
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,

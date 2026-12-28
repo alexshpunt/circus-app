@@ -68,7 +68,10 @@ internal sealed class SessionWindow : WindowFrame
             web.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
             web.NewWindowRequested += (_, args) => args.Handled = true;
             web.DownloadStarting += (_, args) => args.Cancel = true;
-            web.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
+            // Only our own page can record a voice message.
+            web.PermissionRequested += (_, args) => args.State =
+                args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri.TrimEnd('/') + "/" == Home
+                    ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.WebMessageReceived += Receive;
             web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
