@@ -86,6 +86,21 @@ test('a question stays until its answer, and one that the user passed by waits f
   assert.deepEqual([levels(),store.closedOf('a').map(({answer}) => answer)],[[],['No','Yes']]);
 });
 
+test('a background question calls the user also after other messages, until its answer or until it is cleared',() => {
+  const chats = {a:[agent([block('Now?'),block('Some day?',' background')].join('\n'))]},{store,tell} = openStore(chats);
+  const calling = () => store.groups().filter(store.calls).map(({questions:[{prompt}]}) => prompt);
+  assert.deepEqual(calling(),['Now?','Some day?']);
+  chats.a.push(user('Something else'));
+  tell(['a']);
+  assert.deepEqual(calling(),['Some day?']);
+  const undo = store.clearGroups(store.groups().filter(store.calls));
+  assert.deepEqual(calling(),[]);
+  undo();
+  chats.a.push(user('**Some day?** Yes'));
+  tell(['a']);
+  assert.deepEqual(calling(),[]);
+});
+
 test('the urgent ones go first, then those that wait, then the older ones',() => {
   const {prompts} = openStore({
     a:[agent(block('Later?',' background'),'08:00'),agent(block(['Quick?','Urgent: the release'],' background'),'09:30')],

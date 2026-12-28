@@ -315,6 +315,8 @@ async function main() {
   await showNotes();
   await note('line3').click();
   await popup.waitFor();
+  // The page shows the new lines a moment after the file changed.
+  for (let i = 0; i < 50 && (await marked())[0] !== 5; i++) await page.waitForTimeout(100);
   assert.deepEqual(await marked(),[5,9,22]);
   assert.equal(await popup.locator('textarea').inputValue(),'Why three?');
   await page.keyboard.press('Escape');

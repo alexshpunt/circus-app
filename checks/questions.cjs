@@ -85,7 +85,7 @@ let failed;
   assert.equal(await inbox.getAttribute('title'),'Inbox: 1 urgent, 1 waits for you, 1 when you have time');
   assert.equal(await inbox.getAttribute('data-tone'),'urgent');
   assert.equal(await inbox.evaluate(button => Math.round(button.getBoundingClientRect().left - button.parentElement.querySelector('.circus-brand').getBoundingClientRect().right)),0,'the plates stand 4px apart');
-  // Both chats need the user, also the one that sleeps. A question for later does not count.
+  // Both chats need the user, also the one that sleeps.
   const needy = async (...names) => {
     const cards = page.locator('#projects #tree .row.s-needs'),wanted = names.map(name => name + ' Needs you').join();
     const read = async () => (await cards.allTextContents()).map(words => words.replace(/\s+/g,' ').replace(/ ?Needs you/,' Needs you').trim()).join();
@@ -215,7 +215,8 @@ let failed;
   await page.keyboard.press('Enter');
   await answered('shop',PAY);
   await page.keyboard.press('Escape');
-  await needy();
+  // The background question still calls the user.
+  await needy('Payments');
   await inbox.click();
   assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook\n\n**${PLANS}** Start, Pair`);
   await ask(view,NAME).waitFor();
@@ -242,7 +243,7 @@ let failed;
   assert.ok(await chat.isVisible());
   await shot('empty');
 
-  // Another message does not close a question. An ordinary one does not need the user any more, because the agent went on.
+  // Another message does not close a question. An ordinary one does not need the user any more, but a background one does.
   await page.evaluate(words => say('shop',words),[block('','Now or later?'),block(' background','Which color?')].join('\n\n'));
   await inbox.filter({hasText:'2'}).waitFor();
   await needy('Payments');
@@ -250,8 +251,9 @@ let failed;
   await ask(chat,'Now or later?').locator('.answer-input').fill('Later');
   await find('#input').fill('Something else');
   await find('#input').press('Enter');
-  await needy();
-  assert.equal(await inbox.getAttribute('title'),'Inbox: 2 when you have time');
+  await inbox.and(page.locator('[title="Inbox: 2 when you have time"]')).waitFor();
+  assert.equal(await inbox.getAttribute('data-tone'),'calls');
+  await needy('Payments');
   await inbox.click();
   await rows.nth(1).filter({hasText:'Now or later?'}).waitFor();
   assert.equal(await rows.count(),2);

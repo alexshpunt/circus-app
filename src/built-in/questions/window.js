@@ -8,9 +8,9 @@ module.exports = function startInbox({addButton,openPage,toChats,chats,storage})
   function show() {
     const groups = store.groups(),[urgent,waits,later] = store.levels.map((_,level) => groups.filter(group => group.level === level).length);
     const parts = [urgent && `${urgent} urgent`,waits && `${waits} ${waits === 1 ? 'waits' : 'wait'} for you`,later && `${later} when you have time`].filter(Boolean);
-    button.update({count:groups.length,title:'Inbox: ' + parts.join(', '),tone:urgent ? 'urgent' : waits ? 'calls' : undefined,hidden:!groups.length});
-    // The agent works on while a question waits until the user has time.
-    chats.callUser(groups.filter(({level}) => level < 2).map(({chat}) => chat));
+    button.update({count:groups.length,title:'Inbox: ' + parts.join(', '),tone:urgent ? 'urgent' : groups.some(store.calls) ? 'calls' : undefined,hidden:!groups.length});
+    // A background question calls too: the agent works on, and its next steps move the question out of sight.
+    chats.callUser(groups.filter(store.calls).map(({chat}) => chat));
     toChats(store);
   }
   show();
