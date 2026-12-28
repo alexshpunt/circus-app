@@ -128,7 +128,7 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
     changingIn:row => row.querySelectorAll('.reply .reply-block'),
     rowAt:node => (node.closest ? node : node.parentElement)?.closest('.turn'),
     /** The quotes with comments in a message that the user sent. */
-    sentQuotes:row => row.turn.feedback ? messageOf(row)?.querySelectorAll(':scope > blockquote:has(strong,pre)') || [] : [],
+    sentQuotes:row => row.turn?.feedback ? messageOf(row)?.querySelectorAll(':scope > blockquote:has(strong,pre)') || [] : [],
     /** Opens what hides the words. */
     reach(mark,range) {
       if (!isOnStep(mark)) return;
