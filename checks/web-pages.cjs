@@ -72,6 +72,50 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   await page.keyboard.press('Escape');
   await placed(1,place => place.box);
 
+  // The window around the chats has menus, dialogs and tooltips of its own, in shadow trees.
+  await placed(1,({box,covers}) => box && !covers.length);
+  await page.waitForTimeout(400);
+  const asked = (await sent('picture')).length,near = (one,other) => ['x','y','width','height'].every(side => Math.abs(one[side] - other[side]) <= 1);
+  await page.evaluate(() => {
+    fromApp({type:'update',version:'0.1.7',commit:'aaaaaaaaaaaa',checkedAt:'2026-12-26T09:00:00Z',work:null,ready:{version:'0.1.8',commit:'bbbbbbbbbbbb'},error:null});
+  });
+  await page.locator('#updateButton').click();
+  await page.evaluate(() => fromApp({type:'update_losses',losses:['A draft with files or quotes is lost.']}));
+  const question = await page.locator('dialog[open]').boundingBox();
+  assert.ok(question.x + question.width > stage.x - 200,'The question lies over the page');
+  // The question shows through the page until the picture is there.
+  await placed(1,({covers}) => covers?.some(cover => near(cover,question)));
+  while ((await sent('picture')).length === asked) await page.waitForTimeout(20);
+  await answer(1,'picture',{url:DOT});
+  await placed(1,place => !place.box);
+  await page.keyboard.press('Escape');
+  await placed(1,({box,covers}) => box && !covers.length);
+
+  // A chat from the sidebar over the page: the preview of its place glides, and the hole is where it stops.
+  const row = await page.locator('.shell #projects').getByTitle('Open Website',{exact:true}).boundingBox();
+  const area = await page.locator('.panes').boundingBox();
+  await page.mouse.move(row.x + 60,row.y + row.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(row.x + 70,row.y + row.height / 2 + 4);
+  await page.mouse.move(area.x + area.width / 2,area.y + area.height * .95,{steps:4});
+  await page.mouse.move(area.x + area.width * .95,area.y + area.height / 2,{steps:4});
+  await page.waitForTimeout(400);
+  const preview = await page.locator('.shell .drop-preview').first().boundingBox();
+  await placed(1,({covers}) => covers?.some(cover => near(cover,preview)));
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await placed(1,({box,covers}) => box && !covers.length);
+
+  // The tooltip of a link at the edge of the chat reaches over the page, and leaves no hole behind.
+  await at('#chat').evaluate(chat => {
+    chat.querySelector('.response').insertAdjacentHTML('beforeend','<p class="edge-link" style="text-align:right"><a href="https://example.org/a-long-address-that-makes-a-wide-tooltip">x</a></p>');
+  });
+  await at('.edge-link a').hover();
+  const tooltip = await at('.tooltip').boundingBox();
+  await placed(1,({covers}) => covers?.some(cover => near(cover,tooltip)));
+  await page.mouse.move(5,5);
+  await placed(1,({box,covers}) => box && !covers.length);
+
   // A link in the chat opens a tab. A page that is open comes to the front. Ctrl leads out of the app.
   await at('#chat').evaluate(chat => {
     chat.querySelector('.response').insertAdjacentHTML('beforeend','<p><a href="https://example.org/a">other</a> <a href="https://example.com">same</a></p>');
