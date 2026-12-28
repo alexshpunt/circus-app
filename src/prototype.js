@@ -73,6 +73,7 @@ function nameFrom(message){
   const words=message.replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
   return words.split('\n')[0].slice(0,60)||'Attachment';
 }
+const chatName=require('chat-name');
 const unnamedSession=()=>{
   if(!cfg.synthetic&&!real)return `Session ${cfg.id}`;
   return turns[0]?.user?nameFrom(turns[0].user):'New chat';
@@ -353,10 +354,22 @@ function renameSession(){
 }
 // The name from the user stays, also when the agent has another one.
 function rename(title){
-  Object.assign(cfg,{title,named:true});
+  chatName.rename(cfg,title);
+  keepName();
+}
+async function resetName(){
+  chatName.reset(cfg,await defaultName());
+  keepName();
+}
+function keepName(){
   renderCaption();
   save();
   host.changed(window);
+}
+// Earlier versions did not keep the title from the agent when the user chose a name.
+async function defaultName(){
+  if(!cfg.defaultTitle&&real)cfg.defaultTitle=await storedTitle();
+  return cfg.defaultTitle||unnamedSession();
 }
 function sessionIdle(){
   return !home && !st.running && replayIndex < 0 && !disconnected && !connecting;

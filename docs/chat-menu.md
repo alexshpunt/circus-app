@@ -1,11 +1,12 @@
 # Menu of a chat
 
-The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Stop**, **Sleep** and **Delete**.
+The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Reset to Default Name**, **Stop**, **Sleep** and **Delete**.
 
 - **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. The menu opens no chat: the one on the screen stays there.
 - **Restart** ends the agent and starts it again with the same session. It asks first only while the agent works or waits for an answer. A sleeping agent has no process to restart, so the row is off.
 - **Fork** copies the whole conversation into a new chat right below, named "Fork: …", with the same model and level. Its row shows at once, because an agent needs some seconds for the copy. The new chat opens when it is ready, unless the user went to another chat meanwhile. If the agent refuses, the row goes and a message says why. The row is off while the agent works.
 - **Rename** opens a small card below the row with the name in it, the same [card](../src/sidebar/piece.js) as for a [project](./project-menu.md). Enter or a press elsewhere keeps the new name, Escape and an empty field keep the old one. A name from the user stays, also when the agent has another title for the session.
+- **Reset to Default Name** takes the name from the user back. The chat shows the title from the agent again and follows its later titles. Circus keeps the last title from the agent while another name hides it, so a chat that sleeps gets its name back too. Until the agent gives a title, the first message is the default name. The row is off when the user chose no name. The same button stands next to the name in the panel that opens from the title of the chat, where Escape takes the reset back.
 - **Stop** ends the current turn, as Esc in the chat does. The agent stays ready.
 - **Sleep** ends the process of the agent, and the chat stays in its place with a gray icon and name. The next message wakes the agent with the same session. It asks first only while the agent works or waits for an answer. The helpers of the chat work on. If the agent does not stop, the chat is awake again and a message says so. × on the row also ends the process, but moves the chat to the archive.
 - **Delete** always asks, unless the user turned the question off. The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).

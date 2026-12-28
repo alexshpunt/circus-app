@@ -172,6 +172,9 @@
   "owner-button": [
     "../../panels/owner-button.js"
   ],
+  "chat-name": [
+    "../../chat-name.js"
+  ],
   "chat-settings/styles": [
     "../../panels/chat-settings-styles.js"
   ],

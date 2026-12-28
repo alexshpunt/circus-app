@@ -25,6 +25,8 @@ module.exports=`
 #chatLook fieldset {border:0;margin:0;padding:0;min-width:0}
 #chatLook :is(label,legend) {color:var(--ink-secondary)}
 #chatLook legend {padding:0;margin-bottom:4px}
+.look-name {display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px}
+#resetName {--plate-x:0px}
 #chatLook #chatName {
   width:100%;height:32px;margin-top:4px;padding:0 8px;border:0;border-radius:6px;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit;outline:none;
@@ -34,7 +36,7 @@ module.exports=`
 .look-choices :is(label,button) {position:relative;display:grid;place-items:center;height:32px;padding:0;border-radius:6px;cursor:pointer}
 .look-choices :is(label,button):hover,.look-more[aria-expanded=true],#uploadIcon:hover {background:var(--hover)}
 .look-choices label:has(:checked) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.look-choices label:has(:focus-visible),#chatLook button:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.look-choices label:has(:focus-visible),#chatLook button:not(.icon-button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
 .look-choices input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .look-choices span {width:16px;height:16px;border-radius:50%}
 .look-choices .look-none {

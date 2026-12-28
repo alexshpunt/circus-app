@@ -538,14 +538,15 @@ const panels=host.hasProjects?.(window)?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
   blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
 const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
-  get title(){return cfg.title},
-  set title(title){cfg.title=title;renderCaption()},
+  get name(){return {title:cfg.title,named:cfg.named}},
+  set name(name){Object.assign(cfg,name);renderCaption()},
+  rename(title){chatName.rename(cfg,title);renderCaption()},
+  reset(title){chatName.reset(cfg,title);renderCaption()},
+  defaultName:()=>defaultName(),
+  resetIcon:textIcon('undo'),
   unnamed:()=>unnamedSession(),
   export:exportSession,
-  save(renamed){
-    if(renamed)cfg.named=true;
-    save();
-  },
+  save:()=>save(),
   // The tab of the chat stands for its name in a window with several chats.
   shown:open=>chatLook.shown?.(open),
   focus:()=>chatLook.focus?chatLook.focus():$('paneTitle').focus()

@@ -144,7 +144,7 @@ function showReal(){
   st.queue=conversation.queue;
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
-  if(conversation.title&&!cfg.named)cfg.title=conversation.title;
+  if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));

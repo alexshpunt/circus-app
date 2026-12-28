@@ -44,7 +44,7 @@ window.demo={
   perform:paused=>{if(!window.demo.projects)agentTurn.perform(paused)},
   simulateAgent:event=>agentTurn.simulate(event),
   // For the menu of the chat in the sidebar.
-  stop,rename,toast,restart:()=>{if(!connecting)restart()},
+  stop,rename,resetName,toast,restart:()=>{if(!connecting)restart()},
   // Resolves when the agent is gone.
   async sleep(){
     stop();agentTurn.sleep(true);

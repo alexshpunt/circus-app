@@ -1,11 +1,11 @@
-// The right button on a chat in the sidebar restarts, forks, renames, stops and deletes it, and puts its agent to sleep.
+// The right button on a chat in the sidebar restarts, forks, renames, stops and deletes it, takes its own name back, and puts its agent to sleep.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 
 const errors = [];
-const CHOICES = ['Restart','Fork','Rename','Stop','Sleep','Delete'];
+const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Stop','Sleep','Delete'];
 
 async function open(browser) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
@@ -81,6 +81,27 @@ async function rename({page,row,choose,card,isFocused,current}) {
   assert.equal(await current(),'Payments');
 }
 
+// The name from before the first rename comes back, also in a chat whose page is not loaded.
+async function resetName({page,row,choice,choose}) {
+  const isOff = async name => {
+    await row(name).click({button:'right'});
+    const off = await choice('Reset to Default Name').isDisabled();
+    await page.keyboard.press('Escape');
+    return off;
+  };
+  for (const name of ['Website','Tax return']) {
+    assert.ok(await isOff(name),'nobody renamed this chat');
+    for (const [from,to] of [[name,'First name'],['First name','Second name']]) {
+      await choose(from,'Rename');
+      await page.keyboard.type(to);
+      await page.keyboard.press('Enter');
+    }
+    await choose('Second name','Reset to Default Name');
+    await row(name).waitFor();
+    assert.ok(await isOff(name));
+  }
+}
+
 async function fork({page,tree,row,choose,current}) {
   await choose('Payments','Fork');
   await row('Fork: Payments').waitFor();
@@ -153,6 +174,7 @@ async function remove({page,row,choose,question,current}) {
     const view = await open(browser);
     await openMenu(view);
     await rename(view);
+    await resetName(view);
     await fork(view);
     await stopAndRestart(view);
     await remove(view);
