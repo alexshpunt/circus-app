@@ -1,0 +1,42 @@
+// A model with fixed answers for a real agent. It speaks the protocol of OpenAI on a local port, so it costs nothing.
+const {createServer} = require('node:http');
+const {once} = require('node:events');
+const {json} = require('node:stream/consumers');
+
+const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? '').join('');
+
+/**
+ * Returns {address, answer, asked, close}.
+ * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
+ * that holds the rest of the answer back. An answer to an unknown message is "Unknown".
+ * asked: the messages of the user that the model got, the last one of each request.
+ */
+async function startModel() {
+  const answers = [],asked = [];
+  const server = createServer(async (request,response) => {
+    const {messages} = await json(request),prompt = textOf(messages.findLast(({role}) => role === 'user').content);
+    asked.push(prompt);
+    const [,parts] = answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
+    const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({id:'answer',object:'chat.completion.chunk',created:0,model:'scripted',choices:[{index:0,delta,finish_reason}]})}\n\n`);
+    response.writeHead(200,{'content-type':'text/event-stream'});
+    send({role:'assistant',content:''});
+    for (const part of parts) {
+      const content = await part;
+      if (content) send({content});
+    }
+    send({},'stop');
+    response.end('data: [DONE]\n\n');
+  }).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  return {
+    address:`http://127.0.0.1:${server.address().port}/v1`,
+    answer:(prompt, ...parts) => answers.push([prompt,parts]),
+    asked,
+    close() {
+      server.close();
+      server.closeAllConnections();
+    }
+  };
+}
+
+module.exports = {startModel};

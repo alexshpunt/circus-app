@@ -39,6 +39,14 @@ node checks/run.mjs chat-settings projects # some of them
 
 Each check has a browser of its own, so they can run at the same time. Each run also starts a preview of its own on a free port, so runs of several checkouts do not meet. A check can fail on a loaded machine only. Run it alone before you look for a fault.
 
+### A check with real agents
+
+Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [everything together](../checks/lib/real-app.cjs): the page, the watcher, Circus Core with its agent host, and Pi. It sees the faults between the parts. Only the window of Windows is played, and [the model](../checks/lib/scripted-model.cjs) is a local server with fixed answers, so a run costs nothing and always gives the same result.
+
+- Circus Core has the version that [core.mjs](../src/real/core.mjs) asks for, so the check also shows that this version is new enough. The version of Pi is in [real-tools.cjs](../checks/lib/real-tools.cjs).
+- The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
+- Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
+
 CI runs all of them on GitHub for each push to `main`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
 `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is. `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system. `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL.
