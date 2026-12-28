@@ -39,7 +39,7 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
     leave();
     // A host that started again does not know its terminals yet.
     if (FINAL.includes(reason) && !(reason === 'gone' && isRunning())) {
-      clearInterval(alive);
+      stopAsking();
       setLost(false);
       return ended(reason);
     }
@@ -63,7 +63,13 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
     tell('consumed',{bytes:consumed});
     consumed = 0;
   }
-  const alive = setInterval(tell,ALIVE,'alive');
+  const isThere = () => tell('alive'),alive = setInterval(isThere,ALIVE);
+  // A watcher that started again tells the page about the agents, but does not know the terminal.
+  const unwatch = link.watch(isThere);
+  function stopAsking() {
+    clearInterval(alive);
+    unwatch();
+  }
   start();
   return {
     // What the user types without a connection would come at a time that nobody expects.
@@ -75,7 +81,7 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
       else tell('resize',{cols,rows});
     },
     close() {
-      clearInterval(alive);
+      stopAsking();
       clearTimeout(retry);
       tell('detach');
       leave();

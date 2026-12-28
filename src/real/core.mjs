@@ -147,8 +147,10 @@ class Connection {
       const stream = this.#http.request({':method':'POST',':path':path});
       return {status:(await headersOf(stream))[':status'],stream};
     });
-    if (status >= 300) throw new Refusal(status,await text(stream));
-    return stream;
+    if (status < 300) return stream;
+    // This side of the stream is still open. Without this the refused streams would fill the connection.
+    stream.destroy();
+    throw new Refusal(status,`The host refused ${path}`);
   }
 
   /** Returns the value of a JSON answer. */

@@ -47,7 +47,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     toEnd();
     engine.focus();
   });
-  // The keys belong to the program. The tab takes F6 before it comes here.
+  // The keys belong to the program. Each tab takes F6 before it comes here, so that the keyboard can leave.
   host.addEventListener('keydown',event => event.stopPropagation());
 
   function print(output) {

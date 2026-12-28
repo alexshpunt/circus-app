@@ -106,7 +106,7 @@ module.exports = function createTab(circus, look) {
   function moveOut(id) {
     own.open(id);
     watch();
-    // An empty tab says nothing. It goes after the drag has placed the new one.
+    // Without a terminal that runs the tab only takes space. It goes after the drag has placed the new one.
     setTimeout(() => { if (!here().some(({isRunning}) => isRunning)) tab.close(); });
   }
   function showHere() {

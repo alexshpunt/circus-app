@@ -12,11 +12,24 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back})
     pane.draw(terminal,state);
     tools.paint(terminal,state);
   }
+  function create(id, terminal) {
+    const own = {tab:tabs.create({label:nameOf(terminal),again:() => open(id)})},{box} = own.tab;
+    // The program has all other keys.
+    box.addEventListener('keydown',event => {
+      if (event.key !== 'F6') return;
+      event.preventDefault();
+      event.stopPropagation();
+      const button = own.tools.nodes.find(({hidden}) => !hidden) ?? box;
+      if (own.tools.nodes.includes(event.target) || event.target === box) own.pane.focus();
+      else button.focus();
+    },true);
+    return own;
+  }
   function open(id) {
     const terminal = work.find(id);
     if (!terminal) return void kit.toast('This terminal is not in the list any more.');
-    const own = made.get(id) ?? {tab:tabs.create({label:nameOf(terminal),again:() => open(id)})};
-    made.set(id,own);
+    if (!made.has(id)) made.set(id,create(id,terminal));
+    const own = made.get(id);
     if (!own.pane) {
       own.tools = createTools({kit,act});
       own.pane = paneOf(terminal,own.tools.nodes);
