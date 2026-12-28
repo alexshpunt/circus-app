@@ -11,12 +11,24 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
+        # A download can hang for a long time. Each one gets two minutes and a second and a third try.
+        limited() {
+          local try
+          for try in 1 2 3; do
+            timeout -k 10 120 "$@" && return
+            echo "Try $try failed: $*"
+          done
+          return 1
+        }
+        as_root() { limited sudo env "PATH=$PATH" timeout -k 5 110 "$@"; }
         tools="$RUNNER_TEMP/tools"
-        npm install --prefix "$tools" --no-audit --no-fund playwright-core@1.62.1
-        "$tools/node_modules/.bin/playwright-core" install --with-deps chromium-headless-shell
-        sudo apt-get install -y --no-install-recommends ffmpeg
+        playwright="$tools/node_modules/.bin/playwright-core"
+        limited npm install --prefix "$tools" --no-audit --no-fund playwright-core@1.62.1
+        as_root "$playwright" install-deps chromium-headless-shell
+        limited "$playwright" install chromium-headless-shell
+        as_root apt-get install -y --no-install-recommends ffmpeg
         # Selawik is the open font of Microsoft with the letter widths of Segoe UI, which is not free to share.
-        curl -fsSL -o "$RUNNER_TEMP/selawik.zip" https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
+        limited curl -fsSL -o "$RUNNER_TEMP/selawik.zip" https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
         mkdir -p ~/.local/share/fonts ~/.config/fontconfig
         unzip -qoj "$RUNNER_TEMP/selawik.zip" '*.ttf' -d ~/.local/share/fonts
         cat > ~/.config/fontconfig/fonts.conf <<'XML'
