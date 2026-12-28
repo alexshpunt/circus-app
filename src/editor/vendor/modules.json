@@ -454,7 +454,6 @@
     "../../sidebar/icons.js",
     "../../sidebar/appearance.js",
     "../../sidebar/chat-icons.js",
-    "../../sidebar/chat-emoji.js",
     "../../sidebar/icon-library.js",
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",

@@ -10,7 +10,7 @@ const projectColors = {
 };
 const defaultAppearance = {icon:'Folder',color:''};
 // Projects from before the color icons: the icons had other names, and a color without a tint was only for the icon.
-const oldIconNames = {House:'Home',Layers:'Apps'};
+const oldIconNames = {House:'Home',Layers:'Apps',Coffee:'Food',Rocket:'Planet'};
 function projectAppearance({appearance}) {
   const {tint,...look} = {...defaultAppearance,...appearance},icon = oldIconNames[look.icon] ?? look.icon;
   return {...look,icon:libraryIcons.has(icon) ? icon : defaultAppearance.icon,color:tint === false ? '' : look.color};

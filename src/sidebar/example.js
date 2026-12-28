@@ -55,7 +55,7 @@ function example(initial) {
   const launch = group('Product launch',development,marketing,
     sample('claude','Budget','Split $2,000 between design, hosting and ads.',
       '| Item | Budget |\n| --- | ---: |\n| Design | $900 |\n| Hosting | $100 |\n| Ads | $1,000 |'));
-  launch.appearance = {icon:'Rocket',color:'Violet'};
+  launch.appearance = {icon:'Planet',color:'Violet'};
   development.appearance = {icon:'Code block'};
   marketing.appearance = {icon:'Megaphone'};
   const kitchen = group('Kitchen',

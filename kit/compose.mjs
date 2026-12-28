@@ -44,7 +44,7 @@ export function composeKit(read,frame) {
       slice(read('work-group/history.js'),'function workBlockHtml(','function historyHtml('),
       slice(read('compaction/view.js'),'const compactIcon=','function summaryOf('),
     ].join('\n'),
-    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','chat-emoji.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
+    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
     PAGE_JS:own('page.js'),
     SECTIONS:JSON.parse(own('sections/order.json')).map(name => '{\n'+own('sections/'+name+'.js')+'\n}').join('\n'),
   };

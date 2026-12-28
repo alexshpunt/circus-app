@@ -78,10 +78,11 @@ async function writeToChat(id, text) {
   await shell.frame(id).contentWindow.demo.write(text);
 }
 
+/** icon: a name from action-icons.js. */
 function addHeadButton({name,icon,press}) {
   const button = document.createElement('button');
   Object.assign(button,{type:'button',className:'icon-button head-count',title:name,onclick:press});
-  button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${icon}"/></svg><span></span>`;
+  button.innerHTML = `${actionIcon(icon)}<span></span>`;
   button.setAttribute('aria-label',name);
   head.querySelector('.back').before(button);
   return {
