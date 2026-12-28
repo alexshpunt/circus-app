@@ -9,7 +9,7 @@ const settle = page => page.waitForTimeout(350);
 const measure = header => header.evaluate(el => {
   const areas = [];
   for (let node = el.parentElement; node; node = node.parentElement) {
-    if (node.matches('.col,#tree')) areas.push(node);
+    if (node.matches('.col,#list')) areas.push(node);
   }
   const {top} = el.getBoundingClientRect();
   const {bottom} = el.parentElement.getBoundingClientRect();

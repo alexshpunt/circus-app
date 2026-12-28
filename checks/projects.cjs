@@ -105,7 +105,7 @@ async function check(browser, native) {
     await page.setViewportSize({width:1200,height:420});
     const top = await head.boundingBox();
     await row('Tax return').focus();
-    assert.ok(await tree.locator('#tree').evaluate(el => el.scrollTop > 0));
+    assert.ok(await tree.locator('#list').evaluate(el => el.scrollTop > 0));
     assert.deepEqual(await head.boundingBox(),top);
     await named('New chat').press('ArrowDown');
     assert.equal(await tree.locator(':focus').getAttribute('title'),'Open New chat');
@@ -371,8 +371,8 @@ async function check(browser, native) {
     await tree.getByText('Undo',{exact:true}).click();
     // Below the last row, a chat goes to the end of the top level.
     const toEnd = async name => {
-      const {width,height} = await tree.locator('#tree').boundingBox();
-      await row(name).dragTo(tree.locator('#tree'),{targetPosition:{x:width/2,y:height-8}});
+      const {width,height} = await tree.locator('#list').boundingBox();
+      await row(name).dragTo(tree.locator('#list'),{targetPosition:{x:width/2,y:height-8}});
     };
     await toEnd('Website');
     await tree.getByText('Moved Website to top level').waitFor();
@@ -530,7 +530,7 @@ async function check(browser, native) {
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
     await key('Tab');
     await key('Enter');
-    await tree.locator('#tree > .entry > .topic.current').waitFor();
+    await tree.locator('#list > .entry > .topic.current').waitFor();
     assert.equal(await at('#folder .path').innerText(),originalFolder);
     assert.equal(await input.inputValue(),'Stay in launcher');
     assert.equal(await card('Campaign').locator('.topic').count(),0);

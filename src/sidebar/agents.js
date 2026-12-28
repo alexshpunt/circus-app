@@ -43,9 +43,9 @@ function topicState(item) {
   return {word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
     classes:[classes,asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
 }
-// A folded project shows the most urgent state of its chats.
+// A folded project shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
 function groupState(item) {
-  const chats = item.expanded ? [] : topics(item).filter(chat => chat !== state.selected || agentState(chat) !== 'done');
+  const chats = item.expanded ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
   const urgent = mostUrgent(chats.map(agentState));
   const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has a new reply',
     frozen:'A chat is silent',working:'A chat is working'}[urgent];
@@ -57,6 +57,7 @@ function groupState(item) {
   return {classes,word,title:'Project: '+item.name+(about ? ' · '+about : '')};
 }
 function closeAction(item) {
+  if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   if (item.type === 'group') return projectAction(item);
   if (isLauncher(item) || item.launching || item.forking || stopping.has(item)) return '';
   return item.parked ? action('delete','Delete '+item.name) : action('park','Archive '+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
@@ -83,6 +84,7 @@ function patchState(row, {classes,word,title}, kinds) {
   else button.insertAdjacentHTML('beforeend',word);
 }
 function patchAgents() {
+  if (activeHidden().length) return render();
   for (const row of tree.querySelectorAll('.row:not(.history)')) {
     const item = get(row.dataset.id);
     if (item.type === 'group') {
@@ -98,7 +100,7 @@ function patchAgents() {
   showAgents();
 }
 function patchClose(row, item) {
-  const close = closeAction(item),button = row.querySelector('[data-action=park],[data-action=delete]');
+  const close = closeAction(item),button = row.querySelector('[data-action=park],[data-action=delete],[data-action=show]');
   if (button?.dataset.action === /data-action="(\w+)"/.exec(close)?.[1]) return;
   const focused = button && root.activeElement === button;
   button?.remove();
@@ -150,6 +152,8 @@ function updateAgent(session, item) {
   if (JSON.stringify(next) === JSON.stringify(last)) {
     // An agent that only connects moves in its chat, but it does no work.
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
+    // A background terminal does not change the state of its agent.
+    if (canShow(item) && keepsInSight(item)) render();
     return;
   }
   item.agent = next;

@@ -1,6 +1,6 @@
 module.exports = `${require('look-choices')}${require('icon-picker').css}
 .project {border-radius:var(--radius)}
-:is(#tree,#sections) > .project, #preview:not(.nested) .project {
+:is(#list,#sections) > .project, #preview:not(.nested) .project {
   ${require('cards').carrier('var(--row)')}
 }
 /* A project is a card, open or closed. Its chats are cards on it, so it is never a recess. */

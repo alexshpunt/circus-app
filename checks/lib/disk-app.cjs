@@ -122,18 +122,19 @@ function playApp({reply,extensions,talks:first}) {
 
 /**
  * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
- * extension by its name. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
+ * extension by its name. `slowness` is how long a disk thinks, in ms. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
  * window.talks, say(session, text, machine) lets the agent write, tell(session, update, machine) sends another update, and
  * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID, window.stopped
  * the terminals that the user stopped, and while window.stopFails has a text, no terminal stops.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent.
  */
-async function openWithDisks(page,{disks,reply,extensions = {},talks = {},session}) {
+async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},session}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
   const played = {reply,talks,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
-  await page.exposeFunction('answerDisk',(machine,request) => {
+  await page.exposeFunction('answerDisk',async (machine,request) => {
+    if (slowness) await new Promise(resolve => setTimeout(resolve,slowness));
     try {
       return {result:disks[machine].answer(request)};
     } catch (error) {

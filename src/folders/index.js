@@ -1,5 +1,6 @@
 // The one way to choose a folder: for a new chat, for a project and for a new project. A menu with the last folders on
-// the machine, and below them the dialog that finds any other one.
+// the machine, and below them the dialog that finds any other one: that of the system for this computer, and our own for
+// other machines.
 const createRowMenu = require('row-menu');
 const createDialog = require('folders/dialog');
 const GAP = 4,EDGE = 8;
@@ -23,6 +24,19 @@ function placeAt(element, page) {
 module.exports = function createFolderMenu({root,page = window,folders}) {
   const menu = createRowMenu({root,name:'folder-menu'}),find = createDialog({root,folders});
 
+  async function findOther(options) {
+    const chooseInSystem = folders.systemDialog(options.machine);
+    if (!chooseInSystem) return find(options);
+    let path;
+    try {
+      path = await chooseInSystem(options.current);
+    } catch (error) {
+      console.error('The folder dialog of the system did not open:',error);
+      return find(options);
+    }
+    if (path) options.choose(path);
+  }
+
   return function open({at,button,machine = folders.here,current,automatic,choose}) {
     if (menu.isOpen()) return menu.close();
     const take = path => {
@@ -36,7 +50,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
       ...(automatic ? [{name:'Automatic',chosen:!current,run:() => choose('')}] : []),
       ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
       ...(automatic || recent.length ? [{}] : []),
-      {name:'Choose Folder…',run:() => find({machine,current,choose:take})}
+      {name:'Choose Folder…',run:() => findOther({machine,current,choose:take})}
     ],placeAt(at,page),button);
   };
 };

@@ -484,6 +484,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",
@@ -676,6 +677,9 @@
   ],
   "embeds/markup": [
     "../../embeds/markup.js"
+  ],
+  "embeds/memory": [
+    "../../embeds/memory.js"
   ],
   "embeds/page": [
     "../../embeds/page.js"

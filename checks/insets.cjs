@@ -58,11 +58,11 @@ function treeGaps(tree) {
     for (const name of ['Marketing','Backend','Product name','Renovation','Tax return']) {
       await row(name).hover();
       await look('tree-'+name.toLowerCase().replace(' ','-'));
-      const gaps = await tree.locator('#tree').evaluate(treeGaps);
+      const gaps = await tree.locator('#list').evaluate(treeGaps);
       assert.deepEqual(gaps,Object.fromEntries(Object.keys(gaps).map(key => [key,[4]])),name);
     }
     // The first card stands under the button of the header, as far from the edges as that button.
-    assert.deepEqual(await tree.locator('#tree').evaluate(list => {
+    assert.deepEqual(await tree.locator('#list').evaluate(list => {
       const box = list.getBoundingClientRect(),card = list.querySelector('.entry').getBoundingClientRect();
       return [card.left-box.left,card.top-box.top,box.right-card.right];
     }),[8,8,8],'The gap from the cards to the edges of the sidebar');
@@ -81,6 +81,11 @@ function treeGaps(tree) {
         return style.outlineStyle === 'solid' && Math.round((next.getBoundingClientRect().left+room-ring)*10)/10;
       }),2,'The focus ring leaves 2px to the next button');
     }
+    await row('Tax return').click({button:'right'});
+    await at('.sidebar-menu.show').getByRole('menuitem',{name:'Hide',exact:true}).click();
+    await row('Hidden').locator('.primary').click();
+    await row('Tax return').hover();
+    await look('hidden-rows');
     await row('Release notes').hover();
     await row('Release notes').locator('[data-action=park]').click();
     await tree.locator('.confirm').waitFor();

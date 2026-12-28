@@ -15,6 +15,7 @@ internal sealed class SessionWindow : WindowFrame
     byte[]? rendered;
     WebPages? pages;
     PasswordDesk? passwords;
+    readonly FolderDialog? folderDialog;
     // One for all windows, so that they wait for each other and not for a lock of the file.
     static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
     JsonElement? restore;
@@ -34,6 +35,7 @@ internal sealed class SessionWindow : WindowFrame
     public SessionWindow(Preview preview)
     {
         this.preview = preview;
+        if (preview.Distribution is { } distribution) folderDialog = new FolderDialog(this, distribution);
         Controls.Add(view);
         preview.Changed += OnPageChanged;
         preview.AgentMessage += OnAgentMessage;
@@ -120,6 +122,7 @@ internal sealed class SessionWindow : WindowFrame
             case "page": pages!.Receive(message); break;
             case "passwords": passwords!.Receive(message); break;
             case "databases": AnswerFromDatabase(message); break;
+            case "folderDialog": AnswerFromFolderDialog(message); break;
             case "outside": WebPages.OpenOutside(message.GetProperty("url").GetString()); break;
             default: Command?.Invoke(message); break;
         }
@@ -134,7 +137,7 @@ internal sealed class SessionWindow : WindowFrame
         Post(new
         {
             type = "start", id, session, simulate, restore, maximized = Maximized, agents = preview.HasAgents,
-            pages = true, passwords = true, databases = true
+            pages = true, passwords = true, databases = true, folderDialog = folderDialog != null
         });
         restore = null;
         OnPageChanged();
@@ -150,6 +153,23 @@ internal sealed class SessionWindow : WindowFrame
         long id = message.GetProperty("id").GetInt64();
         var (result, error) = await databases.Answer(message);
         Post(new { type = "databases", id, result, error });
+    }
+
+    async void AnswerFromFolderDialog(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        // The dialog must not run inside the event of the web view.
+        await Task.Yield();
+        string? result = null, error = null;
+        try
+        {
+            result = await folderDialog!.Choose(message.GetProperty("start").GetString()!);
+        }
+        catch (Exception e) when (e is ExternalException or IOException)
+        {
+            error = e.Message;
+        }
+        Post(new { type = "folderDialog", id, result, error });
     }
 
     public void FocusApp() => view.Focus();

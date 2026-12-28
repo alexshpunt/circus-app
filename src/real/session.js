@@ -11,7 +11,7 @@ function connectChat(){
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
-    terminals:()=>extensions.emit('terminals'),
+    terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
