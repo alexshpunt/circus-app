@@ -126,9 +126,9 @@ async function hideProject(view) {
   await emptyProject(view);
 }
 // The words in a project tell apart what is empty and what only looks so.
-async function emptyProject({page,app,tree,list,shelf,seen,away,hide,show}) {
+async function emptyProject({page,tree,list,shelf,seen,away,hide,show}) {
   await tree.getByTitle('New project',{exact:true}).click();
-  await app.locator('#new-name').fill('Garden');
+  await tree.locator('#new-name').fill('Garden');
   await page.keyboard.press('Enter');
   await seen('Garden').waitFor();
   await hide('Garden');
