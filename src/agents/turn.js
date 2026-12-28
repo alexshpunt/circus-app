@@ -169,14 +169,15 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
     },
     unfinished:turn => !!(turn.waits || turn.fault && !turn.idle),
     now(turn, duration) {
-      if (turn !== last()) return '';
+      // The clown above the message field tells about a restart.
+      if (turn !== last() || player.restarting()) return '';
       if (this.connecting()) return nowHtml({state:'working',step:player.step(turn)},{harness:player.harness()});
       const agent = currentAgent();
       if (turn.streaming) return '';
       if (turn.fault) return faultHtml(agent,turn.fault === 'exit' ? 'Restart the agent' : 'Try again');
       if (agent.state !== 'working') return '';
-      // The time belongs to the work of the turn, not to a restart after it.
-      return nowHtml(agent,{harness:player.harness(),duration:player.restarting() ? '' : duration}) + nowTextHtml(player.text(turn));
+      // The time belongs to the work of the turn, not to the start of the agent before it.
+      return nowHtml(agent,{harness:player.harness(),duration:player.launching() ? '' : duration}) + nowTextHtml(player.text(turn));
     },
     paint() {
       const waits = last()?.waits,html = waits ? askHtml(waits) : '';

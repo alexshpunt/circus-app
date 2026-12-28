@@ -1,5 +1,8 @@
 const cfg = host.config(window);
 require('circus').mount(document.querySelector('.circus-stage'));
+const restarting=require('clown-wait')('restarting');
+document.querySelector('.compose-stack').before(restarting.view);
+dockObserver.observe(restarting.view);
 Object.assign(st,cfg.state);
 const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);
@@ -42,7 +45,7 @@ const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
   live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,retry:()=>restart()},
   player:{
-    turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>connecting,harness:()=>st.harness,
+    turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
     time:()=>clock.date().toTimeString().slice(0,8),
     run(value){st.running=value},
     hold(){if(run!==undefined)heldRun=nextRun;cancelRun()},
@@ -272,10 +275,10 @@ function interruptSession(){
 function restart(){
   if(home)return;
   interruptSession();
-  status('Restarting agent…');
+  status('');restarting.show(`Restarting ${HH().name}…`);
   if(real)return restartReal();
   clock.cancel(timer);
-  timer=clock.after(()=>{disconnected=false;busy(false);status('');render()},1100);
+  timer=clock.after(()=>{disconnected=false;busy(false);restarting.hide();render()},1100);
 }
 function simulate(mode){
   if(mode==='feedbackFail')return feedback.failNext();
