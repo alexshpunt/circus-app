@@ -411,8 +411,9 @@ let failed;
     await at('#input').click();
     await key('Control+f');
     await own.fill('door');
+    // The count is the same before the answer of the host, so only its title tells that the host failed.
+    await at('#chatFind .count[title*="The disk is full"]').waitFor();
     await count('1 of 1+');
-    assert.match(await at('#chatFind .count').getAttribute('title'),/The disk is full/);
     await own.fill('keeper');
     await at('#chatFind').getByText('Nothing found in the loaded part.').waitFor();
     await page.close();
