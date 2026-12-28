@@ -8,44 +8,42 @@ const projectColors = {
   Coral: 'light-dark(#c45936,#fc9c7d)',
   Rose: 'light-dark(#ba5076,#f096b0)'
 };
-const defaultAppearance = {icon:'Folder',color:'Blue',tint:false};
+const defaultAppearance = {icon:'Folder',color:''};
+// Projects from before the color icons: the icons had other names, and a color without a tint was only for the icon.
+const oldIconNames = {House:'Home',Layers:'Apps',Coffee:'Food',Rocket:'Planet'};
 function projectAppearance({appearance}) {
-  return {...defaultAppearance,...appearance};
+  const {tint,...look} = {...defaultAppearance,...appearance},icon = oldIconNames[look.icon] ?? look.icon;
+  return {...look,icon:libraryIcons.has(icon) ? icon : defaultAppearance.icon,color:tint === false ? '' : look.color};
 }
-/** icon: a name from project-icons.js, or the path of a line. */
-function projectIcon({icon,color}) {
-  const drawing = projectIcons[icon] ?? icon,style = `style="color:${projectColors[color]}"`;
-  if (!Array.isArray(drawing)) return `<svg class="project-icon${icon === 'Code' ? '' : ' solid'}" ${style} viewBox="0 0 16 16" aria-hidden="true"><path d="${drawing}"/></svg>`;
-  const [box,fill,outline] = drawing;
-  return `<svg class="project-icon drawn" ${style} viewBox="${box}" aria-hidden="true"><path class="body" d="${fill}"/><path d="${outline}"/></svg>`;
+// The color of a project is the color of its card. The icon keeps its own colors, as in a chat.
+function projectIcon({icon}) {
+  return `<img class="project-icon" draggable="false" alt="" src="${libraryIcons.get(icon)}">`;
 }
-function projectStyle({color,tint}) {
-  return tint ? `style="--surface:color-mix(in srgb,${projectColors[color]} 14%,var(--sheet))"` : '';
+function projectStyle({color}) {
+  return color ? `style="--surface:color-mix(in srgb,${projectColors[color]} 14%,var(--sheet))"` : '';
 }
 function lookChoices(label, name, options, chosen, draw) {
-  const inputs = Object.keys(options).map(value => `<label title="${value}">
-    <input type="radio" name="${name}" value="${value}" aria-label="${value}" ${value === chosen ? 'checked' : ''}>
+  const inputs = Object.keys(options).map(value => `<label title="${value || 'No color'}">
+    <input type="radio" name="${name}" value="${value}" aria-label="${value || 'No color'}" ${value === chosen ? 'checked' : ''}>
     ${draw(value)}</label>`);
-  return `<fieldset><legend>${label}</legend><div class="look-choices">${inputs.join('')}</div></fieldset>`;
+  return `<fieldset class="${name}-choices"><legend>${label}</legend><div class="look-choices">${inputs.join('')}</div></fieldset>`;
 }
 // A new project has all choices in one window. The menu of a project opens them one at a time.
 const createIconPicker = require('icon-picker');
-/** color(): the color of the project now. */
-function projectIconPicker({icon,color,choose,toggled}) {
-  const picker = createIconPicker({quick:Object.keys(lineIcons).slice(0,7),groups:projectIconGroups,choose,toggled,
-    draw:icon => projectIcon({icon,color:color()})});
+const quickProjectIcons = ['Folder','Briefcase','Code block','Megaphone','Home','Star','Lightbulb'];
+function projectIconPicker({icon,choose,toggled}) {
+  const picker = createIconPicker({quick:quickProjectIcons,groups:iconGroups,choose,toggled,draw:icon => projectIcon({icon})});
   picker.show(icon);
   return picker;
 }
-const colorChoices = ({color}) => lookChoices('Color','color',projectColors,color,
-  name => `<span style="background:${projectColors[name]}"></span>`);
-const tintChoice = ({tint}) => `<label><input id="tint" name="tint" type="checkbox" ${tint ? 'checked' : ''}>Tint project background</label>`;
+const colorChoices = ({color}) => lookChoices('Color','color',{'':'',...projectColors},color,
+  name => name ? `<span style="background:${projectColors[name]}"></span>` : '<span class="look-none"></span>');
 function appearanceControls(project) {
   const look = projectAppearance(project);
-  return `<div id="appearance"><div id="preview"></div><div id="icons"></div>${colorChoices(look)}${tintChoice(look)}</div>`;
+  return `<div id="appearance"><div id="preview"></div><div id="icons"></div>${colorChoices(look)}</div>`;
 }
 function readAppearance() {
-  return {custom:true,icon:$('[name=icon]:checked').value,color:$('[name=color]:checked').value,tint:$('#tint').checked};
+  return {custom:true,icon:$('[name=icon]:checked').value,color:$('[name=color]:checked').value};
 }
 function previewAppearance(project) {
   const nameInput = $('#new-name');
@@ -62,9 +60,8 @@ function previewAppearance(project) {
     const appearance = readAppearance();
     const name = nameInput.value.trim() || 'New project';
     preview.innerHTML = `<div class="row group project" ${projectStyle(appearance)}>${projectIcon(appearance)}${text('name',name)}</div>`;
-    for (const mark of dialog.querySelectorAll('.icon-picker label svg')) mark.style.color = projectColors[appearance.color];
   }
-  const picker = projectIconPicker({icon:projectAppearance(project).icon,color:() => $('[name=color]:checked').value,choose:update});
+  const picker = projectIconPicker({icon:projectAppearance(project).icon,choose:update});
   $('#icons').replaceWith(picker.element);
   $('#appearance').oninput = update;
   nameInput.oninput = update;

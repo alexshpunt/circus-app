@@ -25,24 +25,31 @@ function offerUndo(undo, text) {
   scheduleForget();
 }
 function undoMove() {
-  const {restore, item, parent, before} = state.undo;
+  const {restore, item, parent, before, hidden} = state.undo;
   forgetMove();
   if (restore) return restore();
   moveItem(item,parent,before,false);
+  if (!hidden) return;
+  item.hidden = true;
+  render();
 }
 function moveItem(item,parent,before,remember = true) {
-  if (!accepts(parent,item) || before === item) return;
+  if (!accepts(parent,item)) return;
   const from = item.parent;
   const index = from.children.indexOf(item);
   const next = from.children[index+1];
-  if (from === parent && before === next) return;
+  const {hidden} = item;
+  if (before === item || from === parent && before === next) return hidden && show(item);
+  // A drag out of Hidden puts the row in sight with all in it.
+  if (isHidden(item)) unmarkInside(item);
+  delete item.hidden;
   from.children.splice(index,1);
   const position = before ? parent.children.indexOf(before) : parent.children.length;
   parent.children.splice(position,0,item);
   item.parent = parent;
   for (const project of ancestors(item)) if (project.type !== 'topic') project.expanded = true;
   if (remember) {
-    offerUndo({item,parent:from,before:next},from === parent ? `Reordered ${item.name}` : `Moved ${item.name} to ${parent.name}`);
+    offerUndo({item,parent:from,before:next,hidden},from === parent ? `Reordered ${item.name}` : `Moved ${item.name} to ${parent.name}`);
   }
   render(item);
 }

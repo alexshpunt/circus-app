@@ -41,6 +41,18 @@ module.exports = function connectFolders({host,nameOf,ofChats}) {
       try {localStorage.setItem(KEY,JSON.stringify(all))}
       catch (error) {console.error('The last folders were not stored:',error)}
     },
+    /**
+     * The folder dialog of the system: choose(start) resolves with the path, or with null after a cancellation. Nothing
+     * when the system cannot show the folders of the machine: on another machine, in the prototype and in an older app.
+     */
+    systemDialog(machine) {
+      if (!host.folderDialog || machine !== THIS_COMPUTER) return;
+      return async start => {
+        const home = link.home();
+        const path = await host.folderDialog.ask('choose',{start:(start || '~').replace(/^~(?=\/|$)/,() => home)});
+        return path && short(path,home);
+      };
+    },
     /** Resolves with {path, folders}: the whole path and the names in it, or with null when there is no such folder. */
     async look(machine, path) {
       if (!link) return samples.look(machine,path);

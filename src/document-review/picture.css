@@ -39,6 +39,8 @@
 .picture-frame .remove-line.low {margin-top:4px}
 .picture-frame .remove-line[hidden] {display:none}
 .picture-frame.review-target,.picture-frame.review-current {outline:none}
+.no-comments .comment-hint {display:none}
+.no-comments .picture-page:not(.playing) {cursor:default}
 .picture-hint {position:relative;margin:10px 0 0;color:var(--muted);font-size:12px}
 
 /* Three plates: the tools, the steps and the look of the line. A narrow panel puts the last one in a second row.

@@ -10,8 +10,9 @@ function projectMenu(project) {
     {head:project.name,icon:projectIcon(look),color},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),run:() => renameProject(project)},
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
-    {name:'Change Color',icon:`<span class="color-dot" style="background:${color}"></span>`,run:() => changeProjectColor(project)},
+    {name:'Change Color',icon:color ? `<span class="color-dot" style="background:${color}"></span>` : '<span class="look-none"></span>',run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
+    ...visibilityRow(project),
     {},
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:!projectAction(project),run:() => askToDeleteProject(project)}
   ];
@@ -71,21 +72,22 @@ function putBack(project) {
   };
 }
 function changeProjectIcon(project) {
-  const picker = projectIconPicker({icon:projectAppearance(project).icon,color:() => projectAppearance(project).color,
+  const picker = projectIconPicker({icon:projectAppearance(project).icon,
     choose:icon => setAppearance(project,{icon}),toggled:() => placeAtRow(box,project)});
   const box = openPiece(project,{label:'Change icon',content:picker.element,undo:putBack(project)});
   box.querySelector('input:checked').focus();
 }
 function changeProjectColor(project) {
-  const look = projectAppearance(project);
-  const box = openPiece(project,{label:'Change color',content:colorChoices(look) + tintChoice(look),undo:putBack(project)});
-  box.addEventListener('change',({target:{name,value,checked}}) =>
-    setAppearance(project,{[name]:name === 'tint' ? checked : value}));
+  const box = openPiece(project,{label:'Change color',content:colorChoices(projectAppearance(project)),undo:putBack(project)});
+  box.addEventListener('change',({target}) => setAppearance(project,{color:target.value}));
   box.querySelector('input:checked').focus();
 }
 let pickProjectFolder;
 function changeFolder(project) {
   pickProjectFolder ??= createFolderMenu({root:workspace.body,page:shell.page,folders});
   pickProjectFolder({at:tree.querySelector(`.row[data-id="${project.id}"]`),machine:machineOf(project),automatic:true,current:project.path,
-    choose:path => changeDefaultFolder(project,path)});
+    choose(path) {
+      changeDefaultFolder(project,path);
+      patchAgents();
+    }});
 }

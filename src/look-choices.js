@@ -1,6 +1,6 @@
 // The small squares to choose an icon or a color from: in the panel of a chat, in the cards of the sidebar and in the
 // window of a new project. A place sets --look-columns when its row does not have eight squares.
-module.exports = `
+module.exports = `${require('no-color')}
 .look-choices {display:grid;grid-template-columns:repeat(var(--look-columns,8),1fr);gap:4px}
 .look-choices > div {display:contents}
 .look-choices :is(label,button) {position:relative;display:grid;place-items:center;height:32px;min-width:0;margin:0;padding:0;border-radius:6px;background:none;box-shadow:none;cursor:pointer}

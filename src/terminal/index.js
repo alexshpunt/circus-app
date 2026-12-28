@@ -2,7 +2,7 @@
 // Each choice in a new tab opens another one.
 const {answer,complete,folder} = require('terminal/commands');
 
-module.exports = function startTerminals({files,panels,clock,feedback,reviewThread,Pop,composerIcon,snapshots}) {
+module.exports = function startTerminals({files,panels,clock,contents}) {
   const styles = document.createElement('style');
   styles.textContent = require('terminal/styles');
   document.head.append(styles);
@@ -14,31 +14,23 @@ module.exports = function startTerminals({files,panels,clock,feedback,reviewThre
     root.id = 'docTerminal' + serial;
     root.className = 'review-frame';
     root.setAttribute('aria-label',label);
-    root.innerHTML = `<div class="review-head"><div class="review-bar">
-      <button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>
-    </div></div>
-    <div class="review-list" hidden aria-label="Annotations"></div>
+    root.innerHTML = `<div class="review-head"><div class="review-bar"></div></div>
     <div class="review-stage"></div>`;
     view.className = 'terminal';
     view.innerHTML = `<div role="log"></div><div class="terminal-prompt"><span><span class="t-path">${folder}</span>
       <span class="t-branch">retry-payments</span> $</span><input aria-label="Command" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
-    const stage = root.querySelector('.review-stage'),counter = root.querySelector('.review-count'),doc = {name:label,page:view};
+    const stage = root.querySelector('.review-stage'),doc = {name:label,page:view};
     stage.append(view);
     const openPanel = () => {
       if (!root.isConnected) document.getElementById('documents').append(root);
       panels.openReview(root,'',label);
     };
-    const notes = require('document-review/notes')({root,stage,counter,list:root.querySelector('.review-list'),feedback,reviewThread,panels,Pop,
-      repaint:() => drawing.refresh(),
-      prepare(note) {
+    const comments = contents.add({root,stage,current:() => doc,takesText:false,changed:() => comments.show(),isShown:() => panels.currentPane() === root.id,
+      open() {
         if (panels.currentPane() !== root.id) openPanel();
-        drawing.reach(note);
-        if (!note.strokes) return true;
-        note.target.scrollIntoView({block:'nearest'});
-        return false;
       },
       bring:({target}) => target.scrollIntoView({block:'nearest'})});
-    const drawing = snapshots.create({root,current:() => doc,before:counter,notes:() => notes});
+    const {notes} = comments;
     terminals.push(notes);
     const log = view.firstElementChild,prompt = view.lastElementChild,input = prompt.querySelector('input');
     const past = [];
@@ -114,7 +106,7 @@ module.exports = function startTerminals({files,panels,clock,feedback,reviewThre
     // A press writes into the prompt, as in a real terminal. A selection stays for the copy.
     view.onclick = event => {if (getSelection().isCollapsed && !event.target.closest('.snapshot')) input.focus({preventScroll:true})};
     openPanel();
-    drawing.show();
+    comments.show();
     notes.refresh();
     input.focus({preventScroll:true});
   }

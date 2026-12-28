@@ -15,7 +15,7 @@ const swatchCss=`<style>
   .icons svg,.icons .ico {width:16px;height:16px;stroke-linecap:round;stroke-linejoin:round} .icons svg[stroke=black] {stroke:currentColor}
   .icons small {color:var(--muted);font-size:12px}</style>`;
 const icon=(name,svg)=>`<div>${svg}<small>${name}</small></div>`;
-const uiIcons=['panel','side','bottom','window','file','folder','newProject','newChat','archive','trash','history','changes','browser','terminal','skill','prompt','branch','timer','machine','reasoning','mic','find','select','sleep'];
+const uiIcons=['panel','side','bottom','window','file','folder','newProject','newChat','archive','trash','history','changes','browser','terminal','skill','prompt','branch','timer','machine','reasoning','mic','find','select','sleep','done'];
 const textIcons=['copy','goto','quote','comment','file','skill','prompt','machine','folder','branch','reasoning','mic','side','bottom'];
 const signs=['plus','close','expand','collapse','send','stop','wave','menu','attach','actHide','actShow','latest','spinner'];
 const lineIcon=name=>['copy','goto',...signs.slice(7)].includes(name)?ICONS[name]:textIcon(name);
@@ -37,7 +37,6 @@ section('foundations','Foundations','Values that every block takes. Change them 
   {id:'ui-icons',name:'Interface icons',note:'The color set. Use it for the interface around the text: panels, menus, sidebar, commands. 16 px box, the drawing takes 15. In code: composerIcon.',html:()=>swatchCss+iconGrid(uiIcons,n=>ICONS[n]||composerIcon(n))},
   {id:'text-icons',name:'Text icons',note:'The line set, in the color of the text. Use it for actions on text, marks inside it, the composer and its status row. 16 px box, the drawing takes 13, the line is 1.1 px. In code: textIcon.',html:()=>swatchCss+iconGrid(textIcons,lineIcon)},
   {id:'signs',name:'Signs',note:'Arrows, plus, close and other marks without a body. Plain, next to either set.',html:()=>swatchCss+iconGrid(signs,lineIcon)},
-  {id:'chat-icons',name:'Agent and chat icons',note:'Color marks for agents and chats. The gradients come from Fluent System Icons, the flat pictures from Fluent Emoji. The library has '+Object.keys(sidebar.chatIconSources).length+' icons.',html:()=>swatchCss+'<div class="icons">'+
+  {id:'chat-icons',name:'Icons of agents, chats and projects',note:'The marks of the agents, and the one library for chats and projects. They come from Fluent System Icons. The library has '+Object.keys(sidebar.chatIconSources).length+' icons.',html:()=>swatchCss+'<div class="icons">'+
     ['pi','claude','codex','antigravity'].map(id=>icon(id,harness(id).replace('class="harness"','width="16" height="16"'))).join('')+Object.keys(sidebar.chatIconSources).map(n=>icon(n,chatIcon(n))).join('')+'</div>'},
-  {id:'project-icons',name:'Project icons',note:'An outline over a fill of 30%, in the one color of the project. The library has '+Object.keys(sidebar.projectIcons).length+' icons.',sheet:'sidebar',html:()=>swatchCss+iconGrid(Object.keys(sidebar.projectIcons),n=>sidebar.projectIcon({icon:n,color:'Blue'}))},
 ]);

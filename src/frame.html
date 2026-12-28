@@ -462,9 +462,11 @@ function renderTurn(x,i){
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
   patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
   main.classList.toggle('no-steps',!side.childElementCount);
-  draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning:!!(st.running&&x===turns.at(-1))});
+  const isRunning=!!(st.running&&x===turns.at(-1));
+  draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
+  embeds.paint(stack,{isRunning});
   refreshCallLayout(stack);
-  feedback?.refresh(main);
+  messageParts.drawn(main);
 }
 function renderProgress(turn){
   if(turn!==turns.at(-1))return;
@@ -486,14 +488,14 @@ function render(keepScroll){
   if(!keepScroll)followColumns();
 }
 function renderComposer() {
-  feedback?.documents.countQuotes();
+  messageParts.draftChanged();
   renderSessionInfo();
   $("modelChip").innerHTML = `<span>${esc(real ? modelCatalog.find(st.model).id : short(st.model))}</span>`;
   $("modelChip").hidden = !$("modelChip").textContent;
   $("levelChip").textContent = st.level;
   $("levelChip").hidden = !st.level;
   renderPrimary({
-    hasDraft: !!$("input").value.trim() || !!attachment || feedback?.has(),
+    hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,
     launching: launch && launch.phase !== 'failed',
     unavailable: connecting || disconnected,
@@ -595,7 +597,7 @@ new ResizeObserver(()=>{
   fitDraftToColumns();
   followColumns();
 }).observe($('chat'));
-let feedback;
+const messageParts=require('message-parts')({canSend:()=>!disconnected&&!connecting,message:()=>draftEditor.markdown(),submit:(...request)=>submit(...request),changed:()=>renderComposer()});
 /*DEMO*/
 if(host.native)Object.assign(window,{save,showSize});
 }

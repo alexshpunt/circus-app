@@ -3,6 +3,9 @@
 // so a step that looks as before is not read again: its place in the new HTML is only a mark.
 const fresh = new Map();
 let kept;
+// Pages, pictures and films of the answers that lost their place in this change. A frame starts again when it leaves the
+// document, so they wait in a hidden box of it and go to their new place with moveBefore.
+const EMBED = '.reply-embed',waiting = Object.assign(document.createElement('div'),{hidden:true});
 
 /** The HTML of a step with this ID, or its mark if the page shows this HTML already. */
 function stepOnce(id, html) {
@@ -17,6 +20,7 @@ function patchContent(parent, html) {
   kept = new Map();
   for (const {id} of template.content.querySelectorAll('[data-drawn]')) kept.set(id,document.getElementById(id));
   patchChildren(parent,template.content);
+  if (waiting.isConnected) bringBack(parent);
   for (const [id,drawnFrom] of fresh) {
     const step = document.getElementById(id);
     if (step && parent.contains(step)) step.drawnFrom = drawnFrom;
@@ -30,8 +34,29 @@ const isMark = node => node.dataset?.drawn !== undefined;
 function fill(node) {
   if (node.nodeType === 1) for (const mark of node.querySelectorAll('[data-drawn]')) mark.replaceWith(kept.get(mark.id));
 }
+/** Takes a node out of the page, and keeps the embeds in it. */
+function takeOut(node) {
+  if (waiting.moveBefore && node.nodeType === 1 && node.isConnected) {
+    const boxes = [...node.matches(EMBED) ? [node] : [],...node.querySelectorAll(EMBED)].filter(box => box.childElementCount);
+    if (boxes.length && !waiting.isConnected) document.body.append(waiting);
+    for (const box of boxes) waiting.moveBefore(box,null);
+  }
+  if (node.parentNode !== waiting) node.remove();
+}
+const sameData = (a,b) => JSON.stringify(a.dataset) === JSON.stringify(b.dataset);
+function bringBack(parent) {
+  for (const place of parent.querySelectorAll(EMBED + ':empty')) {
+    const box = [...waiting.children].find(box => sameData(box,place));
+    if (!box) continue;
+    place.parentNode.moveBefore(box,place);
+    place.remove();
+  }
+  waiting.replaceChildren();
+  waiting.remove();
+}
 function replace(old, next) {
-  old.replaceWith(next);
+  old.before(next);
+  takeOut(old);
   fill(next);
 }
 
@@ -40,7 +65,7 @@ function patchNode(old, next) {
   if (old.id && old.id === next.id && old.matches('.compact')) return;
   // An extension filled this block.
   if (old.classList?.contains('reply-block')) {
-    if (JSON.stringify(old.dataset) !== JSON.stringify(next.dataset)) replace(old,next);
+    if (!sameData(old,next)) replace(old,next);
     return;
   }
   if (old.isEqualNode(next)) return;
@@ -52,7 +77,7 @@ function patchNode(old, next) {
     return;
   }
   if (old.nodeType !== 1) return;
-  const keepFold = old.matches('.tool-section,.action-row,.code-gap,.call,.thought,.compact');
+  const keepFold = old.matches('details:not([class]),.tool-section,.action-row,.code-gap,.call,.thought,.compact');
   for (const {name} of [...old.attributes]) {
     if (name === 'open' && keepFold) continue;
     if (!next.hasAttribute(name)) old.removeAttribute(name);
@@ -77,10 +102,13 @@ function patchChildren(parent, next) {
     } else if (node.id && node.id !== old.id && ids.has(old.id)) {
       old.before(node);
       fill(node);
-    } else if (known.has(node)) old.replaceWith(node);
+    } else if (known.has(node)) {
+      old.before(node);
+      takeOut(old);
+    }
     else patchNode(old,node);
   });
-  while (parent.childNodes.length > nodes.length) parent.lastChild.remove();
+  while (parent.childNodes.length > nodes.length) takeOut(parent.lastChild);
 }
 
 // A selection ending at the edge of a paragraph must not grow with it.

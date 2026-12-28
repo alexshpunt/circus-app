@@ -128,5 +128,5 @@
 
   const preview=require('editor/image-viewer')({opening:()=>hide()});
   document.addEventListener('click',e=>{
-    if(e.target.matches('#rich img[src],.bubble img[src]')){e.preventDefault();e.stopPropagation();preview.open(e.target)}
+    if(e.target.matches('#rich img[src],.bubble img[src],.reply-embed:not(.ask-row *) img[src]')){e.preventDefault();e.stopPropagation();preview.open(e.target)}
   },true);

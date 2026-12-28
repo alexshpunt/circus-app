@@ -90,7 +90,7 @@ class FakeHost {
       const output = this.outputs[decodeURIComponent(request.url.split('/')[2])];
       return output === undefined ? response.writeHead(404).end('This terminal is gone') : response.end(output);
     }
-    if (request.url === '/helpers') return this.helpers ? response.end(JSON.stringify(this.helpers)) : response.writeHead(404).end();
+    if (request.url.startsWith('/helpers')) return this.#listHelpers(request.url,response);
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
     if (request.url === '/journal?native=false') {
       response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal});
@@ -116,6 +116,15 @@ class FakeHost {
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
     response.writeHead(202).end();
     this.#take(JSON.parse(body));
+  }
+  #listHelpers(path, response) {
+    const list = path === '/helpers' ? this.helpers : this.closed;
+    if (list) response.end(JSON.stringify(list));
+    else response.writeHead(404).end();
+    // One more helper closes before the next question.
+    const next = this.closesNext;
+    this.closesNext = undefined;
+    if (next) this.closeHelper(next);
   }
   #page({session}) {
     const updates = this.stored.map(value => ({sessionUpdate:'user_message',messageId:value,content:[{type:'text',text:value}]}));
@@ -154,6 +163,11 @@ class FakeHost {
   /** The host loses the agent, which works on. */
   lose() {
     this.#add('host',undefined,`Lost the connection to the keeper (session ${SESSION})`);
+  }
+  closeHelper({agent,session}) {
+    this.helpers = this.helpers.filter(helper => helper.session !== session);
+    this.closed = [...this.closed ?? [],{agent,session}];
+    this.#add('host',{method:'_circus/helpers_changed',params:{agent,session}});
   }
   startHelper(helper) {
     this.helpers = [...this.helpers,helper];
@@ -316,6 +330,21 @@ test('the window learns which chats the agents of each machine started',async ()
   assert.deepEqual(seen[1],[undefined,['h1','h2']]);
   await agents.giveBack('h2');
   assert.deepEqual(here.givenBack,['/helpers/h2/give-back']);
+  // An agent closed one.
+  const gone = [];
+  agents.watchHelpers((helpers,machine,closed) => gone.push(closed.map(({session}) => session)));
+  here.closeHelper({agent:'pi',session:'h2'});
+  await until(() => gone.length > 1);
+  assert.deepEqual([seen[2],gone],[[undefined,['h1']],[[],['h2']]]);
+  // The next one closes while the window asks for the lists, and it is never in both.
+  here.startHelper({agent:'pi',session:'h3',owner:known.owner});
+  await until(() => seen.at(-1)[1].includes('h3'));
+  const both = [];
+  agents.watchHelpers((helpers,machine,closed) => both.push(...helpers.filter(({session}) => closed.some(chat => chat.session === session))));
+  here.closesNext = {agent:'pi',session:'h3'};
+  here.startHelper({agent:'pi',session:'h4',owner:known.owner});
+  await until(() => gone.at(-1).includes('h3'));
+  assert.deepEqual([seen.at(-1)[1],both],[['h1','h4'],[]]);
   // A host from before the helpers still works.
   const {answers} = await openWindow('far');
   assert.equal(answers(),far.answer);

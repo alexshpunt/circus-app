@@ -15,7 +15,7 @@ flowchart LR
 | Part | What it does |
 | --- | --- |
 | Interface, [src](../src) | Everything that the user sees. It knows one format of messages and no protocol of a certain agent |
-| Windows app, [windows](../windows) | Windows, web pages, saved passwords, databases of extensions and updates. It has no logic of the product |
+| Windows app, [windows](../windows) | Windows, web pages, the folder dialog, saved passwords, databases of extensions and updates. It has no logic of the product |
 | Watcher, [src/windows-preview.mjs](../src/windows-preview.mjs) | Assembles the page, connects it with the core, finds and opens files, reads extensions and builds updates |
 | Agent host, in Circus Core | Starts the agents, converts their protocols and keeps the history |
 
@@ -45,7 +45,7 @@ The interface is HTML, CSS and JavaScript, so a change needs no compilation. We 
 
 ### Real web pages lie over the interface
 
-A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture.
+A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. Only an element that lets the pointer through must be in its list.
 
 ### Extensions run in the page
 

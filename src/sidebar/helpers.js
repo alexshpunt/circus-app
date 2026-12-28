@@ -67,14 +67,17 @@ function showOwners() {
 
 // The owners that the hosts told last, by machine and helper.
 const toldOwners = new Map();
-// The host tells which helpers run. The rows of the others stay as they are.
-function showHelpers(helpers, machine) {
+// The host tells which helpers run and which ones an agent closed. The rows of the others stay as they are.
+function showHelpers(helpers, machine, closed) {
   const place = chat => chat && `${chat.agent}\n${chat.session}`;
-  const known = new Map();
+  const known = new Map(),gone = new Set(closed.map(place)),leaving = [];
   for (const chat of descendants(state.root)) {
     const session = chat.type === 'topic' && shell.sessionOf(chat);
-    if (session && session.machine === machine) known.set(place(session),chat);
+    if (!session || session.machine !== machine) continue;
+    if (gone.has(place(session)) && !chat.gone) leaving.push(chat);
+    else known.set(place(session),chat);
   }
+  if (leaving.length) takeAway(leaving);
   const isMoved = followOwners(helpers,machine,known,place);
   const fresh = [];
   // An owner can be a helper itself, and then it can come later in the list.

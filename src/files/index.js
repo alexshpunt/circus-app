@@ -1,11 +1,12 @@
 // Files: the documents of the agent and any file of the project in the side panel, with comments as in Changes.
 // The tree chooses the file, and a viewer shows it (viewer.js).
 const {rowsOf,artifactRows,createTree} = require('files/tree');
+const {findPlace} = require('contents/places');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js). */
-module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,feedback,composerIcon,steps,restoreDocumentNote,openWith}) {
+module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,composerIcon,steps,openWith}) {
   const {fileName,counted,chevron,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -25,7 +26,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   const rows = [...artifactRows(made),...rowsOf(files,{all:false})];
   // What the machine knows about the folder of the chat.
   let folder, place;
-  const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,
+  const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,restore,
     isShown:() => root.isConnected && panels.currentPane() === root.id,
     bring({file}) {
       tree.choose(file);
@@ -64,6 +65,23 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
     treePlace.place();
   }
 
+  // The comments from before, and the question that the example has.
+  function restore() {
+    if (!notes.isOn()) return;
+    if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
+    for (const mark of notes.documents.entries()) {
+      if (disk) {
+        viewer.keep(mark);
+        continue;
+      }
+      const entry = docs.find(({name}) => name === mark.artifact);
+      // The same file can have a comment in Changes.
+      if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
+      ready(entry);
+      const note = findPlace(entry,mark);
+      if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
+    }
+  }
   async function looked() {
     if (place !== disk.place()) await enter();
     if (!treeBox.hidden) await source.renew();
@@ -95,19 +113,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   });
 
   viewer.refreshHead();
-  if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
-  for (const mark of feedback.documents.entries()) {
-    if (disk) {
-      viewer.keep(mark);
-      continue;
-    }
-    const entry = docs.find(({name}) => name === mark.artifact);
-    // The same file can have a comment in Changes.
-    if (!entry || mark.anchor?.rows && !mark.anchor.file) continue;
-    ready(entry);
-    const note = entry.restore && !mark.anchor.shot ? entry.restore(mark) : restoreDocumentNote(docs,mark);
-    if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
-  }
+  restore();
   notes.refresh();
   panels.offer({name:'Files',icon:'folder',facts:[made.length && counted(made.length,'artifact'),!disk && counted(files.length,'file')].filter(Boolean).join(' · '),open:openView});
   if (made.length) open(docs[0]);

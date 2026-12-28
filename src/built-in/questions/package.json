@@ -22,8 +22,8 @@
       "- An option is `- Label | description`. End it with `(recommended)` if you recommend it. Write `- [ ] Label` for each option when the user can choose several. Without options the user types the answer.",
       "- Write \"```question background\" when you can go on without the answer. Such a question does not stop your work, and it stays open until the user answers it. Add the line `For now: <what you do until the answer>`.",
       "- Add the line `Urgent: <reason>` only when a late answer does harm. Without a reason nothing is urgent.",
-      "- Add a line `Context: <path>` for each file that the user must read to decide. The user reads and comments on it next to the question.",
-      "- The question and the options are plain text. Explain above the block, in the ordinary text of your answer, what the user must know to decide.",
+      "- Add a line `Context: <path>` for each file that the user must read to decide. The question shows it: a picture, an HTML page, Markdown or code. The user can comment on it.",
+      "- The question and the label of an option can have pictures, such as `- ![Round icon](/tmp/round.png) | softer`. The rest of them is plain text. Explain above the block, in the ordinary text of your answer, what the user must know to decide.",
       "- The user can always type an own answer or mark a question as not needed. Do not add options for this.",
       "",
       "End your turn after a question without `background`. After a background question go on with your work."

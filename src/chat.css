@@ -72,6 +72,7 @@
 .call [data-zoom-call]{visibility:hidden}
 .call .clipped [data-zoom-call]{visibility:visible}
 .call .call-actions svg{height:16px;width:16px}
+.no-comments [data-comment-call]{display:none}
 .call time.pending{background:var(--input);height:9px;color:transparent;border-radius:3px}
 #main .call time{white-space:nowrap;flex:none}
 #main .call-content .tool-section pre{font-family:var(--mono)}

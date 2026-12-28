@@ -1,0 +1,36 @@
+---
+name: circus-interface
+description: Use when you add, change or fix anything that the user sees in Circus, such as a panel, a card, a list, a menu, a button or an icon.
+---
+
+# The interface of Circus
+
+The principles are in [the design](../../../docs/design.md), and the shared elements in [Reuse elements](../../../AGENTS.md#reuse-elements). These rules are for the mistakes that agents make again and again.
+
+## Icons
+
+The color set is the default. The line set is the exception.
+
+- Give each header, card, group, row, menu item, tab and state an icon of the color set. Take it from [action-icons.js](../../../src/action-icons.js), in an extension with `kit.icon(name)`. A group in the sidebar takes it from [the library](../../../src/sidebar/icon-library.js) with `look: {icon, color}`.
+- Use the line set, `kit.textIcon(name)`, only for tools for text, such as Copy and Quote, for the row below the message field and for the bars of the viewers.
+- If the color set has no icon for your purpose, add one. Do not take a line icon in its place. Look first in the library: a drawing from there, such as **Checkmark circle**, can go into `action-icons.js`. If not, take the color version from Fluent System Icons. Give it its visible part in `ink`, and add its name to [the UI kit](../../../kit/sections/foundations.js).
+- Use one icon for one meaning everywhere. An answer that is there is `done`, in a header, in an option and in a step.
+
+## Lists of cards
+
+- Do not repeat the icon of a header on its rows: it says nothing new. A row has an icon of its own only when the rows differ in it, such as the agents of the chats.
+- Give all groups of one list the same style: the same kind of header, the same rows, the same place for the note and the buttons. Only the icon, the name and the tint differ.
+- Keep the note on the right of a row in one line with an ellipsis. The opened row shows all of it. A note that wraps makes a tall empty card.
+- Say in an empty group that it is empty, as **Empty project** in the sidebar.
+
+## Content in an answer
+
+Everything that Circus puts into an answer, a question or a block of an extension can be copied and expanded.
+
+- Add a new kind of content to [kinds.js](../../../src/embeds/kinds.js). It draws only the content and says what Copy gives. The header with Expand, Open and Copy comes from [insert.js](../../../src/embeds/insert.js). Do not build a second one.
+- Copy gives the source of the content, and not the part on the screen.
+- Add a short and a long sample of the kind to `checks/embeds-kinds.cjs`. The check fails without them.
+
+## Before you report
+
+Look at the changed place with real content: a long name, a long note, many rows and no rows, in the light and in the dark theme.

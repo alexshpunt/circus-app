@@ -15,6 +15,8 @@ internal sealed class Preview : IDisposable
     public event Action<string, JsonElement>? AppMessage;
     // The feed also carries the messages of the chats to the agents and back.
     public bool HasAgents => process != null;
+    /// <summary>The WSL distribution of the agents. Null without agents.</summary>
+    public string? Distribution { get; }
     readonly Process? process;
     // The files of extensions that the watcher still reads, by the number of the request.
     readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> reading = new();
@@ -43,7 +45,9 @@ internal sealed class Preview : IDisposable
         try
         {
             process = Process.Start(info);
-            if (process != null) _ = ReadPages(process.StandardOutput);
+            if (process == null) return;
+            Distribution = distro;
+            _ = ReadPages(process.StandardOutput);
         }
         catch (System.ComponentModel.Win32Exception) { /* Use the embedded page without WSL. */ }
     }

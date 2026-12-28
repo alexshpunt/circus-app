@@ -1,4 +1,4 @@
-// Comments on what an extension shows and that does nothing for them itself: a block in an answer, and a tab.
+// Comments on what an extension shows and that does nothing for them itself: a block in an answer, a view, and a tab.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {openWithExtensions} = require('./lib/extension-agent.cjs');
@@ -18,6 +18,12 @@ const PLAN = `export default function (circus) {
     tab.box.innerHTML = '<div class="review-bar"><button>Again</button></div><div class="plan" style="flex:1;overflow:auto;padding:16px"><h2>Moving day</h2><ul>' + list() + '</ul><p>It starts at nine.</p></div>';
     tab.box.querySelector('button').onclick = () => {presses++;paint()};
   }
+  let late = 0,hasDate = true;
+  circus.addMessagePart({has:() => hasDate,take() {hasDate = false;return {text:'The date is Sunday.'}}});
+  const view = circus.addView('end-of-chat',box => {
+    box.innerHTML = '<p>The van ' + (late < 2 ? 'comes at noon' : 'is late') + '.</p><button>Later: ' + late + '</button>';
+    box.querySelector('button').onclick = () => {late++;view.update()};
+  });
   circus.addBlock('plan',(box, {source}) => {
     let count = 0;
     const draw = () => {
@@ -26,6 +32,15 @@ const PLAN = `export default function (circus) {
     };
     draw();
   });
+}`;
+
+// It has comments of its own on a part of its tab. All other text keeps the automatic ones.
+const SHELF = `export default function (circus) {
+  const comments = circus.addComments(),tab = circus.addTab({name:'Shelf',icon:'file',open:() => tab.open()});
+  tab.box.innerHTML = '<p class="outer">The books are above.</p><div class="inner" style="position:relative;height:200px"><div class="review-page" tabindex="0"><p>The box is empty.</p></div></div>';
+  const root = tab.box.querySelector('.inner'),page = root.firstElementChild,doc = {name:'Box',page,scope:'Lid'};
+  comments.addContent({root,stage:root,current:() => doc,isShown:tab.isCurrent,open() {}}).passages.watch(doc);
+  circus.addView('end-of-chat',box => {box.innerHTML = '<p>The shelf is full.</p>'});
 }`;
 
 (async () => {
@@ -38,7 +53,7 @@ const PLAN = `export default function (circus) {
     console.error(errors.join('\n'));
     await shot('failed');
   };
-  const app = await openWithExtensions(page,{extensions:{plan:'Plan'},entries:[],readFile:() => PLAN,
+  const app = await openWithExtensions(page,{extensions:{plan:'Plan',shelf:'Shelf'},entries:[],readFile:name => ({plan:PLAN,shelf:SHELF})[name],
     reply:'Here is the plan.\n\n```plan\nWe move on Sunday.\n```\n\nTell me what is missing.'});
   const at = selector => app.locator(selector),marked = name => at('body').evaluate((body,name) => [...CSS.highlights.get(name) ?? []].map(String),name);
   const draft = at('.annotations'),block = at('.reply-block');
@@ -67,6 +82,29 @@ const PLAN = `export default function (circus) {
   assert.equal(await chatPopup.locator('textarea').inputValue(),'Sunday is too late');
   await page.keyboard.press('Escape');
 
+  // A view next to the message field takes comments on its text and has no buttons for them.
+  const view = at('.extension-frame').filter({hasText:'The van'}),viewPopup = at('#main>.review-thread:popover-open'),later = view.getByRole('button',{name:'Later'});
+  await view.getByText('comes at noon').click({clickCount:3});
+  await viewPopup.locator('[data-act=comment]').click();
+  await shot('view');
+  const field = await viewPopup.boundingBox(),place = await view.boundingBox();
+  assert.ok(field.y + field.height <= place.y + 1,'the window covers the view');
+  await viewPopup.locator('textarea').fill('Come earlier');
+  await viewPopup.locator('textarea').press('Enter');
+  await viewPopup.waitFor({state:'hidden'});
+  assert.equal(await view.locator('.inspect,.draw-view,.review-count').count(),0);
+  await later.click();
+  assert.deepEqual(await marked('review-draft'),['The van comes at noon.']);
+  await later.click();
+  assert.deepEqual(await marked('review-draft'),[]);
+  await draft.getByRole('button').first().click();
+  await draft.locator('.jump-note',{hasText:'Come earlier'}).click();
+  await view.locator('.gone-text',{hasText:'The van comes at noon.'}).waitFor();
+  assert.equal(await viewPopup.locator('textarea').inputValue(),'Come earlier');
+  await shot('view-gone');
+  await page.keyboard.press('Escape');
+  await view.locator('.gone-text').waitFor({state:'hidden'});
+
   // The tab has the tools of all views, and its own content below them.
   await openView(app,'Plan');
   const tab = at('#docExtension-plan'),popup = tab.locator('.review-thread'),count = tab.locator('.review-count');
@@ -92,7 +130,7 @@ const PLAN = `export default function (circus) {
   await page.mouse.up();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await draft.filter({hasText:'5 annotations'}).waitFor();
+  await draft.filter({hasText:'6 annotations'}).waitFor();
   assert.deepEqual(await marked('review-draft'),['Rent a van']);
   await shot('tab');
 
@@ -127,20 +165,45 @@ const PLAN = `export default function (circus) {
   assert.equal(await words.inputValue(),'We have one');
   assert.equal(await tab.locator('.gone-text').isVisible(),false);
   await page.keyboard.press('Escape');
-  assert.deepEqual((await marked('review-draft')).sort(),['Pack the boxes','Rent a van']);
+  assert.deepEqual((await marked('review-draft')).sort(),['Pack the boxes','Rent a van','The van comes at noon.']);
   await shot('again');
 
   // The agent gets the comments with their words and the picture with the drawing.
+  // The agent can run on this machine, so the message goes without a network too.
+  await page.context().setOffline(true);
   await at('#input').click();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.sent.length > 0);
+  await page.context().setOffline(false);
   const [{prompt}] = await page.evaluate(() => window.sent),text = prompt.map(part => part.text ?? '').join('\n');
-  for (const part of ['Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
+  for (const part of ['Plan view','Come earlier','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
+  assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
+
+  // Own comments on a part of the tab leave the automatic ones on all other text, and on the view.
+  await openView(app,'Shelf');
+  const shelf = at('#docExtension-shelf'),note = shelf.locator('.review-thread');
+  for (const [words,sent] of [['The books are above.','Shelf tab · Start'],['The box is empty.','Box · Lid']]) {
+    await shelf.getByText(words).click({clickCount:3});
+    await note.locator('[data-act=comment]').first().click();
+    assert.equal(await note.count(),1,'two windows for ' + words);
+    await note.locator('textarea').fill('About ' + sent);
+    await note.locator('textarea').press('Enter');
+    await note.waitFor({state:'hidden'});
+  }
+  await at('.extension-frame').getByText('The shelf is full.').click({clickCount:3});
+  await viewPopup.locator('[data-act=comment]').click();
+  await viewPopup.locator('textarea').fill('Not yet');
+  await viewPopup.locator('textarea').press('Enter');
+  await at('#input').click();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.sent.some(({prompt}) => prompt?.some(({text}) => text?.includes('Not yet'))));
+  const last = await page.evaluate(() => window.sent.findLast(({prompt}) => prompt).prompt.map(({text}) => text ?? '').join('\n'));
+  for (const part of ['Shelf tab · Start','Box · Lid','Shelf view']) assert.ok(last.includes(part),`${part} is missing in ${last}`);
   assert.deepEqual(errors,[]);
 
   await browser.close();
-  console.log('The blocks and tabs of an extension take comments, which follow their words.');
+  console.log('The blocks, views and tabs of an extension take comments, which follow their words.');
 })().catch(async error => {
   console.error(error);
   await failed?.();

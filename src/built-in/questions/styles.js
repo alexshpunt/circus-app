@@ -1,6 +1,8 @@
 // Only the layout. Every plate, color, icon, field and button has the styles of Circus.
 module.exports = `
 .ask-user-tab {outline:none}
+/* The context brings its own buttons for comments. A second row, only on the list, would move the steps under the pointer. */
+.review-frame:has(>.changes-view .ask-user-tab)>.review-head {display:none}
 .ask-user-tab [hidden] {display:none}
 .ask-body {display:flex;flex:1;flex-direction:column;min-height:0}
 .ask-steps {display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
@@ -17,6 +19,13 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask .annotations {margin:0 0 4px}
 .ask-head {display:flex;align-items:flex-start;gap:8px}
 .ask-head strong {flex:1;min-width:0;white-space:pre-line}
+.ask-prompt {flex:1;min-width:0;font-weight:600}
+.ask-head :is(.ask-prompt,.ask-prompt>p):first-child {margin-top:0}
+.ask>.reply-embed {margin:0}
+.ask-row .md>p {margin:0}
+.ask-row .reply-embed {margin-block:4px}
+.ask-row .reply-embed img {max-height:200px;cursor:inherit}
+.ask-row .embed-page {pointer-events:none}
 .ask-head .iconbtn {margin:-4px -6px -4px 0}
 .ask-head .minibtn {flex:none;margin-block:-4px}
 .ask .ask-fact.ask-fact {margin:0;color:var(--ink-secondary)}
@@ -27,15 +36,17 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-row.view-row span:not(.ico) {white-space:normal;overflow-wrap:anywhere}
 .ask-row.view-row small {flex:0 1 auto;max-width:60%;text-align:right;overflow-wrap:anywhere}
 .ask-row.view-row .ask-key {flex:none;width:16px;text-align:center}
-.ask-list {flex:1;min-height:0;overflow:auto;padding:8px 12px 16px}
-.ask-group {display:flex;align-items:center;min-height:32px;margin:8px 0 6px}
-.ask-group strong {flex:1;min-width:0;font-weight:600}
-.ask-group .minibtn {flex:none}
+.ask-list {flex:1;min-height:0;overflow:auto;padding:8px}
+.ask-list>.fold-card+.fold-card {margin-top:8px}
+.ask-list .minibtn {flex:none}
+.ask-waiting {--card-tint:#ffb52e;--card-share:9%}
+.ask-lead {display:grid;flex:none;place-items:center;width:16px;height:20px}
+/* The card is the frame of its form. */
+.ask-list .ask {margin:0;padding:0;border-radius:0;background:none;box-shadow:none}
+.ask-list .card-body>.md {margin-bottom:12px}
 .ask-head small {color:var(--ink-secondary);font-size:12px}
-.ask-list .ask-options+.ask-group {margin-top:20px}
-.ask-user-tab>.ask-end {flex:none;padding:8px 12px 12px}
 .ask-end .launch-error {margin:0}
-.ask-answer .ask-end .launch-error {margin-top:12px}
+:is(.ask-answer,.card-body) .ask-end .launch-error {margin-top:12px}
 .reply-block .ask~* .ask-actions {margin-top:12px}
 .reply-block .launch-error {margin:12px 0}
 .ask-inbox .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

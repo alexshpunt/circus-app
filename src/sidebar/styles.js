@@ -2,7 +2,6 @@ module.exports=`
 :host {
   color-scheme: light;
   --paper:var(--sidebar-paper); --grain:#e7dfd1; --sheet:#faf6ee; --select:var(--chosen); --edge:#a69e90;
-  --glint:#ffffff42; --ambient:#5940190c;
   --fg:var(--ink-secondary); --ink:#393530; --muted:#726b62; --line:#898176;
   --on-select:var(--chosen-ink); --hover:#ebe3d5; --focus:var(--row-focus); --error:#a62626;
   --base:#fffdf9; --panel:#faf7f1; --rule:var(--sidebar-rule); --shade:#3624091c;
@@ -12,7 +11,6 @@ module.exports=`
 }
 :host-context([data-theme=ink]) {
   color-scheme: dark;
-  --glint:#ffffff09; --ambient:#0002;
   --sheet:#302e2c; --grain:#383531; --edge:#928374;
   --ink:#ebdbb2; --muted:#bdae93; --line:#a89984;
   --hover:#3c3836; --error:#fb8674;
@@ -53,12 +51,15 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines>* {overflow:hidden;line-height:17px;text-overflow:ellipsis;white-space:nowrap}
 .lines small {font-size:12px;color:var(--muted)}
 .current .lines small {color:inherit}
-#tree,#sections {
+#tree {display:contents}
+#list,#sections,#shelf {
+  /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
+  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
+}
+#list,#sections {
   /* The cards keep the gap of the header buttons to every edge, so they end in one line. At the sides the scrollbar
      has a part of it. */
   scrollbar-gutter:stable both-edges;
-  /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
-  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
   padding:var(--edge-gap) calc(var(--edge-gap) - 4px);
   overflow:auto;flex:auto;
 }
@@ -68,6 +69,12 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .entry {position:relative;min-width:170px;margin-bottom:var(--gap);display:flow-root}
 .entry:last-child {margin-bottom:0}
 .children {margin-top:var(--gap)}
+/* Hidden keeps to the bottom edge. The list scrolls above it, and the notice of a move comes between them. */
+#shelf:not([hidden]) {order:1;flex:none;display:flex;max-height:50%;box-sizing:border-box;padding:var(--edge-gap);border-top:1px solid var(--rule)}
+#shelf>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
+#shelf>.entry>.row {flex:none}
+/* The scrollbar stands in the padding, so the cards end in one line with the row above them. */
+#shelf>.entry>.children {overflow:auto;scrollbar-gutter:stable;margin-right:-4px;padding-bottom:2px}
 #notice:not([hidden]) {display:flex;align-items:center;gap:8px;padding:8px var(--inset);background:var(--panel)}
 #notice span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #notice button {color:var(--focus);margin-left:auto}
@@ -106,6 +113,11 @@ ${require('sidebar/project-styles')}
 .row .icon-button {--plate-y:calc((var(--row) - 26px)/2);--plate-x:var(--gap)}
 .row .icon-button + .icon-button {margin-left:calc(-1*var(--gap))}
 .children {padding-left:var(--indent)}
+/* The projects around a hidden row only tell where it belongs. */
+.around>.row.history {background:none;box-shadow:none}
+.around>.row>.primary {color:var(--muted)}
+.around>.row>.primary>.name {font-weight:400;flex:0 1 auto}
+.around>.row>.primary>.project-icon {opacity:.6}
 .empty {padding:10px var(--step);overflow-wrap:anywhere}
 .error {color:var(--error);overflow-wrap:anywhere}
 @container (width < 490px) {

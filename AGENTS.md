@@ -1,6 +1,6 @@
 # Circus
 
-Read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
+Use the skill [circus-interface](./.agents/skills/circus-interface/SKILL.md) and read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
 
 ## Share the checkout
 
@@ -20,6 +20,8 @@ The Windows app shows each commit of its checkout at once. Commit only a complet
 - Never edit the generated `prototype.html` by hand.
 - Register a new file in `src/editor/vendor/modules.json`, and update [the list of the files](./docs/source-map.md).
 - A new file that the watcher imports also goes into `windows/watcher-files.txt`.
+- What the agent must know about Circus is in `circus.instructions`. When you add or change something that an answer can show, change these lines with an example in the same commit. They are in [the guide](./src/built-in/guide/package.json), or in the `package.json` of the extension that draws it.
+- What the agent must know about `hc` is in its manual `hc --skill`. A new or changed command of Circus Core changes the manual in the same commit. The guide has only the start and the end of a helper.
 - Put samples only into files that [the list of stand-ins](./src/app/stand-ins.mjs) replaces in the app.
 
 ## Reuse elements

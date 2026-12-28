@@ -10,7 +10,6 @@
   "files": [
     "index.js",
     "site.js",
-    "site-notes.js",
     "samples.js",
     "pages.js",
     "address.js",
@@ -31,7 +30,6 @@
     "password-names.js",
     "password-settings.js",
     "password-styles.js",
-    "inside/index.js",
     "inside/sign-in.js"
   ]
 }

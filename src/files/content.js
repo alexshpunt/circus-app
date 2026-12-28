@@ -1,6 +1,7 @@
 // The content of a file from the disk: it comes when the file opens, and again when the file changes.
 // The comments of the file wait in the list meanwhile. Then each one finds its place again.
 const {inPage} = require('files/again');
+const {markOf,findPlace} = require('contents/places');
 const {sizeText} = require('files/formats');
 // A short wait shows nothing, so the panel does not flicker.
 const PATIENCE_MS = 300;
@@ -17,7 +18,7 @@ function discard({film,picture,pictures = []}) {
  * needs this file now. `done(entry)` runs after each drawing. `formatOf(path)` is the format of a kind that an extension
  * added.
  */
-module.exports = function createContent({disk,prepare,draw,notes,shown,done,formatOf,documentMark,restoreDocumentNote,esc,fileName}) {
+module.exports = function createContent({disk,prepare,draw,notes,shown,done,formatOf,esc,fileName}) {
   const {annotations,documents} = notes;
   let isClosed = false;
   const fileOf = note => note.doc.host || note.doc;
@@ -37,17 +38,10 @@ module.exports = function createContent({disk,prepare,draw,notes,shown,done,form
     done(entry);
   }
 
-  function find(entry,mark,note) {
-    if (entry.live) return entry.live.restore(entry,mark,note);
-    if (mark.anchor.shot) return entry.shots.restore(entry,mark);
-    if (entry.image) return mark.anchor.target || mark.anchor.rows ? null : entry.image.restore(mark);
-    if (entry.restore) return mark.anchor.rows && entry.restore(mark);
-    return mark.anchor.target ? inPage(entry,mark,restoreDocumentNote) : null;
-  }
   // The message names the place of a comment, so a comment that waits for it follows its text.
   function follow(note) {
     if (!note.mark || note.mark.sent) return;
-    const {scope,anchor} = documentMark(note);
+    const {scope,anchor} = markOf(note);
     if (scope === note.mark.scope && JSON.stringify(anchor) === JSON.stringify(note.mark.anchor)) return;
     Object.assign(note.mark,{scope,anchor});
     documents.commit(note.mark);
@@ -55,7 +49,7 @@ module.exports = function createContent({disk,prepare,draw,notes,shown,done,form
   // A comment on lines or text is a plain object. A pin has buttons of its own, which know only the new one.
   function settle(entry,held) {
     for (const [note,mark] of held) {
-      const place = find(entry,mark,note);
+      const place = findPlace(entry,mark,{note,inPage});
       if (!place || place.lost) {
         Object.assign(note,{waiting:false,lost:mark.anchor,code:mark.code,range:null,rows:null,target:entry.page});
         continue;
@@ -104,7 +98,7 @@ module.exports = function createContent({disk,prepare,draw,notes,shown,done,form
   }
   async function put(entry,got) {
     // The marks know their places only in the old content.
-    const held = notesOf(entry).filter(note => isWaiting(note) || !note.doc.shot).map(note => [note,isWaiting(note) ? note.mark : documentMark(note)]);
+    const held = notesOf(entry).filter(note => isWaiting(note) || !note.doc.shot).map(note => [note,isWaiting(note) ? note.mark : markOf(note)]);
     const {file} = entry,old = {image:entry.image,picture:file.picture,pictures:file.pictures,film:file.film};
     for (const key of ['text','cut','blob','picture','pictures','film','sound','html','used','problem']) delete file[key];
     Object.assign(file,got);

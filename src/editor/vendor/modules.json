@@ -2,6 +2,9 @@
   "markdown-it": [
     "markdown-it.js"
   ],
+  "dompurify": [
+    "dompurify.js"
+  ],
   "orderedmap": [
     "orderedmap.js"
   ],
@@ -67,18 +70,6 @@
   "editor/quote": [
     "../quote.js"
   ],
-  "annotations/collection": [
-    "../../annotations/collection.js"
-  ],
-  "annotations/context": [
-    "../../annotations/context.js"
-  ],
-  "annotations/reaction-list": [
-    "../../annotations/reaction-list.js"
-  ],
-  "annotations/popup-frame": [
-    "../../annotations/popup-frame.js"
-  ],
   "dialog-styles": [
     "../../dialog-styles.js"
   ],
@@ -96,9 +87,6 @@
   ],
   "picture-menu": [
     "../../picture-menu.js"
-  ],
-  "annotations/quoted-picture": [
-    "../../annotations/quoted-picture.js"
   ],
   "cross": [
     "../../cross.js"
@@ -133,9 +121,6 @@
   "document-review/mark-uses": [
     "../../document-review/mark-uses.js"
   ],
-  "annotations/draft-quotes": [
-    "../../annotations/draft-quotes.js"
-  ],
   "document-review/hold": [
     "../../document-review/hold.js"
   ],
@@ -148,50 +133,17 @@
   "document-review/three": [
     "../../document-review/vendor/three.js"
   ],
-  "document-review/menu-place": [
-    "../../document-review/menu-place.js"
-  ],
-  "annotations/comment-attachments": [
-    "../../annotations/comment-attachments.js"
-  ],
-  "annotations/toolbar": [
-    "../../annotations/toolbar.js"
-  ],
-  "annotations/editor": [
-    "../../annotations/editor.js"
-  ],
-  "annotations": [
-    "../../annotations/index.js"
-  ],
   "steps/example": [
     "../../steps/example.js"
   ],
-  "annotations/photo-walk": [
-    "../../annotations/photo-walk.js"
-  ],
-  "annotations/reaction-icon": [
-    "../../annotations/reaction-icon.js"
-  ],
-  "annotations/large-picture": [
-    "../../annotations/large-picture.js"
+  "editor/large-picture": [
+    "../../editor/large-picture.js"
   ],
   "editor/image-viewer": [
     "../../editor/image-viewer.js"
   ],
   "fit-picture": [
     "../../fit-picture.js"
-  ],
-  "annotations/steps": [
-    "../../annotations/steps.js"
-  ],
-  "annotations/selection": [
-    "../../annotations/selection.js"
-  ],
-  "annotations/popup-styles": [
-    "../../annotations/popup-styles.js"
-  ],
-  "annotations/styles": [
-    "../../annotations/styles.js"
   ],
   "action-icons": [
     "../../action-icons.js"
@@ -207,6 +159,9 @@
   ],
   "chevron": [
     "../../chevron.js"
+  ],
+  "cards": [
+    "../../cards.js"
   ],
   "icon-button": [
     "../../icon-button.js"
@@ -332,11 +287,11 @@
   "extensions/tabs": [
     "../../extensions/tabs.js"
   ],
-  "extensions/tab-comments": [
-    "../../extensions/tab-comments.js"
+  "extensions/plain-comments": [
+    "../../extensions/plain-comments.js"
   ],
-  "document-review/gone-text": [
-    "../../document-review/gone-text.js"
+  "extensions/page-comments": [
+    "../../extensions/page-comments.js"
   ],
   "extensions/comments": [
     "../../extensions/comments.js"
@@ -404,6 +359,9 @@
   ],
   "links/path": [
     "../../links/path.js"
+  ],
+  "links/where": [
+    "../../links/where.js"
   ],
   "links/files": [
     "../../links/files.js"
@@ -477,6 +435,9 @@
   "look-choices": [
     "../../look-choices.js"
   ],
+  "no-color": [
+    "../../no-color.js"
+  ],
   "more-icon": [
     "../../more-icon.js"
   ],
@@ -509,11 +470,9 @@
     "../../sidebar/index.js",
     "../../sidebar/example.js",
     "../../sidebar/icons.js",
-    "../../sidebar/project-icons.js",
     "../../sidebar/appearance.js",
     "../../sidebar/chat-icons.js",
-    "../../sidebar/chat-emoji.js",
-    "../../sidebar/chat-icon-groups.js",
+    "../../sidebar/icon-library.js",
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",
     "../../sidebar/helpers.js",
@@ -531,15 +490,13 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",
     "../../sidebar/sections.js",
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
-  ],
-  "annotations/shelf": [
-    "../../annotations/shelf.js"
   ],
   "window-pages/index": [
     "../../window-pages/index.js"
@@ -553,9 +510,6 @@
   "sidebar/helper-styles": [
     "../../sidebar/helper-styles.js"
   ],
-  "document-review/notes": [
-    "../../document-review/notes.js"
-  ],
   "changes/index": [
     "../../changes/index.js"
   ],
@@ -567,6 +521,9 @@
   ],
   "live-page/source": [
     "../../live-page/source.js"
+  ],
+  "live-page/script": [
+    "../../live-page/script.js"
   ],
   "live-page/styles": [
     "../../live-page/styles.js"
@@ -594,12 +551,6 @@
   ],
   "snapshots/still": [
     "../../snapshots/still.js"
-  ],
-  "snapshots/index": [
-    "../../snapshots/index.js"
-  ],
-  "snapshots/styles": [
-    "../../snapshots/styles.js"
   ],
   "terminal/index": [
     "../../terminal/index.js"
@@ -664,8 +615,23 @@
   "files/viewer": [
     "../../files/viewer.js"
   ],
-  "annotations/target": [
-    "../../annotations/target.js"
+  "contents/old-marks": [
+    "../../contents/old-marks.js"
+  ],
+  "contents/text": [
+    "../../contents/text.js"
+  ],
+  "message-parts": [
+    "../../message-parts.js"
+  ],
+  "contents/index": [
+    "../../contents/index.js"
+  ],
+  "contents/places": [
+    "../../contents/places.js"
+  ],
+  "contents/target": [
+    "../../contents/target.js"
   ],
   "files/index": [
     "../../files/index.js"
@@ -703,9 +669,6 @@
   "changes/line-notes": [
     "../../changes/line-notes.js"
   ],
-  "document-review/passages": [
-    "../../document-review/passages.js"
-  ],
   "changes/lines": [
     "../../changes/lines.js"
   ],
@@ -714,5 +677,41 @@
   ],
   "changes/styles": [
     "../../changes/styles.js"
+  ],
+  "embeds/index": [
+    "../../embeds/index.js"
+  ],
+  "embeds/insert": [
+    "../../embeds/insert.js"
+  ],
+  "embeds/kinds": [
+    "../../embeds/kinds.js"
+  ],
+  "embeds/markup": [
+    "../../embeds/markup.js"
+  ],
+  "embeds/memory": [
+    "../../embeds/memory.js"
+  ],
+  "embeds/page": [
+    "../../embeds/page.js"
+  ],
+  "embeds/styles": [
+    "../../embeds/styles.js"
+  ],
+  "review/photo-walk": [
+    "../../review/photo-walk.js"
+  ],
+  "contents/kept": [
+    "../../contents/kept.js"
+  ],
+  "contents/chat-places": [
+    "../../contents/chat-places.js"
+  ],
+  "contents/step-places": [
+    "../../contents/step-places.js"
+  ],
+  "contents/annotators": [
+    "../../contents/annotators.js"
   ]
 }

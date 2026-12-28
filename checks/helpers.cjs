@@ -47,6 +47,28 @@ async function foldAndOpen(page) {
   assert.ok(await app.locator('#ownerButton').isHidden(),'a chat of the user has no owner');
 }
 
+// A press on the row opens the chat of the owner, also beside its name and between the icons.
+async function pressBeside(page) {
+  const {tree,row,card} = sidebarOf(page);
+  const current = name => tree.locator('.row.topic.current',{hasText:name}).waitFor();
+  const isOpen = () => row('Backend').locator('.fold').getAttribute('aria-expanded');
+  const press = async (box,x) => {
+    await row('Website').locator('.primary').click();
+    await current('Website');
+    await page.mouse.click(x,box.y + box.height / 2);
+    await current('Backend');
+  };
+  const fold = await row('Backend').locator('.fold').boundingBox();
+  const [first,second] = await Promise.all([0,1].map(at => card('Backend').locator('.dot').nth(at).boundingBox()));
+  await press(fold,(fold.x + fold.width + first.x) / 2);
+  await press(first,(first.x + first.width + second.x) / 2);
+  assert.equal(await isOpen(),'false','the press opens the chat and not its helpers');
+  await row('Backend').locator('.fold').click();
+  await press(fold,(fold.x + fold.width + first.x) / 2);
+  assert.equal(await isOpen(),'true');
+  await row('Backend').locator('.fold').click();
+}
+
 async function archiveTogether(page) {
   const {tree,row,card,namesIn} = sidebarOf(page);
   const archive = tree.getByTitle('Archive Backend with its helpers');
@@ -93,7 +115,14 @@ function playAgent() {
   // The second helper belongs to the first one and comes before it. The owner of the last one is in another window.
   const started = [helper('Deeper','Scout'),helper('Scout','Owner'),helper('Free'),helper('Stray','Elsewhere')];
   window.resumed = [];
-  window.tell = helpers => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers});
+  window.stopped = [];
+  // The host of a later start knows what was closed meanwhile.
+  const closedBefore = JSON.parse(sessionStorage.getItem('closed') ?? '[]');
+  window.tell = (helpers,closed = closedBefore) => {
+    const runs = ({session}) => !closed.includes(session);
+    send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:helpers.filter(runs),closed:closed.map(place)});
+  };
+  window.closeHelpers = (...sessions) => tell(started,sessions);
   window.startHelpers = () => tell(started);
   // An agent claims or releases Free, or the user writes to Scout.
   window.follow = ({freeOwner,scoutWithUser}) => tell([started[0],helper('Scout','Owner',scoutWithUser),helper('Free',freeOwner),started[3]]);
@@ -110,6 +139,7 @@ function playAgent() {
     }
     if (op !== 'send' || !message.id) return;
     const chat = message.params.sessionId ?? 'empty';
+    if (message.method === 'session/close') stopped.push(chat);
     if (message.method === 'session/resume') {
       resumed.push(chat);
       line(chat,{method:'session/update',params:{sessionId:chat,update:{sessionUpdate:'replay_complete'}}});
@@ -175,6 +205,74 @@ async function realHelpers(page) {
   await reloadNative(page);
   await row('Owner').waitFor();
   await openAll();
+  await closedHelpers(page,sidebarOf(page));
+}
+
+// An agent closes its helpers for good.
+async function closedHelpers(page, {app,tree,row,namesIn}) {
+  const current = name => tree.locator('.row.topic.current',{hasText:name}).waitFor();
+  const frames = () => page.locator('iframe').count();
+  const closeHelpers = (...sessions) => page.evaluate(names => closeHelpers(...names),sessions);
+  // The user reads the lower one, and the owner takes its place. The archived one goes too.
+  await row('Free').hover();
+  await row('Free').locator('[data-action=park]').click();
+  await row('Free').waitFor({state:'detached'});
+  await row('Deeper').locator('.primary').click();
+  await current('Deeper');
+  await app.locator('#ownerButton',{hasText:'Helper of Scout'}).waitFor();
+  const before = await frames();
+  await closeHelpers('Deeper','Free');
+  await row('Deeper').waitFor({state:'detached'});
+  await current('Scout');
+  assert.deepEqual(await namesIn('Owner'),['Owner','Scout']);
+  assert.equal(await tree.getByTitle(/Show or hide archived chats/).count(),0,'the archive is empty');
+  assert.equal(await frames(),before-2,'the pages of the closed chats are gone');
+  assert.deepEqual(await page.evaluate(() => stopped.filter(name => name !== 'empty')),['Free'],'only × asks the host to stop an agent');
+  await shot(page,'closed');
+
+  // Another chat is on the screen, and it keeps the focus.
+  await row('Owner').locator('.primary').click();
+  await current('Owner');
+  const draft = app.locator('#input');
+  await draft.fill('Half a thought');
+  await closeHelpers('Deeper','Free','Scout');
+  await row('Scout').waitFor({state:'detached'});
+  await page.keyboard.type(' more');
+  assert.equal(await draft.inputValue(),'Half a thought more');
+  assert.equal(await tree.locator('.fold').count(),0);
+}
+
+// The window was closed while an agent closed its helper.
+async function closedMeanwhile(page) {
+  await openNative(page,{agents:true});
+  await page.evaluate(playAgent);
+  await page.evaluate(() => playApp({op:'join'}));
+  const {tree,row,card} = sidebarOf(page);
+  await page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,
+    {title:'Owner',real:{session:'Owner'},state:{harness:'pi',folder:'~'}}));
+  await row('Owner').waitFor();
+  await page.evaluate(() => startHelpers());
+  // The closed helper is on the screen when the window closes.
+  await card('Owner').locator('.dot').click();
+  await tree.locator('.dot.on').waitFor();
+  await page.evaluate(() => sessionStorage.setItem('closed',JSON.stringify(['Scout','Deeper'])));
+  await page.addInitScript(playAgent);
+  await reloadNative(page);
+  await tree.locator('.row.topic.current',{hasText:'Owner'}).waitFor();
+  await page.waitForFunction(() => resumed.includes('Owner') && resumed.includes('Free'));
+  assert.equal(await tree.locator('.fold').count(),0);
+  assert.deepEqual(await page.evaluate(() => resumed.filter(name => ['Scout','Deeper'].includes(name))),[],'a closed chat does not start its agent');
+
+  // Undo does not bring back a helper that an agent closed after the archive.
+  await page.evaluate(() => follow({freeOwner:'Owner'}));
+  await tree.getByTitle('Show 1 helper of Owner').waitFor();
+  await row('Owner').hover();
+  await tree.getByTitle('Archive Owner with its helpers').click();
+  const undo = tree.locator('#notice',{hasText:'Archived Owner and 1 helper'});
+  await undo.waitFor();
+  await page.evaluate(() => closeHelpers('Scout','Deeper','Free'));
+  // Later it goes away by itself.
+  await undo.waitFor({state:'hidden',timeout:2000});
 }
 
 (async () => {
@@ -183,10 +281,12 @@ async function realHelpers(page) {
     const page = await newPage(browser);
     await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await foldAndOpen(page);
+    await pressBeside(page);
     await archiveTogether(page);
     await realHelpers(await newPage(browser));
+    await closedMeanwhile(await newPage(browser));
     assert.deepEqual(errors,[]);
-    console.log('A helper stands under its owner, goes to the archive with it and comes back.');
+    console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it.');
   } finally {
     await browser.close();
   }

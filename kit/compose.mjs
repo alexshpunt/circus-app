@@ -9,8 +9,10 @@ export function slice(text,from,to) {
   return text.slice(start,end);
 }
 
-// The browser is an extension, so the runtime of the window does not have its files.
-const fileOfBrowser = (read,file) => '(module=>{' + read('built-in/browser/' + file) + '\nreturn module.exports})({})';
+// The runtime of the window does not have the files of extensions. A file brings the files that it needs.
+const fileOf = (read,extension,file) => '(module=>{' + read(`built-in/${extension}/${file}`)
+  .replace(/require\('\.\/([\w-]+)'\)/g,(_,name) => fileOf(read,extension,name + '.js')) + '\nreturn module.exports})({})';
+const fileOfBrowser = (read,file) => fileOf(read,'browser',file);
 
 // read() takes a path from src/. The frame is the assembled window.
 export function composeKit(read,frame) {
@@ -23,6 +25,9 @@ export function composeKit(read,frame) {
     PROPOSALS_CSS:JSON.stringify(own('proposals.css')),
     BROWSER_BAR:fileOfBrowser(read,'bar.js'),
     BROWSER_CSS:fileOfBrowser(read,'styles.js') + '+' + fileOfBrowser(read,'history-styles.js'),
+    ANNOTATIONS_CSS:fileOf(read,'annotations','styles.js'),
+    ANNOTATION_BUTTONS:fileOf(read,'annotations','bar-buttons.js'),
+    SELECTION_TOOLS:fileOf(read,'annotations','toolbar.js'),
     ADDRESS_FIELD:fileOfBrowser(read,'address-field.js'),
     HISTORY_VIEW:fileOfBrowser(read,'history-view.js'),
     KIT_JS:['kit.js','models/catalog.js','models/picker.js','models/levels.js'].map(read).join('\n'),
@@ -39,7 +44,7 @@ export function composeKit(read,frame) {
       slice(read('work-group/history.js'),'function workBlockHtml(','function historyHtml('),
       slice(read('compaction/view.js'),'const compactIcon=','function summaryOf('),
     ].join('\n'),
-    SIDEBAR:['icons.js','brands.js','project-icons.js','appearance.js','chat-icons.js','chat-emoji.js'].map(f => read('sidebar/'+f)).join('\n'),
+    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
     PAGE_JS:own('page.js'),
     SECTIONS:JSON.parse(own('sections/order.json')).map(name => '{\n'+own('sections/'+name+'.js')+'\n}').join('\n'),
   };

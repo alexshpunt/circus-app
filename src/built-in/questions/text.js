@@ -63,16 +63,21 @@ function parseQuestion(source) {
   return {prompt:prompt.join('\n'),options,multi,now,urgent,files:[...new Set(files)]};
 }
 
+const nameOf = path => decodeURIComponent(path.replace(/%(?![\da-f]{2})/gi,'%25')).split('/').pop();
+/** The words of a text with pictures. A picture gives its description, or else the name of its file. */
+const plain = text => text.replace(/!\[([^\]]*)\]\(<?([^)>]*)>?\)/g,(_,words,path) => words || nameOf(path))
+  .replace(/<img\b[^>]*>/gi,tag => /\balt="([^"]+)"/i.exec(tag)?.[1] ?? nameOf(/\bsrc="([^"]+)"/i.exec(tag)?.[1] ?? '')).trim();
+
 const isAnswered = ({picked,text,files,comments,skip}) => skip || picked.length > 0 || text.trim() !== '' || files.length > 0 || comments.length > 0;
 
 /** The words of an answer, without its files and comments. */
 function answerWords({picked,text,skip}) {
   const note = text.trim();
   if (skip) return note ? `Not needed: ${note}` : 'Not needed';
-  return [picked.join(', '),note].filter(Boolean).join(' — ');
+  return [picked.map(plain).join(', '),note].filter(Boolean).join(' — ');
 }
 
-const lead = ({prompt}) => `**${prompt.replaceAll('\n',' ')}**`;
+const lead = ({prompt}) => `**${plain(prompt).replaceAll('\n',' ')}**`;
 /** The message with the answers. answers: [{…, words}] in the order of the questions. words: the comments as Markdown. */
 function buildMessage(questions, answers) {
   return questions.map((question,index) => [question,answers[index]]).filter(([,answer]) => isAnswered(answer))
@@ -109,4 +114,4 @@ function shorten(answer) {
 /** The same for a row, which shows no pictures. */
 const toRow = answer => shorten(answer.replace(/!\[[^\]]*\]\([^)]*\)/g,'').trim());
 
-module.exports = {LANGUAGE,findBlocks,keyOf,parseQuestion,isAnswered,answerWords,buildMessage,findAnswer,shorten,toRow};
+module.exports = {LANGUAGE,findBlocks,keyOf,parseQuestion,plain,isAnswered,answerWords,buildMessage,findAnswer,shorten,toRow};

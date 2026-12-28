@@ -1,6 +1,18 @@
 // The states that the review bar opens in a chat of the prototype.
 function aboutText(){return 'Circus · HTML prototype\nAll sessions, exports and the clipboard are local simulations.'}
 function setDraft(value){$('input').value=value;draftEditor.changed();draftEditor.reconcile()}
+/** Puts comments on the first answer: [[quote, reaction, comment]]. The annotator starts after this and shows them. */
+function seedNotes(notes){
+  const chat=$('chat'),{turn}=chat.firstElementChild,text=chat.querySelector('.reply .response').textContent;
+  for(const [quote,reaction,comment=''] of notes){
+    const from=text.indexOf(quote);
+    if(from<0)throw new Error('Review quote missing: '+quote);
+    savedMarks.marks.push({turn,index:0,from,to:from+quote.length,quote,reaction,comment});
+  }
+  chat.follow=false;
+  chat.scrollTop=0;
+  updateJump();
+}
 function preview(options){
   const {scene,prompt,history,steer,queue,draft,overlay,hideActivity}=options;
   const text=prompt.trim()||'Review the chat and explain how the bridge works.';
@@ -13,11 +25,11 @@ function preview(options){
     cfg.title='Circus discussion';loadConversation(scene==='history'?prompt:'');
   }
   if(scene==='annotations'){
-    const walk=require('annotations/photo-walk');
+    const walk=require('review/photo-walk');
     cfg.title=walk.title;
     turns=[{t:'07:10:12',user:prompt.trim()||walk.user,tools:[],responses:[{rt:'07:10:16',text:walk.text}]}];
     home=false;context();render();
-    feedback.seed(walk.notes);
+    seedNotes(walk.notes);
   }else if(scene==='playback'){
     cfg.title='Circus discussion';
     recordedTurn(0,prompt.trim()?{user:prompt.trim()}:null);
@@ -62,7 +74,7 @@ function preview(options){
 }
 if(cfg.seedPhoto){
   delete cfg.seedPhoto;
-  feedback.seed(require('annotations/photo-walk').notes);
+  seedNotes(require('review/photo-walk').notes);
 }
 
 // Visual replay of the captured pane. No commands run and no live agent is connected.

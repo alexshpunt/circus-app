@@ -1,10 +1,10 @@
 <mxfile host="embed.diagrams.net">
 <diagram id="core-extensions" name="Core extensions">
-<mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1120" background="#ffffff" math="0" shadow="0">
+<mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1900" background="#ffffff" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
-<mxCell id="c-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Extensions of the core: not now (decided on 2026-12-27)" vertex="1">
+<mxCell id="c-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Extensions of the core (decided on 2026-12-28, yellow is still open)" vertex="1">
 <mxGeometry height="36" width="1000" x="40" y="30" as="geometry" />
 </mxCell>
 <mxCell id="c-l0" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Exists" vertex="1">
@@ -22,13 +22,13 @@
 <mxCell id="c-h1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1. Where the code runs. An extension that crashes does not touch terminals or agents" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="90" as="geometry" />
 </mxCell>
-<mxCell id="c-1a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1A · Circus Core (Rust)&lt;/b&gt;&lt;br&gt;holds the terminals and the agents&lt;br&gt;runs no extension code" vertex="1">
+<mxCell id="c-1a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1A · Circus Core (Rust)&lt;/b&gt;&lt;br&gt;holds the terminals and delivers messages&lt;br&gt;runs no extension code" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="140" as="geometry" />
 </mxCell>
 <mxCell id="c-1b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1B · Agent host (Rust)&lt;/b&gt;&lt;br&gt;the chats, their history,&lt;br&gt;messages between agents and windows" vertex="1">
 <mxGeometry height="130" width="340" x="610" y="140" as="geometry" />
 </mxCell>
-<mxCell id="c-1c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;1C · Extension process (Node, TypeScript)&lt;/b&gt;&lt;br&gt;one for each machine&lt;br&gt;the agent host starts it, and starts it again after a crash" vertex="1">
+<mxCell id="c-1c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;1C · One Node for all extensions&lt;/b&gt;&lt;br&gt;TypeScript, starts at the first command or event&lt;br&gt;an extension can ask for a process of its own:&lt;br&gt;heavy work, or another language such as Rust" vertex="1">
 <mxGeometry height="130" width="380" x="1180" y="140" as="geometry" />
 </mxCell>
 <mxCell id="c-1d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;1D · Agents&lt;/b&gt;&lt;br&gt;Claude Code, Codex, Pi, OpenCode&lt;br&gt;Pi also has its own extensions" vertex="1">
@@ -76,16 +76,16 @@
 <mxCell id="c-h3" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3. You or an agent change the extension. Nothing is built, and nothing else restarts" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="690" as="geometry" />
 </mxCell>
-<mxCell id="c-3a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3A · You save a TypeScript file&lt;/b&gt;&lt;br&gt;in the folder of the extension" vertex="1">
+<mxCell id="c-3a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3A · You save a TypeScript file&lt;/b&gt;&lt;br&gt;in the folder of the extension" vertex="1">
 <mxGeometry height="100" width="340" x="40" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3B · Only the extension process starts again&lt;/b&gt;&lt;br&gt;agents and terminals work on" vertex="1">
+<mxCell id="c-3b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3B · A new Node starts with all extensions&lt;/b&gt;&lt;br&gt;the old one finishes its commands and ends&lt;br&gt;agents and terminals work on" vertex="1">
 <mxGeometry height="100" width="340" x="430" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3C · The new code runs&lt;/b&gt;&lt;br&gt;in the next event or call" vertex="1">
+<mxCell id="c-3c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3C · The new code runs&lt;/b&gt;&lt;br&gt;in the next event or call" vertex="1">
 <mxGeometry height="100" width="340" x="820" y="740" as="geometry" />
 </mxCell>
-<mxCell id="c-3d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;3D · It has an error&lt;/b&gt;&lt;br&gt;Circus shows the name and the error&lt;br&gt;the other extensions work on" vertex="1">
+<mxCell id="c-3d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;3D · It crashes or hangs&lt;/b&gt;&lt;br&gt;Circus starts Node again without it&lt;br&gt;and shows its name and the error" vertex="1">
 <mxGeometry height="100" width="340" x="1220" y="740" as="geometry" />
 </mxCell>
 <mxCell id="c-e8" edge="1" parent="1" source="c-3a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-3b" value="">
@@ -97,7 +97,7 @@
 <mxCell id="c-h4" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="4. The ways to do it" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="880" as="geometry" />
 </mxCell>
-<mxCell id="c-4a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;4A · A Node process next to the host&lt;/b&gt;&lt;br&gt;+ all npm packages, as in Pi&lt;br&gt;+ a crash stays outside&lt;br&gt;- one more process&lt;br&gt;- it needs Node on the machine" vertex="1">
+<mxCell id="c-4a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;4A · A process outside of Rust (decided)&lt;/b&gt;&lt;br&gt;+ all npm packages, as in Pi&lt;br&gt;+ a crash does not touch the host&lt;br&gt;+ 10 small extensions: 31 MB in one Node,&lt;br&gt;about 250 MB with a process or thread for each&lt;br&gt;- one that hangs stops the others until the restart" vertex="1">
 <mxGeometry height="150" width="350" x="40" y="930" as="geometry" />
 </mxCell>
 <mxCell id="c-4b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="&lt;b&gt;4B · A JavaScript engine inside Rust&lt;/b&gt;&lt;br&gt;+ no Node&lt;br&gt;- many npm packages do not work&lt;br&gt;- a larger program and a slower build&lt;br&gt;- a crash of the engine stops the host" vertex="1">
@@ -108,6 +108,78 @@
 </mxCell>
 <mxCell id="c-4d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="&lt;b&gt;4D · No extensions, only a fast build&lt;/b&gt;&lt;br&gt;+ nothing new to maintain&lt;br&gt;- each change is Rust and a new release&lt;br&gt;- users cannot add their own" vertex="1">
 <mxGeometry height="150" width="350" x="1210" y="930" as="geometry" />
+</mxCell>
+<mxCell id="c-h5" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5. Helpers are split. Example: Claude Code runs  hc agents start --profile reviewer &quot;Check the login&quot;" vertex="1">
+<mxGeometry height="36" width="1500" x="40" y="1120" as="geometry" />
+</mxCell>
+<mxCell id="c-5a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;5A · Extension Helpers&lt;/b&gt;&lt;br&gt;knows the command and the profile:&lt;br&gt;reviewer = Codex, effort high,&lt;br&gt;&quot;Read only. End with a list of bugs.&quot;" vertex="1">
+<mxGeometry height="130" width="340" x="40" y="1170" as="geometry" />
+</mxCell>
+<mxCell id="c-5b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5B · Agent host&lt;/b&gt;&lt;br&gt;opens the chat of Codex&lt;br&gt;with this model and effort" vertex="1">
+<mxGeometry height="130" width="340" x="430" y="1170" as="geometry" />
+</mxCell>
+<mxCell id="c-5c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5C · Circus Core&lt;/b&gt;&lt;br&gt;remembers: the helper works for Claude Code&lt;br&gt;delivers the task" vertex="1">
+<mxGeometry height="130" width="340" x="820" y="1170" as="geometry" />
+</mxCell>
+<mxCell id="c-5d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5D · Circus Core&lt;/b&gt;&lt;br&gt;Codex stops, and Claude Code gets its answer&lt;br&gt;also if 5A crashed or is off" vertex="1">
+<mxGeometry height="130" width="340" x="1220" y="1170" as="geometry" />
+</mxCell>
+<mxCell id="c-e50" edge="1" parent="1" source="c-5a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-5b">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-e51" edge="1" parent="1" source="c-5b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-5c">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-e52" edge="1" parent="1" source="c-5c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-5d">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-5e" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;5E · Moves out: what people want to change&lt;/b&gt;&lt;br&gt;profiles, the words that a helper gets with its task, defaults,&lt;br&gt;names of chats, lines about finished work, new commands of hc" vertex="1">
+<mxGeometry height="120" width="730" x="40" y="1330" as="geometry" />
+</mxCell>
+<mxCell id="c-5f" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5F · Stays in Rust: what must survive a crash&lt;/b&gt;&lt;br&gt;terminals, history, who works for whom, delivery of messages,&lt;br&gt;the wake of an owner, the end of helpers with their owner" vertex="1">
+<mxGeometry height="120" width="740" x="820" y="1330" as="geometry" />
+</mxCell>
+<mxCell id="c-h6" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="6. Your own agent. Most of them need a file and no code" vertex="1">
+<mxGeometry height="36" width="1500" x="40" y="1480" as="geometry" />
+</mxCell>
+<mxCell id="c-6a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6A · You add a file&lt;/b&gt;&lt;br&gt;~/.circus/agents/gemini.json&lt;br&gt;name, icon, protocol acp-v1,&lt;br&gt;command: gemini --acp" vertex="1">
+<mxGeometry height="130" width="340" x="40" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="c-6b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6B · The agent host reads it&lt;/b&gt;&lt;br&gt;today its list of four agents&lt;br&gt;is written in Rust" vertex="1">
+<mxGeometry height="130" width="340" x="430" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="c-6c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6C · Gemini is in the menu of a new chat&lt;/b&gt;&lt;br&gt;and in  hc agents start --agent gemini" vertex="1">
+<mxGeometry height="130" width="340" x="820" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="c-6d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6D · Your agent does not speak ACP?&lt;/b&gt;&lt;br&gt;write a small program that translates it.&lt;br&gt;Claude Code and Codex work this way today, with adapters on Node" vertex="1">
+<mxGeometry height="130" width="340" x="1220" y="1530" as="geometry" />
+</mxCell>
+<mxCell id="c-e60" edge="1" parent="1" source="c-6a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-6b">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-e61" edge="1" parent="1" source="c-6b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-6c">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-h7" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="7. The order. Each step is of use alone" vertex="1">
+<mxGeometry height="36" width="1500" x="40" y="1690" as="geometry" />
+</mxCell>
+<mxCell id="c-7a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;7A · Agents from files&lt;/b&gt;&lt;br&gt;no extension process yet&lt;br&gt;proof: an agent of the ACP registry works" vertex="1">
+<mxGeometry height="120" width="340" x="40" y="1740" as="geometry" />
+</mxCell>
+<mxCell id="c-7b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;7B · Commands from extensions&lt;/b&gt;&lt;br&gt;proof: the profiles of helpers&lt;br&gt;move out of Rust" vertex="1">
+<mxGeometry height="120" width="340" x="430" y="1740" as="geometry" />
+</mxCell>
+<mxCell id="c-7c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;7C · Events for extensions&lt;/b&gt;&lt;br&gt;proof: Build watch from part 2" vertex="1">
+<mxGeometry height="120" width="340" x="820" y="1740" as="geometry" />
+</mxCell>
+<mxCell id="c-7d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;7D · Not planned&lt;/b&gt;&lt;br&gt;the converter of Pi stays in Rust&lt;br&gt;no extension can stop or change a message on its way" vertex="1">
+<mxGeometry height="120" width="340" x="1220" y="1740" as="geometry" />
+</mxCell>
+<mxCell id="c-e70" edge="1" parent="1" source="c-7a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-7b">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="c-e71" edge="1" parent="1" source="c-7b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-7c">
+<mxGeometry relative="1" as="geometry" />
 </mxCell>
 </root>
 </mxGraphModel>

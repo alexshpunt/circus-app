@@ -31,10 +31,6 @@ module.exports=`${require('look-choices')}${require('icon-picker').css}
   width:100%;height:32px;margin-top:4px;padding:0 8px;border:0;border-radius:6px;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit;outline:none;
 }
-.look-choices .look-none {
-  border:1.35px solid var(--ink-secondary);
-  background:linear-gradient(135deg,transparent calc(50% - .7px),var(--ink-secondary) 0 calc(50% + .7px),transparent 0);
-}
 #customColor span {background:var(--rainbow)}
 #customColor.chosen {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 #customColor.chosen span {

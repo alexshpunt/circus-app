@@ -11,7 +11,7 @@ function connectChat(){
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
-    terminals:()=>extensions.emit('terminals'),
+    terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
@@ -68,8 +68,8 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
-    isDemo:false,id:CHAT_ID,
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
+    isDemo:false,id:CHAT_ID,folder:()=>st.folder,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
@@ -86,9 +86,24 @@ const extensions=require('extensions/index')({
       const {anchor}=options,isOpen=()=>Pop.isOpen()&&Pop.anchor===anchor;
       return {isOpen,place(){if(isOpen())Pop.position()},close(){if(isOpen())Pop.close()}};
     },
+    /** A card that folds, or one with such cards on it, see cards.js. */
+    card:require('cards').createCard,
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,
+    /** A text of the agent with its pictures, files and pages. place: {machine, folder} of its chat, when it is another one. */
+    answer(text,place){
+      const box=Object.assign(document.createElement('div'),{className:'md',innerHTML:draftEditor.renderAnswer(text)});
+      embeds.paint(box,{place});
+      if(place)require('links/where').setPlace(box,()=>place);
+      return box;
+    },
+    /** Shows a file of the chat in a text, as a picture, a page or its first lines. */
+    file(path){
+      const box=Object.assign(document.createElement('div'),{innerHTML:embeds.placeOf(path)});
+      embeds.paint(box);
+      return box.firstElementChild;
+    },
     fileName:file=>host.images?.get(file)?.name,
     split:options=>require('panels/content-split')({...options,zoom:paneZoom})
   },
@@ -153,7 +168,7 @@ function showReal(){
   if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
   render();
   olderTurns.fill();
-  if(conversation.returned.length)feedback.restoreQueued(conversation.returned.splice(0));
+  if(conversation.returned.length)messageParts.returned(conversation.returned.splice(0));
   host.changed(window);
 }
 // The replay changed turns that the chat already shows.
@@ -208,7 +223,7 @@ function saveReal(){
   const own=real.save();
   if(own)cfg.real={...cfg.real,...own};
   // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.
-  cfg.annotations=feedback.snapshot([],[]).filter(mark=>mark.artifact);
+  cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
 }

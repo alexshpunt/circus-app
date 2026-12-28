@@ -1,36 +1,33 @@
 // The comments of the user in the views of extensions. A comment outlives its tab, and also its extension: it goes
 // with the message, and comes back when its document is shown again.
-const createNotes = require('document-review/notes');
-const createPassages = require('document-review/passages');
-const createPageMarks = require('live-page/marks');
-const insideSource = require('live-page/source');
-const createTarget = require('annotations/target');
-const coverTab = require('extensions/tab-comments');
+const createTarget = require('contents/target');
+const {placeOf,findPlace} = require('contents/places');
+const {coverTab,coverView,isOn} = require('extensions/plain-comments');
 
 /**
- * anchorOf, restoreNote: the place of a comment in a document as data, and the comment back from it. documentMark: the
- * comment as the message keeps it.
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,createShelf,anchorOf,documentMark,restoreNote}) {
+module.exports = function createComments({viewers,contents,panels}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
+
+  const isOpen = ({root,isOpen:own}) => own ? own() : root.isConnected;
 
   /** name: the extension. guard, guardAll: take the errors of a function, and of all functions in options. Returns {comments, remove()}. */
   function add({name,guard,guardAll},{open,knows} = {}) {
     if (!kept.has(name)) kept.set(name,[]);
     const tabs = kept.get(name);
-    const holder = mark => tabs.find(({root,notes}) => root.isConnected && notes.has(mark));
+    const holder = mark => tabs.find(tab => isOpen(tab) && tab.notes.has(mark));
     const isKnown = mark => tabs.some(({notes}) => notes.has(mark));
 
     const review = {
       has:guard(mark => isKnown(mark) || !!knows?.(mark)),
-      reveal:guard(mark => (holder(mark) || open(mark.artifact)).notes.reveal(mark)),
+      reveal:guard(mark => (holder(mark) || open(mark.artifact))?.notes.reveal(mark)),
       sync:guard(() => {for (const {notes} of tabs) notes.sync()}),
       picture() {}
     };
     reviews.push(review);
-    const files = [];
+    const files = [],forget = [];
     // The message can have been sent while the extension was off.
     review.sync();
 
@@ -38,19 +35,26 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
       remove() {
         reviews.splice(reviews.indexOf(review),1);
         for (const viewer of files.splice(0)) viewer.close();
+        for (const stop of forget) stop();
       },
       comments:{
-        createNotes:options => createNotes({...guardAll(options),feedback:options.into ?? feedback,reviewThread,panels,Pop}),
+        /** Comments, drawings and the choice of an element on a view, see contents/index.js for the options and the result. */
+        addContent:options => contents.add(guardAll(options)),
         /**
-         * A place of the extension that collects comments, such as an answer, see annotations/target.js. Give it as
-         * `into` to createNotes() or addFiles(). Without it the comments go into the message.
+         * A place of the extension that collects comments, such as an answer, see contents/target.js. Give it as
+         * `into` to addContent() or addFiles(). Without it the comments go into the message. close(): the place is gone, and
+         * its comments with it.
          */
-        createTarget:options => createTarget({...guardAll(options),format:feedback.format}),
+        createTarget(options) {
+          const target = createTarget({...guardAll(options),format:contents.format}),stop = contents.collect(target);
+          forget.push(stop);
+          return {...target,close:stop};
+        },
         /**
          * The list of the comments of a target, as over the message field. jump(mark): goes to a comment.
          * Returns {element, update()}.
          */
-        createShelf:(target, {jump}) => createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
+        createShelf:(target, {jump}) => contents.createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
         /**
          * Shows files with comments in the box: {box, into, bring()}. bring() makes the box visible. The box has to be in
          * the page. place: of describe() in the window half, for the files of another chat. texts: [{name, text}] in
@@ -65,13 +69,16 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
           box.append(root);
           const title = root.querySelector('.review-file');
           if (head) title.replaceWith(head);
-          const viewer = create({root,feedback:into,place,changed(file) {
+          const viewer = create({root,into,place,changed(file) {
             if (file) shown?.(file.name);
             Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''});
-          },bring:bring && guard(bring),isShown:() => root.getClientRects().length > 0});
+          },bring:bring && guard(bring),restore,isShown:() => root.getClientRects().length > 0});
           files.push(viewer);
           for (const {name,text} of texts) viewer.addText(name,text);
-          for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
+          function restore() {
+            if (viewer.notes.isOn()) for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
+          }
+          restore();
           function close() {
             if (!files.includes(viewer)) return;
             files.splice(files.indexOf(viewer),1);
@@ -87,18 +94,18 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
             reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(into?.documents.entries() ?? []),close
           };
         },
-        /** The pen. It draws over all of a view, see snapshots/index.js. */
-        createDrawing:options => snapshots.create(guardAll(options)),
-        /** Comments on selected text and on elements of a document. */
-        createPassages:options => createPassages({...guardAll(options),panels,Pop}),
-        /** A tab with comments: {root, notes}. */
+        /**
+         * A tab with comments: {root, notes, isOpen()}. `notes` is from addContent(). isOpen(): the comments show there, by default
+         * while the root is in the page.
+         */
         addTab:tab => tabs.push(tab),
         /**
          * Gives the notes of a tab the comments on this document from closed tabs and from the draft.
          * again(note) puts a note on the document, restore(mark) makes one from the draft.
          */
         adopt(document,own,{again,restore}) {
-          for (const {root,notes:{annotations}} of tabs) if (!root.isConnected) {
+          for (const tab of tabs) if (!isOpen(tab)) {
+            const {annotations} = tab.notes;
             for (const note of annotations.filter(({doc}) => doc.name === document.name)) {
               annotations.splice(annotations.indexOf(note),1);
               note.row = null;
@@ -106,45 +113,48 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
               if (!note.doc.shot) own.annotations.push(again(note));
             }
           }
-          for (const mark of feedback.documents.entries()) {
+          for (const mark of own.documents.entries()) {
             if (mark.artifact === document.name && !isKnown(mark)) own.annotations.push(restore(mark));
           }
         },
-        anchorOf,restoreNote,
-        /** Comments and drawings on a page of webPages, see live-page/marks.js. */
-        createPageMarks:options => createPageMarks(guardAll(options)),
-        /** The text of startInside() for the script in such a page, see live-page/inside.js. */
-        insideSource
+        /** The place of a comment as data, and the comment back from it, see contents/places.js. */
+        anchorOf:placeOf,
+        restoreNote(documents,mark) {
+          const document = documents.find(({name}) => name === mark.artifact);
+          return document && findPlace(document,mark);
+        }
       }
     };
   }
   /**
-   * The comments on one kind of tabs of an extension that does nothing for them itself, see tab-comments.js.
-   * name: the first tab, as a comment knows it. open(): opens a tab that the user has not opened since the start.
-   * isNeeded(): the extension has no comments of its own. Returns {cover(tab), remove()}.
+   * The automatic comments on a view or on one kind of tabs, see plain-comments.js. A content of the extension itself inside
+   * of it keeps its own. name: the first tab, as a comment knows it. open(): opens a tab that the user has not opened since
+   * the start. Returns {coverTab(tab), coverView(view), remove()}. Both covers return {shows(thing)}, or nothing if the whole box
+   * is such a content.
    */
-  function addPlain({name,open,isNeeded}) {
-    const tabs = [],holder = mark => tabs.find(({notes}) => notes.has(mark));
+  function addPlain({name,open}) {
+    const covered = [],holder = mark => covered.find(({notes}) => notes.has(mark));
     const review = {
-      has:mark => !!holder(mark) || isNeeded() && mark.artifact === name,
+      has:mark => !!holder(mark) || isOn(name,mark),
       reveal(mark) {
         if (!holder(mark)) open();
         holder(mark)?.notes.reveal(mark);
       },
-      sync() {for (const {notes} of tabs) notes.sync()},
+      sync() {for (const {notes} of covered) notes.sync()},
       picture() {}
     };
     reviews.push(review);
+    const add = cover => place => {
+      if (place.box.classList.contains('takes-comments')) return;
+      const comments = cover(place,{viewers,contents,panels});
+      covered.push(comments);
+      return comments;
+    };
     return {
-      /** Returns whether the tab got the comments. */
-      cover(tab) {
-        if (!isNeeded()) return false;
-        tabs.push(coverTab(tab,{markup:viewers().markup,feedback,snapshots,reviewThread,panels,Pop,documentMark,restoreNote}));
-        return true;
-      },
+      coverTab:add(coverTab),coverView:add(coverView),
       remove() {
         reviews.splice(reviews.indexOf(review),1);
-        for (const {stop} of tabs) stop();
+        for (const {stop} of covered) stop();
       }
     };
   }

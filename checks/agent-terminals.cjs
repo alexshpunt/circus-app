@@ -75,6 +75,18 @@ let failed;
     runs('running','server','tests'));
   await row.waitFor();
   assert.match(await row.innerText(),/2 terminals\s*dev-server, npm test/);
+  const refusal = async () => {
+    await page.locator('#projects .row.current').click({button:'right'});
+    const text = await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Hide/}).textContent();
+    await page.keyboard.press('Escape');
+    return text;
+  };
+  // The agent rests, and the terminal alone keeps its chat in sight.
+  await tell(runs('idle','server','tests'));
+  let reason;
+  for (let tries = 0; tries < 20 && !/Runs a terminal/.test(reason); tries++) reason = await refusal();
+  assert.match(reason,/^\s*Hide\s*Runs a terminal\s*$/);
+  await tell(runs('running','server','tests'));
   await looks('row');
 
   // The tab has all of them. Its rows stay while their times go on.
@@ -185,6 +197,7 @@ let failed;
   assert.match(await row.innerText(),/1 terminal\s*npm test/);
   await tell(terminal('tests','npm test',{machine:'far',started:80,ended:1,exit:0}),runs('idle'));
   await row.waitFor({state:'detached'});
+  assert.match(await refusal(),/^\s*Hide\s*$/);
   assert.equal(await find('#tab-docExtension-terminals').innerText().then(words => words.trim()),'Terminals');
 
   // Off: nothing is left.

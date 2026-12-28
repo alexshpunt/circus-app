@@ -11,7 +11,7 @@ const createAddressField = require('./address-field');
 const asIs = url => url;
 const LOAD = 350;
 // Every part of a page can be marked, not only its text.
-const PARTS = 'a,label,input,figure,form,header';
+const PARTS = 'a,label,input,figure,form,header,.brand';
 
 module.exports = function startSamples(circus) {
   const {kit} = circus,{icon,textIcon,clock,row:rowHtml} = kit,history = createSampleHistory(),bookmarks = shareChanges(history.bookmarks);
@@ -28,34 +28,30 @@ module.exports = function startSamples(circus) {
   function openBrowser(address = '') {
     const tab = tabs.create(),root = tab.box;
     root.classList.add('browser');
-    root.innerHTML = `<div class="review-head">${bar(textIcon,menuTool(textIcon,'bookmarks, browsing history'))}${noteBar(icon)}</div>
-    <div class="review-list" hidden aria-label="Annotations"></div>
+    root.innerHTML = `<div class="review-head">${bar(textIcon,menuTool(textIcon,'bookmarks, browsing history'))}${noteBar}</div>
     <div class="review-stage"><div class="browser-start"><div class="view-rows bookmark-rows" role="group" aria-label="Bookmarks"></div><div class="view-rows" role="group" aria-label="Pages"></div></div></div>`;
     const find = selector => root.querySelector(selector);
-    const field = find('.address'),inspect = find('.inspect'),stage = find('.review-stage'),start = find('.browser-start'),menu = find('.page-menu');
+    const field = find('.address'),stage = find('.review-stage'),start = find('.browser-start'),menu = find('.page-menu');
     const [back,forward,reload] = root.querySelectorAll('[data-go]');
     // Each address keeps its page, so Back returns to it as it was.
     const docs = new Map(),trail = [''];
     let at = 0,doc,loading,recorded;
 
-    const notes = comments.createNotes({root,stage,counter:find('.review-count'),list:find('.review-list'),
+    const pageOf = note => note.doc.host || note.doc;
+    const content = comments.addContent({root,bar:find('.note-bar'),stage,parts:PARTS,
+      current:() => doc,docs:() => [...docs.values()],isShown:tab.isCurrent,isReady:() => !!doc,
       shows:note => pageOf(note) === doc,
-      repaint:() => drawing.refresh(),
-      prepare(note) {
+      open(note) {
         visits.close();
-        pick(false);
         if (pageOf(note) !== doc) visit(note.doc.name,true);
         if (!tab.isCurrent()) tab.open();
-        drawing.reach(note);
-        if (!note.strokes) return true;
-        note.target.scrollIntoView({block:'nearest'});
-        return false;
       },
-      bring:({target}) => target.scrollIntoView({block:'center',inline:'nearest'})});
-    const {pick,watch} = comments.createPassages({root,inspect,docs:() => [...docs.values()],current:() => doc,notes,parts:PARTS});
-
-    const pageOf = note => note.doc.host || note.doc;
-    const drawing = comments.createDrawing({root,current:() => doc,into:find('.note-bar'),notes:() => notes,started:() => pick(false)});
+      changed() {
+        for (const entry of docs.values()) adopt(entry);
+        drawBar();
+        notes.refresh();
+      }});
+    const {notes,drawing,passages:{pick,watch}} = content;
 
     createAddressField({field,history,kit,urlOf:addressOf,searchUrl,shownUrl:asIs,readableUrl:asIs,visit,openNew:openBrowser});
     const visits = createHistoryView({root,history,bookmarks,kit,readableUrl:asIs,visit,openNew:openBrowser,repaint:() => showPage(),leave:() => (doc?.page ?? field).focus({preventScroll:true})});
@@ -108,8 +104,7 @@ module.exports = function startSamples(circus) {
       forward.disabled = at === trail.length - 1;
       reload.disabled = !trail[at];
       showLoading(reload,loading,textIcon);
-      inspect.disabled = !doc;
-      drawing.show();
+      content.show();
       stage.setAttribute('aria-busy',String(!!loading));
     }
     function showPage() {

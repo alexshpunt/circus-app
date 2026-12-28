@@ -1,9 +1,9 @@
 // The form of one question. The chat, the tab and the Inbox show the same one.
 const {create,button,drawing,isInside,count,fileName} = require('./dom');
-const {isAnswered} = require('./text');
+const {isAnswered,plain} = require('./text');
 
-/** A number, a tick or a dash in front of a row. */
-const leadOf = (kit, content) => content === 'tick' ? drawing(kit.textIcon('tick')) : create('small',{className:'ask-key',textContent:content});
+/** A number in front of a row, or the icon of an answer. */
+const leadOf = (kit, content) => content === 'done' ? drawing(kit.icon('done')) : create('small',{className:'ask-key',textContent:content});
 
 function placeholderOf({skip,picked}, hasOptions) {
   if (skip) return 'Why not (optional)…';
@@ -13,14 +13,21 @@ function placeholderOf({skip,picked}, hasOptions) {
 
 /**
  * aside: next to the question. actions: below the field. shelf: the comments on the context. openFile(path): makes the
- * names of the context files links. Returns {box, paint(), focus()}.
+ * names of the context files links. withFiles: shows these files too. place: where the chat of the question has its files. isNamed: the prompt stands above the form already. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
  */
-function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}) {
+function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,withFiles = false,place,isNamed = false}) {
   const {prompt,multi,options,urgent,now,files} = question;
+  // A text without pictures stays as the agent wrote it.
+  const isRich = text => plain(text) !== text;
+  function textOf(label) {
+    const text = create('span',{textContent:isRich(label) ? '' : label});
+    if (isRich(label)) text.append(kit.answer(label,place));
+    return text;
+  }
   const rows = options.map(({label,about,recommended},index) => {
     const row = button('view-row ask-row','',() => store.pick(question,index));
     row.setAttribute('role',multi ? 'checkbox' : 'radio');
-    row.append(leadOf(kit,String(index + 1)),create('span',{textContent:label}),create('small',{textContent:[about,recommended && 'Recommended'].filter(Boolean).join(' · ')}));
+    row.append(leadOf(kit,String(index + 1)),textOf(label),create('small',{textContent:[about,recommended && 'Recommended'].filter(Boolean).join(' · ')}));
     return row;
   });
   const list = create('div',{className:'ask-options'},...rows);
@@ -30,9 +37,11 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}
   const field = kit.answerField(change => store.change(question,change));
   field.element.prepend(shelf.element);
   const skip = button('minibtn','Not needed',() => store.skip(question),'Not needed (0)');
-  const box = create('section',{className:question.background && !urgent ? 'ask later' : 'ask'},
-    create('div',{className:'ask-head'},create('strong',{textContent:prompt}),...multi ? [create('small',{textContent:'Choose any'})] : [],...aside),
+  const about = [...isNamed ? [] : [isRich(prompt) ? Object.assign(kit.answer(prompt,place),{className:'md ask-prompt'}) : create('strong',{textContent:prompt})],...multi ? [create('small',{textContent:'Choose any'})] : [],...aside];
+  const box = create('section',{className:question.group.level === 2 ? 'ask later' : 'ask'},
+    ...about.length ? [create('div',{className:'ask-head'},...about)] : [],
     ...urgent ? [fact('Urgent:',urgent)] : [],...now ? [fact('Until you answer:',now)] : [],...links.length ? [fact('Context:',...links)] : [],
+    ...isNamed && isRich(prompt) ? [kit.answer(prompt,place)] : [],...withFiles ? files.map(kit.file) : [],
     ...rows.length ? [list] : [],field.element,create('div',{className:'ask-actions'},...actions,skip));
 
   function paint() {
@@ -41,7 +50,7 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}
       const isPicked = answer.picked.includes(options[index].label);
       if (row.getAttribute('aria-checked') === String(isPicked)) return;
       row.setAttribute('aria-checked',isPicked);
-      row.firstElementChild.replaceWith(leadOf(kit,isPicked ? 'tick' : String(index + 1)));
+      row.firstElementChild.replaceWith(leadOf(kit,isPicked ? 'done' : String(index + 1)));
     });
     skip.setAttribute('aria-pressed',answer.skip);
     field.paint({text:answer.text,files:answer.files,placeholder:placeholderOf(answer,rows.length > 0)});
@@ -49,7 +58,7 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}
     box.inert = store.isSending(question.group);
   }
   paint();
-  return {box,paint,focus:field.focus};
+  return {box,paint,focus:field.focus,start:() => rows.length ? rows[0].focus({preventScroll:true}) : field.focus()};
 }
 
 const hasModifier = ({ctrlKey,altKey,metaKey}) => ctrlKey || altKey || metaKey;
@@ -63,7 +72,7 @@ function chooseByKey(question, store, event) {
   else return false;
   return true;
 }
-/** The keys of a view with one question: Enter goes on, Ctrl+Enter sends, ← and → change the question, a letter starts an own answer. */
+/** The keys of a view with one question: Enter goes on, Ctrl+Enter sends or goes to what has no answer, ← and → change the question, a letter starts an own answer. */
 function answerByKeys(box, {store,current,form,forward,send,step}) {
   box.addEventListener('keydown',event => {
     const {key,target} = event;
@@ -94,18 +103,28 @@ function createFault(message, retry) {
   return fault;
 }
 function sendText(store, group) {
-  const number = store.count(group);
+  const number = group.questions.length;
   return store.isSending(group) ? 'Sending…' : number > 1 ? `Send ${count(number,'answer')}` : 'Send answer';
+}
+/** Why the answers cannot go yet, or an empty text. */
+function waitText(store, group) {
+  const number = store.missing(group);
+  return !number ? '' : group.questions.length === 1 ? 'No answer yet' : `${count(number,'question')} without answer`;
+}
+/** The question of the same group that needs an answer next: after this one, then before it. */
+function nextOpen(store, question) {
+  const {questions} = question.group,at = questions.indexOf(question);
+  return [...questions.slice(at + 1),...questions.slice(0,at)].find(one => !isAnswered(store.answerOf(one)));
 }
 /** One button for each question of the group, with its state. */
 function drawSteps(kit, store, questions, current, show) {
   return questions.map((question,index) => {
-    const answer = store.answerOf(question),step = button('','',() => show(question.key),question.prompt);
-    if (isAnswered(answer) && !answer.skip) step.append(drawing(kit.textIcon('tick')));
+    const answer = store.answerOf(question),step = button('','',() => show(question.key),plain(question.prompt));
+    if (isAnswered(answer) && !answer.skip) step.append(drawing(kit.icon('done')));
     else step.textContent = answer.skip ? '–' : String(index + 1);
     step.setAttribute('aria-pressed',question === current);
     return step;
   });
 }
 
-module.exports = {createForm,leadOf,isSendKey,chooseByKey,answerByKeys,createFault,sendText,drawSteps};
+module.exports = {createForm,isSendKey,chooseByKey,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps};

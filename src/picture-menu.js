@@ -1,6 +1,6 @@
 // The menu of the right button on a picture: in the preview, in a message, in an attachment and in a document.
 const atPointer = require('at-pointer');
-const PLACES = '#imageViewer,.bubble,#rich,.attachments,.picture-frame,.review-page';
+const PLACES = '#imageViewer,.bubble,.reply-embed,#rich,.attachments,.picture-frame,.review-page';
 
 function pictureAt(target) {
   if (!target.closest?.(PLACES) || target.closest('.snapshot,button.picture-pin')) return null;
@@ -14,6 +14,8 @@ function pngOf(picture) {
   canvas.getContext('2d').drawImage(picture,0,0,canvas.width,canvas.height);
   return new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('The picture is empty.')),'image/png'));
 }
+/** It fails when the clipboard is not available. */
+const copyPicture = picture => navigator.clipboard.write([new ClipboardItem({'image/png':pngOf(picture)})]);
 function save(picture,name) {
   const link = document.createElement('a');
   link.href = picture.src || picture.toDataURL('image/png');
@@ -49,7 +51,7 @@ module.exports = ({clock}) => {
   }
   copyButton.onclick = async () => {
     try {
-      await navigator.clipboard.write([new ClipboardItem({'image/png':pngOf(picture)})]);
+      await copyPicture(picture);
       copyButton.textContent = 'Copied';
     } catch {
       copyButton.textContent = 'Copy is blocked here';
@@ -90,3 +92,4 @@ module.exports = ({clock}) => {
     event.preventDefault();
   };
 };
+module.exports.copyPicture = copyPicture;

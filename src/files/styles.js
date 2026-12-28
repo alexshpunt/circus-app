@@ -8,12 +8,12 @@ module.exports = `
 .file-view {flex:1;min-width:0}
 .file-view .review-file {padding-inline:8px;overflow:hidden;text-overflow:ellipsis}
 /* The plate stands 4px from its neighbors. A single button has 2px of its own, Undo of a picture has none. */
-#docFiles .open-with {flex:none;margin-inline:4px 2px}
+:is(#docFiles,.embed-head) .open-with {flex:none;margin-inline:var(--open-gap,4px) 2px}
 #docFiles .open-with:has(+ .draw-view[hidden]):has(~ .picture-steps:not([hidden])) {margin-right:4px}
 /* A narrow bar keeps the logo of the app and the chevron. The menu says its name. */
 @container (max-width:460px) {
-  #docFiles .open-with {--main-cell:var(--action-width)}
-  #docFiles .open-with span:not(.ico,.chevron) {display:none}
+  :is(#docFiles,.embed-head) .open-with {--main-cell:var(--action-width)}
+  :is(#docFiles,.embed-head) .open-with span:not(.ico,.chevron) {display:none}
 }
 #main .text-page {padding:8px 0 40vh}
 #main .text-page .code-rows {background:none}
@@ -61,6 +61,7 @@ module.exports = `
 .sheet-grid td:is(.picked,.review-target,.review-current) {outline:0;border-radius:0}
 .sheet-grid td:is(.picked,.review-target,.review-current)::after {content:'';position:absolute;inset:-1px;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 16%,transparent)}
 .sheet-grid td:is(.picked,.review-current)::after {background:color-mix(in srgb,var(--panel-accent) 32%,transparent)}
+.no-comments :is(.sheet-grid td,.sheet-chart) {cursor:default}
 .sheet-chart {position:absolute;border:1px solid #d0d7de;background:#fff;cursor:pointer}
 .sheet-chart svg {display:block;fill:#4f81bd;font-size:11px}
 .sheet-chart path {stroke:#e3e7eb}

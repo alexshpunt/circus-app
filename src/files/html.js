@@ -133,7 +133,17 @@ function showPage(entry,{follow,lost,...view}) {
   marks.addSheet(entry);
   page.append(entry.sheet,frame.element);
   page.onfocus = () => {if (!marks.aside()) frame.focus()};
-  entry.surface = () => entry.sheet;
+  Object.assign(entry.places,{
+    surface:() => entry.sheet,
+    bring:marks.bring,
+    /** A comment that was here before keeps what it has on the sheet. */
+    find(mark,note) {
+      if (!mark.anchor.css) return null;
+      if (!note.siteId) return marks.restore(entry,mark);
+      const {place,siteId,source,target,rows} = note;
+      return {place,siteId,source,target,rows};
+    }
+  });
   marks.show(entry);
 
   return {
@@ -148,18 +158,11 @@ function showPage(entry,{follow,lost,...view}) {
     },
     /** Resolves when it is known which comments have a place. */
     whenPlaced:() => within(new Promise(resolve => {placed = resolve}),PLACES_MS),
-    /** The comment of a mark at its place. A comment that was here before keeps what it has on the sheet. */
-    restore(entry,mark,note) {
-      if (!mark.anchor.css && !mark.anchor.shot) return null;
-      if (!note.siteId || mark.anchor.shot) return marks.restore(entry,mark);
-      const {place,siteId,source,target,rows} = note;
-      return {place,siteId,source,target,rows};
-    },
     close() {
       frame.close();
       page.onfocus = null;
       page.classList.remove('framed-page');
-      for (const key of ['surface','real','sheet']) delete entry[key];
+      for (const key of ['places','real','sheet']) delete entry[key];
     }
   };
 }

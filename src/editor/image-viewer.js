@@ -1,5 +1,5 @@
 // The large preview of a picture of the chat, with the other pictures next to it.
-// `follow` lets another module lay its own view over the picture (annotations/large-picture.js).
+// `follow` lets another module lay its own view over the picture (editor/large-picture.js).
 const {cross} = require('cross');
 const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
@@ -67,7 +67,7 @@ module.exports = function createImageViewer({opening}) {
     follow:follower => followers.push(follower),
     /** Shows the picture of an element, with the others of its message, draft or comment. */
     open(target) {
-      const group = target.closest('.attachments,#rich,.bubble'),images = [...group.querySelectorAll('img[src]')];
+      const group = target.closest('.attachments,#rich,.bubble,.reply') ?? target.closest('.reply-embed'),images = [...group.querySelectorAll(target.closest('.reply-embed') ? '.reply-embed img[src]' : 'img[src]')];
       // A picture that belongs to a comment has no comments itself.
       const canComment = !target.closest('.feedback-popup');
       show(images.map(image => ({url:image.src,name:image.alt,canComment})),images.indexOf(target));

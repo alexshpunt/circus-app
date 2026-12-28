@@ -39,7 +39,7 @@ node checks/run.mjs chat-settings projects # some of them
 
 Each check has a browser of its own, so they can run at the same time. A check can fail on a loaded machine only. Run it alone before you look for a fault.
 
-`dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is. `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
+`dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is. `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system. `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL.
 
 ## Architecture map
 

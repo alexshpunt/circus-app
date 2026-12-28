@@ -80,7 +80,7 @@ Every button has a tooltip, because an icon alone does not say what it does.
 ## Two sets of icons
 
 - **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
-- **The user chooses icons from two libraries.** A chat takes a color icon: a gradient from Fluent System Icons or a picture from Fluent Emoji. A project takes an outline over a pale fill, in the color of the project. So the sidebar shows at a glance what is a project and what is an agent.
+- **Chats and projects take their icons from one library.** They are the same gradients of Fluent System Icons as in the interface. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
 
 Signs without a body, such as arrows, the plus, the cross and the buttons of the window, are plain in both places.
@@ -100,7 +100,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - If the user has to act, a word comes with the color.
-- A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. A background question counts only when it is urgent: the agent works on without the answer.
+- A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open. A background question counts only when it is urgent: the agent works on without the answer.
 - A folded project shows the most urgent state inside.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
@@ -112,6 +112,24 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
 - The chat opens at its end. It never plays its past again.
 - **While the agent restarts**, a small clown runs on his ball above the message field, with the name of the agent below him. The conversation makes room for him and stays readable. Nothing else in the chat tells about the restart.
+
+## Files and pages in an answer
+
+- **An answer shows the real thing in place**: a picture, a film, a sound, a page, Markdown or lines of code. The file is read from the machine of the chat. The name in its header opens it in Files, at the line that the agent named.
+- **Everything in an answer can be copied and expanded**, because a thing that the user sees but cannot take or read whole is only half there. One element frames all of it, [insert.js](../src/embeds/insert.js), and owns the buttons: the name, the lines or the size, the folder or the words of the agent, then **Expand**, **Open** and **Copy**. The bar is the one of Files. Copy is always the last on the right.
+- **Copy gives the source** and not what the box shows: all lines of the range, the Markdown, the HTML, the picture itself. A film, a sound, a folder and an unknown file give their path. If the clipboard is blocked, a message says so.
+- **Expand opens the content in its place**, at its full height and without a scroll bar inside. It is there only when the box hides a part. The header stays at the top of the chat meanwhile, and does not move when the content closes. What is open stays open while the agent goes on.
+- A new kind of content goes into [kinds.js](../src/embeds/kinds.js), and says only what it shows and what Copy gives. [The check](../checks/embeds-kinds.cjs) takes the kinds from there and fails without both actions.
+- Without the header: an option of a question, because the whole row is one button, and a picture in a link, in a cell of a table or with a width under 160 px, because the bar has no room. The menu of the right button copies such a picture.
+- A quote in the text has only Copy next to it, as a table.
+- **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
+- An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
+- **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
+- Pictures from the web are links. To load one tells its server that the user reads the chat.
+- **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.
+- A script in a page can change a link between the look and the press. Then the press shows the new address, and only the next one opens it.
+- A page is as high as its content, up to 720 px, and without a limit after Expand. Each place loads when it comes near the screen, so a long chat opens fast.
+- **What the user saw once does not load or jump again.** A place has its last height before its content comes, also after a restart. A file that did not change is not read again. A page goes on, with what the user did in it, while the agent writes and steps come above it. [This check](../checks/embeds-speed.cjs) prints what each of these costs.
 
 ## The workspace
 
@@ -129,6 +147,18 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
 Circus deletes its own chat and never the session files of the agent.
+
+## Hidden
+
+**Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.
+
+- **The place stays.** Hide is a mark on the row and not a move. **Show** brings the row back between the same neighbors.
+- **Hidden keeps to the bottom edge,** outside the scroll of the list, so it is always one press away. It takes at most half of the sidebar and scrolls inside. Without a hidden row there is no block.
+- **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
+- **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
+- **No notice after Hide and Show.** Each of them undoes the other in one step.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs a terminal in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. Circus knows only the terminals that the agent reports, and no other processes.
+- **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
 
 ## Comments on everything
 

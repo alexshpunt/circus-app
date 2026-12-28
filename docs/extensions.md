@@ -21,14 +21,14 @@ A real extension must need a call before we add it. [api.js](../src/extensions/a
 The form of `ask_user` needs these calls:
 
 - `addBlock` draws a type of code block in the answers of the agent in place. Without the extension it is an ordinary code block. The block gets the text above it and the next message of the user.
-- `addTab` adds a tab to the side panel and a row to the page of a new tab.
+- `addTab` adds a tab to the side panel and a row to the page of a new tab. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name.
 - `draft` keeps what the user has not sent, next to the draft of the message. Its text moves to the message field when the extension goes off.
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
-- `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions.
+- `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
 The browser needs these calls:
 
-- `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
+- `webPages` shows a real web page over an element. The extension gives the script that runs inside the page and gets its messages, its state and its picture. The core keeps the page over its place, under open menus and at the right zoom. With `comments:{tab}` the user can comment on the page, as in the Browser. It is `null` outside the Windows app. `webPages.openOutside` opens an address in the browser of the system.
 - `openLinks` opens the web links of the chat in the extension.
 - `onKey` gets the keys that nothing in the chat took.
 - `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind.
@@ -44,7 +44,7 @@ For files and comments there are these calls:
 - `addFileKind` adds a view for a kind of file. It works in Files and in each view that shows files. The extension draws the content, and Circus adds the comments and the pen.
 - `addComments().addFiles` shows files of the chat with comments in a view of the extension.
 - `addComments().createTarget` is a place that collects comments, such as an answer. Without it the comments go into the message.
-- A tab of an extension that does not call `addComments` gets the comments from Circus. The extension can draw its content again at any time: each comment looks for its words, and stays in the list without them. The words in a block of `addBlock` take comments as the other words of the answer.
+- A tab and a view get the comments from Circus. Only a part with comments of the extension itself, from `addComments`, keeps its own. The extension can draw its content again at any time: each comment looks for its words, and stays in the list without them. The words in a block of `addBlock` take comments as the other words of the answer.
 
 The questions of all chats in one Inbox added these on 2026-12-27:
 
@@ -54,6 +54,12 @@ The questions of all chats in one Inbox added these on 2026-12-27:
 - `addBlock` also gets the words after the name of the block, such as `background`, and `chat.id` is the ID of the chat in the window.
 - `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. An extension can put its own buttons in the bar of the view.
 - `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
+
+The comments became an extension on 2026-12-28. They need these calls:
+
+- `addAnnotator` puts comments over all contents of Circus. [The core gives it](../src/contents/annotators.js) the message, the chat and the search for selected text. Only one extension can do this.
+- `addMessagePart` lets a message take more than the text of the user. The message field does not know what the part is.
+- `addComments().addContent` registers a content that takes comments, with its places, its own way to point and its own tools. See [Files and comments](#files-and-comments).
 
 The terminals of the agent added these on 2026-12-27:
 
@@ -66,6 +72,10 @@ Workflow added these on 2026-12-28:
 - `profiles` reads and saves the kinds of helpers that the user described. The agent host keeps them.
 - `addSettings` takes `fromHost` for a page that shows settings of the agent host. The page opens only when the host answers, and it is painted again after a change from another window.
 - `kit.chevron` is the arrow of a button that opens a menu.
+
+A graph of the tasks of a project, an extension in a package of its own, added this on 2026-12-28:
+
+- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
@@ -103,9 +113,26 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 - **Agents get nothing of them**, as with the history.
 - **Left out:** folders, new names, a bar of bookmarks, import from another browser, and sync.
 
+## Extensions of the core
+
+**Decided on 2026-12-28, not built yet.** An extension can also have a half that works without a window, for all agents: it can add commands to `hc` and act on events. Then a new command needs no new build of Circus Core. The page **Core extensions** of [the map](./architecture/map/core-extensions.drawio) shows it, also what is still open.
+
+- **The language is TypeScript.** Node runs it without a build, and the half for the window is JavaScript already.
+- **One Node runs all extensions of a machine.** In a measurement 10 small extensions took 31 MB in one Node, 248 MB with a thread for each one and 257 MB with a process for each one.
+- **An extension can ask for a process of its own**, for heavy work, for constant work in the background, or for another language such as Rust. The protocol is JSON over the input and output, so the core does not know the language.
+- **A new extension loads into the Node that runs.** After a change or a removal a new Node starts, because Node cannot unload code. New calls go to it, and the old one finishes its commands and ends. What an extension has only in memory is lost.
+- **Extensions are not isolated from each other.** One that crashes or hangs stops all of them. The agent host sees it, starts Node again without this extension and shows its name. If it cannot find the extension, only the built-in ones start. Terminals, chats and the delivery of messages are in Rust and go on.
+
 ## What the agent has to know
 
 `circus.instructions` in `package.json` is a list of lines that Circus adds to the instructions of each agent while the extension is on. An extension that draws a block needs it, because no agent writes a block that it does not know. In a check with Pi, Codex and Claude Code, a skill was not enough: the agents did not open it, or did not know that they run in Circus.
+
+There are two places, so that nothing is written twice:
+
+- **What an answer can show is in the instructions, with an example of each.** The built-in extension [Guide for agents](../src/built-in/guide/package.json) has the lines about files, pictures and HTML, which Circus itself draws. It has no script. An extension that draws a block of its own keeps the lines about it, so they go away with its switch. [A check](../checks/built-in.test.mjs) refuses a block without an example.
+- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, and to read the manual. The manual comes with the program, so it always fits the version.
+
+Without the guide the chat still draws everything, but agents do not know it.
 
 Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode cannot take instructions.
 
@@ -141,21 +168,30 @@ An agent can start other agents as [its helpers](./helpers.md). In Settings → 
 The built-in extension [Questions and Inbox](../src/built-in/questions/index.js) has the form. The page **Questions and Inbox** of [the map](./architecture/map/questions.drawio) shows it.
 
 - **An agent asks with a `question` block in its answer.** The block is Markdown and no tool, so it works the same with every agent that takes instructions. The answers go to the agent as a message of the user. While the extension is on, `ask_user` of Pi tells the agent to ask with a block.
-- **A question is an ordinary or a background one.** An ordinary question is over when the user writes something else. A message that an extension of Pi writes in the name of the user, such as an approval of Plannotator, does not end it. The user can still answer a question that is over from the list or from the chat, with what they began. A background question says what the agent does until the answer, and stays open until the user answers it.
+- **A question is an ordinary or a background one.** Both stay open as forms until the user answers them, because the user can come back later. An ordinary question waits for the user only until they write something else. Then the agent goes on, and the question does not count for **Needs you** any more. In the Inbox it goes to **When you have time**. A message that an extension of Pi writes in the name of the user, such as an approval of Plannotator, does not count. A background question says what the agent does until the answer.
 - **An agent can say how urgent a question is, only with a reason.** A line `Urgent: <reason>` puts a question first. Without a reason nothing is urgent.
-- **The Inbox shows the open questions of all chats.** Its icon next to Circus has their number, and is there only while a question is open. After the last answer the Inbox closes, and the chat is there again. The card of a chat says **Needs you** while an ordinary or an urgent question is open. The user answers there, in the chat or in the tab Questions, and all three show the same answer.
-- **The tab Questions has all questions of one chat**, also those without an answer and the answered ones. One that the agent asked several times is there once. **Clear** takes a list away, with **Undo** in its place, and the questions stay in the chat. A row above the message field opens the tab. It counts only the questions without an answer, and goes away when there are none.
+- **The Inbox shows the questions of all chats without an answer.** Its icon next to Circus has their number, and is there only while there is one. Questions that the user passed by are there too, so that none gets lost. They can be many, and stand after the others, so that they do not hide the new ones. **Clear** in the tab Questions takes them out. After the last answer the Inbox closes, and the chat is there again. The card of a chat says **Needs you** while an ordinary or an urgent question waits. The user answers there, in the chat or in the tab Questions, and all three show the same answer.
+- **The tab Questions has all questions of one chat** on two cards that fold, **Not answered** and **Answered**, as the groups of the Inbox. One that the agent asked several times is there once. Each question unfolds in its place: an open one is its form with its own Send, and an answered one shows the whole answer. So no buttons collect at the bottom. **Clear** takes the answered questions away, or those that the user passed by, with **Undo** in its place. They stay in the chat, and there **Answer** opens one again. A card without questions says so in one row, as an empty project in the sidebar. A row above the message field opens the tab. It counts only the questions without an answer, and goes away when there are none.
 - **The context takes all the height, and the question stands below it** and does not fold. The context is the message above the question and the files of its `Context: <path>` lines, one at a time. The line between them can be dragged.
-- **What Circus can open, the user can annotate.** **Add to answer** collects the comments above the answer field, and a comment alone is an answer. **Send now** sends the answer at once, and the question is over.
+- **A question can show what it asks about.** Its text and its options can have pictures, and the form in the chat shows the files of its `Context:` lines. The answer to the agent has the words of a picture, or else the name of its file.
+- **What Circus can open, the user can annotate.** **Add to answer** collects the comments above the answer field, and a comment alone is an answer. **Send now** sends the answer at once, and the question is over. While another question of the group has no answer, the comment stays in the answer.
 - **A choice does not go to the next question.** Enter or Next does. An own text next to a choice is a note, alone it is the answer. Pictures go with it. "Not needed" is an answer too, with an optional reason, and wakes the agent.
-- **Questions that belong together have one Send.** Ctrl+Enter does the same in the chat, in the tab and in the Inbox. In the chat it sends the answer that the user worked on last, until they go to another control. In the message field it sends the message. If sending fails, the answers stay, with **Try again**.
+- **Questions that belong together go together.** They have one Send, and it works only when each of them has an answer. "Not needed" counts. Ctrl+Enter does the same in the chat, in the tab and in the Inbox, and while an answer is missing it goes to that question. In the chat it belongs to the question that the user worked on last, until they go to another control. In the message field it sends the message. If sending fails, the answers stay, with **Try again**.
 - **Nothing about questions is stored a second time.** They come from the stored chats, and the answers from the messages of the user. Only two things are kept on this computer, also when the extension goes off: an answer that the user began, without its attached files, and which questions the user cleared.
 
 ### Files and comments
 
-What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs and blocks of extensions. A view of `addView` does not take comments yet.
+The comments are the built-in extension [Annotations](../src/built-in/annotations/index.js) with a switch in Settings, on by default. Not everybody needs them. It has all of the comments: the window, the list, the pen, the choice of an element and the text for the agent.
 
-- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/snapshots/index.js) works over all of it.
+An extension gets its comments from the shared calls and builds none of its own. [The skill for agents](../.agents/skills/extension-comments/SKILL.md) says which call fits which content.
+
+What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs, blocks and views of extensions. A view of `addView` is too small for buttons, so only its text takes comments.
+
+- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/built-in/annotations/drawing.js) works over all of it.
 - **The place that shows a file says where the comments go**: into the message or into an answer.
-- **The module belongs to the core**, because Files, Changes, Browser and Terminal need it when all extensions are off.
+- **A content registers in the core, and the annotator puts the comments over it.** So Files, Changes, the terminal and the views of extensions do not know the annotator, and work the same without it. The core keeps [the list of the contents](../src/contents/index.js). This replaces the decision of 2026-12-27 that the comments belong to the core.
+- **The content knows its places, and the annotator keeps the comments.** [A place](../src/contents/places.js) is data that only the content reads: it makes the place, finds it again and says it in words for the agent. So a new kind of content needs no change in the annotator.
+- **A content without any code for comments has them too.** The user can select its text, choose an element and draw on a picture of the view. A content without text and elements, such as a canvas, brings its own places.
+- **Off loses nothing that the user wrote.** Comments that are not sent move as text to the message field, also from an answer of an extension and from an open window. Comments that are sent stay with the chat, and show again when the switch is on.
+- **Buttons, menus, fields and Settings of Circus take no comments.** They are the tool and not what the user works on.
 - **Circus shows the kinds that the browser shows by itself**: text, code, Markdown, pictures, films, sounds and HTML.

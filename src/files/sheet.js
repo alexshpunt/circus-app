@@ -89,13 +89,15 @@ module.exports = function drawSheet(doc,{notes,esc}) {
   };
   const own = () => annotations.filter(note => note.doc === doc && note.place.sheet === current);
   function comment(from,to = from) {
+    if (!notes.isOn()) return;
     const cells = between(from,to);
     show(own().find(note => note.place.cells?.join() === cells.join()) || from === to && own().find(note => note.rows?.includes(from)) || noteAt({file:true,sheet:current,cells}));
   }
 
   page.onpointerdown = event => {
     const from = event.target.closest('td');
-    if (event.button !== 0 || !from) return;
+    // Without comments a drag selects the text, as on any page.
+    if (!notes.isOn() || event.button !== 0 || !from) return;
     let to = from;
     const mark = () => {
       const [left,top,right,bottom] = between(from,to);
@@ -122,7 +124,7 @@ module.exports = function drawSheet(doc,{notes,esc}) {
     mark();
   };
   page.onclick = event => {
-    if (event.target.closest('.sheet-chart')) show(own().find(note => note.place.chart) || noteAt({file:true,sheet:current,chart:true}));
+    if (notes.isOn() && event.target.closest('.sheet-chart')) show(own().find(note => note.place.chart) || noteAt({file:true,sheet:current,chart:true}));
   };
   page.onkeydown = event => {
     const cell = event.target.closest('td');
@@ -143,9 +145,11 @@ module.exports = function drawSheet(doc,{notes,esc}) {
   };
   // A drawing is on the picture of one sheet.
   const sheetOf = note => note.doc.shot?.part || note.place.sheet;
-  doc.surface = (name = current) => grids.find(({dataset}) => dataset.sheet === name);
-  doc.part = () => current;
-  doc.shows = note => sheetOf(note) === current;
-  doc.reach = note => {if (sheetOf(note) !== current) turn(sheetOf(note))};
-  doc.restore = mark => noteAt(mark.anchor);
+  doc.places = {
+    find:mark => mark.anchor.sheet ? noteAt(mark.anchor) : null,
+    shows:note => sheetOf(note) === current,
+    reach(note) {if (sheetOf(note) !== current) turn(sheetOf(note))},
+    surface:(name = current) => grids.find(({dataset}) => dataset.sheet === name),
+    part:() => current
+  };
 };
