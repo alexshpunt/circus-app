@@ -197,9 +197,11 @@ module.exports = function createConversation(options) {
     /** The turn that a message of the user started. Nothing while the message waits. */
     startedBy:id => current.promptOf(id)?.turn,
     isQueued:id => current.queue.some(entry => entry.id === id),
+    /** The messages that the agent host does not have yet. */
+    unsent:() => current.unanswered().filter(({local}) => local),
     /** The messages that no agent has go back to the user. */
     giveBackLocal() {
-      for (const {id,local} of current.unanswered()) if (local) current.giveBack(id);
+      for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
   for (const name of ['terminals','outputOf','isBusy','showRequest','readWritten','reject','giveBack','interrupt','close','exit']) {

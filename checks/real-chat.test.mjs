@@ -57,7 +57,7 @@ test('an empty chat leaves no agent behind after it knows the models',async () =
 
   await real.send('Hello');
   assert.deepEqual(asked.slice(2),[['session/new','s2'],['session/prompt','s2']]);
-  assert.deepEqual(real.save(),{session:'s2'});
+  assert.deepEqual(real.save(),{session:'s2',unsent:[]});
   assert.deepEqual(failures,[]);
 });
 
@@ -97,6 +97,16 @@ test('a message that cannot go out comes back with the reason',async () => {
   assert.deepEqual(failures,['The attachment is lost']);
   assert.deepEqual(real.conversation.returned.map(({value}) => value),['Look at LOST']);
   assert.equal(asked.filter(([method]) => method === 'session/prompt').length,1);
+});
+
+test('a page with files on their way tells so until the agent has them',async () => {
+  const {real} = chat({options:[MODEL]});
+  await real.send('Hello');
+  const sent = real.send('![Image 1](attachment:0a-1) Look');
+  assert.equal(real.isSendingFiles(),true);
+  await sent;
+  real.stop();
+  assert.equal(real.isSendingFiles(),false);
 });
 
 test('two quick choices of an agent learn its models once',async () => {

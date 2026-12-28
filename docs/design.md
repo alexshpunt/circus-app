@@ -22,7 +22,7 @@ The interface answers each action on the next paint, also when the work itself i
 - Keep the input after a failure and after a cancellation.
 - Ignore a result that comes after a newer request.
 
-A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field.
+A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
 
 The microphone stands in the message field only while the agent hears recordings. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
 

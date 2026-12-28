@@ -14,16 +14,18 @@ const SEND = '_app.circus/session/send';
 const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
 const DRAW_MS = 50;
+const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
  * links: the connections of the page to the agent hosts.
+ * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
  * state: the choices of the chat, shared with the composer.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) {
+module.exports = function createRealChat({links,saved,unsent = [],state,clock,pictures,ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile});
   // The model and the level that the next session gets, and the choices that the chat started with.
@@ -257,8 +259,8 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   const takesAudio = () => conversation.audio ?? !!facts()?.audio;
   const canQueue = () => !!facts()?.delivers;
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
-  async function send(text, {later = false,turn,returns = true} = {}) {
-    const id = crypto.randomUUID(),waits = conversation.isBusy() && !turn;
+  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true} = {}) {
+    const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
     conversation.prompt(id,text,{mode,turn});
@@ -286,6 +288,21 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       if (goesBack && !error.isUnconnected || text.startsWith('/')) ui.failed(error.message);
       changed();
     }
+  }
+  // A reload of the page breaks off a message that waits for its agent. The next page sends it.
+  async function sendUnsent() {
+    if (!unsent.length) return;
+    const lines = await link().history(state.harness,session);
+    const arrived = new Set(lines.map(({direction,message}) => direction === 'to_agent' && message?.id));
+    const left = unsent.filter(({id}) => !arrived.has(id));
+    unsent = [];
+    for (const {id,value,mode,at} of left) {
+      // The files went with the page before. A host that began later cannot tell whether the agent has the message.
+      const text = value.replace(ATTACHMENTS,'').trim(),isKnown = Date.parse(lines[0]?.time) <= at;
+      if (isKnown && text === value.trim()) send(value,{id,later:mode === 'follow-up'});
+      else if (text) conversation.returned.push({id,value:text,mode,at});
+    }
+    changed();
   }
   // The messages go to the agent in their order, also the ones that a restart of the host sends again.
   function queuePost(id, text, mode) {
@@ -346,7 +363,9 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     connecting:() => !!session && !!connecting && !conversation.exited,
     canQueue,takesAudio,
     usage:() => conversation.usage,
-    save:() => session && {session},
+    save:() => session && {session,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
+    /** A message with files is on its way. The files exist only in this page. */
+    isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
     harnesses:() => link().agents().map(({id,name,options:known}) => {
       const {models,levels} = id === state.harness ? choices() : readOptions(known);
       return {id,name,real:true,entries:models,models:models.map(({key}) => key),levels};
@@ -433,7 +452,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
         if (conversation.isReplaying()) await (arrived = Promise.withResolvers()).promise;
         if (!isOver) await (conversation.whole ? setOptions() : start());
         showOptions();
-      });
+      }).then(sendUnsent);
     }
   };
 };
