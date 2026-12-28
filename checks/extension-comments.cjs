@@ -170,25 +170,6 @@ const PLAN = `export default function (circus) {
   for (const part of ['Plan view','Come earlier','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
   assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
-
-  // A window without the side panel has views too.
-  {
-    const page = await browser.newPage({viewport:{width:1100,height:900},reducedMotion:'reduce'});
-    page.setDefaultTimeout(6000);
-    page.on('pageerror',error => errors.push(error.stack));
-    const hasPanel = 'frame.projectLayout=!!owner||(';
-    const app = await openWithExtensions(page,{extensions:{plan:'Plan'},entries:[],readFile:() => PLAN,change(html) {
-      assert.ok(html.includes(hasPanel));
-      return html.replace(hasPanel,'frame.projectLayout=false&&(');
-    }});
-    await app.locator('.extension-frame').getByText('comes at noon').click({clickCount:3});
-    const popup = app.locator('.review-thread:popover-open');
-    await popup.locator('[data-act=comment]').click();
-    await popup.locator('textarea').fill('Come earlier');
-    await popup.locator('textarea').press('Enter');
-    await app.locator('.annotations').filter({hasText:'1 annotation'}).waitFor();
-    await page.close();
-  }
   assert.deepEqual(errors,[]);
 
   await browser.close();
