@@ -16,7 +16,7 @@ module.exports = function createTab(circus, look) {
   const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showOrStart,reopen});
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen});
   // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
   const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
