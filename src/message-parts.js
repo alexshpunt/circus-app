@@ -45,7 +45,10 @@ module.exports = function createMessageParts({canSend,message,submit,changed}) {
         // A part can have gone while another one waited.
         const taken = going.filter(part => parts.has(part)),given = taken.map(part => part.take()).filter(Boolean);
         const marks = given.flatMap(({marks = []}) => marks);
-        submit(alt,{value:[message().trim(),...given.map(({text}) => text)].filter(Boolean).join('\n\n'),...(marks.length && {marks})});
+        const value = [message().trim(),...given.map(({text}) => text)].filter(Boolean).join('\n\n');
+        // A part can fail. An empty message would stop the agent.
+        if (!value) return;
+        submit(alt,{value,...(marks.length && {marks})});
         for (const part of taken) part.sent?.();
       }
       next(0);

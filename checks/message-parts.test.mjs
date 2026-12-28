@@ -60,6 +60,14 @@ test('the message waits for a part, and nothing is taken when it cannot go',() =
   assert.ok(leaving.isFull,'a part that is gone gave something');
 });
 
+test('a part that fails does not make an empty message, which would stop the agent',() => {
+  const chat = createChat();
+  chat.text = '';
+  chat.parts.add({has:() => true,take() {}});
+  chat.parts.send(false);
+  assert.deepEqual(chat.sent,[]);
+});
+
 test('the message field draws again when a part comes, changes and goes',() => {
   const chat = createChat(),{update,remove} = chat.parts.add(createPart('One'));
   assert.equal(chat.changes,1);

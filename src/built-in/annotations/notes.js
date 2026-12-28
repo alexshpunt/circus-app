@@ -10,11 +10,8 @@ function paint(){
   }
 }
 
-/** annotations: the array that keeps the comments, by default a new one. */
-module.exports=function createNotes({root,stage,counter,list,annotations=[],feedback,reviewThread,Pop,isShown,
-  shows=()=>true,repaint=()=>{},prepare,bring,
-  // The number of a drawing keeps its comment open.
-  stays=(e,active)=>active?.pin&&(e.target===active.target||active.band?.contains(e.target))}){
+/** annotations: the array that keeps the comments. stays(event, active): a press here keeps the open comment. */
+module.exports=function createNotes({root,stage,counter,list,annotations,feedback,reviewThread,Pop,isShown,shows,repaint,prepare,bring,stays}){
   let active,dismissed=false;
   const {documents}=feedback;
   const thread=reviewThread({stage,refresh,close,annotations,documents});
