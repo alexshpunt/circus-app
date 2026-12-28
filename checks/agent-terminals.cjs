@@ -128,6 +128,15 @@ let failed;
   await fault.filter({hasText:'The machine does not answer'}).waitFor();
   assert.ok(await stop.isEnabled());
   await looks('fault');
+  // Another terminal that fails for the same reason has a button of its own.
+  await tab.getByRole('button',{name:'All terminals'}).click();
+  await rows.filter({hasText:'npm test'}).click();
+  assert.equal(await fault.count(),0);
+  await stop.click();
+  await fault.waitFor();
+  await tab.getByRole('button',{name:'All terminals'}).click();
+  await rows.first().click();
+  await fault.waitFor();
   await page.evaluate(() => {window.stopFails = undefined});
   await fault.getByRole('button',{name:'Try again'}).click();
   await tab.getByText('Stopping…').waitFor();
@@ -136,12 +145,20 @@ let failed;
   await tab.locator('.term-about').getByText(/^stopped · 1 h 6 min$/).waitFor();
   assert.ok(await stop.isHidden());
   assert.equal(await fault.count(),0);
-  assert.deepEqual(await page.evaluate(() => stopped),['server','server']);
+  assert.deepEqual(await page.evaluate(() => stopped),['server','tests','server']);
   await shot('stopped');
   // The pressed button is gone, and Escape still goes back.
   await page.keyboard.press('Escape');
   await tab.locator('.view-row:focus',{hasText:'dev-server'}).waitFor();
   await page.keyboard.press('Enter');
+  // Its last output came. It starts again, and the output goes on.
+  await print('server','bye\n');
+  await log.filter({hasText:'bye'}).waitFor();
+  await tell(terminal('server',SERVER,{name:'dev-server',started:4000}),runs('running','server','tests'));
+  await print('server','ready again\n');
+  await log.filter({hasText:'ready again'}).waitFor();
+  await tell(terminal('server',SERVER,{name:'dev-server',started:4000,ended:0}),runs('running','tests'));
+  await stop.waitFor({state:'hidden'});
 
   // The step that started it, also when it is folded.
   const started = find('#chat .call',{hasText:'npm run dev'});

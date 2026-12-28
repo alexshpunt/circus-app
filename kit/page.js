@@ -60,10 +60,10 @@ const row=(...items)=>`<div class="kit-row">${items.join('')}</div>`;
 const harness=id=>sidebar.harnessIcon(id);
 require('agents/icon').setAgents({piLogo:product.PI_LOGO,harnesses:product.harnesses});
 const {nowHtml,nowTextHtml,faultHtml,askHtml}=require('agents/views');
-// The icons of the working agents in a block perform, as in the product.
+// The icons of the agents that work or wait for the user perform, as in the product.
 function performIn(root){
-  const icons=[...root.querySelectorAll('.s-working .harness')];
-  require('agents/performers').createTroupe(i=>[icons[i]])([...icons.keys()]);
+  const working=[...root.querySelectorAll('.s-working .harness')],waiting=[...root.querySelectorAll('.s-needs .harness')];
+  require('agents/performers').createTroupe(icon=>[icon])(working,waiting);
 }
 const paneButton=(svg,label,cls='',attrs='')=>`<button class="icon-button ${cls}" title="${label}" aria-label="${label}" ${attrs}>${svg}</button>`;
 const button=(label,cls='',attrs='')=>`<button class="ui-btn ${cls}" ${attrs}>${label}</button>`;

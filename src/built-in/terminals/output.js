@@ -42,9 +42,9 @@ module.exports = function createOutput(read) {
     if (follows) toEnd();
     return true;
   }
-  /** Reads the output while the terminal runs, and once more after its end. */
+  /** Reads the output while the terminal runs, and once more after its end. An ended terminal can start again. */
   async function update(terminal) {
-    if (terminal.id !== current || isReading || isWhole) return;
+    if (terminal.id !== current || isReading || isWhole && !terminal.isRunning) return;
     isReading = true;
     try {
       const next = await read(terminal.id);

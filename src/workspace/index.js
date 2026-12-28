@@ -236,7 +236,7 @@ module.exports = function createWorkspace(options) {
     },
     open:id => !!space && !!layout.paneOf(space,id),
     tabs,
-    icons:id => [...root.querySelectorAll(`.chat-tab[data-chat="${id}"].s-working .harness`)],
+    icons:id => [...root.querySelectorAll(`.chat-tab[data-chat="${id}"]:is(.s-working,.s-needs) .harness`)],
     snapshot:() => structuredClone(groups),
     restore(saved, known) {
       groups = (saved ?? []).map(group => layout.revive(group,known)).filter(group => layout.chats(group).length > 1);

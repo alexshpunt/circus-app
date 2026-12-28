@@ -44,6 +44,18 @@ const {appOf} = require('./lib/app.cjs');
     }
     assert.equal(performs,1,'a working icon performs');
     assert.equal(await moving('Website'),0);
+    // An agent that waits for the user jumps until the answer, also after a redraw of the tree.
+    const jumps = async name => {
+      for (let i = 0; i < 80; i++) {
+        if (await moving(name)) return true;
+        await page.waitForTimeout(50);
+      }
+      return false;
+    };
+    await page.waitForTimeout(5000);
+    assert.ok(await jumps('Budget'),'a call goes on');
+    await open('Website');
+    assert.ok(await jumps('Budget'),'a redraw does not end a call');
     await shot('tree');
 
     // Agents work on when the user opens another chat, and nothing asks to stop them.
