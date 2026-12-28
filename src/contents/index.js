@@ -9,7 +9,7 @@ const documents = {entries:() => [],commit:nothing,remove:nothing,unquote:nothin
 const EMPTY = {
   notes:{isOn:never,active:() => null,dismissed:never,show:nothing,close:nothing,refresh:nothing,sync:nothing,has:never,reveal:nothing,
     place:nothing,showGone:nothing},
-  drawing:{show:nothing,refresh:nothing,stop:nothing,reach:nothing,restore:() => null},
+  drawing:{show:nothing,refresh:nothing,stop:nothing,reach:nothing,restore:() => null,load:nothing},
   passages:{pick:nothing,watch:nothing,isPicking:never},
   // The tools and Undo for the marks of a picture, a sound or a model.
   tools:{update:nothing,history:nothing},
@@ -19,12 +19,13 @@ const EMPTY = {
 };
 
 module.exports = function createContents() {
-  const contents = new Set();
+  const contents = new Set(),followers = new Set();
   let annotator;
 
   /**
    * content:
    *   root              the view. Its `.review-bar` gets the buttons. Without one the user can only comment on selected text.
+   *   bar               the bar in `.review-head` for the buttons, if the view has several. It has the drawing tools always.
    *   stage             the element with the documents
    *   room              where the window of a comment can stand, by default the stage
    *   current()         the document that the user sees: {name, page, places}, see annotations/places.js
@@ -37,8 +38,10 @@ module.exports = function createContents() {
    *   takesText         false: no comments on selected text and elements
    *   canPick(doc)      whether the user can select an element of this document, by default yes
    *   picked(value)     runs when the choice of an element starts and ends
-   *   canDraw()         whether the pen can draw now, by default yes
+   *   parts             a selector of more elements that the user can select
+   *   isReady()         whether the content can take marks now, by default yes
    *   into              where the comments go, see annotations/target.js. By default into the message.
+   *   quoting()         runs before a quote of a comment goes to the message field
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
    * whether it is there. A view asks this before a press makes a mark. Without it the root has the class `no-comments`.
@@ -54,7 +57,7 @@ module.exports = function createContents() {
     const paint = () => content.root.classList.toggle('no-comments',!isOn());
     const entry = {
       attach() {
-        now = annotator(content,annotations);
+        now = annotator.annotate(content,annotations);
         paint();
         for (const [doc,page] of watched) if (doc.page === page && content.canPick?.(doc) !== false) now.passages.watch(doc);
       },
@@ -88,18 +91,31 @@ module.exports = function createContents() {
     };
   }
 
-  /** next(content, annotations): puts comments over a content and returns the parts of EMPTY. Returns a function that takes it away. */
+  function tell() {
+    for (const run of followers) run(!!annotator);
+    for (const entry of [...contents]) entry.changed();
+  }
+  /** Calls run(isOn) now and each time when the annotator comes or goes. For a view that registers only after its first comment. */
+  function follow(run) {
+    followers.add(run);
+    run(!!annotator);
+  }
+
+  /**
+   * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
+   * comments that the message has. Returns a function that takes the annotator away.
+   */
   function provide(next) {
     if (annotator) throw new Error('The views have an annotator already');
     annotator = next;
     for (const entry of contents) entry.attach();
-    for (const entry of contents) entry.changed();
+    tell();
     return () => {
       if (annotator !== next) return;
       annotator = null;
       for (const entry of contents) entry.detach();
-      for (const entry of contents) entry.changed();
+      tell();
     };
   }
-  return {add,provide};
+  return {add,provide,follow,saved:() => annotator?.saved() ?? []};
 };

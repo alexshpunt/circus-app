@@ -26,8 +26,6 @@ function pictureOf(markedPicture,marks) {
 
 module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
   picture:marks => pictureOf(markedPicture,marks),
-  // The message takes the picture of a mark at once, so the picture has to be loaded before.
-  load:photoOf,
   // `current` gives the document in the view: {name, page, places?, image?, real?}. `places.surface()` is what scrolls, if it is not the page.
   // `real` gives the picture, the content and the visible box of a web page (live-page/sheet.js).
   // A document with an `image` has its own marks. `before` is the button after the pen, which opens the tools.
@@ -316,6 +314,8 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
         revealed = doc;
         check();
       },
+      /** The message takes the picture of a mark at once, so the picture has to be loaded before. */
+      load:photoOf,
       restore(host,mark) {
         const {shot} = mark.anchor, entry = entries.find(({doc}) => doc.shot.id === shot.id) || open(host,shot);
         photoOf(shot);

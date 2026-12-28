@@ -1,9 +1,6 @@
 // The two bars of a browser. The first one is about the page: the way through the pages, the address and the menu.
-// The second one is about the comments: what the user marks with, then the list. The drawing tools come from snapshots.
-const noteBar = composerIcon => `<div class="review-bar note-bar" role="toolbar" aria-label="Annotations">
-  <button class="inspect" aria-pressed="false" aria-label="Select element" title="Select an element to annotate (Esc to cancel)">${composerIcon('select')}<span class="inspect-name">Select element</span></button>
-  <button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>
-</div>`;
+// The second one is for the comments. It gets its buttons from them, and without comments it is not there.
+const noteBar = '<div class="review-bar note-bar" role="toolbar" aria-label="Annotations"></div>';
 const menuTool = (textIcon,what) => `<button class="page-menu" aria-haspopup="menu" title="Menu: ${what}" aria-label="Menu">${textIcon('menu')}</button>`;
 
 const bar = (textIcon,menu = '') => `<div class="review-bar">

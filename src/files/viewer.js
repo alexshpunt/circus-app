@@ -70,7 +70,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
 
     const comments = contents.add({root,stage,into,isShown,current:() => doc,docs:() => docs,
       canPick:entry => canPick(entry),picked:value => doc?.live?.pick(value),
-      canDraw:() => !doc?.live || doc.live.isReady(),
+      isReady:() => !doc?.live || doc.live.isReady(),
       shows:note => fileOf(note) === doc && (doc.places?.shows?.(note) ?? true),
       repaint() {
         doc?.image?.refresh();

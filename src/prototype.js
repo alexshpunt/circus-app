@@ -469,8 +469,8 @@ feedback=require('annotations')({
   canSend:()=>!disconnected&&!connecting&&!speechMode,submit,sendMessage:messageParts.send,renderComposer,toast,save,updateJump
 });
 messageParts.add(feedback.part);
-contents.provide(require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}));
-if(panels)largePicture=require('annotations/large-picture')({preview:draftEditor.preview,feedback,snapshots,reviewPicture,reviewThread,Pop,composerIcon,toast});
+contents.provide({annotate:require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}),saved:feedback.documents.entries});
+if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
 require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});
@@ -503,7 +503,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,feedback,panels,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;

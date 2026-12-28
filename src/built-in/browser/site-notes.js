@@ -4,68 +4,43 @@
 const demoAnswer = () => 'This chat is a demo, so no agent reads the page. A chat with a real agent gets the comment with its message.';
 
 /** page: the web page of the tab. visit: opens an address in it. showPage: brings the page back when something else covers it. comments: see addComments() of circus. */
-module.exports = function createSiteNotes({tab,place,inspect,page,visit,showPage,comments,isDemo}) {
+module.exports = function createSiteNotes({tab,place,page,visit,showPage,comments,isDemo}) {
   const root = tab.box,answer = isDemo && demoAnswer;
   const find = selector => root.querySelector(selector),docs = new Map();
-  let doc = null,picking = false,awaited = null;
+  let doc = null,awaited = null;
 
   const pageOf = note => note.doc.host || note.doc;
-  const notes = comments.createNotes({root,stage:find('.site-stage'),counter:find('.review-count'),list:find('.review-list'),
+  const content = comments.addContent({root,bar:find('.note-bar'),stage:find('.site-stage'),
+    current:() => doc,docs:() => [...docs.values()],isShown:tab.isCurrent,isReady:() => !!doc && marks.isReady(),
     shows:note => pageOf(note) === doc,
-    repaint() {
-      drawing.refresh();
-      marks.share();
-    },
-    prepare(note) {
+    repaint:() => marks.share(),
+    picked:value => marks.pick(value),
+    open(note) {
       showPage();
-      pick(false);
       if (!tab.isCurrent()) tab.open();
-      if (pageOf(note) !== doc || !marks.isReady()) {
-        marks.showLater(note);
-        if (pageOf(note) !== doc) visit(note.doc.name);
-        return false;
-      }
-      drawing.reach(note);
-      if (!note.strokes) return true;
-      note.target.scrollIntoView({block:'nearest'});
+      if (pageOf(note) === doc && marks.isReady()) return true;
+      marks.showLater(note);
+      if (pageOf(note) !== doc) visit(note.doc.name);
       return false;
     },
-    bring:note => marks.bring(note)});
-  const drawing = comments.createDrawing({root,current:() => marks.isReady() ? doc : null,into:find('.note-bar'),notes:() => notes,started:() => pick(false)});
-  const marks = comments.createPageMarks({place,page,notes:() => notes,drawing:() => drawing,isPicking:() => picking,stopPicking:() => pick(false),changed:drawBar});
+    bring:note => marks.bring(note),
+    changed() {
+      for (const entry of docs.values()) adopt(entry);
+      content.show();
+      notes.refresh();
+    }});
+  const {notes,drawing,passages:{pick,isPicking}} = content;
+  const marks = comments.createPageMarks({place,page,notes:() => notes,drawing:() => drawing,isPicking,stopPicking:() => pick(false),changed:content.show});
 
-  function pick(value) {
-    if (value === picking) return;
-    picking = value;
-    root.classList.toggle('picking',value);
-    inspect.setAttribute('aria-pressed',String(value));
-    if (value) {
-      drawing.stop();
-      notes.close();
-    }
-    marks.pick(value);
-  }
-  inspect.onclick = () => pick(!picking);
-  root.addEventListener('keydown',event => {
-    if (!picking || event.key !== 'Escape' || event.isComposing) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    pick(false);
-  },true);
-  new MutationObserver(() => {if (root.hidden) pick(false)}).observe(root,{attributes:true,attributeFilter:['hidden']});
-
+  const adopt = entry => comments.adopt(entry,notes,{again:note => marks.again(note,entry),restore:mark => marks.restore(entry,mark)});
   function docOf(name) {
     if (docs.has(name)) return docs.get(name);
     const entry = {name,answer,shots:drawing};
     marks.addSheet(entry);
     entry.page = entry.sheet;
     docs.set(name,entry);
-    comments.adopt(entry,notes,{again:note => marks.again(note,entry),restore:mark => marks.restore(entry,mark)});
+    adopt(entry);
     return entry;
-  }
-  function drawBar() {
-    inspect.disabled = !marks.isReady() || !doc;
-    drawing.show();
   }
   return {
     aside:marks.aside,
@@ -90,6 +65,6 @@ module.exports = function createSiteNotes({tab,place,inspect,page,visit,showPage
     },
     take:marks.take,
     lose:marks.lose,
-    drawBar
+    drawBar:content.show
   };
 };

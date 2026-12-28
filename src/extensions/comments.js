@@ -1,7 +1,5 @@
 // The comments of the user in the views of extensions. A comment outlives its tab, and also its extension: it goes
 // with the message, and comes back when its document is shown again.
-const createNotes = require('document-review/notes');
-const createPassages = require('document-review/passages');
 const createPageMarks = require('live-page/marks');
 const insideSource = require('live-page/source');
 const createTarget = require('annotations/target');
@@ -11,7 +9,7 @@ const {coverTab,coverView} = require('extensions/plain-comments');
 /**
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,contents,feedback,snapshots,reviewThread,panels,Pop,createShelf}) {
+module.exports = function createComments({viewers,contents,feedback,panels,createShelf}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
@@ -39,10 +37,11 @@ module.exports = function createComments({viewers,contents,feedback,snapshots,re
         for (const viewer of files.splice(0)) viewer.close();
       },
       comments:{
-        createNotes:options => createNotes({...guardAll(options),feedback:options.into ?? feedback,reviewThread,panels,Pop}),
+        /** Comments, drawings and the choice of an element on a view, see contents/index.js for the options and the result. */
+        addContent:options => contents.add(guardAll(options)),
         /**
          * A place of the extension that collects comments, such as an answer, see annotations/target.js. Give it as
-         * `into` to createNotes() or addFiles(). Without it the comments go into the message.
+         * `into` to addContent() or addFiles(). Without it the comments go into the message.
          */
         createTarget:options => createTarget({...guardAll(options),format:feedback.format}),
         /**
@@ -86,11 +85,7 @@ module.exports = function createComments({viewers,contents,feedback,snapshots,re
             reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(into?.documents.entries() ?? []),close
           };
         },
-        /** The pen. It draws over all of a view, see snapshots/index.js. */
-        createDrawing:options => snapshots.create(guardAll(options)),
-        /** Comments on selected text and on elements of a document. */
-        createPassages:options => createPassages({...guardAll(options),panels,Pop}),
-        /** A tab with comments: {root, notes}. */
+        /** A tab with comments: {root, notes}. `notes` is from addContent(). */
         addTab:tab => tabs.push(tab),
         /**
          * Gives the notes of a tab the comments on this document from closed tabs and from the draft.
@@ -105,7 +100,7 @@ module.exports = function createComments({viewers,contents,feedback,snapshots,re
               if (!note.doc.shot) own.annotations.push(again(note));
             }
           }
-          for (const mark of feedback.documents.entries()) {
+          for (const mark of own.documents.entries()) {
             if (mark.artifact === document.name && !isKnown(mark)) own.annotations.push(restore(mark));
           }
         },

@@ -54,7 +54,7 @@ test('the annotator comes and goes under the same object',() => {
   let changes = 0;
   const {notes,drawing,passages,review,isBusy} = contents.add({name:'first',root:createRoot(),changed:() => {changes++}}),{annotations,show} = notes;
 
-  const takeBack = contents.provide(annotate);
+  const takeBack = contents.provide({annotate});
   assert.equal(changes,1);
   assert.deepEqual(annotations,[{mark:'kept'}]);
   show('note',true);
@@ -79,7 +79,7 @@ test('the annotator comes and goes under the same object',() => {
   assert.equal(notes.has('kept'),false);
   assert.equal(isBusy(),false);
 
-  contents.provide(annotate);
+  contents.provide({annotate});
   assert.equal(changes,3);
   assert.equal(notes.has('kept'),true);
 });
@@ -92,7 +92,7 @@ test('the pages with text of a view get the next annotator too',() => {
   // Both show something else now: one in a new page, one as another kind.
   renewed.page = {};
   sheet.kind = 'sheet';
-  contents.provide(annotate);
+  contents.provide({annotate});
   assert.deepEqual(calls.filter(([name]) => name === 'watch'),[['watch',text]]);
   assert.equal(root.classes.has('no-comments'),false);
 });
@@ -100,8 +100,8 @@ test('the pages with text of a view get the next annotator too',() => {
 test('a view that is gone gets no annotator, and there is only one annotator',() => {
   const contents = createContents(),{annotate,calls} = createAnnotator();
   const {remove} = contents.add({name:'gone',root:createRoot()});
-  contents.provide(annotate);
-  assert.throws(() => contents.provide(annotate),/annotator already/);
+  contents.provide({annotate});
+  assert.throws(() => contents.provide({annotate}),/annotator already/);
   remove();
   remove();
   assert.deepEqual(calls.filter(([name]) => name === 'stop'),[['stop','gone']]);

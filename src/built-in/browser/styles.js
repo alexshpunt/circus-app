@@ -25,7 +25,7 @@ module.exports = `
 .browser-start .bookmark-rows span:not(.ico) {flex-shrink:1}
 .browser-start .bookmark-rows small {flex-shrink:0;max-width:45%}
 @container (max-width:570px) {
-  .browser .inspect-name {display:none}
+  .browser .inspect-name,.note-bar:empty {display:none}
 }
 
 .site {--brand:#a4541f;--on-brand:#fff;--soft:#f8efe6;max-width:86ch;margin:auto;padding:20px clamp(16px,5cqi,36px) 32px;font:14px/1.5 'Segoe UI',sans-serif}

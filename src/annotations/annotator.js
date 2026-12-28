@@ -11,21 +11,27 @@ function element(html) {
 }
 
 /** A view without a bar has no pen. */
-const NO_PEN = {show() {},refresh() {},stop() {},reach() {},remove() {},restore:() => null,tools:{update() {},history() {}}};
+const NO_PEN = {show() {},refresh() {},stop() {},reach() {},remove() {},restore:() => null,load() {},tools:{update() {},history() {}}};
 
 module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => function annotate(content,annotations) {
   const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into = feedback} = content;
+  const documents = content.quoting ? {...into.documents,quote(...request) {
+    content.quoting();
+    into.documents.quote(...request);
+  }} : into.documents;
   const inspect = takesText && element(`<button class="inspect" aria-pressed="false" aria-label="Select element" title="Select an element to annotate (Esc to cancel)">${composerIcon('select')}<span class="inspect-name">Select element</span></button>`);
   const counter = element(`<button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>`);
   const list = element('<div class="review-list" hidden aria-label="Annotations"></div>');
-  const bar = root.querySelector('.review-head .review-bar'),controls = [inspect,counter].filter(Boolean);
+  const bar = content.bar ?? root.querySelector('.review-head .review-bar'),controls = [inspect,counter].filter(Boolean);
   bar?.append(...controls);
   bar?.closest('.review-head').after(list);
+
+  const isReady = () => content.isReady?.() ?? true;
 
   const gone = createGoneText(stage);
   // A comment on a picture of a document belongs to the places of that document.
   const placesOf = ({doc}) => (doc.host || doc).places;
-  const notes = createNotes({root,stage:content.room ?? stage,counter,list,annotations,feedback:into,reviewThread,Pop,isShown,
+  const notes = createNotes({root,stage:content.room ?? stage,counter,list,annotations,feedback:{documents},reviewThread,Pop,isShown,
     shows:note => !note.waiting && !note.lost && (content.shows?.(note) ?? true),
     repaint() {
       content.repaint?.();
@@ -53,9 +59,9 @@ module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => functio
     // The number of a drawing keeps its comment open.
     stays:({target},active) => current()?.places?.holds?.(target) ||
       active?.pin && (target === active.target || active.band?.contains(target))});
-  const drawing = !bar ? NO_PEN : snapshots.create({root,current:() => content.canDraw?.() === false ? null : current(),before:controls[0],
-    notes:() => notes,started:() => passages?.pick(false)});
-  const passages = !takesText ? null : createPassages({root,inspect,docs,current,notes,isShown,Pop,picked:content.picked});
+  const drawing = !bar ? NO_PEN : snapshots.create({root,current:() => isReady() ? current() : null,
+    ...content.bar ? {into:bar} : {before:controls[0]},notes:() => notes,started:() => passages?.pick(false)});
+  const passages = !takesText ? null : createPassages({root,inspect,docs,current,notes,isShown,Pop,parts:content.parts,picked:content.picked});
 
   return {
     notes:{...notes,place:notes.thread.place,showGone(note) {
@@ -65,7 +71,10 @@ module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => functio
     drawing,passages:passages || {pick() {},watch() {},isPicking:() => false},
     tools:drawing.tools,documents:notes.documents,
     show() {
-      if (inspect) inspect.hidden = content.canPick?.(current()) === false;
+      if (inspect) {
+        inspect.hidden = content.canPick?.(current()) === false;
+        inspect.disabled = !isReady();
+      }
       drawing.show();
     },
     isBusy:() => !!notes.active() || !!passages && passages.isPicking() || !!root.querySelector('.drawing'),

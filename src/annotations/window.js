@@ -44,7 +44,6 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       <div class="edit-actions">${buttons.map(({id,label:name = '',title = '',main}) =>
         `<button class="${main ? 'mainbtn' : 'minibtn'}" data-act="${id}" title="${title}">${name}</button>`).join('')}</div>
     </div>`;
-  parent.append(box);
   const find = selector => box.querySelector(selector);
   const tools = find('.comment-tools'),edit = find('.comment-edit'),input = find('textarea'),actions = find('.edit-actions');
   const body = find('.thread-body'),status = find('.thread-status');
@@ -147,6 +146,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box,input,actions,body,status,
     button:id => actions.querySelector(`[data-act="${id}"]`),
     show(large) {
+      // A chat has many views with comments. Only the open window is in the page.
+      if (!box.isConnected) parent.append(box);
       box.hidden = false;
       if (!box.matches(':popover-open')) box.showPopover();
       expanded = large;
@@ -158,7 +159,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       box.hidden = true;
       picker = expanded = false;
       edit.remove();
-      if (box.isConnected) box.hidePopover();
+      box.remove();
     },
     /** Only shows a comment that the agent already has. */
     showSent({title,text,files}) {

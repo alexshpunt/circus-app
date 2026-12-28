@@ -74,7 +74,7 @@ const PLAN = `export default function (circus) {
   await page.keyboard.press('Escape');
 
   // A view next to the message field takes comments on its text and has no buttons for them.
-  const view = at('.extension-frame'),viewPopup = at('#main>.review-thread:popover-open'),later = view.getByRole('button',{name:'Later'});
+  const view = at('.extension-frame').filter({hasText:'The van'}),viewPopup = at('#main>.review-thread:popover-open'),later = view.getByRole('button',{name:'Later'});
   await view.getByText('comes at noon').click({clickCount:3});
   await viewPopup.locator('[data-act=comment]').click();
   await shot('view');

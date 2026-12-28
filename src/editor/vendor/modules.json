@@ -172,8 +172,8 @@
   "annotations/reaction-icon": [
     "../../annotations/reaction-icon.js"
   ],
-  "annotations/large-picture": [
-    "../../annotations/large-picture.js"
+  "editor/large-picture": [
+    "../../editor/large-picture.js"
   ],
   "editor/image-viewer": [
     "../../editor/image-viewer.js"
