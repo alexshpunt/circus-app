@@ -54,7 +54,7 @@ class FakeHost {
     this.#take = take;
     return () => {};
   }
-  history = async () => this.lines;
+  history = async () => ({lines:this.lines,since:this.lines[0]?.time});
   page = async (agent, session, before) => {
     const end = before === undefined ? this.turns.length : Number(before);
     const start = Math.max(0,end - this.pageTurns);

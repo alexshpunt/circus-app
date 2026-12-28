@@ -150,8 +150,8 @@
         const {id,method,error,result}=line.message||{};
         if(line.direction==='from_agent'&&!method)settle(id,error&&(error.data?.message??error.message),result);
       },
-      history({agent,session,lines}){
-        histories.get(place(agent,session))?.(lines);
+      history({agent,session,lines,since}){
+        histories.get(place(agent,session))?.({lines,since});
         histories.delete(place(agent,session));
       },
       // The answers to what the agents got from the host before never come.
@@ -245,6 +245,7 @@
       // The address of the terminal with the agent of a session.
       addressOf:session=>ask({op:'address',session}),
       bring:extensions=>ask({op:'bring',extensions}),
+      // What the journal has of a session: {lines, since}. From the time `since` on, no line is missing.
       history(agent,session){
         return new Promise(resolve=>{
           histories.set(place(agent,session),resolve);

@@ -13,6 +13,7 @@ const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];
 
 const asksForReplay = ({direction,message}) => direction === 'to_agent' && !!message?.params?.replayFrom;
+const isAnswer = ({message}) => !!message && !message.method;
 const endsReplay = ({message,text}) => /^(Exited|Lost the connection)/.test(text) || message?.method === 'session/close';
 
 /** options: what each reader gets, see real/reader. */
@@ -20,6 +21,8 @@ module.exports = function createConversation(options) {
   // The chat holds this list, so it stays the same one.
   const turns = [],redrawn = [];
   let current = createReader(options),next;
+  // Messages from before a replay that wait for the agent. The page before this one sent them, so no reader has them.
+  let held = [];
   // The open terminals whose output the agent sends: {id, screen, line}.
   const screens = new Set();
   current.adopt(turns,new Map());
@@ -110,6 +113,12 @@ module.exports = function createConversation(options) {
     drop();
     for (const own of screens) own.line = current.attachTo(own.id,own.screen);
     for (const entry of waiting) carry(entry,taken);
+    // The journal tells which ones the agent took, so the text does not have to.
+    for (const entry of held) carry(entry,[]);
+    held = [];
+  }
+  function dropAnswered(line) {
+    if (isAnswer(line)) held = held.filter(({id}) => id !== line.message.id);
   }
   // The messages of the user that the chat did not know before the replay.
   function findNew(known) {
@@ -141,6 +150,8 @@ module.exports = function createConversation(options) {
     /** Ends the wait for older parts, also when they did not meet what the chat shows. */
     show,
     take(line) {
+      dropAnswered(line);
+      if (endsReplay(line)) current.returned.push(...held.splice(0));
       if (asksForReplay(line)) {
         next = createReader(options);
         current.whole = current.lost = false;
@@ -155,13 +166,19 @@ module.exports = function createConversation(options) {
     takePast(lines) {
       let past = createReader(options);
       for (const line of lines) {
-        if (asksForReplay(line)) past = createReader(options);
+        dropAnswered(line);
+        if (endsReplay(line)) held = [];
+        if (asksForReplay(line)) {
+          held.push(...past.unanswered());
+          past = createReader(options);
+        }
         past.take(line);
       }
       next = past;
       if (past.replays) return;
       if (past.whole) return arrive();
       drop();
+      held.push(...past.unanswered());
       current.exited = past.exited;
       current.folder = past.folder;
       if (past.options.length) current.options = past.options;

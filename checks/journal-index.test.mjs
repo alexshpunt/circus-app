@@ -60,3 +60,55 @@ test('knows whether the sessions of an agent hear recordings',() => {
   index.take(update(true));
   assert.equal(index.facts('pi').audio,true);
 });
+
+const prompt = id => ({agent:'pi',direction:'to_agent',message:{id,method:'session/prompt',params:{sessionId:'s1'}}});
+const asks = id => ({agent:'pi',direction:'from_agent',message:{id,method:'elicitation/create',params:{sessionId:'s1'}}});
+const uses = used => ({agent:'pi',direction:'from_agent',message:{method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'usage_update',used}}}});
+const ends = {agent:'pi',direction:'host',text:'Exited: 0 (session s1)'};
+const time = '2026-12-28T12:00:00Z';
+
+test('a replay leaves the messages that still wait for the agent',() => {
+  const waits = prompt('w'),replay = [{...request('b'),time},says('new'),answer('b')];
+  const index = readAll([prompt('p'),answer('p'),waits,asks('q'),...replay]);
+  assert.deepEqual([index.history('pi','s1'),index.since('pi','s1')],[[waits,...replay],time]);
+  index.take(answer('w'));
+  index.take(request('c'));
+  index.take(answer('c'));
+  assert.deepEqual(index.history('pi','s1'),[request('c'),answer('c')]);
+  assert.deepEqual(readAll([waits,ends,...replay]).history('pi','s1'),replay);
+});
+
+test('the largest session loses its oldest lines at the limit, but not what still counts',() => {
+  const index = new JournalIndex({limit:100}),quiet = says('quiet','s2'),waits = prompt('w'),question = asks('q');
+  index.take(quiet,30);
+  const cancel = {agent:'pi',direction:'from_agent',message:{method:'$/cancel_request',params:{requestId:'c'}}};
+  for (const line of [request('r'),uses(1),prompt('p'),answer('p'),waits,question,asks('c'),cancel,uses(2)]) index.take(line,1);
+  const last = {...says('last'),time};
+  for (const line of [says('old'),says('old'),last]) index.take(line,25);
+  assert.deepEqual(index.history('pi','s1'),[waits,question,uses(2),last]);
+  assert.deepEqual([index.since('pi','s1'),index.history('pi','s2')],[time,[quiet]]);
+  // The work goes on, and the lines stay below the limit.
+  for (let count = 0; count < 1000; count++) index.take(says('more'),10);
+  const lines = index.history('pi','s1');
+  assert.deepEqual(lines.slice(0,3),[waits,question,uses(2)]);
+  assert.ok(lines.length < 11,`${lines.length} lines`);
+});
+
+test('the end of a session counts until the session works again',() => {
+  const readSmall = lines => {
+    const index = new JournalIndex({limit:7});
+    for (const line of [...lines,says('last')]) index.take(line,line.message?.params?.update?.text === 'last' ? 4 : 1);
+    return index.history('pi','s1');
+  };
+  assert.deepEqual(readSmall([asks('q'),says('a'),says('b'),ends]),[ends,says('last')]);
+  assert.deepEqual(readSmall([says('a'),ends,says('b'),says('c')]),[says('last')]);
+});
+
+test('knows from where on the journal has all lines',() => {
+  const index = new JournalIndex();
+  index.first = 5;
+  index.take({...prompt('w'),seq:2,time:'2026-12-28T11:00:00Z'});
+  assert.equal(index.since('pi','s1'),undefined);
+  index.take({...says('new'),seq:5,time});
+  assert.equal(index.since('pi','s1'),time);
+});
