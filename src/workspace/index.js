@@ -71,6 +71,8 @@ function findKey(event) {
   if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
   event.preventDefault();
   event.stopPropagation();
+  // A dialog is over everything, so nothing behind it opens.
+  if (event.composedPath().some(({localName}) => localName === 'dialog')) return;
   const {demo} = shell.current();
   if (event.shiftKey || covered || demo.home()) chats.search('',covered && !event.shiftKey);
   else demo.find?.open();

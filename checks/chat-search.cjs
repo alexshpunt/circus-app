@@ -51,9 +51,10 @@ function playHost({TURNS,PART}) {
   window.playApp = message => {
     if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~']});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
-    if (message.op === 'page') send({op:'done',id:message.id,result:talks[message.session] ? partOf(message.session,message.before) : {updates:[],before:null}});
+    if (message.op === 'page') send(window.pageFails ? {op:'error',id:message.id,message:window.pageFails} : {op:'done',id:message.id,result:talks[message.session] ? partOf(message.session,message.before) : {updates:[],before:null}});
     if (message.op === 'search') {
       asked.push(message.search);
+      if (window.holds && message.search.limit > 10) return window.refuse = () => send({op:'error',id:message.id,message:'It ended'});
       send(window.refuses ? {op:'error',id:message.id,message:window.refuses} : {op:'done',id:message.id,result:find(message.search)});
     }
     if (message.op !== 'send' || !message.message.id) return;
@@ -167,7 +168,13 @@ let failed;
     await measure($('.finder'),['.find-options','.clear']);
     await shot('all');
 
-    // The place is in a part that is not loaded.
+    // The place is in a part that does not come, and then it does.
+    await page.evaluate(() => {window.pageFails = 'The line is broken'});
+    await quotes.nth(2).click();
+    await at('#toast').getByText('The line is broken').waitFor();
+    await page.waitForTimeout(200);
+    assert.match(await at('#toast').textContent(),/The line is broken/,'the reason stays');
+    await page.evaluate(() => {window.pageFails = ''});
     await quotes.nth(2).click();
     await at('#chat').getByText('about the lighthouse keeper').waitFor();
     assert.deepEqual(await current(at),{text:'lighthouse',turn:'3',isSeen:true});
@@ -245,7 +252,17 @@ let failed;
     await $('.find-settings [data-part=names]').click();
     await $('#found [data-more]').filter({hasText:'28 more'}).waitFor();
     assert.equal(await quotes.count(),2);
+    // The request of an earlier search fails late. The new one does not tell it.
+    await page.evaluate(() => {window.holds = true});
+    await $('#found [data-more]').filter({hasText:'28 more'}).click();
+    await page.waitForFunction(() => window.refuse);
+    await page.evaluate(() => {window.holds = false});
+    await $('.finder .find-options').click();
     await $('.find-settings [data-part=names]').click();
+    await $('#found [data-more]').filter({hasText:'28 more'}).waitFor();
+    await page.evaluate(() => refuse());
+    await page.waitForTimeout(200);
+    assert.doesNotMatch(await at('#toast').textContent(),/It ended/);
     // A press in the chat closes the choice.
     await at('#input').click();
     await $('.find-settings').waitFor({state:'hidden'});
@@ -377,6 +394,18 @@ let failed;
     await shot('options');
     await key('Escape');
     await $('.find-options:focus').waitFor();
+    // Behind a dialog nothing opens.
+    await $('.finder .clear').click();
+    await at('#chatFind .shut').click();
+    await $('[title="New project"]').click();
+    await $('dialog input').first().waitFor();
+    await key('Control+f');
+    await key('Control+Shift+f');
+    assert.equal(await at('#chatFind').isVisible(),false);
+    assert.equal(await $('dialog input:focus').count(),1);
+    await key('Escape');
+    await $('dialog input').waitFor({state:'detached'});
+    await field.fill('the');
     await page.setViewportSize({width:620,height:700});
     await page.waitForTimeout(400);
     await key('Control+Shift+f');

@@ -204,8 +204,10 @@ found.onclick = ({target}) => {
   const {hit,n,stored,more:id,...action} = target.closest('button')?.dataset ?? {},words = chatWords();
   if (id) {
     more.add(id);
-    const item = get(id);
+    const own = more,item = get(id);
     if (item) askForAll(item,words,wanted).then(drawFound,error => {
+      // A new search ended this one.
+      if (own !== more) return;
       more.delete(id);
       chat().demo.toast(item.name+': '+error.message);
       drawFound();

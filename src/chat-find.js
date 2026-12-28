@@ -261,7 +261,8 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     hide();
     showChat();
     const own = ++run,turn = await turnOf(id,own);
-    if (own !== run) return;
+    // The chat itself tells that an older part did not come.
+    if (own !== run || !turn && hasOlder()) return;
     if (!turn) return toast('This place is not in the chat any more.');
     const row = rowOf(turn),part = who === 'step' ? 'steps' : 'messages',text = withoutSpaces(quote);
     const isOwn = range => who === 'step' || !!range.startContainer.parentElement.closest('.bubble') === (who !== 'agent');
