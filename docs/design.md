@@ -91,13 +91,13 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 | State | Card | Word |
 | --- | --- | --- |
 | Works | The icon of the agent moves | None |
-| Needs an answer or a permission | Warm light, and the icon jumps | **Needs you** |
+| Needs an answer or a permission | Warm light, and the icon jumps with pauses until the user acts | **Needs you** |
 | Failed | Red light, and the icon lies on its side | **Failed** |
 | New reply that is not read | Green light and a semibold name | None |
 | No output for 3 minutes, or a used up limit | The icon leans and stands still | **Silent 8 min**, **Until 18:40** |
 | Asleep | Gray icon and name | None |
 
-- Motion means work. Without work nothing moves, and with reduced motion nothing moves at all.
+- An icon moves only while its agent works or waits for the user. With reduced motion nothing moves at all.
 - If the user has to act, a word comes with the color.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. A background question counts only when it is urgent: the agent works on without the answer.
 - A folded project shows the most urgent state inside.

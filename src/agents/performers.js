@@ -1,4 +1,4 @@
-// The acts of a working agent. The icon that is already there performs, and nothing is added to the card.
+// The acts of an agent that works or waits for the user. The icon that is already there performs, and nothing is added to the card.
 // A pose: [moment, x, y, turn, width, height]. The icon turns around its middle and is squeezed at its feet.
 const poses = list => list.map(([offset,x = 0,y = 0,turn = 0,w = 1,h = 1]) => ({
   offset,easing:'ease-in-out',
@@ -26,12 +26,14 @@ const acts = {
   ])}
 };
 const tricks = Object.keys(acts).filter(name => name !== 'hop');
+// An agent that waits for the user jumps straight up two times and rests, again and again until the user acts.
+const call = {time:1400,rest:1600,poses:() => poses([[0],[.225,0,-4,0,.98,1.04],[.5],[.725,0,-4,0,.98,1.04],[1]])};
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // stage(key) gives all icons of one agent. They move alike: the row in the tree and the line in the chat.
 function createTroupe(stage) {
   const troupe = new Map();
-  let soloist = null;
+  let soloist = null,callers = new Set();
   const between = (from,to) => from + Math.floor(Math.random() * (to - from + 1));
   // Mostly small hops. A trick comes from time to time, never the same twice, and only one agent does it at once.
   function choose(performer) {
@@ -48,11 +50,12 @@ function createTroupe(stage) {
     const performer = troupe.get(key);
     performer.motions.forEach(motion => motion.cancel());
     if (soloist === key) soloist = null;
-    const name = choose(performer),act = acts[name];
-    if (name !== 'hop') soloist = key;
-    Object.assign(performer,{name,time:act.time,frames:act.poses(Math.random() < .5 ? -1 : 1),
+    const calls = callers.has(key),name = calls ? 'call' : choose(performer),act = calls ? call : acts[name];
+    if (tricks.includes(name)) soloist = key;
+    Object.assign(performer,{calls,time:act.time,frames:act.poses(Math.random() < .5 ? -1 : 1),
       start:performance.now(),motions:new Map()});
-    performer.timer = setTimeout(() => begin(key),act.time + between(80,400));
+    clearTimeout(performer.timer);
+    performer.timer = setTimeout(() => begin(key),act.time + (act.rest ?? between(80,400)));
     join(key);
   }
   // An icon that appears in the middle of an act picks it up at the same moment.
@@ -79,15 +82,15 @@ function createTroupe(stage) {
     troupe.delete(key);
     if (soloist === key) soloist = null;
   }
-  return function perform(keys) {
-    if (calm.matches) keys = [];
-    for (const key of troupe.keys()) if (!keys.includes(key)) leave(key);
+  /** working and waiting: the keys of the agents that work, and of those that wait for the user. */
+  return function perform(working, waiting = []) {
+    callers = new Set(waiting);
+    const keys = calm.matches ? new Set() : new Set([...working,...waiting]);
+    for (const key of troupe.keys()) if (!keys.has(key)) leave(key);
     for (const key of keys) {
-      if (troupe.has(key)) join(key);
-      else {
-        troupe.set(key,{motions:new Map(),hops:between(1,3)});
-        begin(key);
-      }
+      if (!troupe.has(key)) troupe.set(key,{motions:new Map(),hops:between(1,3)});
+      if (troupe.get(key).calls === callers.has(key)) join(key);
+      else begin(key);
     }
   };
 }

@@ -110,7 +110,7 @@ const workMark = id => workspace.shown(id)
   && shell.frame(id).contentDocument.querySelector('#chat .now.s-working .harness');
 // The same agent moves alike in the tree, on its tab and in the chat.
 function stage(id) {
-  const icons = [...tree.querySelectorAll(`.row[data-id="${id}"].s-working .primary > :is(.harness,.project-icon),.dot[data-id="${id}"].s-working > .harness`)];
+  const icons = [...tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-id="${id}"]:is(.s-working,.s-needs) > .harness`)];
   const here = workMark(id);
   return [...icons,...workspace.icons(id),...here ? [here] : []];
 }
@@ -125,7 +125,9 @@ function showAgents() {
   for (const {id} of topics(state.root)) if (!keys.includes(id) && workMark(id)) keys.push(id);
   workspace.paint();
   showOwners();
-  perform(paused ? [] : keys);
+  const waiting = [...announced.keys()].filter(id => announced.get(id) === 'needs');
+  if (paused) perform([]);
+  else perform(keys,waiting);
   performs = new Set(keys);
   showCalls();
 }

@@ -1,5 +1,5 @@
 // The state of an agent on its card in the tree. Warm light calls the user, red tells of a failure and
-// green is a new reply. The light blinks three times and then stays lit.
+// green is a new reply. The light blinks three times and then stays lit. The icon that jumps is in performers.js.
 module.exports = `
 :is(#tree,#sections) {--call:#ffb52e;--fault:#d9483b;--fresh:#4aa36c;--call-ink:#7d4603;--fault-ink:#a52f25}
 :host-context([data-theme=ink]) :is(#tree,#sections) {--call-ink:#ffc55c;--fault-ink:#ff9a8c}
@@ -27,11 +27,9 @@ module.exports = `
 :is(.asleep .harness,.group.asleep .project-icon) {filter:grayscale(1);opacity:.5}
 .topic .harness,.group .project-icon {transform-origin:50% 100%}
 .s-frozen :is(.harness,.project-icon) {transform:rotate(-10deg);filter:saturate(.4)}
-.s-needs :is(.harness,.project-icon) {animation:jump .7s ease-in-out 5}
 .s-failed .harness {transform-origin:50% 60%;transform:rotate(100deg) translateX(3px);filter:saturate(.5);animation:fall .6s ease-in}
 .s-done :is(.harness,.project-icon) {transform-origin:50% 50%;animation:flip .8s ease-out}
 @keyframes pulse {50% {opacity:.15}}
-@keyframes jump {45% {transform:translateY(-4px) scale(.98,1.04)}}
 @keyframes fall {from {transform:none}}
 @keyframes flip {from {transform:rotate(-360deg)} 50% {transform:rotate(-180deg) scale(1.1)}}
 /* A redraw of the tree does not repeat the news. */

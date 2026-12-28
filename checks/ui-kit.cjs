@@ -52,7 +52,7 @@ async function check(browser,url,width) {
   await page.locator('#search-list input').fill('zzz');
   await page.locator('#search-list').getByText('Nothing found').waitFor();
 
-  // Only the icon of an agent that works performs.
+  // The icon of an agent that works performs, the icon of a finished one does not.
   const moving = name => page.locator('#chat-states .topic').filter({hasText:name}).locator('.harness')
     .evaluate(el => el.getAnimations().length);
   // A performer rests between two acts for up to 400 ms.
