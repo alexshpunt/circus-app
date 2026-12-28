@@ -241,6 +241,8 @@ async function checkRealChat(browser) {
   assert.deepEqual(await lines(),[]);
   await summarize(true);
   assert.deepEqual(await lines(),['Looked around','Looked again']);
+  // The page shows a change before it sends it.
+  await page.waitForFunction(() => savedSettings.length >= 2);
   assert.deepEqual(await page.evaluate(() => savedSettings.map(({summaries}) => summaries.enabled)),[false,true]);
   await checkParts(page,app,summarize);
   await page.close();
