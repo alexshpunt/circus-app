@@ -65,8 +65,7 @@ const LEAST_WINDOW = 340;
       if (name === 'History') await unfold('#activity');
       await narrow(name,chat,panel);
     }
-    await at('.sidebar-head .circus-brand').click();
-    await at('.brand-menu').getByRole('menuitem',{name:'Settings'}).click();
+    await at('#foot button').click();
     await at('#settings').waitFor();
     await narrow('settings',chat,'#settings');
     await page.keyboard.press('Escape');

@@ -23,14 +23,16 @@ ${raised}:hover::before {background:var(--raised-hover)}
 ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#closePane),[aria-pressed=true])::before {
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);
 }
-/* A name at the left end of a header. Its plate keeps the gap of the header to the edge. */
-.head-name.head-name {
+/* A name at the left end of a header. Its plate keeps the gap of the header to the edge. The name of the app stands
+   in the same place without a plate. */
+:is(.head-name.head-name,.circus-brand.circus-brand) {
   box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;height:32px;min-height:0;margin:0 0 0 -8px;padding:var(--named-padding);
   border:0;background:none;color:var(--text);cursor:pointer;font:600 14px/20px "Segoe UI",system-ui,sans-serif;white-space:nowrap;
 }
+.circus-brand.circus-brand {cursor:default}
 .head-name.head-name:focus-visible {outline:none}
 .head-name.head-name:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
-.head-name.head-name>svg {width:16px;height:16px;color:inherit}
+:is(.head-name.head-name,.circus-brand.circus-brand)>svg {width:16px;height:16px;color:inherit}
 /* The ring goes around the plate and leaves half of the gap to the next button. */
 .icon-button.icon-button:focus-visible {outline:none}
 .icon-button.icon-button:focus-visible::before {outline:2px solid var(--focus,var(--accent))}

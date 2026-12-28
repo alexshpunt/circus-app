@@ -21,23 +21,11 @@ async function openSample(browser, width) {
   return {page,app};
 }
 
-async function checkMenu({page,app}) {
-  const brand = app.locator('.circus-brand'),menu = app.locator('.brand-menu');
-  const isShown = () => menu.isVisible();
-  await brand.click();
-  assert.equal(await brand.getAttribute('aria-expanded'),'true');
-  await brand.click();
-  assert.equal(await isShown(),false,'a second press closes the menu');
-  await brand.click();
-  await page.mouse.click(900,200);
-  assert.equal(await isShown(),false,'a press in the chat closes the menu');
-  await brand.click();
-  await page.keyboard.press('Escape');
-  assert.equal(await isShown(),false);
-  assert.ok(await brand.evaluate(button => button.getRootNode().activeElement === button),'the focus goes back to the name');
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowUp');
+async function openFromRow({page,app}) {
+  // The name of the app is only a name.
+  await app.locator('.circus-brand').click();
+  assert.equal(await app.locator('.row-menu.show').count(),0);
+  await app.locator('#foot button').focus();
   await page.keyboard.press('Enter');
   await app.locator('#settings').waitFor();
 }
@@ -169,8 +157,7 @@ async function checkSplit({page,app}) {
 
 async function checkNarrow({page,app}) {
   await app.locator('#sidebarToggle').click();
-  await app.locator('.circus-brand').click();
-  await app.locator('.brand-menu').getByRole('menuitem',{name:'Settings'}).click();
+  await app.locator('#foot button').click();
   await app.locator('#settings').waitFor();
   assert.equal(await app.locator('#projects').first().isVisible(),false,'the sidebar covers the settings');
   const page_ = app.locator('.settings-page');
@@ -302,7 +289,7 @@ async function checkParts(page, app, summarize) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const wide = await openSample(browser);
-    await checkMenu(wide);
+    await openFromRow(wide);
     await checkSettings(wide);
     await checkSidebar(wide);
     await checkSplit(wide);

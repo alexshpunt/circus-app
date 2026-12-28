@@ -4,8 +4,8 @@ const mark = `<path fill="#282049" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 
 const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
 const logo = `<svg viewBox="0 0 32 32" aria-hidden="true">${mark}${noseMark}</svg>`;
 exports.logo = logo;
-// The name opens the menu of the app.
-exports.brand = `<button type="button" class="head-name circus-brand" aria-haspopup="menu" aria-expanded="false">${logo}<span>Circus</span></button>`;
+// The name is no button, so it is flat, and it moves the window like the rest of the header.
+exports.brand = `<span class="circus-brand">${logo}<span>Circus</span></span>`;
 
 function circusBall() {
   const colors = ['#fa4333', '#ffe497', '#1aaea9', '#ffc533', '#f9583a', '#ffe497', '#4875d6', '#ffc533'];
