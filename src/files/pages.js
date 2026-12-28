@@ -39,6 +39,7 @@ module.exports = function drawPages(doc,esc) {
     });
     return `<p class="page-part" style="${style}">${html.join('')}</p>`;
   }
+  doc.parts = '.page-figure';
   doc.page.classList.add('paper-pages');
   doc.page.innerHTML = pages.map(({ratio,image,runs,figures},index) => `<section class="paper" data-scope="${unit} ${index + 1}" aria-label="${unit} ${index + 1}" style="aspect-ratio:1 / ${ratio}">
     <img src="${image}" alt="" draggable="false">

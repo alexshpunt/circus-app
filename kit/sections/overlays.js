@@ -1,5 +1,5 @@
-const {tools:selectionTools}=require('annotations/toolbar')(composerIcon,{},false,false);
-const {tools:commentTools}=require('annotations/toolbar')(composerIcon,{reaction:'👍'},true,false);
+const {tools:selectionTools}=selectionToolbar(composerIcon,{},false,false);
+const {tools:commentTools}=selectionToolbar(composerIcon,{reaction:'👍'},true,false);
 section('overlays','Overlays','Everything else that opens over the content. Lists of actions are in Menus. Each one has a shadow, closes on Escape and returns the focus.',[
   {id:'model-menu',name:'Model menu',note:'Providers on the left, models on the right. The search covers both. The chosen row is pushed in, and the line below tells about the marked model.',html:()=>button('Open models'),
     setup:root=>viewBlock(root,sampleModels)},

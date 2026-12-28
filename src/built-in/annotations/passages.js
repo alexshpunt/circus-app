@@ -1,12 +1,14 @@
 // Comments on the text and the elements of a document. Review and Files use the same ones.
 // A selection comments on the text. "Select element" comments on a paragraph, a title or a figure as a whole.
-const STOPS = 'p,li,h1,h2,h3,pre,.brand,.page-figure';
-const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,.brand,section,blockquote,ul,.billing,.plans,.faq,.page-figure';
+const STOPS = 'p,li,h1,h2,h3,pre';
+const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,section,blockquote,ul';
 
 // `docs` gives all documents, `current` the one in the panel. `parts` are more elements to choose from,
 // also those that one document has.
 // `picked(value)` runs when the choice of an element starts and ends.
-module.exports = function createPassages({root,inspect,docs,current,notes,panels,Pop,parts,picked = () => {},isShown = () => panels.currentPane() === root.id}) {
+const {selectedIn,isAt,isSelecting} = require('./core');
+
+module.exports = function createPassages({root,inspect,docs,current,notes,isShown,Pop,parts,picked = () => {}}) {
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');
   const listening = new AbortController(),{signal} = listening;
   let picking = false, hovered;
@@ -21,7 +23,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     const doc = current(), {annotations,show} = notes, quote = quoteOf(doc,target,range).trim();
     if (!quote) return;
     const title = () => [...doc.page.querySelectorAll('h1,h2')].filter(element => element === target || element.compareDocumentPosition(target) & 4).at(-1)?.textContent;
-    const scope = target.closest('[data-scope]')?.dataset.scope || title() || doc.scope || 'Brief';
+    const scope = target.closest('[data-scope]')?.dataset.scope || title() || doc.scope || doc.name;
     const sameStart = other => other?.startContainer === range.startContainer && other.startOffset === range.startOffset;
     const existing = annotations.find(note => note.target === target && note.quote === quote && (range ? sameStart(note.range) : !note.range));
     show(existing || {doc,target,range,scope,quote,messages:[],text:'',...(doc.placeOf && {source:doc.placeOf(scope)})});
@@ -52,41 +54,34 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     hovered = picking && event ? elementAt(event) : null;
     hovered?.classList.add('review-hover');
   }
-  function hit(event) {
-    const inside = rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
-    return notes.annotations.find(note => note.doc === current() && note.range && [...note.range.getClientRects()].some(inside));
-  }
+  const hit = event => notes.annotations.find(note => note.doc === current() && isAt(note.range,event));
   function selected() {
-    const selection = getSelection();
-    if (picking || selection.isCollapsed || !selection.rangeCount) return;
-    const range = selection.getRangeAt(0).cloneRange(),{page} = current();
-    // Three clicks on the last paragraph select up to the text after the page.
-    if (page.contains(range.startContainer) && !page.contains(range.endContainer)) range.setEnd(page,page.childNodes.length);
-    if (!page.contains(range.commonAncestorContainer) || !selection.toString().trim()) return;
+    const range = picking ? null : selectedIn(current().page,{clip:true});
+    if (!range) return;
     const node = range.startContainer;
     create(node.nodeType === 1 ? node : node.parentElement,range);
   }
 
   function watch(doc) {
-    const {page} = doc, {annotations,show} = notes;
-    page.onpointermove = event => {
+    const {page} = doc, {annotations,show} = notes, handlers = {};
+    handlers.onpointermove = event => {
       hover(event);
       page.classList.toggle('over-note',!picking && !!hit(event));
     };
-    page.onpointerleave = () => hover();
+    handlers.onpointerleave = () => hover();
     // A marked field does not take the keys: they start the comment.
-    page.onmousedown = event => {
+    handlers.onmousedown = event => {
       if (!picking || !event.target.closest('input,textarea,select')) return;
       event.preventDefault();
       page.focus({preventScroll:true});
     };
-    page.onfocusin = event => {if (picking) hover(event)};
-    page.onpointerup = event => {
+    handlers.onfocusin = event => {if (picking) hover(event)};
+    handlers.onpointerup = event => {
       if (event.button !== 0 || picking) return;
       requestAnimationFrame(() => {if (doc === current() && isShown() && !picking) selected()});
     };
-    page.onkeyup = event => {if (event.shiftKey && event.key.startsWith('Arrow')) selected()};
-    page.onkeydown = event => {
+    handlers.onkeyup = event => {if (isSelecting(event)) selected()};
+    handlers.onkeydown = event => {
       if (!picking || !['Enter',' '].includes(event.key) || !elementAt(event)) return;
       event.preventDefault();
       create(elementAt(event));
@@ -107,7 +102,13 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
       if (event.target.closest('button,summary')) return;
       const note = hit(event) || annotations.find(entry => entry.doc === doc && !entry.range && entry.target === elementAt(event));
       if (note) show(note,true);
-    },true);
+    },{capture:true,signal});
+    Object.assign(page,handlers);
+    signal.addEventListener('abort',() => {
+      page.classList.remove('over-note');
+      // A page that shows another kind of file now has the handlers of that kind.
+      for (const [name,handler] of Object.entries(handlers)) if (page[name] === handler) page[name] = null;
+    });
   }
 
   document.addEventListener('pointerdown',event => {
@@ -120,6 +121,11 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     pick(false);
     inspect.focus({preventScroll:true});
   },{capture:true,signal});
-  new MutationObserver(() => {if (root.hidden && picking) pick(false)}).observe(root,{attributes:true,attributeFilter:['hidden']});
-  return {pick,watch,stop:() => listening.abort(),isPicking:() => picking};
+  const hidden = new MutationObserver(() => {if (root.hidden && picking) pick(false)});
+  hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
+  return {pick,watch,stop() {
+    listening.abort();
+    hidden.disconnect();
+    inspect.onclick = null;
+  },isPicking:() => picking};
 };

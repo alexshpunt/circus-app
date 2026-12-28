@@ -1,4 +1,4 @@
-const reactionIcon=require('annotations/reaction-icon');
+const reactionIcon=require('./reaction-icon');
 module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true){
   const reactions=['❤️','🎉','🔥','👏','🤔','😂','😮','😕','🙏','✅','👀','💡','🚀','💯','✨','🙌','🤝','😅','🥰','😢','⚠️','🐛','💪','⭐'];
   function action(id,label,icon=reactionIcon(id)){

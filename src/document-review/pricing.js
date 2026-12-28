@@ -77,8 +77,15 @@ Give both plans the same 14-day trial. Do not ask for a card. At the end of the 
     trial.querySelector('button').focus({preventScroll:true});
     trial.querySelector('button').onclick=()=>{trial.hidden=true;plan.querySelector('button').focus()};
   });
+  // Parts of the page are closed at first.
+  const places={bring({target}){
+    const details=target.closest('details');
+    if(details)details.open=true;
+    if(trial.contains(target))trial.hidden=false;
+    target.scrollIntoView({block:'center',inline:'nearest'});
+  }};
   return [
-    {name:'Pricing.html',href:'#pricing-html',page,source:html},
+    {name:'Pricing.html',href:'#pricing-html',page,source:html,places,parts:'.brand,.billing,.plans,.faq'},
     {name:'Brief.md',href:'#pricing-md',page:note,source:brief},
     {name:'Mobile.png',href:'#pricing-png',page:document.createElement('div'),picture:samplePicture()},
     {name:'Switch.mp4',href:'#pricing-mp4',page:document.createElement('div'),film:sampleVideo()},

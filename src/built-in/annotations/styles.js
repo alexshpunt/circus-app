@@ -1,4 +1,4 @@
-module.exports=require('annotations/popup-styles')+`
+module.exports=require('./popup-styles')+`
 .bubble.md>.annotation-quote{margin-bottom:4px;border-left-color:var(--muted);color:color-mix(in srgb,var(--muted) 80%,var(--text))}
 .bubble.md>.annotation-quote strong{color:var(--text);font-weight:700}
 .bubble.md>.annotation-quote>:last-child{margin-bottom:0}

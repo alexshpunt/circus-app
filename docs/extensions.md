@@ -55,6 +55,12 @@ The questions of all chats in one Inbox added these on 2026-12-27:
 - `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. An extension can put its own buttons in the bar of the view.
 - `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
 
+The comments became an extension on 2026-12-28. They need these calls:
+
+- `addAnnotator` puts comments over all contents of Circus. [The core gives it](../src/contents/annotators.js) the message, the chat and the search for selected text. Only one extension can do this.
+- `addMessagePart` lets a message take more than the text of the user. The message field does not know what the part is.
+- `addComments().addContent` registers a content that takes comments, with its places, its own way to point and its own tools. See [Files and comments](#files-and-comments).
+
 The terminals of the agent added these on 2026-12-27:
 
 - `chat.terminals` lists what the agent runs in the background, reads the output of a terminal and stops it. The event `terminals` tells about a change.
@@ -133,9 +139,15 @@ The built-in extension [Questions and Inbox](../src/built-in/questions/index.js)
 
 ### Files and comments
 
-What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs and blocks of extensions. A view of `addView` does not take comments yet.
+The comments are the built-in extension [Annotations](../src/built-in/annotations/index.js) with a switch in Settings, on by default. Not everybody needs them. It has all of the comments: the window, the list, the pen, the choice of an element and the text for the agent.
 
-- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/snapshots/index.js) works over all of it.
+What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs, blocks and views of extensions. A view of `addView` is too small for buttons, so only its text takes comments.
+
+- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/built-in/annotations/drawing.js) works over all of it.
 - **The place that shows a file says where the comments go**: into the message or into an answer.
-- **The module belongs to the core**, because Files, Changes, Browser and Terminal need it when all extensions are off.
+- **A content registers in the core, and the annotator puts the comments over it.** So Files, Changes, the terminal and the views of extensions do not know the annotator, and work the same without it. The core keeps [the list of the contents](../src/contents/index.js). This replaces the decision of 2026-12-27 that the comments belong to the core.
+- **The content knows its places, and the annotator keeps the comments.** [A place](../src/contents/places.js) is data that only the content reads: it makes the place, finds it again and says it in words for the agent. So a new kind of content needs no change in the annotator.
+- **A content without any code for comments has them too.** The user can select its text, choose an element and draw on a picture of the view. A content without text and elements, such as a canvas, brings its own places.
+- **Off loses nothing that the user wrote.** Comments that are not sent move as text to the message field, also from an answer of an extension and from an open window. Comments that are sent stay with the chat, and show again when the switch is on.
+- **Buttons, menus, fields and Settings of Circus take no comments.** They are the tool and not what the user works on.
 - **Circus shows the kinds that the browser shows by itself**: text, code, Markdown, pictures, films, sounds and HTML.

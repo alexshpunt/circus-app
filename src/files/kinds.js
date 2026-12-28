@@ -1,5 +1,5 @@
-// How each kind of file looks in a viewer (viewer.js). A kind has to draw. It can also find the place of a comment again
-// and go to a line. Without that, the text of the page can be selected, and the pen works over all of it.
+// How each kind of file looks in a viewer (viewer.js). A kind has to draw. It can also set doc.places, see
+// contents/places.js, and doc.goTo(line). Without places, the text of the page can be selected, and the pen works over all of it.
 const {sizeText} = require('files/formats');
 const {wholePage,showPage} = require('files/html');
 const lineOf = require('links/line');
@@ -12,18 +12,16 @@ const kindOf = ({kind,path,pages,sheet,picture,film,sound,model,source}) => kind
 const pathIn = ({name,file},href) => pathFrom(name,href,file.facts?.project);
 
 /**
- * viewer: {notes, drawing, passages, open(doc), docAt(name), showGone(note), changed(doc)}.
+ * viewer: {notes, drawing, passages, review} of contents/index.js, open(doc), docAt(name) and changed(doc).
  * unknown(doc, open): says what a file without a view is. added(path): the kind of an extension for this file.
  */
 module.exports = function createKinds({viewer,unknown,added,disk,players:playersOf,steps,render,reviewPicture,openWith,openLink}) {
   const {notes,drawing} = viewer,{esc} = steps;
   const {watch,isPicking,pick} = viewer.passages;
-  const review = {annotations:notes.annotations,show:notes.show,close:notes.close,refresh:notes.refresh,place:notes.thread.place,
-    documents:notes.documents,isActive:element => notes.active()?.target === element,dismissed:notes.dismissed};
   const players = playersOf(drawing.tools.history);
   const play = kind => doc => {
     doc[kind] = doc.file[kind];
-    doc.image = players[kind](doc,review);
+    doc.image = players[kind](doc,viewer.review);
   };
   // The page of a text stays the same after a change, so it listens only once.
   const listening = new WeakSet();
@@ -83,7 +81,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
         notes:() => notes,drawing:() => drawing,isPicking,stopPicking:() => pick(false),
         changed:() => viewer.changed(doc),
         lost(note) {
-          if (note === notes.active()) viewer.showGone(note);
+          if (note === notes.active()) notes.showGone(note);
         },
         follow(href,outside) {
           const path = pathIn(doc,href);
@@ -103,8 +101,8 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
     },
     sheet:doc => require('files/sheet')(doc,{notes,esc}),
     picture(doc) {
-      Object.assign(doc,{picture:doc.file.picture,film:doc.file.film});
-      doc.image = reviewPicture(doc,{...review,tools:drawing.tools});
+      Object.assign(doc,{picture:doc.file.picture,film:doc.file.film,hasPen:true});
+      doc.image = reviewPicture(doc,{...viewer.review,tools:drawing.tools});
     },
     async added(doc) {
       const {parts,draw} = added(doc.name),box = document.createElement('div');
@@ -159,7 +157,9 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
       for (const key of ['image','film','sound','picture']) delete doc[key];
     }
     doc.page.classList.remove('diff-page','text-page');
-    for (const key of ['restore','goTo','diff','parts']) delete doc[key];
+    for (const key of ['goTo','diff','parts','hasPen']) delete doc[key];
+    // The page of an HTML file stays, and its places with it.
+    if (!doc.live) delete doc.places;
     doc.kind = kind;
     doc.shots = drawing;
     const top = doc.page.scrollTop;

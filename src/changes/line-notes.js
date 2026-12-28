@@ -1,6 +1,7 @@
 // Comments on lines and words of code. Changes uses it for a diff and Files for a plain file.
 // A press on a line number marks the line, a drag marks more lines, a selection marks words.
 const {scopeOf,codeOf,quoteOf} = require('changes/lines');
+const {offsetOf,rangeIn,selectedIn,isAt,isSelecting} = require('contents/text');
 
 const elementOf = node => node.nodeType === 1 ? node : node.parentElement;
 const sideOf = row => row.closest('.code-side')?.dataset.side;
@@ -17,22 +18,12 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
       return found.find(row => row.closest('.code-side')?.dataset.side === side) || found[0];
     });
   }
-  function wordRange(row,start,end) {
-    const walk = document.createTreeWalker(row.querySelector('code'),NodeFilter.SHOW_TEXT), range = new Range();
-    for (let base = 0; walk.nextNode();) {
-      const node = walk.currentNode, next = base + node.length;
-      if (base <= start && start < next) range.setStart(node,start - base);
-      if (base < end && end <= next) range.setEnd(node,end - base);
-      base = next;
-    }
-    return range;
-  }
   // Finds the elements of a note in the current layout.
   function place(note) {
     const {rows,side,start,end} = note.place;
     note.rows = rowsAt(note.doc,rows,side);
     note.target = note.rows[0];
-    note.range = end ? wordRange(note.target,start,end) : null;
+    note.range = end ? rangeIn(note.target.querySelector('code'),start,end) : null;
     return note;
   }
   function noteAt(doc,spot) {
@@ -84,16 +75,15 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
     const row = event.target.closest('.code-row');
     // The text of the other side stays out of the selection.
     if (row) page.dataset.side = sideOf(row) || '';
+    if (!notes.isOn()) return;
     if (event.target.closest('.number') && row) return pickLines(event,row);
     if (!event.target.closest('button,summary')) page.addEventListener('pointerup',() => requestAnimationFrame(selected),{once:true});
   };
-  page.onkeyup = event => {if (event.shiftKey && event.key.startsWith('Arrow')) selected()};
+  page.onkeyup = event => {if (isSelecting(event)) selected()};
 
   function selected() {
-    const selection = getSelection();
-    if (selection.isCollapsed || !selection.toString().trim()) return;
-    const range = selection.getRangeAt(0);
-    if (!page.contains(range.commonAncestorContainer)) return;
+    const range = notes.isOn() && selectedIn(page);
+    if (!range) return;
     const from = elementOf(range.startContainer).closest('.code-row');
     let to = elementOf(range.endContainer).closest('.code-row');
     // A triple click ends at the start of the next line.
@@ -101,21 +91,17 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
     if (!from || !to || docOf(to) !== docOf(from)) return;
     const doc = docOf(from);
     if (from !== to) return create(doc,between(doc,from,to));
-    const raw = selection.toString().replace(/\n$/,''), words = raw.trim();
-    const before = new Range();
-    before.selectNodeContents(from.querySelector('code'));
-    if (from.querySelector('code').contains(range.startContainer)) before.setEnd(range.startContainer,range.startOffset);
-    else before.collapse(true);
-    const start = before.toString().length + raw.indexOf(words), index = Number(from.dataset.row);
+    const raw = getSelection().toString().replace(/\n$/,''), words = raw.trim();
+    const code = from.querySelector('code'),before = code.contains(range.startContainer) ? offsetOf(code,range.startContainer,range.startOffset) : 0;
+    const start = before + raw.indexOf(words), index = Number(from.dataset.row);
     const whole = words === doc.diff.rows[index].text.trim();
     create(doc,{side:sideOf(from),rows:[index],...(!whole && {start,end:start + words.length})});
   }
   page.onclick = event => {
     const row = event.target.closest('.code-row');
     if (pressed(event) || !row || event.target.closest('.number') || !getSelection().isCollapsed) return;
-    const hit = rect => event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     const own = annotations.filter(note => note.doc === docOf(row));
-    const note = own.find(a => a.range && [...a.range.getClientRects()].some(hit)) || own.find(a => !a.range && a.rows?.includes(row));
+    const note = own.find(a => isAt(a.range,event)) || own.find(a => !a.range && a.rows?.includes(row));
     if (note) show(note,true);
   };
   return {rowsAt,place,noteAt,create};

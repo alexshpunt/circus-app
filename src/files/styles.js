@@ -61,6 +61,7 @@ module.exports = `
 .sheet-grid td:is(.picked,.review-target,.review-current) {outline:0;border-radius:0}
 .sheet-grid td:is(.picked,.review-target,.review-current)::after {content:'';position:absolute;inset:-1px;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 16%,transparent)}
 .sheet-grid td:is(.picked,.review-current)::after {background:color-mix(in srgb,var(--panel-accent) 32%,transparent)}
+.no-comments :is(.sheet-grid td,.sheet-chart) {cursor:default}
 .sheet-chart {position:absolute;border:1px solid #d0d7de;background:#fff;cursor:pointer}
 .sheet-chart svg {display:block;fill:#4f81bd;font-size:11px}
 .sheet-chart path {stroke:#e3e7eb}

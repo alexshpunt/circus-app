@@ -1,0 +1,147 @@
+// The chat as a content: what the user can comment on in it, where that is now, and its words for the agent.
+// The annotator does not read a place of the chat. A place is {turn, index} for an answer, {turn, own} for the message of the
+// user, or {turn, step, side, title} for a step, see step-places.js. With {from, to, quote} it is on words, with {whole} on a step.
+const {offsetOf,rangeIn,selectedIn} = require('contents/text');
+const sentences = new Intl.Segmenter(undefined,{granularity:'sentence'});
+
+module.exports = function createChatPlaces({chat,history,openStep}) {
+  const repliesOf = row => [...row.querySelectorAll('.reply .response')];
+  const messageOf = row => row.querySelector(':scope > .u-wrap .bubble');
+  const rowOf = mark => [...chat.children].find(row => row.turn === mark.turn);
+  const steps = require('contents/step-places')({columns:{chat,history},rowFor:rowOf,openStep});
+  const isOnStep = mark => mark.step !== undefined;
+  // A step stands in both columns. Without a column it is the one where the user commented.
+  const sideOf = column => column && column === history;
+
+  /** The element whose words the place counts. */
+  function rootOf(mark,column) {
+    if (isOnStep(mark)) return steps.contentOf(mark,sideOf(column));
+    const row = rowOf(mark);
+    return row && (mark.own ? messageOf(row) : repliesOf(row)[mark.index]);
+  }
+  // An extension draws its block again at any time. That moves all words after it.
+  function follow(mark,root) {
+    const text = root.textContent,at = text.indexOf(mark.quote);
+    if (text.slice(mark.from,mark.to) === mark.quote || !root.querySelector('.reply-block') || at < 0 || text.includes(mark.quote,at + 1)) return;
+    Object.assign(mark,{from:at,to:at + mark.quote.length});
+  }
+  /** The words of the place in a column, or nothing if they are gone. */
+  function rangeOf(mark,column) {
+    if (mark.whole) return steps.rowRanges(mark,sideOf(column))[0];
+    const root = rootOf(mark,column);
+    if (!root) return;
+    follow(mark,root);
+    if (root.textContent.slice(mark.from,mark.to) !== mark.quote) return;
+    return rangeIn(root,mark.from,mark.to) || undefined;
+  }
+
+  /** The place of the selected words. */
+  function selected() {
+    const start = getSelection().rangeCount && getSelection().getRangeAt(0).startContainer;
+    if (!start) return;
+    const node = start.nodeType === 1 ? start : start.parentElement,step = node && steps.at(node);
+    const root = step?.root || node?.closest('#chat .reply .response,#chat .turn>.u-wrap .bubble');
+    const range = root && selectedIn(root);
+    if (!range) return;
+    // Three clicks on a line of code end after the number of the next line, which is not part of the words.
+    const next = !range.endOffset && range.endContainer.parentElement?.closest('.code-row');
+    if (next && !next.contains(start)) range.setEndBefore(next);
+    const raw = range.toString(),quote = raw.trim();
+    if (!quote) return;
+    const from = offsetOf(root,start,range.startOffset) + raw.indexOf(quote);
+    const row = root.closest('.turn');
+    const place = step?.place || {turn:row.turn,...(root.matches('.bubble') ? {own:true} : {index:repliesOf(row).indexOf(root)})};
+    return {...place,from,to:from + quote.length,quote};
+  }
+
+  // The words with their sentence and the ones next to it, or with the item of a list and its title.
+  function excerpt(mark) {
+    const range = rangeOf(mark);
+    const element = range?.startContainer.parentElement;
+    const item = element?.closest('li');
+    const block = item || element?.closest('p,h1,h2,h3,h4,h5,h6,pre,td,th');
+    if (!block || !block.contains(range.endContainer)) {
+      const text = mark.passage || mark.quote;
+      return {text,start:0,end:text.length,from:0,to:text.length};
+    }
+    const prefix = new Range();
+    prefix.selectNodeContents(rootOf(mark));
+    prefix.setEndBefore(block);
+    const from = mark.from - prefix.toString().length;
+    const to = from + mark.quote.length;
+    const text = block.textContent;
+    const part = {text,start:0,end:text.length,from,to};
+    if (item) {
+      const heading = item.parentElement.previousElementSibling;
+      if (heading?.matches('h1,h2,h3,h4,h5,h6') || heading?.matches('p') && heading.textContent.trim().endsWith(':')) {
+        part.heading = heading.textContent.trim();
+      }
+      return part;
+    }
+    const bounds = Array.from(sentences.segment(text),({index,segment}) => ({
+      start:index + segment.length - segment.trimStart().length,end:index + segment.trimEnd().length
+    }));
+    const first = bounds.findIndex(bound => bound.end > from);
+    const last = bounds.findLastIndex(bound => bound.start < to);
+    if (first < 0 || last < first) return part;
+    if (from === bounds[first].start && to === bounds[last].end) return part;
+    part.start = bounds[Math.max(first - 1,0)].start;
+    part.end = bounds[Math.min(last + 1,bounds.length - 1)].end;
+    return part;
+  }
+  /** The words for the agent, as parts of a quote. */
+  function quoteRuns(mark) {
+    if (isOnStep(mark)) {
+      if (mark.whole) return [...(mark.title === mark.quote ? [] : [{text:mark.title + '\n'}]),{text:mark.quote,bold:true}];
+      // Without the numbers of the lines, which the page has and the user does not select.
+      const words = mark.passage || mark.quote;
+      return [{text:mark.title + (words.includes('\n') ? '' : '\n')},words.includes('\n') ? {code:words} : {text:words,bold:true}];
+    }
+    const {text,heading,start,from,to,end} = excerpt(mark);
+    const runs = mark.own ? [{text:'My message:\n'}] : [];
+    if (heading) runs.push({text:heading + '\n'});
+    if (start < from) runs.push({text:text.slice(start,from)});
+    runs.push({text:text.slice(from,to),bold:true});
+    if (to < end) runs.push({text:text.slice(to,end)});
+    return runs;
+  }
+
+  return {
+    columns:[chat,history],rowOf,rootOf,rangeOf,selected,quoteRuns,whole:steps.whole,
+    isIn:(mark,row) => mark.turn === row.turn,
+    isSame:(a,b) => ['turn','index','own','step','from','to'].every(name => a[name] === b[name]),
+    columnOf:mark => mark.side ? history : chat,
+    /** The user goes on with this comment in another column. */
+    moveTo(mark,column) { if (isOnStep(mark)) mark.side = column === history; },
+    /** All ranges that show the place, in both columns. */
+    rangesOf:mark => (isOnStep(mark) ? [chat,history].flatMap(column => mark.whole ? steps.rowRanges(mark,column === history) : rangeOf(mark,column)) : [rangeOf(mark)]).filter(Boolean),
+    /** Whether a button can stand after the words. */
+    takesTag:mark => !isOnStep(mark),
+    putTag(tag,range) {
+      range.collapse(false);
+      // The content of a block can be a form, so the tag stands at its end.
+      const block = range.endContainer.parentElement.closest('.reply-block');
+      if (block) block.append(tag);
+      else range.insertNode(tag);
+    },
+    /** The parts of a row that an extension draws again at any time. */
+    changingIn:row => row.querySelectorAll('.reply .reply-block'),
+    rowAt:node => (node.closest ? node : node.parentElement)?.closest('.turn'),
+    /** The quotes with comments in a message that the user sent. */
+    sentQuotes:row => row.turn?.feedback ? messageOf(row)?.querySelectorAll(':scope > blockquote:has(strong,pre)') || [] : [],
+    /** Opens what hides the words. */
+    reach(mark,range) {
+      if (!isOnStep(mark)) return;
+      steps.open(mark,range);
+      // Long content of a step scrolls by itself.
+      range.startContainer.parentElement.closest('.call-content>*,summary')?.scrollIntoView({block:'nearest'});
+    },
+    /** Shows the start of the last message. */
+    showLast() {
+      const row = chat.lastElementChild,message = messageOf(row);
+      if (message.getBoundingClientRect().top >= chat.getBoundingClientRect().top) return;
+      chat.follow = false;
+      (row.querySelector('.u-time') || message).scrollIntoView({block:'start'});
+    }
+  };
+};

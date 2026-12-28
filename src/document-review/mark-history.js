@@ -1,15 +1,15 @@
 // The marks of a sound or a 3D model: their place in the draft and one history for Undo.
 // `fields` are the properties that say where a mark is.
-const {onlyQuoted}=require('document-review/mark-uses');
+const {onlyQuoted}=require('document-review/mark-uses'),{markOf}=require('contents/places');
 
-module.exports=({doc,annotations,close,refresh,put,fields,picture,documentAnchor,documents})=>{
+module.exports=({doc,annotations,isOn,close,refresh,put,fields,documents})=>{
   const back=[],forward=[];
   let last=[],sent=0,quiet=false;
   const own=()=>annotations.filter(a=>a.doc===doc);
 
   function save(a,values={}){
     a.mark??={};
-    Object.assign(a.mark,{artifact:doc.name,disk:doc.disk,picture,scope:a.scope,passage:a.passage,quote:a.quote,anchor:documentAnchor(a),sent:false},values);
+    Object.assign(a.mark,markOf(a),{sent:false},values);
     documents.commit(a.mark);
   }
   function drop(a){
@@ -24,6 +24,8 @@ module.exports=({doc,annotations,close,refresh,put,fields,picture,documentAnchor
   const key=list=>JSON.stringify(list.map(({a,...rest})=>({...rest,number:a.number})));
   function record(){
     if(quiet)return;
+    // Without comments there is nothing to return to.
+    if(!isOn()){back.length=forward.length=sent=0;last=[];return}
     const done=own().filter(a=>a.mark?.sent).length,next=state();
     if(done!==sent){back.length=forward.length=0;sent=done}
     else if(key(next)!==key(last)){back.push(last);forward.length=0}

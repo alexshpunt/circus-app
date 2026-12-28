@@ -1,5 +1,7 @@
 // Runs inside a web page. Describes an element or a selected text so that it can be found again after a reload.
 // A page can change: a place whose text is gone gives nothing, not a false mark.
+const {offsetOf,rangeIn} = require('contents/text');
+
 module.exports = function createAnchors() {
   const START = 80; // characters that tell two elements apart
   const plain = text => text.replace(/\s+/g,' ').trim();
@@ -40,26 +42,8 @@ module.exports = function createAnchors() {
 
   function textPlaceOf(range) {
     const node = range.commonAncestorContainer,around = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-    const before = new Range();
-    before.selectNodeContents(around);
-    before.setEnd(range.startContainer,range.startOffset);
-    const start = before.toString().length;
-    return {css:selectorsOf(around),words:range.toString(),start,before:before.toString().slice(-START)};
-  }
-  function rangeIn(around,from,to) {
-    const texts = document.createTreeWalker(around,NodeFilter.SHOW_TEXT),range = new Range();
-    let at = 0,started = false;
-    for (let node; node = texts.nextNode(); at += node.length) {
-      if (!started && from < at + node.length) {
-        range.setStart(node,from - at);
-        started = true;
-      }
-      if (started && to <= at + node.length) {
-        range.setEnd(node,to - at);
-        return range;
-      }
-    }
-    return null;
+    const start = offsetOf(around,range.startContainer,range.startOffset);
+    return {css:selectorsOf(around),words:range.toString(),start,before:around.textContent.slice(Math.max(0,start - START),start)};
   }
   function textAt({css,words,start,before}) {
     for (const around of new Set([lookUp(css),document.body])) {

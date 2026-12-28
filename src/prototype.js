@@ -249,7 +249,7 @@ function loadConversation(firstMessage){
 function save(){
   if(real)return saveReal();
   if(home||launch||cfg.review)return host.save(window,cfg);
-  cfg.annotations=feedback.snapshot(turns,st.queue);
+  cfg.annotations=messageParts.snapshot(turns,st.queue)??cfg.annotations;
   cfg.history=structuredClone(turns);
   for(const t of cfg.history){
     // A question, a failure and a silent command go on from the saved turn.
@@ -281,7 +281,7 @@ function restart(){
   timer=clock.after(()=>{disconnected=false;busy(false);restarting.hide();render()},1100);
 }
 function simulate(mode){
-  if(mode==='feedbackFail')return feedback.failNext();
+  if(mode==='feedbackFail')return messageParts.failNext();
   if(mode==='fail'){fail=true;status('The next connection will fail.');return}
   if(mode==='ask'){ask=true;status('The next message will request a decision.');return}
   if(mode==='exit'&&launch){clearLaunchTimers();fail=false;launch.phase='failed';turns.at(-1).launch='failed';render();return}
@@ -449,27 +449,29 @@ document.addEventListener('keydown',e=>{
   }
 },true);
 /*DOCUMENT_REVIEW*/
+const contents=require('contents/index')();
 let changesReview,filesReview,fileViewers,terminals,largePicture;
-const snapshots=require('snapshots/index')({reviewPicture,pictureToolbar,markedPicture,textIcon});
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('snapshots/styles')}));
 const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),terminals,largePicture].filter(Boolean);
-function markedView(marks){
-  let picture=marks[0].anchor?.shot&&snapshots.picture(marks);
-  for(const review of reviews())picture||=review.picture(marks);
-  return picture;
-}
 require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
-feedback=require('annotations')({
-  revealDocument(mark){
-    // Files can show the comment of a view that is gone.
-    const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
-    if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
-    review.reveal(mark);
+const savedMarks=require('contents/kept')(cfg.annotations,turns);
+messageParts.add(savedMarks.part);
+const addAnnotator=require('contents/annotators')({contents,messageParts,marks:savedMarks.marks,
+  // The views with places of comments.
+  views:{
+    reveal(mark){
+      // Files can show the comment of a view that is gone.
+      const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
+      if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
+      review.reveal(mark);
+    },
+    sync:()=>reviews().forEach(review=>review.sync()),
+    picture(marks){
+      let picture;
+      for(const review of reviews())picture||=review.picture(marks);
+      return picture;
+    }
   },
-  syncDocument:()=>reviews().forEach(review=>review.sync()),
-  attachPicture(marks){const picture=markedView(marks);return picture&&draftEditor.attachImage(picture.name,picture.url)},
-  quotePicture:(mark,owner)=>require('annotations/quoted-picture').quotePicture(mark,owner,{pictureOf:markedView,swap:draftEditor.swapImage}),
   prepareJump(){
     if(document.body.matches('.editing:not(.side-edit)'))setDraftLayout('bottom');
     reserveDraftSpace();
@@ -480,10 +482,14 @@ feedback=require('annotations')({
     const group=step.closest('.work-group,.work-block');
     if(group)openWork(group,true);
   },
-  chat:$('chat'),history:$('activity'),turns,entries:cfg.annotations,composerIcon,chevron,keepSelection,clock,draftEditor,
-  canSend:()=>!disconnected&&!connecting&&!speechMode,submit,renderComposer,toast,save,updateJump
+  chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
+  draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
+  isOffline:()=>disconnected||connecting,isCalling:()=>!!speechMode,
+  composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
+  reviewPicture,pictureToolbar,markedPicture
 });
-if(panels)largePicture=require('annotations/large-picture')({preview:draftEditor.preview,feedback,snapshots,reviewPicture,reviewThread,Pop,composerIcon,toast});
+contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
+if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
 require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});
@@ -506,17 +512,17 @@ if(panels&&(cfg.synthetic||real)){
   const system=systemOn(()=>st.machine);
   const openReal=system&&require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder,system});
   const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
-  fileViewers=require('files/viewer')({disk,diskOf:system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine})),players:documentPlayers,feedback,reviewThread,Pop,composerIcon,
-    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,snapshots,documentMark,restoreDocumentNote,
+  fileViewers=require('files/viewer')({disk,diskOf:system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine})),players:documentPlayers,contents,
+    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,
     openWith:openReal||openWith,openLink:require('links/index').open});
   fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
 }
 extensions.begin({
   panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),
+  isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options}),anchorOf:documentAnchor,documentMark,restoreNote:restoreDocumentNote})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;
@@ -529,12 +535,12 @@ if(fileParts){
   changesReview=require('changes/index')({
     // The product shows all uncommitted changes of the folder. Here only the example with edits has some.
     files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[],
-    options:cfg,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,restoreDocumentNote,openWith,
+    options:cfg,save,panels,contents,composerIcon,textIcon,openWith,
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
     ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
-    viewers:fileViewers,options:cfg,save,panels,feedback,composerIcon,steps:{fileName,counted,chevron,esc},restoreDocumentNote,openWith:openReal||openWith
+    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
   });
-  terminals=require('terminal/index')({files:projectFiles,panels,clock,feedback,reviewThread,Pop,composerIcon,snapshots});
+  terminals=require('terminal/index')({files:projectFiles,panels,clock,contents});
 }

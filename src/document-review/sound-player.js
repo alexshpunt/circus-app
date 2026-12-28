@@ -2,7 +2,7 @@
 // The audio element of the browser plays the file, so a slower speed keeps the pitch.
 const rates=[.25,.5,.75,1,1.5,2];
 
-module.exports=({textIcon,composerIcon,Pop,time})=>function soundPlayer(sound,{turn,busy,leave,mark,part}){
+module.exports=({textIcon,composerIcon,Pop,time})=>function soundPlayer(sound,{turn,busy,leave,mark,canMark,part}){
   const audio=new Audio(),end=sound.length;
   const bar=document.createElement('div');
   bar.className='film-bar sound-bar';
@@ -78,7 +78,10 @@ module.exports=({textIcon,composerIcon,Pop,time})=>function soundPlayer(sound,{t
   }
   const run={
     back:e=>step(e.shiftKey?-5:-1),next:e=>step(e.shiftKey?5:1),toggle,stop:()=>go(0),
-    mark(){pause();mark(at)},
+    mark(){
+      if(!canMark())return;
+      pause();mark(at);
+    },
     mute(){audio.muted=!audio.muted;if(!audio.muted&&!audio.volume)audio.volume=1;level()}
   };
   // The field of an open comment keeps the caret.

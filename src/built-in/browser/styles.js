@@ -24,6 +24,8 @@ module.exports = `
 .browser-start .view-row small {flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .browser-start .bookmark-rows span:not(.ico) {flex-shrink:1}
 .browser-start .bookmark-rows small {flex-shrink:0;max-width:45%}
+/* Without comments the second bar has no buttons. */
+.note-bar:empty {display:none}
 @container (max-width:570px) {
   .browser .inspect-name {display:none}
 }

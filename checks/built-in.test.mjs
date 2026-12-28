@@ -64,6 +64,20 @@ test('the core does not import or name an extension',() => {
   }
 });
 
+// A content says how its places work, see src/contents/places.js. So a new kind needs no change in the annotator.
+const KIND = /\b(doc|document|host|content|file)\??\.(kind|film|sound|model|sheet|changes|diff|live|terminal)\b|['"`][^'"`\n]*\.(diff-page|sheet-|sound-|film-|model-view|pricing|page-figure)/;
+// The same for the chat and the steps in it, see src/contents/chat-places.js.
+const CHAT_PLACE = /\b(mark|current|original|old|m|q|a|b)\??\.(turn|step|own|index|whole|side)\b|(closest|matches|querySelector|querySelectorAll)\('[^']*\.(reply|response|bubble|u-wrap|call|thought|turn)\b/;
+const namesKind = files => Object.entries(files).filter(([,text]) => KIND.test(text) || CHAT_PLACE.test(text)).map(([file]) => file);
+
+test('the comments name no kind of content',() => {
+  const files = filesOf('annotations');
+  assert.deepEqual(namesKind(files),[]);
+  for (const planted of ['if (doc.film) return;',"root.querySelector('.sheet-grid')",'if (mark.step) return;',"row.querySelector('.reply .response')"]) {
+    assert.deepEqual(namesKind({...files,'notes.js':files['notes.js'] + planted}),['notes.js'],planted);
+  }
+});
+
 test('an import of the core fails when the extension starts',() => {
   const file = `built-in/${folders[0]}/index.js`;
   const [{source}] = bundleBuiltIn(path => path === file ? "require('panels/index');\nmodule.exports = () => {};" : read(path));

@@ -28,8 +28,7 @@ module.exports = function startSites(circus,{openPasswords}) {
     // The page itself is gone after its tab was closed, so its address opens again.
     const tab = tabs.create({again:() => openSite({url:last})}),root = tab.box;
     root.classList.add('browser');
-    root.innerHTML = `<div class="review-head">${bar(textIcon,menuTool(textIcon,'saved passwords, bookmarks, browsing history, open in your browser'))}${noteBar(icon)}</div>
-    <div class="review-list" hidden aria-label="Annotations"></div>
+    root.innerHTML = `<div class="review-head">${bar(textIcon,menuTool(textIcon,'saved passwords, bookmarks, browsing history, open in your browser'))}${noteBar}</div>
     <div class="review-stage site-stage"><div class="site-place"></div><div class="browser-start" hidden><div class="view-rows bookmark-rows" role="group" aria-label="Bookmarks"></div></div></div>`;
     const field = root.querySelector('.address'),stage = root.querySelector('.site-stage'),place = root.querySelector('.site-place'),menu = root.querySelector('.page-menu'),start = root.querySelector('.browser-start');
     const [back,forward,reload] = root.querySelectorAll('[data-go]');
@@ -52,7 +51,7 @@ module.exports = function startSites(circus,{openPasswords}) {
       onClose:tab.close
     });
     const accounts = passwords && savedPasswords({button:menu,page:page.id,icon:icon('key'),passwords,openMenu,toast,openSettings:openPasswords});
-    const marks = createSiteNotes({tab,place,inspect:root.querySelector('.inspect'),page,visit,showPage:site.showPage,comments,isDemo:circus.chat.isDemo});
+    const marks = createSiteNotes({tab,place,page,visit,showPage:site.showPage,comments,isDemo:circus.chat.isDemo});
     site.notes = marks.notes;
 
     const openNew = url => openSite({url});

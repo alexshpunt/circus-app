@@ -155,7 +155,7 @@ function showReal(){
   if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
   render();
   olderTurns.fill();
-  if(conversation.returned.length)feedback.restoreQueued(conversation.returned.splice(0));
+  if(conversation.returned.length)messageParts.returned(conversation.returned.splice(0));
   host.changed(window);
 }
 // The replay changed turns that the chat already shows.
@@ -210,7 +210,7 @@ function saveReal(){
   const own=real.save();
   if(own)cfg.real={...cfg.real,...own};
   // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.
-  cfg.annotations=feedback.snapshot([],[]).filter(mark=>mark.artifact);
+  cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
 }

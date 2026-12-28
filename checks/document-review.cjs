@@ -98,7 +98,7 @@ async function check(page) {
   assert.deepEqual(await toolbar(), reference);
   await comment();
   await input.fill('Use a shorter label.');
-  await click('[data-review=send]');
+  await click('[data-act=send]');
   await checkDraft();
   assert.match(await last(), /Use a shorter label/);
   assert.doesNotMatch(await last(), /Keep this|heading/);
@@ -123,7 +123,7 @@ async function check(page) {
   await at('.review-list button').last().click();
   assert.match(await at('.thread-body').innerText(), /\$240/);
   await input.fill('Explain annual billing.');
-  await click('[data-review=save]');
+  await click('[data-act=save]');
   await checkDraft();
   assert.equal(await at('.feedback-item').count(), 2);
   await at('.jump-note').first().click();

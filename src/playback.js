@@ -77,7 +77,7 @@ function streamText(turn,response,value,done){
       const node=$('chat').lastElementChild.querySelectorAll('.response');
       const body=node[node.length-1];
       patchContent(body,draftEditor.render(response.text));
-      feedback.refresh(body.closest(".turn"));
+      messageParts.drawn(body.closest(".turn"));
       followColumns();
     }
   },()=>{turn.streaming=false;done()});
@@ -101,11 +101,11 @@ function send(text,existing,receipt,marks,plan){
   if(ask){
     ask=false;status('');
     turn.waits={text:'Which part should I review?',answers:['Chat','Activity']};render();
-    if(marks)feedback.revealFeedback();
+    if(marks)messageParts.shown();
     return;
   }
   turn.working=true;turn.starting=starts;render();
-  if(marks)feedback.revealFeedback();
+  if(marks)messageParts.shown();
   if(!starts)return reply(turn,text,marks,plan);
   later(900,()=>{delete turn.starting;reply(turn,text,marks,plan)});
 }
@@ -116,7 +116,7 @@ function finish(turn,stopped=false){
     call.live=false;call.durationMs=Math.max(0,Math.round(clock.now()-(call.began??turn.started)));
     if(stopped)call.cancelled=true;
   }
-  if(stopped){status('');turn.notice='Stopped.';feedback.restoreQueued(st.queue);st.queue=[];replayIndex=-1}
+  if(stopped){status('');turn.notice='Stopped.';messageParts.returned(st.queue);st.queue=[];replayIndex=-1}
   if(replayIndex+1>=examples.length)replayIndex=-1;
   render();
   if(st.queue.length)return deliverQueued();
@@ -133,11 +133,11 @@ function stop(){
 }
 function submit(alt,batch){
   if(disconnected||connecting)return;
-  if(!batch&&feedback.has())return feedback.send(alt);
+  if(!batch&&messageParts.has())return messageParts.send(alt);
   const value=batch?.value??draftEditor.markdown().trim();
   if(!value){stop();return}
   if(draftEditor.expanded())setDraftLayout('bottom');
-  if(!batch?.keepDraft){feedback.documents.sendQuotes(value);draftEditor.clear()}
+  if(!batch?.keepDraft){messageParts.leaving(value);draftEditor.clear()}
   if(agentTurn.waiting()?.answers)return agentTurn.answer(value,batch?.marks);
   if(real){agentTurn.wake();followLatest($('chat'));return real.send(value,{later:alt||!!compaction})}
   cancelReplay();

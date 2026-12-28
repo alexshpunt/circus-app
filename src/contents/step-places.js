@@ -1,8 +1,8 @@
-// Comments on the steps of the agent. A step stands in the chat and in History, with the same content. The page draws
-// a step again and again while it runs, so a comment puts nothing into it: it only colors the words.
+// The places in the steps of the agent, for chat-places.js. A step stands in the chat and in History, with the same content.
+// The page draws a step again and again while it runs, so a comment puts nothing into it: it only colors the words.
 
 /** columns: {chat, history}. rowFor(mark): the turn in the chat. openStep(step): shows its column and opens its work. */
-module.exports = function createStepMarks({columns:{chat,history},rowFor,openStep}) {
+module.exports = function createStepPlaces({columns:{chat,history},rowFor,openStep}) {
   const idOf = (mark,row,side) => `${side ? 'side' : 'inline'}-${row.number}-${mark.step}`;
   // The row has a clock and buttons, so the place of words counts from the start of the content.
   const contentOf = step => step.querySelector(':scope>.call-content,:scope>em');
@@ -43,7 +43,7 @@ module.exports = function createStepMarks({columns:{chat,history},rowFor,openSte
         return range;
       }) : [];
     },
-    /** Opens all that hides the words of this comment. */
+    /** Opens all that hides these words. */
     open(mark,range) {
       const step = find(mark);
       openStep(step);

@@ -1,22 +1,17 @@
 // The comments of one review: the popup, the list, the count and the highlights in the text.
 // All views of the side panel use the same ones, so a comment looks and works the same in each.
-const {uses}=require('document-review/mark-uses');
+const {uses}=require('./core');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();
-function paint(root,ranges){
-  painted.set(root,ranges);
+function paint(){
   for(const name of ['saved','draft','current']){
     CSS.highlights.set('review-'+name,new Highlight(...[...painted.values()].flatMap(set=>set[name])));
   }
 }
 
-module.exports=function createNotes({root,stage,counter,list,feedback,reviewThread,panels,Pop,
-  isShown=()=>panels.currentPane()===root.id,
-  shows=()=>true,repaint=()=>{},prepare,bring,
-  // The number of a drawing keeps its comment open.
-  stays=(e,active)=>active?.pin&&(e.target===active.target||active.band?.contains(e.target))}){
-  const annotations=[];
+/** annotations: the array that keeps the comments. stays(event, active): a press here keeps the open comment. */
+module.exports=function createNotes({root,stage,counter,list,annotations,feedback,reviewThread,Pop,isShown,shows,repaint,prepare,bring,stays}){
   let active,dismissed=false;
   const {documents}=feedback;
   const thread=reviewThread({stage,refresh,close,annotations,documents});
@@ -29,7 +24,7 @@ module.exports=function createNotes({root,stage,counter,list,feedback,reviewThre
       if(a.range)ranges[a===active?'current':a.mark&&!a.mark.sent?'draft':'saved'].push(a.range);
       else for(const el of a.rows||[a.target])el.classList.add(a===active?'review-current':'review-target');
     }
-    paint(root,ranges);
+    painted.set(root,ranges);paint();
   }
   function statusOf(a){
     if(a.job)return 'Asking…';
@@ -110,7 +105,8 @@ module.exports=function createNotes({root,stage,counter,list,feedback,reviewThre
       e.preventDefault();e.stopImmediatePropagation();thread.focus();
     }
   },{capture:true,signal});
-  new MutationObserver(()=>{if(root.hidden)close()}).observe(root,{attributes:true,attributeFilter:['hidden']});
+  const hidden=new MutationObserver(()=>{if(root.hidden)close()});
+  hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
 
   function sync(){
     for(const a of annotations)if(a.mark?.sent&&a.text===a.mark.comment)a.text='';
@@ -128,9 +124,18 @@ module.exports=function createNotes({root,stage,counter,list,feedback,reviewThre
   // Another place for comments than the message tells its views itself when it changes.
   documents.follow?.(sync);
   return {
-    stop(){listening.abort();documents.unfollow?.(sync)},
+    /** Takes the comments and their marks off the view. */
+    stop(){
+      listening.abort();hidden.disconnect();documents.unfollow?.(sync);
+      thread.remove();
+      painted.delete(root);paint();
+      root.querySelectorAll('.review-target,.review-current').forEach(el=>el.classList.remove('review-target','review-current'));
+    },
+    isOn:()=>true,
     annotations,documents,thread,show,close,refresh,sync,
     active:()=>active,dismissed:()=>dismissed,
+    // What a view with marks of its own needs, such as a picture or a sound.
+    review:{annotations,isOn:()=>true,show,close,refresh,place:thread.place,documents,isActive:element=>active?.target===element,dismissed:()=>dismissed},
     has:mark=>!!noteOf(mark),
     reveal(mark){const a=noteOf(mark);if(a)show(a,true)}
   };

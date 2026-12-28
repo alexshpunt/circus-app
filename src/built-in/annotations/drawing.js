@@ -1,9 +1,7 @@
 // Drawing on any view. The first mark takes a picture of the visible part, and the agent gets this picture with the marks.
 // The marks lie over the live content and scroll with it. A new mark uses a picture that already shows its place,
 // as long as the content there is the same. So several marks on one screen share one picture.
-const {contentOf,sameContent,visibleBox,overlap} = require('snapshots/content');
-const still = require('snapshots/still');
-const {cross} = require('cross');
+const {contentOf,sameContent,visibleBox,overlap,still,cross} = require('./core');
 // What is this near to a mark belongs to it.
 const AROUND = 24;
 const photos = new Map();
@@ -26,15 +24,14 @@ function pictureOf(markedPicture,marks) {
 
 module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
   picture:marks => pictureOf(markedPicture,marks),
-  // The message takes the picture of a mark at once, so the picture has to be loaded before.
-  load:photoOf,
-  // `current` gives the document in the view: {name, page, surface?, image?, real?}. `surface` is what scrolls, if it is not the page.
+  // `current` gives the document in the view: {name, page, places?, image?, real?}. `places.surface()` is what scrolls, if it is not the page.
   // `real` gives the picture, the content and the visible box of a web page (live-page/sheet.js).
   // A document with an `image` has its own marks. `before` is the button after the pen, which opens the tools.
   // `into` is a bar of annotations. It has the tools always, and a press on one starts the drawing.
   create({root,current,before,into,notes,started = () => {}}) {
+    const listening = new AbortController();
     const pen = {tool:'pen',look:{ink:'red',width:'medium',dash:'solid'}};
-    const entries = [], done = [], undone = [];
+    const entries = [], done = [], undone = [], {signal} = listening;
     let drawing = false, stepping = false, commented = false, last, revealed, waiting;
     const button = document.createElement('button');
     button.className = 'draw-view';
@@ -52,7 +49,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       root.querySelector('.review-head').append(tools.bar);
     }
 
-    const surfaceOf = (host,part) => host.surface?.(part) || host.page;
+    const surfaceOf = (host,part) => host.places?.surface?.(part) || host.page;
     const boxOf = host => host.real?.box() || visibleBox(surfaceOf(host));
     const contentAt = (host,shot) => host.real ? host.real.contentOf(shot) : contentOf(surfaceOf(host,shot.part),shot.box);
     const plain = () => {const host = current();return host && !host.image ? host : null};
@@ -88,9 +85,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       const scale = Math.min(2,Math.max(1,devicePixelRatio));
       const doc = {name:host.name,label:host.label,host,shot,page,scroller,pen,picture:shot.url || '',size:shot.size ??= {width:width * scale,height:height * scale},handOver:stroke => handOver(entry,stroke)};
       const entry = {doc,steps:0};
-      entry.image = doc.image = reviewPicture(doc,{annotations:notes().annotations,show:notes().show,close:notes().close,refresh:notes().refresh,place:notes().thread.place,documents:notes().documents,
-        tools:{update(look,counts) {track(entry,counts);showLook(entry === last ? look : undefined)}},
-        isActive:element => notes().active()?.target === element,dismissed:notes().dismissed});
+      entry.image = doc.image = reviewPicture(doc,{...notes().review,tools:{update(look,counts) {track(entry,counts);showLook(entry === last ? look : undefined)}}});
       page.querySelector('img').alt = '';
       scroller.append(page);
       entries.push(entry);
@@ -109,7 +104,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       const box = boxOf(host);
       // A picture without marks and without steps to return is of no use any more.
       for (const entry of [...entries]) if (!marksOf(entry).length && !done.includes(entry) && !undone.includes(entry)) forget(entry);
-      const shot = {id:`${Date.now()}-${++serial}`,box,part:host.part?.()};
+      const shot = {id:`${Date.now()}-${++serial}`,box,part:host.places?.part?.()};
       shot.content = contentAt(host,shot);
       const entry = open(host,shot);
       // First the line under the pointer, then the picture.
@@ -215,7 +210,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
         tools.show(true,active,active);
       } else {
         tools.bar.classList.toggle('over',active);
-        tools.show(active || !!(doc?.picture || doc?.film),active || !!doc?.image);
+        tools.show(active || !!doc?.hasPen,active || !!doc?.image);
       }
       // A document that has its own tools, such as a sound, has no bar for Undo.
       if (tools.steps.parentElement !== (tools.bar.hidden ? counter.parentElement : tools.bar)) tools.bar.hidden ? counter.before(tools.steps) : tools.bar.firstElementChild.after(tools.steps);
@@ -232,13 +227,13 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       event.stopImmediatePropagation();
       last = pictureAt(event);
       last.doc.page.onpointerdown(event);
-    },true);
-    root.addEventListener('pointerup',() => {if (last && entries.includes(last)) photograph(last)},true);
+    },{capture:true,signal});
+    root.addEventListener('pointerup',() => {if (last && entries.includes(last)) photograph(last)},{capture:true,signal});
     root.addEventListener('click',event => {
       if (!drawing || !onPage(event) || event.target.closest('.snapshot button')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-    },true);
+    },{capture:true,signal});
     // The tools lie over the top of the view, in a wide annotation bar none of them. At its start, one more turn of the wheel brings that part out.
     root.addEventListener('wheel',event => {
       if (!drawing || event.ctrlKey || !event.deltaY || !onPage(event)) return;
@@ -249,7 +244,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       surface.style.translate = up ? `0 ${cover.offsetHeight}px` : '';
       event.preventDefault();
       event.stopPropagation();
-    },{capture:true,passive:false});
+    },{capture:true,passive:false,signal});
     const typing = event => event.target.closest('input,textarea,[contenteditable],.review-thread');
     root.addEventListener('keydown',event => {
       const command = (event.ctrlKey || event.metaKey) && !event.altKey;
@@ -257,7 +252,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       event.preventDefault();
       event.stopImmediatePropagation();
       own.step(event.shiftKey || event.code === 'KeyY' ? 'redo' : 'undo');
-    },true);
+    },{capture:true,signal});
     root.addEventListener('keydown',event => {
       if (!drawing || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       const tool = {KeyP:'pen',KeyA:'arrow',KeyR:'box',KeyO:'oval'}[event.code];
@@ -269,10 +264,20 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       else return;
       event.preventDefault();
       event.stopPropagation();
-    });
+    },{signal});
 
     const own = {
       tools,show,stop:() => setDrawing(false),
+      /** Takes the pen and all drawings off the view. */
+      remove() {
+        setDrawing(false);
+        listening.abort();
+        sizes.disconnect();
+        changes.disconnect();
+        cancelAnimationFrame(waiting);
+        for (const entry of [...entries]) forget(entry);
+        for (const part of [button,tools.bar,tools.steps]) part.remove();
+      },
       pickTool(name) {
         pen.tool = name;
         latest()?.image.pickTool(name);
@@ -307,10 +312,12 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
         revealed = doc;
         check();
       },
+      /** The message takes the picture of a mark at once, so the picture has to be loaded before. */
+      load:photoOf,
       restore(host,mark) {
         const {shot} = mark.anchor, entry = entries.find(({doc}) => doc.shot.id === shot.id) || open(host,shot);
         photoOf(shot);
-        return entry.image.restore(mark);
+        return entry.doc.places.find(mark);
       }
     };
     return own;

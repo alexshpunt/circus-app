@@ -1,5 +1,5 @@
 // The large preview of a picture of the chat, with the other pictures next to it.
-// `follow` lets another module lay its own view over the picture (annotations/large-picture.js).
+// `follow` lets another module lay its own view over the picture (editor/large-picture.js).
 const {cross} = require('cross');
 const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 

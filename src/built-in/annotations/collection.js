@@ -1,12 +1,13 @@
 module.exports=function createCollection({revealDocument,syncDocument,drafts,marks,composerIcon,chevron,meaning,closePanel,
-  selection:{refresh,rowFor,quoteRange,owner,reveal},attachPicture,quotePicture,draftEditor,clock,canSend,submit,save,renderComposer,toast}){
-  const {formatBatch,quoteRuns}=require('annotations/context')({quoteRange,owner,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
+  chatPlaces,selection:{refresh,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isCalling,signal,submit,sendMessage,save,renderComposer,toast}){
+  const canSend=()=>!isOffline()&&!isCalling();
+  const {formatBatch,quoteRuns}=require('./context')({chatPlaces,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
   let failed=false,pending,failNext=false,previousAlt;
-  const {element:shelf,update:drawShelf}=require('annotations/shelf')({composerIcon,chevron,marks:drafts,remove,
+  const {element:shelf,update:drawShelf}=require('./shelf')({composerIcon,chevron,marks:drafts,remove,
     jump:m=>m.artifact?revealDocument(m):reveal(m),
     status:()=>pending?'Sending… <button data-click="cancel">Cancel</button>':failed?'<span>Not sent</span> <button data-click="retry">Retry</button>':''});
   document.querySelector('.draft-shell').prepend(shelf);
-  const quotes=require('annotations/draft-quotes')(draftEditor);
+  const quotes=require('./draft-quotes')(draftEditor);
   function updateShelf(){
     syncDocument();
     drawShelf();
@@ -14,7 +15,7 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   shelf.addEventListener('click',e=>{
     switch(e.target.closest('button')?.dataset.click){
       case 'cancel':cancelPending();draftEditor.focus();break;
-      case 'retry':sendBatch(previousAlt);break;
+      case 'retry':sendMessage(previousAlt);break;
     }
   });
   function cancelPending(){
@@ -24,7 +25,7 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   }
   function changed(m){
     cancelPending();
-    refresh(rowFor(m));
+    refresh(chatPlaces.rowOf(m));
     renderComposer();
     save();
   }
@@ -52,10 +53,10 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   function feedbackText(m){
     return [m.reaction,meaning(m.reaction)!==m.reaction?meaning(m.reaction)+(m.comment?':':''):'',m.comment].filter(Boolean).join(' ');
   }
-  function sendBatch(alt){
+  // The user can still cancel or change the message. Then it does not go.
+  function hold(go,alt){
     if(pending||!canSend())return;
     const message=draftEditor.markdown();
-    const batch=drafts();
     const simulateError=failNext;
     failNext=false;
     previousAlt=alt;
@@ -65,26 +66,29 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
       pending=null;
       if(message!==draftEditor.markdown())return cancelPending();
       if(simulateError||!canSend()){failed=true;updateShelf();return}
-      const value=[message.trim(),formatBatch(batch)].filter(Boolean).join('\n\n');
-      batch.forEach(m=>m.sent=true);
-      updateShelf();
-      for(const row of new Set(batch.map(rowFor)))refresh(row);
-      submit(alt,{value,marks:batch});
-      save();
+      go();
     },850);
     pending=job;
     updateShelf();
   }
+  /** Gives the comments to the message. */
+  function take(){
+    const batch=drafts(),text=formatBatch(batch);
+    batch.forEach(m=>m.sent=true);
+    updateShelf();
+    for(const row of new Set(batch.map(chatPlaces.rowOf)))refresh(row);
+    return {text,marks:batch};
+  }
   document.addEventListener('input',e=>{
     if((pending||failed)&&e.target.closest('#input,#rich'))cancelPending();
-  },true);
+  },{capture:true,signal});
   return {
     documents:{
       name:'draft',hint:'Include with your next message (Enter)',sends:true,
       entries:()=>marks.filter(m=>m.artifact),
       commit:commitDocument,quote:quoteDocument,unquote:quotes.remove,countQuotes:quotes.count,sendQuotes:quotes.send,keep,remove
     },
-    format:formatBatch,shelf,changed,remove,updateShelf,quoteRuns,send:sendBatch,cancelPending,pending:()=>!!pending,
+    format:formatBatch,shelf,changed,remove,updateShelf,quoteRuns,hold,take,cancelPending,pending:()=>!!pending,
     failNext(){failNext=true;toast('Next feedback send will fail')}
   };
 }

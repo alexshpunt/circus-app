@@ -122,7 +122,7 @@ async function checkWindow(page,popup,composer,name) {
     await thread.waitFor();
     await thread.locator('[data-act=comment]').click();
     const width = await checkWindow(page,thread,composer,'review');
-    await thread.locator('[data-review=send]').click();
+    await thread.locator('[data-act=send]').click();
     await sent.last().locator('img').waitFor();
     assert.match(await sent.last().textContent(),/Compare with this/);
 

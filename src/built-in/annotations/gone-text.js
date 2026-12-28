@@ -11,6 +11,7 @@ module.exports = function createGoneText(stage) {
       if (note.lost) note.target = box;
     },
     /** active: the open comment. */
-    refresh(active) {box.hidden = !active?.lost}
+    refresh(active) {box.hidden = !active?.lost},
+    remove:() => box.remove()
   };
 };

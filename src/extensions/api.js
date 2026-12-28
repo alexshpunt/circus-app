@@ -7,12 +7,12 @@ const EVENTS = ['entries','draft','terminals'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, passwords, databases, isSample}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, databases, isSample, addAnnotator}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,passwords,databases,isSample} = parts;
-  let kinds = 0,hasComments = false;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,databases,isSample,addAnnotator} = parts;
+  let kinds = 0,views = 0,hasComments = false;
   const undo = take => {own.undo.push(take)};
   const guardAll = options => Object.fromEntries(Object.entries(options)
     .map(([key,value]) => [key,typeof value === 'function' ? guard(value) : value]));
@@ -20,14 +20,20 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
   function addTabs(options) {
     const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open),isNeeded:() => !hasComments});
     undo(plain.remove);
-    const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.cover},options);
+    const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.coverTab},options);
     undo(tabs.remove);
     return tabs;
   }
 
   return {
-    /** Shows what draw(box) puts into the box. Returns {update()}, which draws again. */
-    addView:(place, draw) => showView(own,place,draw),
+    /** Shows what draw(box) puts into the box. The user can comment on its text. Returns {update()}, which draws again. */
+    addView(place, draw) {
+      const {frame,box,update} = showView(own,place,draw),title = `${own.extension.title} view${views++ ? ' ' + views : ''}`;
+      const plain = comments.addPlain({name:title,open() {},isNeeded:() => !hasComments});
+      undo(plain.remove);
+      plain.coverView({root:frame,box,name:title,room:frame.closest('.workspace')});
+      return {update};
+    },
     /**
      * Draws the code blocks of this language in the answers of the agent. draw(box, {info, source, before, reply})
      * runs again in the same box when the reply changes. info: the words after the language. before: the text of the
@@ -96,6 +102,24 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       const added = comments.add({name,guard,guardAll},options);
       undo(added.remove);
       return added.comments;
+    },
+    /**
+     * Puts comments over all contents of Circus. Only one extension can do this. For create(core) see contents/annotators.js.
+     * When the extension goes off, the comments that the user did not send go to the message field as text.
+     */
+    addAnnotator(create) {
+      const stop = addAnnotator(guard(create));
+      undo(() => {own.texts.push(stop())});
+    },
+    /**
+     * Adds something to the next message of the user: {has(), take()}. The message goes with it, also without a text of the
+     * user. take() gives {text} when the message goes. More of a part is in message-parts.js. Returns {update()}: has()
+     * changed.
+     */
+    addMessagePart(part) {
+      const {update,remove} = messageParts.add(guardAll(part));
+      undo(remove);
+      return {update};
     },
     /**
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.

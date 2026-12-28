@@ -23,7 +23,7 @@ module.exports=tools=>{
         <span class="button-plate" role="group" aria-label="Display">${button('wires','wires','Wires','W')}${button('grid','grid','Grid','G')}</span>
         <span class="model-facts"></span>
       </div>
-      <p class="picture-hint">Click to comment, drag to turn, right button to move.</p>`;
+      <p class="picture-hint">Drag to turn, right button to move.<span class="comment-hint"> Click to comment.</span></p>`;
     const view=page.firstChild,canvas=view.firstChild,status=view.lastChild,bar=view.nextElementSibling;
     const find=name=>bar.querySelector(`[data-run=${name}]`);
     const marks=modelMarks(doc,{view,...review});

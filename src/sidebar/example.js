@@ -69,7 +69,7 @@ function example(initial) {
       'Allow 10% for cuts and breakage: **8.8 m²**. Round up to full boxes from one batch.'));
   renovation.appearance = {icon:'Home',color:'Teal'};
   renovation.expanded = false;
-  const walk = require('annotations/photo-walk');
+  const walk = require('review/photo-walk');
   const photo = sample('pi',walk.title,walk.user,walk.withShotList);
   photo.photo = true;
   photo.history[0].tools=[

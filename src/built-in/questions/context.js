@@ -101,7 +101,10 @@ module.exports = function createContexts(circus, getStore) {
       for (const [key,target] of targets) {
         const question = getStore().find(key);
         if (question) target.set(getStore().answerOf(question).comments);
-        else targets.delete(key);
+        else {
+          target.close();
+          targets.delete(key);
+        }
       }
       // The same question later in the chat has another message above it.
       for (const [id,view] of views) if (getStore().find(view.key)?.before !== view.before) {

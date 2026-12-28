@@ -4,24 +4,24 @@ const accent='#2b6fd6',loud='#d92d2d';
 const hold=require('document-review/hold'),markHistory=require('document-review/mark-history'),{uses,fixed}=require('document-review/mark-uses');
 
 module.exports=tools=>{
-  const {time,composerIcon,Pop,documentAnchor,steps}=tools;
+  const {time,composerIcon,Pop,steps}=tools;
   const style=document.createElement('style');
   style.textContent=require('document-review/sound-styles');document.head.append(style);
   const soundPlayer=require('document-review/sound-player')(tools);
 
-  return function reviewSound(doc,{annotations,show,close,refresh,place,isActive,dismissed,documents}){
+  return function reviewSound(doc,{annotations,show,close,refresh,place,isActive,dismissed,documents,isOn}){
     const {page,sound}=doc,end=sound.length;
     page.classList.add('picture-page','sound-page');
-    page.innerHTML='<div class="sound-frame"><canvas role="img"></canvas><i class="sound-head"></i><button class="remove-line cross-button" title="Delete mark (Delete)" aria-label="Delete mark" hidden>'+composerIcon('close')+'</button></div><p class="picture-hint">Click or drag on the wave to mark it. M marks what plays now.</p>';
+    page.innerHTML='<div class="sound-frame"><canvas role="img"></canvas><i class="sound-head"></i><button class="remove-line cross-button" title="Delete mark (Delete)" aria-label="Delete mark" hidden>'+composerIcon('close')+'</button></div><p class="picture-hint comment-hint">Click or drag on the wave to mark it. M marks what plays now.</p>';
     const frame=page.firstChild,canvas=frame.firstChild,head=canvas.nextSibling,remove=frame.lastChild;
     canvas.setAttribute('aria-label','Wave of '+doc.name);
     let bars=[],fresh,pressing=false;
-    const history=markHistory({doc,annotations,close,refresh,put,fields:['from','to'],documentAnchor,documents});
+    const history=markHistory({doc,annotations,isOn,close,refresh,put,fields:['from','to'],documents});
     const {own,save,drop}=history,busy=on=>{pressing=on};
     // A new mark is only on the wave until the user comments on it or quotes it. Closing its menu takes it away.
     const all=()=>[...new Set([...own(),...(fresh&&isActive(fresh.target)?[fresh]:[])])];
     const chosen=()=>all().find(a=>isActive(a.target));
-    const player=soundPlayer(sound,{turn,busy:()=>pressing,leave:()=>page.focus({preventScroll:true}),mark:add,
+    const player=soundPlayer(sound,{turn,canMark:isOn,busy:()=>pressing,leave:()=>page.focus({preventScroll:true}),mark:add,
       part:()=>{const a=chosen();return a?.to==null?null:a}});
     frame.after(player.bar);
 
@@ -156,7 +156,7 @@ module.exports=tools=>{
       });
     }
     page.onpointerdown=e=>{
-      if(e.button||!e.target.closest('.sound-frame')||e.target.closest('.remove-line'))return;
+      if(!isOn()||e.button||!e.target.closest('.sound-frame')||e.target.closest('.remove-line'))return;
       const skip=dismissed(),start=moment(e);
       player.pause();
       const preview=document.createElement('div');
@@ -183,14 +183,20 @@ module.exports=tools=>{
     });
     new ResizeObserver(measure).observe(frame);
     player.show();
-    return {
-      player,reach(){},
-      refresh(){history.record();paint()},
-      step(name){history[name]();page.focus({preventScroll:true})},
-      restore(mark){
+    doc.places={
+      of:({from,to,number})=>({from,to,number}),
+      facts:({from})=>({order:from}),
+      find(mark){
         const {from,to,number}=mark.anchor;
-        return Object.assign(note(from,to??undefined,number),{mark,text:mark.sent?'':mark.comment});
-      }
+        return from===undefined?null:Object.assign(note(from,to??undefined,number),{mark,text:mark.sent?'':mark.comment});
+      },
+      // The user listens while the comment is open.
+      holds:element=>!!element.closest('.sound-bar,.remove-line')
+    };
+    return {
+      player,
+      refresh(){history.record();paint()},
+      step(name){history[name]();page.focus({preventScroll:true})}
     };
   };
 };
