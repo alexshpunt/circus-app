@@ -1,4 +1,5 @@
 // The tabs of the chats. Each pane has a strip over the header of its chat, exactly where the chat has its name.
+const {createTab:drawTab,nameTab,chooseTab,followRow} = require('tabs/look');
 const strips = new Map();
 const idOf = tab => tab.dataset.chat;
 const tabOf = id => root.querySelector(`.chat-tab[data-chat="${id}"]`);
@@ -13,7 +14,8 @@ function paintStrips(panes) {
     let strip = strips.get(pane.id);
     if (!strip) {
       strip = document.createElement('div');
-      strip.className = 'chat-strip';
+      strip.className = 'chat-strip tab-row';
+      strip.showChosen = followRow(strip);
       strip.setAttribute('role','tablist');
       strip.setAttribute('aria-label','Chats');
       strips.set(pane.id,strip);
@@ -22,57 +24,52 @@ function paintStrips(panes) {
     strip.pane = pane;
     strip.classList.toggle('covered',pane.active === covered);
     strip.at = {x,y,w};
-    const tabs = pane.tabs.map(id => paintTab(tabIn(strip,id) ?? createTab(id),pane));
+    const tabs = pane.tabs.map(id => paintTab(tabIn(strip,id) ?? createTab(id),pane,panes.length > 1));
     if (tabs.some((tab,index) => strip.children[index] !== tab) || strip.children.length > tabs.length) {
       strip.replaceChildren(...tabs);
     }
+    const {scrollLeft} = strip;
     tellWidth(strip,pane.active);
     fitStrip(pane.active);
+    strip.scrollLeft = scrollLeft;
   }
 }
 // Over an expanded side panel the chat keeps only the room that its tabs need. The page of the chat cannot see them.
 function tellWidth(strip, id) {
   const page = shell.ready(id) && shell.frame(id)?.contentDocument;
   if (!page) return;
-  const {scrollLeft} = strip,{maxWidth} = strip.style;
+  const {maxWidth} = strip.style;
   strip.hidden = false;
   strip.style.maxWidth = 'none';
   const {width} = strip.getBoundingClientRect();
   strip.style.maxWidth = maxWidth;
-  strip.scrollLeft = scrollLeft;
   // One pixel more, so that a rounded width never cuts a name.
   if (width) page.documentElement.style.setProperty('--chats-width',Math.ceil(width)+1+'px');
 }
 const tabIn = (strip,id) => [...strip.children].find(tab => tab.dataset.chat === id);
 
 function createTab(id) {
-  const tab = document.createElement('div');
+  const tab = drawTab();
   tab.dataset.chat = id;
-  tab.innerHTML = `<span class="light" aria-hidden="true"></span><button role="tab"><bdi></bdi></button>
-    <button class="dismiss" tabindex="-1">${require('cross').cross}</button>`;
+  tab.insertAdjacentHTML('afterbegin','<span class="light" aria-hidden="true"></span>');
   return tab;
 }
-function paintTab(tab, pane) {
+function paintTab(tab, pane, isSplit) {
   const id = tab.dataset.chat,{name,icon,fill,title,classes,launcher} = chats.describe(id);
-  const [,button,dismiss] = tab.children,label = button.querySelector('bdi');
+  const [,button,dismiss] = tab.children;
   const current = id === space.active,shown = id === pane.active;
   // The light that is lit does not blink again.
   const state = /\bs-\w+/.exec(classes)?.[0];
   const kept = state && tab.classList.contains(state);
-  const next = ['chat-tab topic',classes,kept && tab.classList.contains('steady') && 'steady',shown && 'shown',
-    current && 'current',tab.classList.contains('open') && current && 'open',tab.classList.contains('dragged') && 'dragged']
+  const next = ['tab chat-tab topic',classes,kept && tab.classList.contains('steady') && 'steady',shown && 'shown',
+    current && 'current',current && isSplit && 'in-use',tab.classList.contains('open') && current && 'open',tab.classList.contains('dragged') && 'dragged']
     .filter(Boolean).join(' ');
   if (tab.className !== next) tab.className = next;
-  tab.style.setProperty('--chat-fill',fill || 'none');
-  if (tab.icon !== icon) {
-    button.querySelector('.harness')?.remove();
-    button.insertAdjacentHTML('afterbegin',tab.icon = icon);
-  }
-  if (label.textContent !== name) label.textContent = name;
+  tab.style.setProperty('--tab-fill',fill || 'none');
+  nameTab(tab,name,icon);
   button.title = current ? launcher ? name : 'Name, icon and color: '+title : title;
   button.disabled = launcher && layout.chats(space).length < 2;
-  button.setAttribute('aria-selected',shown);
-  button.tabIndex = shown ? 0 : -1;
+  chooseTab(tab,shown);
   dismiss.title = 'Close tab: '+name+'. The agent keeps working.';
   dismiss.setAttribute('aria-label','Close tab: '+name);
   return tab;
@@ -90,17 +87,11 @@ function fitStrip(id) {
     left = name.left+(x > 0 ? 1 : 0);
     right = frame.contentWindow.innerWidth-name.right;
   }
+  const {maxWidth} = strip.style;
   Object.assign(strip.style,{left:`calc(${share(x)} + ${left}px)`,top:`calc(${share(y)} + ${y > 0 ? 1 : 0}px)`,
     maxWidth:`calc(${share(w)} - ${left+right}px)`});
-  revealTab(strip,id);
-}
-// A row that is too short scrolls. The shown tab comes into view when it changes or the row gets another width.
-function revealTab(strip, id) {
-  const key = id+' '+strip.clientWidth+' '+strip.children.length;
-  if (strip.revealed === key) return;
-  strip.revealed = key;
-  const tab = tabOf(id),end = tab.offsetLeft+tab.offsetWidth;
-  strip.scrollLeft = Math.min(tab.offsetLeft,Math.max(strip.scrollLeft,end-strip.clientWidth));
+  // A width that changes twice in one frame can cut the scroll, and the row sees only the last one.
+  if (strip.style.maxWidth !== maxWidth) strip.showChosen();
 }
 
 function clickTab(event) {

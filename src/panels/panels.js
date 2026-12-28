@@ -1,5 +1,6 @@
 // All tabs share one mounted conversation and one editor.
 function createPanels(){
+  const {createTab,nameTab:drawName,followRow}=require('tabs/look');
   const template=$('projectPanes');
   document.head.append(template.content.querySelector('style'));
   $('divider').replaceWith(template.content);
@@ -85,37 +86,31 @@ function createPanels(){
   }
   // These tabs open by their key alone.
   const views={
-    history:['History',$('activity')],
-    draft:['Draft',$('composer')],
-    docNew:['New tab',newTab.view]
+    history:['History',$('activity'),'history'],
+    draft:['Draft',$('composer'),'rename'],
+    docNew:['New tab',newTab.view,'panel']
   };
   const lastUsed=()=>tiles.active();
   // These views keep their state while their tab is closed.
   const kept=['history','draft','docNew','docChanges','docFiles','docContext'];
 
-  function registerPane(key,label,view){
-    const tab=document.createElement('div');
-    tab.className='pane-tab';
+  function registerPane(key,label,view,icon){
+    const tab=createTab(),[button,dismiss]=tab.children;
+    tab.classList.add('pane-tab');
     tab.dataset.key=key;
-    const button=document.createElement('button');
-    button.setAttribute('role','tab');
     button.id='tab-'+key;
     button.setAttribute('aria-controls',view.id);
     button.onclick=()=>openPane(key);
-    tab.append(button);
-    const dismiss=document.createElement('button');
-    dismiss.className='dismiss';
-    dismiss.innerHTML=require('cross').cross;
     dismiss.onclick=()=>dropPane(key);
-    tab.append(dismiss);
-    panelTabs.set(key,{button,tab,view});
+    panelTabs.set(key,{button,tab,view,icon});
     nameTab(key,label);
   }
   function nameTab(key,label){
     const record=panelTabs.get(key);
     if(!record)return;
-    const {button,tab}=record,dismiss=tab.querySelector('.dismiss');
-    record.label=button.textContent=button.title=label;
+    const {button,tab,icon}=record,dismiss=tab.querySelector('.dismiss');
+    record.label=button.title=label;
+    drawName(tab,label,composerIcon(icon));
     host.remember?.();
     dismiss.title=key==='draft'?'Move draft to bottom':'Close '+label;
     dismiss.setAttribute('aria-label',dismiss.title);
@@ -155,12 +150,12 @@ function createPanels(){
   function remember(key){
     // A new tab has nothing to bring back, and the draft only moves.
     if(['docNew','draft'].includes(key))return;
-    const {label,view,source,again,comesBack}=panelTabs.get(key),pane=tiles.paneOf(key);
-    closed.add({key,label,view,source,again,comesBack,pane:pane.id,index:pane.tabs.indexOf(key)});
+    const {label,view,icon,source,again,comesBack}=panelTabs.get(key),pane=tiles.paneOf(key);
+    closed.add({key,label,view,icon,source,again,comesBack,pane:pane.id,index:pane.tabs.indexOf(key)});
   }
   // The closed tab comes back with its view, to its old place while that pane is there.
   function reopenTab(){
-    const {key,label,view,source,again,comesBack,pane:id,index}=closed.take(),pane=tiles.pane(id);
+    const {key,label,view,icon,source,again,comesBack,pane:id,index}=closed.take(),pane=tiles.pane(id);
     if(again){
       again();
       const opened=currentPane();
@@ -173,7 +168,7 @@ function createPanels(){
     const twin=/^doc\d+$/.test(key)&&[...panelTabs].find(([,entry])=>entry.label===label)?.[0];
     if(twin||panelTabs.has(key))return openPane(twin||key);
     if(!view.isConnected)$('documents').append(view);
-    registerPane(key,label,view);
+    registerPane(key,label,view,icon);
     Object.assign(panelTabs.get(key),{source,comesBack});
     openPane(key,pane&&{pane,index});
   }
@@ -187,9 +182,7 @@ function createPanels(){
     reopen:()=>window.demo.projects?.tabs?window.demo.projects.tabs.reopen():reopenTab()});
   const holds=target=>!!target.closest('#documents,#activity,#panelHeader,.panel-tiles')||
     tiles.shown().includes('draft')&&!!target.closest('.dockwrap');
-  // The tab in use stays in view with its cross, also after the row gets narrower.
-  const showTab=()=>panelTabs.get(currentPane())?.button.parentElement.scrollIntoView({block:'nearest',inline:'nearest'});
-  new ResizeObserver(showTab).observe($('paneTabs'));
+  followRow($('paneTabs'));
   function paintPane(key){
     const shown=key?tiles.shown():[];
     workspace.classList.toggle('split',!!key);
@@ -205,7 +198,6 @@ function createPanels(){
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
     resizePanel(panelWidth);
     tiles.paint(!!key);
-    showTab();
     if(compaction)renderProgress(compaction.turn);
   }
   function openPane(key,place){
@@ -244,9 +236,9 @@ function createPanels(){
     else if(currentPane())paintPane(tiles.active());
   }
   // again: opens the view anew after its tab was closed, when the view itself cannot come back.
-  // comesBack: who opens it after a restart, see saved-layout.js.
-  function openReview(view,source,label,again,comesBack){
-    if(!panelTabs.has(view.id))registerPane(view.id,label,view);
+  // comesBack: who opens it after a restart, see saved-layout.js. icon: the name of its icon.
+  function openReview(view,source,label,icon,again,comesBack){
+    if(!panelTabs.has(view.id))registerPane(view.id,label,view,icon);
     Object.assign(panelTabs.get(view.id),{source},again&&{again},comesBack&&{comesBack});
     openPane(view.id);
   }
@@ -257,7 +249,7 @@ function createPanels(){
       return $('contextChip').focus({preventScroll:true});
     }
     if(!view.isConnected)$('documents').append(view);
-    openReview(view,'','Context',undefined,{by:'context'});
+    openReview(view,'','Context','settings',undefined,{by:'context'});
   }
   function openArtifact(name,source,markdown=false){
     let key=[...panelTabs].find(([id,entry])=>!kept.includes(id)&&id.startsWith('doc')&&entry.label===name)?.[0];
@@ -268,7 +260,7 @@ function createPanels(){
       view.tabIndex=0;
       view.setAttribute('aria-label',name);
       $('documents').append(view);
-      registerPane(key,name,view);
+      registerPane(key,name,view,'file');
       panelTabs.get(key).comesBack={by:'text',state:()=>({source:panelTabs.get(key).source,markdown})};
     }
     const entry=panelTabs.get(key);

@@ -67,6 +67,5 @@ module.exports = `
 .sheet-chart path {stroke:#e3e7eb}
 .sheet-chart text {fill:#5b6b7b}
 .sheet-chart .chart-title {font-size:14px;fill:#1b2a3a}
-.sheet-bar {padding-inline:var(--edge-gap);border-top:1px solid var(--rule);border-bottom:0}
-.sheet-bar button {height:var(--action-hit);min-width:var(--action-width);padding-inline:7px}
+.sheet-bar {--tab-under:#fff;--tab-ink:#1b2a3a}
 `;

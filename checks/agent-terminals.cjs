@@ -104,7 +104,7 @@ let failed;
   const textsOf = place => place.allInnerTexts().then(all => all.map(text => text.trim()));
   const barTabs = () => textsOf(find('.pane-tab:visible'));
   await printed(screen,'ready on port 3000');
-  assert.deepEqual(await textsOf(names.locator('button')),['dev-server','npm test']);
+  assert.deepEqual(await textsOf(names.getByRole('tab')),['dev-server','npm test']);
   assert.ok((await barTabs()).includes('Terminals 2'),String(await barTabs()));
   // The command of the agent is the first line, and the output begins below it.
   const command = screen.locator('.term-command');
@@ -225,7 +225,7 @@ let failed;
   await closeTab('dev-server');
   await row.click();
   await names.getByRole('tab',{name:'npm test'}).waitFor();
-  assert.deepEqual(await textsOf(names.locator('button')),['dev-server','npm test']);
+  assert.deepEqual(await textsOf(names.getByRole('tab')),['dev-server','npm test']);
   assert.equal((await page.evaluate(() => stopped)).length,before);
   await names.getByRole('tab',{name:'npm test'}).click({button:'right'});
   await find('.pop:visible').getByText('Open in a tab of its own').click();
@@ -278,7 +278,7 @@ let failed;
   await ended.click();
   await menu.getByText('Clear ended').click();
   await ended.waitFor({state:'hidden'});
-  assert.deepEqual(await textsOf(names.locator('button')),['npm test']);
+  assert.deepEqual(await textsOf(names.getByRole('tab')),['npm test']);
 
   // One that the agent runs by itself, as those of Codex: only its output, as text.
   const say = text => tell({sessionUpdate:'terminal_output_chunk',terminalId:'own',data:Buffer.from(text).toString('base64')});

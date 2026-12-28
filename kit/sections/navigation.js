@@ -1,4 +1,4 @@
-const {shown,word}=require('agents/state');
+const {shown,word}=require('agents/state'),look=require('tabs/look');
 // agent is what the chat tells of its agent. Nothing marks a chat that waits for a message.
 const chat=(name,agent,{current,look,tint,state,quiet,unread,awake=true,parked}={})=>{
   const mark=shown({state:state??'idle',quiet},{unread,awake}),label=word(mark,quiet);
@@ -19,10 +19,25 @@ const pageRow=(name,about,agent,{current,mark,label=''}={})=>`<div class="entry"
 const headCount=(count,tone)=>`<nav style="width:300px;max-width:100%;height:auto"><header class="sidebar-head">${require('circus').brand}<button class="${count?'head-name':'icon-button'} head-count" ${tone?`data-tone="${tone}"`:''} title="Inbox" aria-label="Inbox">${require('action-icons')('inbox')}<span>${count||''}</span></button></header></nav>`;
 const nav=(html,foot='')=>`<nav style="width:300px;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:6px;overflow:hidden"><div id="tree">${html}</div>${foot}</nav>`;
 const {projectColors}=sidebar;
-const tab=(name,on,close=true)=>`<div class="pane-tab"><button role="tab" aria-selected="${!!on}">${name}</button>${close?`<button class="dismiss" aria-label="Close ${name}" title="Close">${composerIcon('close')}</button>`:''}</div>`;
-const chatTab=(name,agent,classes='')=>`<div class="chat-tab topic ${classes}"><span class="light"></span><button role="tab" aria-selected="${classes.includes('shown')}">${harness(agent)}<bdi>${name}</bdi></button><button class="dismiss" aria-label="Close tab: ${name}" title="Close tab">${require('cross').cross}</button></div>`;
+// icon: the markup of a drawing. classes: 'pane-tab', 'chat-tab …' and the marks of tabs/look.js.
+const tabOf=(name,icon,{on,closes=true,classes=''}={})=>{
+  const tab=look.createTab({closes});
+  look.nameTab(tab,name,icon);
+  look.chooseTab(tab,!!on);
+  if(classes)tab.classList.add(...classes.split(' '));
+  if(closes)Object.assign(tab.lastElementChild,{title:'Close',ariaLabel:'Close '+name});
+  return tab;
+};
+const tab=(name,icon,options)=>tabOf(name,composerIcon(icon),options).outerHTML;
+const tabRow=(...tabs)=>`<div class="tab-row" role="tablist">${tabs.join('')}</div>`;
+const tabBar=(tabs,{width=300,below}={})=>`<div class="kit-window" style="width:${width}px;max-width:100%;${below?'padding-top:28px':'padding-bottom:28px'}"><div class="tab-bar ${below?'hanging':''}" style="padding-inline:8px;${below?'':'border-bottom:1px solid var(--sidebar-rule)'}">${tabRow(...tabs)}</div></div>`;
+const chatTab=(name,agent,classes='')=>{
+  const tab=tabOf(name,harness(agent),{on:classes.includes('shown'),classes:('chat-tab topic '+classes).trim()});
+  tab.insertAdjacentHTML('afterbegin','<span class="light"></span>');
+  return tab.outerHTML;
+};
 // The row of tabs lies over the header of a chat. Here it is the header itself.
-const strip=(tabs,grouped=true)=>`<div class="shell kit-window ${grouped?'grouped':''}" style="height:auto;width:${tabs.length>2?460:330}px;max-width:100%"><div style="height:var(--bar-height);background:var(--sidebar-paper)"><div class="chat-strip" style="position:static;padding:0 6px">${tabs.join('')}</div></div></div>`;
+const strip=(tabs,grouped=true)=>`<div class="shell kit-window ${grouped?'grouped':''}" style="height:auto;width:${tabs.length>2?460:330}px;max-width:100%"><div style="display:flex;box-sizing:border-box;height:var(--bar-height);padding:0 6px;border-bottom:1px solid var(--rule);background:var(--strip)"><div class="chat-strip tab-row" style="position:static;height:auto">${tabs.join('')}</div></div></div>`;
 section('navigation','Navigation','The window frame, the sidebar and the side panel.',[
   {id:'sidebar-head',name:'Sidebar header',sheet:'sidebar',note:'The first part of the window caption: the name of the app, the two create buttons and room for the sidebar toggle.',html:()=>'<nav style="width:300px;max-width:100%;height:auto"><header class="sidebar-head">'+require('circus').brand+'<div class="create"><button class="icon-button" title="New project" aria-label="New project">'+sidebar.icon('project')+'</button><button class="icon-button" title="New chat" aria-label="New chat">'+sidebar.icon('chat')+'</button></div></header></nav>'},
   {id:'update-button',name:'Button of an update',sheet:'window',note:'Stands before the window buttons only while a new version of Circus is ready. It restarts the app, and a dialog comes first if something would be lost. A narrow window shows the icon alone.',html:()=>row(
@@ -67,13 +82,18 @@ section('navigation','Navigation','The window frame, the sidebar and the side pa
   {id:'archive',name:'Archive',sheet:'sidebar',note:'The last row of each project that has closed chats or projects, and of the top level. A press on one brings it back. Hover shows the trash, which deletes it. The trash of the archive deletes all of them. A closed project is one gray row without an arrow.',html:()=>nav(project('Development',{icon:'Code block'},chat('Website','codex')+archive(chat('Backend','claude',{awake:false,parked:true})+closedProject('Marketing',{icon:'Megaphone'}))))},
   {id:'sidebar-question',name:'Question at a row',sheet:'sidebar',note:'Next to the row that it is about, only when something is lost: work in progress or an archived chat. The settings turn it on again.',html:()=>'<nav style="position:relative;width:300px;max-width:100%;height:auto;border:0"><div class="confirm" style="position:relative"><p>Delete <strong>Backend</strong> for good?</p><label><input type="checkbox">Don’t ask again</label><div><button data-yes>Delete</button><button>Cancel</button></div></div></nav>'},
   {id:'sidebar-notice',name:'Notice with Undo',sheet:'sidebar',note:'Shows at the place of the action.',html:()=>'<nav style="width:300px;max-width:100%;height:auto;border:0"><div id="notice"><span>“Backend” archived</span><button>Undo</button></div></nav>'},
-  {id:'chat-tabs',name:'Tabs of chats',sheet:'window',note:'A chat alone has its name in the header. In a group every chat has a tab with a cross, which closes the tab only. The chat in use has the blue of its card. The states are those of the cards.',html:()=>row(
+  {id:'tabs',name:'Tab',note:'One look for every row of tabs. The chosen tab is a sheet of paper that goes over into its view: it has the color of the view and lies over the line of the bar. The others lie flat on the bar and get a plate under the pointer. The cross is there where a tab can close. A row below a view hangs from it. When the row is too short, a long name gets shorter, and then the row scrolls and fades at its ends.',html:()=>row(
+    state('Inside a view',tabBar([tab('dev-server','terminal',{on:true}),tabOf('codex','',{closes:false}).outerHTML])),
+    state('Below a view',tabBar(['Summary','Prices','Costs'].map((name,i)=>tabOf(name,'',{on:!i,closes:false}).outerHTML),{below:true})),
+    state('Too many tabs',tabBar([tab('Release notes for the spring','file',{on:true}),tab('Competitor research','file'),tab('Prices','file'),tab('Brief','file')]))),
+    setup:root=>root.querySelectorAll('.tab-row').forEach(look.followRow)},
+  {id:'chat-tabs',name:'Tabs of chats',sheet:'window',note:'A chat alone has its name in the header. In a group every chat has a tab with a cross, which closes the tab only. The color of a chat fills the plate of its tab. With several panes a blue line marks the tab in use. The states are those of the cards.',html:()=>row(
     state('Alone',strip([chatTab('Website','codex','shown current')],false)),
     state('In a group',strip([chatTab('Website','codex','shown current'),chatTab('Backend','claude'),chatTab('Budget','claude','s-needs steady')])),
-    state('Another pane of the group',strip([chatTab('Release notes','codex','shown'),chatTab('Competitor research','antigravity')])))},
+    state('The pane in use of several',strip([chatTab('Release notes','codex','shown in-use'),chatTab('Competitor research','antigravity')])))},
   {id:'drop-places',name:'Where a tab lands',sheet:'window',note:'Shown while a chat, or a tab of a side panel, is dragged. The blue plate is the place of the new pane. The line is the place of the new tab.',html:()=>row(
     state('A split',`<div class="kit-window" style="position:relative;width:240px;height:120px"><div class="drop-preview" style="left:50%;top:0;width:50%;height:100%"></div><div class="drag-ghost" style="position:absolute;right:16px;top:42px">${harness('codex')}<span class="name">Website</span></div></div>`),
     state('A tab',strip([chatTab('Backend','claude','shown current'),'<span style="position:relative;height:28px"><span class="drop-line" style="left:-1px;top:0;height:100%"></span></span>',chatTab('Budget','claude')])))},
-  {id:'panel-header',name:'Panel header and tabs',note:'The chat title opens its settings. Tabs belong to the side panel. A drag splits it, as a group of chats: each shown tab has a line, blue in the pane in use and gray in the others. The arrows spread the panel over the chat and back. Then its tabs stand next to the title.',html:()=>'<div id="main" class="flat kit-window"><div class="pane-head" style="height:var(--bar-height);background-color:var(--sidebar-paper)"><button id="paneTitle"><span id="chatMark">'+harness('codex')+'</span><bdi>Website</bdi></button></div><div id="panelHeader" class="pane-head" style="height:var(--bar-height);display:flex;background-color:var(--sidebar-paper)"><div id="paneTabs" role="tablist">'+tab('History',true,false)+tab('Pricing.html')+tab('Brief.md')+'</div>'+paneButton(composerIcon('plus'),'Open')+'<span style="margin-left:auto"></span>'+paneButton(textIcon('expand'),'Expand side panel over the chat')+'</div></div>',
+  {id:'panel-header',name:'Panel header and tabs',note:'The chat title opens its settings. Tabs belong to the side panel. A drag splits it, as a group of chats: the shown tab of the pane in use has a blue line. The arrows spread the panel over the chat and back. Then its tabs stand next to the title.',html:()=>'<div id="main" class="flat kit-window"><div class="pane-head"><button id="paneTitle"><span id="chatMark">'+harness('codex')+'</span><bdi>Website</bdi></button></div><div id="panelHeader" class="pane-head" style="display:flex"><div id="paneTabs" class="tab-row" role="tablist">'+tab('History','history',{on:true})+tab('Pricing.html','file')+tab('Brief.md','file')+'</div>'+paneButton(composerIcon('plus'),'Open')+'<span style="margin-left:auto"></span>'+paneButton(textIcon('expand'),'Expand side panel over the chat')+'</div></div>',
     setup:root=>root.addEventListener('click',e=>{const t=e.target.closest('[role=tab]');if(t)for(const o of root.querySelectorAll('[role=tab]'))o.setAttribute('aria-selected',o===t)})},
 ]);

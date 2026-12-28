@@ -1,0 +1,108 @@
+// The page with the real watcher, the real Circus Core and a real Pi, whose model has fixed answers. All other browser checks play
+// the agent, so only this one sees a fault between the parts.
+const assert = require('node:assert/strict');
+const {execFileSync} = require('node:child_process');
+const path = require('node:path');
+const {chromium} = require('./lib/browser.cjs');
+const {startApp} = require('./lib/real-app.cjs');
+
+const QUESTION = 'Which color do the mugs get?';
+
+const scenarios = {
+  async 'a message gets its answer'({chat,model}) {
+    model.answer('How many mugs?','There are ','twelve mugs.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.']);
+  },
+
+  async 'the chat is complete after a restart of the host'({chat,model,killHost}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    model.answer('And spoons?','There are thirty spoons.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    await chat.send('And plates?');
+    await chat.answered('There are');
+    killHost();
+    // The agent goes on while no host listens, or just after the next one starts.
+    rest.resolve();
+    await chat.answered('There are nine plates.');
+    await chat.send('And spoons?');
+    await chat.answered('There are thirty spoons.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.','And spoons?','There are thirty spoons.']);
+  },
+
+  async 'a picture in an answer shows'({app,chat,model,folder}) {
+    execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc=size=320x240','-frames:v','1',path.join(folder,'mug.png')]);
+    model.answer('Show the mug','Here it is:\n\n![The mug](mug.png)');
+    await chat.open();
+    await chat.send('Show the mug');
+    const picture = app.locator('#chat .reply img').first();
+    await picture.waitFor();
+    // The browser drew the picture of the disk, not a sign for a missing one.
+    assert.deepEqual(await picture.evaluate(async img => {
+      await img.decode();
+      return [img.naturalWidth,img.naturalHeight];
+    }),[320,240]);
+  },
+
+  async 'a message does not end a question, and the agent gets the answer'({app,chat,model}) {
+    model.answer(QUESTION,'Then they are red.');
+    model.answer('Plan the mugs',['One thing is open.','','```question',QUESTION,'- Red | as the tent','- Blue','```'].join('\n'));
+    model.answer('Order the boxes too','The boxes are on their way.');
+    await chat.open();
+    await chat.send('Plan the mugs');
+    const question = app.locator('#chat .ask',{hasText:QUESTION});
+    await question.waitFor();
+    await chat.send('Order the boxes too');
+    await chat.answered('The boxes are on their way.');
+    await question.getByRole('radio',{name:/Red/}).click();
+    await app.locator('#chat').getByRole('button',{name:'Send answer'}).click();
+    await chat.answered('Then they are red.');
+    assert.ok(model.asked.some(prompt => prompt.includes(QUESTION) && prompt.includes('Red')),'the model did not get the answer');
+  },
+
+  async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    await chat.send('And plates?');
+    await chat.answered('There are');
+    await app.locator('#input').fill('And spoons?');
+    await reload();
+    await chat.answered('There are twelve mugs.');
+    rest.resolve();
+    await chat.answered('There are nine plates.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.']);
+    assert.equal(await app.locator('#input').inputValue(),'And spoons?');
+  }
+};
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const [only] = process.argv.slice(2);
+  for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
+    const errors = [],start = Date.now();
+    const circus = await startApp(browser);
+    circus.page.on('pageerror',error => errors.push(error.stack));
+    try {
+      await play(circus);
+      assert.deepEqual(errors,[]);
+      console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
+    } catch (error) {
+      if (process.env.SHOTS) await circus.page.screenshot({path:`${process.env.SHOTS}/real-agents-${name.replaceAll(' ','-')}.png`});
+      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked)}`);
+      throw error;
+    } finally {
+      await circus.close();
+    }
+  }
+  await browser.close();
+})().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

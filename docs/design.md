@@ -74,6 +74,7 @@ The relief of an element shows what it does.
 | Everything in the interface that can be pressed | Raised. Pushed in while it is held down or on |
 | A card, such as a project or a chat | Raised, also when it is open |
 | Content that opens in place, and fields | Sunken |
+| The chosen tab of a row | A sheet of paper that goes over into its view. The other tabs are flat |
 | A message of the user | A flat sheet with one sharp corner. No other element has this shape |
 | Code, output and summaries in the chat | One quiet recess, never inside another one |
 
@@ -82,6 +83,20 @@ The relief of an element shows what it does.
 - **The accent is transparent.** A layer lets the color of its parent through. The share of transparency sets how much the element stands out.
 
 The tokens are in [kit.css](../src/kit.css).
+
+## Tabs
+
+Every row of tabs has one look, in the header of the window and in a view alike: the chats, the side panel, the terminals, the sheets of a workbook, the emoji and the GIFs. The element is [look.js](../src/tabs/look.js), and nothing else draws a tab.
+
+- The chosen tab has the color of what it opens and lies over the line of its bar, so the user sees which content belongs to it. A raised plate would look like a button next to the real buttons of the bar.
+- The bar is a little darker than the view. A bar inside a view is lighter than the header, so two rows below each other do not look like one.
+- The other tabs are flat and get a plate under the pointer. A color of the user or the state of an agent fills this plate.
+- With several panes only the tab in use has the blue line at its top.
+- A tab has a cross only when it can close. A terminal of the agent has none.
+- A row below its view hangs from it, as the sheets of a workbook do.
+- A choice moves nothing: each name keeps the room of its bold form.
+- In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
+- A chat alone has only its name, as a button for its settings, because there is nothing to choose.
 
 ## Gaps and sizes
 
@@ -159,7 +174,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
 - **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the [archive](#archive), or removes it when the archive is off.
-- The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
+- The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.

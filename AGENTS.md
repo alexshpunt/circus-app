@@ -36,6 +36,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 
 - A button with only an icon is always [icon-button.js](./src/icon-button.js). Do not set the size of its plate or icon where it stands.
 - Everything that opens has the chevron from [chevron.js](./src/chevron.js), on the right of its name. The only cross is in [cross.js](./src/cross.js).
+- Every tab, in every row, is from [look.js](./src/tabs/look.js).
 - Every button has a `title`. [tooltip.js](./src/tooltip.js) shows it.
 - A menu of the right button opens with [at-pointer.js](./src/at-pointer.js). An opened block scrolls into view with [reveal.js](./src/reveal.js).
 
@@ -44,7 +45,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 - Try each changed flow with the mouse and the keyboard, in a narrow and in a wide window. Include delays, a failure, a cancellation and a retry.
 - Extend a check in `checks/` instead of writing a script for one use. Take the browser of the checks from [browser.cjs](./checks/lib/browser.cjs).
 - [insets](./checks/insets.cjs) measures the gaps and the icons. Add each new bar or card with buttons to its views.
-- The checks and the prototype at `/` never start a real agent.
+- The checks and the prototype at `/` never reach a real model. Only [real-agents](./checks/real-agents.cjs) starts a real agent, and its model has fixed answers.
 - Never commit a recording of a real session, a real screenshot or another private file. Keep them in `.local/`.
 
 ## Documentation

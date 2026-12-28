@@ -129,6 +129,8 @@ const extensions=require('extensions/index')({
     pickValue:require('settings/pick'),
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
+    /** The tabs of a row, see tabs/look.js. */
+    tabs:require('tabs/look'),
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);

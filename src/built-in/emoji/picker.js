@@ -8,11 +8,17 @@ module.exports = function createPicker(circus, service) {
   const {kit,message} = circus;
   const box = document.createElement('div');
   box.className = 'emoji-box';
-  box.innerHTML = `<div class="emoji-tabs" role="tablist" aria-label="What to add">
-      <button type="button" role="tab" data-tab="emoji">Emoji</button><button type="button" role="tab" data-tab="gifs">GIFs</button></div>
+  box.innerHTML = `<div class="tab-bar emoji-bar"><div class="tab-row" role="tablist" aria-label="What to add"></div></div>
     <label class="find-field">${kit.icon('find')}<input type="text" spellcheck="false" autocomplete="off"></label>
     <div class="emoji-content" role="tabpanel"></div>`;
   const field = box.querySelector('input'),content = box.querySelector('.emoji-content');
+  const tabs = Object.entries({emoji:'Emoji',gifs:'GIFs'}).map(([id,name]) => {
+    const element = kit.tabs.createTab({closes:false});
+    kit.tabs.nameTab(element,name);
+    element.dataset.tab = id;
+    return element;
+  });
+  box.querySelector('.tab-row').append(...tabs);
   let popup,tab = 'emoji';
   const lists = {
     emoji:createEmojiList({esc:kit.esc,choose(sign, stays) {
@@ -30,11 +36,7 @@ module.exports = function createPicker(circus, service) {
   function open(name) {
     lists.gifs.stop();
     tab = name;
-    for (const button of box.querySelectorAll('[role=tab]')) {
-      const isOwn = button.dataset.tab === tab;
-      button.setAttribute('aria-selected',isOwn);
-      button.tabIndex = isOwn ? 0 : -1;
-    }
+    for (const element of tabs) kit.tabs.chooseTab(element,element.dataset.tab === tab);
     field.placeholder = lists[tab].search;
     field.setAttribute('aria-label',lists[tab].search.replace('…',''));
     content.setAttribute('aria-label',tab === 'emoji' ? 'Emoji' : 'GIFs');
@@ -68,7 +70,7 @@ module.exports = function createPicker(circus, service) {
   }
 
   box.querySelector('[role=tablist]').onclick = event => {
-    const {tab:name} = event.target.dataset;
+    const name = event.target.closest('.tab')?.dataset.tab;
     if (!name || name === tab) return;
     open(name);
     field.focus();

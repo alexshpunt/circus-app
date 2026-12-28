@@ -1,0 +1,140 @@
+// The whole of Circus on a home of its own: the page, the watcher of the app, Circus Core with its agent host, and Pi. Only the
+// window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
+const {execFile,execFileSync,spawn} = require('node:child_process');
+const {once} = require('node:events');
+const {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const path = require('node:path');
+const {createInterface} = require('node:readline');
+const {promisify} = require('node:util');
+const {appOf} = require('./app.cjs');
+const {openNative,reloadNative} = require('./native.cjs');
+const {getTools} = require('./real-tools.cjs');
+const {startModel} = require('./scripted-model.cjs');
+
+const run = promisify(execFile);
+
+/** Makes the home of a user with Circus Core, Pi and one project. The path is short, because it has sockets. */
+async function createHome(model) {
+  const {hc,pi} = await getTools();
+  const home = mkdtempSync('/tmp/circus-real-'),bin = path.join(home,'bin'),settings = path.join(home,'.pi/agent'),folder = path.join(home,'shop');
+  for (const each of [bin,settings,folder,path.join(home,'run')]) mkdirSync(each,{recursive:true,mode:0o700});
+  symlinkSync(hc,path.join(bin,'hc'));
+  symlinkSync(pi,path.join(bin,'pi'));
+  // The watcher and the core find the programs as on the computer of a user: through the login shell.
+  writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
+  const provider = {baseUrl:model.address,api:'openai-completions',apiKey:'none',models:[{id:'scripted'}]};
+  writeFileSync(path.join(settings,'models.json'),JSON.stringify({providers:{check:provider}}));
+  writeFileSync(path.join(settings,'settings.json'),JSON.stringify({defaultProvider:'check',defaultModel:'scripted'}));
+  const env = {
+    HOME:home,SHELL:'/bin/bash',LANG:'C.UTF-8',PATH:`${path.dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,PI_OFFLINE:'1',
+    // A core with other folders wants a name of its own.
+    HC_SESSION:'check',
+    XDG_RUNTIME_DIR:path.join(home,'run'),XDG_STATE_HOME:path.join(home,'state'),XDG_CONFIG_HOME:path.join(home,'config')
+  };
+  return {home,folder,hc,env};
+}
+
+/** The watcher shows only commits. So it gets a repository with the sources as they are now. */
+function commitSources(home) {
+  const checkout = path.join(home,'checkout'),git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=Check','-c','user.email=check@example.com',...args]);
+  for (const part of ['src','kit']) cpSync(part,path.join(checkout,part),{recursive:true});
+  git('init','-q');
+  git('add','.');
+  git('commit','-qm','The sources of this check');
+  return checkout;
+}
+
+/** The processes of this home. All of them have it in their environment. */
+function processesOf(home) {
+  return readdirSync('/proc').filter(name => /^\d+$/.test(name)).filter(pid => {
+    try { return readFileSync(`/proc/${pid}/environ`,'utf8').split('\0').includes('HOME=' + home); } catch { return false; }
+  }).map(Number);
+}
+
+/** The watcher, started as an installed app does it. page: the text of the page. take(message) gets what it tells the page. */
+function startWatcher({home,env}, take) {
+  const program = path.resolve('src/windows-preview.mjs'),page = Promise.withResolvers();
+  const watcher = spawn(process.execPath,[program],{cwd:commitSources(home),env:{...env,CIRCUS_APP:path.dirname(program)},stdio:['pipe','pipe','inherit']});
+  watcher.on('exit',() => page.reject(new Error('The watcher ended without a page')));
+  page.promise.catch(() => {});
+  createInterface({input:watcher.stdout}).on('line',line => {
+    const message = JSON.parse(line);
+    if (typeof message === 'string') page.resolve(message);
+    // A list is for the app itself.
+    else if (!Array.isArray(message)) take(message);
+  });
+  return {
+    page:page.promise,
+    send:message => watcher.stdin.write(JSON.stringify(message) + '\n'),
+    async close() {
+      if (watcher.exitCode !== null || watcher.signalCode) return;
+      watcher.stdin.end();
+      await once(watcher,'exit');
+    }
+  };
+}
+
+/** Starts everything and opens the window. Returns {page, app, model, home, folder, reload, chat, killHost, close}. */
+async function startApp(browser) {
+  const model = await startModel(),{home,folder,hc,env} = await createHome(model);
+  const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
+  page.setDefaultTimeout(30000);
+  // The app sends nothing to a page that is not ready.
+  let isReady = false,sent = Promise.resolve();
+  const watcher = startWatcher({home,env},message => {
+    sent = sent.then(() => isReady && page.evaluate(message => fromApp({type:'agents',message}),message)).catch(() => {});
+  });
+  await page.exposeFunction('toHost',({type,message}) => {
+    if (type === 'ready') isReady = true;
+    if (type === 'agents') watcher.send(message);
+  });
+  async function close() {
+    await context.close();
+    await watcher.close();
+    await run(hc,['server','stop'],{env}).catch(() => {});
+    for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
+    model.close();
+    rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
+  const app = appOf(page);
+  try {
+    await openNative(page,{agents:true},() => watcher.page);
+    await app.locator('#input:visible').waitFor();
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  return {
+    page,app,model,home,folder,
+    async reload() {
+      isReady = false;
+      await reloadNative(page);
+      await app.locator('#input:visible').waitFor();
+    },
+    chat:{
+      /** Opens a new chat with Pi in the project. */
+      async open() {
+        await page.waitForFunction(() => runner.agents?.on().agents().length);
+        await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder}}),folder);
+        await app.locator('#input:visible').waitFor();
+      },
+      async send(text) {
+        await app.locator('#input').fill(text);
+        await app.locator('#input').press('Enter');
+      },
+      /** Waits for an answer with this text. */
+      answered:text => app.locator('#chat .reply',{hasText:text}).waitFor(),
+      /** The messages and the answers in their order. */
+      texts:async () => (await app.locator('#chat .bubble,#chat .reply').allInnerTexts()).map(text => text.trim())
+    },
+    /** Kills the agent host as a crash does. Circus Core starts the next one. */
+    killHost() {
+      const hosts = processesOf(home).filter(pid => readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0')[1] === 'agent-host');
+      if (hosts.length !== 1) throw new Error(`${hosts.length} agent hosts run`);
+      process.kill(hosts[0],'SIGKILL');
+    },
+    close
+  };
+}
+
+module.exports = {startApp};

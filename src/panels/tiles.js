@@ -2,6 +2,7 @@
 // The first pane has its tabs in the header of the panel. The other panes of the first row have theirs over the
 // same header, and a lower pane has a bar of its own. In a panel over the whole chat each pane has a bar.
 const layout = require('workspace/layout');
+const {chooseTab,followRow} = require('tabs/look');
 const least = {row:280,column:200};
 const idOf = tab => tab.dataset.key;
 
@@ -42,8 +43,9 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
     if (bars.has(pane.id)) return bars.get(pane.id);
     const bar = document.createElement('div');
     bar.className = 'pane-head pane-bar';
-    bar.innerHTML = `<div class="pane-tabs" role="tablist" aria-label="Side panel"></div><button class="icon-button" title="New tab" aria-label="New tab">${composerIcon('plus')}</button>`;
+    bar.innerHTML = `<div class="pane-tabs tab-row" role="tablist" aria-label="Side panel"></div><button class="icon-button" title="New tab" aria-label="New tab">${composerIcon('plus')}</button>`;
     bar.lastElementChild.onclick = () => add(bar.pane);
+    followRow(bar.firstElementChild);
     layer.append(bar);
     bars.set(pane.id,bar);
     return bar;
@@ -78,10 +80,10 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       const tabs = pane.tabs.map(tabOf);
       if (tabs.length !== strip.children.length || tabs.some((tab,at) => strip.children[at] !== tab)) strip.replaceChildren(...tabs);
       for (const tab of tabs) {
-        const button = tab.firstElementChild, shown = idOf(tab) === pane.active;
-        button.setAttribute('aria-selected',String(shown));
-        button.tabIndex = shown ? 0 : -1;
-        tab.classList.toggle('current',idOf(tab) === space.active);
+        const key = idOf(tab), inUse = key === space.active;
+        chooseTab(tab,key === pane.active);
+        tab.classList.toggle('current',inUse);
+        tab.classList.toggle('in-use',tiled && inUse);
       }
       if (strip === first) {
         const start = (first.getBoundingClientRect().left - layer.getBoundingClientRect().left) / zoom();
@@ -96,7 +98,6 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
         element.classList.toggle('inside',inside);
       }
       if (tiled) placeView(viewOf(pane.active),{left,top:top + (inside ? bar : 0),width,height:Math.round((y + h) * high) - top - (inside ? bar : 0)});
-      tabOf(pane.active).scrollIntoView({block:'nearest',inline:'nearest'});
     });
     sashes.paint(lines);
     changed();

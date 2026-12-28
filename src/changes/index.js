@@ -94,7 +94,7 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   // The page holds the view only after it opens, so a chat that never shows its changes pays nothing for them.
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);
-    panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes',undefined,{by:'changes'});
+    panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes','changes',undefined,{by:'changes'});
     refresh();
   }
   function bring({doc,target}) {
