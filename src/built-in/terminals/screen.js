@@ -1,4 +1,5 @@
-// One real terminal: the engine draws what the program prints and gives it the keys.
+// One real terminal: the engine draws what the program prints and gives it the keys. Its first line is the command.
+// The line does not scroll and is not a part of the output, so a full-screen program keeps the whole screen below it.
 const {WTerm,GhosttyCore} = require('./engine');
 
 // What the engine tells the program by itself: answers to its questions, and that the terminal has the focus or lost it.
@@ -10,11 +11,15 @@ const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
 
 /** attach(screen): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
 module.exports = function createScreen({terminal,attach,look,typed,refused}) {
-  const box = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
+  const box = document.createElement('div'),stage = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
+  const command = document.createElement('div');
   box.className = 'term-screen';
   host.setAttribute('aria-label','Terminal ' + terminal.command);
   Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
-  box.append(host,latest);
+  stage.className = 'term-stage';
+  stage.append(host,latest);
+  command.className = 'term-command';
+  box.append(command,stage);
   // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
   let isPrinting = false,isTold = false;
   let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true;
@@ -101,7 +106,9 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
       wantsFocus = true;
       engine?.focus();
     },
-    draw({isRunning}, mayType) {
+    draw({isRunning,command:text}, mayType) {
+      command.hidden = !text;
+      if (command.textContent !== text) command.textContent = text;
       canType = mayType;
       box.classList.toggle('reads-only',!mayType);
       if (!isRunning && !isEnded) engine?.write(HIDE_CURSOR);
