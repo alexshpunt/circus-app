@@ -22,6 +22,10 @@ function sessionOpened(item) {
   chatOpened(item);
   if (opening.delete(id)) openNext();
 }
+// A chat that left the window never tells that it opened.
+function forgetOpening({id}) {
+  if (opening.delete(id)) openNext();
+}
 function openLater(chats) {
   unopened.push(...chats);
   openNext();

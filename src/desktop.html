@@ -326,7 +326,7 @@ function enableProjects(owner,initial){
   owner.topic=owner.projects.main;
   connectChat(owner);
   // The agents of each machine can start helpers at any time.
-  runner.agents?.watchHelpers((helpers,machine)=>owner.projects.helpers(helpers,machine));
+  runner.agents?.watchHelpers((...told)=>owner.projects.helpers(...told));
   owner.projects.start(reviewSample&&!restore);
 }
 /*REVIEW*/

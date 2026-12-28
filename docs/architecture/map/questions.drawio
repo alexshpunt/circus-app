@@ -43,7 +43,7 @@
 <mxCell id="q-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · You answer in one of them&lt;/b&gt;&lt;br&gt;The answer goes to the agent as your message. It works on" vertex="1">
 <mxGeometry height="110" width="340" x="826" y="400" as="geometry" />
 </mxCell>
-<mxCell id="q-2d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2D · Or you write something else&lt;/b&gt;&lt;br&gt;The question is over. It leaves the Inbox and stays in the chat with &quot;No answer&quot;" vertex="1">
+<mxCell id="q-2d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;2D · Or you write something else&lt;/b&gt;&lt;br&gt;The question leaves the Inbox. It stays open in the chat and in the tab until you answer or clear it" vertex="1">
 <mxGeometry height="110" width="340" x="1220" y="400" as="geometry" />
 </mxCell>
 <mxCell id="q-e4" edge="1" parent="1" source="q-2a" target="q-2b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">

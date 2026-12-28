@@ -60,7 +60,7 @@ function archiveChat(item) {
   const helpers = workersOf(item),chats = [item,...helpers],selected = state.selected;
   const [stops] = chats.map(chat => chat.awake ? stopAgent(chat) : Promise.resolve(true));
   putAway(item,chats);
-  if (helpers.length) offerUndo({restore:() => undoArchive(chats,selected)},`Archived ${item.name} and ${helperCount(helpers.length)}`);
+  if (helpers.length) offerUndo({chats,restore:() => undoArchive(chats,selected)},`Archived ${item.name} and ${helperCount(helpers.length)}`);
   return stops;
 }
 // All helpers under a chat, also those of its helpers.
@@ -84,29 +84,46 @@ function closeChat(item) {
 // A chat outside the archive goes there first. If its agent does not stop, the chat comes back instead.
 async function deleteChat(item) {
   if (!item.parked && !await archiveChat(item)) return;
-  // The user opened it again while its agent stopped.
-  if (!item.parked) return;
+  // The user opened it again while its agent stopped, or an agent closed it for good.
+  if (!item.parked || !get(item.id)) return;
   withoutRow(item,() => {
     forgetMove();
     removeChat(item);
   });
 }
-function removeChat(item) {
-  // A helper that works on stays, and the archived ones go with their owner.
-  for (const helper of item.children.filter(child => !child.parked)) {
+// The chat leaves the window with the helpers under it. Those that stay move to the project. A helper that works on
+// stays, and the archived ones go with their owner.
+function removeChat(item, stays = helper => !helper.parked) {
+  for (const helper of item.children.filter(stays)) {
     item.children.splice(item.children.indexOf(helper),1);
     attach(projectOf(item),helper);
   }
-  for (const helper of descendants(item)) {
-    windows.delete(helper);
-    shell.remove(helper);
+  for (const chat of [...descendants(item),item]) {
+    windows.delete(chat);
+    shell.remove(chat);
+    forgetOpening(chat);
   }
-  if (item.main) item.children = [];
-  windows.delete(item);
   // The first chat holds the sidebar of the window, so it only goes out of sight until the next start.
-  if (item.main) item.gone = true;
+  if (item.main) Object.assign(item,{children:[],gone:true});
   else item.parent.children.splice(item.parent.children.indexOf(item),1);
-  shell.remove(item);
+}
+// An agent closed these helpers for good, and their agents ended already. The focus stays where the user put it.
+function takeAway(chats) {
+  const seen = chats.includes(state.selected) && state.selected;
+  const stays = chat => chat.type === 'topic' && !chat.parked && !chat.gone && !chats.includes(chat);
+  // Who reads a closed helper goes on with the next tab, or with the chat that asked for the helper.
+  const near = seen && (ancestors(seen).findLast(stays) ?? neighbor(seen,chats));
+  if (chats.includes(confirming?.item)) closeConfirm();
+  // A drag and an Undo must not bring a closed chat back, or look for their place beside it.
+  finishDrag(false);
+  const {item,before,chats:restored = []} = state.undo ?? {};
+  if ([item,before,...restored].some(chat => chats.includes(chat))) forgetMove();
+  const next = chats.map(({id}) => workspace.drop(id)).findLast(id => id && stays(get(id)));
+  for (const chat of chats) Object.assign(chat,{parked:true,awake:false,unread:false});
+  if (seen) selectTopic(next ? get(next) : near ?? launcher(state.root),true);
+  // The lowest ones first, so that only helpers that stay are left under a chat.
+  for (const chat of descendants(state.root).filter(chat => chats.includes(chat)).reverse()) removeChat(chat,() => true);
+  render();
 }
 function askToDelete(item) {
   const name = `<strong>${esc(item.name)}</strong>`,busy = !item.parked && busyWith(item);

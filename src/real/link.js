@@ -9,12 +9,12 @@
     // Watches the helpers of each machine that a chat uses.
     const helperWatchers=new Set();
     function watchHelpersOf({api:link},machine){
-      let known;
+      let known,gone;
       link.watch(()=>{
-        const helpers=link.helpers();
-        if(helpers===known)return;
-        known=helpers;
-        for(const watcher of helperWatchers)watcher(helpers,machine);
+        const helpers=link.helpers(),closed=link.closed();
+        if(helpers===known&&closed===gone)return;
+        [known,gone]=[helpers,closed];
+        for(const watcher of helperWatchers)watcher(helpers,machine,closed);
       });
     }
     // Who needs the host tells the user when it is not there.
@@ -49,10 +49,10 @@
       machines:()=>machines,
       // This computer has no name, also in chats that name it.
       machineOf:machine=>machine===THIS_COMPUTER?undefined:machine||undefined,
-      // watcher gets the helpers and their machine, at first those that are known already.
+      // watcher gets the helpers, their machine and the closed helpers, at first those that are known already.
       watchHelpers(watcher){
         helperWatchers.add(watcher);
-        for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine);
+        for(const [machine,{api:link}] of [[undefined,here],...far])if(link.helpers())watcher(link.helpers(),machine,link.closed());
         return ()=>helperWatchers.delete(watcher);
       },
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
@@ -69,7 +69,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,settings,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,settings,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -94,10 +94,11 @@
     }
     const receive={
       ready(message){
-        const known=JSON.stringify(helpers);
-        let running;
-        ({agents,home,extensions=[],helpers:running=[],settings,defaultPrompt}=message);
-        if(JSON.stringify(running)!==known)helpers=running;
+        // The same list again is no change.
+        const latest=(known,told=[])=>JSON.stringify(told)===JSON.stringify(known)?known:told;
+        ({agents,home,extensions=[],settings,defaultPrompt}=message);
+        helpers=latest(helpers,message.helpers);
+        closed=latest(closed,message.closed);
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
@@ -135,6 +136,8 @@
       // The chats that agents started: {agent, session, folder, title, owner:{agent, session}, with_user}. Nothing until
       // the host told them.
       helpers:()=>helpers,
+      // The helpers that their owners closed for good: {agent, session}.
+      closed:()=>closed,
       // The user is done with a helper: its owner hears of its stops again.
       giveBack:session=>ask({op:'give_back',session}),
       settings:()=>settings,defaultPrompt:()=>defaultPrompt,
