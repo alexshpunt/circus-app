@@ -254,6 +254,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     return found?.places ?? 0;
   }
 
+  const takesAudio = () => conversation.audio ?? !!facts()?.audio;
   const canQueue = () => !!facts()?.delivers;
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
   async function send(text, {later = false,turn,returns = true} = {}) {
@@ -338,7 +339,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     },
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
-    canQueue,
+    canQueue,takesAudio,
     usage:() => conversation.usage,
     save:() => session && {session},
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -360,6 +361,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       state.harness = id;
       conversation.options = [];
       conversation.commands = [];
+      conversation.audio = undefined;
       this.prepare(choice);
     },
     // The choice waits for the session: before the first message, and while the agent sleeps.

@@ -14,7 +14,8 @@ const NO_PAGE = {url:'',title:'',loading:false,back:false,forward:false};
 /** openPasswords: shows the saved passwords in Settings. */
 module.exports = function startSites(circus,{openPasswords}) {
   const {webPages,passwords,kit} = circus,{icon,textIcon,menu:openMenu,toast} = kit;
-  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminal',open:() => openSite()});
+  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminal',open:() => openSite(),
+    reopen:({url = '',title = ''}) => openSite({url,before:{title}})});
   circus.addComments({open:url => openSite({url}),knows:({artifact}) => /^https?:/.test(artifact)});
   const sites = new Set();
   // An older build of the app has no database, and so no history and no bookmarks.
@@ -22,18 +23,25 @@ module.exports = function startSites(circus,{openPasswords}) {
   const lost = error => console.error('The browsing history does not answer:',error);
 
   // opened: the number of a page that another page opened. It has its address already.
-  function openSite({url = '',opened} = {}) {
+  // before: {title} of a tab that comes back after a restart. It loads when the user comes to it, and leaves the focus.
+  function openSite({url = '',opened,before} = {}) {
     // The page itself is gone after its tab was closed, so its address opens again.
-    const tab = tabs.create({again:() => openSite({url:last})}),root = tab.box;
+    const tab = tabs.create({again:() => openSite({url:last}),state:stored}),root = tab.box;
     root.classList.add('browser');
     root.innerHTML = `<div class="review-head">${bar(textIcon,menuTool(textIcon,'saved passwords, bookmarks, browsing history, open in your browser'))}${noteBar}</div>
     <div class="review-stage site-stage"><div class="site-place"></div><div class="browser-start" hidden><div class="view-rows bookmark-rows" role="group" aria-label="Bookmarks"></div></div></div>`;
     const field = root.querySelector('.address'),stage = root.querySelector('.site-stage'),place = root.querySelector('.site-place'),menu = root.querySelector('.page-menu'),start = root.querySelector('.browser-start');
     const [back,forward,reload] = root.querySelectorAll('[data-go]');
-    const site = {tab,get url() {return state.url},showPage:() => visits?.close()};
+    const site = {tab,get url() {return state.url || before && wanted},showPage:() => visits?.close()};
     let state = NO_PAGE,wanted = '',last = '',recorded = '',title = '';
 
-    const page = webPages.connect(place,{opened,
+    // For the next start of Circus. A page that still loads has no title of its own yet.
+    function stored() {
+      const isNew = wanted && wanted !== url;
+      return {url:pageName(wanted || last),title:isNew ? '' : state.title || before?.title};
+    }
+
+    const page = webPages.connect(place,{opened,later:!!before,
       // Each address is a document of its own.
       comments:{tab,bar:root.querySelector('.note-bar'),stage,visit,uncover:() => site.showPage(),nameOf:({url}) => pageName(url)},
       inside:`() => ({signIn:${signIn}})`,
@@ -88,7 +96,7 @@ module.exports = function startSites(circus,{openPasswords}) {
       showLoading(reload,loading,textIcon);
       stage.setAttribute('aria-busy',String(loading));
       if (field !== document.activeElement) field.value = showsVisits() ? '' : shownUrl(wanted || state.url);
-      tab.rename(showsVisits() ? visits.title() : state.url && state.title || shownUrl(wanted) || 'Browser');
+      tab.rename(showsVisits() ? visits.title() : state.url && state.title || before?.title && wanted === url && before.title || shownUrl(wanted) || 'Browser');
       showStart();
       star?.show();
     }
@@ -153,10 +161,14 @@ module.exports = function startSites(circus,{openPasswords}) {
     for (const other of sites) if (!other.tab.isOpen()) sites.delete(other);
     sites.add(site);
     if (!opened) drawStart();
-    if (url) visit(url);
+    if (url && before) {
+      wanted = last = url;
+      page.go(url);
+      paint();
+    } else if (url) visit(url);
     else {
       paint();
-      if (!opened) field.focus({preventScroll:true});
+      if (!opened && !before) field.focus({preventScroll:true});
     }
     return site;
   }

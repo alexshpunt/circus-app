@@ -23,7 +23,7 @@ module.exports = function startTerminals({files,panels,clock,contents}) {
     stage.append(view);
     const openPanel = () => {
       if (!root.isConnected) document.getElementById('documents').append(root);
-      panels.openReview(root,'',label);
+      panels.openReview(root,'',label,undefined,{by:'terminal'});
     };
     const comments = contents.add({root,stage,current:() => doc,takesText:false,changed:() => comments.show(),isShown:() => panels.currentPane() === root.id,
       open() {
@@ -111,6 +111,7 @@ module.exports = function startTerminals({files,panels,clock,contents}) {
     input.focus({preventScroll:true});
   }
   panels.offer({name:'Terminal',icon:'terminal',open:openTerminal});
+  panels.returns('terminal',openTerminal);
   const holder = mark => terminals.find(notes => notes.has(mark));
   return {
     has:mark => !!holder(mark),

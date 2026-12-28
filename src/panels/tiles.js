@@ -5,7 +5,7 @@ const layout = require('workspace/layout');
 const least = {row:280,column:200};
 const idOf = tab => tab.dataset.key;
 
-module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,viewOf,nameOf,composerIcon,use,add,room,widen,narrow}) {
+module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,viewOf,nameOf,composerIcon,use,add,room,widen,narrow,changed}) {
   const style = document.createElement('style');
   style.textContent = require('workspace/tile-styles') + require('panels/tile-styles');
   document.head.append(style);
@@ -99,6 +99,7 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       tabOf(pane.active).scrollIntoView({block:'nearest',inline:'nearest'});
     });
     sashes.paint(lines);
+    changed();
   }
   new ResizeObserver(() => paint()).observe(layer);
 
@@ -150,6 +151,10 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       used.push(key);
     },
     take,takeOut,
+    snapshot:() => structuredClone(space),
+    restore(next) {
+      space = next;
+    },
     first:() => space && layout.panes(space.root)[0],
     paneOf:key => space && layout.paneOf(space,key),
     pane:id => space && layout.panes(space.root).find(pane => pane.id === id),

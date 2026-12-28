@@ -68,7 +68,10 @@ internal sealed class SessionWindow : WindowFrame
             web.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
             web.NewWindowRequested += (_, args) => args.Handled = true;
             web.DownloadStarting += (_, args) => args.Cancel = true;
-            web.PermissionRequested += (_, args) => args.State = CoreWebView2PermissionState.Deny;
+            // Only our own page can record a voice message.
+            web.PermissionRequested += (_, args) => args.State =
+                args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri.TrimEnd('/') + "/" == Home
+                    ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.WebMessageReceived += Receive;
             web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
@@ -128,7 +131,8 @@ internal sealed class SessionWindow : WindowFrame
         }
     }
 
-    public void Start(int id, JsonElement? session, string? simulate)
+    /// <param name="kept">The windows that come back at the next start. Their pages keep a copy of their state.</param>
+    public void Start(int id, JsonElement? session, string? simulate, int[] kept)
     {
         ready = true;
         // The tabs of the pages are gone after a reload.
@@ -136,7 +140,7 @@ internal sealed class SessionWindow : WindowFrame
         passwords!.ForgetFile();
         Post(new
         {
-            type = "start", id, session, simulate, restore, maximized = Maximized, agents = preview.HasAgents,
+            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = preview.HasAgents,
             pages = true, passwords = true, databases = true, folderDialog = folderDialog != null
         });
         restore = null;

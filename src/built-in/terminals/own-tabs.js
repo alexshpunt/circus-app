@@ -3,20 +3,23 @@
 const createTools = require('./tools');
 const {nameOf} = require('./text');
 
-/** paneOf(terminal, tools): makes a pane. back(id): the user closed the tab. Returns {has(id), open(id), dress(look), paint()}. */
-module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back}) {
-  // id: {tab, pane, tools}. Without a pane the tab is closed.
+/**
+ * paneOf(terminal, tools): makes a pane. back(id): the user closed the tab. arrived(): a tab got its terminal late.
+ * Returns {has(id), open(id), reopen(id, label), dress(look), paint()}.
+ */
+module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,arrived}) {
+  // id: {tab, pane, tools, isWaiting}. Without a pane the tab is closed, or it waits for its terminal.
   const made = new Map(),has = id => !!made.get(id)?.pane;
   function draw({pane,tools}, terminal) {
     const state = work.of(terminal.id);
     pane.draw(terminal,state);
     tools.paint(terminal,state);
   }
-  function create(id, terminal) {
-    const own = {tab:tabs.create({label:nameOf(terminal),again:() => open(id)})},{box} = own.tab;
+  function create(id, label) {
+    const own = {tab:tabs.create({label,again:() => open(id),state:() => ({id})})},{box} = own.tab;
     // The program has all other keys.
     box.addEventListener('keydown',event => {
-      if (event.key !== 'F6') return;
+      if (event.key !== 'F6' || !own.pane) return;
       event.preventDefault();
       event.stopPropagation();
       const button = own.tools.nodes.find(({hidden}) => !hidden) ?? box;
@@ -25,17 +28,31 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back})
     },true);
     return own;
   }
+  function fill(own, terminal) {
+    own.isWaiting = false;
+    own.tools = createTools({kit,act});
+    own.pane = paneOf(terminal,own.tools.nodes);
+    own.tab.box.classList.add('term-tab');
+    own.tab.box.replaceChildren(own.pane.box);
+  }
+  /** Opens a tab after a restart of Circus. The agent tells about its terminals later, or never if they are gone. */
+  function reopen(id, label) {
+    const own = create(id,label),empty = document.createElement('div');
+    made.set(id,own);
+    own.isWaiting = true;
+    empty.className = 'term-empty';
+    empty.innerHTML = '<strong>This terminal is not in the list</strong><span>It shows here when the agent tells about it.</span>';
+    own.tab.box.classList.add('term-tab');
+    own.tab.box.replaceChildren(empty);
+    own.tab.open();
+    changed();
+  }
   function open(id) {
     const terminal = work.find(id);
     if (!terminal) return void kit.toast('This terminal is not in the list any more.');
-    if (!made.has(id)) made.set(id,create(id,terminal));
+    if (!made.has(id)) made.set(id,create(id,nameOf(terminal)));
     const own = made.get(id);
-    if (!own.pane) {
-      own.tools = createTools({kit,act});
-      own.pane = paneOf(terminal,own.tools.nodes);
-      own.tab.box.classList.add('term-tab');
-      own.tab.box.replaceChildren(own.pane.box);
-    }
+    if (!own.pane) fill(own,terminal);
     own.tab.open();
     draw(own,terminal);
     own.pane.focus();
@@ -47,11 +64,20 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back})
     own.pane = undefined;
   }
   return {
-    has,open,
+    has,open,reopen,
     dress:look => made.forEach(({pane}) => pane?.dress(look)),
     paint() {
       for (const [id,own] of made) {
         const terminal = work.find(id);
+        if (own.isWaiting) {
+          if (!own.tab.isOpen()) made.delete(id);
+          else if (terminal) {
+            fill(own,terminal);
+            draw(own,terminal);
+            arrived();
+          }
+          continue;
+        }
         const isClosed = own.pane && !own.tab.isOpen();
         if (own.pane && (!terminal || isClosed)) shut(own);
         if (terminal && isClosed) back(id);

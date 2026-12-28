@@ -19,7 +19,7 @@ const agentMessages=require('message/from-agent').createAgentMessages({
 function connectChat(){
   const start={...cfg.state};
   showMachines();
-  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset)});
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),

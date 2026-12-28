@@ -48,7 +48,10 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
 
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);
-    panels.openReview(root,viewer.current()?.source || '','Files');
+    panels.openReview(root,viewer.current()?.source || '','Files',undefined,{by:'files',state:() => {
+      const doc = viewer.current();
+      return {path:doc?.isText ? undefined : doc?.name};
+    }});
   }
   function openView() {
     openPanel();
@@ -117,6 +120,11 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   notes.refresh();
   panels.offer({name:'Files',icon:'folder',facts:[made.length && counted(made.length,'artifact'),!disk && counted(files.length,'file')].filter(Boolean).join(' · '),open:openView});
   if (made.length) open(docs[0]);
+  panels.returns('files',({path}) => {
+    openView();
+    const entry = path && docAt(path);
+    if (entry) open(entry);
+  });
   return {
     ...viewer,
     /** Files can show the comments of each file on the disk, also those from a view that is gone. */

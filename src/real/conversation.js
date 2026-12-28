@@ -2,9 +2,10 @@
 // the replay. The chat changes only when the replay is complete, in one step, and keeps the turns that it
 // already shows.
 const createReader = require('real/reader');
+const {withoutAddress} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','returned','lined','options','commands','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
+const SHOWN = ['queue','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
 // How a turn began.
@@ -15,7 +16,7 @@ const asksForReplay = ({direction,message}) => direction === 'to_agent' && !!mes
 const endsReplay = ({message,text}) => /^(Exited|Lost the connection)/.test(text) || message?.method === 'session/close';
 
 // A picture inside a message comes back from the agent with other breaks around it.
-const withoutSpaces = text => text.replace(/\s+/g,'');
+const withoutSpaces = text => withoutAddress(text).replace(/\s+/g,'');
 
 /** options: what each reader gets, see real/reader. */
 module.exports = function createConversation(options) {
@@ -84,7 +85,7 @@ module.exports = function createConversation(options) {
     for (const [turn,shown] of pairs) {
       const isCut = !turn.user;
       // The chat has the end of the turn, and the replay has all of it.
-      if (!isCut && turn.user !== shown.user) {
+      if (!isCut && withoutAddress(turn.user) !== withoutAddress(shown.user)) {
         pairs.delete(turn);
         continue;
       }
@@ -104,6 +105,7 @@ module.exports = function createConversation(options) {
     Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
+    next.audio ??= current.audio;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
     if (current.closing) next.close();
@@ -167,6 +169,7 @@ module.exports = function createConversation(options) {
       current.folder = past.folder;
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
+      current.audio = past.audio ?? current.audio;
     },
     /** The end of the conversation from our own history. */
     takePage(page) {

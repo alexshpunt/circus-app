@@ -81,11 +81,13 @@ function playApp({reply,extensions,talks:first}) {
   };
   const talks = JSON.parse(sessionStorage.getItem('talks')) ?? first;
   const text = text => [{type:'text',text}];
-  function addTo(session, isUser, words) {
-    talks[session].push({from_user:isUser,text:words,time:new Date().toISOString()});
+  function addTo(session, isUser, words, content) {
+    talks[session].push({from_user:isUser,text:words,content,time:new Date().toISOString()});
     sessionStorage.setItem('talks',JSON.stringify(talks));
   }
-  const toUpdate = ({from_user:isUser,text:words},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content:text(words)});
+  const toUpdate = ({from_user:isUser,text:words,content = text(words)},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content});
+  // The host keeps a recording as a file.
+  const kept = part => part.type === 'audio' ? {type:'resource_link',uri:'file:///home/ada/recordings/a (1).wav',name:'Voice message',mimeType:part.mimeType} : part;
   window.talks = talks;
   let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
@@ -132,7 +134,7 @@ function playApp({reply,extensions,talks:first}) {
       {sessionUpdate:'replay_complete'}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
     if (method === 'session/prompt' && talk) {
-      addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''));
+      addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''),params.prompt.map(kept));
       line(session,'from_agent',{method:'session/update',params:{sessionId:session,update:toUpdate(talk.at(-1),talk.length - 1)}});
     }
     line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
@@ -159,9 +161,9 @@ function playApp({reply,extensions,talks:first}) {
  * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
  * window.stopFails has a text, no terminal stops.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
- * page loads once more, now with the agent.
+ * page loads once more, now with the agent. `start` has more fields of the first message from the app.
  */
-async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},session}) {
+async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},session,start}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
   const played = {reply,talks,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
@@ -173,7 +175,7 @@ async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talk
       return {error:error.message};
     }
   });
-  await openNative(page,{agents:true,pages:true,session});
+  await openNative(page,{agents:true,pages:true,session,...start});
   await page.evaluate(playApp,played);
   await page.evaluate(() => playApp({op:'join'}));
   await page.addInitScript(playApp,played);

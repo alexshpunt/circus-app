@@ -21,5 +21,15 @@ internal static class WindowPlace
         return Convert.ToHexString(placement);
     }
 
+    /// <summary>The same for a later start. A minimized window comes back in its last visible size.</summary>
+    public static string ReadForStart(nint window)
+    {
+        const int Flags = 4, Show = 8, Normal = 1, Minimized = 2, Maximized = 3, RestoreToMaximized = 2;
+        var placement = Convert.FromHexString(Read(window));
+        if (placement[Show] == Minimized)
+            placement[Show] = (placement[Flags] & RestoreToMaximized) != 0 ? (byte)Maximized : (byte)Normal;
+        return Convert.ToHexString(placement);
+    }
+
     public static void Restore(nint window, string place) => SetWindowPlacement(window, Convert.FromHexString(place));
 }

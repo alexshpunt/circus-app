@@ -8,13 +8,13 @@ module.exports = ({pages,zoom}) => ({
    * Opens a page over an element. The page closes when the element leaves the document.
    * script: the text of a script for each document of the page. opened: the number of a page that another page
    * opened. It has its address and its script already. aside: whether the view shows the page itself for now. The real
-   * one lives on behind it.
+   * one lives on behind it. later: the page starts when the user sees its place for the first time.
    * onState({url, title, loading, failed, back, forward}): failed says that the page at this address did not load.
    * onMessage(what the script sent), onSilent(): no script runs in the page, onOpen(number of a page that this one
    * opened), onClose(): the page has closed, because it asked for that or its element left the document. It does not run
    * after close().
    */
-  connect(place,{script = null,opened,aside,onState,onMessage,onSilent,onOpen,onClose}) {
+  connect(place,{script = null,opened,aside,later = false,onState,onMessage,onSilent,onOpen,onClose}) {
     const asked = [];
     let isOpen = true;
     const events = {
@@ -32,13 +32,25 @@ module.exports = ({pages,zoom}) => ({
         place.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:true,shiftKey:shift,altKey:alt,bubbles:true,cancelable:true}));
       }
     };
-    // The app gives this script to the next page that opens.
-    if (!opened) pages.prepare(script);
     const page = pages.connect((event,data) => events[event]?.(data),opened);
-    if (!opened) page.post('open');
+    // What a page gets before it starts.
+    let waiting = [];
+    function start() {
+      // The app gives this script to the next page that opens.
+      if (!opened) {
+        pages.prepare(script);
+        page.post('open');
+      }
+      const early = waiting;
+      waiting = null;
+      for (const [op,data] of early) page.post(op,data);
+    }
+    if (!later) start();
 
     function post(op,data) {
-      if (isOpen) page.post(op,data);
+      if (!isOpen) return;
+      if (waiting) waiting.push([op,data]);
+      else page.post(op,data);
     }
     function close() {
       if (!isOpen) return;
@@ -56,7 +68,11 @@ module.exports = ({pages,zoom}) => ({
     });
     const pictured = keepPlace(place,{
       aside,gone:end,
-      place:box => post('place',{...box,zoom:zoom()}),
+      place(place) {
+        if (waiting && !place.box) return;
+        if (waiting) start();
+        post('place',{...place,zoom:zoom()});
+      },
       capture:async () => pictured(await picture())
     });
     const command = op => () => post(op);

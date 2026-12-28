@@ -111,6 +111,7 @@ function createPanels(){
     if(!record)return;
     const {button,tab}=record,dismiss=tab.querySelector('.dismiss');
     record.label=button.textContent=button.title=label;
+    host.remember?.();
     dismiss.title=key==='draft'?'Move draft to bottom':'Close '+label;
     dismiss.setAttribute('aria-label',dismiss.title);
   }
@@ -149,12 +150,12 @@ function createPanels(){
   function remember(key){
     // A new tab has nothing to bring back, and the draft only moves.
     if(['docNew','draft'].includes(key))return;
-    const {label,view,source,again}=panelTabs.get(key),pane=tiles.paneOf(key);
-    closed.add({key,label,view,source,again,pane:pane.id,index:pane.tabs.indexOf(key)});
+    const {label,view,source,again,comesBack}=panelTabs.get(key),pane=tiles.paneOf(key);
+    closed.add({key,label,view,source,again,comesBack,pane:pane.id,index:pane.tabs.indexOf(key)});
   }
   // The closed tab comes back with its view, to its old place while that pane is there.
   function reopenTab(){
-    const {key,label,view,source,again,pane:id,index}=closed.take(),pane=tiles.pane(id);
+    const {key,label,view,source,again,comesBack,pane:id,index}=closed.take(),pane=tiles.pane(id);
     if(again){
       again();
       const opened=currentPane();
@@ -168,7 +169,7 @@ function createPanels(){
     if(twin||panelTabs.has(key))return openPane(twin||key);
     if(!view.isConnected)$('documents').append(view);
     registerPane(key,label,view);
-    panelTabs.get(key).source=source;
+    Object.assign(panelTabs.get(key),{source,comesBack});
     openPane(key,pane&&{pane,index});
   }
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('row-menu').css}));
@@ -204,7 +205,10 @@ function createPanels(){
   }
   function openPane(key,place){
     if(home)return;
-    if(!panelTabs.has(key))registerPane(key,...views[key]);
+    if(!panelTabs.has(key)){
+      registerPane(key,...views[key]);
+      panelTabs.get(key).comesBack={by:key};
+    }
     tiles.show(key,place);
     paintPane(key);
     if(key==='docContext')contextPanel.update(contextReport());
@@ -235,9 +239,10 @@ function createPanels(){
     else if(currentPane())paintPane(tiles.active());
   }
   // again: opens the view anew after its tab was closed, when the view itself cannot come back.
-  function openReview(view,source,label,again){
+  // comesBack: who opens it after a restart, see saved-layout.js.
+  function openReview(view,source,label,again,comesBack){
     if(!panelTabs.has(view.id))registerPane(view.id,label,view);
-    Object.assign(panelTabs.get(view.id),{source},again&&{again});
+    Object.assign(panelTabs.get(view.id),{source},again&&{again},comesBack&&{comesBack});
     openPane(view.id);
   }
   function toggleContext(){
@@ -247,8 +252,7 @@ function createPanels(){
       return $('contextChip').focus({preventScroll:true});
     }
     if(!view.isConnected)$('documents').append(view);
-    if(!panelTabs.has(view.id))registerPane(view.id,'Context',view);
-    openPane(view.id);
+    openReview(view,'','Context',undefined,{by:'context'});
   }
   function openArtifact(name,source,markdown=false){
     let key=[...panelTabs].find(([id,entry])=>!kept.includes(id)&&id.startsWith('doc')&&entry.label===name)?.[0];
@@ -260,6 +264,7 @@ function createPanels(){
       view.setAttribute('aria-label',name);
       $('documents').append(view);
       registerPane(key,name,view);
+      panelTabs.get(key).comesBack={by:'text',state:()=>({source:panelTabs.get(key).source,markdown})};
     }
     const entry=panelTabs.get(key);
     if(entry.source!==source){
@@ -319,11 +324,28 @@ function createPanels(){
   };
   const outer=()=>workspace.classList.contains('compact-pane')?workspace.clientWidth:workspace.clientWidth-361;
   tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('expandPanel'),zoom:paneZoom,
+    // The window stores the new places soon.
+    changed:()=>host.remember?.(),
     tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
     composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
+  const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,
+    look:()=>({open:!!currentPane(),expanded,width:panelWidth}),
+    show({open,expanded,width}){
+      panelWidth=width;
+      expand(expanded);
+      paintPane(open?tiles.active():'');
+      const editing=open&&tiles.shown().includes('draft');
+      if(editing!==document.body.matches('.side-edit'))applyDraftLayout(editing?'side':'bottom',false);
+      fitDraftToColumns();
+      reserveDraftSpace();
+    }});
+  for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
+  saved.returns('context',toggleContext);
+  saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
   function closeIfCompact(){if(currentPane()&&workspace.classList.contains('compact-pane'))closePane()}
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
+    snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,

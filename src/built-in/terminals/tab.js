@@ -15,7 +15,10 @@ module.exports = function createTab(circus, look) {
   const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere}),tab = tabs.create({goTo}),{box} = tab;
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere,reopen});
+  // wanted: the terminal in use before a restart of Circus. The agent did not tell about it yet.
+  let current,ticks,wanted;
+  const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
   const act = {
     stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,
     showStep(id) {
@@ -32,9 +35,8 @@ module.exports = function createTab(circus, look) {
     }
   };
   const paneOf = (terminal, tools = []) => createPane({terminal,typed,look,clock,tools,act:{...act,changed:paint},attach:options => work.attach(terminal.id,options)});
-  const own = createOwnTabs({tabs,work,kit,act:{stop:act.stop,showStep:act.showStep},paneOf,changed:paint,back:id => { current = id; }});
+  const own = createOwnTabs({tabs,work,kit,act:{stop:act.stop,showStep:act.showStep},paneOf,changed:paint,arrived:watch,back:id => { current = id; }});
   const tools = createTools({kit,act}),names = createNames({kit,act,tools:tools.nodes}),panes = new Map();
-  let current,ticks;
 
   const here = () => work.known().filter(({id}) => !own.has(id));
   const make = (className, properties = {}) => Object.assign(document.createElement('div'),{className},properties);
@@ -63,6 +65,10 @@ module.exports = function createTab(circus, look) {
     for (const [id,pane] of panes) if (!list.some(one => one.id === id)) { pane.close(); panes.delete(id); }
     tab.rename(count ? `Terminals ${count}` : 'Terminals');
     if (!tab.isOpen()) return;
+    if (list.some(({id}) => id === wanted)) {
+      current = wanted;
+      wanted = undefined;
+    }
     if (!list.some(({id}) => id === current)) current = list[0]?.id;
     names.bar.hidden = view.hidden = !current;
     empty.hidden = !!current;
@@ -100,6 +106,7 @@ module.exports = function createTab(circus, look) {
   function watch() { ticks ??= clock.every(tick,TICK); }
   function choose(id, takesFocus) {
     current = id;
+    wanted = undefined;
     paint();
     if (takesFocus) panes.get(id)?.focus();
   }
@@ -109,10 +116,19 @@ module.exports = function createTab(circus, look) {
     // Without a terminal that runs the tab only takes space. It goes after the drag has placed the new one.
     setTimeout(() => { if (!here().some(({isRunning}) => isRunning)) tab.close(); });
   }
-  function showHere() {
+  function openHere() {
     tab.open();
     paint();
     watch();
+  }
+  /** state: that of the tab Terminals or of a tab with one terminal, from before a restart of Circus. */
+  function reopen({id,current:last}, label) {
+    if (id) return own.reopen(id,label);
+    wanted = last;
+    openHere();
+  }
+  function showHere() {
+    openHere();
     panes.get(current)?.focus();
   }
   /** The user goes to a comment on this terminal. */

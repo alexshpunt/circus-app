@@ -30,6 +30,8 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed.is-open .embed-media :is(img,video) {max-height:none}
 .reply-embed .embed-media img {box-shadow:0 0 0 1px var(--hairline);cursor:zoom-in}
 .reply-embed audio {display:block;width:min(100%,420px)}
+/* A bubble is as wide as its content, so a part of its width would be nothing. */
+.bubble .embed-sound {width:420px;margin:0}
 .embed-page {position:relative}
 .embed-page iframe {display:block;width:100%;border:0}
 .embed-page iframe.starting {position:absolute;visibility:hidden}
