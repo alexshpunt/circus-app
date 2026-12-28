@@ -45,7 +45,7 @@ The interface is HTML, CSS and JavaScript, so a change needs no compilation. We 
 
 ### Real web pages lie over the interface
 
-A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture.
+A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. Only an element that lets the pointer through must be in its list.
 
 ### Extensions run in the page
 

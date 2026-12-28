@@ -23,7 +23,7 @@ module.exports = function startTooltips({page = window,home = page.document.body
     const scale = tip.currentCSSZoom || 1;
     const at = areaOf(),box = tip.getBoundingClientRect();
     const below = at.bottom + GAP;
-    // A real web page lies over everything of the app, so nothing can show in its place.
+    // A real web page lies over everything of the app. A tooltip in its place needs a hole in it, so it goes above the button.
     const site = [...document.querySelectorAll('.site-place')].some(page => {
       const {left,right,top,bottom,width} = page.getBoundingClientRect();
       return width && at.right > left && at.left < right && below < bottom && below + box.height > top;

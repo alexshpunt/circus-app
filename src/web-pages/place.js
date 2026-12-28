@@ -6,7 +6,7 @@ const LEAST = 12; // px, a line between two panes is thinner and does not cover 
 const PAUSE = 50; // ms between two looks for menus
 const LINGER = 300; // ms the picture stays after the last menu, until the page is back above it
 // These let the pointer through, so a look at a point does not find them.
-const UNTOUCHABLE = '.drop-preview,.drop-line,.drag-ghost,.guide,#dropHint';
+const UNTOUCHABLE = '.drop-preview,.drop-line,.drag-ghost,.guide,.tooltip,#dropHint';
 
 const visible = element => element.checkVisibility({visibilityProperty:true});
 
@@ -18,12 +18,22 @@ module.exports = function keepPlace(stage,{place,capture,gone,aside = () => fals
   let shown = '',over = {covers:[],whole:false},dirty = true,looked = 0,size = '';
   let picture = 'none',leaving = 0;
 
-  const watcher = new MutationObserver(() => {dirty = true});
-  for (const {view} of chain) watcher.observe(view.document,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open']});
+  // The menus and dialogs of the window are in shadow trees. A change in one is not a change of the document around it.
+  const watched = new Set(),listening = new AbortController();
+  const lookAgain = () => {dirty = true};
+  const watcher = new MutationObserver(lookAgain);
+  function watch(root) {
+    if (watched.has(root)) return;
+    watched.add(root);
+    watcher.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open']});
+    // A popover closes without a change of an attribute, and a drop preview glides to its place after one.
+    for (const event of ['toggle','transitionend']) root.addEventListener(event,lookAgain,{capture:true,signal:listening.signal});
+  }
 
   function step(now) {
     if (!stage.isConnected || chain.some(({frame}) => frame && !frame.isConnected)) {
       watcher.disconnect();
+      listening.abort();
       return gone();
     }
     outer.requestAnimationFrame(step);
@@ -37,7 +47,9 @@ module.exports = function keepPlace(stage,{place,capture,gone,aside = () => fals
     if (!box || box.width < 1 || box.height < 1) return {box:null};
     const scale = outer.devicePixelRatio,current = [box.left,box.top,box.width,box.height,scale].join();
     if ((dirty || current !== size) && now - looked >= PAUSE) {
-      over = coversOf(stage,chain,box);
+      const roots = chain.map(({view}) => [view.document,...shadowsIn(view.document)]);
+      roots.flat().forEach(watch);
+      over = coversOf(stage,chain,box,roots);
       looked = now;
       size = current;
       dirty = false;
@@ -99,8 +111,20 @@ function pixels({left,top,width,height},scale) {
   return {x,y,width:Math.round((left + width) * scale) - x,height:Math.round((top + height) * scale) - y};
 }
 
+function shadowsIn(root) {
+  return [...root.querySelectorAll('*')].flatMap(({shadowRoot}) => shadowRoot ? [shadowRoot,...shadowsIn(shadowRoot)] : []);
+}
+// The element around this one on the screen, also out of a shadow tree.
+const parentOf = element => element.assignedSlot ?? element.parentElement ?? element.getRootNode().host;
+// A document answers with the host of a shadow tree in place of the element in it.
+function hitAt(document,x,y) {
+  let hit = document.elementFromPoint(x,y);
+  for (let inner; (inner = hit?.shadowRoot?.elementFromPoint(x,y)) && inner !== hit;) hit = inner;
+  return hit;
+}
+
 // Everything that lies over the place. Whole: a dialog holds the window.
-function coversOf(stage,chain,box) {
+function coversOf(stage,chain,box,roots) {
   const found = new Set(),covers = [];
   let whole = false;
   const add = (element,level) => {
@@ -110,19 +134,21 @@ function coversOf(stage,chain,box) {
     if (Math.min(cover.width,cover.height) >= LEAST || element.matches(UNTOUCHABLE)) covers.push({...cover,radius:radiusOf(element)});
   };
   for (const [level,{view}] of chain.entries()) {
-    const own = level ? chain[level - 1].frame : stage;
+    const own = level ? chain[level - 1].frame : stage,around = new Set();
+    for (let element = own; element; element = parentOf(element)) around.add(element);
     const {left,top} = own.getBoundingClientRect();
     // The place starts at the same point of this document as in the window, less the frames around it.
     const start = boxOf(own,chain,level),dx = left - start.left,dy = top - start.top;
     for (const [x,y] of pointsOf(box)) {
-      const hit = view.document.elementFromPoint(x + dx,y + dy);
+      const hit = hitAt(view.document,x + dx,y + dy);
       if (!hit || own.contains(hit)) continue;
-      const cover = coverAt(hit,own,x + dx,y + dy);
-      if (cover === own) continue;
+      // Something around the place at this point means that nothing lies over it.
+      if (around.has(hit)) continue;
+      const cover = coverAt(hit,around,x + dx,y + dy);
       if (!cover) whole = true;
       add(cover ?? hit,level);
     }
-    for (const element of view.document.querySelectorAll(UNTOUCHABLE)) if (visible(element)) add(element,level);
+    for (const root of roots[level]) for (const element of root.querySelectorAll(UNTOUCHABLE)) if (visible(element)) add(element,level);
   }
   return {whole,covers:covers.filter(cover => cover.left < box.left + box.width && cover.left + cover.width > box.left &&
     cover.top < box.top + box.height && cover.top + cover.height > box.top)};
@@ -134,16 +160,14 @@ function* pointsOf({left,top,width,height}) {
   }
 }
 // The whole menu around the hit element. The backdrop of a dialog answers with the dialog, which is not at this point.
-function coverAt(hit,own,x,y) {
+function coverAt(hit,around,x,y) {
   let cover = null;
-  for (let element = hit; element && !element.contains(own); element = element.parentElement) {
+  for (let element = hit; element && !around.has(element); element = parentOf(element)) {
     const {left,top,right,bottom} = element.getBoundingClientRect();
     if (x >= left && x < right && y >= top && y < bottom && getComputedStyle(element).pointerEvents !== 'none') cover = element;
   }
-  // A parent of the place at this point means that nothing lies over it.
-  return cover ?? (hit.contains(own) ? own : null);
+  return cover;
 }
 function radiusOf(element) {
-  const view = element.ownerDocument.defaultView,zoom = Number(view.getComputedStyle(element.ownerDocument.body).zoom) || 1;
-  return (parseFloat(view.getComputedStyle(element).borderTopLeftRadius) || 0) * zoom;
+  return (parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0) * (element.currentCSSZoom || 1);
 }
