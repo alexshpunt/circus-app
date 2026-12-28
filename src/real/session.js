@@ -62,8 +62,7 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 const CHAT_ID=window.frameElement?.topic?.id;
-// The mockup: only the chat Backend has terminals.
-const terminalSamples=!cfg.live&&(cfg.title==='Backend'?require('terminal-samples/index'):()=>({list:()=>[],output:noAgent,stop:noAgent}))({clock,changed:()=>extensions?.emit('terminals')});
+const terminalSamples=!cfg.live&&require('terminal-samples/index')({title:cfg.title,clock,changed:()=>extensions?.emit('terminals')});
 // Every chat has the built-in extensions. Those of the machine need the agent host.
 const extensions=require('extensions/index')({
   builtIn:require('extensions/built-in'),

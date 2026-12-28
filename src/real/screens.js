@@ -15,7 +15,7 @@ const FINAL = ['exited','killed','gone'];
  * not the hand of the user.
  */
 module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost,ended}) {
-  let id,isNew,isLost = false,consumed = 0,retry;
+  let id,isNew,isResized,isLost = false,consumed = 0,retry;
   const tell = (does, more) => { if (id) link.terminal({does,id,...more}); };
   function leave() {
     link.leaveTerminal(id);
@@ -24,6 +24,7 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
   function start() {
     id = crypto.randomUUID();
     isNew = true;
+    isResized = false;
     consumed = 0;
     link.watchTerminal(id,take);
     tell('attach',{terminal,cols,rows});
@@ -49,6 +50,7 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
       isNew = false;
       setLost(false);
       clear();
+      if (isResized) tell('resize',{cols,rows});
     }
     if (news.size) return size(news.size);
     const bytes = Uint8Array.from(atob(news.data),character => character.charCodeAt(0));
@@ -66,7 +68,9 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
     write(data, isAutomatic = false) { if (!isNew) tell('type',{data,isAutomatic}); },
     resize(...next) {
       [cols,rows] = next;
-      tell('resize',{cols,rows});
+      // Before the first answer the terminal cannot take another size yet.
+      if (isNew) isResized = true;
+      else tell('resize',{cols,rows});
     },
     close() {
       clearInterval(alive);

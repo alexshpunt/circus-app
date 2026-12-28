@@ -4,8 +4,10 @@ const shell = require('terminal-samples/shell');
 
 const KEPT = 200000,MINUTE = 60000;
 
-/** clock: that of the chat. changed(): the list is another one. Returns {list, attach, stop, output}. */
-module.exports = function createTerminalSamples({clock,changed}) {
+/** title, clock: those of the chat. changed(): the list is another one. Returns {list, attach, stop, output}. */
+module.exports = function createTerminalSamples({title,clock,changed}) {
+  // One chat of the prototype is enough to show them.
+  if (title !== 'Backend') return {list:() => []};
   let count = 0,isReady = false,scene = 'normal';
   const all = [];
   function add(name, command, run, {minutes = 0,machine = '',exit,lasted = 4000} = {}) {

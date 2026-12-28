@@ -72,7 +72,10 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   const page = connectHost(message => attachments.receive(message,answer => page.receive(answer)),() => {});
 
   const screen = createScreen(page.api,'t/1');
-  await until(() => screen.text === 'ready ');
+  // The panel gets another width before the terminal answers.
+  screen.line.resize(100,30);
+  await until(() => screen.text === 'ready ' && received.length === 9);
+  assert.deepEqual(Buffer.from(received.splice(0)),frame(RESIZE,[100,0,30,0]));
   assert.equal(paths[0],'/terminals/t%2F1/attach?cols=80&rows=24');
   assert.deepEqual(screen.sizes,['80x24']);
   for (const key of 'héllo') screen.line.write(key);

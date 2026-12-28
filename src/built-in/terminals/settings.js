@@ -7,7 +7,7 @@ const TYPING = {
   free:{name:'At any time',desc:'Press the terminal and type'},
   take:{name:'After Take over',desc:'A stray key never reaches the program'}
 };
-const BUILT_IN = 'JetBrains Mono',MIN = 8,MAX = 32;
+const MIN = 8,MAX = 32;
 
 module.exports = function createSettings({look,kit}) {
   const {esc,pickValue} = kit,box = document.createElement('div');
@@ -48,7 +48,7 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
   const show = (name, html, values = []) => { button(name).innerHTML = pickValue(html,values); };
   function fontNames() {
     const {font} = look.get();
-    return [...new Set([BUILT_IN,...installed.all(),...font === 'chat' ? [] : [font]])].sort((a,b) => a.localeCompare(b));
+    return [...new Set([look.builtIn,...installed.all(),...font === 'chat' ? [] : [font]])].sort((a,b) => a.localeCompare(b));
   }
 
   // Each menu: its rows, and what the chosen row changes.

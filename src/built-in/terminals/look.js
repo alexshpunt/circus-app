@@ -9,7 +9,7 @@ function read() {
   try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; }
 }
 
-/** Returns {get(), set(changes), watch(run), ready(), fontOf(look), themesOf(look), sideOf(look)}. ready() resolves when the font can be measured. */
+/** Returns {builtIn, get(), set(changes), watch(run), ready(), fontOf(look), themesOf(look), sideOf(look)}. builtIn: the font that comes with Circus. ready() resolves when it can be measured. */
 module.exports = function createLook() {
   const watchers = new Set(),face = new FontFace(FACE,`url(${require('./fonts').jetbrains})`,{weight:'300 700'});
   document.fonts.add(face);
@@ -25,6 +25,7 @@ module.exports = function createLook() {
   new MutationObserver(tell).observe(page,{attributeFilter:['data-theme']});
   const chatFont = () => getComputedStyle(document.getElementById('main')).getPropertyValue('--mono') || 'monospace';
   return {
+    builtIn:BUILT_IN,
     get:() => look,
     set(changes) {
       look = {...look,...changes};

@@ -78,12 +78,12 @@ exports.createNumberField = ({label,min,max,unit = '',change}) => {
       // The field keeps the focus.
       event.preventDefault();
       input.focus();
-      const again = () => {
+      const again = delay => {
         step(way);
-        timer = setTimeout(again,HOLD_STEP);
+        // At the limit the button is off and does not tell that the user let it go.
+        if (!button.disabled) timer = setTimeout(again,delay,HOLD_STEP);
       };
-      step(way);
-      timer = setTimeout(again,HOLD_DELAY);
+      again(HOLD_DELAY);
     });
     for (const name of ['pointerup','pointerleave','pointercancel']) button.addEventListener(name,release);
     // A press without a pointer, as from a screen reader.

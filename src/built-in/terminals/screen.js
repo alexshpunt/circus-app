@@ -17,6 +17,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
   let isPrinting = false,isTold = false;
   let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false;
+  const life = new AbortController();
 
   function dress(now) {
     Object.assign(box.dataset,look.themesOf(now));
@@ -33,7 +34,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   let follows = true,touched = -Infinity,isHeld = false;
   for (const name of ['wheel','touchmove','keydown']) host.addEventListener(name,() => { touched = performance.now(); },{capture:true,passive:true});
   host.addEventListener('pointerdown',() => { isHeld = true; });
-  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => { isHeld = false; });
+  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => { isHeld = false; },{signal:life.signal});
   host.addEventListener('scroll',() => {
     if (isHeld || performance.now() - touched < 300) follows = isAtEnd();
     else if (follows) toEnd();
@@ -99,6 +100,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     },
     close() {
       isClosed = true;
+      life.abort();
       line?.close();
       engine?.destroy();
       box.remove();
