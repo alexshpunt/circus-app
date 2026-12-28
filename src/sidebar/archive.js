@@ -1,6 +1,8 @@
 // One press closes a chat: its agent stops, and the chat goes to the archive of its project.
 // From there the user opens it again or deletes it.
-const stopping = new Set();
+
+// The chats whose agents stop right now, each with the end of its stop.
+const stopping = new Map();
 const archiveRow = parent => ({id:'past:'+parent.id,type:'history',name:'Archive',parent});
 const isArchived = chat => chat.harness && chat.parked && !chat.gone && standsAlone(chat);
 const archived = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(isArchived) : isClosed(child) ? child : []);
@@ -8,9 +10,8 @@ const archived = parent => parent.children.flatMap(child => child.type === 'topi
 function stopAgent(item) {
   // The chat reports its last work while it stops.
   const chat = windows.get(item),stops = chat ? chat.demo.sleep() : shell.sleep(item);
-  stopping.add(item);
   Object.assign(item,{awake:false,agent:{state:'idle',stopped:true}});
-  return stops.then(() => {
+  const end = stops.then(() => {
     stopping.delete(item);
     patchAgents();
     return true;
@@ -22,6 +23,8 @@ function stopAgent(item) {
     render();
     return false;
   });
+  stopping.set(item,end);
+  return end;
 }
 // The row goes, and the row that takes its place gets the focus.
 function withoutRow(item, change) {
@@ -85,22 +88,25 @@ async function deleteChat(item) {
   if (!item.parked) return;
   withoutRow(item,() => {
     forgetMove();
-    // A helper that works on stays, and the archived ones go with their owner.
-    for (const helper of item.children.filter(child => !child.parked)) {
-      item.children.splice(item.children.indexOf(helper),1);
-      attach(projectOf(item),helper);
-    }
-    for (const helper of descendants(item)) {
-      windows.delete(helper);
-      shell.remove(helper);
-    }
-    if (item.main) item.children = [];
-    windows.delete(item);
-    // The first chat holds the sidebar of the window, so it only goes out of sight until the next start.
-    if (item.main) item.gone = true;
-    else item.parent.children.splice(item.parent.children.indexOf(item),1);
-    shell.remove(item);
+    removeChat(item);
   });
+}
+function removeChat(item) {
+  // A helper that works on stays, and the archived ones go with their owner.
+  for (const helper of item.children.filter(child => !child.parked)) {
+    item.children.splice(item.children.indexOf(helper),1);
+    attach(projectOf(item),helper);
+  }
+  for (const helper of descendants(item)) {
+    windows.delete(helper);
+    shell.remove(helper);
+  }
+  if (item.main) item.children = [];
+  windows.delete(item);
+  // The first chat holds the sidebar of the window, so it only goes out of sight until the next start.
+  if (item.main) item.gone = true;
+  else item.parent.children.splice(item.parent.children.indexOf(item),1);
+  shell.remove(item);
 }
 function askToDelete(item) {
   const name = `<strong>${esc(item.name)}</strong>`,busy = !item.parked && busyWith(item);

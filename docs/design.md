@@ -80,6 +80,7 @@ Every button has a tooltip, because an icon alone does not say what it does.
 ## Two sets of icons
 
 - **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
+- **The user chooses icons from two libraries.** A chat takes a color icon: a gradient from Fluent System Icons or a picture from Fluent Emoji. A project takes an outline over a pale fill, in the color of the project. So the sidebar shows at a glance what is a project and what is an agent.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
 
 Signs without a body, such as arrows, the plus, the cross and the buttons of the window, are plain in both places.
@@ -124,6 +125,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 × closes a chat in one step. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
 
 × on a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
+
+The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
 Circus deletes its own chat and never the session files of the agent.
 

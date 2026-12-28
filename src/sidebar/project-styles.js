@@ -1,4 +1,4 @@
-module.exports = `
+module.exports = `${require('look-choices')}${require('icon-picker').css}
 .project {border-radius:var(--radius)}
 :is(#tree,#sections) > .project, #preview:not(.nested) .project {
   background-image:linear-gradient(var(--glint),transparent var(--row));
@@ -13,25 +13,19 @@ module.exports = `
 nav:not(.dragging) .group:hover {background:color-mix(in srgb,var(--surface) 60%,var(--hover))}
 .project-icon {stroke-width:1.55}
 .project-icon.solid {fill:color-mix(in srgb,currentColor 30%,transparent)}
+/* An outline as a shape, over its fill. */
+.project-icon.drawn {fill:currentColor;stroke:none}
+.project-icon .body {opacity:.3}
 /* The field takes the place of the name: the text does not move. */
 .renaming input[type=text] {flex:1;height:26px;margin-left:-4px;padding:0 3px;font-weight:600;user-select:text}
 /* One choice of a project, next to its row. */
 .confirm.piece {display:grid;gap:8px;width:min(272px,calc(100% - 16px))}
 .confirm.piece :is(p,label) {margin:0}
-.confirm.piece .swatches {display:grid;gap:4px}
 .piece .error:empty {display:none}
 #appearance {display:grid;gap:10px}
 #preview {background:var(--paper);padding:10px;border-radius:var(--radius)}
 #preview .group {padding:0 var(--step);gap:var(--step)}
 fieldset,legend {border:0;padding:0;margin:0}
-.swatches {display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-top:4px}
-.swatches label {position:relative;justify-content:center;border-radius:var(--radius)}
-.swatches input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
-.swatches span {width:16px;height:16px;border-radius:50%}
-.swatches label:has(:checked) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.swatches label:has(:focus-visible) {outline:2px solid var(--focus);outline-offset:1px}
+legend {margin-bottom:4px}
 #tint {margin:0;width:16px;height:16px}
-@media (max-width:360px) {
-  .swatches {grid-template-columns:repeat(4,1fr)}
-}
 `;

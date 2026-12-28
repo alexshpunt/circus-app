@@ -46,7 +46,7 @@ async function check(browser, native) {
     assert.equal(await at('.sidebar-head .circus-brand').innerText(),'Circus');
     assert.equal(await at('#paneTitle').innerText(),'New chat');
     const surface = el => el.evaluate(node => getComputedStyle(node).backgroundColor);
-    const reference = tree.locator('.sidebar-head .icon-button').first();
+    const reference = tree.locator('.sidebar-head .icon-button:visible').first();
     const size = async locator => {
       const {width,height} = await locator.boundingBox();
       return {width,height};
@@ -93,7 +93,7 @@ async function check(browser, native) {
     assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New project','New chat']);
     const actions = [head,tree.locator('.group').first(),row('Website').locator('..')];
     for (const container of actions) {
-      const buttons = container.locator('.icon-button');
+      const buttons = container.locator('.icon-button:visible');
       for (const button of await buttons.all()) {
         const glyph = await button.locator('svg').boundingBox();
         assert.ok(Math.abs(glyph.width - 16) < .05,await button.getAttribute('title'));
@@ -163,7 +163,7 @@ async function check(browser, native) {
     const folderPath = await pathOf();
     await change('Development','Change Icon');
     assert.ok(await pick('Folder').isChecked() || await pick('Code').isChecked());
-    assert.equal(await piece.getByRole('radio').count(),8);
+    assert.equal(await piece.getByRole('radio').count(),7);
     await pick('Star').check();
     const star = await pathOf();
     assert.notEqual(star,folderPath,'the project shows the icon at once');
@@ -171,6 +171,20 @@ async function check(browser, native) {
     assert.equal(await piece.count(),0);
     assert.equal(await pathOf(),folderPath,'Escape brings the old icon back');
     assert.ok(await settings.evaluate(el => el.getRootNode().activeElement === el));
+    // All icons are behind the button. The chosen one takes the last place of the row.
+    await change('Development','Change Icon');
+    const more = piece.getByRole('button',{name:'More icons'});
+    await more.press('Enter');
+    assert.equal(await more.getAttribute('aria-expanded'),'true','Enter opens the panel and keeps the card');
+    assert.ok(await piece.locator('.icon-library').getByRole('radio').count() > 150);
+    await piece.locator('.icon-library').getByRole('radio',{name:'Cat',exact:true}).check();
+    assert.ok(await piece.locator('.quick-icons').getByRole('radio',{name:'Cat'}).isChecked());
+    assert.ok(await settings.locator('.project-icon.drawn').isVisible());
+    const [cardBox,area] = await Promise.all([piece,tree.locator('nav')].map(place => place.boundingBox()));
+    assert.ok(cardBox.y >= area.y && cardBox.y + cardBox.height <= area.y + area.height,'the open card stays in the sidebar');
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-icons.png'});
+    await key('Escape');
+    assert.equal(await pathOf(),folderPath);
     await change('Development','Change Icon');
     await pick('Star').check();
     await key('Enter');
@@ -198,7 +212,7 @@ async function check(browser, native) {
     await tree.getByText('Undo',{exact:true}).click();
     await defaults('Marketing');
     await change('Marketing','Change Icon');
-    await pick('Layers').check();
+    await pick('Coffee').check();
     await key('Enter');
     await change('Product launch','Change Color');
     await tint.uncheck();
@@ -456,7 +470,9 @@ async function check(browser, native) {
     const layers = await preview.evaluate(el => el.style.backgroundImage);
     assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
     await tree.locator('#new-name').fill('Campaign');
-    await pick('Layers').check();
+    await tree.getByRole('button',{name:'More icons'}).click();
+    await tree.locator('.icon-library').getByRole('radio',{name:'Layers',exact:true}).check();
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
     assert.equal(await preview.innerText(),'Campaign');
     await key('Enter');

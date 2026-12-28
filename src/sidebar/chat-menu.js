@@ -10,6 +10,7 @@ function chatMenu(item) {
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
+    {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
     {},
@@ -57,6 +58,21 @@ function setChatName(item, name) {
   // The saved data takes the name from before out of the row.
   item.name = name;
   render();
+}
+
+function changeChatIcon(item) {
+  const look = lookOf(item),before = look.get();
+  const show = next => {
+    look.set(next);
+    render();
+    if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.showLook();
+  };
+  // The card is narrower than the panel of the chat, and its row stays one line.
+  const picker = createIconPicker({quick:look.quick.slice(0,6),groups:look.groups,draw:look.draw,own:'Agent icon',upload:true,
+    choose:icon => show({...look.get(),icon:icon || undefined}),toggled:() => placeAtRow(box,item)});
+  picker.show(before.icon);
+  const box = openPiece(item,{label:'Change icon',content:picker.element,undo:() => show(before)});
+  box.querySelector('input:checked').focus();
 }
 
 // The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.

@@ -5,7 +5,8 @@ const QUESTIONS = {
   restart:'Ask before a restart while the agent works',
   sleep:'Ask before an agent that works goes to sleep',
   delete:'Ask before a chat is deleted',
-  deleteProject:'Ask before a project is deleted'
+  deleteProject:'Ask before a project is deleted',
+  emptyArchive:'Ask before an archive is emptied'
 };
 
 /** sidebar: gives the sidebar of the window, which keeps the choices. */

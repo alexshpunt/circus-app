@@ -172,6 +172,50 @@ async function closeProject({page,app,tree,row,press,archive,isGone,question}) {
   assert.equal(await archive('Product launch').count(),0);
 }
 
+// The trash of an archive deletes all in it at once. It asks also when the question about one chat is off.
+async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
+  const empty = async project => {
+    await archive(project).hover();
+    await tree.getByTitle('Empty the archive'+(project ? ' of '+project : ''),{exact:true}).click();
+  };
+  await press('Website','park');
+  if (await question.count()) await question.getByRole('button',{name:'Stop and archive'}).click();
+  await press('Tax return','park');
+  await press('Morning photo walk','park');
+  await press('Renovation','park');
+  if (await question.count()) await question.getByRole('button',{name:'Stop and archive'}).click();
+  assert.ok(await isGone('Renovation'));
+  await archive().hover();
+  await shot(page,'trash');
+  await empty();
+  await question.getByText(/Delete 1 project and \d+ chats for good/).waitFor();
+  await shot(page,'empty');
+  await page.keyboard.press('Escape');
+  assert.equal(await archive().count(),1);
+  // An open archive goes with its rows, and the archive inside a project stays.
+  await archive().click();
+  await row('Tax return').waitFor();
+  await empty();
+  await question.getByRole('button',{name:'Delete'}).click();
+  for (const name of ['Tax return','Morning photo walk','Renovation']) assert.ok(await isGone(name));
+  assert.equal(await archive().count(),0);
+  assert.equal(await archive('Development').count(),1);
+  // The keyboard reaches the trash of the row.
+  await archive('Development').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await question.getByText('Delete 1 chat for good').waitFor();
+  await question.getByText('Don’t ask again').click();
+  await question.getByRole('button',{name:'Delete'}).click();
+  await archive('Development').waitFor({state:'detached'});
+  await press('Release notes','park');
+  if (await question.count()) await question.getByRole('button',{name:'Stop and archive'}).click();
+  await empty('Development');
+  await archive('Development').waitFor({state:'detached'});
+  assert.equal(await question.count(),0);
+  assert.equal(await row('Release notes').count(),0);
+}
+
 // A closed project stays closed after a restart. The first chat holds the sidebar, also when its project goes.
 async function deleteProjectOfFirst(browser) {
   const {page,app,tree,row,press,archive,isGone,question} = await open(browser,true);
@@ -207,6 +251,7 @@ async function deleteProjectOfFirst(browser) {
     await deleteFirst(browser);
     await closeProject(await open(browser));
     await deleteProjectOfFirst(browser);
+    await emptyArchives(await open(browser));
     assert.deepEqual(errors,[]);
     console.log('A chat and a project close into the archive of their place, come back from it and go for good.');
   } finally {

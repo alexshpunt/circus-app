@@ -79,18 +79,18 @@ const {appOf} = require('./lib/app.cjs');
 
     // The library and an upload fill the last quick slot.
     await panel.getByRole('button',{name:'More icons'}).press('Enter');
-    await at('#libraryIcons').getByRole('radio',{name:'Trophy'}).click();
-    assert.ok(await at('#chatIcons').getByRole('radio',{name:'Trophy'}).isChecked());
+    await at('#chatLook .icon-library').getByRole('radio',{name:'Trophy'}).click();
+    assert.ok(await at('#chatLook .quick-icons').getByRole('radio',{name:'Trophy'}).isChecked());
     assert.equal(await mark(title),await mark(row('Payments')));
     await shot('library');
-    await at('#iconFile').setInputFiles({name:'notes.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
-    await at('#iconError').filter({hasText:'Cannot read'}).waitFor();
-    assert.ok(await at('#chatIcons').getByRole('radio',{name:'Trophy'}).isChecked());
+    await at('#chatLook [type=file]').setInputFiles({name:'notes.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
+    await at('#chatLook .icon-picker [role=alert]').filter({hasText:'Cannot read'}).waitFor();
+    assert.ok(await at('#chatLook .quick-icons').getByRole('radio',{name:'Trophy'}).isChecked());
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 20"><rect width="40" height="20" fill="#d2f"/></svg>';
-    await at('#iconFile').setInputFiles({name:'mark.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
+    await at('#chatLook [type=file]').setInputFiles({name:'mark.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg)});
     await pick('Your image').waitFor();
     assert.ok((await mark(row('Payments'))).startsWith('data:image/png'));
-    assert.equal(await at('#iconError').innerText(),'');
+    assert.equal(await at('#chatLook .icon-picker [role=alert]').innerText(),'');
     await shot('upload');
 
     // The rainbow circle takes over from the chosen color. A ready color closes the picker.
@@ -98,7 +98,7 @@ const {appOf} = require('./lib/app.cjs');
     const custom = panel.getByRole('button',{name:'Custom color'});
     const picker = at('#colorPicker');
     await custom.click();
-    assert.ok(await at('#iconLibrary').isHidden());
+    assert.ok(await at('#chatLook .icon-picker .look-extra').isHidden());
     assert.equal(await panel.locator('[name=chatColor]:checked').count(),0);
     assert.equal(await picker.locator('input').inputValue(),'#208579');
     await picker.locator('input').fill('#c026d3');
