@@ -3,16 +3,10 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
-const FOLDER = '/home/ada/shop',RATE = 8000;
+const {wav} = require('./lib/wav.cjs');
+const FOLDER = '/home/ada/shop';
 const TURBO = 'elevenlabs/eleven-v4-turbo';
 
-/** A quiet sound of this length. */
-function wav(seconds) {
-  const size = RATE*seconds,bytes = Buffer.alloc(44 + size,128);
-  bytes.write('RIFF');bytes.writeUInt32LE(36 + size,4);bytes.write('WAVEfmt ',8);bytes.writeUInt32LE(16,16);bytes.writeUInt16LE(1,20);bytes.writeUInt16LE(1,22);
-  bytes.writeUInt32LE(RATE,24);bytes.writeUInt32LE(RATE,28);bytes.writeUInt16LE(1,32);bytes.writeUInt16LE(8,34);bytes.write('data',36);bytes.writeUInt32LE(size,40);
-  return bytes.toString('base64');
-}
 /** `hc voice` with one service that speaks. */
 function createVoice() {
   const voice = {isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],connected:[],seconds:3};
@@ -25,7 +19,7 @@ function createVoice() {
       const text = words.at(-1);
       voice.made.push(text);
       if (voice.problem) return {error:voice.problem};
-      return {data:wav(voice.seconds),mimeType:'audio/wav',...text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
+      return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
     }
     if (action === 'connect') {
       voice.connected.push(words);

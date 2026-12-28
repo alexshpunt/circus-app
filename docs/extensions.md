@@ -167,7 +167,7 @@ An agent says a short message aloud with `hc voice say`. **Settings → Spoken m
 - **The computer of the user makes the sound and plays it**, also for an agent on another machine. The command only stores the text in the history of the chat, and the window finds it there. So a key never goes to another machine.
 - **The command answers within seconds** with what became of the message: spoken, waits, silent with the reason, or failed. The window stores this next to the message. The command does not wait for the end of the sound, so the agent works on.
 - **One message at a time**, in all windows of the computer. While the user records a voice message, the agents wait. Only the open chat speaks, unless the user chooses all chats.
-- **The text always stays in the chat.** The sound is only in the memory of the window. A message that nobody heard, or one from before a restart, has the button **Listen**, which makes the sound again. So the user pays only for what sounds.
+- **The text always stays in the chat.** A message that nobody heard, or one from before a restart, has the button **Listen**. The computer keeps the last 1000 sounds in `~/.circus/speech`, and makes only a missing one. So the user pays once, and only for what sounds.
 - **OpenAI speaks with a realtime model**, because its models for speech stop on 2027-01-06. Such a model can use other words than the text. The chat shows them then.
 
 ## Extensions of the core
