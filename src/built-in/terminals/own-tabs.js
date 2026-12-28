@@ -1,25 +1,20 @@
 // Tabs with one terminal each. The user places them next to each other as every other tab of the side panel.
 // A closed one gives its terminal back to the tab Terminals, and the terminal runs on.
-const createTools = require('./tools');
 const {nameOf} = require('./text');
 
 /**
- * paneOf(terminal, tools): makes a pane. back(id): the user closed the tab. arrived(): a tab got its terminal late.
+ * paneOf(terminal): makes a pane. back(id): the user closed the tab. arrived(): a tab got its terminal late.
  * Returns {has(id), open(id), reopen(id, label), dress(look), paint()}.
  */
-module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,arrived}) {
-  // id: {tab, pane, tools, isWaiting}. Without a pane the tab is closed, or it waits for its terminal.
+module.exports = function createOwnTabs({tabs,work,kit,paneOf,changed,back,arrived}) {
+  // id: {tab, pane, isWaiting}. Without a pane the tab is closed, or it waits for its terminal.
   const made = new Map();
   /** A tab that the user just closed keeps its pane until the next paint, but it has the terminal no longer. */
   function has(id) {
     const own = made.get(id);
     return !!own?.pane && own.tab.isOpen();
   }
-  function draw({pane,tools}, terminal) {
-    const state = work.of(terminal.id);
-    pane.draw(terminal,state);
-    tools.paint(terminal,state);
-  }
+  const draw = ({pane}, terminal) => pane.draw(terminal,work.of(terminal.id));
   function create(id, label) {
     const own = {tab:tabs.create({label,again:() => open(id),state:() => ({id})})},{box} = own.tab;
     // The program has all other keys.
@@ -27,16 +22,14 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
       if (event.key !== 'F6' || !own.pane) return;
       event.preventDefault();
       event.stopPropagation();
-      const button = own.tools.nodes.find(({hidden}) => !hidden) ?? box;
-      if (own.tools.nodes.includes(event.target) || event.target === box) own.pane.focus();
-      else button.focus();
+      if (own.pane.hasTool(event.target) || event.target === box) own.pane.focus();
+      else if (!own.pane.focusTools()) box.focus();
     },true);
     return own;
   }
   function fill(own, terminal) {
     own.isWaiting = false;
-    own.tools = createTools({kit,act});
-    own.pane = paneOf(terminal,own.tools.nodes);
+    own.pane = paneOf(terminal);
     own.tab.box.classList.add('term-tab');
     own.tab.box.replaceChildren(own.pane.box);
   }

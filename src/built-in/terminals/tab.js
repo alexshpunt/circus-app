@@ -1,10 +1,9 @@
-// The tab Terminals: the names of the terminals in one bar, and below it the one in use. Those of the agent and of the user
-// stand together.
+// The tab Terminals: the names of the terminals in one bar with the buttons of the comments, and below it the one in use.
+// Those of the agent and of the user stand together.
 // A terminal can also stand in a tab of its own, see own-tabs.js. Then it is not here.
 const createPane = require('./pane');
 const createOwnTabs = require('./own-tabs');
 const createNames = require('./names');
-const createTools = require('./tools');
 const createWork = require('./work');
 const createTyped = require('./typed');
 const {nameOf} = require('./text');
@@ -19,7 +18,6 @@ module.exports = function createTab(circus, look) {
   const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen});
   // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
-  const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
   const act = {
     stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,start,
     end(id) { if (work.find(id)?.isOwn) work.stop(id); },
@@ -36,20 +34,24 @@ module.exports = function createTab(circus, look) {
       ];
     }
   };
-  const paneOf = (terminal, tools = []) => createPane({terminal,typed,look,clock,tools,act:{...act,changed:paint},attach:options => work.attach(terminal.id,options)});
-  const own = createOwnTabs({tabs,work,kit,act:{stop:act.stop,showStep:act.showStep},paneOf,changed:paint,arrived:watch,back:id => { current = id; }});
-  const tools = createTools({kit,act}),names = createNames({kit,act,tools:tools.nodes}),panes = new Map();
+  const names = createNames({kit,act}),panes = new Map();
+  const tab = tabs.create({bar:names.bar,goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
+  const paneOf = (terminal, more) => createPane({terminal,typed,look,kit,act:{...act,...more,changed:paint},attach:options => work.attach(terminal.id,options)});
+  const own = createOwnTabs({tabs,work,kit,paneOf:terminal => paneOf(terminal,{moveOut:undefined}),changed:paint,arrived:watch,back:id => { current = id; }});
 
   const here = () => work.known().filter(({id}) => !own.has(id));
   const make = (className, properties = {}) => Object.assign(document.createElement('div'),{className},properties);
   const view = make('term-view'),empty = make('term-empty',{innerHTML:'<strong></strong><span></span>'});
   box.classList.add('term-tab');
-  box.append(names.bar,view,empty);
-  box.addEventListener('keydown',event => {
+  box.append(view,empty);
+  // The program has all other keys. F6 goes to the names and back, and Shift+F6 to the buttons of the terminal.
+  for (const part of [names.bar,box]) part.addEventListener('keydown',event => {
     if (event.key !== 'F6') return;
     event.preventDefault();
     event.stopPropagation();
-    if (names.bar.contains(event.target)) panes.get(current)?.focus();
+    const pane = panes.get(current);
+    if (event.shiftKey) pane?.focusTools();
+    else if (names.bar.contains(event.target) || pane?.hasTool(event.target)) pane?.focus();
     else names.focus();
   },true);
   // A name goes to any place of the side panel, as a tab does.
@@ -79,7 +81,6 @@ module.exports = function createTab(circus, look) {
     names.draw(list,current,work.isStarting());
     if (!current) {
       tab.shows();
-      tools.hide();
       const isOut = work.known().length > 0;
       empty.firstChild.textContent = work.isStarting() ? 'Starting…' : isOut ? 'Each terminal has a tab of its own' : 'No terminal runs';
       empty.lastChild.textContent = work.isStarting() ? '' : isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
@@ -87,7 +88,6 @@ module.exports = function createTab(circus, look) {
       return;
     }
     const terminal = work.find(current),state = work.of(current);
-    tools.paint(terminal,state);
     if (!panes.has(current)) {
       panes.set(current,paneOf(terminal));
       view.append(panes.get(current).box);
@@ -119,7 +119,7 @@ module.exports = function createTab(circus, look) {
   async function start() {
     const id = crypto.randomUUID();
     // The user can write a message in the meantime. The plus itself is off then, so the page has the focus.
-    const isElsewhere = () => document.activeElement !== document.body && !box.contains(document.activeElement);
+    const isElsewhere = () => document.activeElement !== document.body && ![box,names.bar].some(part => part.contains(document.activeElement));
     try { await work.start(id); } catch (error) {
       if (!isElsewhere()) names.focus();
       return kit.toast('The terminal did not start: ' + error.message);
