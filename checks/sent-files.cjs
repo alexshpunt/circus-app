@@ -38,7 +38,7 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
   disk.refuseFiles('The disk is full');
   await input.press('Enter');
   await app.getByText('The disk is full').first().waitFor();
-  await page.waitForFunction(() => document.querySelector('iframe').contentDocument.querySelector('#input').value);
+  for (let tries = 0; tries < 40 && !await input.inputValue(); tries++) await page.waitForTimeout(50);
   await shot('failed');
   assert.deepEqual(await prompts(),[],'a message without its file went to the agent');
   assert.equal(await input.inputValue(),'Look at these','the text went away');

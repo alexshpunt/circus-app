@@ -15,10 +15,10 @@ module.exports = function createPicker(circus) {
   let popup,tab = 'emoji';
   const lists = {
     emoji:createEmojiList({esc:kit.esc,choose(sign, stays) {
+      if (!stays) popup.close();
       message.insert(sign);
-      // The message field took the focus.
+      // The message field takes the focus.
       if (stays) field.focus();
-      else popup.close();
     }}),
     gifs:createGifList({circus,choose(file) {
       popup.close();
