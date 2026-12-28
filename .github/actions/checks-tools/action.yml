@@ -14,6 +14,7 @@ runs:
         tools="$RUNNER_TEMP/tools"
         npm install --prefix "$tools" --no-audit --no-fund playwright-core@1.62.1
         "$tools/node_modules/.bin/playwright-core" install --with-deps chromium-headless-shell
+        sudo apt-get install -y --no-install-recommends ffmpeg
         # Selawik is the open font of Microsoft with the letter widths of Segoe UI, which is not free to share.
         curl -fsSL -o "$RUNNER_TEMP/selawik.zip" https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
         mkdir -p ~/.local/share/fonts ~/.config/fontconfig
