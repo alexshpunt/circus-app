@@ -22,7 +22,7 @@ module.exports = `
 .term-foot.failed span {color:var(--err)}
 .term-foot .minibtn {flex:none;align-self:center;margin-block:-4px}
 .term-foot .icon-button {flex:none;align-self:center;margin-block:-6px}
-.term-foot .icon-button+.icon-button {margin-left:-8px}
+.term-foot .icon-button+.icon-button {margin-left:-12px}
 .term-foot.refused .minibtn {animation:term-refused .5s}
 @keyframes term-refused {30% {background:var(--chosen);color:var(--chosen-ink)}}
 .term-empty {display:grid;gap:4px;padding:24px;text-align:center}
