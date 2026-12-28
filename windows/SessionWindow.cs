@@ -70,7 +70,7 @@ internal sealed class SessionWindow : WindowFrame
             web.DownloadStarting += (_, args) => args.Cancel = true;
             // Only our own page can record a voice message.
             web.PermissionRequested += (_, args) => args.State =
-                args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri == Home
+                args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri.TrimEnd('/') + "/" == Home
                     ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.WebMessageReceived += Receive;
