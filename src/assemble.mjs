@@ -69,7 +69,7 @@ function fill(source, parts) {
 
 function build(read, {samples, kitOf, validate}) {
   const editor = fill(read('editor/draft.js'), {
-    RESOURCES: read('editor/resources.js'),
+    RESOURCES: ['editor/command-samples.js', 'editor/resources.js'].map(read).join('\n'),
     FORMAT: read('editor/format.js'),
   });
   const demo = fill(read('prototype.js'), {

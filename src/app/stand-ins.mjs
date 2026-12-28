@@ -27,6 +27,8 @@ export const standIns = {
   'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
   'panels/shot-list.js':'function attachShotList(){}',
   'built-in/browser/samples.js':'module.exports=()=>{};',
+  // The agent of the chat tells its own.
+  'editor/command-samples.js':'const sampleCommands=[];',
   // The Windows app and the host of the agents have these.
   'folders/samples.js':'',
   'updates/source.js':'module.exports=host=>host.updates??(host.noUpdates??=connectUpdates(()=>{}));',

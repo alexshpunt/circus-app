@@ -10,7 +10,7 @@
     if(item.kind){
       const token=document.createElement('span');token.className='resource';token.contentEditable='false';
       token.title=item.desc;
-      token.innerHTML=`<span class="filename">${textIcon(item.kind)}<span>${esc(name)}</span><small>${item.kind==='skill'?'Skill':'Prompt'}</small></span>`;
+      token.innerHTML=`<span class="filename">${textIcon(item.kind==='prompt'?'prompt':'skill')}<span>${esc(name)}</span><small>${{skill:'Skill',prompt:'Prompt',command:'Command'}[item.kind]}</small></span>`;
       return token;
     }
     if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/i.test(type)){
@@ -60,21 +60,7 @@
     if(!e.clipboardData||connecting||disconnected||speechMode)return;
     if(receive(e.clipboardData)){e.preventDefault();e.stopPropagation()}
   },true);
-  const catalog={
-    skill:[
-      ['Design interfaces','Check layout, typography and interaction states.'],
-      ['Fix a bug','Reproduce the problem and verify the fix.'],
-      ['Write tests','Cover the expected behavior and edge cases.'],
-      ['Self-review','Review the changes before delivery.']
-    ],
-    prompt:[
-      ['Review changes','Look for regressions and missing tests. Report findings by severity.'],
-      ['Explain this code','Explain the main flow and show a small example.'],
-      ['Plan implementation','Break the work into steps and identify the risks.'],
-      ['Summarize session','List decisions, open questions and next steps.']
-    ]
-  };
-  const lead=kind=>'<span class="attach-icon">'+composerIcon(kind)+'</span>';
+  const lead=kind=>'<span class="attach-icon">'+composerIcon(kind==='command'?'skill':kind)+'</span>';
   function picker(items,onPick,filter=false,placeholder='',back=null){
     const anchor=$('attach');
     Pop.open({anchor,items,onPick,filter,placeholder,back,width:filter?326:184});
@@ -86,17 +72,21 @@
       el.querySelector('.sel')?.classList.remove('sel');row.classList.add('sel');Pop.sel=+row.dataset.n;
     };
   }
+  const isCommand=src=>!!assets.get(src)?.kind;
   function addMenu(current=''){
     if(Pop.isOpen()&&Pop.anchor===$('attach')){Pop.close();return}
-    picker(['File','Skill','Prompt'].map(name=>({name,kind:name.toLowerCase(),current:name===current,lead:lead(name.toLowerCase())})),item=>{
-      const kind=item.kind;
+    const groups=real?real.commands():sampleCommands;
+    const rows=[{kind:'file',name:'File'},...groups].map(group=>({...group,current:group.name===current,lead:lead(group.kind)}));
+    picker(rows,({kind,name,search,entries})=>{
       if(kind==='file'){$('file').click();return}
-      const items=catalog[kind].map(([name,desc])=>({name,desc,lead:lead(kind),off:attached.some(src=>assets.get(src).kind===kind&&assets.get(src).name===name)}));
-      picker(items,choice=>{
+      const chosen=assets.get(attached.find(isCommand));
+      const items=entries.map(entry=>({...entry,lead:lead(kind),off:chosen?.kind===kind&&chosen.name===entry.name}));
+      picker(items,({name,desc,invoke})=>{
         const src=attachmentId();
-        host.saveAsset(src,{kind,name:choice.name,desc:choice.desc});
-        remember();attached.push(src);draw();focus();
-      },true,'Search '+kind+'s…',()=>{Pop.close(true);addMenu(item.name)});
+        host.saveAsset(src,{kind,name,desc,invoke});
+        // An agent takes one command with a message.
+        remember();attached=[...attached.filter(src=>!isCommand(src)),src];draw();focus();
+      },true,search,()=>{Pop.close(true);addMenu(name)});
     });
   }
   const dropHint=document.createElement('div');dropHint.id='dropHint';dropHint.hidden=true;

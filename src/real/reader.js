@@ -3,6 +3,7 @@
 // conversation gets a reader of its own, see real/conversation.
 const createSteps = require('real/steps');
 const {isRequest,readRequest} = require('real/requests');
+const {foldSkill} = require('real/commands');
 
 const DELIVERY = 'app.circus/delivery';
 const EXTENSION_TEXT = 'app.circus/customType';
@@ -25,7 +26,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let replaying = false,dated = true;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
-  const session = {turns:[],queue:[],returned:[],options:[],title:'',usage:undefined,compaction:undefined,closing:false,exited:false,
+  const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',usage:undefined,compaction:undefined,closing:false,exited:false,
     // The host does not hear the agent any more, but the agent works on.
     lost:false,
     request:undefined,
@@ -50,8 +51,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // A picture stands in a paragraph of its own.
   const messageOf = content => {
     const parts = [content].flat();
-    if (!parts.some(({type}) => type === 'image')) return textOf(parts);
-    return parts.map(part => part.type === 'image' ? `\n\n${showPicture(part)}\n\n` : textOf(part)).join('').trim();
+    if (!parts.some(({type}) => type === 'image')) return foldSkill(textOf(parts));
+    return parts.map(part => part.type === 'image' ? `\n\n${showPicture(part)}\n\n` : foldSkill(textOf(part))).join('').trim();
   };
 
   function startTurn(user, receipt, turn = {}) {
@@ -282,7 +283,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       if (title) session.title = title;
       moveTo(_meta?.[FOLDER]);
     },
-    config_option_update({configOptions}) { session.options = configOptions; }
+    config_option_update({configOptions}) { session.options = configOptions; },
+    available_commands_update({availableCommands}) { session.commands = availableCommands; }
   };
 
   // The agent works in this folder now.
@@ -357,6 +359,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (message.error) return;
     moveTo(message.result?._meta?.[FOLDER]);
     if (message.result?.configOptions) session.options = message.result.configOptions;
+    if (message.result?.availableCommands) session.commands = message.result.availableCommands;
     // The answer to a close comes after the exit. The next message has to resume the session.
     session.exited = request.method === 'session/close';
   }

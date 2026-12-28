@@ -381,6 +381,9 @@
   "real/chat": [
     "../../real/chat.js"
   ],
+  "real/commands": [
+    "../../real/commands.js"
+  ],
   "agents/samples": [
     "../../agents/samples.js"
   ],

@@ -3,6 +3,7 @@
 const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
+const {groupCommands} = require('real/commands');
 
 const DELIVERY = 'app.circus/delivery';
 // What extensions stored in the session, and the data for their halves in the agent.
@@ -43,6 +44,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   const link = () => links.on(state.machine);
   const facts = () => link().agents().find(({id}) => id === state.harness);
   const options = () => conversation.options.length ? conversation.options : facts()?.options ?? [];
+  const commands = () => conversation.commands.length ? conversation.commands : facts()?.commands ?? [];
   const ask = (method, params) => link().request(state.harness,method,{sessionId:session,...params});
 
   function changed() {
@@ -334,6 +336,8 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
       return {id,name,real:true,entries:models,models:models.map(({key}) => key),levels};
     }),
     levels:() => choices().levels,
+    /** The skills and prompts for the plus menu. A new chat shows those that its agent told in a chat before. */
+    commands:() => groupCommands(commands()),
     // choice: the model, the level and the levels of the model from the last launch.
     prepare(choice = {}) {
       usual = choice;
@@ -345,6 +349,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
     changeAgent(id, choice) {
       state.harness = id;
       conversation.options = [];
+      conversation.commands = [];
       this.prepare(choice);
     },
     // The choice waits for the session: before the first message, and while the agent sleeps.

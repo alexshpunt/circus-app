@@ -24,6 +24,20 @@ test('keeps only the last whole conversation of a session', () => {
   assert.deepEqual(index.history('pi','s2'),[other]);
 });
 
+test('knows the commands that the last session of an agent told',() => {
+  const [fix,look] = ['skill:fix','skill:look'].map(name => ({type:'command',name}));
+  const update = commands => ({agent:'pi',direction:'from_agent',
+    message:{method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'available_commands_update',availableCommands:commands}}}});
+  const index = readAll([answer('a',{result:{sessionId:'s1',availableCommands:[fix]}})]);
+  const before = index.facts('pi');
+  assert.deepEqual(before.commands,[fix]);
+  // The same ones again and an agent that still loads are no news.
+  for (const commands of [[fix],[]]) index.take(update(commands));
+  assert.equal(index.facts('pi'),before);
+  index.take(update([fix,look]));
+  assert.deepEqual(index.facts('pi').commands,[fix,look]);
+});
+
 test('keeps the older lines until the agent told all, and after a failure', () => {
   const lines = [request('a'),says('old'),answer('a'),request('b'),says('half')];
   assert.deepEqual(readAll(lines).history('pi','s1'),lines);
