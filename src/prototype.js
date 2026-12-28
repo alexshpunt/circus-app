@@ -433,6 +433,7 @@ document.addEventListener('keydown',e=>{
   }
 },true);
 /*DOCUMENT_REVIEW*/
+const contents=require('contents/index')();
 let changesReview,filesReview,fileViewers,terminals,largePicture;
 const snapshots=require('snapshots/index')({reviewPicture,pictureToolbar,markedPicture,textIcon});
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('snapshots/styles')}));
@@ -467,6 +468,7 @@ feedback=require('annotations')({
   chat:$('chat'),history:$('activity'),turns,entries:cfg.annotations,composerIcon,chevron,keepSelection,clock,draftEditor,
   canSend:()=>!disconnected&&!connecting&&!speechMode,submit,renderComposer,toast,save,updateJump
 });
+contents.provide(require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}));
 if(panels)largePicture=require('annotations/large-picture')({preview:draftEditor.preview,feedback,snapshots,reviewPicture,reviewThread,Pop,composerIcon,toast});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
@@ -490,8 +492,8 @@ if(panels&&(cfg.synthetic||real)){
   const system=systemOn(()=>st.machine);
   const openReal=system&&require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder:()=>st.folder,system});
   const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
-  fileViewers=require('files/viewer')({disk,diskOf:system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine})),players:documentPlayers,feedback,reviewThread,Pop,composerIcon,
-    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,snapshots,
+  fileViewers=require('files/viewer')({disk,diskOf:system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine})),players:documentPlayers,contents,
+    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,
     openWith:openReal||openWith,openLink:require('links/index').open});
   fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
 }
@@ -500,7 +502,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;
@@ -513,12 +515,12 @@ if(fileParts){
   changesReview=require('changes/index')({
     // The product shows all uncommitted changes of the folder. Here only the example with edits has some.
     files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[],
-    options:cfg,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,openWith,
+    options:cfg,save,panels,contents,composerIcon,textIcon,openWith,
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
     ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
-    viewers:fileViewers,options:cfg,save,panels,feedback,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
+    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
   });
-  terminals=require('terminal/index')({files:projectFiles,panels,clock,feedback,reviewThread,Pop,composerIcon,snapshots});
+  terminals=require('terminal/index')({files:projectFiles,panels,clock,contents});
 }

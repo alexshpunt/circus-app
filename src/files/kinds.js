@@ -12,18 +12,16 @@ const kindOf = ({kind,path,pages,sheet,picture,film,sound,model,source}) => kind
 const pathIn = ({name,file},href) => pathFrom(name,href,file.facts?.project);
 
 /**
- * viewer: {notes, drawing, passages, open(doc), docAt(name), showGone(note), changed(doc)}.
+ * viewer: {notes, drawing, passages, review()} of contents/index.js, open(doc), docAt(name) and changed(doc).
  * unknown(doc, open): says what a file without a view is. added(path): the kind of an extension for this file.
  */
 module.exports = function createKinds({viewer,unknown,added,disk,players:playersOf,steps,render,reviewPicture,openWith,openLink}) {
   const {notes,drawing} = viewer,{esc} = steps;
   const {watch,isPicking,pick} = viewer.passages;
-  const review = {annotations:notes.annotations,show:notes.show,close:notes.close,refresh:notes.refresh,place:notes.thread.place,
-    documents:notes.documents,isActive:element => notes.active()?.target === element,dismissed:notes.dismissed};
   const players = playersOf(drawing.tools.history);
   const play = kind => doc => {
     doc[kind] = doc.file[kind];
-    doc.image = players[kind](doc,review);
+    doc.image = players[kind](doc,viewer.review());
   };
   // The page of a text stays the same after a change, so it listens only once.
   const listening = new WeakSet();
@@ -83,7 +81,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
         notes:() => notes,drawing:() => drawing,isPicking,stopPicking:() => pick(false),
         changed:() => viewer.changed(doc),
         lost(note) {
-          if (note === notes.active()) viewer.showGone(note);
+          if (note === notes.active()) notes.showGone(note);
         },
         follow(href,outside) {
           const path = pathIn(doc,href);
@@ -104,7 +102,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
     sheet:doc => require('files/sheet')(doc,{notes,esc}),
     picture(doc) {
       Object.assign(doc,{picture:doc.file.picture,film:doc.file.film});
-      doc.image = reviewPicture(doc,{...review,tools:drawing.tools});
+      doc.image = reviewPicture(doc,{...viewer.review(),tools:drawing.tools});
     },
     async added(doc) {
       const {parts,draw} = added(doc.name),box = document.createElement('div');

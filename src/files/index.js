@@ -6,7 +6,7 @@ const {findPlace} = require('annotations/places');
 const TREE_ROOM = 660;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js). */
-module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,feedback,composerIcon,steps,openWith}) {
+module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,composerIcon,steps,openWith}) {
   const {fileName,counted,chevron,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -97,7 +97,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
 
   viewer.refreshHead();
   if (made.length) notes.annotations.push(artifacts.question(ready(docs[0])));
-  for (const mark of feedback.documents.entries()) {
+  for (const mark of notes.documents.entries()) {
     if (disk) {
       viewer.keep(mark);
       continue;

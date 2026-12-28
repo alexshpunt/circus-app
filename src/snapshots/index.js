@@ -88,9 +88,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       const scale = Math.min(2,Math.max(1,devicePixelRatio));
       const doc = {name:host.name,label:host.label,host,shot,page,scroller,pen,picture:shot.url || '',size:shot.size ??= {width:width * scale,height:height * scale},handOver:stroke => handOver(entry,stroke)};
       const entry = {doc,steps:0};
-      entry.image = doc.image = reviewPicture(doc,{annotations:notes().annotations,show:notes().show,close:notes().close,refresh:notes().refresh,place:notes().thread.place,documents:notes().documents,
-        tools:{update(look,counts) {track(entry,counts);showLook(entry === last ? look : undefined)}},
-        isActive:element => notes().active()?.target === element,dismissed:notes().dismissed});
+      entry.image = doc.image = reviewPicture(doc,{...notes().review,tools:{update(look,counts) {track(entry,counts);showLook(entry === last ? look : undefined)}}});
       page.querySelector('img').alt = '';
       scroller.append(page);
       entries.push(entry);

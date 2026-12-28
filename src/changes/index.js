@@ -1,5 +1,5 @@
 // Changes: the diff of all files in the side panel. A comment belongs to a block of changes, to lines or to words.
-// The popup, the list and the way into the draft are those of Files (document-review/notes.js).
+// The comments are those of all views (contents/index.js).
 const {scopeOf} = require('changes/lines');
 const {rowsOf,createTree} = require('files/tree');
 const {findPlace} = require('annotations/places');
@@ -7,7 +7,7 @@ const SPLIT_WIDTH = 760;
 // The least width of the panel that has room for the tree next to the diff.
 const treeRoom = split => split ? 980 : 660;
 
-module.exports = function startChanges({files,options,save,panels,feedback,reviewThread,Pop,composerIcon,textIcon,snapshots,steps,openWith}) {
+module.exports = function startChanges({files,options,save,panels,contents,composerIcon,textIcon,steps,openWith}) {
   const {editDiff,diffText,changeCount,fileName,counted,fileFate,chevron,esc} = steps;
   const layout = require('changes/layout')(steps);
 
@@ -26,9 +26,7 @@ module.exports = function startChanges({files,options,save,panels,feedback,revie
       <button role="radio" data-view="unified" title="One column">Unified</button>
       <button role="radio" data-view="split" title="Old and new side by side">Split</button>
     </div>
-    <button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>
   </div></div>
-  <div class="review-list" hidden aria-label="Annotations"></div>
   <div class="changes-view"><nav class="file-tree" aria-label="File tree" hidden></nav>
     <div class="review-stage"><div class="review-page diff-page" tabindex="0" aria-label="Changed files"></div></div></div>`;
   const find = selector => root.querySelector(selector);
@@ -41,13 +39,15 @@ module.exports = function startChanges({files,options,save,panels,feedback,revie
     const diff = editDiff(edit);
     return {name:edit.path,changes:edit,page,diff,blocks:layout.blocksOf(diff.rows),answer:edit.answer};
   });
-  const notes = require('document-review/notes')({root,stage:find('.review-stage'),counter:find('.review-count'),
-    list:find('.review-list'),feedback,reviewThread,panels,Pop,prepare,bring,repaint() {
-      drawing.refresh();
-      tree.counts(edit => annotations.filter(note => note.doc.changes === edit).length);
-    }});
-  // A drawing belongs to the page as a whole, because the screen can show several files.
-  const sheet = {name:'Changes',page}, drawing = snapshots.create({root,current:() => sheet,before:find('.review-count'),notes:() => notes});
+  // A drawing belongs to the page as a whole, because the screen can show several files. The lines take the selected text (line-notes.js).
+  const sheet = {name:'Changes',page};
+  const comments = contents.add({root,stage:find('.review-stage'),current:() => sheet,takesText:false,
+    isShown:() => panels.currentPane() === root.id,bring,
+    open() {
+      if (panels.currentPane() !== root.id) openPanel();
+    },
+    repaint:() => tree.counts(edit => annotations.filter(note => note.doc.changes === edit).length)});
+  const {notes,drawing} = comments;
   sheet.shots = drawing;
   const {annotations,show,close,refresh} = notes;
   const treeBox = find('.file-tree');
@@ -87,13 +87,6 @@ module.exports = function startChanges({files,options,save,panels,feedback,revie
     if (!root.isConnected) document.getElementById('documents').append(root);
     panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes');
     refresh();
-  }
-  function prepare(note) {
-    if (panels.currentPane() !== root.id) openPanel();
-    drawing.reach(note);
-    if (!note.strokes) return true;
-    note.target.scrollIntoView({block:'nearest'});
-    return false;
   }
   function bring({doc,target}) {
     if (doc.shot) return target.scrollIntoView({block:'nearest'});
@@ -210,11 +203,11 @@ module.exports = function startChanges({files,options,save,panels,feedback,revie
   toggle.disabled = stepper.hidden = docs.length < 2;
   toggle.lastElementChild.hidden = docs.length < 2;
   drawTotal();
-  drawing.show();
+  comments.show();
   views.hidden = !docs.length;
   if (!docs.length) page.innerHTML = '<p class="no-changes">The agent has not changed any files yet.</p>';
   draw();
-  for (const mark of feedback.documents.entries()) {
+  for (const mark of notes.documents.entries()) {
     if (mark.artifact === sheet.name) {
       annotations.push(Object.assign(findPlace(sheet,mark),{mark}));
       continue;

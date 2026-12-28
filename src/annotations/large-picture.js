@@ -73,8 +73,7 @@ module.exports = function createLargePicture({preview,feedback,snapshots,reviewP
     snapshots.load(shot);
     // Files can have a file with the same name.
     const entry = {name:`${shot.name} in the chat`,label:shot.name,page,shot,picture:shot.url,size:shot.size,answer:false};
-    entry.image = reviewPicture(entry,{annotations:notes.annotations,show:notes.show,close:notes.close,refresh:notes.refresh,place:notes.thread.place,
-      documents:notes.documents,isActive:element => notes.active()?.target === element,dismissed:notes.dismissed,tools:drawing.tools});
+    entry.image = reviewPicture(entry,{...notes.review,tools:drawing.tools});
     docs.push(entry);
     return entry;
   }

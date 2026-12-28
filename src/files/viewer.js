@@ -2,9 +2,6 @@
 // Code and text get comments on lines and words, documents on their text and parts, sheets on cells. Pictures and films
 // have tools for drawing, sounds and models their players. See kinds.js.
 const createKinds = require('files/kinds');
-const createPassages = require('document-review/passages');
-const createNotes = require('document-review/notes');
-const createGoneText = require('document-review/gone-text');
 
 // How often a viewer looks for changes of what it shows. The agent, the user and other programs can change it.
 const LOOK_MS = 2000;
@@ -13,7 +10,7 @@ const LOOK_MS = 2000;
  * `disk` has the files of a real chat (files/disk.js). Without it a viewer shows only the files that it gets.
  * diskOf({machine, folder}): the files of another place.
  */
-module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,reviewThread,Pop,composerIcon,steps,snapshots,openWith,...services}) {
+module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,openWith,...services}) {
   const {fileName,esc} = steps;
   // Changes, Files and the tabs of extensions share these. The app can have no Changes, so they come from here.
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('changes/styles') + require('files/tree-styles')}));
@@ -25,26 +22,21 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
   const added = path => kinds.find(kind => kind.matches(path));
 
   /** The elements that a viewer needs. `more` stands at the start of its bar. */
-  const markup = (more = '',beside = '') => `<div class="review-head"><div class="review-bar">${more}
-    <button class="inspect" aria-pressed="false" aria-label="Select element" title="Select an element to annotate (Esc to cancel)">${composerIcon('select')}<span class="inspect-name">Select element</span></button>
-    <button class="review-count" aria-expanded="false" title="Annotations">${composerIcon('prompt')}<span></span></button>
-  </div></div>
-  <div class="review-list" hidden aria-label="Annotations"></div>
+  const markup = (more = '',beside = '') => `<div class="review-head"><div class="review-bar">${more}</div></div>
   <div class="changes-view">${beside}<div class="review-stage"></div></div>`;
 
   /**
-   * root: has the elements of markup(). feedback: where the comments go, by default into the message.
+   * root: has the elements of markup(). into: where the comments go, by default into the message.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
    * place: {machine, folder} of the files, by default those of this chat. counted(): the comments changed. looked(): runs with each look at the disk.
    */
-  function create({root,feedback = message,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},place,isHome = false}) {
+  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},place,isHome = false}) {
     const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
-    const inspect = find('.inspect'),counter = find('.review-count'),stage = find('.review-stage');
+    const stage = find('.review-stage');
     const docs = [];
     // The document that the user sees.
     let doc;
-    const drawing = snapshots.create({root,current:() => doc?.live && !doc.live.isReady() ? null : doc,before:inspect,notes:() => notes,started:() => passages.pick(false)});
 
     function addDoc(file) {
       const page = file.page || document.createElement('div');
@@ -52,7 +44,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
       page.tabIndex = 0;
       page.hidden = true;
       page.setAttribute('aria-label',file.path);
-      const entry = {name:file.path,label:fileName(file.path),file,page,disk:file.disk,source:file.text || file.source || '',scope:'Start',
+      const entry = {name:file.path,label:fileName(file.path),file,page,disk:file.disk,source:file.text || file.source || '',scope:'Start',places:file.places,
         placeOf:scope => scope === fileName(file.path) ? scope : `${fileName(file.path)} · ${scope}`,
         // An agent answers in the chat, not next to a file.
         ...(disk && {answer:false})};
@@ -75,17 +67,16 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
     // The file of a note, also of one on a picture of the file.
     const fileOf = note => note.doc.host || note.doc;
 
-    const notes = createNotes({root,stage,counter,list:find('.review-list'),feedback,reviewThread,Pop,isShown,
-      shows:note => fileOf(note) === doc && !note.waiting && !note.lost && (doc.places?.shows?.(note) ?? true),
+    const comments = contents.add({root,stage,into,isShown,current:() => doc,docs:() => docs,
+      canPick:entry => canPick(entry),picked:value => doc?.live?.pick(value),
+      canDraw:() => !doc?.live || doc.live.isReady(),
+      shows:note => fileOf(note) === doc && (doc.places?.shows?.(note) ?? true),
       repaint() {
         doc?.image?.refresh();
         doc?.live?.share();
-        drawing.refresh();
-        gone.refresh(notes.active());
         counted();
       },
-      prepare(note) {
-        passages.pick(false);
+      open(note) {
         if (fileOf(note) !== doc || !isShown()) open(fileOf(note));
         // The comment has its place only after the file is here.
         if (note.waiting) {
@@ -93,40 +84,16 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
           content.load(doc).then(() => reveal(mark));
           return false;
         }
-        if (note.lost) showGone(note);
-        doc.places?.reach?.(note);
-        drawing.reach(note);
-        if (!note.strokes) return true;
-        note.target.scrollIntoView({block:'nearest'});
-        return false;
-      },
-      bring(note) {
-        const {target} = note;
-        if (doc.places?.bring && !note.lost) return doc.places.bring(note);
-        const details = target.closest('details'), trial = target.closest('.trial');
-        if (details) details.open = true;
-        if (trial) trial.hidden = false;
-        target.scrollIntoView({block:'center',inline:'nearest'});
-      },
-      // The number of a drawing keeps its comment open.
-      stays:(event,active) => doc?.places?.holds?.(event.target) ||
-        active?.pin && (event.target === active.target || active.band?.contains(event.target))});
-    const {annotations,documents,show,close,refresh} = notes;
-    const gone = createGoneText(stage);
-    function showGone(note) {
-      gone.show(note);
-      notes.thread.place();
-    }
+      }});
+    const {notes,drawing,passages} = comments,{annotations,documents,show,close,refresh} = notes;
     function reveal(mark) {
       const note = annotations.find(entry => entry.mark === mark);
       if (note && !note.waiting) show(note,true);
     }
 
-    const passages = createPassages({root,inspect,docs:() => docs,current:() => doc,notes,isShown,Pop,
-      picked:value => doc?.live?.pick(value)});
     const {prepare,draw,drawSample,showCut,canPick} = createKinds({...services,disk,steps,openWith,added,
       unknown:(...request) => content.unknown(...request),
-      viewer:{notes,drawing,passages,open,docAt,showGone,changed:entry => {if (entry === doc) refreshHead()}}});
+      viewer:{notes,drawing,passages,review:comments.review,open,docAt,changed:entry => {if (entry === doc) refreshHead()}}});
     const content = disk && require('files/content')({disk,prepare,draw,notes,esc,fileName,
       formatOf:path => added(path) && {kind:'added'},
       shown:entry => entry === doc && isShown(),
@@ -138,9 +105,8 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
         refresh();
       }});
     function refreshHead() {
-      inspect.hidden = !canPick(doc);
       changed(doc);
-      drawing.show();
+      comments.show();
     }
     // A file is drawn when it opens for the first time.
     function ready(entry) {
@@ -232,7 +198,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
     const viewer = {
       root,notes,drawing,docs,addDoc,addText,
       /** A comment or a drawing is open, so it takes Esc first. */
-      isBusy:() => !!notes.active() || root.classList.contains('picking') || !!root.querySelector('.drawing'),
+      isBusy:comments.isBusy,
       docOf,docAt,fileAt,fileOf,ready,open,refreshHead,keep,release,look,
       current:() => doc,
       has:notes.has,sync:notes.sync,
@@ -272,11 +238,10 @@ module.exports = function createViewers({disk:ownDisk,diskOf,feedback:message,re
         doc?.image?.player?.pause();
         close();
         content?.close(docs);
-        passages.stop();
-        notes.stop();
+        comments.remove();
         viewers.splice(viewers.indexOf(viewer),1);
         // Comments for the message stay in the draft, and Files can show them.
-        if (documents === message.documents) for (const {mark} of annotations) if (mark) home?.keep(mark);
+        if (!into) for (const {mark} of annotations) if (mark) home?.keep(mark);
       }
     };
     viewers.push(viewer);

@@ -11,7 +11,7 @@ const coverTab = require('extensions/tab-comments');
 /**
  * viewers(): the viewers of files, see files/viewer.js.
  */
-module.exports = function createComments({viewers,feedback,snapshots,reviewThread,panels,Pop,createShelf}) {
+module.exports = function createComments({viewers,contents,feedback,snapshots,reviewThread,panels,Pop,createShelf}) {
   // The tabs of each extension, also after it went off: {name: [{root, notes}]}.
   const kept = new Map(),reviews = [];
 
@@ -64,7 +64,7 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
           box.append(root);
           const title = root.querySelector('.review-file');
           if (head) title.replaceWith(head);
-          const viewer = create({root,feedback:into,place,changed(file) {
+          const viewer = create({root,into,place,changed(file) {
             if (file) shown?.(file.name);
             Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''});
           },bring:bring && guard(bring),isShown:() => root.getClientRects().length > 0});
@@ -143,7 +143,7 @@ module.exports = function createComments({viewers,feedback,snapshots,reviewThrea
       /** Returns whether the tab got the comments. */
       cover(tab) {
         if (!isNeeded()) return false;
-        tabs.push(coverTab(tab,{markup:viewers().markup,feedback,snapshots,reviewThread,panels,Pop}));
+        tabs.push(coverTab(tab,{markup:viewers().markup,contents,panels}));
         return true;
       },
       remove() {

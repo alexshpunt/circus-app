@@ -11,12 +11,12 @@ function paint(root,ranges){
   }
 }
 
-module.exports=function createNotes({root,stage,counter,list,feedback,reviewThread,panels,Pop,
+/** annotations: the array that keeps the comments, by default a new one. */
+module.exports=function createNotes({root,stage,counter,list,annotations=[],feedback,reviewThread,panels,Pop,
   isShown=()=>panels.currentPane()===root.id,
   shows=()=>true,repaint=()=>{},prepare,bring,
   // The number of a drawing keeps its comment open.
   stays=(e,active)=>active?.pin&&(e.target===active.target||active.band?.contains(e.target))}){
-  const annotations=[];
   let active,dismissed=false;
   const {documents}=feedback;
   const thread=reviewThread({stage,refresh,close,annotations,documents});
@@ -131,6 +131,8 @@ module.exports=function createNotes({root,stage,counter,list,feedback,reviewThre
     stop(){listening.abort();documents.unfollow?.(sync)},
     annotations,documents,thread,show,close,refresh,sync,
     active:()=>active,dismissed:()=>dismissed,
+    // What a view with marks of its own needs, such as a picture or a sound.
+    review:{annotations,show,close,refresh,place:thread.place,documents,isActive:element=>active?.target===element,dismissed:()=>dismissed},
     has:mark=>!!noteOf(mark),
     reveal(mark){const a=noteOf(mark);if(a)show(a,true)}
   };
