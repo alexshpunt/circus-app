@@ -142,6 +142,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box,input,actions,body:find('.thread-body'),status:find('.thread-status'),
     button:id => actions.querySelector(`[data-act="${id}"]`),
     show(large) {
+      tools.after(edit);
       box.hidden = false;
       if (!box.matches(':popover-open')) box.showPopover();
       expanded = large;
@@ -161,7 +162,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       if (files?.length) tools.lastChild.append(attachments.show(files));
       expanded = true;
       resize();
-      edit.hidden = true;
+      edit.remove();
       position();
       find('button').focus(inFront);
     },
