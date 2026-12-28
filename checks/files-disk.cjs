@@ -312,11 +312,11 @@ async function main() {
   if (!await at('#docFiles').isVisible()) await openView(app,'Files');
   assert.equal(await count.innerText(),before);
   disk.write('src/pay.js',code(['later','early',...LINES]));
+  // An open comment holds the old lines, so the new ones come first.
+  await line(1).filter({hasText:'later'}).waitFor();
   await showNotes();
   await note('line3').click();
   await popup.waitFor();
-  // The page shows the new lines a moment after the file changed.
-  for (let i = 0; i < 50 && (await marked())[0] !== 5; i++) await page.waitForTimeout(100);
   assert.deepEqual(await marked(),[5,9,22]);
   assert.equal(await popup.locator('textarea').inputValue(),'Why three?');
   await page.keyboard.press('Escape');

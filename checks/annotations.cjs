@@ -77,6 +77,8 @@ async function check(page) {
   for (const side of [false, true]) {
     if (side) await at('#sideDraft').click();
     await at('#input:visible,.ProseMirror:visible').fill('left right');
+    // Right after such a fill ProseMirror puts the caret back for about 50 ms. No user is that fast.
+    await page.waitForTimeout(150);
     await key('Home');
     for (let i = 0; i < 5; i++) await key('ArrowRight');
     await select(page, reply, 'Press');
