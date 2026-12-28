@@ -11,7 +11,7 @@ const createAddressField = require('./address-field');
 const asIs = url => url;
 const LOAD = 350;
 // Every part of a page can be marked, not only its text.
-const PARTS = 'a,label,input,figure,form,header';
+const PARTS = 'a,label,input,figure,form,header,.brand';
 
 module.exports = function startSamples(circus) {
   const {kit} = circus,{icon,textIcon,clock,row:rowHtml} = kit,history = createSampleHistory(),bookmarks = shareChanges(history.bookmarks);

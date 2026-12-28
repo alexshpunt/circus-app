@@ -37,7 +37,7 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   const rows = rowsOf(files);
   const docs = rows.filter(row => row.file).map(({file:edit}) => {
     const diff = editDiff(edit);
-    return {name:edit.path,changes:edit,page,diff,blocks:layout.blocksOf(diff.rows),answer:edit.answer};
+    return {name:edit.path,changes:edit,takesMany:true,page,diff,blocks:layout.blocksOf(diff.rows),answer:edit.answer};
   });
   // A drawing belongs to the page as a whole, because the screen can show several files. The lines take the selected text (line-notes.js).
   const sheet = {name:'Changes',page};

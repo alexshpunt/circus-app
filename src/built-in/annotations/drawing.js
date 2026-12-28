@@ -210,7 +210,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
         tools.show(true,active,active);
       } else {
         tools.bar.classList.toggle('over',active);
-        tools.show(active || !!(doc?.picture || doc?.film),active || !!doc?.image);
+        tools.show(active || !!doc?.hasPen,active || !!doc?.image);
       }
       // A document that has its own tools, such as a sound, has no bar for Undo.
       if (tools.steps.parentElement !== (tools.bar.hidden ? counter.parentElement : tools.bar)) tools.bar.hidden ? counter.before(tools.steps) : tools.bar.firstElementChild.after(tools.steps);

@@ -85,7 +85,7 @@ Give both plans the same 14-day trial. Do not ask for a card. At the end of the 
     target.scrollIntoView({block:'center',inline:'nearest'});
   }};
   return [
-    {name:'Pricing.html',href:'#pricing-html',page,source:html,places},
+    {name:'Pricing.html',href:'#pricing-html',page,source:html,places,parts:'.brand,.billing,.plans,.faq'},
     {name:'Brief.md',href:'#pricing-md',page:note,source:brief},
     {name:'Mobile.png',href:'#pricing-png',page:document.createElement('div'),picture:samplePicture()},
     {name:'Switch.mp4',href:'#pricing-mp4',page:document.createElement('div'),film:sampleVideo()},

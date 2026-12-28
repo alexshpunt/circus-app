@@ -153,8 +153,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     remember(a);
     close();getSelection().removeAllRanges();
     documents.commit(mark);
-    // A picture or a diff often gets several comments in a row.
-    if(!a.pin&&!a.doc.changes)panels.closeIfCompact();
+    if(!a.pin&&!a.doc.takesMany)panels.closeIfCompact();
     if(panels.currentPane())a.doc.page.focus({preventScroll:true});
   }
   function dismiss(){

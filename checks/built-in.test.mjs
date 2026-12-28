@@ -64,6 +64,18 @@ test('the core does not import or name an extension',() => {
   }
 });
 
+// A content says how its places work, see src/contents/places.js. So a new kind needs no change in the annotator.
+const KIND = /\b(doc|document|host|content|file)\??\.(kind|film|sound|model|sheet|changes|diff|live|terminal)\b|['"`][^'"`\n]*\.(diff-page|sheet-|sound-|film-|model-view|pricing|page-figure)/;
+const namesKind = files => Object.entries(files).filter(([,text]) => KIND.test(text)).map(([file]) => file);
+
+test('the comments name no kind of content',() => {
+  const files = filesOf('annotations');
+  assert.deepEqual(namesKind(files),[]);
+  for (const planted of ['if (doc.film) return;',"root.querySelector('.sheet-grid')"]) {
+    assert.deepEqual(namesKind({...files,'notes.js':files['notes.js'] + planted}),['notes.js'],planted);
+  }
+});
+
 test('an import of the core fails when the extension starts',() => {
   const file = `built-in/${folders[0]}/index.js`;
   const [{source}] = bundleBuiltIn(path => path === file ? "require('panels/index');\nmodule.exports = () => {};" : read(path));

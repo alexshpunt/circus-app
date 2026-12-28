@@ -1,7 +1,7 @@
 // Comments on the text and the elements of a document. Review and Files use the same ones.
 // A selection comments on the text. "Select element" comments on a paragraph, a title or a figure as a whole.
-const STOPS = 'p,li,h1,h2,h3,pre,.brand,.page-figure';
-const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,.brand,section,blockquote,ul,.billing,.plans,.faq,.page-figure';
+const STOPS = 'p,li,h1,h2,h3,pre';
+const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,section,blockquote,ul';
 
 // `docs` gives all documents, `current` the one in the panel. `parts` are more elements to choose from,
 // also those that one document has.
@@ -23,7 +23,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,panels
     const doc = current(), {annotations,show} = notes, quote = quoteOf(doc,target,range).trim();
     if (!quote) return;
     const title = () => [...doc.page.querySelectorAll('h1,h2')].filter(element => element === target || element.compareDocumentPosition(target) & 4).at(-1)?.textContent;
-    const scope = target.closest('[data-scope]')?.dataset.scope || title() || doc.scope || 'Brief';
+    const scope = target.closest('[data-scope]')?.dataset.scope || title() || doc.scope || doc.name;
     const sameStart = other => other?.startContainer === range.startContainer && other.startOffset === range.startOffset;
     const existing = annotations.find(note => note.target === target && note.quote === quote && (range ? sameStart(note.range) : !note.range));
     show(existing || {doc,target,range,scope,quote,messages:[],text:'',...(doc.placeOf && {source:doc.placeOf(scope)})});

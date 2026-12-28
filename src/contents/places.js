@@ -13,7 +13,13 @@
 //   picture(marks)    {name, url}: a picture of the places for the agent
 //   holds(element)    whether a press on this element keeps the comment open
 //   surface(part), part()  what the pen draws on, and the part of the content that shows now
-// A note can say where its menu stands with `around(writing)`, see document-review/menu-place.js.
+// More of a document, also optional:
+//   scope             where a comment belongs that has no title before it
+//   parts             a selector of more elements of this document that the user can select
+//   textOf(range)     the text of a range or an element, if the page itself does not have it in the right form
+//   hasPen            the content itself takes the lines of the pen, so its drawing tools always show
+//   takesMany         the user often writes several comments in a row, so a narrow window stays at the content after each one
+// A note can say where its menu stands with `around(writing)`, see menu-place.js of the annotator.
 
 // The steps from the page to a node. A comment must not keep nodes: they are gone after a restart.
 function pathTo(page,node) {

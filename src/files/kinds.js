@@ -101,7 +101,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
     },
     sheet:doc => require('files/sheet')(doc,{notes,esc}),
     picture(doc) {
-      Object.assign(doc,{picture:doc.file.picture,film:doc.file.film});
+      Object.assign(doc,{picture:doc.file.picture,film:doc.file.film,hasPen:true});
       doc.image = reviewPicture(doc,{...viewer.review,tools:drawing.tools});
     },
     async added(doc) {

@@ -61,7 +61,7 @@ module.exports = function createLargePicture({preview,contents,reviewPicture,com
     stage.append(page);
     drawing.load(shot);
     // Files can have a file with the same name.
-    const entry = {name:`${shot.name} in the chat`,label:shot.name,page,shot,picture:shot.url,size:shot.size,answer:false};
+    const entry = {name:`${shot.name} in the chat`,label:shot.name,page,shot,picture:shot.url,size:shot.size,hasPen:true,answer:false};
     entry.image = reviewPicture(entry,{...content.review,tools:drawing.tools});
     docs.push(entry);
     return entry;

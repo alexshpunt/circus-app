@@ -45,7 +45,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
       page.tabIndex = 0;
       page.hidden = true;
       page.setAttribute('aria-label',file.path);
-      const entry = {name:file.path,label:fileName(file.path),file,page,disk:file.disk,source:file.text || file.source || '',scope:'Start',places:file.places,
+      const entry = {name:file.path,label:fileName(file.path),file,page,disk:file.disk,source:file.text || file.source || '',scope:'Start',places:file.places,parts:file.parts,
         placeOf:scope => scope === fileName(file.path) ? scope : `${fileName(file.path)} · ${scope}`,
         // An agent answers in the chat, not next to a file.
         ...(disk && {answer:false})};
