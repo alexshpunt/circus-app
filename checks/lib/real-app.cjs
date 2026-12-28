@@ -74,7 +74,7 @@ function startWatcher({home,env}, take) {
   };
 }
 
-/** Starts everything and opens the window. Returns {page, app, model, home, folder, reload, openChat, close}. */
+/** Starts everything and opens the window. Returns {page, app, model, home, folder, reload, chat, killHost, close}. */
 async function startApp(browser) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model);
   const page = await (await browser.newContext({viewport:{width:1500,height:950}})).newPage();
@@ -98,11 +98,27 @@ async function startApp(browser) {
       await reloadNative(page);
       await app.locator('#input:visible').waitFor();
     },
-    /** Opens a new chat with Pi in the project. */
-    async openChat() {
-      await page.waitForFunction(() => runner.agents?.on().agents().length);
-      await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder}}),folder);
-      await app.locator('#input:visible').waitFor();
+    chat:{
+      /** Opens a new chat with Pi in the project. */
+      async open() {
+        await page.waitForFunction(() => runner.agents?.on().agents().length);
+        await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder}}),folder);
+        await app.locator('#input:visible').waitFor();
+      },
+      async send(text) {
+        await app.locator('#input').fill(text);
+        await app.locator('#input').press('Enter');
+      },
+      /** Waits for an answer with this text. */
+      answered:text => app.locator('#chat .reply',{hasText:text}).waitFor(),
+      /** The messages and the answers in their order. */
+      texts:async () => (await app.locator('#chat .bubble,#chat .reply').allInnerTexts()).map(text => text.trim())
+    },
+    /** Kills the agent host as a crash does. Circus Core starts the next one. */
+    killHost() {
+      const hosts = processesOf(home).filter(pid => readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0')[1] === 'agent-host');
+      if (hosts.length !== 1) throw new Error(`${hosts.length} agent hosts run`);
+      process.kill(hosts[0],'SIGKILL');
     },
     async close() {
       await page.context().close();
@@ -115,4 +131,4 @@ async function startApp(browser) {
   };
 }
 
-module.exports = {startApp,processesOf};
+module.exports = {startApp};
