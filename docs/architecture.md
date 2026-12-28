@@ -33,7 +33,7 @@ Each chat has an agent process of its own. A crash, a restart or an update of on
 
 ### Circus keeps the history for the screen
 
-The agent keeps its session for the model. The host saves each message for the screen as it arrives, and it never reads the session files of an agent. A chat opens from this history at once, also while its agent sleeps. When the agent starts, the host adds what is missing. If the two differ, the agent wins. Messages that the agent forgot stay in the chat.
+The agent keeps its session for the model. The host saves each message for the screen as it arrives, and it never reads the session files of an agent. A chat opens from this history at once, also while its agent sleeps. When the agent starts, the host adds what is missing. If the two differ, the agent wins. Messages that the agent forgot stay in the chat. [The search](./search.md) reads this history too, on each machine for itself.
 
 ### Any machine
 

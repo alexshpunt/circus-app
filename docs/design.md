@@ -132,6 +132,12 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
 
+## Search
+
+[Search](./search.md) has the rules of both searches: over all chats in the sidebar, and in the open chat.
+
+The buttons inside a search field are flat, because the field is a recess and a raised plate in it would be a second layer. Their plate comes with the pointer. They keep 4px to each edge of the field, as the buttons of a card do.
+
 ## Archive
 
 × closes a chat in one step. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.

@@ -81,6 +81,17 @@ function treeGaps(tree) {
         return style.outlineStyle === 'solid' && Math.round((next.getBoundingClientRect().left+room-ring)*10)/10;
       }),2,'The focus ring leaves 2px to the next button');
     }
+    await tree.locator('.finder input').fill('the');
+    await tree.locator('#found mark').first().waitFor();
+    await look('search-all');
+    await tree.locator('.finder .find-options').click();
+    await look('search-options');
+    await page.keyboard.press('Escape');
+    await tree.locator('.finder .clear').click();
+    await at('#findChat').click();
+    await at('#chatFind input').first().fill('the');
+    await look('search-chat');
+    await page.keyboard.press('Escape');
     await row('Tax return').click({button:'right'});
     await at('.sidebar-menu.show').getByRole('menuitem',{name:'Hide',exact:true}).click();
     await row('Hidden').locator('.primary').click();
