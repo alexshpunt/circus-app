@@ -126,8 +126,11 @@ function playAgent() {
   window.startHelpers = () => tell(started);
   // An agent claims or releases Free, or the user writes to Scout.
   window.follow = ({freeOwner,scoutWithUser}) => tell([started[0],helper('Scout','Owner',scoutWithUser),helper('Free',freeOwner),started[3]]);
-  window.work = (session,state) =>
-    line(session,{method:'session/update',params:{sessionId:session,update:{sessionUpdate:'state_update',state,...(state === 'idle' && {stopReason:'end_turn'})}}});
+  window.work = (session,state) => {
+    const update = facts => line(session,{method:'session/update',params:{sessionId:session,update:facts}});
+    if (state === 'running') update({sessionUpdate:'user_message',messageId:crypto.randomUUID(),content:[{type:'text',text:'Go on'}]});
+    update({sessionUpdate:'state_update',state,...(state === 'idle' && {stopReason:'end_turn'})});
+  };
   window.givenBack = [];
   function playApp({op,id,session,message}) {
     if (op === 'join') tell(sessionStorage.getItem('restore') ? started : []);
