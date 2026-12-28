@@ -34,6 +34,7 @@ a.embed-name:not(:hover) {text-decoration:none}
 .bubble .embed-sound {width:420px;margin:0}
 /* A file of the user stands as it did when it went. */
 .reply-embed.reply-embed.attached {display:inline-block;vertical-align:middle}
+.reply-embed.attached>:is(img,.resource) {margin-block:0}
 .embed-page {position:relative}
 .embed-page iframe {display:block;width:100%;border:0}
 .embed-page iframe.starting {position:absolute;visibility:hidden}
