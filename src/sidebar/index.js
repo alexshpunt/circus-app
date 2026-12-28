@@ -9,7 +9,7 @@ const root = mount.attachShadow({mode:'open'});
 root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-styles')}${require('sidebar/helper-styles')}</style>
   <nav aria-label="Projects and chats">
     <header class="sidebar-head">${require('circus').brand}${require('sidebar/back')}<div class="create"></div></header>
-    <div id="tree"></div>
+    <div id="tree"><div id="list"></div><div id="shelf" hidden></div></div>
     <div id="sections"></div>
     <div id="drag-status" role="status" class="sr-only"></div>
     <div id="news" role="status" class="sr-only"></div>

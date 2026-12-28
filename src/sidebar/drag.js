@@ -29,18 +29,20 @@ function insertAt(parent,before,left,right,y) {
 function destination(x,y) {
   const element = root.elementFromPoint(x,y);
   if (!tree.contains(element)) return;
+  // Hidden is a mark and not a place, so nothing goes there by a drag.
+  if (shelf.contains(element)) return;
   const empty = element.closest('.empty');
   if (empty) {
     const row = empty.closest('.entry')?.querySelector('.row');
     return row && inside(rowItem(row),row);
   }
-  const rows = [...tree.querySelectorAll('.row')];
+  const rows = [...list.querySelectorAll('.row')];
   for (const row of rows) {
     const rect = row.getBoundingClientRect();
     if (y > rect.bottom+2) continue;
     return rowDestination(row,(y-rect.top)/rect.height);
   }
-  const last = tree.lastElementChild.getBoundingClientRect();
+  const last = (list.lastElementChild ?? head).getBoundingClientRect();
   return insertAt(state.root,undefined,last.left,last.right,last.bottom+2);
 }
 function rowDestination(row,ratio) {
@@ -75,12 +77,12 @@ function updateHints() {
 }
 function autoScroll() {
   if (!drag?.active) return;
-  const rect = tree.getBoundingClientRect();
+  const rect = list.getBoundingClientRect();
   const {x,y} = drag;
   if (x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) {
     const direction = y < rect.top+autoScrollEdge ? -1 : y > rect.bottom-autoScrollEdge ? 1 : 0;
     if (direction) {
-      tree.scrollTop += direction*7;
+      list.scrollTop += direction*7;
       updateHints();
     }
   }

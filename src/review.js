@@ -38,7 +38,7 @@ window.demo={
   focusDraft:()=>draftEditor.focus(),
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
-  agent:currentAgent,logo:require('circus').logo,
+  agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
   openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow:extensions.meetWindow,updates,
   // With the tree, one troupe serves the rows and the chat.
   perform:paused=>{if(!window.demo.projects)agentTurn.perform(paused)},

@@ -1,4 +1,4 @@
-const tree = $('#tree');
+const tree = $('#tree'),list = $('#list'),shelf = $('#shelf');
 const nav = $('nav');
 const head = $('.sidebar-head');
 const text = (kind, name) => `<span class="${kind}">${esc(name)}</span>`;
@@ -31,7 +31,7 @@ function topicRow(item,{fold = '',room} = {}) {
 function groupRow(item,appearance) {
   const {classes,word,title} = groupState(item);
   // In the archive a press brings the project back, so there it does not open.
-  const [arrow,fold,create] = item.parked ? ['','',''] : [chevron(),`aria-expanded="${item.expanded}"`,creationActions(item)];
+  const [arrow,fold,create] = item.parked ? ['','',''] : [chevron(),`aria-expanded="${item.expanded}"`,isHidden(item) ? '' : creationActions(item)];
   return `<div class="row group ${classes}" data-id="${item.id}">
     ${light}${primary(projectIcon(appearance)+text('name',item.name)+arrow+word,title,fold)}
     ${create}${closeAction(item)}
@@ -39,7 +39,7 @@ function groupRow(item,appearance) {
 }
 function visibleChildren(parent) {
   const rows = parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
-  return rows.filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked);
+  return rows.filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent)));
 }
 function entry(item) {
   if (item.type === 'topic') {
@@ -47,7 +47,7 @@ function entry(item) {
     return helpers.length ? ownerEntry(item,helpers) : `<div class="entry">${topicRow(item)}</div>`;
   }
   const children = visibleChildren(item);
-  const empty = '<div class="empty">Empty project</div>';
+  const empty = `<div class="empty">${holdsHidden(item) ? 'All in this project is hidden' : 'Empty project'}</div>`;
   const body = item.expanded && !item.parked
     ? `<div class="children">${children.map(entry).join('') + archiveSection(item) || empty}</div>`
     : '';
@@ -80,17 +80,22 @@ function focusItem(item, action='open') {
 }
 function render(focus, action) {
   if (drag) finishDrag(false);
-  const scroll = tree.scrollTop;
-  const left = tree.scrollLeft;
-  keepRename(() => {tree.innerHTML = visibleChildren(state.root).map(entry).join('') + archiveSection(state.root)});
-  tree.scrollTop = scroll;
-  tree.scrollLeft = left;
+  bringOutActive();
+  const scroll = list.scrollTop;
+  const left = list.scrollLeft;
+  keepRename(() => {
+    list.innerHTML = visibleChildren(state.root).map(entry).join('') + archiveSection(state.root);
+    drawShelf();
+  });
+  list.scrollTop = scroll;
+  list.scrollLeft = left;
   if (focus) focusItem(focus,action);
   showAgents();
   listChats();
 }
 function toggle(item,action) {
-  if (item.type === 'history') item.parent.archiveOpen = !item.parent.archiveOpen;
+  if (item.opens) item.parent[item.opens] = !item.parent[item.opens];
+  else if (item.type === 'history') item.parent.archiveOpen = !item.parent.archiveOpen;
   else item.expanded = !item.expanded;
   render(item,action);
   const row = nav.querySelector(`.row[data-id="${item.id}"]`);
@@ -98,6 +103,8 @@ function toggle(item,action) {
 }
 function rowItem(button) {
   const id = button.closest('[data-id]')?.dataset.id;
+  if (id === 'hidden:') return shelfRow();
+  if (id?.startsWith('around:')) return aroundRow(get(id.slice(7)));
   return id?.startsWith('past:') ? archiveRow(get(id.slice(5))) : get(id);
 }
 nav.addEventListener('click', event => {
@@ -109,6 +116,7 @@ nav.addEventListener('click', event => {
       if (item.type === 'topic') return requestTopic(item);
       return isClosed(item) ? restoreProject(item) : toggle(item);
     case 'fold': return toggle(item,'fold');
+    case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
     case 'park': return item.type === 'group' ? closeProject(item) : closeChat(item);
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
@@ -128,7 +136,7 @@ nav.addEventListener('keydown', event => {
   const index = items.indexOf(event.target);
   if (index < 0) return;
   const item = rowItem(event.target);
-  const step = Math.max(1,Math.floor(tree.clientHeight/50));
+  const step = Math.max(1,Math.floor(list.clientHeight/50));
   const positions = {ArrowUp:index-1, ArrowDown:index+1, Home:0,End:items.length-1,PageUp:index-step,PageDown:index+step};
   if (event.key in positions) {
     event.preventDefault();
@@ -141,7 +149,7 @@ nav.addEventListener('keydown', event => {
     if (folds && right !== (folds.getAttribute('aria-expanded') === 'true')) return toggle(item);
     const entry = event.target.closest('.entry');
     if (right) entry?.querySelector(':scope > .children .primary')?.focus();
-    else if (entry?.parentElement === tree) focusItem(state.root);
+    else if ([list,shelf].includes(entry?.parentElement)) focusItem(state.root);
     else entry?.parentElement.closest('.entry')?.querySelector('.primary').focus();
   }
 });

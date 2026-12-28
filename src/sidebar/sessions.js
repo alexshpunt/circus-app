@@ -35,7 +35,7 @@ function readSession(info, item) {
 }
 // Answer whether the page must leave the focus alone.
 function showSession(target, item, pressed) {
-  const top = tree.scrollTop, left = tree.scrollLeft;
+  const top = list.scrollTop, left = list.scrollLeft;
   const keyboard = root.activeElement?.matches(':focus-visible');
   readSession(target.demo.sessionInfo(),item);
   state.selected = displayed = item;
@@ -43,8 +43,8 @@ function showSession(target, item, pressed) {
   target.demo.showLook();
   if (!away) item.unread = false;
   render();
-  tree.scrollTop = top;
-  tree.scrollLeft = left;
+  list.scrollTop = top;
+  list.scrollLeft = left;
   const stay = !mount.hidden && keyboard && !item.fresh;
   if (stay) focusItem(item);
   else if (!pressed) target.demo.focusDraft();
@@ -82,7 +82,7 @@ function snapshot() {
     return {...item,children:children.filter(child => !child.forking).map(copy)};
   }
   return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
-    answered:state.answered,agents:true,serial,scroll:tree.scrollTop,collapsed,width:mount.style.width};
+    answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,width:mount.style.width};
 }
 function revive(saved) {
   serial = saved.serial;
@@ -223,7 +223,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       workspace.loaded(main.id);
       // Nobody pressed anything yet, so the focus belongs to the message field.
       selectTopic(current,true);
-      if (restore) tree.scrollTop = restore.scroll;
+      if (restore) list.scrollTop = restore.scroll;
       reconnectAll();
     }
   };

@@ -43,7 +43,7 @@ async function closeAndRestore({page,tree,row,press,archive,isGone,question}) {
   assert.equal(await question.count(),0);
   await archive().click();
   await row('Tax return').waitFor();
-  assert.equal(await tree.locator('#tree > .entry').last().locator('.name').allTextContents().then(names => names.join()),'Archive,Tax return');
+  assert.equal(await tree.locator('#list > .entry').last().locator('.name').allTextContents().then(names => names.join()),'Archive,Tax return');
   await shot(page,'open');
   await row('Backend').locator('.primary').click();
   await archive('Development').waitFor({state:'detached'});

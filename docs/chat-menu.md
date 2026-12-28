@@ -1,6 +1,6 @@
 # Menu of a chat
 
-The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Reset to Default Name**, **Change Icon**, **Stop**, **Sleep** and **Delete**.
+The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Reset to Default Name**, **Change Icon**, **Stop**, **Sleep**, **Hide** and **Delete**.
 
 - **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. The menu opens no chat: the one on the screen stays there.
 - **Restart** ends the agent and starts it again with the same session. It asks first only while the agent works or waits for an answer. A sleeping agent has no process to restart, so the row is off.
@@ -10,6 +10,7 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 - **Change Icon** opens [the choice of an icon](../src/icon-picker.js) below the row, the same as in the panel that opens from the title of the chat. **Agent icon** is the mark of the agent. **More icons** opens about 120 icons in groups and takes an image of the user. The row shows each choice at once. Enter or a press elsewhere keeps it, Escape brings the old icon back.
 - **Stop** ends the current turn, as Esc in the chat does. The agent stays ready.
 - **Sleep** ends the process of the agent, and the chat stays in its place with a gray icon and name. The next message wakes the agent with the same session. It asks first only while the agent works or waits for an answer. The helpers of the chat work on. If the agent does not stop, the chat is awake again and a message says so. × on the row also ends the process, but moves the chat to the archive.
+- **Hide** takes the chat out of sight, and **Show** stands there instead while it is [hidden](./design.md#hidden). The row is off with the reason while the agent is active. A helper has no such row, because it goes with its owner.
 - **Delete** always asks, unless the user turned the question off. The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).
 
 The questions of Restart, Sleep and Delete have **Don't ask again** and a switch in **Settings → Questions**.

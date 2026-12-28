@@ -481,6 +481,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",
     "../../sidebar/panel.js",

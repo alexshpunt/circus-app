@@ -142,6 +142,18 @@ The archive has a trash of its own, which shows on hover as in any row. It delet
 
 Circus deletes its own chat and never the session files of the agent.
 
+## Hidden
+
+**Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.
+
+- **The place stays.** Hide is a mark on the row and not a move. **Show** brings the row back between the same neighbors.
+- **Hidden keeps to the bottom edge,** outside the scroll of the list, so it is always one press away. It takes at most half of the sidebar and scrolls inside. Without a hidden row there is no block.
+- **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
+- **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. On a pale row it brings back all that is hidden in the project.
+- **No notice after Hide and Show.** Each of them undoes the other in one step.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs a terminal in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. Circus knows only the terminals that the agent reports, and no other processes.
+- **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
+
 ## Comments on everything
 
 The user can comment on everything that the side panel shows, with the same comment window, the same list and the same drawing tools. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
