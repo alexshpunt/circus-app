@@ -648,6 +648,9 @@
   "annotations/text": [
     "../../annotations/text.js"
   ],
+  "message-parts": [
+    "../../message-parts.js"
+  ],
   "contents/index": [
     "../../contents/index.js"
   ],

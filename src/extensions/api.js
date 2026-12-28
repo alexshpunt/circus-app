@@ -7,11 +7,11 @@ const EVENTS = ['entries','draft','terminals'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, passwords, databases, isSample}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, databases, isSample}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,passwords,databases,isSample} = parts;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,databases,isSample} = parts;
   let kinds = 0,views = 0,hasComments = false;
   const undo = take => {own.undo.push(take)};
   const guardAll = options => Object.fromEntries(Object.entries(options)
@@ -102,6 +102,16 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       const added = comments.add({name,guard,guardAll},options);
       undo(added.remove);
       return added.comments;
+    },
+    /**
+     * Adds something to the next message of the user: {has(), take()}. The message goes with it, also without a text of the
+     * user. take() gives {text} when the message goes. More of a part is in message-parts.js. Returns {update()}: has()
+     * changed.
+     */
+    addMessagePart(part) {
+      const {update,remove} = messageParts.add(guardAll(part));
+      undo(remove);
+      return {update};
     },
     /**
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.

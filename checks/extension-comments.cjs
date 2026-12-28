@@ -18,7 +18,8 @@ const PLAN = `export default function (circus) {
     tab.box.innerHTML = '<div class="review-bar"><button>Again</button></div><div class="plan" style="flex:1;overflow:auto;padding:16px"><h2>Moving day</h2><ul>' + list() + '</ul><p>It starts at nine.</p></div>';
     tab.box.querySelector('button').onclick = () => {presses++;paint()};
   }
-  let late = 0;
+  let late = 0,hasDate = true;
+  circus.addMessagePart({has:() => hasDate,take() {hasDate = false;return {text:'The date is Sunday.'}}});
   const view = circus.addView('end-of-chat',box => {
     box.innerHTML = '<p>The van ' + (late < 2 ? 'comes at noon' : 'is late') + '.</p><button>Later: ' + late + '</button>';
     box.querySelector('button').onclick = () => {late++;view.update()};
@@ -164,6 +165,7 @@ const PLAN = `export default function (circus) {
   await page.waitForFunction(() => window.sent.length > 0);
   const [{prompt}] = await page.evaluate(() => window.sent),text = prompt.map(part => part.text ?? '').join('\n');
   for (const part of ['Plan view','Too late','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
+  assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
   assert.deepEqual(errors,[]);
 

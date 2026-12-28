@@ -36,6 +36,8 @@ module.exports=function createAnnotations(options){
   function restoreQueued(queue){
     for(const item of queue){
       for(const mark of item.marks||[]){
+        // Another part of the message can have marks too.
+        if(!marks.includes(mark))continue;
         mark.sent=false;
         selection.refresh(selection.rowFor(mark));
       }
@@ -61,7 +63,12 @@ module.exports=function createAnnotations(options){
   }
   return {
     documents:collection.documents,format:collection.format,
-    refresh:selection.refresh,has:()=>drafts().length>0,send:collection.send,
-    failNext:collection.failNext,seed,commentStep:editor.openStep,snapshot,restoreQueued,revealFeedback
+    failNext:collection.failNext,seed,commentStep:editor.openStep,
+    /** For message-parts.js. */
+    part:{
+      has:()=>drafts().length>0,hold:collection.hold,take:collection.take,sent:options.save,
+      leaving:collection.documents.sendQuotes,draftChanged:collection.documents.countQuotes,
+      returned:restoreQueued,drawn:selection.refresh,shown:revealFeedback,snapshot
+    }
   };
 };

@@ -245,7 +245,7 @@ function loadConversation(firstMessage){
 function save(){
   if(real)return saveReal();
   if(home||launch||cfg.review)return host.save(window,cfg);
-  cfg.annotations=feedback.snapshot(turns,st.queue);
+  cfg.annotations=messageParts.snapshot(turns,st.queue)??cfg.annotations;
   cfg.history=structuredClone(turns);
   for(const t of cfg.history){
     // A question, a failure and a silent command go on from the saved turn.
@@ -466,8 +466,9 @@ feedback=require('annotations')({
     if(group)openWork(group,true);
   },
   chat:$('chat'),history:$('activity'),turns,entries:cfg.annotations,composerIcon,chevron,keepSelection,clock,draftEditor,
-  canSend:()=>!disconnected&&!connecting&&!speechMode,submit,renderComposer,toast,save,updateJump
+  canSend:()=>!disconnected&&!connecting&&!speechMode,submit,sendMessage:messageParts.send,renderComposer,toast,save,updateJump
 });
+messageParts.add(feedback.part);
 contents.provide(require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}));
 if(panels)largePicture=require('annotations/large-picture')({preview:draftEditor.preview,feedback,snapshots,reviewPicture,reviewThread,Pop,composerIcon,toast});
 icons();menus();variant(host.compact);
@@ -500,7 +501,7 @@ if(panels&&(cfg.synthetic||real)){
 extensions.begin({
   panel:panels,passwords,databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),
+  isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,feedback,snapshots,reviewThread,panels,Pop,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})})
 });
