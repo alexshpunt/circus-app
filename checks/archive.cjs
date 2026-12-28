@@ -1,9 +1,9 @@
-// One press closes a chat or a project into the archive of its place. From there it comes back or goes for good.
+// The menu closes a chat or a project into the archive of its place. From there it comes back or goes for good.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {projectRow} = require('./lib/projects.cjs');
+const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 const errors = [];
@@ -16,11 +16,13 @@ async function open(browser, native) {
   const app = appOf(page),tree = app.locator('#projects');
   await tree.waitFor();
   const row = name => tree.locator('.row').filter({has:page.locator('.name',{hasText:new RegExp('^'+name+'$')})});
-  const press = async (name,action) => {
+  const trash = async name => {
     await row(name).hover();
     // The button of a folded chat with helpers is beside its row.
-    await tree.locator(`[data-action=${action}]`).and(tree.getByTitle(new RegExp(`^\\w+ ${name}( with its (helpers|chats))?$`))).click();
+    await tree.getByTitle(new RegExp(`^Delete ${name}$`)).click();
   };
+  // Archive is only in the menu, and an archived row has the trash.
+  const press = (name,action) => action === 'park' ? chooseIn(row(name),'Archive') : trash(name);
   const archive = project => tree.getByTitle('Show or hide archived chats'+(project ? ' in '+project : ''),{exact:true});
   const isGone = async name => {
     await row(name).waitFor({state:'detached'});
@@ -31,6 +33,11 @@ async function open(browser, native) {
 const shot = (page,name) => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/archive-${name}.png`});
 
 async function closeAndRestore({page,tree,row,press,archive,isGone,question}) {
+  // Nothing next to a name can close it by mistake.
+  for (const name of ['Backend','Tax return','Development']) {
+    await row(name).hover();
+    assert.equal(await tree.getByTitle(new RegExp(`^(Archive|Close|Delete) ${name}`)).count(),0,name);
+  }
   // The helpers of Backend work, so it asks first. Its archive stands at the end of its project.
   await press('Backend','park');
   await question.getByRole('button',{name:'Stop and archive'}).click();
@@ -71,11 +78,11 @@ async function deleteChats({page,app,tree,row,press,archive,isGone,question}) {
   await press('Backend','delete');
   assert.ok(await isGone('Backend'));
 
-  // The settings turn the question on again. The question about work in progress was never off.
+  // The settings turn the question on again. The question about work in progress has no switch.
   await app.locator('#foot button').click();
   const settings = app.locator('#settings');
   await app.locator('#sections button',{hasText:'Questions'}).click();
-  assert.ok(await settings.locator('[data-question=archive]').isChecked());
+  assert.equal(await settings.locator('[data-question=archive]').count(),0);
   assert.equal(await settings.locator('[data-question=delete]').isChecked(),false);
   await shot(page,'settings');
   await settings.locator('[data-question=delete]').check();
@@ -86,13 +93,33 @@ async function deleteChats({page,app,tree,row,press,archive,isGone,question}) {
   await page.keyboard.press('Escape');
   assert.equal(await row('Website').count(),1);
 
-  // Work in progress asks, and the answer can be remembered too.
+  // Work in progress always asks, also when the user turned the question of Delete off.
+  await app.locator('#foot button').click();
+  await app.locator('#sections button',{hasText:'Questions'}).click();
+  await settings.locator('[data-question=delete]').uncheck();
+  await page.keyboard.press('Escape');
+  await chooseIn(row('Release notes'),'Delete');
+  await question.getByText('is still working').waitFor();
+  assert.equal(await question.locator('input').count(),0);
+  await question.getByRole('button',{name:'Cancel'}).click();
   await press('Release notes','park');
-  await question.getByText('Don’t ask again').click();
+  await question.getByText('is still working').waitFor();
+  assert.equal(await question.locator('input').count(),0,'nobody can turn this question off');
   await shot(page,'busy');
   await question.getByRole('button',{name:'Stop and archive'}).click();
   await row('Release notes').locator('[data-action=delete]').waitFor({state:'attached'});
   assert.match(await row('Release notes').getAttribute('class'),/asleep/);
+}
+
+// A chat cannot close while its agent starts. An open menu does not change, so it opens again.
+async function hasStarted(page, row) {
+  const archive = appOf(page).locator('.sidebar-menu.show').getByRole('menuitem',{name:'Archive',exact:true});
+  for (let isOff = true; isOff;) {
+    await row.click({button:'right'});
+    isOff = await archive.isDisabled();
+    await page.keyboard.press('Escape');
+    if (isOff) await page.waitForTimeout(100);
+  }
 }
 
 // The first chat of the window holds the sidebar. It goes like any other, and the rest stays after a reload.
@@ -101,7 +128,7 @@ async function deleteFirst(browser) {
   const first = 'Session \\d+';
   await app.locator('#input').fill('Name three rivers');
   await app.locator('#input').press('Enter');
-  await row(first).locator('[data-action=park]').waitFor({state:'attached'});
+  await hasStarted(view.page,row(first));
   await press(first,'park');
   await question.or(archive()).first().waitFor();
   if (await question.count()) await question.getByRole('button',{name:'Stop and archive'}).click();
@@ -216,6 +243,7 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
   assert.equal(await row('Release notes').count(),0);
 }
 
+// Without the archive the menu has only Delete.
 async function keepClosed({page,app}, isOn) {
   await page.keyboard.press('Control+,');
   await app.locator('#sections button',{hasText:'Archive'}).click();
@@ -228,20 +256,21 @@ async function keepClosed({page,app}, isOn) {
 
 // The row of a closed chat goes at once, but its agent can take long to stop. Its project does not wait for that.
 async function deleteWhileAgentStops(browser) {
-  const view = await open(browser,true),{page,app,tree,row,press,isGone,question} = view;
+  const view = await open(browser,true),{page,app,tree,row,isGone,question} = view;
   await keepClosed(view,false);
-  await press('Competitor research','park');
-  if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
-  assert.ok(await isGone('Competitor research'));
+  const remove = async name => {
+    await chooseIn(row(name),'Delete');
+    await question.getByRole('button',{name:'Delete'}).click();
+    assert.ok(await isGone(name));
+  };
+  await remove('Competitor research');
   const closeLast = async () => {
     await row('Product name').locator('.primary').click();
     await row('Product name').and(tree.locator('.current')).waitFor();
     await app.locator('body').evaluate(() => {
       window.demo.sleep = () => new Promise((resolve,reject) => Object.assign(top,{endStop:resolve,failStop:reject}));
     });
-    await press('Product name','park');
-    if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
-    assert.ok(await isGone('Product name'));
+    await remove('Product name');
     await tree.getByText('Empty project').waitFor();
   };
   const deleteProject = async () => {
@@ -268,49 +297,54 @@ async function deleteWhileAgentStops(browser) {
   assert.equal(await row('Product name').count(),0);
 }
 
-// Without the archive × removes a chat or a project at once, also after a restart of the window.
+// Without the archive the menu has only Delete, and what goes stays away after a restart of the window.
 async function closeWithoutArchive(browser) {
-  const view = await open(browser,true),{page,tree,row,press,archive,isGone,question} = view;
+  const view = await open(browser,true),{page,app,tree,row,press,archive,isGone,question} = view;
   await press('Tax return','park');
   await archive().waitFor();
   const hasFocus = () => tree.evaluate(mount => !!mount.shadowRoot.activeElement?.closest('.row'));
   await keepClosed(view,false);
   // What was archived before stays.
   assert.equal(await archive().count(),1);
-  await tree.getByTitle('Close Morning photo walk',{exact:true}).waitFor({state:'attached'});
-  await press('Morning photo walk','park');
-  assert.ok(await isGone('Morning photo walk'));
-  assert.equal(await question.count(),0);
+  const menu = app.locator('.sidebar-menu.show');
+  for (const name of ['Morning photo walk','Marketing']) {
+    await row(name).click({button:'right'});
+    await menu.getByRole('menuitem',{name:'Delete',exact:true}).waitFor();
+    assert.equal(await menu.getByRole('menuitem',{name:'Archive',exact:true}).count(),0,name);
+    await page.keyboard.press('Escape');
+  }
+  const remove = async name => {
+    await chooseIn(row(name),'Delete');
+    await question.getByRole('button',{name:'Delete'}).click();
+    assert.ok(await isGone(name));
+  };
+  await remove('Morning photo walk');
   assert.ok(await hasFocus(),'the next row keeps the focus after the agent stopped');
   await archive().click();
   await row('Tax return').waitFor();
   assert.equal(await row('Morning photo walk').count(),0);
   await reloadNative(page);
-  await tree.getByTitle(/^Close Website/).waitFor({state:'attached'});
+  await row('Website').waitFor();
   assert.equal(await row('Morning photo walk').count(),0);
 
-  // Work in progress still asks. The helpers go with their owner, and no archive or Undo is left.
-  await press('Backend','park');
+  // Work in progress is named, also that of the helpers. They go with their owner, and no archive or Undo is left.
+  await chooseIn(row('Backend'),'Delete');
+  await question.getByText('work in progress').waitFor();
   await question.getByRole('button',{name:'Cancel'}).click();
   assert.equal(await row('Backend').count(),1);
-  await press('Backend','park');
-  await question.getByRole('button',{name:'Stop and close'}).click();
-  assert.ok(await isGone('Backend'));
+  await remove('Backend');
   assert.equal(await tree.locator('#notice').isVisible(),false);
   assert.equal(await archive('Development').count(),0);
 
-  // A project goes with its chats. One with an archive of its own asks, because that goes too.
-  await press('Marketing','park');
-  await question.or(archive('Product launch')).first().waitFor({timeout:500}).catch(() => {});
-  if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
-  assert.ok(await isGone('Marketing'));
+  // A project goes with its chats, also with those in an archive of its own.
+  await remove('Marketing');
   assert.ok(await hasFocus(),'the next row keeps the focus after the agents stopped');
   assert.equal(await archive('Product launch').count(),0);
   await keepClosed(view,true);
   await press('Website','park');
   await archive('Development').waitFor();
   await keepClosed(view,false);
-  await press('Development','park');
+  await chooseIn(row('Development'),'Delete');
   await question.getByText(/Delete .+ with \d+ chats?/).waitFor();
   await question.getByRole('button',{name:'Delete'}).click();
   assert.ok(await isGone('Development'));
@@ -319,11 +353,11 @@ async function closeWithoutArchive(browser) {
 
 // A closed project stays closed after a restart. The first chat holds the sidebar, also when its project goes.
 async function deleteProjectOfFirst(browser) {
-  const {page,app,tree,row,press,archive,isGone,question} = await open(browser,true);
+  const view = await open(browser,true),{page,app,tree,row,press,archive,isGone,question} = view;
   const first = 'Session \\d+';
   await app.locator('#input').fill('Name three rivers');
   await app.locator('#input').press('Enter');
-  await row(first).locator('[data-action=park]').waitFor({state:'attached'});
+  await hasStarted(view.page,row(first));
   await row(first).locator('.primary').dragTo(row('Renovation').locator('.primary'));
   await tree.locator('#notice').getByText('to Renovation').waitFor();
   await press('Renovation','park');

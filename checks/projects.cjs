@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {projectRow} = require('./lib/projects.cjs');
+const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 async function check(browser, native) {
@@ -233,10 +233,11 @@ async function check(browser, native) {
     const originalFolder = await at('#folder .path').innerText();
     await input.fill('Stay in launcher');
     const positions = () => tree.locator('.row').evaluateAll(rows => rows.map(r => r.getBoundingClientRect().top));
-    const archiveAction = tree.locator('.current [data-action=park]');
     const checkLauncher = async () => {
       assert.equal(await tree.locator('.current').count(),1);
-      assert.equal(await archiveAction.count(),0);
+      // A chat without an agent has no menu, so nothing there can close.
+      await tree.locator('.current').click({button:'right'});
+      assert.equal(await at('.sidebar-menu.show').count(),0);
     };
     await checkLauncher();
     await visit('Website');
@@ -444,7 +445,6 @@ async function check(browser, native) {
     }
     await at('#chat').getByText(/simulated session/).waitFor();
     await waitForChat('A new project chat');
-    assert.equal(await archiveAction.count(),1);
     assert.equal(await activeMark(),'Codex');
     await page.locator('#play').click();
     await input.fill('Another message');
@@ -456,8 +456,7 @@ async function check(browser, native) {
     await at('#chat .now').waitFor();
     assert.equal(await at('#chat').getByText('Stopped.').count(),0);
     await page.locator('#play').click();
-    await row('Website').hover();
-    await named('Archive Website').click();
+    await chooseIn(row('Website'),'Archive');
     await named('Show or hide archived chats in Development').click();
     assert.equal(await mark(named('Restore Website')),'Codex');
     await named('Restore Website').click();

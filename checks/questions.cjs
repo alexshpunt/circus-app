@@ -14,20 +14,24 @@ const SHOP = '/home/ada/shop',SITE = '/srv/site',shots = process.env.SHOTS;
 const PLAN = '# Payments\n\nThe ledger keeps each entry for ten years.\n\nThe webhook tells us about a payment in a second.\n';
 const block = (...lines) => ['```question' + lines[0],...lines.slice(1),'```'].join('\n');
 const PAY = 'Which way to pay?',PLANS = 'Which plans get it?',NAME = 'What do we call the third plan?',OLD = 'May I delete the old site?';
+// Everything that an answer can show, also above a question.
+const RICH = '<table><tr><th>Way</th><th>Sound</th></tr><tr><td>Ledger</td><td><audio src="tune.wav"></audio></td></tr></table>\n\n## Costs\n\n| Way | Cost |\n| --- | --- |\n| Webhook | `12` |\n\n```html live\n<p>A live page</p>\n```';
 const at = time => `2026-12-27T${time}:00.000Z`;
 const talks = {
-  shop:[{from_user:true,text:'Plan the payments',time:at('09:00')},{from_user:false,time:at('09:10'),text:['There are **two** ways. The ledger is safer.',
+  shop:[{from_user:true,text:'Plan the payments',time:at('09:00')},{from_user:false,time:at('09:10'),text:['There are **two** ways. The ledger is safer.',RICH,
     block('',PAY,'Context: plan.md','- Ledger | keeps each entry (recommended)','- Webhook | faster'),
     block('',PLANS,'- [ ] Start','- [ ] Team','- [ ] Pair'),
     block(' background',NAME,'For now: I write Team')].join('\n\n')}],
-  site:[{from_user:true,text:'Move the site',time:at('10:00')},{from_user:false,time:at('10:20'),text:['The new site works. The old one costs money until it is gone.',
+  site:[{from_user:true,text:'Move the site',time:at('10:00')},{from_user:false,time:at('10:20'),text:['The new site works. The old one costs money until it is gone. See [the log](log.md:3).',
     block(' background',OLD,'Urgent: the lease ends tonight','Context: notes.md','- Yes | nothing links to it','- No')].join('\n\n')}]
 };
 
 let failed;
 (async () => {
   const photo = execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc=size=320x240','-frames:v','1','-f','image2pipe','-c:v','png','-']);
-  const disks = {'':createDisk(SHOP,{'plan.md':PLAN,'photo.png':photo}),far:createDisk(SITE,{'notes.md':'# Old site\n\nNobody opened it in a month.\n'})};
+  const tune = execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','sine=duration=1','-f','wav','-']);
+  const disks = {'':createDisk(SHOP,{'plan.md':PLAN,'photo.png':photo,'tune.wav':tune}),
+    far:createDisk(SITE,{'notes.md':'# Old site\n\nNobody opened it in a month.\n','log.md':'# Log\n\nThe last visit was in May.\n'})};
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const page = await browser.newPage({viewport:{width:1500,height:950},reducedMotion:'reduce'}),errors = [];
   page.setDefaultTimeout(15000);
@@ -171,23 +175,60 @@ let failed;
 
   // A comment alone is an answer. One on the message and one on the file go together.
   const popup = context.locator('.review-thread');
-  async function writeIn(note) {
-    await popup.waitFor();
-    if (!await popup.locator('textarea').isVisible()) await popup.locator('[data-act=comment]').click();
-    await popup.locator('textarea').fill(note);
+  async function writeIn(note, box = popup) {
+    await box.waitFor();
+    if (!await box.locator('textarea').isVisible()) await box.locator('[data-act=comment]').click();
+    await box.locator('textarea').fill(note);
   }
-  async function comment(words, note, press = 'Add to answer') {
-    await context.locator('.review-page:not([hidden])').getByText(words).first().click({clickCount:3});
-    await writeIn(note);
-    await popup.getByRole('button',{name:press}).click();
-    await popup.waitFor({state:'hidden'});
+  async function comment(words, note, press = 'Add to answer', place = context) {
+    const box = place.locator('.review-thread');
+    await place.locator('.review-page:not([hidden])').getByText(words).first().click({clickCount:3});
+    await writeIn(note,box);
+    await box.getByRole('button',{name:press}).click();
+    await box.waitFor({state:'hidden'});
   }
   await comment('Nobody opened it','Not even a robot?');
   await context.getByRole('button',{name:'Message'}).click();
   await comment('The new site works.','On phones too?');
   await view.locator('.annotations',{hasText:'2 annotations'}).waitFor();
+
+  // The side panel stays beside the Inbox. A file that the message names opens there, and its comments go to the answer.
+  const panel = find('#panelHeader'),named = find('.ask-user-tab .file-view:not(.window-page *)').filter({visible:true}),boxOf = item => item.boundingBox();
+  await page.keyboard.press('Control+j');
+  await panel.waitFor({state:'hidden'});
+  const wide = await boxOf(view);
+  await view.getByRole('button',{name:'Open side panel'}).click();
+  await panel.waitFor();
+  const beside = await boxOf(view),shown = await boxOf(panel);
+  assert.equal(beside.x,wide.x);
+  assert.ok(beside.x + beside.width <= shown.x && shown.x + shown.width <= wide.x + wide.width + 1,'the panel stands beside the page');
+  await context.getByRole('link',{name:'the log'}).click();
+  await named.getByText('The last visit was in May.').waitFor();
+  assert.ok(await context.locator('.response',{hasText:'The new site works.'}).isVisible(),'the message stays');
+  await comment('The last visit was in May.','Of which year?','Add to answer',named);
+  await view.locator('.annotations',{hasText:'3 annotations'}).waitFor();
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('beside');
+  // Esc goes from the panel to the page first.
+  await named.locator('.review-page:not([hidden])').focus();
+  await page.keyboard.press('Escape');
+  await find('.ask-inbox:focus').waitFor();
+  assert.ok(await panel.isVisible());
+  // In a narrow window one of them takes the place of the other.
+  await page.setViewportSize({width:640,height:950});
+  await view.waitFor({state:'hidden'});
+  await page.keyboard.press('Control+j');
+  await view.waitFor();
+  assert.ok(await panel.isHidden());
+  await context.getByRole('link',{name:'the log'}).click();
+  await named.waitFor();
+  assert.ok(await view.isHidden());
+  await page.keyboard.press('Control+j');
+  await page.setViewportSize({width:1500,height:950});
   await looks('comments');
   await keepsAll('.ask-inbox');
+  await page.keyboard.press('Control+j');
+  await panel.waitFor();
 
   // A message that does not arrive keeps the answer.
   await page.evaluate(() => {window.fails = 'No connection'});
@@ -201,7 +242,7 @@ let failed;
   await fault.getByRole('button',{name:'Try again'}).click();
   await answered('site',OLD);
   const {text:first} = await lastOf('site');
-  for (const words of [`**${OLD}**`,'Not even a robot?','On phones too?','notes.md']) assert.ok(first.includes(words),`${words} is not in:\n${first}`);
+  for (const words of [`**${OLD}**`,'Not even a robot?','On phones too?','Of which year?','notes.md','log.md']) assert.ok(first.includes(words),`${words} is not in:\n${first}`);
 
   // The next question comes up with what the user chose in the chat. Enter sends, and the background question stays.
   await ask(view,PAY).waitFor();
@@ -211,6 +252,20 @@ let failed;
   assert.equal(await view.getByRole('radio',{name:/Ledger/}).getAttribute('aria-checked'),'true');
   await page.keyboard.press('2');
   await view.locator('[role=radio][aria-checked=true]',{hasText:'Webhook'}).waitFor();
+  // The message above a question has the renderer of the chat.
+  assert.equal(await find('.ask-user-tab .file-view:not(.window-page *)').count(),0,'the file goes with its question');
+  const lookOf = place => place.locator('.response',{hasText:'The ledger is safer'}).first().evaluate(box => {
+    const parts = [box,...box.querySelectorAll('p,h2,table,th,td,code,.reply-embed')].filter(part => !part.closest('.ask,.reply-block'));
+    return parts.map(part => {
+      const {font,color,padding,margin,borderTopWidth,backgroundColor} = getComputedStyle(part);
+      return [part.tagName,part.className,font,color,padding,margin,borderTopWidth,backgroundColor].join(' · ');
+    });
+  });
+  await context.locator('td .reply-embed audio').waitFor({state:'attached'});
+  await context.frameLocator('.embed-page iframe').getByText('A live page').waitFor();
+  const drawn = await lookOf(context),inChat = await lookOf(chat);
+  assert.ok(drawn.length > 12);
+  assert.deepEqual(drawn.slice(1),inChat.slice(1,drawn.length));
   await shot('second');
   await page.keyboard.press('Enter');
   await answered('shop',PAY);

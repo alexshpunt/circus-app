@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 const errors = [];
@@ -71,12 +72,11 @@ async function pressBeside(page) {
 
 async function archiveTogether(page) {
   const {tree,row,card,namesIn} = sidebarOf(page);
-  const archive = tree.getByTitle('Archive Backend with its helpers');
+  const archive = () => chooseIn(row('Backend'),'Archive');
   await page.locator('#agentChat').focus();
   await page.locator('#agentChat').selectOption({label:'Retry tests'});
   await page.locator('#agentEvent').selectOption({label:'Asks a question'});
-  await row('Backend').hover();
-  await archive.click();
+  await archive();
   // Helpers at work stop only after a question. This one waits for an answer, so its work does not end before the click.
   await tree.locator('.confirm').getByRole('button',{name:'Stop and archive'}).click();
   await row('Backend').waitFor({state:'detached'});
@@ -86,8 +86,7 @@ async function archiveTogether(page) {
   assert.equal(await card('Backend').locator('.number').textContent(),'3');
 
   // From the archive the owner comes back with its helpers.
-  await row('Backend').hover();
-  await archive.click();
+  await archive();
   await row('Backend').waitFor({state:'detached'});
   await tree.getByTitle('Show or hide archived chats in Development').click();
   await row('Backend').locator('.primary').click();
@@ -96,8 +95,7 @@ async function archiveTogether(page) {
 
   // One helper alone goes to the archive as a chat of its own.
   await tree.getByTitle('Show 3 helpers of Backend').click();
-  await row('Provider docs').hover();
-  await row('Provider docs').locator('[data-action=park]').click();
+  await chooseIn(row('Provider docs'),'Archive');
   await tree.getByTitle('Hide 2 helpers of Backend').waitFor();
   assert.deepEqual(await namesIn('Backend'),['Backend','Retry tests','Payment logs']);
   assert.equal(await row('Provider docs').count(),1,'the open archive shows it');
@@ -219,8 +217,7 @@ async function closedHelpers(page, {app,tree,row,namesIn}) {
   const frames = () => page.locator('iframe').count();
   const closeHelpers = (...sessions) => page.evaluate(names => closeHelpers(...names),sessions);
   // The user reads the lower one, and the owner takes its place. The archived one goes too.
-  await row('Free').hover();
-  await row('Free').locator('[data-action=park]').click();
+  await chooseIn(row('Free'),'Archive');
   await row('Free').waitFor({state:'detached'});
   await row('Deeper').locator('.primary').click();
   await current('Deeper');
@@ -232,7 +229,7 @@ async function closedHelpers(page, {app,tree,row,namesIn}) {
   assert.deepEqual(await namesIn('Owner'),['Owner','Scout']);
   assert.equal(await tree.getByTitle(/Show or hide archived chats/).count(),0,'the archive is empty');
   assert.equal(await frames(),before-2,'the pages of the closed chats are gone');
-  assert.deepEqual(await page.evaluate(() => stopped.filter(name => name !== 'empty')),['Free'],'only × asks the host to stop an agent');
+  assert.deepEqual(await page.evaluate(() => stopped.filter(name => name !== 'empty')),['Free'],'only Archive asks the host to stop an agent');
   await shot(page,'closed');
 
   // Another chat is on the screen, and it keeps the focus.
@@ -271,8 +268,7 @@ async function closedMeanwhile(page) {
   // Undo does not bring back a helper that an agent closed after the archive.
   await page.evaluate(() => follow({freeOwner:'Owner'}));
   await tree.getByTitle('Show 1 helper of Owner').waitFor();
-  await row('Owner').hover();
-  await tree.getByTitle('Archive Owner with its helpers').click();
+  await chooseIn(row('Owner'),'Archive');
   const undo = tree.locator('#notice',{hasText:'Archived Owner and 1 helper'});
   await undo.waitFor();
   await page.evaluate(() => closeHelpers('Scout','Deeper','Free'));

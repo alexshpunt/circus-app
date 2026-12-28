@@ -14,9 +14,10 @@ const pathIn = ({name,file},href) => pathFrom(name,href,file.facts?.project);
 
 /**
  * viewer: {notes, drawing, passages, review} of contents/index.js, open(doc), docAt(name) and changed(doc).
+ * place, openFile: see create() in viewer.js. render: the Markdown of a file. drawAnswer: a text of an agent, see embeds/answer.js.
  * unknown(doc, open): says what a file without a view is. added(path): the kind of an extension for this file.
  */
-module.exports = function createKinds({viewer,unknown,added,disk,players:playersOf,steps,render,reviewPicture,openWith,openLink}) {
+module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,players:playersOf,steps,render,drawAnswer,reviewPicture,openWith,openLink}) {
   const {notes,drawing} = viewer,{esc} = steps;
   const {watch,isPicking,pick} = viewer.passages;
   const players = playersOf(drawing.tools.history);
@@ -77,6 +78,17 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
         event.preventDefault();
         viewer.open(next,{line});
       }));
+    },
+    answer(doc) {
+      const reply = document.createElement('div');
+      reply.className = 'reply md';
+      reply.append(drawAnswer(doc.file.text,{place,open:openFile ?? (({path,line}) => {
+        const next = viewer.docAt(path);
+        if (next) viewer.open(next,{line});
+      })}));
+      doc.page.classList.add('answer-page');
+      doc.page.replaceChildren(reply);
+      listen(doc);
     },
     async html(doc) {
       doc.live ??= showPage(doc,{
@@ -185,5 +197,5 @@ module.exports = function createKinds({viewer,unknown,added,disk,players:players
     note.textContent = `This is the start of the file. All of it is ${sizeText(file.size)}.`;
     page.append(note);
   }
-  return {prepare,draw,drawSample,showCut,canPick:doc => ['markdown','pages','page','html','unknown','added'].includes(doc?.kind)};
+  return {prepare,draw,drawSample,showCut,canPick:doc => ['markdown','answer','pages','page','html','unknown','added'].includes(doc?.kind)};
 };

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 (async () => {
   const browser = await chromium.launch();
   const shots = process.env.SHOTS;
@@ -88,14 +89,12 @@ const {appOf} = require('./lib/app.cjs');
     // Only work in progress asks before the chat closes. It comes back from the archive and wakes with a message.
     const names = () => tree.locator('.row .name').allTextContents();
     const order = await names();
-    await row('Budget').hover();
-    await row('Budget').locator('[data-action=park]').click();
+    await chooseIn(row('Budget'),'Archive');
     await tree.locator('.confirm').waitFor();
     await shot('confirm');
     await page.keyboard.press('Escape');
     assert.equal(await tree.locator('.confirm').count(),0);
-    await row('Budget').hover();
-    await row('Budget').locator('[data-action=park]').click();
+    await chooseIn(row('Budget'),'Archive');
     await tree.locator('[data-yes]').click();
     await page.locator('#play').click();
     assert.equal(await row('Budget').count(),0);

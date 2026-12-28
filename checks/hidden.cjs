@@ -183,12 +183,11 @@ async function active(view) {
 
 // A chat goes to the archive while Hidden shows the projects around a row. A helper without its owner is a row of its own.
 async function besideArchive(view) {
-  const {page,tree,shelf,seen,away,names,hide,show} = view;
+  const {page,tree,shelf,seen,away,names,hide,show,choose} = view;
   await hide('Website');
   await seen('Backend').locator('.primary').click();
   await seen('Backend').and(page.locator('.current')).waitFor();
-  await seen('Backend').hover();
-  await tree.getByTitle('Archive Backend with its helpers').click();
+  await choose(seen('Backend'),'Archive');
   const stop = tree.locator('.confirm').getByRole('button',{name:'Stop and archive'});
   if (await stop.isVisible()) await stop.click();
   await seen('Backend').waitFor({state:'detached'});
@@ -198,7 +197,7 @@ async function besideArchive(view) {
   await tree.getByTitle('Show or hide archived chats in Development').click();
   await tree.getByTitle('Show 3 helpers of Backend').click();
   await seen('Provider docs').locator('.primary').click();
-  await tree.getByTitle('Archive Provider docs').waitFor({state:'attached'});
+  await seen('Provider docs').and(page.locator('.current')).waitFor();
   await hide('Provider docs');
   assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website','Provider docs']);
   await show('Provider docs');
@@ -207,7 +206,7 @@ async function besideArchive(view) {
   // Its owner comes back from the archive and takes it along.
   await hide('Provider docs');
   await seen('Backend').locator('.primary').click();
-  await tree.getByTitle('Archive Backend with its helpers').waitFor({state:'attached'});
+  await seen('Backend').and(page.locator('.current')).waitFor();
   assert.deepEqual(await names(shelf),['Hidden','Product launch','Development','Website']);
 }
 

@@ -209,8 +209,8 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 .picker-search .pop-filter{margin-bottom:0;min-width:0}
 .history-shots{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-bottom:8px}
 .bubble.md .history-shots img{object-fit:contain;background:white;width:116px;height:76px;margin:0;border:1px solid var(--hairline);border-radius:8px}
-.reply.md table{border-collapse:collapse;max-width:100%;margin-block:8px}
-.reply.md :is(th,td){padding:5px 8px;border:1px solid var(--hairline);text-align:left}
+:is(.reply.md,.response) table{border-collapse:collapse;max-width:100%;margin-block:8px}
+:is(.reply.md,.response) :is(th,td){padding:5px 8px;border:1px solid var(--hairline);text-align:left}
 .reply.md .work+p{margin-top:0}
 /*CHAT_CSS*/
 </style></head>
@@ -545,7 +545,7 @@ $("levelChip").onclick = pickLevel;
 const paneZoom=()=>Number(getComputedStyle(document.body).zoom)||1;
 const panels=host.hasProjects?.(window)?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
-  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
+  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()&&!(windowPages.isBeside()&&panels.holds(document.activeElement))});
 const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   get name(){return {title:cfg.title,named:cfg.named}},
   set name(name){Object.assign(cfg,name);renderCaption()},

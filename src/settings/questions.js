@@ -1,11 +1,10 @@
 // Settings → Questions: what the sidebar asks before it acts. "Don't ask again" in a question turns it off,
-// and here the user turns it on again.
+// and here the user turns it on again. The question before an agent at work closes has no switch.
 const QUESTIONS = {
-  archive:'Ask before a chat or a project closes while an agent works',
   restart:'Ask before a restart while the agent works',
   sleep:'Ask before an agent that works goes to sleep',
-  delete:'Ask before a chat is deleted',
-  deleteProject:'Ask before a project is deleted',
+  delete:'Ask before a chat without work in progress is deleted',
+  deleteProject:'Ask before a project without work in progress is deleted',
   emptyArchive:'Ask before an archive is emptied'
 };
 
