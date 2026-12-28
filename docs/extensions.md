@@ -156,7 +156,7 @@ An extension can also have a half that works without a window, for all agents. *
 There are two places, so that nothing is written twice:
 
 - **What an answer can show is in the instructions, with an example of each.** The built-in extension [Guide for agents](../src/built-in/guide/package.json) has the lines about files, pictures and HTML, which Circus itself draws. It has no script. An extension that draws a block of its own keeps the lines about it, so they go away with its switch. [A check](../checks/built-in.test.mjs) refuses a block without an example.
-- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, and to read the manual. The manual comes with the program, so it always fits the version.
+- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, that an agent can add a command to it, and to read the manual. **Decided on 2026-12-28:** the guide names own commands too, because an agent can miss the manual when the user does not say `hc`. The manual comes with the program, so it always fits the version.
 
 Without the guide the chat still draws everything, but agents do not know it.
 
