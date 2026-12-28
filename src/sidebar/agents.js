@@ -54,7 +54,8 @@ function groupState(item) {
     const back = topics(item,true).filter(chat => chat.closedWith === item.id).length;
     return {classes:'asleep',word,title:`Restore ${item.name}${back ? ' with '+chatCount(back) : ''}`};
   }
-  return {classes,word,title:'Project: '+item.name+(about ? ' · '+about : '')};
+  // The row already shows the name.
+  return {classes,word,title:(item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
 function closeAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');

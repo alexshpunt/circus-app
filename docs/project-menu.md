@@ -7,6 +7,6 @@
 - **Hide** takes the project with all in it out of sight, and **Show** brings it back from [Hidden](./design.md#hidden). The row is off while an agent in the project is active.
 - **More icons** at the end of the row opens about 120 icons in groups. It is the same color library and the same [choice](../src/icon-picker.js) as for a chat. The chosen one takes the last place of the row. An icon keeps its own colors, so the color of the project does not change it.
 - **Icon and color** open in a small card below the row. The project shows both at once, so the card has no preview and no Save. Enter or a press elsewhere keeps the choice, Escape brings the old one back.
-- **The default folder** opens [the choice of a folder](./menus.md#choice-of-a-folder) below the row. **Automatic** leaves the choice to Circus. The folder is on the machine of the last launch in the project, because the next chat starts there. Only new chats use it.
+- **The default folder** opens [the choice of a folder](./menus.md#choice-of-a-folder) below the row. **Automatic** leaves the choice to Circus. The folder is on the machine of the last launch in the project, because the next chat starts there. Only new chats use it. The tooltip of the project shows its full path, because the name is already in the row. Without a folder it shows the name.
 
 The code is in [project-edit.js](../src/sidebar/project-edit.js). The card is shared with the [menu of a chat](./chat-menu.md), and so is the code that opens the menu.

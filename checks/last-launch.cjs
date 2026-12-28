@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {projectRow} = require('./lib/projects.cjs');
 const {openNative} = require('./lib/native.cjs');
 
 function driver(page) {
@@ -14,7 +15,7 @@ function driver(page) {
   return {
     at,tree,start,
     async newChat(project) {
-      if (project) await tree.getByTitle('Project: '+project,{exact:true}).hover();
+      if (project) await projectRow(tree,project).hover();
       await tree.getByTitle(project ? 'New chat in '+project : 'New chat',{exact:true}).click();
       await at('body.home').waitFor();
       return start();
