@@ -31,7 +31,7 @@ function connectChat(){
   showMachines();
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     keepFile:asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset)});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},

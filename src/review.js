@@ -59,6 +59,7 @@ window.demo={
   },
   // The microphone stays with the chat on the screen. The agent works on.
   leave(){if(speechMode)leaveSpeech();windowPages.leave()},
+  isSendingFiles:()=>!!real?.isSendingFiles(),
   // With what the user typed in the views of extensions.
   draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
   restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,

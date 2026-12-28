@@ -77,7 +77,7 @@ Workflow added these on 2026-12-28:
 
 A graph of the tasks of a project, an extension in a package of its own, added this on 2026-12-28:
 
-- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network.
+- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network, except for [the addresses of KLIPY](#emoji-and-gifs).
 
 The questions added these on 2026-12-28. The way from the Inbox ended at the last place of the chat, and the user had to look for the question:
 
@@ -131,7 +131,7 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 The button to the left of the microphone opens one popup with two tabs and a search.
 
 - **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
-- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search.
+- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the two addresses of KLIPY that pass, and [the check](../checks/emoji.cjs) has the same limit.
 - **Each user has a key of their own.** The tab asks for it and keeps it on the computer. A key in this public repository would be open to all, and all users would share its limit.
 - **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
 - **The prototype has samples** and no network.
@@ -156,7 +156,7 @@ An extension can also have a half that works without a window, for all agents. *
 There are two places, so that nothing is written twice:
 
 - **What an answer can show is in the instructions, with an example of each.** The built-in extension [Guide for agents](../src/built-in/guide/package.json) has the lines about files, pictures and HTML, which Circus itself draws. It has no script. An extension that draws a block of its own keeps the lines about it, so they go away with its switch. [A check](../checks/built-in.test.mjs) refuses a block without an example.
-- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, and to read the manual. The manual comes with the program, so it always fits the version.
+- **How to work with Herdr Core is in its manual, `hc --skill`.** The guide says only that `hc` is there, how to start and close a helper, that an agent can add a command to it, and to read the manual. **Decided on 2026-12-28:** the guide names own commands too, because an agent can miss the manual when the user does not say `hc`. The manual comes with the program, so it always fits the version.
 
 Without the guide the chat still draws everything, but agents do not know it.
 

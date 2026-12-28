@@ -13,6 +13,8 @@ const CAUGHT_UP = ': caught up';
 /** The host notes in the journal that an agent started a chat for its own work, or that the relation of one changed. */
 const HELPERS_CHANGED = '_circus/helpers_changed';
 const SHELLS_CHANGED = '_circus/shells_changed';
+/** An agent finished the task of its user, or the user gave it the next one. */
+const DONE_CHANGED = '_circus/done_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 
@@ -36,6 +38,8 @@ export class AgentHost {
   #closed = [];
   /** The terminals that the user started, in all chats. Nothing until the host told them. */
   #shells;
+  /** The chats whose agents finished the task of their user. An older host does not know them. */
+  #done;
   #settings;
   #journal;
   #lastSeq = 0;
@@ -131,7 +135,7 @@ export class AgentHost {
 
   #introduction() {
     const agents = this.#agents.map(agent => ({...agent,...this.#index.facts(agent.id)}));
-    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,closed:this.#closed,shells:this.#shells,...this.#settings,...(this.#isReading && {reading:true})};
+    return {op:'ready',agents,home:this.#home,extensions:this.#described,helpers:this.#helpers,closed:this.#closed,shells:this.#shells,...(this.#done && {done:this.#done}),...this.#settings,...(this.#isReading && {reading:true})};
   }
   #broadcast(message) {
     for (const send of this.#pages) this.#tell(send,message);
@@ -154,6 +158,10 @@ export class AgentHost {
     await this.#readSettings();
     await this.#readHelpers();
     await this.#readShells();
+    await this.#readDone();
+  }
+  async #readDone() {
+    this.#done = await this.#askForList('/chats/done',null);
   }
   async #readHelpers() {
     // The closed ones first: a helper that closes between the questions must not be in both lists. The window would open it
@@ -161,13 +169,13 @@ export class AgentHost {
     const closed = await this.#askForList('/helpers/closed'),helpers = await this.#askForList('/helpers');
     [this.#helpers,this.#closed] = [helpers,closed];
   }
-  async #askForList(path) {
+  async #askForList(path, unknown = []) {
     try {
       return await this.#connection.ask(path);
     } catch (error) {
       if (error instanceof LostConnection) throw error;
       // An older host does not know the question.
-      return [];
+      return unknown;
     }
   }
   async #tellHelpers() {
@@ -200,6 +208,10 @@ export class AgentHost {
       if (error.status !== 404) throw error;
     }
     await this.#tellShells();
+  }
+  async #tellDone() {
+    await this.#readDone();
+    this.#broadcast(this.#introduction());
   }
   /** The host looks for the extensions of its machine with this question. */
   async #readAgents() {
@@ -345,6 +357,7 @@ export class AgentHost {
     if (this.#isNewJournal) return;
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
+    if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
     const learned = this.#index.facts(line.agent) !== before;
     if (learned) this.#broadcast(this.#introduction());
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});

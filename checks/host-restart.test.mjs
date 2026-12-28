@@ -95,6 +95,7 @@ class FakeHost {
       return output === undefined ? response.writeHead(404).end('This terminal is gone') : response.end(output);
     }
     if (request.url.startsWith('/shells')) return this.#serveShells(request,response);
+    if (request.url === '/chats/done') return this.done ? response.end(JSON.stringify(this.done)) : response.writeHead(404).end();
     if (request.url.startsWith('/helpers')) return this.#listHelpers(request.url,response);
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
     if (request.url === '/journal?native=false') {
@@ -194,6 +195,10 @@ class FakeHost {
     this.shells = shells;
     this.#add('host',{method:'_circus/shells_changed',params:{}});
   }
+  finish(...done) {
+    this.done = done;
+    this.#add('host',{method:'_circus/done_changed',params:{sessionId:SESSION}});
+  }
   startHelper(helper) {
     this.helpers = [...this.helpers,helper];
     this.#add('host',{method:'_circus/helpers_changed',params:helper});
@@ -225,9 +230,9 @@ async function openAgents() {
   await join();
   return agents;
 }
-const openChat = (agents, machine) => createChat({
-  links:agents,saved:SESSION,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
-  pictures:{toContent:async text => [{type:'text',text}]},
+const openChat = (agents, machine, {unsent,toContent = async text => [{type:'text',text}]} = {}) => createChat({
+  links:agents,saved:SESSION,unsent,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
+  pictures:{toContent},
   ui:{changed() {},failed:assert.fail,connected() {}}
 });
 const questions = chat => chat.conversation.turns.map(({user}) => user);
@@ -317,6 +322,47 @@ test('a message from the time without a host goes to the next one once',async ()
   assert.deepEqual([questions(chat),chat.conversation.returned],[['Hello','More'],[]]);
 });
 
+// The page reloads while its messages still wait for the agent. Returns what it saved.
+async function leavePage(...messages) {
+  const chat = openChat(await openAgents(),undefined,{toContent:() => new Promise(() => {})});
+  await chat.restore();
+  for (const text of messages) chat.send(text);
+  return chat.save();
+}
+async function openNextPage(saved) {
+  const chat = openChat(await openAgents(),undefined,saved);
+  await chat.restore();
+  await pause(300);
+  return chat;
+}
+const countPrompts = host => host.received.filter(method => method === 'session/prompt').length;
+
+test('a message that waited for its agent during a reload goes out from the next page once',async () => {
+  const host = await new FakeHost('here','Hi').listen();
+  const saved = await leavePage('More');
+  assert.equal(countPrompts(host),0);
+  const chat = await openNextPage(saved);
+  assert.deepEqual([countPrompts(host),questions(chat),chat.save().unsent],[1,['Hello','More'],[]]);
+  // The page before this one saved its state just before the message arrived.
+  await openNextPage(saved);
+  assert.equal(countPrompts(host),1);
+});
+
+test('a second reload before the agent is there keeps the message',async () => {
+  await new FakeHost('here','Hi').listen();
+  const saved = await leavePage('More'),next = openChat(await openAgents(),undefined,saved);
+  assert.deepEqual(next.save(),saved);
+});
+
+test('a message goes back to the composer when nobody can tell whether the agent has it',async () => {
+  const first = await new FakeHost('old','Hi').listen(),picture = '![Image 1](attachment:0a-1)';
+  const saved = await leavePage('More',picture + '\n\nLook',picture);
+  await first.end();
+  const second = await new FakeHost('new','Hi').listen(),chat = await openNextPage(saved);
+  assert.equal(countPrompts(second),0);
+  assert.deepEqual(chat.conversation.returned.map(({value}) => value),['More','Look']);
+});
+
 test('a chat that opens at the time without a host shows its history from the next one and stays asleep',async () => {
   const first = new FakeHost('gone','Hi'),second = new FakeHost('there','Hi');
   await first.listen();
@@ -373,6 +419,22 @@ test('the window learns which chats the agents of each machine started',async ()
   // A host from before the helpers still works.
   const {answers} = await openWindow('far');
   assert.equal(answers(),far.answer);
+});
+
+test('the window learns which agents finished their task, and an older host tells nothing',async () => {
+  const here = new FakeHost('done','Hi'),chat = {agent:'pi',session:SESSION,time:'2027-01-01T10:00:00.000Z'},seen = [];
+  here.done = [];
+  await here.listen();
+  await new FakeHost('before done','Hi').listen('far');
+  const {agents} = await openWindow();
+  agents.watchDone((...told) => seen.push(told));
+  here.finish(chat);
+  await until(() => seen.length > 1);
+  here.finish();
+  await until(() => seen.length > 2);
+  assert.deepEqual(seen,[[[],undefined],[[chat],undefined],[[],undefined]]);
+  await agents.on('far').opened;
+  assert.equal(agents.on('far').done(),undefined);
 });
 
 test('the host of each machine learns the extensions of Circus and finds the blocks of its chats',async () => {

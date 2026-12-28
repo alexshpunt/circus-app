@@ -55,7 +55,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     };
   }
   const hasFiles=draft=>!!(draft?.attached.length||draft?.refs.length||draft?.fields?.hasFiles);
-  const hasAttachments=()=>[...frames.keys()].some(frame=>hasFiles(api(frame)?.draft()));
+  const hasAttachments=()=>[...frames.keys()].some(frame=>hasFiles(api(frame)?.draft())||api(frame)?.isSendingFiles());
   const isKept=c=>!c.synthetic&&!c.review&&c.title&&(c.history||c.real);
   Object.assign(runner,{
     native:true,
@@ -116,7 +116,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     if(!loaded)return null;
     // An app from before 2026-12-28 brings back only the first window.
     if(!memory)return [`The window “${document.title}” closes and does not open again.`];
-    return hasAttachments()?['A draft with files or quotes is lost.']:[];
+    return hasAttachments()?['The files or quotes of a message that is not sent yet are lost.']:[];
   };
   function captureWindow(){
     const w=main.contentWindow;

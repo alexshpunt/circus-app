@@ -47,7 +47,7 @@ function topicState(item) {
 function groupState(item) {
   const chats = item.expanded ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
   const urgent = mostUrgent(chats.map(agentState));
-  const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has a new reply',
+  const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has finished',
     frozen:'A chat is silent',working:'A chat is working'}[urgent];
   const {classes,word} = stateMark(item.id,urgent);
   if (item.parked) {
@@ -160,17 +160,43 @@ function updateAgent(session, item) {
   item.agent = next;
   if (next.state === 'working') item.awake = true;
   const changed = next.state !== last.state;
-  if (changed) item.unread = next.state === 'idle' && last.state === 'working' && !next.stopped && (away || !workspace.shown(item.id));
+  // A chat without marks, such as one of the samples, is done after each reply.
+  if (changed && !doneTimes(item)) item.unread = next.state === 'idle' && last.state === 'working' && !next.stopped;
+  if (isRead(item)) markRead(item);
   patchAgents();
   // The question about the work is out of date.
   if (changed && confirming?.item === item) closeConfirm(true);
-  if (!changed || !(item.unread || news(next))) return;
+  if (!changed || !(agentState(item) === 'done' || news(next))) return;
   $('#news').textContent = item.name+': '+fact(next,item);
   if (news(next) && away) notify?.({id:item.id,name:item.name,text:news(next),open:() => requestTopic(item)});
 }
+// An agent also stops to wait for a build or a helper. So the agent itself says that its task is done, and its host keeps
+// the time. The times of each machine, by the session. A machine with an older host has none.
+const doneOn = new Map();
+const doneTimes = item => shell.isReal(item) ? doneOn.get(shell.sessionOf(item).machine) : undefined;
+const doneTime = item => doneTimes(item)?.get(sessionKey(shell.sessionOf(item)));
+function showDone(done, machine) {
+  if (!done) return doneOn.delete(machine);
+  doneOn.set(machine,new Map(done.map(({agent,session,time}) => [sessionKey({agent,session,machine}),time])));
+  for (const item of [...topics(state.root),...topics(state.root,true)]) {
+    if (!shell.isReal(item) || shell.sessionOf(item).machine !== machine) continue;
+    const time = doneTime(item);
+    if (item.done === time) continue;
+    item.done = time;
+    item.unread = !!time && !item.parked;
+  }
+  readChat();
+}
+// A chat can be done before its last words come, so the user reads it only when the agent rests.
+function markRead(item) {
+  if ((item.agent?.state ?? 'idle') !== 'idle') return;
+  item.unread = false;
+  // A chat that comes from the search was done long ago.
+  if (doneTimes(item)) item.done = doneTime(item);
+}
 // The user reads the chats on the screen only while the window is in front.
+const isRead = item => !away && workspace.shown(item.id);
 function readChat() {
-  if (away) return;
-  for (const item of topics(state.root)) if (item.unread && workspace.shown(item.id)) item.unread = false;
+  for (const item of topics(state.root)) if (item.unread && isRead(item)) markRead(item);
   patchAgents();
 }
