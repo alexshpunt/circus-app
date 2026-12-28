@@ -2,7 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,rmSync,symlinkSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -105,10 +105,12 @@ test('A document and the generated page select nothing',async t => {
 test('The changes of a checkout have its commits, its edits and its new files',t => {
   const folder = makeFolder(t),own = (...args) => execFileSync('git',['-c','user.name=Ada','-c','user.email=ada@example.com',...args],{cwd:folder,stdio:['ignore','pipe','ignore']});
   own('init','-q');
+  own('config','diff.mnemonicPrefix','true');
   writeFileSync(path.join(folder,'kept.js'),'old();\n');
   own('add','.');
   own('commit','-qm','Start');
   writeFileSync(path.join(folder,'kept.js'),'new();\n');
   writeFileSync(path.join(folder,'my notes.js'),'added();\n');
+  symlinkSync(tmpdir(),path.join(folder,'node_modules'));
   assert.deepEqual(readChanges(folder,'HEAD').map(({file,text}) => [file,text.trim()]),[['kept.js','old();\nnew();'],['my notes.js','added();']]);
 });
