@@ -249,7 +249,7 @@ module.exports = function createRealChat({links,saved,state,clock,pictures,ui}) 
   async function countOlder(text, where) {
     const {before} = conversation;
     if (!before) return 0;
-    const [found] = await link().search({field:'chat',words:[text],...where,limit:1,sessions:[{agent:state.harness,session,before}]});
+    const [found] = await link().search({field:'chat '+session,words:[text],...where,limit:1,sessions:[{agent:state.harness,session,before}]});
     return found?.places ?? 0;
   }
 

@@ -64,7 +64,7 @@ function askHosts(chats, words, where, drawn) {
 async function askForAll(chat, words, where) {
   const place = shell.sessionOf(chat),host = hosts.get(place?.machine);
   if (!place || !host) return;
-  const [found] = await askHost(place.machine,[place],words,where,ALL_HITS,'more');
+  const [found] = await askHost(place.machine,[place],words,where,ALL_HITS,'more '+place.session);
   if (found && hosts.get(place.machine) === host) host.found.set(inPlace(place),found);
 }
 
