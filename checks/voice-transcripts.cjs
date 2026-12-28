@@ -47,7 +47,7 @@ function useVoice() {
       Object.assign(find(id),{isReady:true,model:options[options.indexOf('--model') + 1]});
     }
   };
-  window.runVoice = ([,action,...given]) => {
+  window.runCommand = ([,action,...given]) => {
     if (action !== 'show') voiceRuns.push([action,...given].join(' '));
     const error = actions[action](...given);
     sessionStorage.setItem('voice',JSON.stringify(kept));

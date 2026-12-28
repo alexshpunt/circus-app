@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const createHc = require('./lib/hc.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const FOLDER = '/home/ada/shop',KEY = 'good-key';
 const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../src/built-in/emoji/samples.js'),'utf8'))[1],'base64');
@@ -11,26 +12,33 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
 const OPEN = readFileSync(require.resolve('../windows/WebServices.cs'),'utf8').match(/"https:[^"]+"/g).map(address => JSON.parse(address));
 const isOpen = request => request.method() === 'GET' && OPEN.some(address => request.url().startsWith(address));
 
-/** Plays the service. asked has the words of each search, and state.fails breaks the network. */
+/**
+ * Plays the service. The search runs in the real commands of hc, and the page loads only the GIFs. asked has the words of
+ * each search, keys has the keys of Circus Core, and state.fails breaks the network.
+ */
 async function playKlipy(page) {
   const asked = [],state = {fails:false};
   const media = {gif:{url:'https://static.klipy.com/one.gif',width:150,height:120,size:GIF.length}};
-  const named = title => ({title,file:{md:media,sm:media,xs:media}});
+  const named = title => ({slug:title.replace(/ /g,'-'),title,file:{md:media,sm:media,xs:media}});
   await page.route('https://static.klipy.com/**',route => isOpen(route.request())
     ? route.fulfill({body:GIF,contentType:'image/gif',headers:{'access-control-allow-origin':'*'}}) : route.fulfill({status:403}));
-  await page.route('https://api.klipy.com/**',async route => {
-    const url = new URL(route.request().url()),words = url.searchParams.get('q') ?? '',number = Number(url.searchParams.get('page'));
-    const answer = (status,body) => route.fulfill({status,json:body,headers:{'access-control-allow-origin':'*'}}).catch(() => {});
+  await page.route('https://api.klipy.com/**',route => {
+    asked.push(['by the page']);
+    return route.fulfill({status:403});
+  });
+  globalThis.fetch = async address => {
+    const url = new URL(address),words = url.searchParams.get('q') ?? '',number = Number(url.searchParams.get('page'));
     asked.push([words,number]);
-    if (!isOpen(route.request())) return route.fulfill({status:403});
-    if (state.fails) return route.abort();
-    if (!url.pathname.startsWith(`/api/v1/${KEY}/gifs/`)) return answer(404,{result:false,errors:{message:['The provided API key is invalid']}});
+    if (state.fails) throw new TypeError('fetch failed');
+    if (!url.pathname.startsWith(`/api/v1/${KEY}/gifs/`)) return Response.json({result:false,errors:{message:['The provided API key is invalid']}},{status:404});
     // The first search is slow, so a later one is there before it.
     if (words === 'slow') await new Promise(resolve => setTimeout(resolve,1200));
-    if (words === 'nothing') return answer(200,{result:true,data:{data:[],has_next:false}});
-    return answer(200,{result:true,data:{data:Array.from({length:12},(_,index) => named(`${words || 'popular'} ${number}-${index}`)),has_next:number < 2}});
-  });
-  return {asked,state};
+    if (words === 'nothing') return Response.json({result:true,data:{data:[],has_next:false}});
+    return Response.json({result:true,data:{data:Array.from({length:12},(_,index) => named(`${words || 'popular'} ${number}-${index}`)),has_next:number < 2}});
+  };
+  const {run,keys} = createHc((await import('../src/built-in/emoji/core.ts')).default);
+  await page.exposeFunction('runCommand',run);
+  return {asked,state,keys};
 }
 
 (async () => {
@@ -156,7 +164,7 @@ async function playKlipy(page) {
   await page.keyboard.press('Control+,');
   await app.locator('#sections').getByRole('button',{name:'GIFs',exact:true}).click();
   const settings = at('#settings .gif-key'),keyField = settings.getByLabel('Key'),remove = settings.getByRole('button',{name:'Remove'});
-  const savedKey = () => at('#settings').evaluate(() => localStorage.getItem('circus.emoji.klipy-key'));
+  const savedKey = () => klipy.keys.get('klipy');
   assert.equal(await keyField.getAttribute('placeholder'),'Saved. Type a new one to replace it.');
   assert.equal(await keyField.inputValue(),'','the page shows the saved key');
   await shot('settings-saved');
@@ -169,10 +177,10 @@ async function playKlipy(page) {
   await paint('ink');
   await shot('settings-dark');
   await paint('paper');
-  assert.equal(await savedKey(),KEY,'a wrong key took the place of the good one');
+  assert.equal(savedKey(),KEY,'a wrong key took the place of the good one');
   await remove.click();
   await remove.waitFor({state:'hidden'});
-  assert.equal(await savedKey(),null);
+  assert.equal(savedKey(),undefined);
   assert.equal(await keyField.inputValue(),'','the field looks as if it still has a key');
   await page.setViewportSize({width:380,height:560});
   await shot('settings-empty-380');
@@ -181,11 +189,11 @@ async function playKlipy(page) {
   await keyField.fill(KEY);
   await page.keyboard.press('Enter');
   await settings.getByText('KLIPY does not answer.').waitFor();
-  assert.equal(await savedKey(),null,'a key was saved without a check');
+  assert.equal(savedKey(),undefined,'a key was saved without a check');
   klipy.state.fails = false;
   await settings.getByRole('button',{name:'Save'}).click();
   await remove.waitFor();
-  assert.equal(await savedKey(),KEY);
+  assert.equal(savedKey(),KEY);
   assert.equal(await keyField.evaluate(element => element === document.activeElement),true,'the field lost the focus');
   await app.locator('.back').click();
 
@@ -208,6 +216,18 @@ async function playKlipy(page) {
   await turn('voice',true);
   await button.waitFor();
   await at('#dictate').waitFor();
+
+  // The key that the window had until 2026-12-28 moves to Circus Core once.
+  klipy.keys.clear();
+  await page.evaluate(key => localStorage.setItem('circus.emoji.klipy-key',key),KEY);
+  await page.reload();
+  await open();
+  await button.click();
+  await tab('GIFs').click();
+  await popup.locator('.gif-tile[title="popular 1-0"]').waitFor();
+  assert.equal(savedKey(),KEY);
+  assert.equal(await page.evaluate(() => localStorage.getItem('circus.emoji.klipy-key')),null,'the window still has the key');
+  assert.deepEqual(klipy.asked.filter(([words]) => words === 'by the page'),[]);
   assert.deepEqual(errors,[]);
 
   await browser.close();
