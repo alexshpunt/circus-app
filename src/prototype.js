@@ -14,7 +14,7 @@ const folderSource=require('folders/source')({
 });
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},
@@ -129,9 +129,12 @@ function showConnection(){
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
   $('agent').textContent=HH().name;
 }
+// A page beside the side panel can stand over a new chat, which has no panel of its own.
+const isHome=()=>home&&!windowPages.isBeside();
+function markHome(){document.body.classList.toggle('home',isHome())}
 function context(){
   showConnection();
-  document.body.classList.toggle('home',home);
+  markHome();
   renderComposer(); draftEditor.focus();
 }
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
@@ -394,7 +397,7 @@ function sessionIdle(){
 function actions(){const busy=!sessionIdle();return {
   File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},...(real?[]:[item('Export Session…',exportSession,'',home),item('View Exports…',files,'',!host.files.size)]),item('Close Window',closeWindow,'Ctrl+Shift+W')],
   Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
-  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',home),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
+  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
   Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send or steer\nAlt+Enter: queue\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
 }}
@@ -476,8 +479,7 @@ const embeds=require('embeds/index')({
     }catch(error){toast('Could not copy: '+(error.name==='NotAllowedError'?'the clipboard is blocked here':error.message))}
   },
   async openFile(name){
-    const {system,sampleFile,openWith}=fileParts??{};
-    const found=system?await system.file('find',{name,folder:st.folder}):sampleFile?.(name)&&openWith.targetOf(sampleFile(name));
+    const found=await filesOf().find(name);
     if(found)filesReview.openFile({name:found.path.split('/').at(-1),...found});
     else toast(`No file ${name}`);
   },
@@ -534,6 +536,13 @@ agentTurn.ready();
 /*REVIEW*/
 // What Files and its viewers show. Extensions can use the viewers from their start.
 let fileParts;
+/** place: {machine, folder} of another chat. */
+function filesOf(place){
+  const {system,sampleFile,openWith,openReal,diskOf,openWithOf}=fileParts??{};
+  if(place&&diskOf)return {find:diskOf(place).find,openWith:openWithOf(place)};
+  return {openWith:openReal||openWith,find:async name=>system?system.file('find',{name,folder:st.folder}):sampleFile?.(name)&&openWith.targetOf(sampleFile(name))};
+}
+const drawAnswer=require('embeds/answer')({render:draftEditor.renderAnswer,embeds,blocks:()=>draftEditor.blocks,toast,filesOf});
 if(panels&&(cfg.synthetic||real)){
   const projectFiles=require('files/example')(samplePicture());
   const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system});
@@ -551,10 +560,10 @@ if(panels&&(cfg.synthetic||real)){
   const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
   const diskOf=system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine}));
   fileViewers=require('files/viewer')({disk,diskOf,players:documentPlayers,contents,
-    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,reviewPicture,
+    steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,drawAnswer,reviewPicture,
     openWith:openReal||openWith,openLink:require('links/index').open});
-  fileParts={projectFiles,openWith,openReal,system,disk,sampleFile};
   const openWithOf=({machine,folder})=>programs(()=>folder,systemOn(()=>machine));
+  fileParts={projectFiles,openWith,openReal,system,disk,diskOf,openWithOf,sampleFile};
   embeds.connect({disk,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 extensions.begin({
@@ -565,12 +574,10 @@ extensions.begin({
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
 });
 if(fileParts){
-  const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;
+  const {projectFiles,openWith,openReal,system,disk}=fileParts;
   if(cfg.photo)attachShotList(panels.openArtifact);
   require('links/files')({
-    boxes:[$('chat'),$('activity')],toast,openWith:openReal||openWith,
-    open:target=>filesReview.openFile(target),
-    find:async name=>system?system.file('find',{name,folder:st.folder}):sampleFile(name)&&openWith.targetOf(sampleFile(name))
+    ...filesOf(),boxes:[$('chat'),$('activity')],toast,open:target=>filesReview.openFile(target)
   });
   changesReview=require('changes/index')({
     // The product shows all uncommitted changes of the folder. Here only the example with edits has some.

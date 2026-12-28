@@ -25,7 +25,7 @@ function topicRow(item,{fold = '',room} = {}) {
   const space = room ? `;padding-right:${room}px` : '';
   return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}${space}">
     ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}${hushButton(item)}
-    ${room ? '' : closeAction(item)}
+    ${room ? '' : rowAction(item)}
   </div>`;
 }
 function groupRow(item,appearance) {
@@ -34,7 +34,7 @@ function groupRow(item,appearance) {
   const [arrow,fold,create] = item.parked ? ['','',''] : [chevron(),`aria-expanded="${item.expanded}"`,isHidden(item) ? '' : creationActions(item)];
   return `<div class="row group ${classes}" data-id="${item.id}">
     ${light}${primary(projectIcon(appearance)+text('name',item.name)+arrow+word,title,fold)}
-    ${create}${closeAction(item)}
+    ${create}${rowAction(item)}
   </div>`;
 }
 // The projects and chats that have a row of their own in a project. A helper without its owner is one of them.
@@ -120,7 +120,6 @@ nav.addEventListener('click', event => {
       return isClosed(item) ? restoreProject(item) : toggle(item);
     case 'fold': return toggle(item,'fold');
     case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
-    case 'park': return item.type === 'group' ? closeProject(item) : closeChat(item);
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
       return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);

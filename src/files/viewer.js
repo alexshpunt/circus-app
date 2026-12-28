@@ -28,10 +28,11 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
   /**
    * root: has the elements of markup(). into: where the comments go, by default into the message.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
-   * place: {machine, folder} of the files, by default those of this chat. counted(): the comments changed. looked(): runs with each look at the disk.
+   * place: {machine, folder} of the files, by default those of this chat. openFile({path, line}): shows a file that a text
+   * of addText() names, by default in this viewer. counted(): the comments changed. looked(): runs with each look at the disk.
    * restore(): puts back the comments that the viewer does not find itself.
    */
-  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,isHome = false}) {
+  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,openFile,isHome = false}) {
     const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
     const stage = find('.review-stage');
@@ -59,9 +60,9 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
       if (!diskFiles.has(path)) diskFiles.set(path,{path,disk:true});
       return diskFiles.get(path);
     }
-    /** A text in Markdown that is in no file, such as a message. */
+    /** A text of an agent that is in no file, such as a message. It looks as in the chat. */
     function addText(name,text) {
-      addDoc({path:name,text,kind:'markdown'}).isText = true;
+      addDoc({path:name,text,kind:'answer'}).isText = true;
     }
     const docOf = file => docs.find(entry => entry.file === file) ?? addDoc(file);
     const docAt = name => docs.find(entry => entry.name === name) ?? (disk && docOf(fileAt(name)));
@@ -103,7 +104,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
       if (note && !note.waiting) show(note,true);
     }
 
-    const {prepare,draw,drawSample,showCut,canPick} = createKinds({...services,disk,steps,openWith,added,
+    const {prepare,draw,drawSample,showCut,canPick} = createKinds({...services,disk,place,openFile,steps,openWith,added,
       unknown:(...request) => content.unknown(...request),
       viewer:{notes,drawing,passages,review:comments.review,open,docAt,changed:entry => {if (entry === doc) refreshHead()}}});
     const content = disk ? require('files/content')({disk,prepare,draw,notes,esc,fileName,

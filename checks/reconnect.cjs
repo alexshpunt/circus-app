@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 const CHATS = ['First','Second','Busy','Asks','Broken','Last','Clicked','Asleep','Archived'];
@@ -80,8 +81,7 @@ function playAgent() {
       {title,real:{session:title},state:{harness:'pi',folder:'~'}}),title);
     await app.locator('#chat .reply',{hasText:'Answer of '+title}).first().waitFor();
   }
-  await row('Archived').hover();
-  await row('Archived').locator('[data-action=park]').click();
+  await chooseIn(row('Archived'),'Archive');
   await row('Archived').waitFor({state:'detached'});
   await row('First').locator('.primary').click();
   await app.locator('#input').fill('A draft');

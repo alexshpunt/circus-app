@@ -1,4 +1,5 @@
-// A question next to the row that it is about. The user can turn off each kind of question.
+// A question next to the row that it is about. The user can turn off each kind of question, but not one about work in progress
+// that would end.
 let confirming;
 const asks = key => !state.answered[key];
 function setAsks(key, value) {
@@ -22,17 +23,17 @@ function placeAtRow(box, item) {
   // A high card can fit neither below nor above its row. Then it covers the row, but stays in the window.
   box.style.top = Math.max(8,below <= lowest ? below : above >= 8 ? above : lowest)+'px';
 }
-/** key: the kind of question. text: HTML. run: what a yes does. */
+/** key: the kind of question. Without it the question always comes. text: HTML. run: what a yes does. */
 function ask({item,key,label,text,yes,run}) {
   closeConfirm();
-  if (!asks(key)) return run();
+  if (key && !asks(key)) return run();
   const box = document.createElement('div');
   box.className = 'confirm';
   // A press on the text keeps the focus in the question.
   box.tabIndex = -1;
   box.setAttribute('role','dialog');
   box.setAttribute('aria-label',label);
-  box.innerHTML = `<p>${text}</p><label><input type="checkbox">Don’t ask again</label>
+  box.innerHTML = `<p>${text}</p>${key ? '<label><input type="checkbox">Don’t ask again</label>' : ''}
     <div><button data-yes>${yes}</button><button data-no>Cancel</button></div>`;
   nav.append(box);
   placeAtRow(box,item);
@@ -43,7 +44,7 @@ root.addEventListener('click',event => {
   if (!confirming?.box.contains(event.target)) return;
   const {box,key,run} = confirming;
   if (event.target.closest('[data-yes]')) {
-    if (box.querySelector('input').checked) setAsks(key,false);
+    if (box.querySelector('input')?.checked) setAsks(key,false);
     closeConfirm();
     run();
   } else if (event.target.closest('[data-no]')) closeConfirm(true);

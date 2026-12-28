@@ -17,6 +17,7 @@ function chatMenu(item) {
     ...extensionRows(item),
     ...visibilityRow(item),
     {},
+    ...(keepsClosed() && !item.parked ? [{name:'Archive',icon:actionIcon('archive'),off:starts || stops,run:() => closeChat(item)}] : []),
     {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops,run:() => askToDelete(item)}
   ];
 }

@@ -21,7 +21,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     .map(([key,value]) => [key,typeof value === 'function' ? guard(value) : value]));
 
   function addTabs(options) {
-    const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open)});
+    const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open ?? (() => {}))});
     undo(plain.remove);
     const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.coverTab},options);
     undo(tabs.remove);
@@ -109,11 +109,15 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /**
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
+     * Without open() there is no row, for tabs that only the extension opens.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again, goTo, state})}, which gives a tab as addTab does. again() opens a closed one anew. A tab
-     * that calls shows() needs goTo(id): it shows the thing of a comment, as open(id) of addTab() does.
+     * Returns {create({label, again, goTo, state, bar})}, which gives a tab as addTab does, and also remove(): the tab goes
+     * for good, and the user cannot open it again. again() opens a closed one anew. A tab that calls shows() needs goTo(id):
+     * it shows the thing of a comment, as open(id) of addTab() does.
      * state() gives plain data of the tab, and reopen(state, label) opens a tab with it after a restart of Circus.
      * Without reopen() these tabs do not come back.
+     * bar: an element with the names or buttons of the tab. Circus puts it above the box, and the buttons of the comments
+     * stand at its end. Without it they have a bar of their own.
      * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */
@@ -131,12 +135,13 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       return {open:() => settings.open(id)};
     },
     /**
-     * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. open() of the
-     * window half opens it, and its rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
+     * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
+     * takes only the place of the chat, and the side panel stays. open() of the window half opens it, and its
+     * rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
      * Returns {view, head, open(id), close(), isOpen(), update()}. update() draws the rows again.
      */
-    addPage({title,rows,choose,takeEscape}) {
-      const show = guard(choose),{remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape)});
+    addPage({title,rows,choose,takeEscape,besidePanel}) {
+      const show = guard(choose),{remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),besidePanel});
       undo(remove);
       own.page = {...page,open(id) {
         show(id);

@@ -1,6 +1,6 @@
 // `hc voice say`, `speech` and `speak`, with stand-ins of Circus Core, of its window and of a server that speaks.
 import assert from 'node:assert/strict';
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
+import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -67,6 +67,14 @@ test('the user chooses the model, the voice, the speed and the chats',async () =
   await assert.rejects(run('speech',{speed:'fast'}),{kind:'usage'});
   await run('forget',{source:'server'});
   assert.equal((await run('speech')).isOn,false);
+});
+
+test('a mistake in the file of the settings is told',async () => {
+  mkdirSync(join(home,'.circus'));
+  for (const speech of [{speed:'fast'},{speed:9},{chats:'some'}]) {
+    writeFileSync(join(home,'.circus','voice.json'),JSON.stringify({speech}));
+    await assert.rejects(run('speech'),{kind:'bad_settings'});
+  }
 });
 
 test('a model of this computer speaks without a service, and its end ends the speech',async () => {

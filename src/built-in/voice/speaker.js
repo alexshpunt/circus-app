@@ -11,8 +11,8 @@ const YIELD_MS = 300;
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, src, sound, isAsked, hasFailed}}. All that came or
-  // sounded since the window opened. isAsked: the user wants to hear it.
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isAsked, hasFailed}}. All that came or sounded since
+  // the window opened. isAsked: the user wants to hear it. toldSaid: the other words that are in the history.
   const messages = new Map(),pages = new Map(),recording = new Set(),watchers = new Set(),queue = [];
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
@@ -23,9 +23,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     Object.assign(message,{state,reason:undefined,...more});
     tell(message.id);
     // The history does not get longer when the user hears an old message again.
-    if (message.isAsked && !message.hasFailed) return;
-    message.hasFailed = state === 'failed';
     const {id,reason,said} = message;
+    if (message.isAsked && !message.hasFailed && said === message.toldSaid) return;
+    Object.assign(message,{hasFailed:state === 'failed',toldSaid:said});
     chats.addEntry(message.chat,STATE,{id,state,...reason && {reason},...said && {said}})
       .catch(error => console.warn('The agent did not hear of its spoken message:',error));
   }
@@ -91,12 +91,21 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       const page = pages.get(message.chat),player = page?.player(message.id);
       if (player) turn.page = page;
       await play(turn,player ?? createPlayer(message.src));
-      if (now === turn) setState(message,'speaking');
+      sounds(turn);
     } catch (error) {
-      if (now === turn) fail(message,error);
+      cannotPlay(turn,error);
     }
   }
-  function play(turn, player) {
+  /** The player sounds now. During a recording it only waits. */
+  function sounds(turn) {
+    if (now === turn && !turn.isHeld && turn.message.state !== 'speaking') setState(turn.message,'speaking');
+  }
+  /** A pause before the first sound makes the player fail too, and that is no fault. */
+  function cannotPlay(turn, error) {
+    if (now === turn && !turn.isHeld) fail(turn.message,error);
+  }
+  /** Resolves when it sounds, or at once when it has to wait. */
+  async function play(turn, player) {
     turn.player = player;
     adjust(player);
     chats.mark(turn.message.chat,{word:'Speaking',stop:{title:'Stop speaking',run:() => stop(turn.message.chat)}});
@@ -134,7 +143,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     } else if (!recording.size && now?.isHeld) {
       const turn = now;
       turn.isHeld = false;
-      turn.player.play().catch(error => {if (now === turn && !turn.isHeld) fail(turn.message,error)});
+      turn.player.play().then(() => sounds(turn),error => cannotPlay(turn,error));
     }
     next();
   }
@@ -173,6 +182,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       Object.assign(message,{state:'waits',reason:undefined});
       queue.unshift(message);
       tell(id);
+      // A stop can end the turn before it began, and the player must come also then.
+      makeSound(message).catch(error => fail(message,error));
       if (now) leave(now.message,0); else next();
     },
     /** The user pressed play in the player of a message. It takes the turn, and the player goes on. */
@@ -182,7 +193,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (now) leave(now.message);
       const turn = now = {message,page:pages.get(message.chat),...Promise.withResolvers()};
       locks.request(TURN,() => turn.promise);
-      play(turn,player);
+      play(turn,player).catch(error => cannotPlay(turn,error));
     },
     adjust,
     /** After a change of the settings: nobody goes on who may not speak now. */

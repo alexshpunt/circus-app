@@ -10,7 +10,7 @@ pre>.copy-block {position:absolute;top:6px;right:6px}
 .copy-quote {display:flex;align-items:flex-start;gap:4px;margin-block:0 .65em}
 .md .copy-quote>blockquote {min-width:0;margin:0}
 .copy-table {display:flex;align-items:flex-start;gap:4px;margin-block:8px}
-.reply.md .copy-table>table {margin:0}
+:is(.reply.md,.response) .copy-table>table {margin:0}
 `;
 
 // A table in a list or in a quote has the signs of its parent before each line.

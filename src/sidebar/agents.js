@@ -66,11 +66,11 @@ function groupState(item) {
   // The row already shows the name.
   return {classes,word,title:(item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
-function closeAction(item) {
+// A row in use has no button that closes it: next to the name a press by mistake would stop an agent. The menu has it.
+function rowAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
-  if (item.type === 'group') return projectAction(item);
-  if (isLauncher(item) || item.launching || item.forking || stopping.has(item)) return '';
-  return item.parked ? action('delete','Delete '+item.name) : action('park',closeWord()+' '+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
+  const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
+  return item.parked && isReady ? action('delete','Delete '+item.name) : '';
 }
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {
@@ -99,13 +99,13 @@ function patchAgents() {
     const item = get(row.dataset.id);
     if (item.type === 'group') {
       patchState(row,groupState(item),['group']);
-      patchClose(row,item);
+      patchAction(row,item);
       continue;
     }
     patchState(row,topicState(item),topicKinds(item));
     patchHush(row,item);
-    // The icons of a folded chat hold its close button.
-    if (!row.parentElement.classList.contains('folded')) patchClose(row,item);
+    // The icons of a folded chat hold its button.
+    if (!row.parentElement.classList.contains('folded')) patchAction(row,item);
   }
   patchFolded();
   showAgents();
@@ -118,12 +118,12 @@ function patchHush(row, item) {
   button.remove();
   if (focused) row.querySelector('.primary').focus();
 }
-function patchClose(row, item) {
-  const close = closeAction(item),button = row.querySelector('[data-action=park],[data-action=delete],[data-action=show]');
-  if (button?.dataset.action === /data-action="(\w+)"/.exec(close)?.[1]) return;
+function patchAction(row, item) {
+  const next = rowAction(item),button = row.querySelector('[data-action=delete],[data-action=show]');
+  if (button?.dataset.action === /data-action="(\w+)"/.exec(next)?.[1]) return;
   const focused = button && root.activeElement === button;
   button?.remove();
-  row.insertAdjacentHTML('beforeend',close);
+  row.insertAdjacentHTML('beforeend',next);
   if (focused) row.querySelector('.primary').focus();
 }
 // The mark in the last line of a chat that is on the screen.

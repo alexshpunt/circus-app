@@ -1,9 +1,10 @@
 // Pages that take the place of all chats of the window: Settings, and those of extensions. One is open at a time, and
-// its rows are in the sidebar. The chat stays below as it was, and its agent works on.
-const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/;
+// its rows are in the sidebar. The chat stays below as it was, and its agent works on. A page can also take only the place of
+// the chat and leave the side panel next to it.
+const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/,PANEL_KEY = 'Ctrl+J';
 
-/** shown(isOpen): tells the window that a page opened, has other rows or closed. */
-module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus}) {
+/** panel(): the side panel, or nothing without one. shown(isOpen): tells the window that a page opened, has other rows or closed. */
+module.exports = function createWindowPages({backIcon,panel,shown,focusChat,closeMenus}) {
   let current;
   const focus = () => {
     window.focus();
@@ -14,18 +15,25 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
     closeMenus();
     current = page;
     page.view.hidden = false;
-    document.body.classList.add('page-open');
+    document.body.classList.add(page.isBeside ? 'page-beside' : 'page-open');
+    if (page.isBeside) panel().hostPage(page.head);
     shown(true);
+    showPage();
     focus();
+  }
+  /** The panel does not lie over the page that the user asks for. */
+  function showPage() {
+    if (current?.isBeside) panel().showChat();
   }
   function leave() {
     if (!current) return;
-    const {view} = current;
+    const {view,isBeside} = current;
     // A text that is still in the field is a change too.
     if (view.contains(document.activeElement)) document.activeElement.blur();
     view.hidden = true;
     current = undefined;
-    document.body.classList.remove('page-open');
+    document.body.classList.remove('page-open','page-beside');
+    if (isBeside) panel().hostPage();
     shown(false);
   }
   function close() {
@@ -36,12 +44,17 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
   return {
     close,leave,focus,
     isOpen:() => !!current,
+    /** The side panel stays next to the open page. */
+    isBeside:() => !!current?.isBeside,
     /** What the sidebar shows while the page is open. Nothing when an error in rows() took the page away. */
     rows() {
       const page = current,rows = page.rows();
       return page === current && {title:page.title,...rows};
     },
-    choose:id => current?.choose(id),
+    choose(id) {
+      showPage();
+      current?.choose(id);
+    },
     /**
      * rows(): {groups: [{name, look, note, rows: [{id, name, about, icon, chat, state, word, title, search, chosen}]}], empty, searches}.
      * look: {icon, color} of a project. icon: a name from sidebar/icon-library.js. chat: the ID of the chat whose
@@ -50,9 +63,10 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
      * A group and a row can also have buttons: [{icon, name, run}], which show under the pointer. icon: a name from
      * sidebar/icons.js. run() can answer {text, restore}: the sidebar says what happened, with Undo.
      * buttonsOf(ids): the buttons of a group while the field shows only these rows of it.
+     * besidePanel: the page takes only the place of the chat, and the user can work in the side panel next to it.
      * choose(id): the user chose a row. takeEscape(): returns true when the page used the key itself.
      */
-    add({id,title,rows,choose,takeEscape}) {
+    add({id,title,rows,choose,takeEscape,besidePanel = false}) {
       const view = document.createElement('section'),head = document.createElement('header'),back = document.createElement('button');
       Object.assign(view,{id,className:'window-page',hidden:true,tabIndex:-1});
       view.setAttribute('aria-label',title);
@@ -61,8 +75,9 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
       head.className = 'pane-head page-head';
       head.append(back);
       view.append(head);
-      document.body.append(view);
-      const page = {view,title,rows,choose,takeEscape},isOpen = () => current === page;
+      const isBeside = besidePanel && !!panel();
+      (isBeside ? document.getElementById('main') : document.body).append(view);
+      const page = {view,head,title,rows,choose,takeEscape,isBeside},isOpen = () => current === page;
       return {
         view,head,isOpen,
         open:() => open(page),
@@ -78,8 +93,14 @@ module.exports = function createWindowPages({backIcon,shown,focusChat,closeMenus
     // The shortcuts of the chat wait. Those of the window go on. Returns whether the key ends here.
     takeKey(event, name) {
       if (!current) return false;
-      if (name !== 'Esc') return !PASSED.test(name);
+      if (name !== 'Esc') return !PASSED.test(name) && !(current.isBeside && name === PANEL_KEY);
+      const isHandled = event.defaultPrevented;
       event.preventDefault();
+      // From the panel the first press leads back to the page.
+      if (current.isBeside && panel().holds(event.target)) {
+        if (!isHandled) focus();
+        return true;
+      }
       if (!current.takeEscape?.()) close();
       return true;
     }

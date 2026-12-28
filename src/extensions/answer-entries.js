@@ -7,12 +7,12 @@ module.exports = function createAnswerEntries({fail,entries,follow}) {
   let shown = 0;
   const all = () => [...drawers.keys()].flatMap(type => entries(type).map(entry => ({...entry,type})));
   function drawIn(box) {
-    const {type,entry:id} = box.dataset,drawer = drawers.get(type),entry = drawer && entries(type).find(one => one.id === id);
+    const [type,id] = [box.dataset.type,box.dataset.entry].map(decodeURIComponent),drawer = drawers.get(type),entry = drawer && entries(type).find(one => one.id === id);
     if (!entry) return;
     try { drawer.draw(box,entry); } catch (error) { fail(drawer.own,error); }
   }
   function update(type) {
-    for (const box of document.querySelectorAll('.answer-entry')) if (box.dataset.type === type) drawIn(box);
+    for (const box of document.querySelectorAll('.answer-entry')) if (decodeURIComponent(box.dataset.type) === type) drawIn(box);
     follow();
   }
   return {

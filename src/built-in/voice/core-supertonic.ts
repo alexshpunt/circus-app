@@ -9,6 +9,7 @@ const { InferenceSession, Tensor } = createRequire(join(folder, "package.json"))
 const STEPS = 8;
 const SPEED = 1.05;
 const LONGEST = 300;
+const TAKEN = new RegExp(`\\S(?:.{0,${LONGEST - 2}}\\S)?(?=\\s|$)`, "gs");
 const PAUSE_S = 0.3;
 const PEAK = 0.85;
 
@@ -17,10 +18,11 @@ const load = (name: string) => InferenceSession.create(join(folder, `${name}.onn
 const floats = (values: ArrayLike<number>, dims: number[]) => new Tensor("float32", Float32Array.from(values), dims);
 const ones = (length: number) => floats(new Float32Array(length).fill(1), [1, 1, length]);
 
-/** Whole sentences, as many as the model takes at once. */
+/** Whole sentences, as many as the model takes at once. A longer sentence breaks between words. */
 function split(text: string) {
   const pieces: string[] = [];
-  for (const sentence of text.split(/(?<=[.!?…])\s+/)) {
+  const sentences = text.split(/(?<=[.!?…])\s+/).flatMap((sentence) => sentence.match(TAKEN) ?? [sentence]);
+  for (const sentence of sentences) {
     const last = pieces.at(-1);
     if (last && last.length + sentence.length < LONGEST) pieces[pieces.length - 1] = `${last} ${sentence}`;
     else pieces.push(sentence);

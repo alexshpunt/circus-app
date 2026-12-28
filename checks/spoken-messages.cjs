@@ -214,12 +214,19 @@ function createVoice() {
   await spoken('Muted.').getByRole('button',{name:'Listen'}).click();
   await plays('Muted.',true);
   await became('shop',id,['muted']);
+  await stop('Shop').click();
+  // Other words that come with a silent message stay in the history.
+  id = await say('shop','I look at it for ten minutes.');
+  await became('shop',id,['muted']);
+  await spoken('I look at it').getByRole('button',{name:'Listen'}).click();
+  await became('shop',id,['muted','speaking']);
 
   // After a new start the messages are there, and nothing speaks by itself.
   await page.reload();
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
   await spoken('The tests passed.').getByRole('button',{name:'Listen'}).waitFor();
   assert.equal(await at('.spoken audio').count(),0);
+  await spoken('I look at it').getByText('a couple of minutes').waitFor();
   // Nobody pressed anything in this page, and the agent still speaks.
   await letSpeak();
   voice.seconds = 2;

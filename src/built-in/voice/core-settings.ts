@@ -6,6 +6,8 @@ import { readJson, writeJson } from "./core-json.ts";
 import { refusal } from "./core-types.ts";
 
 export const NOBODY = "nobody";
+export const SLOWEST = 0.5;
+export const FASTEST = 3;
 export const FILE = join(homedir(), ".circus", "voice.json");
 
 export type Choice = {
@@ -45,6 +47,8 @@ export type Settings = {
 
 const FIRST: Settings = { used: NOBODY, languages: [], words: [], hint: "" };
 
+export const isSpeed = (speed: unknown) => typeof speed === "number" && speed >= SLOWEST && speed <= FASTEST;
+
 export async function read(): Promise<Settings> {
   const settings = await readJson(FILE, FIRST);
   for (const name of ["languages", "words"]) {
@@ -52,6 +56,13 @@ export async function read(): Promise<Settings> {
     if (!Array.isArray(list) || !list.every((item) => typeof item === "string")) {
       throw refusal("bad_settings", `${name} in ${FILE} must be a list of texts`, "correct the file");
     }
+  }
+  const { speed = 1, chats = "open" } = settings.speech ?? {};
+  if (!isSpeed(speed)) {
+    throw refusal("bad_settings", `speed in ${FILE} must be a number from ${SLOWEST} to ${FASTEST}`, "correct the file");
+  }
+  if (chats !== "open" && chats !== "all") {
+    throw refusal("bad_settings", `chats in ${FILE} must be "open" or "all"`, "correct the file");
   }
   return settings;
 }

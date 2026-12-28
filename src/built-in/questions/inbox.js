@@ -1,5 +1,5 @@
-// The Inbox: the questions of all chats without an answer, in place of the chats. The sidebar has the list.
-const {create,button} = require('./dom');
+// The Inbox: the questions of all chats without an answer, in place of the chat. The sidebar has the list, and the side panel stays.
+const {create,button,drawing} = require('./dom');
 const {plain} = require('./text');
 const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
 
@@ -18,10 +18,11 @@ function timeText(at) {
 
 module.exports = function createInbox(circus, {getStore,contexts}) {
   const {kit} = circus;
-  const page = circus.addPage({title:'Inbox',rows,choose,takeEscape});
+  const page = circus.addPage({title:'Inbox',rows,choose,takeEscape,besidePanel:true});
   const {view,head} = page;
   const mark = create('span',{className:'ask-mark'}),name = create('h1'),time = create('small');
-  const toChat = button('minibtn','Go to the chat',() => goTo(question()));
+  const toChat = button('minibtn','',() => goTo(question()),'Go to the chat');
+  toChat.append(drawing(kit.goto),create('span',{textContent:'Go to the chat'}));
   const steps = create('div',{className:'ask-steps'}),bar = create('div',{className:'review-bar'},steps),body = create('div',{className:'ask-body'});
   const main = button('mainbtn','',forward),end = create('div',{className:'ask-end'});
   head.append(mark,name,time,toChat);
@@ -74,7 +75,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   }
 
   function drawQuestion(own) {
-    form = createForm(own,{kit,store:getStore(),place:getStore().describe(own.chat)?.place,actions:[main],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
+    form = createForm(own,{kit,openLink:target => contexts.openFile(own,target),store:getStore(),place:getStore().describe(own.chat)?.place,actions:[main],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
     const answer = create('div',{className:'ask-answer'},form.box,end);
     body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'inbox',answer,size) : answer);
   }
@@ -104,7 +105,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     const chat = store.describe(own.chat),isSending = store.isSending(own.group),next = nextOpen(store,own),wait = waitText(store,own.group),fault = store.faultOf(own.group);
     mark.innerHTML = chat?.icon ?? '';
     name.textContent = chat?.name ?? '';
-    time.textContent = timeText(own.at);
+    time.textContent = time.title = timeText(own.at);
     form.paint();
     main.textContent = next && !isSending ? 'Next' : sendText(store,own.group);
     main.title = next ? 'Enter' : wait || 'Enter or Ctrl+Enter';

@@ -33,11 +33,40 @@ The browser checks need `playwright-core` with its Chromium, and the Segoe UI fo
 | `FONTCONFIG_FILE` | A configuration with the Segoe UI fonts |
 
 ```sh
-node checks/run.mjs all --jobs 8           # all checks
+node checks/run.mjs changed --jobs 2       # the checks that your change can break
 node checks/run.mjs chat-settings projects # some of them
+node checks/run.mjs all --jobs 8           # all checks
 ```
 
+Use `changed` for your work. CI runs all checks, so do not run them all by hand.
+
 Each check has a browser of its own, so they can run at the same time. Each run also starts a preview of its own on a free port, so runs of several checkouts do not meet. A check can fail on a loaded machine only. Run it alone before you look for a fault.
+
+### Checks of a change
+
+`changed` takes the commits since your branch left `origin/main`, the edits on disk and the new files. It names these files, the checks that it selects and the reason for each. In a checkout of `main` that has no own commits, name the start: `changed --since HEAD~1`.
+
+A copy of a commit without the Git history, such as a job on another machine, cannot select. Select in your checkout, which needs no browser, and give the names to the job:
+
+```sh
+names=$(node checks/run.mjs changed --list)   # only the names; the reasons go to stderr
+```
+
+It is empty when no browser check uses the changed files, such as documents.
+
+[selection.mjs](../checks/lib/selection.mjs) needs no list of its own:
+
+| Changed file | Selected checks |
+| --- | --- |
+| A check, or a program that checks load | Each check that loads it, directly or through another file |
+| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a row of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
+| A source that neither way knows | All checks. The command names the file |
+
+A new check needs no entry, but its row in the source map helps to find it.
+
+The selection is a good guess and not a proof. In the last 200 commits before 2026-12-29, it found 73 of the 95 checks that a commit changed together with the page, and all of the five known breaks, one of them only because an unknown source selected all checks. The median was 9 checks for a change of the page, and 166 of 199 commits selected less than 10. So CI keeps the full run. [The unit test](../checks/selection.test.mjs) has the five breaks.
+
+A record of the lines that each check really runs was not better: it found one check more of 46. Nearly every check runs the common lines of the page, and the record would need a full run after each merge.
 
 ### A check with real agents
 
@@ -56,7 +85,7 @@ CI runs all of them on GitHub for each push to `main`, for each pull request and
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program without agents, waits until its window shows the message field, saves a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
-- `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux for it.
+- `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.
 
 ## Architecture map
 

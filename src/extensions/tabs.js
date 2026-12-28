@@ -3,11 +3,11 @@
 /**
  * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
  * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
- * before: the view that the row stands before. reopen(state, label): opens a tab again after a restart. Without it the
- * tabs do not come back. Returns {create(), takeOut(), remove()}.
+ * open(): the user chose the row. Without it there is no row. before: the view that the row stands before.
+ * reopen(state, label): opens a tab again after a restart. Without it the tabs do not come back. Returns {create(), takeOut(), remove()}.
  */
 module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open,reopen}) {
-  const takeOffer = panel?.offer({name,icon,before,open:guard(open)});
+  const takeOffer = open && panel?.offer({name,icon,before,open:guard(open)});
   const takeReturn = reopen && panel?.returns(id,guard(reopen));
   const roots = [];
 
@@ -20,9 +20,9 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
   }
   /**
    * again() opens a closed tab anew, when its view itself cannot come back. goTo(id) shows the thing of a comment, see shows() of
-   * addTab() in api.js. state(): plain data for reopen().
+   * addTab() in api.js. state(): plain data for reopen(). bar: stands above the box, and the comments put their buttons at its end.
    */
-  function create({label = name,again,goTo,state} = {}) {
+  function create({label = name,again,goTo,state,bar} = {}) {
     const index = roots.length,box = createFrame();
     let root = box,isStarted = false,comments,thing;
     root.id = id + (index ? '-' + (index + 1) : '');
@@ -32,8 +32,8 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
     function start() {
       isStarted = true;
       const frame = createFrame();
-      comments = cover({root:frame,box,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show,thing,goTo:goTo && guard(goTo)});
-      if (!comments) return;
+      comments = cover({root:frame,box,bar,name:`${name} tab${index ? ' ' + (index + 1) : ''}`,open:show,thing,goTo:goTo && guard(goTo)});
+      if (!comments) return bar && box.prepend(bar);
       frame.id = box.id;
       box.removeAttribute('id');
       box.classList.replace('review-frame','tab-content');
@@ -53,6 +53,11 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
       },
       close() {
         if (isOpen()) panel.closeTab(root.id);
+      },
+      /** The tab goes for good, and the user cannot bring it back. The focus stays. */
+      remove() {
+        panel?.takeView(root.id);
+        root.remove();
       },
       rename(next) {
         label = next;

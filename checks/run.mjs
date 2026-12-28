@@ -2,6 +2,9 @@
 //   node checks/run.mjs                         build and live preview
 //   node checks/run.mjs chat-settings projects  the same, then these checks
 //   node checks/run.mjs all --jobs 8            every check, eight at a time
+//   node checks/run.mjs changed                 the checks that your change can break
+//   node checks/run.mjs changed --since HEAD~2  the same for all changes after this commit
+//   node checks/run.mjs changed --list          only their names, also on a machine without the checks
 // It reads .local/checks.env, see "Checks" in docs/development.md for its variables.
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -12,19 +15,58 @@ import {parseArgs} from 'node:util';
 const root = fileURLToPath(new URL('../',import.meta.url));
 const settings = root+'.local/checks.env';
 if (existsSync(settings)) process.loadEnvFile(settings);
-// It stops here on a machine that is not marked for the checks.
-await import('./lib/machine.cjs');
 const available = readdirSync(root+'checks').filter(f => f.endsWith('.cjs')).map(f => f.slice(0,-4));
-const {values,positionals:asked} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'}}});
+const {values,positionals} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'},since:{type:'string'},list:{type:'boolean'}}});
 const jobs = Number(values.jobs);
 if (!Number.isInteger(jobs) || jobs < 1) {
   console.error('--jobs takes a whole number from 1.');
   process.exit(2);
 }
+const wantsChanged = positionals.includes('changed');
+if (!wantsChanged && (values.list || values.since)) {
+  console.error('--list and --since belong to changed.');
+  process.exit(2);
+}
+const asked = [...positionals.filter(name => name !== 'changed'),...(wantsChanged ? await findChanged() : [])];
 const unknown = asked.filter(name => name !== 'all' && !available.includes(name));
 if (unknown.length) {
-  console.error('Unknown check: '+unknown.join(', ')+'. Available: '+available.join(', ')+', all.');
+  console.error('Unknown check: '+unknown.join(', ')+'. Available: '+available.join(', ')+', all, changed.');
   process.exit(2);
+}
+if (values.list || wantsChanged && !asked.length) {
+  if (asked.length) console.log((asked.includes('all') ? available : [...new Set(asked)]).join(' '));
+  process.exit();
+}
+// It stops here on a machine that is not marked for the checks.
+await import('./lib/machine.cjs');
+
+/** The checks that the change of this checkout can break. It tells the reasons on stderr, so --list gives only the names. */
+async function findChanged() {
+  const {readChanges,startOfWork} = await import('./lib/changes.mjs');
+  const {selectChecks} = await import('./lib/selection.mjs');
+  let changes;
+  try {
+    changes = readChanges(root,values.since ?? startOfWork(root));
+  } catch (error) {
+    console.error('Git cannot tell the changes here: '+(error.stderr || error.message).trim());
+    if (!existsSync(root+'.git')) console.error('This copy has no history. Run "changed --list" in your checkout and give the names to this command.');
+    process.exit(2);
+  }
+  const from = values.since ?? 'the start of this branch';
+  if (!changes.length) {
+    console.error(`No file changed since ${from}. Name another start with --since, such as --since HEAD~1.`);
+    process.exit(2);
+  }
+  const {checks,reasons,unread} = await selectChecks(root,changes);
+  const texts = {
+    changed:'The check itself changed',loads:'The check loads the file',names:'The check shares names with the changed parts of the page',
+    page:'The whole page',unknown:'NO CHECK KNOWS THESE FILES, so all checks run'
+  };
+  const short = names => names.length > 12 ? `${names.slice(0,12).join(', ')} and ${names.length - 12} more` : names.join(', ');
+  console.error(`${changes.length} changed files since ${from}: ${checks.length} of ${available.length} checks.`);
+  for (const {why,files,checks} of reasons) console.error(`- ${texts[why]}: ${short(files)}\n    ${short(checks)}`);
+  if (unread.length) console.error('- No browser check uses: '+short(unread));
+  return checks;
 }
 
 // The output of a check appears in one piece, so parallel checks do not mix.

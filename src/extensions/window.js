@@ -70,8 +70,6 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
       },
       /** Runs a command that the core half added to hc, on this computer. Null in a window without agents. See api.js. */
       command:agents ? words => agents.command(words) : null,
-      /** Whether the window has no agents and shows samples. */
-      isDemo:!agents,
       /**
        * Changes what the agents of new sessions read about the extension: lines as in circus.instructions of
        * package.json, or nothing. It holds until the extension goes off.

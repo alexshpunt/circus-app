@@ -1,6 +1,6 @@
 # Menu of a chat
 
-The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Reset to Default Name**, **Change Icon**, **Copy Address**, **Stop**, **Sleep**, **Hide** and **Delete**.
+The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename**, **Reset to Default Name**, **Change Icon**, **Copy Address**, **Stop**, **Sleep**, **Hide**, **Archive** and **Delete**.
 
 - **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. The menu opens no chat: the one on the screen stays there.
 - **Restart** ends the agent and starts it again with the same session. It asks first only while the agent works or waits for an answer. A sleeping agent has no process to restart, so the row is off.
@@ -10,9 +10,10 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 - **Change Icon** opens [the choice of an icon](../src/icon-picker.js) below the row, the same as in the panel that opens from the title of the chat. **Agent icon** is the mark of the agent. **More icons** opens about 120 icons in groups and takes an image of the user. The row shows each choice at once. Enter or a press elsewhere keeps it, Escape brings the old icon back.
 - **Copy Address** copies the address of the agent in Circus Core, such as `t7`, or `vps/t7` on another machine. The user gives it to another agent, which can then write to this one or read it. The message after the press names the address, and [the search](./search.md) finds the chat by it. An agent that starts again after **Sleep** has a new address, so the row is off without a process.
 - **Stop** ends the current turn, as Esc in the chat does. The agent stays ready.
-- **Sleep** ends the process of the agent, and the chat stays in its place with a gray icon and name. The next message wakes the agent with the same session. It asks first only while the agent works or waits for an answer. The helpers of the chat work on. If the agent does not stop, the chat is awake again and a message says so. × on the row also ends the process, but moves the chat to the archive, or removes it when the [archive is off](./design.md#archive).
+- **Sleep** ends the process of the agent, and the chat stays in its place with a gray icon and name. The next message wakes the agent with the same session. It asks first only while the agent works or waits for an answer. The helpers of the chat work on. If the agent does not stop, the chat is awake again and a message says so. **Archive** also ends the process, but moves the chat out of its place.
 - **Hide** takes the chat out of sight, and **Show** stands there instead while it is [hidden](./design.md#hidden). The row is off with the reason while the agent is active. A helper has no such row, because it goes with its owner.
-- **Delete** always asks, unless the user turned the question off. The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).
+- **Archive** stops the agent and moves the chat with its helpers to the [archive](./design.md#archive). It asks first only while one of them works. The row is not there when the archive is off. The row of the chat has no × for it, because a press by mistake would stop an agent.
+- **Delete** always asks. The user can turn the question off, but [not for an agent that works](./design.md#archive). The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).
 
 **Turn Off Speech** stands below these while agents can [speak](./extensions.md#spoken-messages). It makes this chat silent at once and later, and **Turn On Speech** stands there then. An extension adds such a row.
 

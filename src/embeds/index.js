@@ -22,7 +22,7 @@ const MOST_FILES = 60,MOST_LETTERS = 24_000_000;
  */
 module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give,fill,changed}) {
   const insert = createInserts({icon,give,changed});
-  const drawn = new WeakSet(),places = new WeakMap(),frames = new Map();
+  const drawn = new WeakSet(),places = new WeakMap(),openers = new WeakMap(),frames = new Map();
   // drawings: what each place shows, {draw(box), used, weight}. contents: the files behind them.
   const drawings = createCache({most:MOST_LETTERS,weigh:({weight = 0}) => weight + 2000}),contents = createCache({most:MOST_FILES});
   const heights = createHeights(),names = new WeakMap(),disks = new WeakMap(),opened = new Set();
@@ -151,7 +151,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
       },
       open(href,outside) {
         const path = pathFrom(name || 'answer.html',href,project());
-        if (path) openFile(path);
+        if (path) (openers.get(box) ?? openFile)(path);
         else openLink(href,outside);
       }});
     frames.set(inside,{frame,owner:box});
@@ -182,8 +182,11 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   }
 
   return {
-    /** Fills the places below this element. place: {machine, folder} of another chat, when the files are there. */
-    paint(root,{isRunning = false,place} = {}) {
+    /**
+     * Fills the places below this element. place: {machine, folder} of another chat, when the files are there.
+     * openFile(name): where a link in a page opens a file, by default in Files.
+     */
+    paint(root,{isRunning = false,place,openFile} = {}) {
       // A frame that leaves the page loses its content. A form that comes back draws it again.
       for (const [box,{frame,owner}] of frames) if (!box.isConnected) {
         frame.close();
@@ -195,6 +198,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
         drawn.add(box);
         if (place && files?.diskOf) places.set(box,{disk:files.diskOf(place),project:() => place.folder,openWith:() => files.openWithOf(place)});
         if (place) setPlace(box,() => place);
+        if (openFile) openers.set(box,openFile);
         if (box.dataset.open === undefined) {
           hold(box);
           if (files && box.isConnected && drawings.get(nameFor(box))) draw(box).catch(() => near.observe(box));

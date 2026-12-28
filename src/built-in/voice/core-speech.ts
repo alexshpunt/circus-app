@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { createFindKey } from "./core-keys.ts";
 import { SERVICES } from "./core-services.ts";
-import { FILE, change, read } from "./core-settings.ts";
+import { FASTEST, FILE, SLOWEST, change, isSpeed, read } from "./core-settings.ts";
 import type { Settings, Speech } from "./core-settings.ts";
 import * as sounds from "./core-sounds.ts";
 import { SPEAKERS, listSpeakers } from "./core-speakers.ts";
@@ -21,8 +21,6 @@ const STATE = "speech-state";
 const WAIT_MS = 6000;
 const LOOK_MS = 200;
 const MOST_LETTERS = 1000;
-const SLOWEST = 0.5;
-const FASTEST = 3;
 const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 
 type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "failed"; reason?: string };
@@ -74,7 +72,7 @@ async function readChanges({ on, off, model: wanted, voice, speed, chats }: Chan
   const known = await speechOf(settings);
   if (on && off) throw refusal("usage", "--on and --off exclude each other");
   if (chats && chats !== "open" && chats !== "all") throw refusal("usage", "--chats is open or all");
-  if (speed && !(Number(speed) >= SLOWEST && Number(speed) <= FASTEST)) {
+  if (speed && !isSpeed(Number(speed))) {
     throw refusal("usage", `--speed is a number from ${SLOWEST} to ${FASTEST}`);
   }
   if (on && !known.models.length) throw refusal("not_ready", "nobody can speak yet", NOBODY);
