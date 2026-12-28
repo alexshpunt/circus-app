@@ -183,6 +183,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
     chat:{
       /** The ID of the chat, as the half in the window knows it. Undefined in a page with one chat. */
       get id() {return chat.id},
+      /** The folder of the project on the machine of the chat, such as ~/shop. The user can change it before the first message. */
+      get folder() {return chat.folder()},
       /** A chat without a real agent. */
       isDemo:chat.isDemo,
       /** Returns the data that the half in the agent stored in the session under this type. */

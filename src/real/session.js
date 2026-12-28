@@ -68,8 +68,8 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
-    isDemo:false,id:CHAT_ID,
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:{list:()=>[],output:noAgent,stop:noAgent},showStep}:{
+    isDemo:false,id:CHAT_ID,folder:()=>st.folder,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,

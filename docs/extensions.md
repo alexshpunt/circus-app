@@ -66,6 +66,10 @@ The terminals of the agent added these on 2026-12-27:
 - `chat.terminals` lists what the agent runs in the background, reads the output of a terminal and stops it. The event `terminals` tells about a change.
 - `chat.showStep` goes to the step of the chat that started something.
 
+A graph of the tasks of a project, an extension in a package of its own, added this on 2026-12-28:
+
+- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
