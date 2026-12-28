@@ -93,7 +93,7 @@ exports.createNumberField = ({label,min,max,unit = '',change}) => {
 exports.css = `
 .number-field {
   box-sizing:border-box;display:inline-flex;align-items:center;width:96px;height:32px;padding-left:10px;border-radius:6px;overflow:hidden;
-  background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);cursor:text;
+  background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font-size:13px;line-height:20px;cursor:text;
 }
 .number-field:focus-within {outline:2px solid var(--row-focus);outline-offset:-1px}
 /* The ring goes around the whole field. */

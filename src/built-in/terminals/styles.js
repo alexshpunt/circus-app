@@ -32,7 +32,7 @@ module.exports = `
 .term-call.view-row small {flex:1;min-width:0;overflow:hidden;text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .term-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 16px}
 .term-side {display:grid;gap:6px;min-width:0}
-.term-side>div:first-child {display:flex;justify-content:space-between;gap:8px}
+.term-side>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .term-side small {color:var(--muted);font-size:13px}
 .term-side .settings-pick {width:100%}
 .term-sample {padding:10px 12px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--divider)}

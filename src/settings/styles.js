@@ -17,8 +17,10 @@ module.exports = `
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
 /* A name and its control. All controls of a page begin at one line. */
-.settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:center;gap:8px 16px;min-height:32px}
-.settings-row>:last-child {display:flex;align-items:center;gap:8px;min-width:0}
+.settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:baseline;gap:8px 16px;min-height:32px}
+/* The label, the value and the note beside it differ in size, so they share a baseline and not a middle. */
+.settings-row>:last-child {display:flex;align-items:baseline;gap:8px;min-width:0}
+.settings-row .icon-button {align-self:center}
 /* A button that shows a choice and opens the menu with the others. */
 .settings-pick.settings-pick {display:flex;align-items:center;gap:8px;width:min(300px,100%);height:32px;padding:0 10px;text-align:left}
 .settings-pick>span:not(.chevron) {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
