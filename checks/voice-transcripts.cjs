@@ -71,7 +71,7 @@ function useVoice() {
   const disk = createDisk(FOLDER,{}),talks = {talk:[{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}]};
   await openWithDisks(page,{disks:{'':disk},talks});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
-  const app = appOf(page),at = selector => app.locator(selector),row = at('#dictation'),mic = at('#dictate');
+  const app = appOf(page),at = (selector,options) => app.locator(selector,options),row = at('#dictation'),mic = at('#dictate');
   await at('#chat .reply').first().waitFor();
   const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
   const prompts = () => page.evaluate(() => messages.map(({message}) => message?.message).filter(message => message?.method === 'session/prompt').map(({params}) => params.prompt));
@@ -96,8 +96,41 @@ function useVoice() {
   assert.equal(await at('.transcript').count(),0);
 
   // The page of the settings.
-  await page.evaluate(() => runVoice(['voice','connect','openai','--key','right','--model','gpt-transcribe']) && runVoice(['voice','use','openai']));
-  await at('#input').evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.locator('#foot').getByRole('button',{name:'Settings'}).click();
+  await at('#sections').getByRole('button',{name:'Voice messages'}).click();
+  const voice = at('#settings .voice'),by = voice.locator('[data-do=choose]'),form = voice.locator('form');
+  const runs = () => at('#input').evaluate(() => top.voiceRuns);
+  await voice.getByText('Small model').first().waitFor();
+  assert.equal((await by.innerText()).trim().split('\n')[0],'Nobody');
+  assert.equal(await by.isDisabled(),true,'there is nothing to choose yet');
+  await voice.locator('[data-edit=openai]').click();
+  await page.keyboard.press('Enter');
+  await form.getByText('Paste the key.').waitFor();
+  assert.deepEqual(await runs(),[],'an empty form reached Circus Core');
+  await page.keyboard.type('wrong');
+  await page.keyboard.press('Enter');
+  await form.getByText('OpenAI does not accept this key.').waitFor();
+  await shot('settings-wrong');
+  await form.locator('[name=key]').fill('right');
+  await page.keyboard.press('Enter');
+  await form.waitFor({state:'hidden'});
+  // The first source is used at once, and the next one waits for a choice.
+  await voice.getByText('Each new recording goes to OpenAI.').waitFor();
+  await voice.locator('[data-download=small]').click();
+  await voice.locator('[data-remove=small]').waitFor();
+  assert.deepEqual((await runs()).slice(1),['connect openai --key right --model gpt-transcribe','use openai','download small']);
+  await shot('settings');
+  const choose = async name => {
+    await by.click();
+    await at('.pop.show .pop-row',{hasText:name}).click();
+  };
+  await choose('Nobody');
+  await voice.getByText('Voice messages stay without text').waitFor();
+  await choose('OpenAI');
+  await voice.getByText('Each new recording goes to OpenAI.').waitFor();
+  assert.deepEqual((await runs()).slice(-2),['use nobody','use openai']);
+  await page.keyboard.press('Escape');
+  await at('#input').waitFor();
   // An agent that does not hear gets only the words.
   await hears(false);
   await mic.waitFor();
