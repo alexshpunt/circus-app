@@ -184,7 +184,8 @@ function place() {
     const {classList} = frame.contentDocument.body,first = y === 0;
     frame.contentDocument.documentElement.style.setProperty('--update-room',room+'px');
     frame.contentWindow.demo.setTextWidth(textWidth.value);
-    classList.toggle('grouped',grouped);
+    // An open page takes the place of all groups.
+    classList.toggle('grouped',grouped && pane.active !== covered);
     classList.toggle('room-left',first && x === 0 && chats.sidebarHidden());
     classList.toggle('room-right',first && x+w > .999);
     classList.toggle('sections-outside',pane.active === covered && chats.sidebarDocked());

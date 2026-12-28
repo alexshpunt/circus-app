@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 async function run(browser, native) {
@@ -195,8 +196,7 @@ async function group(browser) {
   await page.locator('#maximize').click();
 
   // Archive takes the chat out of its group. Website has no work in progress, so nothing asks first. A group of one is not a group.
-  await row(website).hover();
-  await page.locator('#projects').getByTitle('Archive '+website,{exact:true}).click();
+  await chooseIn(row(website),'Archive');
   await until(async () => (await names()).flat().includes(website),false);
   await tab(notes).locator('.dismiss').click();
   await until(names,[[backend]]);

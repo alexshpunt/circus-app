@@ -1,4 +1,4 @@
-// One press closes a project with everything in it, as it closes a chat. It goes as one row to the archive of its place,
+// Archive in the menu of a project closes it with everything in it, as it closes a chat. It goes as one row to the archive of its place,
 // and from there it comes back as it was or goes for good.
 const isClosed = place => place.type === 'group' && place.parked;
 // A chat that goes for good is out of sight already, so it does not count.
@@ -10,12 +10,8 @@ const chatsIn = project => [...topics(project),...archivedIn(project)];
 const stopsIn = project => descendants(project).map(chat => stopping.get(chat)).filter(Boolean);
 const chatCount = count => count === 1 ? '1 chat' : count+' chats';
 
-function projectAction(project) {
-  // A chat that is being made cannot close. One that stops can: its row is often gone already, and the project waits for it.
-  if (descendants(project).some(chat => chat.launching || chat.forking)) return '';
-  if (project.parked) return action('delete','Delete '+project.name);
-  return action('park',closeWord()+' '+project.name+(topics(project).length ? ' with its chats' : ''));
-}
+// A chat that is being made cannot close. One that stops can: its row is often gone already, and the project waits for it.
+const canClose = project => !descendants(project).some(chat => chat.launching || chat.forking);
 // Answers whether all agents stopped.
 async function archiveProject(project) {
   const {selected} = state,inside = descendants(project).filter(item => !item.parked),chats = topics(project);
@@ -50,12 +46,10 @@ function restoreProject(project) {
 }
 const workIn = (project, busy) => `${chatCount(busy)} of <strong>${esc(project.name)}</strong> ${busy === 1 ? 'has' : 'have'} work in progress.`;
 function closeProject(project) {
-  // What the user put into its archive earlier must not go without a word.
-  if (!keepsClosed() && archivedIn(project).length) return askToDeleteProject(project);
-  const busy = topics(project).filter(busyWith).length,run = () => keepsClosed() ? archiveProject(project) : deleteProject(project);
-  if (!busy) return run();
-  ask({item:project,key:'archive',label:closeWord()+' project',text:workIn(project,busy),
-    yes:'Stop and '+closeWord().toLowerCase(),run});
+  const busy = activeIn(project).length;
+  if (!busy) return archiveProject(project);
+  ask({item:project,label:'Archive project',text:workIn(project,busy),yes:'Stop and archive',
+    run:unlessNewWork(project,closeProject,() => archiveProject(project))});
 }
 // As with a chat: its agents stop first, and one that does not stop brings it back.
 async function deleteProject(project) {
@@ -88,9 +82,10 @@ function keepMain(main) {
   attach(state.root,main);
 }
 function askToDeleteProject(project) {
-  const name = `<strong>${esc(project.name)}</strong>`,chats = chatsIn(project),busy = topics(project).filter(busyWith).length;
+  const name = `<strong>${esc(project.name)}</strong>`,chats = chatsIn(project),busy = activeIn(project).length;
   const what = `Delete ${busy ? 'it' : name}${chats.length ? ' with '+chatCount(chats.length) : ''}`;
-  ask({item:project,key:'deleteProject',label:'Delete project',yes:'Delete',run:() => deleteProject(project),
+  ask({item:project,key:busy ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
+    run:unlessNewWork(project,askToDeleteProject,() => deleteProject(project)),
     text:(busy ? workIn(project,busy)+' ' : '') + (chats.some(shell.isReal)
       ? `${what} from Circus? Its files on the disk stay, and the agents keep their own copies of the sessions.`
       : `${what} for good? Its files on the disk stay.`)});

@@ -1,5 +1,5 @@
-// One press closes a chat: its agent stops, and the chat goes to the archive of its project.
-// From there the user opens it again or deletes it. Without the archive it goes for good at once.
+// Archive in the menu of a chat closes it: its agent stops, and the chat goes to the archive of its project.
+// From there the user opens it again or deletes it.
 
 // The chats whose agents stop right now, each with the end of its stop.
 const stopping = new Map();
@@ -82,15 +82,31 @@ function undoArchive(chats, selected) {
   render(chats[0]);
 }
 const busyWith = item => ({working:'is still working',needs:'waits for your answer'}[item.agent?.state]);
-// Only work in progress asks first: everything else comes back from the archive as it was, or the user does without the archive.
+// Only an agent that surely rests closes without a question. Answers what a chat still does.
+function workOf(item) {
+  // An agent without a process has stopped. Its last turn can still say that it works, after a restart of the window.
+  if (item.parked || !item.awake) return '';
+  const busy = busyWith(item) ?? (asksInReply(item) ? 'waits for your answer' : runsTerminal(item) ? 'runs a terminal' : '');
+  if (busy) return busy;
+  // After a start of the window an agent can work before its chat hears of it.
+  return shell.isReal(item) && !openedChats.has(item.id) ? 'is not connected yet and can have work in progress' : '';
+}
+const activeIn = item => (item.type === 'group' ? topics(item) : [item,...workersOf(item)]).filter(workOf);
+// An agent can start to work while the question is open. Then the question comes again and names it.
+function unlessNewWork(item, askAgain, run) {
+  const named = activeIn(item);
+  return () => activeIn(item).every(chat => named.includes(chat)) ? run() : askAgain(item);
+}
+function workText(item) {
+  const own = workOf(item),helpers = workersOf(item).filter(workOf).length,name = `<strong>${esc(item.name)}</strong>`;
+  const theirs = helpers && `${helperCount(helpers)} ${own ? '' : `of ${name} `}${helpers === 1 ? 'has' : 'have'} work in progress${own ? ' too' : ''}.`;
+  return [own && `${name} ${own}.`,theirs].filter(Boolean).join(' ');
+}
+// An idle chat goes at once, because it comes back from the archive as it was.
 function closeChat(item) {
-  const busy = busyWith(item),helpers = workersOf(item).filter(busyWith).length;
-  const run = () => keepsClosed() ? archiveChat(item) : deleteChat(item);
-  if (!busy && !helpers) return run();
-  const name = `<strong>${esc(item.name)}</strong>`,own = busy && `${name} ${busy}.`;
-  const theirs = helpers && `${helperCount(helpers)} ${busy ? '' : `of ${name} `}${helpers === 1 ? 'has' : 'have'} work in progress${busy ? ' too' : ''}.`;
-  ask({item,key:'archive',label:closeWord()+' chat',text:[own,theirs].filter(Boolean).join(' '),
-    yes:'Stop and '+closeWord().toLowerCase(),run});
+  const text = workText(item);
+  if (!text) return archiveChat(item);
+  ask({item,label:'Archive chat',text,yes:'Stop and archive',run:unlessNewWork(item,closeChat,() => archiveChat(item))});
 }
 // The agent of a chat outside the archive stops first. If it does not stop, the chat comes back instead.
 async function deleteChat(item) {
@@ -146,8 +162,8 @@ function takeAway(chats) {
   render();
 }
 function askToDelete(item) {
-  const name = `<strong>${esc(item.name)}</strong>`,busy = !item.parked && busyWith(item);
-  const work = busy ? `${name} ${busy}. ` : '',endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
-  ask({item,key:'delete',label:'Delete chat',yes:'Delete',run:() => deleteChat(item),
-    text:work + (shell.isReal(item) ? `Delete ${busy ? 'it' : name} from Circus? The agent keeps its own copy of the session.${endsTerminals ? ' Your terminals in it end.' : ''}` : `Delete ${busy ? 'it' : name} for good?`)});
+  const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
+  const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
+  ask({item,key:work ? undefined : 'delete',label:'Delete chat',yes:'Delete',run:unlessNewWork(item,askToDelete,() => deleteChat(item)),
+    text:(work && work+' ') + (shell.isReal(item) ? `Delete ${what} from Circus? The agent keeps its own copy of the session.${endsTerminals ? ' Your terminals in it end.' : ''}` : `Delete ${what} for good?`)});
 }

@@ -29,7 +29,7 @@ function foldedHelpers(chat, helpers) {
   const first = helpers.toSorted((a,b) => urgency(a)-urgency(b)).slice(0,count);
   const number = `<span class="number" title="${helperCount(helpers.length)}">${helpers.length}</span>`;
   return {room:first.length*30+34,
-    icons:`<span class="dots" data-id="${chat.id}">${first.map(helperIcon).join('')}<span class="last">${number}${closeAction(chat)}</span></span>`};
+    icons:`<span class="dots" data-id="${chat.id}">${first.map(helperIcon).join('')}<span class="last">${number}${rowAction(chat)}</span></span>`};
 }
 function foldButton(chat, helpers) {
   const title = `${chat.expanded ? 'Hide' : 'Show'} ${helperCount(helpers.length)} of ${chat.name}`;

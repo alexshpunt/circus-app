@@ -3,11 +3,11 @@
 /**
  * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
  * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
- * before: the view that the row stands before. reopen(state, label): opens a tab again after a restart. Without it the
- * tabs do not come back. Returns {create(), takeOut(), remove()}.
+ * open(): the user chose the row. Without it there is no row. before: the view that the row stands before.
+ * reopen(state, label): opens a tab again after a restart. Without it the tabs do not come back. Returns {create(), takeOut(), remove()}.
  */
 module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open,reopen}) {
-  const takeOffer = panel?.offer({name,icon,before,open:guard(open)});
+  const takeOffer = open && panel?.offer({name,icon,before,open:guard(open)});
   const takeReturn = reopen && panel?.returns(id,guard(reopen));
   const roots = [];
 
@@ -53,6 +53,11 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
       },
       close() {
         if (isOpen()) panel.closeTab(root.id);
+      },
+      /** The tab goes for good, and the user cannot bring it back. The focus stays. */
+      remove() {
+        panel?.takeView(root.id);
+        root.remove();
       },
       rename(next) {
         label = next;

@@ -149,13 +149,11 @@ const extensions=require('extensions/index')({
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,
-    /** A text of the agent with its pictures, files and pages. place: {machine, folder} of its chat, when it is another one. */
-    answer(text,place){
-      const box=Object.assign(document.createElement('div'),{className:'md',innerHTML:draftEditor.renderAnswer(text)});
-      embeds.paint(box,{place});
-      if(place)require('links/where').setPlace(box,()=>place);
-      return box;
-    },
+    /**
+     * A text of the agent, drawn as an answer in the chat is. place: {machine, folder} of its chat, when it is another one.
+     * open({path, line}): shows a file that a link names. A text in the chat needs none.
+     */
+    answer:(text,place,open)=>drawAnswer(text,{place,open}),
     /** Shows a file of the chat in a text, as a picture, a page or its first lines. */
     file(path){
       const box=Object.assign(document.createElement('div'),{innerHTML:embeds.placeOf(path)});

@@ -1,4 +1,4 @@
-// Whether a closed chat or project goes to the archive. One choice for all windows, and without one it does.
+// Whether the menus of the chats and projects have Archive next to Delete. One choice for all windows, and without one they do.
 const NO_ARCHIVE = 'circus.no-archive';
 let skipsArchive = false;
 function readKeepsClosed() {
@@ -7,8 +7,6 @@ function readKeepsClosed() {
 }
 readKeepsClosed();
 const keepsClosed = () => !skipsArchive;
-// The buttons of the rows name what they do.
-const closeWord = () => keepsClosed() ? 'Archive' : 'Close';
 function setKeepsClosed(value) {
   skipsArchive = !value;
   try {localStorage.setItem(NO_ARCHIVE,skipsArchive)} catch {}

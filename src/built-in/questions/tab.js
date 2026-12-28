@@ -80,7 +80,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     function draw() {
       if (!card.element.open || own) return;
       const more = contexts.hasContext(one) ? [button('minibtn','Show context',() => show(one.key))] : [];
-      own = createForm(one,{kit,store:getStore(),isNamed:true,actions:[send,...more],shelf:contexts.shelfOf(one,mark => show(one.key,view => view.reveal(mark))),openFile:path => show(one.key,view => view.show(path))});
+      own = createForm(one,{kit,openLink:target => contexts.openFile(one,target),store:getStore(),isNamed:true,actions:[send,...more],shelf:contexts.shelfOf(one,mark => show(one.key,view => view.reveal(mark))),openFile:path => show(one.key,view => view.show(path))});
       card.body.append(own.box,place);
       paint();
     }
@@ -158,7 +158,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     if (body.firstElementChild !== list) body.replaceChildren(list);
   }
   function drawQuestion(own) {
-    form = createForm(own,{kit,store:getStore(),actions:[main],shelf:contexts.shelfOf(own,mark => context().reveal(mark))});
+    form = createForm(own,{kit,openLink:target => contexts.openFile(own,target),store:getStore(),actions:[main],shelf:contexts.shelfOf(own,mark => context().reveal(mark))});
     const answer = create('div',{className:'ask-answer'},form.box,end);
     body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'tab',answer,size) : answer);
     if (context()) context().show();

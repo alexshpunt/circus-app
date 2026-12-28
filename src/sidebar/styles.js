@@ -156,7 +156,7 @@ ${require('folders/styles')}
 .dragging,.dragging * {cursor:grabbing!important;user-select:none}
 .dragging #tree .icon-button {visibility:hidden}
 .sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#tree :is(.group,.topic:has(.icon-button)) .primary :is(.name,svg,img) {touch-action:none}
+#tree :is(.group,.topic) .primary :is(.name,svg,img) {touch-action:none}
 .dragging .source .primary {opacity:.48}
 .dragging .row.inside {background:var(--select)!important;color:var(--on-select);outline:2px solid var(--focus);outline-offset:-2px}
 .guide {position:fixed;pointer-events:none;z-index:2}
