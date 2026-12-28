@@ -109,7 +109,7 @@ test('The changes of a checkout have its commits, its edits and its new files',t
   writeFileSync(path.join(folder,'kept.js'),'old();\n');
   own('add','.');
   own('commit','-qm','Start');
-  writeFileSync(path.join(folder,'kept.js'),'new();\n');
+  writeFileSync(path.join(folder,'kept.js'),'new();');
   writeFileSync(path.join(folder,'my notes.js'),'added();\n');
   symlinkSync(tmpdir(),path.join(folder,'node_modules'));
   assert.deepEqual(readChanges(folder,'HEAD').map(({file,text}) => [file,text.trim()]),[['kept.js','old();\nnew();'],['my notes.js','added();']]);

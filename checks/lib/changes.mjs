@@ -11,7 +11,7 @@ export function readChanges(root,from,to) {
   const diff = git(root,'-c','core.quotePath=false','diff','--no-ext-diff','--no-renames','--no-color','--src-prefix=a/','--dst-prefix=b/','-U0',from,...(to ? [to] : []),'--',':(top)',':(exclude,top)prototype.html');
   const changes = diff.split(/^diff --git /m).slice(1).map(part => {
     const [head,...hunks] = part.split(/^@@.*$/m);
-    return {file:/^a\/(.*) b\/\1$/m.exec(head)[1],text:hunks.join('').replace(/^[-+]/gm,'')};
+    return {file:/^a\/(.*) b\/\1$/m.exec(head)[1],text:hunks.join('').replace(/^(?:[-+]|\\ No newline.*)/gm,'')};
   });
   if (to) return changes;
   // Git also lists a link to a folder, such as node_modules of another checkout, and a repository inside this one.
