@@ -2,6 +2,7 @@
 // a long chat, a short one and the sessions of the agent. The second part looks at the samples of the prototype.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const {openNative} = require('./lib/native.cjs');
 const {pathToFileURL} = require('node:url');
 
@@ -155,8 +156,7 @@ let failed;
 
     // A short chat goes to the archive. The search finds it there.
     const row = $('#tree .row').filter({hasText:SHORT});
-    await row.hover();
-    await $(`#tree [title^="Archive ${SHORT}"]`).click();
+    await chooseIn(row,'Archive');
     await row.waitFor({state:'detached'});
 
     await at('#input').click();
@@ -227,8 +227,7 @@ let failed;
     await field.fill('');
     await row.waitFor();
     // A message restores it too.
-    await row.hover();
-    await $(`#tree [title^="Archive ${SHORT}"]`).click();
+    await chooseIn(row,'Archive');
     await row.waitFor({state:'detached'});
     await field.fill('ferry');
     await $('#found .hits [data-hit]').first().click();
@@ -240,8 +239,7 @@ let failed;
     await row.waitFor();
     // With the tree in sight, a message leaves the focus in its field, and a press in the archive restores the chat too.
     const showFromArchive = async () => {
-      await row.hover();
-      await $(`#tree [title^="Archive ${SHORT}"]`).click();
+      await chooseIn(row,'Archive');
       await row.waitFor({state:'detached'});
       await field.fill('ferry');
       await $('#found .hits [data-hit]').first().click();

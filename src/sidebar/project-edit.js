@@ -14,7 +14,8 @@ function projectMenu(project) {
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
     ...visibilityRow(project),
     {},
-    {name:'Delete',danger:true,icon:actionIcon('trash'),off:!projectAction(project),run:() => askToDeleteProject(project)}
+    ...(keepsClosed() && !project.parked ? [{name:'Archive',icon:actionIcon('archive'),off:!canClose(project),run:() => closeProject(project)}] : []),
+    {name:'Delete',danger:true,icon:actionIcon('trash'),off:!canClose(project),run:() => askToDeleteProject(project)}
   ];
 }
 

@@ -33,7 +33,7 @@ The app stays connected with this checkout. After `git pull`, it [updates itself
 Open a new chat, choose the folder, the agent, the model and the level, and send a message. The agents run commands and change files on your computer, and each message costs tokens. The next new chat starts with the same choices.
 
 - **During the work**, Enter sends a message into the current turn. With Pi and OpenCode, Alt+Enter waits for the end of the turn.
-- **×** in the sidebar stops the agent and moves the chat to the archive. A closed tab stops nothing.
+- **Archive** in the menu of the right button on a chat stops the agent and moves the chat to the archive. A closed tab stops nothing.
 - **Ctrl+J** opens the side panel with History, files, the browser and the draft. **Ctrl+Shift+P** opens all commands, and **Ctrl+,** opens the settings.
 - **The right button** has a menu on a chat, a project, a tab, a link, a file and a picture.
 - A model that you choose for Pi also becomes the default of Pi itself, as in its own interface.
@@ -47,7 +47,7 @@ A session that started in a terminal can go on in Circus.
 2. Open a new chat and choose the folder of the session.
 3. Press Ctrl+R. The list has the sessions of all agents in this folder.
 
-To continue the session in the other program, first press × in Circus.
+To continue the session in the other program, first choose **Archive** or **Sleep** in the menu of the chat in Circus.
 
 Circus keeps [its own history](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md#history) of each chat. So a message stays in the chat after the agent compacts or forgets it.
 

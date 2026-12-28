@@ -4,6 +4,7 @@ const {pathToFileURL} = require('node:url');
 const {openView,openFile} = require('./lib/panel.cjs');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const uneven = require('./lib/gaps.cjs');
 
 // In the tree every gap is the same: around cards, around their buttons and between two buttons.
@@ -97,8 +98,7 @@ function treeGaps(tree) {
     await row('Hidden').locator('.primary').click();
     await row('Tax return').hover();
     await look('hidden-rows');
-    await row('Release notes').hover();
-    await row('Release notes').locator('[data-action=park]').click();
+    await chooseIn(row('Release notes'),'Archive');
     await tree.locator('.confirm').waitFor();
     await look('close-chat');
     await page.keyboard.press('Escape');

@@ -5,7 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 
 const errors = [];
-const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Change Icon','Copy Address','Stop','Sleep','Hide','Delete'];
+const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Change Icon','Copy Address','Stop','Sleep','Hide','Archive','Delete'];
 
 async function open(browser) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
