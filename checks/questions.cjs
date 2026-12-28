@@ -306,6 +306,52 @@ let failed;
   await page.keyboard.press('Escape');
   await view.waitFor({state:'hidden'});
 
+  // Ctrl+Enter sends what the user chose or wrote in the chat, also when a press on a text took the focus away.
+  const asks = async (...questions) => {
+    await page.evaluate(words => say('shop',words),'Go on.\n\n' + questions.map(question => block('',question,'- Red','- Blue')).join('\n\n'));
+    await ask(chat,questions[0]).waitFor();
+  };
+  const choose = (question, name) => ask(chat,question).getByRole('radio',{name}).click();
+  await asks('Which door?');
+  await choose('Which door?','Blue');
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','**Which door?** Blue');
+  await asks('Which roof?');
+  await ask(chat,'Which roof?').locator('.answer-input').fill('Green');
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','**Which roof?** Green');
+  await asks('Which wall?');
+  await choose('Which wall?','Red');
+  await chat.getByText('Go on.').last().click();
+  await page.evaluate(() => {window.fails = 'No connection'});
+  await page.keyboard.press('Control+Enter');
+  await chat.locator('.launch-error').waitFor();
+  await page.evaluate(() => {window.fails = ''});
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','**Which wall?** Red');
+  // In the message field it sends the message.
+  await asks('Which gate?');
+  await choose('Which gate?','Red');
+  await find('#input').fill('Wait a day');
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','Wait a day');
+  assert.doesNotMatch((await lastOf('shop')).text,/gate/);
+  // In the tab and in the Inbox it sends the answers so far, where Enter goes to the next question.
+  await asks('Which lamp?','Which rug?');
+  await ask(chat,'Which lamp?').getByRole('button',{name:'Open in Questions'}).click();
+  await page.keyboard.press('1');
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','**Which lamp?** Red');
+  await tab.locator('.ask-list').waitFor();
+  await asks('Which sofa?','Which desk?');
+  await inbox.click();
+  await rows.filter({hasText:'Which sofa?'}).click();
+  await ask(view,'Which sofa?').locator('.answer-input').fill('None');
+  await page.keyboard.press('Control+Enter');
+  await answered('shop','**Which sofa?** None');
+  await page.keyboard.press('Escape');
+  await view.waitFor({state:'hidden'});
+
   // Off: the open question is a text in the chat, and nothing else is left.
   await find('body').evaluate(() => window.demo.openSettings('extensions'));
   await find('[data-extension=questions]').uncheck();
