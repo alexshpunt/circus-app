@@ -176,10 +176,10 @@ const PLAN = `export default function (circus) {
     const page = await browser.newPage({viewport:{width:1100,height:900},reducedMotion:'reduce'});
     page.setDefaultTimeout(6000);
     page.on('pageerror',error => errors.push(error.stack));
-    const hasPanel = 'hasProjects:w=>byWindow(w)?.projectLayout,';
+    const hasPanel = 'frame.projectLayout=!!owner||(';
     const app = await openWithExtensions(page,{extensions:{plan:'Plan'},entries:[],readFile:() => PLAN,change(html) {
       assert.ok(html.includes(hasPanel));
-      return html.replace(hasPanel,'hasProjects:()=>false,');
+      return html.replace(hasPanel,'frame.projectLayout=false&&(');
     }});
     await app.locator('.extension-frame').getByText('comes at noon').click({clickCount:3});
     const popup = app.locator('.review-thread:popover-open');
