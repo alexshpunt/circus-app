@@ -314,6 +314,9 @@
   "settings/questions": [
     "../../settings/questions.js"
   ],
+  "settings/archive": [
+    "../../settings/archive.js"
+  ],
   "updates/source": [
     "../../updates/link.js",
     "../../updates/source.js"
@@ -471,6 +474,7 @@
     "../../sidebar/agents.js",
     "../../sidebar/helpers.js",
     "../../sidebar/question.js",
+    "../../sidebar/keep-closed.js",
     "../../sidebar/archive.js",
     "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",

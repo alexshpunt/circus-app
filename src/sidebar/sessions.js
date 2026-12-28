@@ -207,7 +207,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    asks,setAsks,
+    asks,setAsks,keepsClosed,setKeepsClosed,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.

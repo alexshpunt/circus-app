@@ -134,7 +134,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
-- **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the archive.
+- **A closed tab stops no agent.** × on a tab closes the view. × in the sidebar stops the agent and moves the chat to the [archive](#archive), or removes it when the archive is off.
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
 
@@ -145,6 +145,13 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 × on a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
 
 The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
+
+**Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
+
+- × stops the agents and removes the chat or the project from Circus at once, without Undo. The tooltip of × says **Close** and not **Archive**.
+- Only work in progress asks first, by the same question as with the archive.
+- An agent that does not stop still brings its chat back.
+- What is in the archive already stays there, with its trash. × on a project that has archived chats asks as **Delete** does, because these chats go too.
 
 Circus deletes its own chat and never the session files of the agent.
 

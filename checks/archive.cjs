@@ -217,6 +217,64 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
   assert.equal(await row('Release notes').count(),0);
 }
 
+// Without the archive × removes a chat or a project at once, also after a restart of the window.
+async function closeWithoutArchive(browser) {
+  const {page,app,tree,row,press,archive,isGone,question} = await open(browser,true);
+  await press('Tax return','park');
+  await archive().waitFor();
+  const hasFocus = () => tree.evaluate(mount => !!mount.shadowRoot.activeElement?.closest('.row'));
+  const choose = async isOn => {
+    await page.keyboard.press('Control+,');
+    await app.locator('#sections button',{hasText:'Archive'}).click();
+    const field = app.locator('#settings').getByLabel('Keep closed chats and projects in the archive');
+    assert.equal(await field.isChecked(),!isOn);
+    await field.setChecked(isOn);
+    await shot(page,'setting');
+    await page.keyboard.press('Escape');
+  };
+  await choose(false);
+  // What was archived before stays.
+  assert.equal(await archive().count(),1);
+  await tree.getByTitle('Close Morning photo walk',{exact:true}).waitFor({state:'attached'});
+  await press('Morning photo walk','park');
+  assert.ok(await isGone('Morning photo walk'));
+  assert.equal(await question.count(),0);
+  assert.ok(await hasFocus(),'the next row keeps the focus after the agent stopped');
+  await archive().click();
+  await row('Tax return').waitFor();
+  assert.equal(await row('Morning photo walk').count(),0);
+  await reloadNative(page);
+  await tree.getByTitle(/^Close Website/).waitFor({state:'attached'});
+  assert.equal(await row('Morning photo walk').count(),0);
+
+  // Work in progress still asks. The helpers go with their owner, and no archive or Undo is left.
+  await press('Backend','park');
+  await question.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await row('Backend').count(),1);
+  await press('Backend','park');
+  await question.getByRole('button',{name:'Stop and close'}).click();
+  assert.ok(await isGone('Backend'));
+  assert.equal(await tree.locator('#notice').isVisible(),false);
+  assert.equal(await archive('Development').count(),0);
+
+  // A project goes with its chats. One with an archive of its own asks, because that goes too.
+  await press('Marketing','park');
+  await question.or(archive('Product launch')).first().waitFor({timeout:500}).catch(() => {});
+  if (await question.count()) await question.getByRole('button',{name:'Stop and close'}).click();
+  assert.ok(await isGone('Marketing'));
+  assert.ok(await hasFocus(),'the next row keeps the focus after the agents stopped');
+  assert.equal(await archive('Product launch').count(),0);
+  await choose(true);
+  await press('Website','park');
+  await archive('Development').waitFor();
+  await choose(false);
+  await press('Development','park');
+  await question.getByText(/Delete .+ with \d+ chats?/).waitFor();
+  await question.getByRole('button',{name:'Delete'}).click();
+  assert.ok(await isGone('Development'));
+  assert.equal(await archive('Product launch').count(),0);
+}
+
 // A closed project stays closed after a restart. The first chat holds the sidebar, also when its project goes.
 async function deleteProjectOfFirst(browser) {
   const {page,app,tree,row,press,archive,isGone,question} = await open(browser,true);
@@ -253,6 +311,7 @@ async function deleteProjectOfFirst(browser) {
     await closeProject(await open(browser));
     await deleteProjectOfFirst(browser);
     await emptyArchives(await open(browser));
+    await closeWithoutArchive(browser);
     assert.deepEqual(errors,[]);
     console.log('A chat and a project close into the archive of their place, come back from it and go for good.');
   } finally {
