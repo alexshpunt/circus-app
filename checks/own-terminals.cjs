@@ -89,12 +89,13 @@ let failed;
   assert.equal(new Set(started.map(({chat}) => chat)).size,1);
 
   // The user tells them from those of the agent. Those of the agent only have the row above the message field.
-  await page.evaluate(() => {
+  const showAgentTerminal = () => page.evaluate(() => {
     print('server','ready on port 3000\r\n');
     tell('shop',{sessionUpdate:'terminal_update',terminalId:'server',command:'npm run dev',capabilities:{cancel:{}},_meta:{'app.circus/background':
       {name:'dev-server',machine:null,program:'node',toolCallId:'call',startedAt:new Date().toISOString(),endedAt:null}}});
     tell('shop',{sessionUpdate:'state_update',state:'idle',background:[{type:'terminal',terminalId:'server'}]});
   });
+  await showAgentTerminal();
   await until(named,['dev-server','Terminal','Terminal 2']);
   assert.equal(await names.locator('button .ico').count(),2);
   assert.match(await find('.term-call').innerText(),/^\s*1 terminal\s*dev-server\s*$/);
@@ -162,6 +163,17 @@ let failed;
   await pane.getByRole('button',{name:'Stop this terminal'}).click();
   await until(tabs,['Terminals 1']);
   await until(named,['Terminal']);
+  assert.deepEqual((await shells()).map(({id}) => id),[first]);
+
+  // The middle button on a name ends a terminal of the user, and leaves those of the agent.
+  await plus.click();
+  await until(named,['Terminal','Terminal 2']);
+  await showAgentTerminal();
+  await until(named,['dev-server','Terminal','Terminal 2']);
+  await names.getByRole('tab',{name:'dev-server'}).click({button:'middle'});
+  await names.getByRole('tab',{name:/^Terminal 2/}).click({button:'middle'});
+  await until(named,['dev-server','Terminal']);
+  assert.deepEqual(await page.evaluate(() => window.stopped),[]);
   assert.deepEqual((await shells()).map(({id}) => id),[first]);
 
   // To delete the chat ends its terminals.

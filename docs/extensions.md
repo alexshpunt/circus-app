@@ -133,7 +133,7 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 
 - **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
 - **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the two addresses of KLIPY that pass, and [the check](../checks/emoji.cjs) has the same limit.
-- **Each user has a key of their own.** The tab asks for it and keeps it on the computer. A key in this public repository would be open to all, and all users would share its limit.
+- **Each user has a key of their own.** The tab asks for it, and **Settings → GIFs** changes or removes it. Both use [one form](../src/built-in/emoji/key-form.js), which tries a key at KLIPY before it saves it on the computer. A key in this public repository would be open to all, and all users would share its limit.
 - **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
 - **The prototype has samples** and no network.
 
@@ -206,7 +206,7 @@ The user starts a terminal with the plus in the tab **Terminals**. A new tab has
 - **The agent does not hear of it.** Its state does not list it, and the next message does not tell that the user typed there. The output goes to the agent only with a comment. This is no protection: the agent runs as the same user of the system and can find each terminal with `hc`.
 - **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.
 - **It lives in Circus Core.** So it goes on after a restart of Circus, and also when the agent sleeps. The agent host starts it and tells all windows which ones there are.
-- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list. A shell that failed stays with its output until **Clear**, because the reason can stand there.
+- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list, and so does the middle button on its name in **Terminals**. That button does nothing on the terminals of the agent, because the agent still needs them. A shell that failed stays with its output until **Clear**, because the reason can stand there.
 - **It belongs to the chat, not to the session.** A new chat has no session until its agent answers, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
 
 ## Workflow

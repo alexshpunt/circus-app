@@ -22,6 +22,7 @@ module.exports = function createTab(circus, look) {
   const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
   const act = {
     stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,start,
+    end(id) { if (work.find(id)?.isOwn) work.stop(id); },
     showStep(id) {
       if (!chat.showStep(work.find(id)?.call)) kit.toast('This step is in an older part of the chat. Scroll up to load it.');
     },

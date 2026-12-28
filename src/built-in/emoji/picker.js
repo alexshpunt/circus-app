@@ -3,7 +3,8 @@ const createEmojiList = require('./emoji-list');
 const createGifList = require('./gif-list');
 const WIDTH = 344;
 
-module.exports = function createPicker(circus) {
+/** service: where the GIFs come from, gifs.js or samples.js. */
+module.exports = function createPicker(circus, service) {
   const {kit,message} = circus;
   const box = document.createElement('div');
   box.className = 'emoji-box';
@@ -20,7 +21,7 @@ module.exports = function createPicker(circus) {
       // The message field takes the focus.
       if (stays) field.focus();
     }}),
-    gifs:createGifList({circus,choose(file) {
+    gifs:createGifList({kit,service,choose(file) {
       popup.close();
       message.attach([file]);
     }})

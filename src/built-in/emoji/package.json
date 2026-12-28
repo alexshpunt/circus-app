@@ -16,6 +16,8 @@
     "data.js",
     "gif-list.js",
     "gifs.js",
+    "key-form.js",
+    "settings.js",
     "samples.js",
     "styles.js"
   ]

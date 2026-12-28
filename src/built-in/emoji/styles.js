@@ -20,12 +20,13 @@ module.exports = `
 .gif-tile img {display:block;width:100%;height:100%;object-fit:cover}
 .gif-tile:hover img {opacity:.85}
 .gif-tile[aria-busy=true] {opacity:.5;cursor:progress}
-.gif-key {display:grid;gap:10px;padding:8px 4px;font-size:13px;line-height:18px}
+.gif-key {display:grid;gap:12px}
 .gif-key p {margin:0}
+.gif-key a {color:var(--panel-accent);text-underline-offset:3px}
 .gif-key [role=alert]:empty {display:none}
-.gif-key label {display:grid;gap:4px}
-.gif-key input {box-sizing:border-box;width:100%;height:33px;padding:0 8px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit}
-.gif-key input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
-.gif-key>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.gif-key small {color:var(--muted);font-size:12px}
+.gif-key .settings-error {color:var(--err)}
+.gif-key .settings-actions {align-items:center}
+.gif-key small {margin-right:auto;color:var(--muted);font-size:13px;line-height:18px}
+.gif-list .gif-key {padding:8px 4px;font-size:13px;line-height:18px}
+.gif-list .gif-key input:focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
 `;
