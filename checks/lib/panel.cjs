@@ -11,10 +11,22 @@ exports.openView = async function openView(app, name) {
   if (!await row.isVisible()) await app.locator('#addPane').click();
   await row.click();
 };
+// Without a graphics card the processor draws the first picture of a 3D file. That stops the page for some seconds, on two
+// busy processors for more than the usual limit of a check. All later pictures take less than half a second.
+const MODEL_MS = 60000;
+exports.modelDrawn = async function modelDrawn(app) {
+  await app.locator('.model-page[data-ready]:visible').waitFor({timeout:MODEL_MS});
+  await app.locator('.model-page:visible canvas').evaluate(async canvas => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    canvas.getContext('webgl2').finish();
+    await new Promise(requestAnimationFrame);
+  },undefined,{timeout:MODEL_MS});
+};
 // Chooses a file in the tree of Files, which can stand next to the page or float over it.
 exports.openFile = async function openFile(app, name) {
   const tree = app.locator('#docFiles .file-tree');
   await drawn(app);
   if (!await tree.isVisible()) await app.locator('#docFiles .files-toggle').click();
   await tree.locator('.tree-row').getByText(name,{exact:true}).click();
+  if (name.endsWith('.glb')) await exports.modelDrawn(app);
 };
