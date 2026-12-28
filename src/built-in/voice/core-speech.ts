@@ -31,7 +31,7 @@ const IN_CHAT = "The text is in the chat.";
 /** What the agent reads. It decides from this whether the user knows the message now. */
 const RESULTS: Record<State["state"], (state: State) => string> = {
   speaking: () => "Spoken.",
-  waits: () => "Waits: another agent speaks now.",
+  waits: () => "Waits: another agent speaks, or the user records.",
   off: () => `Not spoken: the user turned off speech. ${IN_CHAT}`,
   muted: () => `Not spoken: the user turned off speech for this chat. ${IN_CHAT}`,
   closed: () => "In the chat with a player. The user hears only the chat that is open.",
@@ -154,7 +154,7 @@ export default function addSpeech(core: Core) {
   }
 
   core.addCommand("voice say <text>", {
-    description: "Say a short message aloud to the user of this chat. Its text stays in the chat",
+    description: "Say one or two sentences aloud to the user of this chat, such as that the work is done, failed or needs an answer. The text stays in the chat",
     run: say,
   });
   core.addCommand("voice speech", {

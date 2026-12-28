@@ -16,6 +16,7 @@ function createVoice() {
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
   voice.run = argv => {
     const [,action,...words] = argv,option = name => words[words.indexOf('--' + name) + 1];
+    if (voice.isBroken) return {error:'voice.json is not valid JSON.'};
     if (action === 'speak') {
       const text = words.at(-1);
       voice.made.push(text);
@@ -162,6 +163,22 @@ function createVoice() {
   await plays('First one.',false);
   await became('shop',first,['speaking']);
   await became('shop',second,['waits','speaking']);
+
+  // Another window of the computer speaks.
+  await stop('Shop').click();
+  await stop('Shop').waitFor({state:'detached'});
+  await page.evaluate(() => {navigator.locks.request('circus.speech',() => new Promise(resolve => {window.endTurn = resolve}))});
+  id = await say('shop','After the other window.');
+  await became('shop',id,['waits']);
+  await page.evaluate(() => endTurn());
+  await became('shop',id,['waits','speaking']);
+  await stop('Shop').click();
+  // A mistake in the file of the settings is not a choice of the user.
+  voice.isBroken = true;
+  id = await say('shop','Who reads the settings?');
+  await became('shop',id,['failed']);
+  await spoken('Who reads the settings?').getByText('not valid JSON').waitFor();
+  voice.isBroken = false;
 
   // The user records: the agent stops and goes on after that.
   voice.seconds = 6;

@@ -144,7 +144,7 @@ function connectExtensions(switches) {
         return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};
       },
       findBlocks,write:writeToChat,callUser,addEntry,mark:markActivity,
-      isShown:id => state.selected?.id === id || workspace.open(id),
+      isShown:id => state.selected?.id === id || workspace.shown(id),
       onEntry(type, run) {
         const watcher = {type,run};
         entryWatchers.add(watcher);

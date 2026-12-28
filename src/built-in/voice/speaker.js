@@ -59,7 +59,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     locks.request(`${TURN}.${id}`,{ifAvailable:true},async lock => {
       if (!lock) return;
       const reason = silence(message);
-      if (reason) setState(message,reason); else enqueue(message);
+      // Settings that nobody can read are no choice of the user.
+      if (speech.problem()) fail(message,new Error(speech.problem()));
+      else if (reason) setState(message,reason); else enqueue(message);
       await new Promise(resolve => setTimeout(resolve,LATE_MS));
     });
   }
@@ -69,10 +71,12 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (now || recording.size) setState(message,'waits');
     next();
   }
-  function next() {
+  async function next() {
     if (now || recording.size || !queue.length) return;
     const message = queue.shift(),turn = now = {message,...Promise.withResolvers()};
     // The windows of this computer speak in turn too.
+    const {held} = await locks.query();
+    if (!message.state && held.some(({name}) => name === TURN)) setState(message,'waits');
     locks.request(TURN,async () => {
       if (now === turn) speak(turn);
       await turn.promise;
