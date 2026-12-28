@@ -141,6 +141,7 @@ const FILES = {viewer:VIEWER,board:BOARD,note:NOTE};
     const {id:gone} = (await sent('open')).at(-1);
     await answer(gone,'closed');
     await tab.locator('.site-stage').waitFor({state:'detached'});
+    assert.equal(await tab.locator('.site-place').count(),0,'The place of the closed page covers the tab');
     assert.equal((await sent('close')).filter(({id}) => id === gone).length,1);
     await openView(app,'Board');
     await load();

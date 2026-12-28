@@ -174,8 +174,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * With the option comments:{tab} the user can comment and draw on the page. tab: from addTab(), with the element in its
      * box. This puts a bar with the buttons above the page. More of `comments`, for a tab of addTabs() with pages of any address:
      * bar and stage, the own elements for the buttons and around the page. nameOf(state): the name of the document at this
-     * address, by default one for the whole tab. visit(name) goes to it. uncover() takes away what lies over the page. The
-     * extension then needs addComments({open, knows}).
+     * address. A tab of addTab() has one for the whole tab by default. visit(name) goes to it. uncover() takes away what lies
+     * over the page. The extension then needs addComments({open, knows}).
      * With `comments` the option `inside` takes the place of `script`: the text of a function inside(send) that runs in each
      * document of the page. send(value) goes to onMessage(value). What it sends before the page has loaded can be lost.
      */

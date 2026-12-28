@@ -103,6 +103,8 @@ module.exports = function connectPage({webPages,comments,name,isDemo},place,{com
     for (const {sheet} of docs.values()) sheet.remove();
     if (!head) return;
     head.remove();
+    // Without a page it must not cover the tab.
+    place.classList.remove('site-place');
     stage.replaceWith(place);
   }
 
