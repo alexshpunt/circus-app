@@ -30,6 +30,7 @@ const draftEditor=(()=>{
     const bytes=crypto.getRandomValues(new Uint8Array(16));
     return 'attachment:'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
+  const {writeCommand}=require('real/commands');
   const md=markdownEngine().enable('table');
   const imagePattern=/!\[[^\]]*\]\((attachment:[a-f0-9-]+)\)/g;
   let attached=[],files=[],previous='',view,source,original,selection,oldSelection;
@@ -75,7 +76,7 @@ const draftEditor=(()=>{
   function renderAnswer(text){return md.render(text,{answer:text})}
   function message(){
     const links=attached.map(src=>'![Attachment]('+src+')').join(' ');
-    return [links,markdown()].filter(Boolean).join('\n\n');
+    return writeCommand([links,markdown()].filter(Boolean).join('\n\n'),assets);
   }
   function markdown(){
     let value=input.value;

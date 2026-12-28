@@ -8,9 +8,9 @@ export class JournalIndex {
   #requests = new Map();
   #facts = new Map();
 
-  /** What the last session of an agent told about its options, and how it takes messages during work. */
+  /** What the last session of an agent told about its options and commands, and how it takes messages during work. */
   facts(agent) {
-    return this.#facts.get(agent) ?? {options:[],delivers:false};
+    return this.#facts.get(agent) ?? {options:[],commands:[],delivers:false};
   }
   history(agent, session) {
     return this.#sessions.get(sessionKey(agent,session)) ?? [];
@@ -33,6 +33,7 @@ export class JournalIndex {
     else if (message.id !== undefined) this.#requests.set(sessionKey(agent,message.id),{session,line});
     const update = message.params?.update;
     if (update?.sessionUpdate === 'config_option_update') this.#know(agent,{options:update.configOptions});
+    if (update?.sessionUpdate === 'available_commands_update') this.#knowCommands(agent,update.availableCommands);
     if (!session) return [];
     // Only the answer names a new session. Its request belongs to the session too.
     const lines = opening && !opening.session ? [opening.line,line] : [line];
@@ -66,8 +67,14 @@ export class JournalIndex {
   }
   #learn(agent, {result}) {
     if (result?.configOptions) this.#know(agent,{options:result.configOptions});
+    if (result?.availableCommands) this.#knowCommands(agent,result.availableCommands);
     const {_meta,session} = result?.capabilities ?? {};
     if (_meta?.[DELIVERY] || session?._meta?.[DELIVERY]) this.#know(agent,{delivers:true});
+  }
+  // Each start of a session tells all of them again. The pages need only news, and an agent that still loads tells none.
+  #knowCommands(agent, commands) {
+    const isNew = JSON.stringify(commands) !== JSON.stringify(this.facts(agent).commands);
+    if (commands.length && isNew) this.#know(agent,{commands});
   }
   #know(agent, fact) {
     this.#facts.set(agent,{...this.facts(agent),...fact});

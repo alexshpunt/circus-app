@@ -194,7 +194,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 .pop .attach-icon{display:inline-flex;color:var(--muted)}
 .attach-icon .ico{width:16px;height:16px}
 .pop .pop-row:has(.attach-icon){min-height:32px;gap:10px}
-.pop .pop-row:has(.attach-icon) .desc{font-size:11.5px;line-height:16px;white-space:normal}
+.pop .pop-row:has(.attach-icon) .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11.5px;line-height:16px;white-space:normal}
 .pop .pop-row:has(.attach-icon) .key{font-size:16px}
 #dropHint{position:fixed;inset:10px;display:grid;place-items:center;z-index:90;pointer-events:none;border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--bg) 68%,transparent)}
 #dropHint[hidden]{display:none}
