@@ -15,6 +15,8 @@ const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
 const DRAW_MS = 50;
 
+// A chat without a page that draws them.
+const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -24,7 +26,7 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * transcripts: those of the voice messages, see speech/transcripts.js.
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,state,clock,pictures,transcripts,ui}) {
+module.exports = function createRealChat({links,saved,state,clock,pictures,transcripts = noTranscripts(),ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard});
