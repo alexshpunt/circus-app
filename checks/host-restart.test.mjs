@@ -92,6 +92,7 @@ class FakeHost {
       const output = this.outputs[decodeURIComponent(request.url.split('/')[2])];
       return output === undefined ? response.writeHead(404).end('This terminal is gone') : response.end(output);
     }
+    if (request.url === '/chats/done') return this.done ? response.end(JSON.stringify(this.done)) : response.writeHead(404).end();
     if (request.url.startsWith('/helpers')) return this.#listHelpers(request.url,response);
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
     if (request.url === '/journal?native=false') {
@@ -171,6 +172,10 @@ class FakeHost {
     this.helpers = this.helpers.filter(helper => helper.session !== session);
     this.closed = [...this.closed ?? [],{agent,session}];
     this.#add('host',{method:'_circus/helpers_changed',params:{agent,session}});
+  }
+  finish(...done) {
+    this.done = done;
+    this.#add('host',{method:'_circus/done_changed',params:{sessionId:SESSION}});
   }
   startHelper(helper) {
     this.helpers = [...this.helpers,helper];
@@ -351,6 +356,22 @@ test('the window learns which chats the agents of each machine started',async ()
   // A host from before the helpers still works.
   const {answers} = await openWindow('far');
   assert.equal(answers(),far.answer);
+});
+
+test('the window learns which agents finished their task, and an older host tells nothing',async () => {
+  const here = new FakeHost('done','Hi'),chat = {agent:'pi',session:SESSION,time:'2027-01-01T10:00:00.000Z'},seen = [];
+  here.done = [];
+  await here.listen();
+  await new FakeHost('before done','Hi').listen('far');
+  const {agents} = await openWindow();
+  agents.watchDone((...told) => seen.push(told));
+  here.finish(chat);
+  await until(() => seen.length > 1);
+  here.finish();
+  await until(() => seen.length > 2);
+  assert.deepEqual(seen,[[[],undefined],[[chat],undefined],[[],undefined]]);
+  await agents.on('far').opened;
+  assert.equal(agents.on('far').done(),undefined);
 });
 
 test('the host of each machine learns the extensions of Circus and finds the blocks of its chats',async () => {

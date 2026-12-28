@@ -57,7 +57,7 @@ function showSession(target, item, pressed) {
   state.selected = displayed = item;
   if (overlayMode()) showPanel(false);
   target.demo.showLook();
-  if (!away) item.unread = false;
+  if (!away) markRead(item);
   render();
   list.scrollTop = top;
   list.scrollLeft = left;
@@ -221,6 +221,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     opened:sessionOpened,
     helpers:showHelpers,
+    done:showDone,
     ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
     giveBack:chat => shell.giveBack(chat),
     zoom:zoomPanel,
