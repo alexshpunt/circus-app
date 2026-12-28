@@ -1,5 +1,5 @@
 // The state of an agent on its card in the tree. Warm light calls the user, red tells of a failure and
-// green is a new reply. The light blinks three times and then stays lit. The icon that jumps is in performers.js.
+// green is a new reply. A failure blinks three times and then stays lit. A call blinks until the user acts, in performers.js.
 module.exports = `
 :is(#tree,#sections) {--call:#ffb52e;--fault:#d9483b;--fresh:#4aa36c;--call-ink:#7d4603;--fault-ink:#a52f25}
 :host-context([data-theme=ink]) :is(#tree,#sections) {--call-ink:#ffc55c;--fault-ink:#ff9a8c}
@@ -21,7 +21,7 @@ module.exports = `
 .s-needs:not(.current) .light {background:color-mix(in srgb,var(--call) 34%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--call) 60%,transparent)}
 .s-failed:not(.current) .light {background:color-mix(in srgb,var(--fault) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fault) 32%,transparent)}
 .s-done:not(.current) .light {background:color-mix(in srgb,var(--fresh) 16%,transparent)}
-:is(.s-needs,.s-failed) .light {animation:pulse 1.1s ease-in-out 3}
+.s-failed .light {animation:pulse 1.1s ease-in-out 3}
 .unread .name {font-weight:600!important;color:var(--ink)}
 .asleep:not(.current) .primary {color:var(--muted)}
 :is(.asleep .harness,.group.asleep .project-icon) {filter:grayscale(1);opacity:.5}

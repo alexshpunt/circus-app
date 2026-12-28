@@ -111,8 +111,8 @@ const workMark = id => workspace.shown(id)
 // The same agent moves alike in the tree, on its tab and in the chat.
 function stage(id) {
   const icons = [...tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-id="${id}"]:is(.s-working,.s-needs) > .harness`)];
-  const here = workMark(id);
-  return [...icons,...workspace.icons(id),...here ? [here] : []];
+  const lights = tree.querySelectorAll(`:is(.row,.dot)[data-id="${id}"].s-needs > .light`),here = workMark(id);
+  return [...icons,...lights,...workspace.icons(id),...here ? [here] : []];
 }
 const perform = require('agents/performers').createTroupe(stage);
 let performs = new Set();

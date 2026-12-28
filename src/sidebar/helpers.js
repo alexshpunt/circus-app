@@ -20,7 +20,7 @@ function urgency(chat) {
 }
 function helperIcon(helper) {
   const {classes,title} = topicState(helper);
-  return `<button class="dot ${classes}${helper === state.selected ? ' on' : ''}" data-id="${helper.id}" data-action="open" title="${esc(title)}" aria-label="${esc(title)}">${chatIcon(helper)}</button>`;
+  return `<button class="dot ${classes}${helper === state.selected ? ' on' : ''}" data-id="${helper.id}" data-action="open" title="${esc(title)}" aria-label="${esc(title)}">${light}${chatIcon(helper)}</button>`;
 }
 // Answers with the icons and the room that they take from the row.
 function foldedHelpers(chat, helpers) {

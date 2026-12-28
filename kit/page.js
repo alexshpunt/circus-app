@@ -62,8 +62,8 @@ require('agents/icon').setAgents({piLogo:product.PI_LOGO,harnesses:product.harne
 const {nowHtml,nowTextHtml,faultHtml,askHtml}=require('agents/views');
 // The icons of the agents that work or wait for the user perform, as in the product.
 function performIn(root){
-  const working=[...root.querySelectorAll('.s-working .harness')],waiting=[...root.querySelectorAll('.s-needs .harness')];
-  require('agents/performers').createTroupe(icon=>[icon])(working,waiting);
+  const stage=agent=>agent.querySelectorAll(agent.matches('.s-needs')?'.harness,.light':'.harness');
+  require('agents/performers').createTroupe(agent=>[...stage(agent)])([...root.querySelectorAll('.s-working')],[...root.querySelectorAll('.s-needs')]);
 }
 const paneButton=(svg,label,cls='',attrs='')=>`<button class="icon-button ${cls}" title="${label}" aria-label="${label}" ${attrs}>${svg}</button>`;
 const button=(label,cls='',attrs='')=>`<button class="ui-btn ${cls}" ${attrs}>${label}</button>`;

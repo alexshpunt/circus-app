@@ -16,13 +16,17 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 .entry.folded {position:relative}
 .dots {position:absolute;right:4px;top:calc((var(--row) - 26px)/2);display:flex;gap:4px}
 .dot,.last {width:26px;height:26px;min-height:0;border-radius:6px;display:grid;place-items:center}
-.dot {background:var(--raised-fill);box-shadow:var(--raised-edge)}
+.dot {position:relative;background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .dot:hover {background:var(--raised-hover)}
-.dot.s-needs {background:color-mix(in srgb,var(--call) 45%,transparent)}
-.dot.s-failed {background:color-mix(in srgb,var(--fault) 28%,transparent)}
+.dot .harness {position:relative}
+/* A small light has to be stronger than the light of a whole row, and it needs no edge. */
+.dots .dot .light {box-shadow:none}
+.dots .dot.s-needs .light {background:color-mix(in srgb,var(--call) 45%,transparent)}
+.dots .dot.s-failed .light {background:color-mix(in srgb,var(--fault) 28%,transparent)}
 .dot.s-failed .harness {transform-origin:50% 50%;transform:rotate(100deg)}
-.dot.s-done {background:color-mix(in srgb,var(--fresh) 28%,transparent)}
+.dots .dot.s-done .light {background:color-mix(in srgb,var(--fresh) 28%,transparent)}
 .dot.on {box-shadow:var(--sunken-edge);background:var(--select)}
+.dots .dot.on .light {background:none}
 .last {font-size:12px;color:var(--muted)}
 .last .icon-button {--plate-x:0px;--plate-y:0px;display:none}
 .folded:is(:hover,:has(.last :focus-visible)) .last:has(.icon-button) {.number {display:none} .icon-button {display:grid}}`;
