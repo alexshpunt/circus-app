@@ -28,9 +28,9 @@ if (unknown.length) {
 }
 
 // The output of a check appears in one piece, so parallel checks do not mix.
-async function run(name,file) {
+async function run(name,file,...args) {
   const start = Date.now();
-  const child = spawn(process.execPath,[file],{cwd:root,stdio:['ignore','pipe','pipe']});
+  const child = spawn(process.execPath,[file,...args],{cwd:root,stdio:['ignore','pipe','pipe']});
   const output = [];
   for (const stream of [child.stdout,child.stderr]) stream.on('data',chunk => output.push(chunk));
   const [status] = await once(child,'close');
@@ -39,21 +39,22 @@ async function run(name,file) {
   if (status !== 0) process.exitCode = 1;
 }
 
-// The live check needs a preview. Start one where none runs, such as on a build machine.
+// The live check needs a preview. It gets one of this checkout on a free port: at the usual port, a preview of another
+// checkout can answer.
 async function startPreview() {
-  if (await fetch('http://localhost:41783/').then(() => true,() => false)) return;
-  const server = spawn(process.execPath,['src/preview.mjs'],{cwd:root,stdio:['ignore','pipe','inherit']});
-  await Promise.race([once(server.stdout,'data'),once(server,'exit')]);
-  return server;
+  const server = spawn(process.execPath,['src/preview.mjs','--demo'],{cwd:root,env:{...process.env,PORT:'0'},stdio:['ignore','pipe','inherit','ipc']});
+  const [address] = await Promise.race([once(server.stdout,'data'),once(server,'exit').then(() => [])]);
+  if (!address) throw new Error('The preview did not start.');
+  return {server,address:String(address).trim()};
 }
 
 await run('build','src/build.mjs');
-const server = await startPreview();
+const {server,address} = await startPreview();
 const queue = [...new Set(['live',...(asked.includes('all') ? available : asked)])];
 await Promise.all(Array.from({length:jobs},async () => {
   while (queue.length) {
     const name = queue.shift();
-    await run(name,`checks/${name}.cjs`);
+    await run(name,`checks/${name}.cjs`,...(name === 'live' ? [address] : []));
   }
 }));
-server?.kill();
+server.kill();
