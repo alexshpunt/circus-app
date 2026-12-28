@@ -13,16 +13,19 @@ const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
 module.exports = function createScreen({terminal,attach,look,typed,refused}) {
   const box = document.createElement('div'),stage = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
   const command = document.createElement('div');
+  // Takes the text that the user types before the engine is there.
+  const early = document.createElement('textarea');
   box.className = 'term-screen';
   host.setAttribute('aria-label',terminal.isOwn ? terminal.name : 'Terminal ' + terminal.command);
   Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
   stage.className = 'term-stage';
-  stage.append(host,latest);
+  Object.assign(early,{className:'term-early',spellcheck:false,ariaLabel:host.ariaLabel});
+  stage.append(host,latest,early);
   command.className = 'term-command';
   box.append(command,stage);
   // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
   let isPrinting = false,isTold = false;
-  let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true;
+  let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true,isReady = false;
   const life = new AbortController();
 
   function dress(now) {
@@ -53,7 +56,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     engine.focus();
   });
   // The keys belong to the program. Each tab takes F6 before it comes here, so that the keyboard can leave.
-  host.addEventListener('keydown',event => event.stopPropagation());
+  for (const part of [host,early]) part.addEventListener('keydown',event => event.stopPropagation());
 
   function print(output) {
     isBlank = false;
@@ -96,7 +99,17 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
       }});
     host.addEventListener('focusin',() => engine.fit());
     if (isEnded) engine.write(HIDE_CURSOR);
+    isReady = true;
     if (wantsFocus) engine.focus();
+    takeEarly();
+  }
+  function takeEarly() {
+    const text = early.value.replaceAll('\n','\r');
+    early.remove();
+    if (!text) return;
+    if (!canType) return refused();
+    line.write(text);
+    typed();
   }
   dress(look.get());
   start();
@@ -104,7 +117,8 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     box,dress,
     focus() {
       wantsFocus = true;
-      engine?.focus();
+      if (isReady) engine.focus();
+      else early.focus({preventScroll:true});
     },
     draw({isRunning,command:text}, mayType) {
       command.hidden = !text;
