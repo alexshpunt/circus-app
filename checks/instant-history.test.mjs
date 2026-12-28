@@ -124,7 +124,7 @@ class FakeHost {
 function open(host, saved = {}) {
   const drawn = [],errors = [],places = [],state = {harness:'pi',folder:'~'};
   const real = createRealChat({
-    links:host,saved:'s1',state,clock:Date,
+    links:host,saved:'s1',state,terminals:{get() {}},clock:Date,
     pictures:{async toContent(value) {
       if (value === SLOW) await settled();
       return [text(value)];

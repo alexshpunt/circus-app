@@ -70,6 +70,12 @@ An extension has full access to the interface. There is no sandbox, because an e
 
 An agent that does not hear gets the words as the text of its message, and its own history knows nothing of a recording. So the transcript has `instead`, and the page draws the player in the place of the same words. After the first time it also has the ID of the message, so the same words from the keyboard stay words.
 
+### Only the chats on the screen draw
+
+All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
+
+An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.
+
 ## Page of the app and prototype
 
 One set of sources gives two pages. The Windows app and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.

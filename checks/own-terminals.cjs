@@ -1,0 +1,175 @@
+// The terminals that the user starts in a chat. They stand beside those of the agent, and the agent does not hear of them.
+const assert = require('node:assert/strict');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openView} = require('./lib/panel.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const uneven = require('./lib/gaps.cjs');
+
+const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
+// The window stores a change of the layout after one second.
+const STORED_MS = 1500;
+
+let failed;
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const page = await browser.newPage({viewport:{width:1500,height:950},reducedMotion:'reduce'}),errors = [];
+  page.setDefaultTimeout(15000);
+  page.on('pageerror',error => errors.push(error.stack));
+  const app = appOf(page),find = (selector, options) => app.locator(selector,options);
+  const shot = async name => {if (shots) await page.screenshot({path:`${shots}/own-${name}.png`})};
+  failed = async () => {
+    await shot('failed');
+    console.error(errors.join('\n'));
+  };
+  // The same view in the dark theme and in a narrow window.
+  async function looks(name) {
+    assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+    if (!shots) return;
+    await shot(name);
+    const paint = theme => Promise.all([page,app].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+    await paint('ink');
+    await shot(name + '-dark');
+    await paint('paper');
+    await page.setViewportSize({width:620,height:950});
+    await shot(name + '-narrow');
+    await page.setViewportSize({width:1500,height:950});
+  }
+  async function until(read, wanted) {
+    let seen;
+    for (let tries = 0; tries < 80; tries++) {
+      seen = await read();
+      if (JSON.stringify(seen) === JSON.stringify(wanted)) return;
+      await page.waitForTimeout(50);
+    }
+    assert.deepEqual(seen,wanted);
+  }
+  const textsOf = place => () => place.allInnerTexts().then(all => all.map(text => text.trim()));
+  const shells = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('shells')) ?? []);
+  const idOf = async number => (await shells()).find(shell => shell.number === number).id;
+  const leave = async (number, code) => page.evaluate(([terminal,code]) => playApp({op:'leave_shell',terminal,code}),[await idOf(number),code]);
+
+  await openWithDisks(page,{disks:{'':createDisk(SHOP,{'readme.md':'# Shop'})},reply:'The shop runs.',start:{id:1,kept:[1]}});
+  await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
+  await find('#chat .reply').first().waitFor();
+  const tab = find('#docExtension-terminals'),names = tab.locator('.term-names'),named = textsOf(names.locator('button')),tabs = textsOf(find('.pane-tab:visible'));
+  const pane = find('.term-pane:visible'),screen = pane.locator('.term-screen'),foot = pane.locator('.term-foot'),plus = tab.getByRole('button',{name:'Start a terminal of your own'});
+  const printed = text => screen.locator('.term-row').filter({hasText:text}).first().waitFor();
+  const closeTab = name => find('.pane-tab',{hasText:name}).click({button:'middle'});
+
+  // The plus starts one in the folder of the chat, and one more each time. The keys go into it at once.
+  await openView(app,'Terminals');
+  await find('.term-empty:visible').getByText('No terminal runs').waitFor();
+  await looks('empty');
+  await plus.click();
+  await printed('ada@shop');
+  // The empty tab hid the buttons of a terminal.
+  for (const name of ['Open in a tab of its own','Stop this terminal']) assert.ok(await tab.getByRole('button',{name}).isVisible(),name);
+  await page.keyboard.type('ls');
+  await page.keyboard.press('Enter');
+  const first = await idOf(1);
+  await until(() => page.evaluate(() => window.keys),['l','s','\r'].map(key => [first,key]));
+  await plus.click();
+  await until(named,['Terminal','Terminal 2']);
+  await names.getByRole('tab',{name:'Terminal 2, yours',selected:true}).waitFor();
+  const started = await page.evaluate(() => window.started);
+  assert.deepEqual(started.map(({folder}) => folder),[SHOP,SHOP]);
+  assert.equal(started[0].chat,started[1].chat);
+
+  // The user tells them from those of the agent. Those of the agent only have the row above the message field.
+  await page.evaluate(() => {
+    print('server','ready on port 3000\r\n');
+    tell('shop',{sessionUpdate:'terminal_update',terminalId:'server',command:'npm run dev',capabilities:{cancel:{}},_meta:{'app.circus/background':
+      {name:'dev-server',machine:null,program:'node',toolCallId:'call',startedAt:new Date().toISOString(),endedAt:null}}});
+    tell('shop',{sessionUpdate:'state_update',state:'idle',background:[{type:'terminal',terminalId:'server'}]});
+  });
+  await until(named,['dev-server','Terminal','Terminal 2']);
+  assert.equal(await names.locator('button .ico').count(),2);
+  assert.match(await find('.term-call').innerText(),/^\s*1 terminal\s*dev-server\s*$/);
+  await foot.getByText('Yours').waitFor();
+  assert.equal(await foot.getByText('the agent will know').count(),0);
+  assert.ok(await tab.getByRole('button',{name:'Show the step that started it'}).isHidden());
+  await looks('list');
+
+  // The next message says nothing about the typing.
+  await find('#input,.composer [contenteditable=true]').first().click();
+  await page.keyboard.type('Go on');
+  await page.keyboard.press('Enter');
+  await until(() => page.evaluate(() => window.prompts.length),1);
+  assert.equal(await page.evaluate(() => window.prompts[0].trim()),'Go on');
+
+  // A terminal that starts does not take the keys from a message that the user writes in the meantime.
+  await plus.evaluate(button => {
+    button.click();
+    document.querySelector('#input,.composer [contenteditable=true]').focus();
+  });
+  await names.getByRole('tab',{name:'Terminal 3, yours',selected:true}).waitFor();
+  assert.ok(await find('body').evaluate(() => document.activeElement.matches('#input,.composer [contenteditable=true]')),'The message field keeps the focus');
+  await leave(3);
+  await until(named,['dev-server','Terminal','Terminal 2']);
+
+  // The row "Terminal" of a new tab starts one in a tab of its own. To close the tab does not stop it.
+  await openView(app,'Terminal');
+  await until(tabs,['Terminals 3','Terminal 3']);
+  await printed('ada@shop');
+  await page.keyboard.type('x');
+  const third = await idOf(3);
+  await until(() => page.evaluate(() => window.keys.at(-1)),[third,'x']);
+  await looks('own-tab');
+  await closeTab('Terminal 3');
+  await until(named,['dev-server','Terminal','Terminal 2','Terminal 3']);
+  assert.equal((await shells()).length,3);
+
+  // exit takes one off the list. One that failed stays until Clear.
+  await leave(3);
+  await until(named,['dev-server','Terminal','Terminal 2']);
+  await names.getByRole('tab',{name:/^Terminal 2/}).click();
+  await leave(2,1);
+  await foot.getByText(/exit 1/).waitFor();
+  await printed('ada@shop');
+  await looks('failed-shell');
+  await foot.getByRole('button',{name:'Clear'}).click();
+  await until(named,['dev-server','Terminal']);
+
+  // A start that fails gives the reason. In a tab of its own the user can try again there.
+  await page.evaluate(() => {window.startFails = 'The core does not answer'});
+  await plus.click();
+  await find('body').getByText('The terminal did not start: The core does not answer').first().waitFor();
+  await until(named,['dev-server','Terminal']);
+  await openView(app,'Terminal');
+  const empty = find('.term-empty:visible');
+  await empty.getByText('The terminal did not start').waitFor();
+  await empty.getByText('The core does not answer').waitFor();
+  await looks('fault');
+  await page.evaluate(() => {window.startFails = undefined});
+  await page.keyboard.press('Enter');
+  await printed('ada@shop');
+  const last = Math.max(...(await shells()).map(({number}) => number)),name = 'Terminal ' + last;
+  await until(tabs,['Terminals 2',name]);
+
+  // After a restart of Circus the tab has its terminal again.
+  await page.waitForTimeout(STORED_MS);
+  await page.reload();
+  await find('#chat .reply').first().waitFor();
+  await printed('ada@shop');
+  await until(tabs,['Terminals 1',name]);
+  // Stop ends one, and its tab goes.
+  await pane.getByRole('button',{name:'Stop this terminal'}).click();
+  await until(tabs,['Terminals 1']);
+  await until(named,['Terminal']);
+  assert.deepEqual((await shells()).map(({id}) => id),[first]);
+
+  // To delete the chat ends its terminals.
+  await page.locator('#projects .row.current').click({button:'right'});
+  await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Delete/}).click();
+  await page.getByRole('dialog',{name:'Delete chat'}).getByText('Your terminals in it end.').waitFor();
+  await page.getByRole('dialog',{name:'Delete chat'}).getByRole('button',{name:'Delete'}).click();
+  await until(shells,[]);
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  console.log('The user starts terminals, works in them, closes their tabs and ends them, and the agent hears nothing.');
+})().catch(async error => {
+  console.error(error);
+  await failed?.();
+  process.exit(1);
+});

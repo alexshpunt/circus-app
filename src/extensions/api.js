@@ -246,7 +246,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       document.addEventListener('keydown',take);
       undo(() => document.removeEventListener('keydown',take));
     },
-    /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent changed. */
+    /** Calls run() after the event. "entries": the half in the agent stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});
@@ -267,11 +267,13 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
       /** Returns {data, mimeType} of an attached picture, as an agent takes it. */
       readPicture:chat.readPicture,
       /**
-       * What the agent runs in the background. list() returns those that run first, and then the ended ones: [{id, name,
-       * command, program, machine, call, began, end, exit, isRunning, canStop}]. program: what runs in it now. machine:
+       * What the agent runs in the background, and the terminals of the user. list() returns those that run first, and then
+       * the ended ones: [{id, name, command, program, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now. machine:
        * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. readOnly:
        * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
        * with the end of its output, and stop(id) when the agent took it.
+       * isOwn: the user started it, and the agent does not hear of it. start(id) starts one more with this UUID, in the folder and
+       * on the machine of the chat, and resolves when it is in the list. It is not there any more after its shell ended without a failure.
        * attach(id, screen) shows the terminal itself. screen: {cols, rows, clear(), show(output), size({cols, rows}),
        * lost(isLost), ended(reason)}. clear() runs before the screen with its history comes, also after a lost connection.
        * show(output) gets the bytes that the program prints. size(): the terminal has another size now, because another

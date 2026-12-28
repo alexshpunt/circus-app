@@ -9,7 +9,7 @@ const MODEL = {id:'model',category:'model',type:'select',currentValue:'small',op
 
 // An agent that gives each new session the next ID and tells its options with the first one.
 function chat({options = [],learned} = {}) {
-  const asked = [],failures = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
+  const asked = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
   let sessions = 0;
   const answers = {
     'session/new'() {
@@ -23,7 +23,10 @@ function chat({options = [],learned} = {}) {
   const link = {
     learned,
     agents:() => [agent],
-    follow:() => () => {},
+    follow(harness, session, take) {
+      link.tell = message => take({time:new Date().toISOString(),direction:'from_agent',message});
+      return () => {};
+    },
     onRestart() {},
     on:() => link,
     async request(harness, method, {sessionId}) {
@@ -35,14 +38,14 @@ function chat({options = [],learned} = {}) {
     }
   };
   const real = createRealChat({
-    links:link,state,clock:Date,
+    links:link,state,terminals:{get() {}},clock:Date,
     pictures:{async toContent(text) {
       if (text.includes('LOST')) throw new Error('The attachment is lost');
       return [{type:'text',text}];
     }},
-    ui:{changed() {},stored() {},failed:text => failures.push(text),connected() {}}
+    ui:{changed:() => drawings.push(1),stored() {},failed:text => failures.push(text),connected() {}}
   });
-  return {real,state,asked,failures};
+  return {real,state,asked,failures,drawings,tell:message => link.tell(message)};
 }
 // The chat draws a little later than it hears.
 const settled = () => new Promise(resolve => setTimeout(resolve,100));
@@ -125,4 +128,19 @@ test('an empty chat starts nothing when the models are known',async () => {
   await settled();
   assert.deepEqual(asked,[]);
   assert.equal(state.model,'small');
+});
+
+// The host tells its other readers about an agent several times a second.
+test('a notice for others draws nothing in the chat',async () => {
+  const {real,drawings,tell} = chat({options:[MODEL]});
+  await real.send('Hello');
+  await settled();
+  drawings.length = 0;
+  tell({method:'_app.circus/status',params:{sessionId:'s1',text:'Reads a file'}});
+  await settled();
+  assert.equal(drawings.length,0);
+
+  tell({method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'state_update',state:'running'}}});
+  await settled();
+  assert.equal(drawings.length,1);
 });

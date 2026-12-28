@@ -43,6 +43,8 @@ class FakeHost {
   helpers;
   /** What each terminal of the agent printed. */
   outputs = {};
+  /** The terminals of the user. A host from before them has none, and one that just started does not know them yet. */
+  shells;
   /** How often the host looked for the extensions of its machine. */
   searches = 0;
   /** The requests that gave a helper back to its owner. */
@@ -92,6 +94,7 @@ class FakeHost {
       const output = this.outputs[decodeURIComponent(request.url.split('/')[2])];
       return output === undefined ? response.writeHead(404).end('This terminal is gone') : response.end(output);
     }
+    if (request.url.startsWith('/shells')) return this.#serveShells(request,response);
     if (request.url === '/chats/done') return this.done ? response.end(JSON.stringify(this.done)) : response.writeHead(404).end();
     if (request.url.startsWith('/helpers')) return this.#listHelpers(request.url,response);
     if (request.url === '/folders?within=') return response.end(JSON.stringify({home:'/home/user',folders:['app']}));
@@ -120,6 +123,21 @@ class FakeHost {
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
     response.writeHead(202).end();
     this.#take(JSON.parse(body));
+  }
+  async #serveShells(request, response) {
+    if (this.shells === undefined) return response.writeHead(404).end();
+    if (request.method === 'GET') return response.end(JSON.stringify(this.shells));
+    if (request.method === 'DELETE') {
+      this.tellShells(this.shells.filter(({id}) => !request.url.endsWith(id)));
+      return response.writeHead(204).end();
+    }
+    let body = '';
+    for await (const part of request.setEncoding('utf8')) body += part;
+    const {id,chat,folder} = JSON.parse(body);
+    if (folder === '/gone') return response.writeHead(502).end('no folder /gone');
+    const shell = {id,chat,number:1,started_at:'2026-12-28T12:00:00Z',ended_at:null,exit_code:null};
+    this.tellShells([...this.shells,shell]);
+    response.end(JSON.stringify(shell));
   }
   #listHelpers(path, response) {
     const list = path === '/helpers' ? this.helpers : this.closed;
@@ -173,6 +191,10 @@ class FakeHost {
     this.closed = [...this.closed ?? [],{agent,session}];
     this.#add('host',{method:'_circus/helpers_changed',params:{agent,session}});
   }
+  tellShells(shells) {
+    this.shells = shells;
+    this.#add('host',{method:'_circus/shells_changed',params:{}});
+  }
   finish(...done) {
     this.done = done;
     this.#add('host',{method:'_circus/done_changed',params:{sessionId:SESSION}});
@@ -209,7 +231,7 @@ async function openAgents() {
   return agents;
 }
 const openChat = (agents, machine, {unsent,toContent = async text => [{type:'text',text}]} = {}) => createChat({
-  links:agents,saved:SESSION,unsent,state:{machine,harness:'pi',folder:'~/dev/app'},clock:{now:Date.now},
+  links:agents,saved:SESSION,unsent,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
   pictures:{toContent},
   ui:{changed() {},failed:assert.fail,connected() {}}
 });
@@ -438,6 +460,31 @@ test('the window reads what a terminal printed from the machine of its chat',asy
   far.outputs['pc/t1'] = 'tick 1\ntick 2\n';
   assert.equal(await agents.on('far').output('pc/t1'),'tick 1\ntick 2\n');
   await assert.rejects(agents.on('far').output('pc/t2'),/gone/);
+});
+
+test('the user starts and ends a terminal on the machine of the chat, and the next host still has it',async () => {
+  await new FakeHost('here','Here').listen();
+  const far = new FakeHost('there','There');
+  far.shells = [];
+  await far.listen('far');
+  const {agents} = await openWindow('far'),link = agents.on('far'),list = () => agents.shellsOn('far').map(({id,chat}) => [id,chat]);
+  await link.startShell('t1','chat-1','~/dev/app');
+  assert.deepEqual([list(),agents.shellsOn('')],[[['t1','chat-1']],[]]);
+  await assert.rejects(link.startShell('t2','chat-1','/gone'),/no folder \/gone/);
+  await assert.rejects(agents.on().startShell('t3','chat-1','~'),/needs a newer Circus Core/);
+
+  await far.end();
+  const next = new FakeHost('next','There');
+  // Right after its start it does not know them, and the window keeps what it shows.
+  next.shells = null;
+  await next.listen('far');
+  await until(() => next.searches);
+  assert.deepEqual(list(),[['t1','chat-1']]);
+  next.tellShells([{id:'t1',chat:'chat-1'},{id:'t4',chat:'chat-2'}]);
+  await until(() => list().length === 2);
+  await link.endShell('t1');
+  await link.endShell('gone');
+  assert.deepEqual(list(),[['t4','chat-2']]);
 });
 
 test('a new search from the same field takes the place of the one before',async () => {

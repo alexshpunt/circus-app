@@ -63,6 +63,11 @@ function playApp({reply,extensions,talks:first,part}) {
   // The output of each terminal by its ID, and the terminals that the user stopped.
   window.outputs = {};
   window.stopped = [];
+  // The terminals that the user started: {chat, folder, machine}.
+  window.started = [];
+  // The terminals of the user. They outlive the page, as those in the core do.
+  let shells = JSON.parse(sessionStorage.getItem('shells')) ?? [];
+  for (const {id} of shells) window.outputs[id] = 'ada@shop:~$ ';
   // The screens of the page that show a terminal: {ID of the screen: ID of the terminal}. And what they sent.
   const screens = new Map();
   window.keys = [];
@@ -112,7 +117,12 @@ function playApp({reply,extensions,talks:first,part}) {
     const send = reply => fromApp({type:'agents',message:{...reply,machine}});
     const line = (session,direction,message) =>
       send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
-    const introduce = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,extensions});
+    const introduce = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,extensions,shells});
+    const setShells = next => {
+      shells = next;
+      sessionStorage.setItem('shells',JSON.stringify(shells));
+      introduce();
+    };
     if (message.op === 'join' || message.op === 'connect') introduce();
     if (message.op === 'change_settings') {
       settings = message.settings;
@@ -145,6 +155,21 @@ function playApp({reply,extensions,talks:first,part}) {
       if (result && message.file.action === 'find' && !machine) Object.assign(result,{editors:['VS Code'],runs:result.path.endsWith('.js')});
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
+    if (message.op === 'start_shell') {
+      if (window.startFails) return send({op:'error',id:message.id,message:window.startFails});
+      const {terminal,chat,folder} = message,taken = shells.filter(shell => shell.chat === chat).map(({number}) => number);
+      let number = 1;
+      while (taken.includes(number)) number++;
+      window.started.push({chat,folder,machine});
+      window.outputs[terminal] = 'ada@shop:~$ ';
+      setShells([...shells,{id:terminal,chat,number,started_at:new Date().toISOString(),ended_at:null,exit_code:null}]);
+      send({op:'done',id:message.id});
+    }
+    if (message.op === 'end_shell') {
+      setShells(shells.filter(({id}) => id !== message.terminal));
+      send({op:'done',id:message.id});
+    }
+    if (message.op === 'leave_shell') setShells(message.code ? shells.map(shell => shell.id === message.terminal ? {...shell,ended_at:new Date().toISOString(),exit_code:message.code} : shell) : shells.filter(({id}) => id !== message.terminal));
     if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
@@ -188,7 +213,8 @@ function playApp({reply,extensions,talks:first,part}) {
  * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID,
  * print(terminal, text) adds to it, window.keys has what the user typed as [terminal, text], breakTerminals(isBroken) cuts
  * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
- * window.stopFails has a text, no terminal stops.
+ * window.stopFails has a text, no terminal stops. window.started has the terminals that the user started: [{chat, folder, machine}].
+ * While window.startFails has a text, none starts. playApp({op:'leave_shell',terminal,code}) ends the program of one.
  * `part` is how many messages of a talk come at once: the chat asks for the older ones.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.

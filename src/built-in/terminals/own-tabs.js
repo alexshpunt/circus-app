@@ -5,7 +5,7 @@ const {nameOf} = require('./text');
 
 /**
  * paneOf(terminal, tools): makes a pane. back(id): the user closed the tab. arrived(): a tab got its terminal late.
- * Returns {has(id), open(id), reopen(id, label), dress(look), paint()}.
+ * Returns {has(id), open(id), start(), reopen(id, label), dress(look), paint()}.
  */
 module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,arrived}) {
   // id: {tab, pane, tools, isWaiting}. Without a pane the tab is closed, or it waits for its terminal.
@@ -40,23 +40,55 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
     own.tab.box.classList.add('term-tab');
     own.tab.box.replaceChildren(own.pane.box);
   }
-  /** Opens a tab after a restart of Circus. The agent tells about its terminals later, or never if they are gone. */
-  function reopen(id, label) {
-    const own = create(id,label),empty = document.createElement('div');
+  /** Opens a tab that has no terminal yet. */
+  function openWaiting(id, label) {
+    const own = create(id,label);
     made.set(id,own);
     own.isWaiting = true;
-    empty.className = 'term-empty';
-    empty.innerHTML = '<strong>This terminal is not in the list</strong><span>It shows here when the agent tells about it.</span>';
     own.tab.box.classList.add('term-tab');
-    own.tab.box.replaceChildren(empty);
+    return own;
+  }
+  /** What stands in the tab until its terminal is there. */
+  function say({tab:{box}}, title, text = '', ...more) {
+    const empty = Object.assign(document.createElement('div'),{className:'term-empty'});
+    empty.append(Object.assign(document.createElement('strong'),{textContent:title}),Object.assign(document.createElement('span'),{textContent:text}),...more);
+    empty.setAttribute('role','status');
+    box.replaceChildren(empty);
+  }
+  /** Opens a tab after a restart of Circus. The list has its terminal later, or never if it is gone. */
+  function reopen(id, label) {
+    const own = openWaiting(id,label);
+    say(own,'This terminal is not in the list','It ended, or its agent or its machine did not answer yet.');
     own.tab.open();
     changed();
+  }
+  /** Starts a terminal of the user in a tab of its own. */
+  function start() {
+    const id = crypto.randomUUID(),own = openWaiting(id,'Terminal');
+    const again = Object.assign(document.createElement('button'),{type:'button',className:'minibtn',textContent:'Try again',title:'Start the terminal again'});
+    async function run() {
+      say(own,'Starting…');
+      own.tab.box.focus();
+      try { await work.start(id); } catch (error) {
+        // The user closed the tab in the meantime.
+        if (!own.tab.isOpen()) return;
+        // The user can write a message in the meantime.
+        const hadFocus = own.tab.box.contains(document.activeElement);
+        say(own,'The terminal did not start',error.message,again);
+        if (hadFocus) again.focus();
+      }
+    }
+    again.addEventListener('click',run);
+    own.tab.open();
+    run();
   }
   function open(id) {
     const terminal = work.find(id);
     if (!terminal) return void kit.toast('This terminal is not in the list any more.');
     if (!made.has(id)) made.set(id,create(id,nameOf(terminal)));
     const own = made.get(id);
+    // Closed a moment ago, and nothing was painted since.
+    if (own.pane && !own.tab.isOpen()) shut(own);
     if (!own.pane) fill(own,terminal);
     own.tab.open();
     draw(own,terminal);
@@ -69,7 +101,7 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
     own.pane = undefined;
   }
   return {
-    has,open,reopen,
+    has,open,start,reopen,
     dress:look => made.forEach(({pane}) => pane?.dress(look)),
     paint() {
       for (const [id,own] of made) {
@@ -77,8 +109,11 @@ module.exports = function createOwnTabs({tabs,work,kit,act,paneOf,changed,back,a
         if (own.isWaiting) {
           if (!own.tab.isOpen()) made.delete(id);
           else if (terminal) {
+            const hadFocus = own.tab.box.contains(document.activeElement);
             fill(own,terminal);
+            own.tab.rename(nameOf(terminal));
             draw(own,terminal);
+            if (hadFocus) own.pane.focus();
             arrived();
           }
           continue;

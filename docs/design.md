@@ -201,7 +201,7 @@ Circus deletes its own chat and never the session files of the agent.
 - **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
 - **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
 - **No notice after Hide and Show.** Each of them undoes the other in one step.
-- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs a terminal in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. Circus knows only the terminals that the agent reports, and no other processes.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs a terminal in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. A terminal that the user started in the chat counts as well. Circus knows only these and the terminals that the agent reports, and no other processes.
 - **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
 
 ## Comments on everything

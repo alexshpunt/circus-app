@@ -53,8 +53,9 @@ function monitor(io, leave) {
   }};
 }
 
-module.exports = function shell(io) {
-  const past = ['git status','npm run dev'];
+/** first: the commands that ran in it before. */
+module.exports = function shell(io, first = []) {
+  const past = [];
   let line = '',at = past.length,app;
   const prompt = () => io.out(`${boldGreen('➜')}  ${ESC}1;36mshop${ESC}0m ${blue('git:(')}${red('coupons')}${blue(')')} ${yellow('✗')} `);
   const replace = next => { io.out('\b \b'.repeat(line.length) + next); line = next; };
@@ -70,7 +71,7 @@ module.exports = function shell(io) {
     prompt();
   }
   prompt();
-  for (const first of ['git status','ls']) { io.out(first + '\r\n'); run(first); }
+  for (const text of first) { io.out(text + '\r\n'); run(text); }
   function press(data) {
     if (data === '\r') { const own = line; line = ''; io.out('\r\n'); run(own); }
     else if (data === '\x7f') { if (line) { line = line.slice(0,-1); io.out('\b \b'); } }

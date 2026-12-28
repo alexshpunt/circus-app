@@ -47,8 +47,9 @@ window.demo={
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
   openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow:extensions.meetWindow,updates,
-  // With the tree, one troupe serves the rows and the chat.
-  perform:paused=>{if(!window.demo.projects)agentTurn.perform(paused)},
+  // With the tree, one troupe serves the rows and the chat. The tree comes later than the chat, so that of the chat has to
+  // stop then. Two motions of one icon also cost much more: the browser draws the whole page again for each frame.
+  perform:paused=>agentTurn.perform(paused||!!window.demo.projects),
   simulateAgent:event=>agentTurn.simulate(event),
   // For the menu of the chat in the sidebar.
   stop,rename,resetName,toast,restart:()=>{if(!connecting)restart()},
@@ -60,6 +61,8 @@ window.demo={
   // The microphone stays with the chat on the screen. The agent works on.
   leave(){if(speechMode)leaveSpeech();windowPages.leave()},
   isSendingFiles:()=>!!real?.isSendingFiles(),
+  // The window shows this chat from now on.
+  comeToFront,
   // With what the user typed in the views of extensions.
   draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
   restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,

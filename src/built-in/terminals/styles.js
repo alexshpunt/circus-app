@@ -7,6 +7,7 @@ module.exports = `
 .term-bar .term-names button[aria-pressed=true] {flex-shrink:0}
 .term-bar .term-names span {overflow:hidden;text-overflow:ellipsis}
 .term-bar .term-names .over {color:var(--ink-secondary)}
+.term-bar .term-names .ico {flex:none;width:16px;height:16px;margin-right:6px}
 .term-bar .term-ended {flex:none;font-variant-numeric:tabular-nums}
 .term-view {display:flex;flex:1;flex-direction:column;min-height:0}
 .term-pane {display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}
@@ -27,6 +28,7 @@ module.exports = `
 .term-foot .icon-button+.icon-button {margin-left:-12px}
 .term-foot.refused .minibtn {animation:term-refused .5s}
 @keyframes term-refused {30% {background:var(--chosen);color:var(--chosen-ink)}}
+.term-empty .minibtn {justify-self:center;margin-top:8px}
 .term-empty {display:grid;gap:4px;padding:24px;text-align:center}
 .term-empty span {color:var(--ink-secondary)}
 

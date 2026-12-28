@@ -1,4 +1,5 @@
-// The tab Terminals: the names of the terminals in one bar, and below it the one in use.
+// The tab Terminals: the names of the terminals in one bar, and below it the one in use. Those of the agent and of the user
+// stand together.
 // A terminal can also stand in a tab of its own, see own-tabs.js. Then it is not here.
 const createPane = require('./pane');
 const createOwnTabs = require('./own-tabs');
@@ -16,11 +17,12 @@ module.exports = function createTab(circus, look) {
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
   const tabs = circus.addTabs({name:'Terminals',icon:'terminal',open:showHere,reopen});
-  // wanted: the terminal in use before a restart of Circus. The agent did not tell about it yet.
+  circus.addTabs({name:'Terminal',icon:'terminal',open:() => own.start()});
+  // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
   const tab = tabs.create({goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
   const act = {
-    stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,
+    stop:work.stop,take:work.take,clear:work.clear,moveOut,choose,start,
     showStep(id) {
       if (!chat.showStep(work.find(id)?.call)) kit.toast('This step is in an older part of the chat. Scroll up to load it.');
     },
@@ -47,7 +49,7 @@ module.exports = function createTab(circus, look) {
     if (event.key !== 'F6') return;
     event.preventDefault();
     event.stopPropagation();
-    if (names.names.contains(event.target)) panes.get(current)?.focus();
+    if (names.bar.contains(event.target)) panes.get(current)?.focus();
     else names.focus();
   },true);
   // A name goes to any place of the side panel, as a tab does.
@@ -70,18 +72,19 @@ module.exports = function createTab(circus, look) {
       wanted = undefined;
     }
     if (!list.some(({id}) => id === current)) current = list[0]?.id;
-    names.bar.hidden = view.hidden = !current;
+    view.hidden = !current;
     empty.hidden = !!current;
+    names.draw(list,current,work.isStarting());
     if (!current) {
       tab.shows();
+      tools.hide();
       const isOut = work.known().length > 0;
-      empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'Nothing runs in the background';
+      empty.firstChild.textContent = isOut ? 'Each terminal has a tab of its own' : 'No terminal runs';
       empty.lastChild.textContent = isOut ? 'Close such a tab, and its terminal comes back here. It runs on.'
-        : 'A server, a build or a test run that the agent leaves running shows here.';
+        : 'What the agent leaves running shows here, such as a server or a build. The plus starts a terminal of your own.';
       return;
     }
     const terminal = work.find(current),state = work.of(current);
-    names.draw(list,current);
     tools.paint(terminal,state);
     if (!panes.has(current)) {
       panes.set(current,paneOf(terminal));
@@ -110,6 +113,17 @@ module.exports = function createTab(circus, look) {
     paint();
     if (takesFocus) panes.get(id)?.focus();
   }
+  /** Each press starts one more terminal of the user. */
+  async function start() {
+    const id = crypto.randomUUID();
+    // The user can write a message in the meantime. The plus itself is off then, so the page has the focus.
+    const isElsewhere = () => document.activeElement !== document.body && !box.contains(document.activeElement);
+    try { await work.start(id); } catch (error) {
+      if (!isElsewhere()) names.focus();
+      return kit.toast('The terminal did not start: ' + error.message);
+    }
+    choose(id,!isElsewhere());
+  }
   function moveOut(id) {
     own.open(id);
     watch();
@@ -137,6 +151,8 @@ module.exports = function createTab(circus, look) {
     else if (work.find(id)) choose(id);
   }
   function show() {
+    // A tab that the user just closed gives its terminal back first.
+    paint();
     const out = work.running().find(({id}) => own.has(id));
     if (out && !here().some(({isRunning}) => isRunning)) own.open(out.id);
     else showHere();

@@ -27,6 +27,7 @@
       "",
       "- Start a helper with `hc agents start \"<task>\"`, not with a subagent tool of your own: the user sees only a helper of `hc` as a chat. Its answer comes to you as a message, so do not wait for it and do not poll it.",
       "- As soon as you checked the result of a helper and need nothing more from it, close it with `hc agents close <address>`.",
+      "- When you have done all that the user asked for, also when it was only a question, run `hc agents done` right before your last answer. Your chat lights up then, and the user comes to look. Without it the user sees that you wait for something. So leave it out when you stop to wait for a build, a check or a helper, when you ask something, and when another agent gave you the task.",
       "- Before you do anything else with `hc`, read its manual: `hc --skill`.",
       "- You can add a command of your own to `hc`, for all agents and terminals of this machine: run `hc --skill extensions` first."
     ]

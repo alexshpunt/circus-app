@@ -23,6 +23,7 @@ function sync(){
   for(const f of frames.keys()){
     // The workspace of a window shows and hides its own chats.
     if(!f.owner)f.hidden=f!==active;
+    if(!f.hidden)api(f)?.comeToFront?.();
     if(box(f)!==f)box(f).hidden=box(f)!==box(active);
   }
   reviewBar?.listWindows();
@@ -306,7 +307,8 @@ function enableProjects(owner,initial){
     },
     // The chat leaves the window for good. The files of its agent stay.
     remove(item){
-      const frame=chatFrame(item.id);
+      const frame=chatFrame(item.id),{terminals}=sessionOf(item)??{};
+      if(terminals)runner.agents?.endShells(terminals);
       delete owner.savedChats[initial.id+':'+item.id];
       if(frame===owner){historyList.delete(initial.id);return sync()}
       if(!frame)return;

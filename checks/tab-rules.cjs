@@ -58,18 +58,19 @@ async function panel(browser) {
   await press(page,'Control+Shift+T');
   await until(tabs,['Files','Changes*','Terminal','History']);
 
-  // A closed terminal comes back with its text.
+  // A closed terminal runs on, and comes back with its text.
   await tab('Terminal').locator('[role=tab]').click();
-  await at('.terminal:visible input').fill('pwd');
-  await press(page,'Enter');
-  const log = at('.terminal:visible [role=log]'),text = await log.innerText();
+  await at('.term-pane:visible .term-screen').click();
+  await press(page,'p','w','d','Enter');
+  const printed = () => at('.term-pane:visible .term-row').filter({hasText:'/work/shop'}).first().waitFor();
+  await printed();
   await press(page,'Control+w');
   await until(tabs,['Files','Changes*','History']);
   // Keys work in another keyboard layout too.
   await at('body').evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
     {key:'Е',code:'KeyT',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true})));
   await until(tabs,['Files','Changes','Terminal*','History']);
-  assert.equal(await log.innerText(),text);
+  await printed();
   await press(page,'Control+t');
   await until(tabs,['Files','Changes','Terminal','History','New tab*']);
   await press(page,'Control+F4');

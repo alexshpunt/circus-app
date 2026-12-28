@@ -112,16 +112,16 @@ const {openView} = require('./lib/panel.cjs');
   await openView(app,'Terminal');
   await at('.review-frame:visible .draw-view').click();
   // At the start of the view the wheel brings out what lies under the tools, and takes it back.
-  const start = await at('.terminal:visible').boundingBox();
+  const start = await at('.term-pane:visible').boundingBox();
   const wheel = async by => {
     await page.mouse.move(start.x + 100,start.y + 200);
     await page.mouse.wheel(0,by);
     await page.waitForTimeout(100);
-    return (await at('.terminal:visible').boundingBox()).y - start.y;
+    return (await at('.term-pane:visible').boundingBox()).y - start.y;
   };
   assert.ok(await wheel(-500) >= 0);
   assert.ok(await wheel(-60) > 30,'The top stays under the tools');
-  await draw('.terminal:visible',[.05,.02],[.5,.03]);
+  await draw('.term-pane:visible',[.05,.02],[.5,.03]);
   await done();
   assert.equal(await layers.count(),1);
   assert.equal(await wheel(60),0);

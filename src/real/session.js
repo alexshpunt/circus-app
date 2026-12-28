@@ -49,7 +49,7 @@ function connectChat(){
     readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     terminals(){extensions.emit('terminals');host.changed(window)},
@@ -63,6 +63,7 @@ function connectChat(){
   meetHost(start);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
+  window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
   return chat;
 }
 // The first entry is this computer. The machine of a saved chat can be unknown to Circus Core by now.
@@ -117,7 +118,7 @@ const extensions=require('extensions/index')({
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
-    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),stop:id=>real.terminals.stop(id)},
+    terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
     showStep,showPlace,loadOlder:loadOlderPart
   },
   kit:{
@@ -216,16 +217,26 @@ function showReal(){
   showRealCompaction(conversation.compaction);
   if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
+  isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
+  if(!isBehind)drawReal(conversation);
+  const returned=conversation.returned.splice(0);
+  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
+  host.changed(window);
+}
+// Many agents work at the same time in chats behind the one that the user sees. Drawing each of their steps there takes
+// the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
+let isBehind=false;
+const isOutOfSight=()=>!!window.frameElement?.hidden;
+function comeToFront(){if(isBehind)showReal()}
+function drawReal(conversation){
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));
   // An answer can go on in its turn after the next message.
-  if(turns.length>1&&$('chat').childElementCount>=turns.length-1)renderTurn(turns.at(-2),turns.length-2);
+  const shown=$('chat').childElementCount;
+  redraw(turns.slice(Math.max(0,shown-2),shown-1));
   render();
   olderTurns.fill();
-  const returned=conversation.returned.splice(0);
-  if(returned.length){messageParts.returned(returned);returned.forEach(takeBack)}
-  host.changed(window);
 }
 // The replay changed turns that the chat already shows.
 function redraw(changed){
