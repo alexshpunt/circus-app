@@ -10,7 +10,8 @@ internal static class Check
 {
     // The first start on a new machine also creates the profile of WebView2.
     static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90), PageLimit = TimeSpan.FromSeconds(30), CloseLimit = TimeSpan.FromSeconds(20);
-    const string MessageField = "Write a message…";
+    // The id of the field in src/frame.html. Its text changes with the state of the chat.
+    const string MessageField = "input";
 
     static int Main(string[] args)
     {
@@ -57,7 +58,7 @@ internal static class Check
     {
         var condition = new AndCondition(
             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-            new PropertyCondition(AutomationElement.NameProperty, MessageField),
+            new PropertyCondition(AutomationElement.AutomationIdProperty, MessageField),
             new PropertyCondition(AutomationElement.IsOffscreenProperty, false));
         for (var end = DateTime.UtcNow + PageLimit; DateTime.UtcNow < end; Thread.Sleep(200))
         {
