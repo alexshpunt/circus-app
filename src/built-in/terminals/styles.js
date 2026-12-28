@@ -10,15 +10,17 @@ module.exports = `
 .term-bar .term-ended {flex:none;font-variant-numeric:tabular-nums}
 .term-view {display:flex;flex:1;flex-direction:column;min-height:0}
 .term-pane {display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}
-.term-screen {position:relative;flex:1;min-height:0;background:var(--term-bg);color:var(--term-fg)}
-.term-screen>.wterm {position:absolute;inset:0;padding:8px 4px 8px 12px;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
+.term-screen {display:flex;flex:1;flex-direction:column;min-height:0;background:var(--term-bg);color:var(--term-fg)}
+.term-command {flex:none;max-height:calc(4*var(--term-row-height) + 8px);margin:0;padding:8px 12px 0;overflow:auto;font-family:var(--term-font-family);font-size:var(--term-font-size);line-height:var(--term-row-height);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
+.term-command::before {content:'$ ';color:color-mix(in srgb,var(--term-fg) 55%,transparent)}
+.term-stage {position:relative;flex:1;min-height:0}
+.term-stage>.wterm {position:absolute;inset:0;padding:8px 4px 8px 12px;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
 .term-screen ::selection {background:var(--term-selection-bg)}
 .term-screen.reads-only .term-cursor.term-cursor {background:var(--term-cell-bg,transparent);color:var(--term-cell-fg,inherit);box-shadow:none;outline:1px solid var(--term-cursor);animation:none}
 .term-latest {position:absolute;left:50%;bottom:10px;z-index:5;translate:-50%;height:28px;padding:0 12px;border:0;border-radius:6px;background:color-mix(in srgb,var(--term-fg) 12%,var(--term-bg));color:var(--term-fg);box-shadow:0 0 0 1px color-mix(in srgb,var(--term-fg) 14%,transparent),0 3px 10px #0003;font:inherit;cursor:pointer}
 .term-latest:hover {background:color-mix(in srgb,var(--term-fg) 20%,var(--term-bg))}
 .term-foot {display:flex;flex:none;align-items:baseline;gap:12px;min-height:32px;padding:6px 8px 6px 12px;border-top:1px solid var(--divider);color:var(--ink-secondary);font-size:13.2px;line-height:18.7px;white-space:nowrap}
-.term-foot code {flex:1 1 60px;min-width:0;overflow:hidden;font:var(--mono-size,11.5px)/18.7px var(--mono);text-overflow:ellipsis}
-.term-foot span {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.term-foot span {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .term-foot.failed span {color:var(--err)}
 .term-foot .minibtn {flex:none;align-self:center;margin-block:-4px}
 .term-foot .icon-button {flex:none;align-self:center;margin-block:-6px}

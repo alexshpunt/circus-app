@@ -1,4 +1,4 @@
-// A terminal with its line below: the command, where it runs and how long, and what stands in the way.
+// A terminal with its line below: where it runs and how long, and what stands in the way.
 const createScreen = require('./screen');
 const {factsOf} = require('./text');
 
@@ -6,7 +6,7 @@ const {factsOf} = require('./text');
 module.exports = function createPane({terminal,attach,typed,look,clock,act,tools}) {
   const make = (tag, properties) => Object.assign(document.createElement(tag),properties);
   const box = make('section',{className:'term-pane'}),foot = make('footer',{className:'term-foot'});
-  const command = make('code',{textContent:terminal.command,title:terminal.command}),words = make('span'),action = make('button',{type:'button',className:'minibtn'});
+  const words = make('span'),action = make('button',{type:'button',className:'minibtn'});
   words.setAttribute('role','status');
   let run;
   const screen = createScreen({terminal,attach,look,
@@ -21,7 +21,7 @@ module.exports = function createPane({terminal,attach,typed,look,clock,act,tools
       foot.classList.add('refused');
     }});
   action.addEventListener('click',() => run());
-  foot.append(command,words,action,...tools);
+  foot.append(words,action,...tools);
   box.append(screen.box,foot);
 
   function offer(name, title, does) {
