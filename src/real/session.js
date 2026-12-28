@@ -95,6 +95,7 @@ const extensions=require('extensions/index')({
     answer(text,place){
       const box=Object.assign(document.createElement('div'),{className:'md',innerHTML:draftEditor.renderAnswer(text)});
       embeds.paint(box,{place});
+      if(place)require('links/where').setPlace(box,()=>place);
       return box;
     },
     /** Shows a file of the chat in a text, as a picture, a page or its first lines. */

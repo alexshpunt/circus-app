@@ -351,6 +351,9 @@
   "links/path": [
     "../../links/path.js"
   ],
+  "links/where": [
+    "../../links/where.js"
+  ],
   "links/files": [
     "../../links/files.js"
   ],

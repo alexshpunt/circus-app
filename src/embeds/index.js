@@ -4,6 +4,7 @@ const {formatOf,sizeText} = require('files/formats');
 const {placeOf} = require('embeds/markup');
 const drawPage = require('embeds/page');
 const pathFrom = require('links/path');
+const {setPlace} = require('links/where');
 const NEAR = '900px';
 const RANGE = /^(.*\.\w+):(\d+)(?:-(\d+))?(?::\d+)?$/;
 // The rest of a long file is one press away in Files.
@@ -32,7 +33,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,fill,chan
 
   /** The way to the file. A press and the right button work as on each link to a file (links/files.js). */
   function linkTo(path,...more) {
-    const link = create('a',{textContent:path.split('/').at(-1),title:path});
+    const link = create('a',{textContent:path.split('/').at(-1)});
     link.setAttribute('href',path.split('/').map(encodeURIComponent).join('/').replaceAll('%3A',':'));
     return create('span',{className:'embed-head'},link,...more);
   }
@@ -57,7 +58,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,fill,chan
     if (format && format.kind !== 'html') {
       const {blob} = await disk.load(found.path),url = URL.createObjectURL(blob);
       if (format.kind === 'picture') {
-        const picture = create('img',{alt:words || path.split('/').at(-1),title:words,src:url});
+        const picture = create('img',{alt:words || path.split('/').at(-1),title:box.closest('a') ? '' : words ?? '',src:url});
         if (width) picture.style.width = width + 'px';
         await picture.decode().catch(() => {});
         return [picture];
@@ -75,6 +76,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,fill,chan
       innerHTML:shown.map(row => steps.codeRow({...row,kind:'same',index:undefined})).join('')})];
   }
   async function show(box,owner,{name,blob,height,disk,project}) {
+    if (name) setPlace(box,() => ({folder:project(),name}));
     const frame = await drawPage(box,{name,blob,height:Number(height),disk,project,fill,changed,open(href,outside) {
       const path = pathFrom(name || 'answer.html',href,project());
       if (path) openFile(path);
@@ -106,6 +108,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,fill,chan
         if (drawn.has(box)) continue;
         drawn.add(box);
         if (place && files?.diskOf) places.set(box,{disk:files.diskOf(place),project:() => place.folder});
+        if (place) setPlace(box,() => place);
         if (box.dataset.open === undefined) near.observe(box);
         else box.append(create('span',{className:'embed-note',textContent:isRunning ? 'The agent writes a page here…' : 'The agent did not finish this page'}));
       }
@@ -115,6 +118,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,fill,chan
     /** The files are there only after the start of the chat. place: {disk, project(), diskOf({machine, folder})}. */
     connect(place) {
       files = place;
+      setPlace(document.body,() => ({folder:place.project()}));
       for (const box of document.querySelectorAll('.reply-embed:empty')) {
         near.unobserve(box);
         near.observe(box);

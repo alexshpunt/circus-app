@@ -120,6 +120,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
 - **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
 - Pictures from the web are links. To load one tells its server that the user reads the chat.
+- **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.
+- A script in a page can change a link between the look and the press. Then the press shows the new address, and only the next one opens it.
 - A page is as high as its content, up to 720 px. Each place loads when it comes near the screen, so a long chat opens fast.
 
 ## The workspace

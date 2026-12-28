@@ -18,7 +18,7 @@ const REPLY = `![Round icon](docs/round.png)
 
 ![Lost](docs/lost.png)
 
-A list is Vec<String>. Press <kbd>Enter</kbd><img src=x onerror="top.hacked=1">, or [bad](javascript:top.hacked=1). See [line](src/pay.js#L7).
+A list is Vec<String>. Press <kbd>Enter</kbd><img src=x onerror="top.hacked=1">, or [bad](javascript:top.hacked=1). See [line](src/pay.js#L7) and <a href="https://evil.example/login" title="https://bank.example">https://bank.example</a>.
 
 <details><summary>More</summary>
 
@@ -38,7 +38,7 @@ A list is Vec<String>. Press <kbd>Enter</kbd><img src=x onerror="top.hacked=1">,
 <style>button{color:red}</style>
 <form><input name="size" value="42"><button>Order</button></form>
 
-<p id="count">0</p><button id="more" onclick="count.textContent=+count.textContent+1">More</button><img src="docs/round.png">
+<p><a id="far" href="https://one.example/" onmousedown="if(window.swap)this.href='https://two.example/'">One</a></p><p id="count">0</p><button id="more" onclick="count.textContent=+count.textContent+1">More</button><img src="docs/round.png">
 <div style="height:200px"></div>
 \`\`\`
 
@@ -125,6 +125,40 @@ Context: docs/round.png
   await live.getByRole('button',{name:'Order'}).click();
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(frame => /size: 42/.test(frame.contentDocument?.querySelector('#input')?.value)));
   assert.equal(await page.evaluate(() => window.hacked ?? [...document.querySelectorAll('iframe')].find(frame => frame.contentDocument?.body.dataset.hacked)?.title),undefined);
+
+  // Every link says where it leads, and not what the agent says about it.
+  const tip = app.locator('.tooltip:popover-open'),leads = text => tip.filter({hasText:text}).waitFor();
+  const away = () => page.mouse.move(2,450);
+  const bank = await see(reply.locator('a',{hasText:'bank.example'}));
+  await bank.hover();
+  await leads(/^https:\/\/evil\.example\/login$/);
+  assert.equal(await tip.locator('strong').innerText(),'evil.example');
+  assert.equal(await bank.getAttribute('title'),null,'the tooltip of the system names another place');
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/embeds-link.png'});
+  await away();
+  await tip.waitFor({state:'hidden'});
+  await reply.locator('a',{hasText:'line'}).hover();
+  await leads('/home/ada/shop/src/pay.js:7');
+  await away();
+  // The frame of a page tells the app. A script that changes the address between the look and the press wins nothing.
+  await see(await live.frameElement());
+  const far = live.locator('#far');
+  await far.hover();
+  await leads(/^https:\/\/one\.example$/);
+  const [tipBox,farBox] = [await tip.boundingBox(),await far.boundingBox()];
+  assert.ok(Math.abs(tipBox.y - farBox.y - farBox.height) < 12 || Math.abs(tipBox.y + tipBox.height - farBox.y) < 12,'the address is not next to its link');
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/embeds-link-page.png'});
+  await live.evaluate(() => {window.swap = true});
+  await far.click();
+  await leads(/^https:\/\/two\.example$/);
+  const address = app.locator('.browser input').first();
+  assert.ok(!await address.isVisible(),'the press opened an address that nobody saw');
+  await far.click();
+  // The next press opens the address that shows.
+  await address.waitFor();
+  assert.match(await address.inputValue(),/two\.example/);
+  await page.keyboard.press('Control+w');
+  await away();
 
   // The question shows its pictures and its files, and the answer has their words.
   const ask = reply.locator('.ask');
