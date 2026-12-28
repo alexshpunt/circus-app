@@ -25,8 +25,9 @@ function playAgent() {
   };
   const chats = {t5:'Backend',t7:'Retry tests'};
   window.asked = [];
-  const line = (session,message) =>
-    send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}});
+  const line = (session,message,direction = 'from_agent') =>
+    send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
+  window.ask = (session,message) => line(session,message,'to_agent');
   window.tell = (session,update) => line(session,{method:'session/update',params:{sessionId:session,update}});
   window.startHelper = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],closed:[],
     helpers:[{...place('Retry tests'),folder:'~/app',title:'Retry tests',owner:place('Backend'),with_user:false}]});
@@ -89,11 +90,13 @@ async function theOwner(page) {
   await shot(page,'open');
   await summary.click();
 
-  // A message to the agent at work goes to its steps at once.
+  // A message to the agent at work goes to its steps at once. The core sends it as a request, which the page hears first.
   await page.evaluate(() => {
+    const content = [{type:'text',text:'<hc from="t7 x">One more thing</hc>'}];
     tell('Backend',{sessionUpdate:'user_message',messageId:'u4',content:[{type:'text',text:'Go on'}]});
     tell('Backend',{sessionUpdate:'state_update',state:'running'});
-    tell('Backend',{sessionUpdate:'user_message',messageId:'u5',content:[{type:'text',text:'<hc from="t7 x">One more thing</hc>'}]});
+    ask('Backend',{id:'circus-terminal/1',method:'session/prompt',params:{sessionId:'Backend',prompt:content,_meta:{'app.circus/delivery':'steer','app.circus/fromCore':true}}});
+    tell('Backend',{sessionUpdate:'user_message',messageId:'u5',content});
   });
   await chat.locator('.turn').last().locator('.hc',{hasText:'One more thing'}).waitFor();
   assert.deepEqual(await chat.locator('.bubble:visible').allInnerTexts(),['Fix the retries','Go on']);

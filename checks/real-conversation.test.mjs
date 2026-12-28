@@ -237,6 +237,63 @@ test('a message during work waits until the agent takes it',() => {
   assert.equal(conversation.turns[0].responses[0].text,'One more');
 });
 
+// Circus Core sends what other agents say as a request of its own, and the journal of an open chat has that request too.
+const fromCore = (id, value) => ({id,method:'session/prompt',params:{prompt:[text(value)],_meta:{'app.circus/delivery':'steer','app.circus/fromCore':true}}});
+const NOTE = '<hc>t7 finished its turn. Its answer:\nAll pass.\nSee: hc read t7</hc>';
+
+test('a message of another agent that arrives during work is a step of this work',() => {
+  const {conversation,page,agent,update,prompt} = chat();
+  prompt('p1','First');
+  update('user_message',{messageId:'u1',content:[text('First')]});
+  update('tool_call_update',{toolCallId:'c1',title:'npm test',kind:'execute',status:'in_progress'});
+  page(fromCore('circus-terminal/1',NOTE));
+  page(fromCore('circus-terminal/2','<hc from="t8 Reviewer">Look at pay.js</hc>'));
+  assert.deepEqual(conversation.queue,[],'the user did not write it');
+  // An extension of Pi can put the time before the text.
+  update('user_message',{messageId:'u2',content:[text(`[2026-01-01T10:00:05Z] ${NOTE}`)]});
+  agent({id:'circus-terminal/1',result:{messageId:'u2'}});
+  update('user_message',{messageId:'u3',content:[text('<hc from="t8 Reviewer">Look at pay.js</hc>')]});
+  agent({id:'circus-terminal/2',result:{messageId:'u3'}});
+
+  assert.deepEqual(conversation.turns.map(({user,receipt}) => [user,receipt]),[['First',undefined]]);
+  assert.deepEqual(conversation.turns[0].messages.map(({address,text}) => [address,text]),[['t7','All pass.'],['t8','Look at pay.js']]);
+  // The next message of the user is still one of the user.
+  prompt('p2','Second');
+  update('user_message',{messageId:'u4',content:[text('Second')]});
+  assert.deepEqual(conversation.turns.map(({user}) => user),['First','Second']);
+});
+
+test('a message of another agent wakes an agent that rests, and the turn before stays as it ended',() => {
+  const {conversation,page,agent,update,prompt} = chat();
+  prompt('p1','First');
+  update('user_message',{messageId:'u1',content:[text('First')]});
+  update('state_update',{state:'idle',stopReason:'cancelled'});
+  page(fromCore('circus-terminal/1',NOTE));
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u2',content:[text(NOTE)]});
+  agent({id:'circus-terminal/1',result:{messageId:'u2'}});
+  update('agent_message',{messageId:'a1',content:[text('Good')]});
+
+  const shown = conversation.turns.map(({user,working,notice,messages}) => [user,working,notice,messages.length]);
+  assert.deepEqual(shown,[['First',false,'Stopped.',0],['',true,undefined,1]]);
+  assert.equal(conversation.turns[1].responses[0].text,'Good');
+});
+
+test('a message of another agent that the agent refuses does not go into the message field',() => {
+  const {conversation,page,agent,prompt} = chat();
+  prompt('p1','First');
+  page(fromCore('circus-terminal/1',NOTE));
+  agent({id:'circus-terminal/1',error:{message:'No'}});
+  assert.deepEqual([conversation.returned,conversation.turns.length],[[],1]);
+});
+
+test('a message that a person sends with hc is a message of the user',() => {
+  const {conversation,page,update} = chat();
+  page(fromCore('circus-terminal/1','Go on'));
+  update('user_message',{messageId:'u1',content:[text('Go on')]});
+  assert.deepEqual(conversation.turns.map(({user,messages}) => [user,messages.length]),[['Go on',0]]);
+});
+
 test('a text of an extension is a step, not a reply',() => {
   const {conversation,update,prompt} = chat();
   prompt('p1','Work');
