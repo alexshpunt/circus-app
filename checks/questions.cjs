@@ -236,6 +236,39 @@ let failed;
   await rows.nth(1).filter({hasText:'Now or later?'}).waitFor();
   assert.equal(await rows.count(),2);
   await shot('inbox-passed');
+  // The buttons of a row and of a group take the place of the word under the pointer.
+  const press = async (row, name) => {
+    await row.hover();
+    await row.getByRole('button',{name}).click();
+  };
+  const cards = page.locator('#sections .row.section'),group = page.locator('#sections .row.group'),notice = page.locator('#projects #notice');
+  const asked = await page.evaluate(() => messages.length);
+  for (const row of [cards.first(),group]) {
+    await row.hover();
+    const gaps = await page.evaluate(uneven);
+    assert.ok(gaps.measured);
+    assert.deepEqual(gaps.problems,[]);
+  }
+  await shot('inbox-buttons');
+  await press(cards.nth(1),/^Close/);
+  await cards.nth(1).waitFor({state:'detached'});
+  assert.match(await notice.innerText(),/Closed Now or later\?/);
+  await notice.getByRole('button',{name:'Undo'}).click();
+  await cards.nth(1).filter({hasText:'Now or later?'}).waitFor();
+  // The keys reach the buttons too. After the last question the Inbox closes, and Undo stays.
+  await group.locator('.primary').focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await view.waitFor({state:'hidden'});
+  await inbox.waitFor({state:'hidden'});
+  assert.match(await notice.innerText(),/Cleared 2 from the Inbox/);
+  assert.ok(!(await page.evaluate(from => messages.slice(from).some(({message}) => message?.message?.method === 'session/prompt'),asked)),'the agent hears nothing');
+  await notice.getByRole('button',{name:'Undo'}).click();
+  await inbox.filter({hasText:'2'}).waitFor();
+  await inbox.click();
+  await press(cards.first(),'Go to the chat');
+  await view.waitFor({state:'hidden'});
+  await inbox.click();
   await rows.nth(1).click();
   assert.equal(await ask(view,'Now or later?').locator('.answer-input').inputValue(),'Later');
   await view.getByRole('button',{name:'Go to the chat'}).click();
