@@ -1,0 +1,80 @@
+// Who turns recordings into text. The app keeps the models and the keys, and the page gets no key back.
+// Without the app the chats of a page share a sample, so that the prototype shows every step.
+const STEP_MS = 200,CHECK_MS = 900,MEGABYTES_A_STEP = 9;
+
+const MODELS = [
+  {id:'gigaam-v4',name:'GigaAM v4',about:'Russian and English. The fewest mistakes in Russian, and the fastest here.',megabytes:255},
+  {id:'parakeet-v3',name:'Parakeet v3',about:'25 European languages, also Russian.',megabytes:740},
+  {id:'whisper-turbo',name:'Whisper large v3 turbo',about:'99 languages. Slow without a graphics card.',megabytes:886}
+];
+// hour: dollars for an hour of speech.
+const SERVICES = [
+  {id:'openrouter',name:'OpenRouter',about:'One key for the models of OpenAI, Google, Mistral, ElevenLabs and others.',keyPage:'openrouter.ai/keys',models:[
+    {id:'openai/gpt-transcribe',name:'OpenAI GPT Transcribe',hour:.27},
+    {id:'mistralai/voxtral-mini-transcribe-3-1',name:'Mistral Voxtral Mini 3.1',hour:.21},
+    {id:'elevenlabs/scribe-v3',name:'ElevenLabs Scribe v3',hour:.2},
+    {id:'cohere/transcribe-2',name:'Cohere Transcribe 2',hour:.09}
+  ]},
+  {id:'openai',name:'OpenAI',about:'The key of your OpenAI account. A ChatGPT subscription has no such key.',keyPage:'platform.openai.com/api-keys',
+    models:[{id:'gpt-transcribe',name:'GPT Transcribe',hour:.27}]},
+  {id:'server',name:'Own server',about:'Your gateway or your model on another computer.'}
+];
+
+function createSample() {
+  const watchers = new Set(),wait = time => new Promise(resolve => setTimeout(resolve,time));
+  let used = null;
+  const models = MODELS.map(model => ({...model,isReady:false})),services = SERVICES.map(service => ({...service,isReady:false}));
+  const find = id => [...models,...services].find(source => source.id === id);
+  const tell = () => {for (const watcher of watchers) watcher()};
+  // The first source is there to be used. Later ones wait until the user chooses them.
+  function finish(source) {
+    source.isReady = true;
+    used ??= source.id;
+    tell();
+  }
+  return {
+    state:() => ({used,models,services}),
+    watch(watcher) {
+      watchers.add(watcher);
+      return () => watchers.delete(watcher);
+    },
+    async use(id) {
+      used = id;
+      tell();
+    },
+    async download(id) {
+      const model = find(id);
+      model.loaded = 0;
+      tell();
+      while (model.loaded < model.megabytes) {
+        await wait(STEP_MS);
+        if (model.loaded === undefined) return;
+        model.loaded = Math.min(model.megabytes,model.loaded + MEGABYTES_A_STEP);
+        tell();
+      }
+      delete model.loaded;
+      finish(model);
+    },
+    async cancel(id) {
+      delete find(id).loaded;
+      tell();
+    },
+    async remove(id) {
+      const source = find(id);
+      source.isReady = false;
+      if (used === id) used = null;
+      tell();
+    },
+    /** Asks the service whether it takes the key, which costs nothing, and keeps it. */
+    async save({id,key,model,address}) {
+      await wait(CHECK_MS);
+      const service = find(id);
+      if (key && key.length < 8) throw new Error(`${service.name} does not accept this key.`);
+      Object.assign(service,{model,...(address && {address})});
+      finish(service);
+    }
+  };
+}
+
+// The app has no service for this yet. It must not show the sample.
+module.exports = host => host.transcription ?? (host.native ? null : host.sampleTranscription ??= createSample());

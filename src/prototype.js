@@ -8,6 +8,7 @@ const real=cfg.live?connectChat():null;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
+const transcription=require('speech/source')(host);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
@@ -553,7 +554,7 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 extensions.begin({
-  panel:panels,passwords,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
+  panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},

@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, agents, profiles, databases, isSample, addAnnotator}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,agents,profiles,databases,isSample,addAnnotator} = parts;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -197,6 +197,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * extension in a page can read what was filled in there. Null in an app without them.
      */
     passwords,
+    /** Who turns voice messages into text, see speech/source.js. Null when the app has no service for it. */
+    transcription,
     /**
      * The agents of this computer: list() returns [{id, name}], icon(id) the HTML of its icon. For modelName(agent, model)
      * and the menus pickModel() and pickLevel() see settings/agent-menus.js.

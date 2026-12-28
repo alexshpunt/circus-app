@@ -266,6 +266,12 @@
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
+  "speech/source": [
+    "../../speech/source.js"
+  ],
+  "speech/transcript": [
+    "../../speech/transcript.js"
+  ],
   "speech/voice-text": [
     "../../speech/voice-text.js"
   ],
