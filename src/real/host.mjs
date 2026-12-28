@@ -295,9 +295,11 @@ export class AgentHost {
     }
   }
   #catchUp() {
-    const isNews = this.#isNewJournal && !this.#isReading;
+    const isNew = this.#isNewJournal,isNews = isNew && !this.#isReading;
     this.#isNewJournal = false;
     this.#endPast();
+    // The host can tell about them in its past, which the windows do not follow.
+    if (isNew) this.#tellShells().catch(() => {});
     if (isNews) this.#broadcast(this.#introduction());
   }
   #endPast() {
