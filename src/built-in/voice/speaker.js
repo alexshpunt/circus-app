@@ -41,10 +41,13 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     });
     return message.sound;
   }
-  function fail(message, error) {
-    message.sound = undefined;
+  function unqueue(message) {
     const at = queue.indexOf(message);
     if (at >= 0) queue.splice(at,1);
+  }
+  function fail(message, error) {
+    message.sound = undefined;
+    unqueue(message);
     setState(message,'failed',{reason:error.message});
     leave(message);
   }
@@ -136,7 +139,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (pause) setTimeout(next,pause); else next();
   }
   function stop(chat) {
-    for (const message of queue.filter(message => message.chat === chat)) queue.splice(queue.indexOf(message),1);
+    for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
     if (now?.message.chat === chat) leave(now.message);
   }
   function record(page, isRecording) {
@@ -180,8 +183,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (!messages.has(id)) messages.set(id,{id,chat,text,hasFailed});
       const message = messages.get(id);
       if (now?.message === message) return;
-      const at = queue.indexOf(message);
-      if (at >= 0) queue.splice(at,1);
+      unqueue(message);
       message.isAsked = true;
       Object.assign(message,{state:'waits',reason:undefined});
       queue.unshift(message);
@@ -194,6 +196,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     took(id, player) {
       if (now?.player === player) return;
       const message = messages.get(id);
+      unqueue(message);
       if (now) leave(now.message);
       const turn = now = {message,page:pages.get(message.chat),...Promise.withResolvers()};
       locks.request(TURN,() => turn.promise);

@@ -69,6 +69,19 @@ test('the user chooses the model, the voice, the speed and the chats',async () =
   assert.equal((await run('speech')).isOn,false);
 });
 
+test('a service from before is offered, and it speaks only after the user turns speech on',async () => {
+  await connect();
+  const {isOn,model,voice} = await run('speech');
+  assert.deepEqual([isOn,model,voice],[false,'tts','nova']);
+  // The chosen model is gone. A change of something else must not let the paid one speak in its place.
+  mkdirSync(join(home,'data','circus','voice','supertonic-3'),{recursive:true});
+  await run('speech',{on:true,model:'supertonic-3'});
+  await run('forget',{source:'supertonic-3'});
+  const after = await run('speech',{speed:'1.5'});
+  assert.deepEqual([after.isOn,after.model],[false,'tts']);
+  assert.equal((await run('speech',{on:true})).isOn,true);
+});
+
 test('a mistake in the file of the settings is told',async () => {
   mkdirSync(join(home,'.circus'));
   for (const speech of [{speed:'fast'},{speed:9},{chats:'some'}]) {

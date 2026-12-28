@@ -47,13 +47,14 @@ function readText(text: string) {
   return words;
 }
 
-/** What the user chose, as far as it is there. Without a model nobody speaks. */
+/** What the user chose, as far as it is there. Another model never speaks in place of the chosen one, it is only offered. */
 async function speechOf(settings: Settings) {
   const { isOn = false, model: wanted, voice, speed = 1, chats = "open" } = settings.speech ?? {};
   const models = await listModels(settings);
-  const model = models.find(({ id }) => id === wanted);
+  const chosen = models.find(({ id }) => id === wanted);
+  const model = chosen ?? models[0];
   const isKnown = model && voice && (model.isOpen || model.voices.some(({ id }) => id === voice));
-  return { isOn: Boolean(isOn && model), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, chats, models };
+  return { isOn: Boolean(isOn && chosen), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, chats, models };
 }
 
 function findModel(models: VoiceModel[], id: string) {
@@ -76,10 +77,11 @@ async function readChanges({ on, off, model: wanted, voice, speed, chats }: Chan
     throw refusal("usage", `--speed is a number from ${SLOWEST} to ${FASTEST}`);
   }
   if (on && !known.models.length) throw refusal("not_ready", "nobody can speak yet", NOBODY);
-  const id = wanted ?? known.model ?? (on || voice ? known.models[0]?.id : undefined);
+  const id = wanted ?? known.model;
   const model = id || voice ? findModel(known.models, id ?? "") : undefined;
   return {
     ...settings.speech,
+    isOn: known.isOn,
     ...(model && { model: model.id, voice: voice ? checkVoice(model, voice) : model.id === known.model ? known.voice : model.voices[0].id }),
     ...((on || off) && { isOn: Boolean(on) }),
     ...(speed && { speed: Number(speed) }),
@@ -140,7 +142,7 @@ export default function addSpeech(core: Core) {
     if (!sound) {
       const settings = await read();
       const speech = await speechOf(settings);
-      const model = findModel(speech.models, wanted ?? speech.model ?? speech.models[0]?.id ?? "");
+      const model = findModel(speech.models, wanted ?? speech.model ?? "");
       const chosen = voice ?? (model.id === speech.model ? speech.voice! : model.voices[0].id);
       sound = await makeSound(model, checkVoice(model, chosen), text, settings, findKey);
       if (id) await sounds.keep(id, sound);

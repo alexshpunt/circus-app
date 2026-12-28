@@ -200,6 +200,18 @@ function createVoice() {
   await plays('After the recording.',false);
   await stop('Shop').click();
 
+  // A message that waits and that the user plays does not come a second time.
+  await stop('Shop').waitFor({state:'detached'});
+  await say('shop','A longer report.');
+  await plays('A longer report.',true);
+  await say('shop','Played by hand.');
+  await player('Played by hand.').evaluate(audio => audio.play());
+  await plays('A longer report.',false);
+  await player('Played by hand.').evaluate(audio => audio.pause());
+  await stop('Shop').waitFor({state:'detached'});
+  await page.waitForTimeout(1000);
+  assert.ok(await player('Played by hand.').evaluate(audio => audio.paused),'a message that the user played speaks again');
+
   // Other words than the text, and a failure with its reason.
   voice.seconds = 1;
   await say('shop','I fix it in ten minutes.');
