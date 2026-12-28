@@ -27,6 +27,8 @@ async function createHome(model) {
   writeFileSync(path.join(settings,'settings.json'),JSON.stringify({defaultProvider:'check',defaultModel:'scripted'}));
   const env = {
     HOME:home,SHELL:'/bin/bash',LANG:'C.UTF-8',PATH:`${path.dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,PI_OFFLINE:'1',
+    // A core with other folders wants a name of its own.
+    HC_SESSION:'check',
     XDG_RUNTIME_DIR:path.join(home,'run'),XDG_STATE_HOME:path.join(home,'state'),XDG_CONFIG_HOME:path.join(home,'config')
   };
   return {home,folder,hc,env};
