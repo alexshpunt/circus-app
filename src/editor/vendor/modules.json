@@ -754,6 +754,12 @@
   "embeds/memory": [
     "../../embeds/memory.js"
   ],
+  "embeds/attached": [
+    "../../embeds/attached.js"
+  ],
+  "message/file-label": [
+    "../../message/file-label.js"
+  ],
   "embeds/page": [
     "../../embeds/page.js"
   ],

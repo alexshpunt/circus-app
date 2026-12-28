@@ -74,6 +74,12 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
   await open();
   await at('#chat .reply').first().waitFor();
   await looksRight('reloaded');
+  assert.equal(await bubble.locator('.embed-head').count(),0,'a file of the user has the header of an answer');
+  assert.equal(await bubble.locator('img').first().evaluate(image => image.getBoundingClientRect().width),150,'the bubble squeezes the picture');
+  await bubble.getByText('2.4 MB').waitFor();
+  await bubble.getByRole('link',{name:/site backup/}).click();
+  await app.locator('#paneTabs').getByRole('tab',{name:'Files'}).waitFor();
+  await shot('opened');
 
   // Files without words are a message too.
   await drop('#composer',[{name:'notes.txt',type:'text/plain',fill:12}]);

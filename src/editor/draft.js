@@ -60,7 +60,7 @@ const draftEditor=(()=>{
   // A recording or a file of the user on the machine of the agent. The embeds draw it.
   function keptPlace(token){
     const address=token.attrGet('src'),isKept=token.content===voiceText.NAME?address.startsWith('/'):isFilePlace(decodeURIComponent(address));
-    return isKept&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:token.content},esc);
+    return isKept&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:token.content,attached:token.content!==voiceText.NAME},esc);
   }
   function dress(md,options){
     md.enable('table');

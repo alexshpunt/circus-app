@@ -32,6 +32,8 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed audio {display:block;width:min(100%,420px)}
 /* A bubble is as wide as its content, so a part of its width would be nothing. */
 .bubble .embed-sound {width:420px;margin:0}
+/* A file of the user stands as it did when it went. */
+.reply-embed.reply-embed.attached {display:inline-block;vertical-align:middle}
 .embed-page {position:relative}
 .embed-page iframe {display:block;width:100%;border:0}
 .embed-page iframe.starting {position:absolute;visibility:hidden}
