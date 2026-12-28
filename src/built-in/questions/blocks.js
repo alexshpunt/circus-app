@@ -1,7 +1,7 @@
 // The questions in the text of the agent. An open one is a form, and one that is over shows its answer.
 const {create,button,drawing} = require('./dom');
 const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen} = require('./form');
-const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten} = require('./text');
+const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten,plain} = require('./text');
 
 /** showInTab(key, act): opens the question in the tab. act(view) gets its context. */
 module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
@@ -40,7 +40,7 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   }
   function drawForm(block, question) {
     const {box} = block,store = getStore();
-    block.form = createForm(question,{kit,store,aside:[toTab(question.key)],
+    block.form = createForm(question,{kit,store,withFiles:true,aside:[toTab(question.key)],
       shelf:contexts.shelfOf(question,mark => showInTab(question.key,view => view.reveal(mark))),
       openFile:path => showInTab(question.key,view => view.show(path))});
     block.end = create('div');
@@ -54,9 +54,9 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
     const text = create('div',{className:'md'});
     box.onkeydown = null;
     // Until the window has read the chat, the question stands as a text.
-    text.innerHTML = kit.markdown(answer !== undefined ? shorten(answer) : reply === undefined ? question.options.map(({label}) => '- ' + label).join('\n') : 'No answer');
+    text.innerHTML = kit.markdown(answer !== undefined ? shorten(answer) : reply === undefined ? question.options.map(({label}) => '- ' + plain(label)).join('\n') : 'No answer');
     const actions = unanswered ? [button('minibtn','Answer',() => getStore().reopen(unanswered))] : [];
-    box.replaceChildren(create('div',{className:'ask-head'},create('strong',{textContent:question.prompt}),...actions,...getStore() ? [toTab()] : []),text);
+    box.replaceChildren(create('div',{className:'ask-head'},create('strong',{textContent:plain(question.prompt)}),...actions,...getStore() ? [toTab()] : []),text);
   }
   function paintEnd(end, group) {
     const store = getStore(),fault = store.faultOf(group);

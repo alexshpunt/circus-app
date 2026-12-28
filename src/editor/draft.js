@@ -3,7 +3,7 @@ const draftEditor=(()=>{
   const {Schema}=require('prosemirror-model');
   const replyQuote=require('editor/quote');
   const schema=new Schema({nodes:baseSchema.spec.nodes.addToEnd('reply_quote',replyQuote.spec),marks:baseSchema.spec.marks.addToEnd('strike',{parseDOM:[{tag:'s'},{tag:'del'}],toDOM:()=>['s',0]})});
-  const markdownEngine=()=>require('markdown-it')('commonmark',{html:false,breaks:true,linkify:true}).enable(['strikethrough','linkify']);
+  const markdownEngine=(html=false)=>require('markdown-it')('commonmark',{html,breaks:true,linkify:true}).enable(['strikethrough','linkify']);
   const parser=new MarkdownParser(schema,markdownEngine(),{...baseParser.tokens,s:{mark:'strike'},softbreak:{node:'hard_break'}});
   const serializer=new MarkdownSerializer({...baseSerializer.nodes,
     reply_quote:(state,node)=>baseSerializer.nodes.blockquote(state,replyQuote.block(schema,node.attrs.runs)),
@@ -31,7 +31,6 @@ const draftEditor=(()=>{
     return 'attachment:'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   const {writeCommand}=require('real/commands');
-  const md=markdownEngine().enable('table');
   const imagePattern=/!\[[^\]]*\]\((attachment:[a-f0-9-]+)\)/g;
   let attached=[],files=[],previous='',view,source,original,selection,oldSelection;
   const back=[],forward=[];
@@ -57,15 +56,21 @@ const draftEditor=(()=>{
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
   }
   /*RESOURCES*/
-  md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
-  md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
-  require('copy-block').addTo(md,ICONS.copy);
+  function dress(md){
+    md.enable('table');
+    md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
+    md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
+    require('copy-block').addTo(md,ICONS.copy);
+    return md;
+  }
+  const md=dress(markdownEngine()),answers=dress(markdownEngine(true));
   // Extensions draw their own blocks, only in the answers of the agent.
-  const plainFence=md.renderer.rules.fence;
-  md.renderer.rules.fence=(tokens,i,options,env,engine)=>{
+  const plainFence=answers.renderer.rules.fence;
+  answers.renderer.rules.fence=(tokens,i,options,env,engine)=>{
     const html=plainFence(tokens,i,options,env,engine);
-    return env.answer===undefined||!draftEditor.blocks?html:draftEditor.blocks.markup(tokens[i],env.answer,html);
+    return draftEditor.blocks?.markup(tokens[i],env.answer,html)??html;
   };
+  const renderAnswer=require('embeds/markup')(answers);
   // The blocks of a file know their lines, so that a link can go to one.
   md.core.ruler.push('lines',({tokens,env})=>{
     if(!env.image)return;
@@ -73,7 +78,6 @@ const draftEditor=(()=>{
   });
   // `image(address, words)` gives the markup of a picture, when the text comes from a file.
   function render(text,image){return md.render(text,{image})}
-  function renderAnswer(text){return md.render(text,{answer:text})}
   function message(){
     const links=attached.map(src=>'![Attachment]('+src+')').join(' ');
     return writeCommand([links,markdown()].filter(Boolean).join('\n\n'),assets);

@@ -1,6 +1,6 @@
 // The form of one question. The chat, the tab and the Inbox show the same one.
 const {create,button,drawing,isInside,count,fileName} = require('./dom');
-const {isAnswered} = require('./text');
+const {isAnswered,plain} = require('./text');
 
 /** A number, a tick or a dash in front of a row. */
 const leadOf = (kit, content) => content === 'tick' ? drawing(kit.textIcon('tick')) : create('small',{className:'ask-key',textContent:content});
@@ -13,14 +13,21 @@ function placeholderOf({skip,picked}, hasOptions) {
 
 /**
  * aside: next to the question. actions: below the field. shelf: the comments on the context. openFile(path): makes the
- * names of the context files links. isNamed: the prompt stands above the form already. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
+ * names of the context files links. withFiles: shows these files too. place: where the chat of the question has its files. isNamed: the prompt stands above the form already. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
  */
-function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,isNamed = false}) {
+function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,withFiles = false,place,isNamed = false}) {
   const {prompt,multi,options,urgent,now,files} = question;
+  // A text without pictures stays as the agent wrote it.
+  const isRich = text => plain(text) !== text;
+  function textOf(label) {
+    const text = create('span',{textContent:isRich(label) ? '' : label});
+    if (isRich(label)) text.append(kit.answer(label,place));
+    return text;
+  }
   const rows = options.map(({label,about,recommended},index) => {
     const row = button('view-row ask-row','',() => store.pick(question,index));
     row.setAttribute('role',multi ? 'checkbox' : 'radio');
-    row.append(leadOf(kit,String(index + 1)),create('span',{textContent:label}),create('small',{textContent:[about,recommended && 'Recommended'].filter(Boolean).join(' · ')}));
+    row.append(leadOf(kit,String(index + 1)),textOf(label),create('small',{textContent:[about,recommended && 'Recommended'].filter(Boolean).join(' · ')}));
     return row;
   });
   const list = create('div',{className:'ask-options'},...rows);
@@ -30,10 +37,11 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,
   const field = kit.answerField(change => store.change(question,change));
   field.element.prepend(shelf.element);
   const skip = button('minibtn','Not needed',() => store.skip(question),'Not needed (0)');
-  const about = [...isNamed ? [] : [create('strong',{textContent:prompt})],...multi ? [create('small',{textContent:'Choose any'})] : [],...aside];
+  const about = [...isNamed ? [] : [isRich(prompt) ? Object.assign(kit.answer(prompt,place),{className:'md ask-prompt'}) : create('strong',{textContent:prompt})],...multi ? [create('small',{textContent:'Choose any'})] : [],...aside];
   const box = create('section',{className:question.group.level === 2 ? 'ask later' : 'ask'},
     ...about.length ? [create('div',{className:'ask-head'},...about)] : [],
     ...urgent ? [fact('Urgent:',urgent)] : [],...now ? [fact('Until you answer:',now)] : [],...links.length ? [fact('Context:',...links)] : [],
+    ...isNamed && isRich(prompt) ? [kit.answer(prompt,place)] : [],...withFiles ? files.map(kit.file) : [],
     ...rows.length ? [list] : [],field.element,create('div',{className:'ask-actions'},...actions,skip));
 
   function paint() {
@@ -111,7 +119,7 @@ function nextOpen(store, question) {
 /** One button for each question of the group, with its state. */
 function drawSteps(kit, store, questions, current, show) {
   return questions.map((question,index) => {
-    const answer = store.answerOf(question),step = button('','',() => show(question.key),question.prompt);
+    const answer = store.answerOf(question),step = button('','',() => show(question.key),plain(question.prompt));
     if (isAnswered(answer) && !answer.skip) step.append(drawing(kit.textIcon('tick')));
     else step.textContent = answer.skip ? '–' : String(index + 1);
     step.setAttribute('aria-pressed',question === current);

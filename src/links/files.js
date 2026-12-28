@@ -13,7 +13,8 @@ function fileLink(target) {
   return address && !OUTSIDE.test(lineOf(address).path) && !/^(#|\/\/)/.test(address) ? link : null;
 }
 function nameOfLink(link) {
-  const address = link.getAttribute('href').split('#')[0];
+  // #L12 names a line, as in a link to GitHub.
+  const address = link.getAttribute('href').replace(/#L(\d+)(?:-L?\d+)?$/,':$1').split('#')[0];
   try {return decodeURIComponent(address)} catch {return address}
 }
 // The word under the pointer, up to the next space or quote.

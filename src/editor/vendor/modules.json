@@ -2,6 +2,9 @@
   "markdown-it": [
     "markdown-it.js"
   ],
+  "dompurify": [
+    "dompurify.js"
+  ],
   "orderedmap": [
     "orderedmap.js"
   ],
@@ -658,6 +661,21 @@
   ],
   "changes/styles": [
     "../../changes/styles.js"
+  ],
+  "embeds/index": [
+    "../../embeds/index.js"
+  ],
+  "embeds/markup": [
+    "../../embeds/markup.js"
+  ],
+  "embeds/page": [
+    "../../embeds/page.js"
+  ],
+  "embeds/styles": [
+    "../../embeds/styles.js"
+  ],
+  "embeds/instructions": [
+    "../../embeds/instructions.js"
   ],
   "review/photo-walk": [
     "../../review/photo-walk.js"

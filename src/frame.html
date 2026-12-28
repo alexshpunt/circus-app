@@ -462,7 +462,9 @@ function renderTurn(x,i){
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
   patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
   main.classList.toggle('no-steps',!side.childElementCount);
-  draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning:!!(st.running&&x===turns.at(-1))});
+  const isRunning=!!(st.running&&x===turns.at(-1));
+  draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
+  embeds.paint(stack,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }

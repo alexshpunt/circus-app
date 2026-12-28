@@ -1,0 +1,125 @@
+// HTML, pictures and files in an answer of the agent, as markup. The text of an agent can come from anywhere, such as a web
+// page that it read, and the page of the chat can start agents. So the text gets only plain tags, checked by DOMPurify.
+// Everything with styles, scripts or fields goes into a frame of its own (page.js).
+const purify = require('dompurify');
+const {isClosed} = require('extensions/blocks');
+const lineOf = require('links/line');
+
+const PLAIN = new Set(('a abbr b blockquote br caption center code col colgroup dd del details dfn div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i ins ' +
+  'kbd li mark ol p pre q rp rt ruby s samp small span strong sub summary sup table tbody td tfoot th thead tr u ul var').split(' '));
+const MEDIA = new Set(['img','video','audio','source','embed','iframe']),EMPTY = new Set(['picture','track']);
+const TAG = /<!--[\s\S]*?-->|<\/?([a-z][\w-]*)(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+// What only a page of its own can show.
+const NEEDS_PAGE = /<(?:!doctype|html|head|body|form|style|script|svg|canvas|button|input|select|textarea|link|object|dialog|fieldset)\b|<[a-z][^>]*\s(?:style|class|on\w+)\s*=/i;
+const PAGE_START = /^<(?:(!doctype)\s+html|(html|form|svg|style|script|canvas|button|fieldset|div|section|article|main|header|nav|figure|table|p|ul)\b)/i;
+// Without their end these are still a page, such as while the agent writes.
+const ALWAYS_PAGE = /^(html|form|svg|style|script)$/i;
+const LIVE = /^html\s+live(?:\s+(.*))?$/i;
+const WEB = /^(?:https?:)?\/\//i,SCHEME = /^[a-z][a-z\d+.-]+:/i;
+// A name of a file with a line, such as notes.md:12, looks like a scheme.
+const ADDRESS = /^(?:(?:https?|mailto):|[^a-z]|[\w+.-]*(?:[^\w+.:-]|$)|[\w+.-]*\.\w+:\d)/i;
+const RULES = {ALLOWED_TAGS:[...PLAIN,'i'],ALLOWED_ATTR:['href','title','open','colspan','rowspan','align','start','target','rel','data-kept'],
+  ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,ALLOWED_URI_REGEXP:ADDRESS};
+const SECRET = Math.random().toString(36).slice(2);
+const KEPT = new RegExp('<(\\w+) data-kept="' + SECRET + '-(\\d+)">(</\\1>)?','g');
+
+const decode = address => {try {return decodeURIComponent(address)} catch {return address}};
+const isFile = address => !!address && !address.startsWith('#') && !WEB.test(address) && !SCHEME.test(lineOf(address).path);
+
+/** The markup of a place that index.js fills. facts: what to show there. */
+function placeOf(tag,facts,escape) {
+  const data = Object.entries(facts).filter(([,value]) => value).map(([name,value]) => ` data-${name}="${escape(String(value))}"`);
+  return `<${tag} class="reply-block reply-embed"${data.join('')}></${tag}>`;
+}
+
+/** Gives this Markdown engine everything that an answer can have. */
+module.exports = function addTo(md) {
+  const {escapeHtml:escape} = md.utils,{rules} = md.renderer,plain = {...rules};
+  // Our own markup waits outside while DOMPurify reads the text. A place in a paragraph is a span.
+  function keep(env,html,tag = 'div') {
+    if (!env.kept) return html;
+    return `<${tag} data-kept="${SECRET}-${env.kept.push(html) - 1}"></${tag}>`;
+  }
+  const embed = (env,facts,tag) => keep(env,placeOf(tag,facts,escape),tag);
+  function pageOf(env,content,isOpen,facts = {}) {
+    return embed(env,isOpen ? {embed:'page',open:'true'} : {embed:'page',html:content,...facts},'div');
+  }
+
+  function fromTag(env,text) {
+    const element = new DOMParser().parseFromString(text,'text/html').querySelector([...MEDIA].join());
+    const address = element?.getAttribute('src')?.trim(),words = element?.getAttribute('alt') || element?.title || '';
+    if (!address) return '';
+    if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words,width:parseInt(element.getAttribute('width')),height:parseInt(element.getAttribute('height'))},'span');
+    return pictureOf(env,address,words);
+  }
+  // A picture of the web stays a link, so an answer calls no server.
+  function pictureOf(env,address,words) {
+    if (/^data:image\/(png|jpeg|gif|webp);/i.test(address)) return embed(env,{embed:'data',path:address,words},'span');
+    return WEB.test(address) ? `<a href="${escape(address)}" target="_blank" rel="noopener noreferrer">${escape(words || address)}</a>` : escape(words || address);
+  }
+  // A name in angle brackets, such as Vec<String>, is a text.
+  const tagsOf = (env,html) => html.replace(TAG,(tag,name) => {
+    if (!name) return '';
+    const known = name.toLowerCase();
+    if (MEDIA.has(known)) return tag.startsWith('</') ? '' : fromTag(env,tag);
+    return EMPTY.has(known) ? '' : PLAIN.has(known) ? tag : escape(tag);
+  });
+
+  md.block.ruler.before('html_block','page',(state,start,last,silent) => {
+    const from = state.bMarks[start] + state.tShift[start];
+    if (state.sCount[start] - state.blkIndent >= 4 || state.src[from] !== '<') return false;
+    const [,doctype,tag = doctype && 'html'] = PAGE_START.exec(state.src.slice(from,from + 40)) ?? [];
+    if (!tag) return false;
+    const steps = new RegExp('<(/?)' + tag + '\\b[^>]*?(/?)>','gi');
+    let depth = 0,isDone = false,next = start;
+    // From the end of the element to the next empty line, as in a block of HTML.
+    for (; next < last && !(isDone && state.isEmpty(next)); next++) {
+      const line = state.src.slice(state.bMarks[next],state.eMarks[next]);
+      for (const [,end,own] of line.matchAll(steps)) if (!own) depth += end ? -1 : 1;
+      isDone ||= depth <= 0 && (next > start || !doctype);
+    }
+    const content = state.getLines(start,next,state.blkIndent,true);
+    if (!isDone && !ALWAYS_PAGE.test(tag) || !NEEDS_PAGE.test(content)) return false;
+    if (silent) return true;
+    const token = state.push('page','',0);
+    Object.assign(token,{content,map:[start,next],meta:{isOpen:!isDone}});
+    state.line = next;
+    return true;
+  },{alt:['paragraph','blockquote']});
+  // The text gets a check only when it has HTML.
+  md.core.ruler.push('has_html',({tokens,env}) => {
+    const has = ({type,content,children}) => type === 'html_block' || type === 'html_inline' && !/^<br\s*\/?>$/i.test(content) || children?.some(has);
+    if (tokens.some(has)) env.kept = [];
+  });
+
+  Object.assign(rules,{
+    page:(tokens,i,options,env) => pageOf(env,tokens[i].content,tokens[i].meta.isOpen),
+    html_inline:(tokens,i,options,env) => /^<br\s*\/?>$/i.test(tokens[i].content) ? '<br>' : tagsOf(env,tokens[i].content),
+    html_block:(tokens,i,options,env) => NEEDS_PAGE.test(tokens[i].content) ? pageOf(env,tokens[i].content) : tagsOf(env,tokens[i].content),
+    image(tokens,i,options,env,engine) {
+      const address = tokens[i].attrGet('src'),words = tokens[i].content;
+      if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words},'span');
+      return SCHEME.test(address) && !/^attachment:/.test(address) || WEB.test(address) ? pictureOf(env,address,words) : keep(env,plain.image(tokens,i,options,env,engine),'span');
+    },
+    fence(tokens,i,options,env,engine) {
+      const token = tokens[i],live = LIVE.exec(token.info.trim());
+      if (!live) return keep(env,plain.fence(tokens,i,options,env,engine));
+      const {src,height} = Object.fromEntries([...(live[1] ?? '').matchAll(/(\w+)=(?:"([^"]*)"|(\S+))/g)].map(([,name,quoted,word]) => [name,quoted ?? word]));
+      if (!isClosed(token,env.answer)) return pageOf(env,'',true);
+      return src ? embed(env,{embed:'file',path:src,height:parseInt(height)},'div') : pageOf(env,token.content,false,{height:parseInt(height)});
+    },
+    code_block:(tokens,i,options,env,engine) => keep(env,plain.code_block(tokens,i,options,env,engine)),
+    table_open(tokens,i,options,env,engine) {
+      const html = plain.table_open(tokens,i,options,env,engine);
+      return env.kept ? html.replace(/^<div [^>]*>/,open => keep(env,open).replace('</div>','')) : html;
+    },
+    table_close:(...args) => args[3].kept ? plain.table_close(...args).replace(/<button[\s\S]*<\/button>/,button => keep(args[3],button,'span')) : plain.table_close(...args)
+  });
+  const render = md.render.bind(md);
+  /** The HTML of a whole answer. */
+  return function renderAnswer(text) {
+    const env = {answer:text},html = render(text,env);
+    return env.kept ? purify.sanitize(html,RULES).replace(KEPT,(_,tag,number) => env.kept[number]) : html;
+  };
+};
+module.exports.placeOf = placeOf;

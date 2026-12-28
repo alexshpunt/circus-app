@@ -91,6 +91,18 @@ const extensions=require('extensions/index')({
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,
+    /** A text of the agent with its pictures, files and pages. place: {machine, folder} of its chat, when it is another one. */
+    answer(text,place){
+      const box=Object.assign(document.createElement('div'),{className:'md',innerHTML:draftEditor.renderAnswer(text)});
+      embeds.paint(box,{place});
+      return box;
+    },
+    /** Shows a file of the chat in a text, as a picture, a page or its first lines. */
+    file(path){
+      const box=Object.assign(document.createElement('div'),{innerHTML:embeds.placeOf(path)});
+      embeds.paint(box);
+      return box.firstElementChild;
+    },
     fileName:file=>host.images?.get(file)?.name,
     split:options=>require('panels/content-split')({...options,zoom:paneZoom})
   },

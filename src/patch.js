@@ -52,7 +52,7 @@ function patchNode(old, next) {
     return;
   }
   if (old.nodeType !== 1) return;
-  const keepFold = old.matches('.tool-section,.action-row,.code-gap,.call,.thought,.compact');
+  const keepFold = old.matches('details:not([class]),.tool-section,.action-row,.code-gap,.call,.thought,.compact');
   for (const {name} of [...old.attributes]) {
     if (name === 'open' && keepFold) continue;
     if (!next.hasAttribute(name)) old.removeAttribute(name);

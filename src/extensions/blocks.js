@@ -3,6 +3,11 @@
 const escape = text => text.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 const END_OF_BLOCK = /^\s*(`{3,}|~{3,})\s*$/;
 
+/** Whether the agent has written the end of this code block. */
+function isClosed({map:[from,to]}, source) {
+  return to - from > 1 && END_OF_BLOCK.test(source.split('\n')[to-1]);
+}
+
 /** fail(own, error): an extension could not draw its block. */
 module.exports = function createBlocks({fail}) {
   const drawers = new Map(),shown = new WeakMap();
@@ -18,13 +23,11 @@ module.exports = function createBlocks({fail}) {
       return languages.length > 0;
     },
     /** The Markdown engine calls it for each code block of an answer. html: the ordinary code block. */
-    markup({info,map,content}, source, html) {
-      const [language,...words] = info.trim().split(/\s+/);
+    markup(token, source, html) {
+      const {info,map,content} = token,[language,...words] = info.trim().split(/\s+/);
       if (!drawers.has(language)) return html;
-      const lines = source.split('\n'),[from,to] = map;
-      const closed = to - from > 1 && END_OF_BLOCK.test(lines[to-1]);
-      const data = {language,info:words.join(' '),source:content.trimEnd(),before:lines.slice(0,from).join('\n')};
-      return `<div class="reply-block" ${closed ? '' : 'data-open '}${Object.entries(data).map(([key,value]) => `data-${key}="${escape(value)}"`).join(' ')}></div>`;
+      const data = {language,info:words.join(' '),source:content.trimEnd(),before:source.split('\n').slice(0,map[0]).join('\n')};
+      return `<div class="reply-block" ${isClosed(token,source) ? '' : 'data-open '}${Object.entries(data).map(([key,value]) => `data-${key}="${escape(value)}"`).join(' ')}></div>`;
     },
     /** reply: the next message of the user, or undefined. A block draws again only when it changes. */
     paint(root, {reply,isRunning}) {
@@ -39,3 +42,4 @@ module.exports = function createBlocks({fail}) {
     }
   };
 };
+module.exports.isClosed = isClosed;

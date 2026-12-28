@@ -113,6 +113,15 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - The chat opens at its end. It never plays its past again.
 - **While the agent restarts**, a small clown runs on his ball above the message field, with the name of the agent below him. The conversation makes room for him and stays readable. Nothing else in the chat tells about the restart.
 
+## Files and pages in an answer
+
+- **An answer shows the real thing in place**: a picture, a film, a sound, a page, Markdown or lines of code. The file is read from the machine of the chat. The name above it opens it in Files, at the line that the agent named.
+- **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
+- An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
+- **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
+- Pictures from the web are links. To load one tells its server that the user reads the chat.
+- A page is as high as its content, up to 720 px. Each place loads when it comes near the screen, so a long chat opens fast.
+
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.

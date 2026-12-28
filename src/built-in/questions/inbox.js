@@ -1,5 +1,6 @@
 // The Inbox: the questions of all chats that wait for the user, in place of the chats. The sidebar has the list.
 const {create,button} = require('./dom');
+const {plain} = require('./text');
 const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
 
 const LOOKS = [
@@ -41,7 +42,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     const store = getStore(),{id,chat,level,questions:[first]} = one,number = one.questions.length;
     const about = [store.describe(chat)?.name,first.urgent ?? (first.now && 'for now: ' + first.now)].filter(Boolean).join(' · ');
     const hasFailed = store.faultOf(one) !== undefined;
-    return {id,name:first.prompt,about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:first.prompt + '\n' + about,chosen:one === group(),
+    return {id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : level === 2 ? undefined : 'needs',title:plain(first.prompt) + '\n' + about,chosen:one === group(),
       word:hasFailed ? 'Failed' : store.isSending(one) ? 'Sending…' : number > 1 ? number + ' questions' : ''};
   }
   function rows() {
@@ -60,7 +61,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   }
 
   function drawQuestion(own) {
-    form = createForm(own,{kit,store:getStore(),actions:[main],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
+    form = createForm(own,{kit,store:getStore(),place:getStore().describe(own.chat)?.place,actions:[main],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
     const answer = create('div',{className:'ask-answer'},form.box,end);
     body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'inbox',answer,size) : answer);
   }

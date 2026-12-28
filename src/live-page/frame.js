@@ -5,7 +5,7 @@ const source = require('live-page/source');
 const TAB_KEY = /^(t|w|Tab|PageUp|PageDown|F4|[1-9])$/i;
 // A script of the page can read all that stands in it. A WebSocket does not come to the Windows app, so the page itself has
 // to refuse the web. No rule covers calls to other computers, so connect() takes them away.
-const RULES = `default-src data: blob: 'unsafe-inline' 'unsafe-eval'`;
+const RULES = `default-src data: blob: 'unsafe-inline' 'unsafe-eval'; form-action 'none'`;
 const RESTARTS = 3;
 
 // Runs in the frame, before the page has its first element. The scripts of the page can send messages too, but they do not
@@ -31,6 +31,24 @@ function connect(startInside,TAB_KEY,secret) {
     if (target) target.scrollIntoView();
     else if (!name || name === 'top') scrollTo(0,0);
   });
+  // A form has no address to go to. The app gets the values, but only after a press of the user. A script that handles
+  // the form itself comes first.
+  addEventListener('submit',event => {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    if (!navigator.userActivation.isActive) return;
+    const values = [...new FormData(event.target,event.submitter)].map(([name,value]) => [name,typeof value === 'string' ? value : value.name]);
+    send({form:values});
+  });
+  // The height of the content, for a page that stands in a text.
+  const sizes = new ResizeObserver(() => {
+    const {body,documentElement} = document;
+    send({size:Math.max(documentElement.getBoundingClientRect().height,body?.scrollHeight ?? 0)});
+  });
+  addEventListener('DOMContentLoaded',() => {
+    sizes.observe(document.documentElement);
+    if (document.body) sizes.observe(document.body);
+  });
   begin();
 }
 // The source also has to stand in a script of Circus itself. Only strict functions are hidden from the scripts of the
@@ -40,7 +58,8 @@ const script = secret => `(() => {'use strict';${source}(${connect})(startInside
 /** name: for a screen reader. onMessage(message) gets what the page tells. onLeave(): the page went to another address. */
 module.exports = function createFrame({name,onMessage,onLeave}) {
   const frame = document.createElement('iframe'),asked = new Map(),secret = crypto.randomUUID();
-  frame.setAttribute('sandbox','allow-scripts');
+  // Without "allow-forms" a script of the page does not hear of a form that the user sends.
+  frame.setAttribute('sandbox','allow-scripts allow-forms');
   frame.title = name;
   let page = '',greeted = false,restarts = 0,serial = 0;
   function start() {

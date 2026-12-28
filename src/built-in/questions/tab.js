@@ -1,7 +1,7 @@
 // The tab Questions: all questions of the chat on cards that unfold, or one question with its context.
 const {create,button,drawing} = require('./dom');
 const {createForm,leadOf,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
-const {isAnswered,shorten,toRow} = require('./text');
+const {isAnswered,plain,shorten,toRow} = require('./text');
 
 const ALL = 'all',OPEN = 'Not answered',ANSWERED = 'Answered';
 
@@ -69,7 +69,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   function createOpenCard(one, id) {
     const place = create('div',{className:'ask-end'}),lead = create('span',{className:'ask-lead'});
     const send = button('mainbtn','',() => forward(one));
-    const card = kit.card({name:one.prompt,lead,open:unfolded.has(id),toggled:foldOf(id,draw)});
+    const card = kit.card({name:plain(one.prompt),lead,open:unfolded.has(id),toggled:foldOf(id,draw)});
     let own;
     function draw() {
       if (!card.element.open || own) return;
@@ -91,7 +91,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     return {question:one,element:card.element,paint,form:() => own};
   }
   function createAnsweredCard({question:one,answer}, id) {
-    const card = kit.card({name:one.prompt,lead:create('span',{className:'ask-lead'},leadOf(kit,answer.startsWith('Not needed') ? '–' : 'tick')),open:unfolded.has(id),toggled:foldOf(id,draw)});
+    const card = kit.card({name:plain(one.prompt),lead:create('span',{className:'ask-lead'},leadOf(kit,answer.startsWith('Not needed') ? '–' : 'tick')),open:unfolded.has(id),toggled:foldOf(id,draw)});
     card.note(toRow(answer));
     function draw() {
       if (!card.element.open || card.body.childElementCount) return;

@@ -1,6 +1,6 @@
 // The menu of the right button on a picture: in the preview, in a message, in an attachment and in a document.
 const atPointer = require('at-pointer');
-const PLACES = '#imageViewer,.bubble,#rich,.attachments,.picture-frame,.review-page';
+const PLACES = '#imageViewer,.bubble,.reply-embed,#rich,.attachments,.picture-frame,.review-page';
 
 function pictureAt(target) {
   if (!target.closest?.(PLACES) || target.closest('.snapshot,button.picture-pin')) return null;

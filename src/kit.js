@@ -1,7 +1,7 @@
 // Shared parts of the interface: icons, menus and the growing text field.
 const actionIcon = require('action-icons');
 const {chevron} = require('chevron');
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('chevron').css+require('cards').css+require('icon-button').css+require('copy-block').css+require('dialog-styles')+require('folders/styles')+require('agents/styles')}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('chevron').css+require('cards').css+require('icon-button').css+require('copy-block').css+require('embeds/styles')+require('dialog-styles')+require('folders/styles')+require('agents/styles')}));
 const ICONS = {
   copy: '<svg viewBox="0.19 0.44 15.26 15.26" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5.14" y="5.14" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h.5"/></svg>',
   goto: '<svg viewBox="-0.13 0.13 15.75 15.75" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h8M7 4.5 10.5 8 7 11.5M13.5 3v10"/></svg>',

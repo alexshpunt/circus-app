@@ -17,6 +17,13 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask .annotations {margin:0 0 4px}
 .ask-head {display:flex;align-items:flex-start;gap:8px}
 .ask-head strong {flex:1;min-width:0;white-space:pre-line}
+.ask-prompt {flex:1;min-width:0;font-weight:600}
+.ask-head :is(.ask-prompt,.ask-prompt>p):first-child {margin-top:0}
+.ask>.reply-embed {margin:0}
+.ask-row .md>p {margin:0}
+.ask-row .reply-embed {margin-block:4px}
+.ask-row .reply-embed img {max-height:200px;cursor:inherit}
+.ask-row .embed-page {pointer-events:none}
 .ask-head .iconbtn {margin:-4px -6px -4px 0}
 .ask-head .minibtn {flex:none;margin-block:-4px}
 .ask .ask-fact.ask-fact {margin:0;color:var(--ink-secondary)}
