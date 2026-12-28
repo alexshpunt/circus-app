@@ -7,7 +7,8 @@ const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten,plain} = requi
 module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   const {kit,chat} = circus;
   // used: the block that had the focus last.
-  let blocks = [],used;
+  // search: the number of the last way to a question. A new one ends those before it.
+  let blocks = [],used,search = 0;
   circus.addBlock(LANGUAGE,(box, {source,before,reply}) => {
     const known = blocks.find(block => block.box === box);
     if (known) known.reply = reply;
@@ -89,11 +90,18 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
   }
   return {
     paint,
-    /** Shows a question in the chat. The chat has only the part of its history that the user has seen. */
-    reveal(key) {
-      const block = blocks.findLast(block => block.key === key);
-      if (block) block.box.scrollIntoView({block:'center'});
-      else kit.toast('This question is further up in the chat');
+    /** Goes to a question in the chat, also in a part that is not loaded yet. */
+    async reveal(key) {
+      const own = ++search,find = () => blocks.findLast(block => block.key === key);
+      try {
+        while (!find() && await chat.loadOlder()) if (own !== search) return;
+      } catch {
+        // The chat told why the older part did not come.
+        return;
+      }
+      if (own !== search) return;
+      if (find()) chat.showPlace(find().box);
+      else kit.toast('This question is not in the chat any more');
     }
   };
 };

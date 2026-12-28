@@ -66,15 +66,18 @@ function chatOpened({id}) {
   openWaiters.get(id)?.resolve();
   openWaiters.delete(id);
 }
-async function writeToChat(id, text) {
+// open(): makes the page of the chat, if there is none.
+async function openChat(id, open) {
   const item = get(id);
   if (!item || item.gone) throw new Error('This chat is not there any more.');
   if (!shell.frame(id)) openedChats.delete(id);
-  shell.open(id);
-  if (!openedChats.has(id)) {
-    if (!openWaiters.has(id)) openWaiters.set(id,Promise.withResolvers());
-    await openWaiters.get(id).promise;
-  }
+  open(item);
+  if (openedChats.has(id)) return;
+  if (!openWaiters.has(id)) openWaiters.set(id,Promise.withResolvers());
+  await openWaiters.get(id).promise;
+}
+async function writeToChat(id, text) {
+  await openChat(id,() => shell.open(id));
   await shell.frame(id).contentWindow.demo.write(text);
 }
 
@@ -116,7 +119,7 @@ function connectExtensions(switches) {
         return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};
       },
       findBlocks,write:writeToChat,callUser,
-      open:id => requestTopic(get(id)),
+      open:id => openChat(id,requestTopic),
       watch(run) {
         chatWatchers.add(run);
         return () => chatWatchers.delete(run);

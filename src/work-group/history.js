@@ -61,6 +61,11 @@ function showStep(agentId){
   openTargets([target]);
   return true;
 }
+// An element in the chat, such as a block of an extension. It can stand in work that is folded.
+function showPlace(element){
+  panels?.showChat();
+  openTargets([element]);
+}
 // The same step in the other column.
 function peerStep(step){
   return $(step.id.replace(/^(side|inline)/,side=>side==='side'?'inline':'side'));

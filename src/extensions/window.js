@@ -87,7 +87,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
           own.calls = ids;
           tellCalls();
         },
-        /** Shows the chat to the user. */
+        /** Shows the chat to the user. Resolves when its history is there. */
         open:chats.open,
         /** Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not arrive. */
         write:chats.write

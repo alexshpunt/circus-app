@@ -44,7 +44,7 @@ function createDisk(folder,files) {
 }
 
 // Runs in the page. The programs of the user are on this computer only.
-function playApp({reply,extensions,talks:first}) {
+function playApp({reply,extensions,talks:first,part}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   window.asked = [];
@@ -86,6 +86,11 @@ function playApp({reply,extensions,talks:first}) {
     sessionStorage.setItem('talks',JSON.stringify(talks));
   }
   const toUpdate = ({from_user:isUser,text:words,content = text(words)},index) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:'m' + index,content});
+  // The part of a talk that ends before this message, and the place of the part before it.
+  function partOf(session, end = talks[session].length) {
+    const start = Math.max(0,end - (part ?? end));
+    return {updates:talks[session].slice(start,end).map((said,index) => toUpdate(said,start + index)),before:start ? 'messageId/m' + start : null};
+  }
   // The host keeps a recording as a file.
   const kept = part => part.type === 'audio' ? {type:'resource_link',uri:'file:///home/ada/recordings/a (1).wav',name:'Voice message',mimeType:part.mimeType} : part;
   window.talks = talks;
@@ -103,7 +108,7 @@ function playApp({reply,extensions,talks:first}) {
       send({op:'done',id:message.id});
       introduce();
     }
-    if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
+    if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) : {updates:[],before:null}});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
     if (message.op === 'bring') {
       window.brought = message.extensions;
@@ -130,8 +135,8 @@ function playApp({reply,extensions,talks:first}) {
       return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
     }
     if (method === 'session/resume') for (const update of [
-      ...(talk ?? [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}]).map(toUpdate),
-      {sessionUpdate:'replay_complete'}
+      ...(talk ? partOf(session).updates : [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}].map(toUpdate)),
+      {sessionUpdate:'replay_complete',...(talk && part && {_meta:{'app.circus/history':{before:partOf(session).before}}})}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
     if (method === 'session/prompt' && talk) {
       addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''),params.prompt.map(kept));
@@ -160,13 +165,14 @@ function playApp({reply,extensions,talks:first}) {
  * print(terminal, text) adds to it, window.keys has what the user typed as [terminal, text], breakTerminals(isBroken) cuts
  * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
  * window.stopFails has a text, no terminal stops.
+ * `part` is how many messages of a talk come at once: the chat asks for the older ones.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.
  */
-async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},session,start}) {
+async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},part,session,start}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
-  const played = {reply,talks,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
+  const played = {reply,talks,part,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
   await page.exposeFunction('answerDisk',async (machine,request) => {
     if (slowness) await new Promise(resolve => setTimeout(resolve,slowness));
     try {
