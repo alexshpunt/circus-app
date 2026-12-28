@@ -2,7 +2,7 @@
 const {nameOf,factsOf} = require('./text');
 
 /**
- * act: {choose(id, takesFocus), menuOf(id), clear(), start()}. tools: the nodes at the end of the bar.
+ * act: {choose(id, takesFocus), menuOf(id), clear(), start(), end(id)}. end: the user closes one of their own. tools: the nodes at the end of the bar.
  * Returns {bar, names, focus(), draw(list, current, isStarting)}.
  */
 module.exports = function createNames({kit,act,tools}) {
@@ -27,6 +27,12 @@ module.exports = function createNames({kit,act,tools}) {
   names.addEventListener('click',({target}) => {
     const id = target.closest('button')?.dataset.id;
     if (id) act.choose(id,true);
+  });
+  // The middle button closes a terminal of the user, as it closes a tab. The agent still needs its own ones.
+  names.addEventListener('mousedown',event => { if (event.button === 1) event.preventDefault(); });
+  names.addEventListener('auxclick',event => {
+    const id = event.button === 1 && event.target.closest('button')?.dataset.id;
+    if (id) act.end(id);
   });
   names.addEventListener('contextmenu',event => {
     const button = event.target.closest('button');
@@ -63,7 +69,7 @@ module.exports = function createNames({kit,act,tools}) {
       const hadFocus = names.contains(document.activeElement);
       names.replaceChildren(...shown.map(terminal => {
         const {id,isRunning,exit,command,isOwn} = terminal,isCurrent = id === current;
-        const node = make('button',{type:'button',className:isRunning ? '' : 'over',title:isOwn ? 'Your own terminal. The agent does not hear of it.' : command,tabIndex:isCurrent ? 0 : -1},make('span',{textContent:nameOf(terminal)}));
+        const node = make('button',{type:'button',className:isRunning ? '' : 'over',title:isOwn ? 'Your own terminal. The agent does not hear of it. The middle button ends it.' : command,tabIndex:isCurrent ? 0 : -1},make('span',{textContent:nameOf(terminal)}));
         if (isOwn) node.insertAdjacentHTML('afterbegin',kit.icon('terminal'));
         node.dataset.id = id;
         node.setAttribute('role','tab');

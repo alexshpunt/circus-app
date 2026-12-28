@@ -206,7 +206,7 @@ The user starts a terminal with the plus in the tab **Terminals**. A new tab has
 - **The agent does not hear of it.** Its state does not list it, and the next message does not tell that the user typed there. The output goes to the agent only with a comment. This is no protection: the agent runs as the same user of the system and can find each terminal with `hc`.
 - **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.
 - **It lives in Circus Core.** So it goes on after a restart of Circus, and also when the agent sleeps. The agent host starts it and tells all windows which ones there are.
-- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list. A shell that failed stays with its output until **Clear**, because the reason can stand there.
+- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list, and so does the middle button on its name in **Terminals**. That button does nothing on the terminals of the agent, because the agent still needs them. A shell that failed stays with its output until **Clear**, because the reason can stand there.
 - **It belongs to the chat, not to the session.** A new chat has no session until its agent answers, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
 
 ## Workflow
