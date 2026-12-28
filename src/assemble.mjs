@@ -78,7 +78,7 @@ function build(read, {samples, kitOf, validate}) {
     SPEECH: ['speech/sound-row.js', 'speech/dictation.js', 'speech/call.js'].map(read).join('\n'),
     REVIEW: read('review.js') + read('review/states.js'),
     REAL_CHAT: read('real/session.js') + read('real/stored.js'),
-    DOCUMENT_REVIEW: ['document-review/picture-sample.js', 'document-review/film-sample.js', 'document-review/pricing.js', 'document-review/shapes.js', 'document-review/picture.js', 'document-review/picture-tools.js', 'document-review/player.js', 'document-review/thread.js',
+    DOCUMENT_REVIEW: ['document-review/picture-sample.js', 'document-review/film-sample.js', 'document-review/pricing.js', 'document-review/shapes.js', 'document-review/picture.js', 'document-review/picture-tools.js', 'document-review/player.js',
       'document-review/review.js'].map(read).join('\n'),
   });
   const session = fill(read('frame.html'), {

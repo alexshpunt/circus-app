@@ -73,12 +73,13 @@ module.exports = function createExtensions(host) {
 
   // A text that the user typed and did not send goes to the message.
   function takeBack(own) {
-    const {name} = own.extension,texts = [...fields.take(own.views),kept[name]?.text].filter(Boolean);
+    const {name} = own.extension,typed = [...fields.take(own.views),kept[name]?.text];
     delete kept[name];
     own.listeners = [];
     for (const box of own.views.splice(0)) box.parentElement.remove();
     for (const undo of own.undo.splice(0).reverse()) undo();
     if (blocks.remove(own)) repaint();
+    const texts = [...typed,...own.texts.splice(0)].filter(Boolean);
     if (texts.length) toMessage(texts.join('\n\n'));
   }
   function fail(own, error) {
@@ -97,7 +98,7 @@ module.exports = function createExtensions(host) {
   });
 
   function start(extension) {
-    const own = {extension,views:[],listeners:[],follows:[],undo:[]};
+    const own = {extension,views:[],listeners:[],follows:[],undo:[],texts:[]};
     running.set(extension.name,own);
     // An error of the extension must not stop the work of the chat that called it.
     const guard = run => run && ((...values) => {

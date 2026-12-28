@@ -277,7 +277,7 @@ function restart(){
   timer=clock.after(()=>{disconnected=false;busy(false);status('');render()},1100);
 }
 function simulate(mode){
-  if(mode==='feedbackFail')return feedback.failNext();
+  if(mode==='feedbackFail')return messageParts.failNext();
   if(mode==='fail'){fail=true;status('The next connection will fail.');return}
   if(mode==='ask'){ask=true;status('The next message will request a decision.');return}
   if(mode==='exit'&&launch){clearLaunchTimers();fail=false;launch.phase='failed';turns.at(-1).launch='failed';render();return}
@@ -435,26 +435,27 @@ document.addEventListener('keydown',e=>{
 /*DOCUMENT_REVIEW*/
 const contents=require('contents/index')();
 let changesReview,filesReview,fileViewers,terminals,largePicture;
-const snapshots=require('snapshots/index')({reviewPicture,pictureToolbar,markedPicture,textIcon});
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('snapshots/styles')}));
 const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),terminals,largePicture].filter(Boolean);
-function markedView(marks){
-  let picture=marks[0].anchor?.shot&&snapshots.picture(marks);
-  for(const review of reviews())picture||=review.picture(marks);
-  return picture;
-}
 require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
-feedback=require('annotations')({
-  revealDocument(mark){
-    // Files can show the comment of a view that is gone.
-    const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
-    if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
-    review.reveal(mark);
+const savedMarks=require('contents/kept')(cfg.annotations,turns);
+messageParts.add(savedMarks.part);
+const addAnnotator=require('contents/annotators')({contents,messageParts,marks:savedMarks.marks,
+  // The views with places of comments.
+  views:{
+    reveal(mark){
+      // Files can show the comment of a view that is gone.
+      const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
+      if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
+      review.reveal(mark);
+    },
+    sync:()=>reviews().forEach(review=>review.sync()),
+    picture(marks){
+      let picture;
+      for(const review of reviews())picture||=review.picture(marks);
+      return picture;
+    }
   },
-  syncDocument:()=>reviews().forEach(review=>review.sync()),
-  attachPicture(marks){const picture=markedView(marks);return picture&&draftEditor.attachImage(picture.name,picture.url)},
-  quotePicture:(mark,owner)=>require('annotations/quoted-picture').quotePicture(mark,owner,{pictureOf:markedView,swap:draftEditor.swapImage}),
   prepareJump(){
     if(document.body.matches('.editing:not(.side-edit)'))setDraftLayout('bottom');
     reserveDraftSpace();
@@ -465,12 +466,13 @@ feedback=require('annotations')({
     const group=step.closest('.work-group,.work-block');
     if(group)openWork(group,true);
   },
-  chat:$('chat'),history:$('activity'),turns,entries:cfg.annotations,composerIcon,chevron,keepSelection,clock,draftEditor,
-  canSend:()=>!disconnected&&!connecting&&!speechMode,submit,sendMessage:messageParts.send,renderComposer,toast,save,updateJump
+  chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
+  draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
+  isOffline:()=>disconnected||connecting||!navigator.onLine,isCalling:()=>!!speechMode,
+  composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
+  reviewPicture,pictureToolbar,markedPicture
 });
-messageParts.add(feedback.part);
-contents.provide({annotate:require('annotations/annotator')({feedback,reviewThread,snapshots,Pop,composerIcon}),saved:feedback.documents.entries,
-  format:feedback.format,createShelf:options=>require('annotations/shelf')({composerIcon,chevron,...options})});
+contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
@@ -504,7 +506,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels})
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk,sampleFile}=fileParts;

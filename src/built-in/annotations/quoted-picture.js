@@ -4,7 +4,7 @@ const keyOf = ({artifact,anchor,still}) => artifact + '@' + (anchor?.shot?.id ??
 const pictures = new Map();
 module.exports = {
   keyOf,
-  // `owner.quoted` counts the quotes of a mark in the message now (document-review/mark-uses.js).
+  // `owner.quoted` counts the quotes of a mark in the message now (./core.js).
   quotePicture(mark,owner,{pictureOf,swap}) {
     const old = pictures.get(keyOf(mark));
     const quotes = [...(old?.quotes || []).filter(each => each.owner !== owner && each.owner.quoted),{mark,owner}];

@@ -67,18 +67,6 @@
   "editor/quote": [
     "../quote.js"
   ],
-  "annotations/collection": [
-    "../../annotations/collection.js"
-  ],
-  "annotations/context": [
-    "../../annotations/context.js"
-  ],
-  "annotations/reaction-list": [
-    "../../annotations/reaction-list.js"
-  ],
-  "annotations/popup-frame": [
-    "../../annotations/popup-frame.js"
-  ],
   "dialog-styles": [
     "../../dialog-styles.js"
   ],
@@ -96,9 +84,6 @@
   ],
   "picture-menu": [
     "../../picture-menu.js"
-  ],
-  "annotations/quoted-picture": [
-    "../../annotations/quoted-picture.js"
   ],
   "cross": [
     "../../cross.js"
@@ -133,9 +118,6 @@
   "document-review/mark-uses": [
     "../../document-review/mark-uses.js"
   ],
-  "annotations/draft-quotes": [
-    "../../annotations/draft-quotes.js"
-  ],
   "document-review/hold": [
     "../../document-review/hold.js"
   ],
@@ -148,29 +130,8 @@
   "document-review/three": [
     "../../document-review/vendor/three.js"
   ],
-  "document-review/menu-place": [
-    "../../document-review/menu-place.js"
-  ],
-  "annotations/comment-attachments": [
-    "../../annotations/comment-attachments.js"
-  ],
-  "annotations/toolbar": [
-    "../../annotations/toolbar.js"
-  ],
-  "annotations/editor": [
-    "../../annotations/editor.js"
-  ],
-  "annotations": [
-    "../../annotations/index.js"
-  ],
   "steps/example": [
     "../../steps/example.js"
-  ],
-  "annotations/photo-walk": [
-    "../../annotations/photo-walk.js"
-  ],
-  "annotations/reaction-icon": [
-    "../../annotations/reaction-icon.js"
   ],
   "editor/large-picture": [
     "../../editor/large-picture.js"
@@ -180,18 +141,6 @@
   ],
   "fit-picture": [
     "../../fit-picture.js"
-  ],
-  "annotations/steps": [
-    "../../annotations/steps.js"
-  ],
-  "annotations/selection": [
-    "../../annotations/selection.js"
-  ],
-  "annotations/popup-styles": [
-    "../../annotations/popup-styles.js"
-  ],
-  "annotations/styles": [
-    "../../annotations/styles.js"
   ],
   "action-icons": [
     "../../action-icons.js"
@@ -322,9 +271,6 @@
   ],
   "extensions/plain-comments": [
     "../../extensions/plain-comments.js"
-  ],
-  "document-review/gone-text": [
-    "../../document-review/gone-text.js"
   ],
   "extensions/comments": [
     "../../extensions/comments.js"
@@ -513,9 +459,6 @@
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
   ],
-  "annotations/shelf": [
-    "../../annotations/shelf.js"
-  ],
   "window-pages/index": [
     "../../window-pages/index.js"
   ],
@@ -527,9 +470,6 @@
   ],
   "sidebar/helper-styles": [
     "../../sidebar/helper-styles.js"
-  ],
-  "document-review/notes": [
-    "../../document-review/notes.js"
   ],
   "changes/index": [
     "../../changes/index.js"
@@ -569,12 +509,6 @@
   ],
   "snapshots/still": [
     "../../snapshots/still.js"
-  ],
-  "snapshots/index": [
-    "../../snapshots/index.js"
-  ],
-  "snapshots/styles": [
-    "../../snapshots/styles.js"
   ],
   "terminal/index": [
     "../../terminal/index.js"
@@ -642,9 +576,6 @@
   "contents/old-marks": [
     "../../contents/old-marks.js"
   ],
-  "annotations/window": [
-    "../../annotations/window.js"
-  ],
   "contents/text": [
     "../../contents/text.js"
   ],
@@ -653,9 +584,6 @@
   ],
   "contents/index": [
     "../../contents/index.js"
-  ],
-  "annotations/annotator": [
-    "../../annotations/annotator.js"
   ],
   "contents/places": [
     "../../contents/places.js"
@@ -699,9 +627,6 @@
   "changes/line-notes": [
     "../../changes/line-notes.js"
   ],
-  "document-review/passages": [
-    "../../document-review/passages.js"
-  ],
   "changes/lines": [
     "../../changes/lines.js"
   ],
@@ -710,5 +635,14 @@
   ],
   "changes/styles": [
     "../../changes/styles.js"
+  ],
+  "review/photo-walk": [
+    "../../review/photo-walk.js"
+  ],
+  "contents/kept": [
+    "../../contents/kept.js"
+  ],
+  "contents/annotators": [
+    "../../contents/annotators.js"
   ]
 }

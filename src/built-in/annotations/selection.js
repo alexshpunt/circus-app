@@ -1,8 +1,8 @@
-const {offsetOf,rangeIn,selectedIn}=require('contents/text');
+const {offsetOf,rangeIn,selectedIn}=require('./core');
 module.exports=function createSelection({chat,history,openStep,marks,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
   const replies=row=>[...row.querySelectorAll('.reply .response')];
   const rowFor=m=>[...chat.children].find(row=>row.turn===m.turn);
-  const steps=require('annotations/steps')({columns:{chat,history},rowFor,openStep});
+  const steps=require('./steps')({columns:{chat,history},rowFor,openStep});
   const messageOf=row=>row.querySelector(':scope>.u-wrap .bubble');
   // A comment is on an answer, on the message of the user (own) or on a step. A step stands in two columns.
   function owner(m,side){
@@ -121,5 +121,12 @@ module.exports=function createSelection({chat,history,openStep,marks,composerIco
     restore?.();
     lights();
   }
-  return {replies,rowFor,owner,quoteRange,selectedQuote,wholeStep:steps.whole,lights,refresh,reveal};
+  /** Takes the comments off the chat. */
+  function stop(){
+    blocks.disconnect();
+    clearFlash();
+    for(const name of ['sent','draft','active'])CSS.highlights.delete('feedback-'+name);
+    for(const tag of chat.querySelectorAll('.quote-tag'))tag.remove();
+  }
+  return {stop,replies,rowFor,owner,quoteRange,selectedQuote,wholeStep:steps.whole,lights,refresh,reveal};
 }

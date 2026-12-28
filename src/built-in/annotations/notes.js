@@ -1,6 +1,6 @@
 // The comments of one review: the popup, the list, the count and the highlights in the text.
 // All views of the side panel use the same ones, so a comment looks and works the same in each.
-const {uses}=require('document-review/mark-uses');
+const {uses}=require('./core');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();

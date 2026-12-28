@@ -19,6 +19,7 @@ module.exports = function createMessageParts({canSend,message,submit,changed}) {
      *   drawn(row)        the chat drew this turn
      *   draftChanged()    the text of the user or the state of the chat changed
      *   shown()           the message with the marks is in the chat
+     *   failNext()        the next message of this part does not go. Only the prototype calls it.
      *   snapshot(turns, queue)  what the chat saves for the next start
      * Only has() and take() are required. Returns {update(), remove()}. update() tells that has() changed.
      */
@@ -49,7 +50,7 @@ module.exports = function createMessageParts({canSend,message,submit,changed}) {
       }
       next(0);
     },
-    leaving:each('leaving'),returned:each('returned'),drawn:each('drawn'),draftChanged:each('draftChanged'),shown:each('shown'),
+    leaving:each('leaving'),returned:each('returned'),drawn:each('drawn'),draftChanged:each('draftChanged'),shown:each('shown'),failNext:each('failNext'),
     /** Returns nothing if no part saves anything, so that the chat keeps what it saved before. */
     snapshot(...values) {
       const saving = [...parts].filter(part => part.snapshot);

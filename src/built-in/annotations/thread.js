@@ -1,7 +1,9 @@
-// `documents` is where the comments go: the message (annotations/collection.js) or another place (contents/target.js).
-function reviewThread({stage,refresh,close,annotations,documents}){
-  const createWindow=require('annotations/window'),{markOf,quoteOf}=require('contents/places');
-  const menuPlace=require('document-review/menu-place'),{uses}=require('document-review/mark-uses');
+// The window of a comment on a content.
+const createWindow=require('./window'),menuPlace=require('./menu-place');
+const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,isCalling,answer}=require('./core');
+
+/** documents: where the comments go: the message (collection.js) or another place of an extension. */
+module.exports=function reviewThread({stage,refresh,close,annotations,documents}){
   let current;
   const popup=createWindow({parent:stage,draftEditor,composerIcon,quotes:!!documents.quote,
     label:'Comment or question',placeholder:'Comment or ask a question…',
@@ -108,16 +110,28 @@ function reviewThread({stage,refresh,close,annotations,documents}){
     const job=clock.after(()=>{
       if(a.job!==job)return;
       a.job=null;
-      if(disconnected||connecting||!navigator.onLine)a.error='No connection. Question not sent.';
+      if(isOffline())a.error='No connection. Question not sent.';
       else{
         const draft=a.mark&&!a.mark.sent&&a.mark;
-        a.messages.push({question,answer:(a.doc.answer||pricingAnswer)(a,question),attachments:explain?[]:a.attachments});
+        a.messages.push({question,answer:(a.doc.answer||answer)(a,question),attachments:explain?[]:a.attachments});
         if(!explain){a.text=draft?draft.comment:'';a.attachments=draft?draft.attachments:[]}
         a.retry=null;
       }
       draw(a);
     },1050);
     a.job=job;draw(a);
+  }
+  function write(a,sent){
+    if(!a.mark||a.mark.sent)a.mark=markOf(a);
+    return Object.assign(a.mark,{reaction:a.reaction,comment:a.text.trim(),attachments:a.attachments,sent});
+  }
+  /** Adds what the user wrote and did not save. */
+  function keepTyped(){
+    if(current)remember(current);
+    for(const a of [...annotations]){
+      const isSaved=a.mark&&!a.mark.sent&&a.mark.comment===a.text?.trim();
+      if(!isSaved&&(a.text?.trim()||a.attachments?.length))documents.commit(write(a,false));
+    }
   }
   function send(mode){
     const a=current;
@@ -128,16 +142,11 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       a.error='Enter a comment or question.';a.retry=null;draw(a);focus();return;
     }
     if(mode==='ask')return askHere(a,false);
-    if(mode==='send'&&(connecting||disconnected||speechMode||!navigator.onLine)){
-      a.error=speechMode?'End the voice call to send.':'No connection. Comment not sent.';
+    if(mode==='send'&&(isOffline()||isCalling())){
+      a.error=isCalling()?'End the voice call to send.':'No connection. Comment not sent.';
       draw(a);return;
     }
-    if(!a.mark||a.mark.sent)a.mark=markOf(a);
-    const mark=a.mark;
-    mark.reaction=a.reaction;
-    mark.comment=a.text.trim();
-    mark.attachments=a.attachments;
-    mark.sent=mode==='send';
+    const mark=write(a,mode==='send');
     if(mark.sent)a.attachments=[];
     a.text=mark.sent?'':mark.comment;
     a.retry=null;
@@ -191,7 +200,8 @@ function reviewThread({stage,refresh,close,annotations,documents}){
       if(jump&&!a.job)focus();
     },
     keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,focus:()=>popup.expand(true),place:()=>popup.position(),
+    keepTyped,
     hide(){current=null;popup.hide()},
-    remove:()=>box.remove()
+    remove:()=>popup.remove()
   };
-}
+};

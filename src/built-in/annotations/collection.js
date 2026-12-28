@@ -1,12 +1,13 @@
 module.exports=function createCollection({revealDocument,syncDocument,drafts,marks,composerIcon,chevron,meaning,closePanel,
-  selection:{refresh,rowFor,quoteRange,owner,reveal},attachPicture,quotePicture,draftEditor,clock,canSend,submit,sendMessage,save,renderComposer,toast}){
-  const {formatBatch,quoteRuns}=require('annotations/context')({quoteRange,owner,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
+  selection:{refresh,rowFor,quoteRange,owner,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isCalling,signal,submit,sendMessage,save,renderComposer,toast}){
+  const canSend=()=>!isOffline()&&!isCalling();
+  const {formatBatch,quoteRuns}=require('./context')({quoteRange,owner,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
   let failed=false,pending,failNext=false,previousAlt;
-  const {element:shelf,update:drawShelf}=require('annotations/shelf')({composerIcon,chevron,marks:drafts,remove,
+  const {element:shelf,update:drawShelf}=require('./shelf')({composerIcon,chevron,marks:drafts,remove,
     jump:m=>m.artifact?revealDocument(m):reveal(m),
     status:()=>pending?'Sending… <button data-click="cancel">Cancel</button>':failed?'<span>Not sent</span> <button data-click="retry">Retry</button>':''});
   document.querySelector('.draft-shell').prepend(shelf);
-  const quotes=require('annotations/draft-quotes')(draftEditor);
+  const quotes=require('./draft-quotes')(draftEditor);
   function updateShelf(){
     syncDocument();
     drawShelf();
@@ -80,7 +81,7 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   }
   document.addEventListener('input',e=>{
     if((pending||failed)&&e.target.closest('#input,#rich'))cancelPending();
-  },true);
+  },{capture:true,signal});
   return {
     documents:{
       name:'draft',hint:'Include with your next message (Enter)',sends:true,

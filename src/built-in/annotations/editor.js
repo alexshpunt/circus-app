@@ -1,6 +1,6 @@
-module.exports=function createEditor({chat,history,marks,drafts,composerIcon,meaning,draftEditor,collection,
+module.exports=function createEditor({signal,chat,history,marks,drafts,composerIcon,meaning,draftEditor,collection,
   selection:{lights,quoteRange,selectedQuote,wholeStep,owner}}){
-  const createWindow=require('annotations/window'),{isAt,isSelecting}=require('contents/text');
+  const createWindow=require('./window'),{isAt,isSelecting}=require('./core');
   const columns=[chat,history];
   let current,original,anchor;
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
@@ -72,7 +72,7 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
     if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
        (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
     else closePanel();
-  },true);
+  },{capture:true,signal});
   window.addEventListener('keydown',e=>{
     if(e.isComposing||document.querySelector('#imageViewer[open]'))return;
     if(!current&&collection.pending()&&e.key==='Escape'){
@@ -86,8 +86,8 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
       closePanel();
       if(back?.isConnected)back.focus({preventScroll:true});else draftEditor.focus();
     }else if(popup.box.contains(e.target))e.stopImmediatePropagation();
-  },true);
-  window.addEventListener('resize',()=>popup.position());
+  },{capture:true,signal});
+  window.addEventListener('resize',()=>popup.position(),{signal});
   document.addEventListener('scroll',e=>{
     if(!current||popup.box.contains(e.target))return;
     if(!popup.isExpanded()&&columns.includes(e.target)){
@@ -95,7 +95,7 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
       if(!r||r.bottom<0||r.top>innerHeight)return closePanel();
     }
     popup.position();
-  },true);
+  },{capture:true,signal});
 
   function same(a,b){
     return ['turn','index','own','step','from','to'].every(name=>a[name]===b[name]);
@@ -121,7 +121,7 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
   for(const column of columns){
     column.addEventListener('pointerup',e=>{
       if(e.button===0&&!e.target.closest('.quote-tag'))requestAnimationFrame(showSelection);
-    });
+    },{signal});
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
       const side=column===history;
@@ -130,10 +130,10 @@ module.exports=function createEditor({chat,history,marks,drafts,composerIcon,mea
       // The comment opens where the user pressed.
       if(m.step!==undefined)m.side=side;
       openEditor(m);
-    });
+    },{signal});
   }
   document.addEventListener('keyup',e=>{
     if(isSelecting(e))showSelection();
-  });
+  },{signal});
   return {openEditor,openStep,closePanel,selected:()=>current};
 }

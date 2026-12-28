@@ -1,8 +1,9 @@
 // Comments over one content (contents/index.js): the buttons in the bar of its view, the list, the window, the pen, selected
-// text and the choice of an element. What a content can do about its places is in places.js.
-const createNotes = require('document-review/notes');
-const createPassages = require('document-review/passages');
-const createGoneText = require('document-review/gone-text');
+// text and the choice of an element.
+const createNotes = require('./notes');
+const createPassages = require('./passages');
+const createGoneText = require('./gone-text');
+const reviewThread = require('./thread');
 
 function element(html) {
   const box = document.createElement('template');
@@ -13,7 +14,7 @@ function element(html) {
 /** A view without a bar has no pen. */
 const NO_PEN = {show() {},refresh() {},stop() {},reach() {},remove() {},restore:() => null,load() {},tools:{update() {},history() {}}};
 
-module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => function annotate(content,annotations) {
+module.exports = ({feedback,snapshots,Pop,composerIcon}) => function annotate(content,annotations) {
   const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into = feedback} = content;
   const documents = content.quoting ? {...into.documents,quote(...request) {
     content.quoting();
@@ -77,6 +78,7 @@ module.exports = ({feedback,reviewThread,snapshots,Pop,composerIcon}) => functio
       }
       drawing.show();
     },
+    keepTyped:notes.thread.keepTyped,
     isBusy:() => !!notes.active() || !!passages && passages.isPicking() || !!root.querySelector('.drawing'),
     stop() {
       notes.close();

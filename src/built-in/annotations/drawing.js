@@ -1,9 +1,7 @@
 // Drawing on any view. The first mark takes a picture of the visible part, and the agent gets this picture with the marks.
 // The marks lie over the live content and scroll with it. A new mark uses a picture that already shows its place,
 // as long as the content there is the same. So several marks on one screen share one picture.
-const {contentOf,sameContent,visibleBox,overlap} = require('snapshots/content');
-const still = require('snapshots/still');
-const {cross} = require('cross');
+const {contentOf,sameContent,visibleBox,overlap,still,cross} = require('./core');
 // What is this near to a mark belongs to it.
 const AROUND = 24;
 const photos = new Map();

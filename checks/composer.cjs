@@ -78,7 +78,7 @@ async function checkPrimary(page) {
   assert.equal(await focusRing(), 'none');
   await app.locator('#actToggle').focus();
   await page.keyboard.press('Tab');
-  assert.equal(await focusRing(), 'solid');
+  assert.equal(await focusRing(), 'solid', 'Tab went to ' + await app.locator(':focus').evaluate(el => el.outerHTML.slice(0, 200)));
   await input.click();
   assert.equal(await focusRing(), 'none');
   await expectAction('Voice conversation');

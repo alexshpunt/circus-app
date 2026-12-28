@@ -96,7 +96,7 @@ $('main').addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
   if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
-  if(b.hasAttribute('data-comment-call')){event.preventDefault();return feedback.commentStep(b.closest('.call,.thought'))}
+  if(b.hasAttribute('data-comment-call')){event.preventDefault();return contents.commentStep(b.closest('.call,.thought'))}
   const call=b.closest('.call');
   if(!call)return;
   event.preventDefault();

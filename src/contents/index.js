@@ -67,6 +67,7 @@ module.exports = function createContents() {
         annotations.length = 0;
         paint();
       },
+      keepTyped:() => now.keepTyped?.(),
       changed:() => content.changed?.()
     };
     contents.add(entry);
@@ -104,9 +105,13 @@ module.exports = function createContents() {
     targets.add(target);
     return () => {targets.delete(target)};
   }
-  /** Takes the comments that the user did not send yet out of all such places. Returns their text for the agent. */
+  /**
+   * Takes the comments that the user did not send yet out of all such places. Returns their text for the agent. A comment that
+   * is still in its window goes to its place first.
+   */
   function takeUnsent() {
     const texts = [];
+    for (const entry of contents) entry.keepTyped();
     for (const target of targets) {
       const marks = target.marks();
       if (!marks.length) continue;
@@ -138,7 +143,8 @@ module.exports = function createContents() {
   /**
    * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
    * comments that the message has, next.format(marks) their text for the agent, and next.createShelf(options) the list of the
-   * comments in another place. Returns a function that takes the annotator away.
+   * comments in another place. next.commentStep(step) opens a comment on a step of the agent. The parts of a content can also
+   * have keepTyped(), which adds the text of open windows to the comments. Returns a function that takes the annotator away.
    */
   function provide(next) {
     if (annotator) throw new Error('The views have an annotator already');
@@ -153,5 +159,5 @@ module.exports = function createContents() {
     };
   }
   return {add,provide,follow,collect,takeUnsent,createShelf,
-    saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
+    commentStep:step => annotator?.commentStep(step),saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };

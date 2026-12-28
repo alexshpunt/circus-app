@@ -65,7 +65,7 @@ module.exports=function createFormatter({quoteRange,owner,quoteMarkdown,feedback
   }
   function formatBatch(batch){
     // Each picture goes once, before its first annotation. A content can have several pictures, such as the frames of a video.
-    const pictures=new Set(),picture=require('annotations/quoted-picture').keyOf;
+    const pictures=new Set(),picture=require('./quoted-picture').keyOf;
     return inOrder(batch).map(mark=>{
       const parts=[quoteMarkdown(quoteRuns(mark)),mark.about,feedbackText(mark),
         ...(mark.attachments||[]).map(src=>'![Attachment]('+src+')')];

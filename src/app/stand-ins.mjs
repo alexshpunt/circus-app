@@ -2,7 +2,7 @@
 // their work. The app gets these texts in their place: a path from src/ and what the file is there, as text or as another
 // file of src/. A path without a line here goes into both. When a view gets real content, delete its line.
 const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js',
-  'annotations/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
+  'review/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
   'document-review/pricing.css','terminal/commands.js','built-in/browser/pages.js','built-in/browser/sample-history.js',
   'review/bar.css','review/bar.html'];
 const noView = 'module.exports=()=>null;';

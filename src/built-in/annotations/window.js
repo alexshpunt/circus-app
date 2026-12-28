@@ -1,6 +1,6 @@
 // The window of a comment: the tools, what was said before, the field with its files and the buttons. The chat, the views of
 // the side panel and the tabs of extensions all open this one. Who opens it says what a press does and where the window stands.
-const selectionTools = require('annotations/toolbar');
+const selectionTools = require('./toolbar');
 
 const inFront = {preventScroll:true};
 
@@ -50,9 +50,9 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   // The field is in the page only while the user can write.
   edit.remove();
   let expanded = false,picker = false,side;
-  const reactions = require('annotations/reaction-list')(box,() => {picker = false});
-  const frame = require('annotations/popup-frame')(box,() => position(true));
-  const attachments = require('annotations/comment-attachments')(box,{draftEditor,target:comment,changed() {
+  const reactions = require('./reaction-list')(box,() => {picker = false});
+  const frame = require('./popup-frame')(box,() => position(true));
+  const attachments = require('./comment-attachments')(box,{draftEditor,target:comment,changed() {
     filesChanged();
     position(true);
   }});
@@ -171,6 +171,10 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       edit.remove();
       position();
       find('button').focus(inFront);
+    },
+    remove() {
+      layout.disconnect();
+      box.remove();
     },
     isExpanded:() => expanded,
     files:attachments.show,

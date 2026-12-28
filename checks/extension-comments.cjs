@@ -80,7 +80,7 @@ const PLAN = `export default function (circus) {
   await shot('view');
   const field = await viewPopup.boundingBox(),place = await view.boundingBox();
   assert.ok(field.y + field.height <= place.y + 1,'the window covers the view');
-  await viewPopup.locator('textarea').fill('Too late');
+  await viewPopup.locator('textarea').fill('Come earlier');
   await viewPopup.locator('textarea').press('Enter');
   await viewPopup.waitFor({state:'hidden'});
   assert.equal(await view.locator('.inspect,.draw-view,.review-count').count(),0);
@@ -89,9 +89,9 @@ const PLAN = `export default function (circus) {
   await later.click();
   assert.deepEqual(await marked('review-draft'),[]);
   await draft.getByRole('button').first().click();
-  await draft.locator('.jump-note',{hasText:'Too late'}).click();
+  await draft.locator('.jump-note',{hasText:'Come earlier'}).click();
   await view.locator('.gone-text',{hasText:'The van comes at noon.'}).waitFor();
-  assert.equal(await viewPopup.locator('textarea').inputValue(),'Too late');
+  assert.equal(await viewPopup.locator('textarea').inputValue(),'Come earlier');
   await shot('view-gone');
   await page.keyboard.press('Escape');
   await view.locator('.gone-text').waitFor({state:'hidden'});
@@ -164,7 +164,7 @@ const PLAN = `export default function (circus) {
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.sent.length > 0);
   const [{prompt}] = await page.evaluate(() => window.sent),text = prompt.map(part => part.text ?? '').join('\n');
-  for (const part of ['Plan view','Too late','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
+  for (const part of ['Plan view','Come earlier','Plan tab · Moving day','**Rent a van**','We have one','At ten','All of them?']) assert.ok(text.includes(part),`${part} is missing in ${text}`);
   assert.ok(text.includes('The date is Sunday.'),'the message did not take the part of the extension');
   assert.equal(prompt.filter(({type}) => type === 'image').length,1);
   assert.deepEqual(errors,[]);

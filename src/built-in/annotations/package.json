@@ -1,0 +1,40 @@
+{
+  "name": "annotations",
+  "private": true,
+  "circus": {
+    "name": "annotations",
+    "title": "Annotations",
+    "extensions": [
+      "./index.js"
+    ]
+  },
+  "files": [
+    "index.js",
+    "annotator.js",
+    "chat.js",
+    "collection.js",
+    "comment-attachments.js",
+    "context.js",
+    "core.js",
+    "draft-quotes.js",
+    "drawing-styles.js",
+    "drawing.js",
+    "editor.js",
+    "gone-text.js",
+    "menu-place.js",
+    "notes.js",
+    "passages.js",
+    "popup-frame.js",
+    "popup-styles.js",
+    "quoted-picture.js",
+    "reaction-icon.js",
+    "reaction-list.js",
+    "selection.js",
+    "shelf.js",
+    "steps.js",
+    "styles.js",
+    "thread.js",
+    "toolbar.js",
+    "window.js"
+  ]
+}

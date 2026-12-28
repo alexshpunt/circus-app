@@ -22,7 +22,6 @@ function withStates(css){
   })(sheet.cssRules);
   return sheet;
 }
-const annotationsCss=require('annotations/styles');
 const sharedCss=appCss+require('chevron').css+require('icon-button').css+require('copy-block').css+require('editor/attachment-styles')+require('call-row/styles')+require('chat-settings/styles')+require('row-menu').css+require('window-pages/styles')+require('settings/styles')+require('color-picker/styles')+require('agents/styles')+require('changes/styles')+require('files/tree-styles')+require('files/styles')+require('panels/new-tab').styles+require('panels/content-split').styles+browserCss+annotationsCss;
 const baseCss=`
   :host {display:block;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:var(--text)}

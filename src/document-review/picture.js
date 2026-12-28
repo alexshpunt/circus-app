@@ -81,7 +81,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
   let moment=0,pressing=false;
   const player=film&&filmPlayer(film,{turn,busy:()=>pressing,leave:()=>page.focus({preventScroll:true})});
   if(film)frame.after(player.bar);
-  // The pictures of one view share the tool and the look of the line (snapshots/index.js).
+  // The pictures of one view share the tool and the look of the line (built-in Annotations, drawing.js).
   const pen=doc.pen||{look:{ink:'red',width:'medium',dash:'solid'},tool:'pen'};
   let chosen=null,preview=null;
   const toolKeys=Object.fromEntries(Object.entries(pictureShapes).map(([name,[,key]])=>['Key'+key,name]));

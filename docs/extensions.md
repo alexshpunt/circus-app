@@ -135,7 +135,7 @@ The built-in extension [Questions and Inbox](../src/built-in/questions/index.js)
 
 What Circus can open, the user can annotate. This includes messages, steps in the chat and in History, the large preview of a picture, and the tabs, blocks and views of extensions. A view of `addView` is too small for buttons, so only its text takes comments.
 
-- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/snapshots/index.js) works over all of it.
+- **One module has the list of [kinds of files](../src/files/kinds.js).** A kind has to draw. It can also name exact places, such as a cell or a moment. Without them the user can select text, and [the pen](../src/built-in/annotations/drawing.js) works over all of it.
 - **The place that shows a file says where the comments go**: into the message or into an answer.
 - **The module belongs to the core**, because Files, Changes, Browser and Terminal need it when all extensions are off.
 - **Circus shows the kinds that the browser shows by itself**: text, code, Markdown, pictures, films, sounds and HTML.
