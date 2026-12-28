@@ -71,19 +71,19 @@ test('a comment alone is an answer',() => {
   assert.equal(buildMessage([{prompt:'Which?'}],[{picked:[],text:'',files:[],comments:[{}],skip:false,words:'> plan.md\n\nToo long'}]),'**Which?** \n\n> plan.md\n\nToo long');
 });
 
-test('a question stays until its answer, but the Inbox drops an ordinary one after any message',() => {
-  const chats = {a:[agent([block('Now?'),block('Some day?',' background')].join('\n'))]},{store,tell,prompts} = openStore(chats);
-  const waiting = () => store.waiting().map(({questions:[{prompt}]}) => prompt);
-  assert.deepEqual([prompts(),waiting()],[[['Now?'],['Some day?']],['Now?','Some day?']]);
+test('a question stays until its answer, and one that the user passed by waits for nobody and goes last',() => {
+  const chats = {a:[agent([block(['Now?','Urgent: the release']),block('Some day?',' background')].join('\n'))]},{store,tell} = openStore(chats);
+  const levels = () => store.groups().map(({level,questions:[{prompt}]}) => [prompt,store.levels[level]]);
+  assert.deepEqual(levels(),[['Now?','Urgent'],['Some day?','When you have time']]);
   chats.a.push(user('Something else'));
   tell(['a']);
-  assert.deepEqual([prompts(),waiting()],[[['Now?'],['Some day?']],['Some day?']]);
+  assert.deepEqual(levels(),[['Some day?','When you have time'],['Now?','When you have time']]);
   chats.a.push(user('**Some day?** Yes'));
   tell(['a']);
-  assert.deepEqual([prompts(),waiting()],[[['Now?']],[]]);
+  assert.deepEqual(levels(),[['Now?','When you have time']]);
   chats.a.push(user('**Now?** No'));
   tell(['a']);
-  assert.deepEqual([prompts(),store.closedOf('a').map(({answer}) => answer)],[[],['No','Yes']]);
+  assert.deepEqual([levels(),store.closedOf('a').map(({answer}) => answer)],[[],['No','Yes']]);
 });
 
 test('the urgent ones go first, then those that wait, then the older ones',() => {

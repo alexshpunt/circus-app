@@ -1,4 +1,4 @@
-// The Inbox: the questions of all chats that wait for the user, in place of the chats. The sidebar has the list.
+// The Inbox: the questions of all chats without an answer, in place of the chats. The sidebar has the list.
 const {create,button} = require('./dom');
 const {plain} = require('./text');
 const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
@@ -34,7 +34,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   const size = {value:0};
   let current,currentGroup,form,drawn,order = [];
 
-  const groups = () => getStore()?.waiting() ?? [];
+  const groups = () => getStore()?.groups() ?? [];
   const question = () => groups().flatMap(({questions}) => questions).find(({key}) => key === current),group = () => question()?.group;
   const context = () => question() && contexts.hasContext(question()) ? contexts.viewOf(question(),'inbox') : undefined;
 

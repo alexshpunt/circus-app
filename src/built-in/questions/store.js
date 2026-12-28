@@ -4,7 +4,11 @@ const {LANGUAGE,findBlocks,keyOf,parseQuestion,isAnswered,answerWords,buildMessa
 const LEVELS = ['Urgent','Waits for you','When you have time'];
 const NO_ANSWER = 'No answer';
 const emptyAnswer = () => ({picked:[],text:'',files:[],comments:[],skip:false});
-const levelOf = questions => questions.some(({urgent}) => urgent) ? 0 : questions[0].background || questions[0].passed ? 2 : 1;
+const isPassed = ([{passed}]) => passed;
+const levelOf = questions => isPassed(questions) ? 2 : questions.some(({urgent}) => urgent) ? 0 : questions[0].background ? 2 : 1;
+/** Those that the user passed by are many, and stand after the new ones. */
+const byUrgency = (one, other) => one.level - other.level || isPassed(one.questions) - isPassed(other.questions)
+  || String(one.questions[0].at).localeCompare(String(other.questions[0].at));
 
 /** chats, storage: from the half in the window. changed(): runs after each change. */
 module.exports = function createStore({chats,storage,changed}) {
@@ -50,8 +54,8 @@ module.exports = function createStore({chats,storage,changed}) {
       const group = before.get(sameAs(questions)),id = questions[0].key;
       // An error belongs to the question as it was.
       if (!group && !sending.has(id)) faults.delete(id);
-      return group ?? {id,chat,level:levelOf(questions),passed:questions[0].passed,questions};
-    })).sort((one,other) => one.level - other.level || String(one.questions[0].at).localeCompare(String(other.questions[0].at)));
+      return group ?? {id,chat,level:levelOf(questions),questions};
+    })).sort(byUrgency);
     for (const group of groups) for (const question of group.questions) question.group = group;
     for (const {closed} of known.values()) for (const {question:{key},answer} of closed) {
       if (sending.has(key)) continue;
@@ -124,8 +128,6 @@ module.exports = function createStore({chats,storage,changed}) {
   return {
     levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,
     groups:() => groups,
-    /** The groups that wait for the user now, without those that the user passed by. */
-    waiting:() => groups.filter(({passed}) => !passed),
     groupsOf:chat => groups.filter(group => group.chat === chat),
     find:findQuestion,
     /** The questions of a chat that are over: [{question, answer}]. */
