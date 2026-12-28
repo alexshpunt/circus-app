@@ -189,6 +189,12 @@ let failed;
   await printed(screen,'GET /cart 260');
   await page.keyboard.type('y');
   await typed(['server','y']);
+  // F6 leaves the terminal here too, and comes back.
+  await page.keyboard.press('F6');
+  await foot.locator('.icon-button:focus').first().waitFor();
+  await page.keyboard.press('F6');
+  await page.keyboard.type('y');
+  await typed(['server','y']);
   await looks('own-tab');
   await find('.pane-tab',{hasText:'Terminals'}).click();
   const from = await names.getByRole('tab',{name:'npm test'}).boundingBox(),space = await find('.panel-tiles').boundingBox();

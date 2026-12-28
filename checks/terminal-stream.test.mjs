@@ -68,7 +68,7 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   await new Promise(done => server.listen(join(folder,'here'),done));
   const core = new Core({program:writeHc(folder),version:''});
   let connection = await core.connect();
-  const attachments = createAttachments(path => connection.exchange(path));
+  let attachments = createAttachments(path => connection.exchange(path));
   const page = connectHost(message => attachments.receive(message,answer => page.receive(answer)),() => {});
 
   const screen = createScreen(page.api,'t/1');
@@ -99,6 +99,12 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   connection = await core.connect();
   await until(() => screen.text === 'ready more ');
   assert.match(paths.at(-1),/cols=300&rows=20/);
+
+  // The watcher started again. It tells the page about the agents, and does not know the terminal.
+  printed += 'again ';
+  attachments = createAttachments(path => connection.exchange(path));
+  page.receive({op:'ready',agents:[]});
+  await until(() => screen.text === 'ready more again ');
 
   screenOf.end(frame(CLOSE,'{"reason":"exited","exit_code":0}'));
   await until(() => screen.isEnded);
