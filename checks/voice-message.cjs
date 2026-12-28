@@ -74,7 +74,12 @@ const RECORDED_MS = 1200;
   const lasts = () => player.evaluate(audio => audio.duration || new Promise(resolve => {audio.onloadedmetadata = () => resolve(audio.duration)}));
   assert.ok(await lasts() * 1000 > RECORDED_MS / 2,'the recording is cut');
   assert.equal(await at('#chat .bubble .reply-embed audio').count(),1);
-  assert.equal((await player.boundingBox()).width,420,'the bubble squeezes the player');
+  const {width,above,below} = await player.evaluate(audio => {
+    const inner = audio.getBoundingClientRect(),bubble = audio.closest('.bubble').getBoundingClientRect();
+    return {width:inner.width,above:inner.top - bubble.top,below:bubble.bottom - inner.bottom};
+  });
+  assert.equal(width,420,'the bubble squeezes the player');
+  assert.ok(Math.abs(above - below) < 1,`the player has ${above}px above and ${below}px below`);
   const sent = await recordings();
   assert.deepEqual(sent.map(({mimeType}) => mimeType),['audio/wav','audio/wav']);
   assert.equal(sent[0].data,sent[1].data,'Try again sent something else');

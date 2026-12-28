@@ -71,8 +71,8 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     });
     sizes.observe(box);
   }
-  /** An option of a question is a button, and a cell or a link has no room for buttons. */
-  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'picture' && (!!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
+  /** An option of a question is a button, and a cell or a link has no room for buttons. A voice message has no file for the user. */
+  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'sound' && !!box.closest('.bubble') || kind === 'picture' && (!!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
 
   /** kind: one of KINDS. facts: what it draws, see kinds.js. */
   function drawingOf(kind,facts,used) {

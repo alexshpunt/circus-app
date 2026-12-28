@@ -9,7 +9,7 @@ function projectAction(project) {
   // A chat that is being made or stops right now cannot close.
   if (descendants(project).some(chat => chat.launching || chat.forking || stopping.has(chat))) return '';
   if (project.parked) return action('delete','Delete '+project.name);
-  return action('park','Archive '+project.name+(topics(project).length ? ' with its chats' : ''));
+  return action('park',closeWord()+' '+project.name+(topics(project).length ? ' with its chats' : ''));
 }
 // Answers whether all agents stopped.
 async function archiveProject(project) {
@@ -18,7 +18,7 @@ async function archiveProject(project) {
   // What was in the archive of the project before stays there when the project comes back.
   for (const item of inside) item.closedWith = project.id;
   putAway(project,[project,...inside]);
-  offerUndo({chats:inside,restore() {
+  if (!leaving.has(project)) offerUndo({chats:inside,restore() {
     reopen(project);
     if (inside.includes(selected)) selectTopic(selected);
     else render(project);
@@ -44,14 +44,16 @@ function restoreProject(project) {
 }
 const workIn = (project, busy) => `${chatCount(busy)} of <strong>${esc(project.name)}</strong> ${busy === 1 ? 'has' : 'have'} work in progress.`;
 function closeProject(project) {
-  const busy = topics(project).filter(busyWith).length;
-  if (!busy) return archiveProject(project);
-  ask({item:project,key:'archive',label:'Archive project',text:workIn(project,busy),
-    yes:'Stop and archive',run:() => archiveProject(project)});
+  // What the user put into its archive earlier must not go without a word.
+  if (!keepsClosed() && topics(project,true).length) return askToDeleteProject(project);
+  const busy = topics(project).filter(busyWith).length,run = () => keepsClosed() ? archiveProject(project) : deleteProject(project);
+  if (!busy) return run();
+  ask({item:project,key:'archive',label:closeWord()+' project',text:workIn(project,busy),
+    yes:'Stop and '+closeWord().toLowerCase(),run});
 }
-// As with a chat: it goes to the archive first, and an agent that does not stop brings it back.
+// As with a chat: its agents stop first, and one that does not stop brings it back.
 async function deleteProject(project) {
-  if (!project.parked && !await archiveProject(project)) return;
+  if (!project.parked && !await leave(project,archiveProject)) return;
   // The user took it back while its agents stopped.
   if (!project.parked) return;
   withoutRow(project,() => {

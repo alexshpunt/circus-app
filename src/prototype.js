@@ -22,7 +22,7 @@ const appSettings=require('settings/index')({
     agents:require('settings/agents')({
       link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
     }),
-  }),require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+  }),require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
