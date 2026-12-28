@@ -16,6 +16,7 @@ const WORK_LINE = 'app.circus/workLine';
 const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
 const AUDIO = 'app.circus/audio';
+const FROM_CORE = 'app.circus/fromCore';
 const STOP_NOTES = {max_tokens:'The reply reached the length limit.',max_turn_requests:'The agent reached the limit of its steps.',refusal:'The model refused to continue.'};
 
 const clockText = at => new Date(at).toTimeString().slice(0,8);
@@ -111,17 +112,20 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
 
   // The page knows its own message before the journal does, so the same prompt can come twice.
   // local: the agent host does not have the message yet.
-  function prompt(id, text, {mode = 'steer',at = Date.now(),turn,local = false} = {}) {
+  // told: what other agents say in it. The user did not write it, so it does not wait in the queue and never comes back
+  // to the message field.
+  function prompt(id, text, {mode = 'steer',at = Date.now(),turn,local = false,told} = {}) {
     const known = prompts.get(id);
     if (known) {
       known.local &&= local;
       return;
     }
     now = at;
-    const entry = {id,value:text,mode,at,local,command:isCommand(text)};
+    const entry = {id,value:text,mode,at,local,command:isCommand(text),...(told && {told})};
     prompts.set(id,entry);
     if (entry.command) return;
     sent.push(entry);
+    if (told) return;
     if (isBusy() && !turn) queue.push(entry);
     else entry.turn = startTurn(text,undefined,turn);
   }
@@ -156,10 +160,12 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     }
     const words = voiceText.comparable(text);
     const own = sent.find(({value}) => voiceText.comparable(value) === words);
-    const told = !own && readAgentMessages(text);
-    if (told) return takeAgentMessages(id,told);
-    const entry = own ?? sent[0];
-    if (entry) {
+    const told = own ? own.told : readAgentMessages(text);
+    const entry = own ?? (text ? sent.find(entry => !!entry.told === !!told) : sent[0]);
+    if (told || entry?.told) {
+      forget(entry);
+      takeAgentMessages(id,told ?? entry.told);
+    } else if (entry) {
       const turn = deliver(entry);
       texts.set(id,{turn});
       keepRecording(turn,text);
@@ -173,6 +179,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     texts.set(id,{turn,item:items[0]});
   }
   function promptAnswered(entry, {result,error}) {
+    if (entry.told) {
+      if (!error && sent.includes(entry)) takeAgentMessages(result?.messageId ?? entry.id,entry.told);
+      return forget(entry);
+    }
     if (!error) {
       if (sent.includes(entry)) deliver(entry);
       if (result?.messageId && entry.turn) texts.set(result.messageId,{turn:entry.turn});
@@ -365,7 +375,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     } else if (method === 'session/cancel') cancelling = isBusy();
     else if (method === 'session/prompt') {
       const mode = params._meta?.[DELIVERY] === 'follow_up' ? 'follow-up' : 'steer';
-      prompt(id,placeWords(messageOf(params.prompt),{prompt:id}),{mode,at:now});
+      const text = placeWords(messageOf(params.prompt),{prompt:id});
+      prompt(id,text,{mode,at:now,told:params._meta?.[FROM_CORE] && readAgentMessages(text)});
     } else if (id !== undefined) {
       requests.set(id,message);
       if (method === 'session/close') close();
@@ -447,8 +458,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   return Object.assign(session,{
     prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
-    // The messages that the agent has not shown yet.
-    unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) || entry.command && entry.local),
+    // The messages of the user that the agent has not shown yet.
+    unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) && !entry.told || entry.command && entry.local),
     take({time,direction,message,text}) {
       now = Date.parse(time);
       if (text?.startsWith('Exited')) exit();
