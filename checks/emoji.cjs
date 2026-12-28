@@ -39,6 +39,7 @@ async function playKlipy(page) {
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/emoji-${name}.png`})};
+  const paint = theme => Promise.all(page.frames().map(frame => frame.evaluate(theme => {document.documentElement.dataset.theme = theme},theme)));
   const klipy = await playKlipy(page);
   await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{talk:[{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}]}});
   const open = () => openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
@@ -116,6 +117,9 @@ async function playKlipy(page) {
   await popup.locator('.gif-key').waitFor();
   assert.deepEqual(klipy.asked,[],'a search ran without a key');
   await shot('key');
+  await paint('ink');
+  await shot('key-dark');
+  await paint('paper');
   await popup.getByLabel('Key').fill('bad-key');
   await popup.getByRole('button',{name:'Save'}).click();
   await popup.getByText('KLIPY does not know this key.').waitFor();
@@ -162,6 +166,9 @@ async function playKlipy(page) {
   await page.keyboard.press('Enter');
   await settings.getByText('KLIPY does not know this key.').waitFor();
   await shot('settings-wrong');
+  await paint('ink');
+  await shot('settings-dark');
+  await paint('paper');
   assert.equal(await savedKey(),KEY,'a wrong key took the place of the good one');
   await remove.click();
   await remove.waitFor({state:'hidden'});

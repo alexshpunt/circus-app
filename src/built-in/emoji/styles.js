@@ -22,6 +22,7 @@ module.exports = `
 .gif-tile[aria-busy=true] {opacity:.5;cursor:progress}
 .gif-key {display:grid;gap:12px}
 .gif-key p {margin:0}
+.gif-key a {color:var(--panel-accent);text-underline-offset:3px}
 .gif-key [role=alert]:empty {display:none}
 .gif-key .settings-error {color:var(--err)}
 .gif-key .settings-actions {align-items:center}
