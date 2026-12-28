@@ -27,15 +27,17 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-row.view-row span:not(.ico) {white-space:normal;overflow-wrap:anywhere}
 .ask-row.view-row small {flex:0 1 auto;max-width:60%;text-align:right;overflow-wrap:anywhere}
 .ask-row.view-row .ask-key {flex:none;width:16px;text-align:center}
-.ask-list {flex:1;min-height:0;overflow:auto;padding:8px 12px 16px}
-.ask-group {display:flex;align-items:center;min-height:32px;margin:8px 0 6px}
-.ask-group strong {flex:1;min-width:0;font-weight:600}
-.ask-group .minibtn {flex:none}
+.ask-list {flex:1;min-height:0;overflow:auto;padding:8px}
+.ask-list>.fold-card+.fold-card {margin-top:8px}
+.ask-list .minibtn {flex:none}
+.ask-waiting {--card-tint:#ffb52e;--card-share:9%}
+.ask-lead {display:grid;flex:none;place-items:center;width:16px;height:20px}
+/* The card is the frame of its form. */
+.ask-list .ask {margin:0;padding:0;border-radius:0;background:none;box-shadow:none}
+.ask-list .card-body>.md {margin-bottom:12px}
 .ask-head small {color:var(--ink-secondary);font-size:12px}
-.ask-list .ask-options+.ask-group {margin-top:20px}
-.ask-user-tab>.ask-end {flex:none;padding:8px 12px 12px}
 .ask-end .launch-error {margin:0}
-.ask-answer .ask-end .launch-error {margin-top:12px}
+:is(.ask-answer,.card-body) .ask-end .launch-error {margin-top:12px}
 .reply-block .ask~* .ask-actions {margin-top:12px}
 .reply-block .launch-error {margin:12px 0}
 .ask-inbox .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

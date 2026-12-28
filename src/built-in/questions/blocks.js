@@ -70,7 +70,7 @@ module.exports = function createBlocks(circus, {getStore,contexts,showInTab}) {
     if (!question) {
       const closed = isLatest ? store?.closedOf(chat.id).find(({question:{key}}) => key === block.key) : undefined;
       const answer = closed ? closed.answer : block.reply === undefined ? undefined : findAnswer(block.question,block.reply);
-      const shown = JSON.stringify([!!store,block.reply === undefined,answer,closed?.question.id,closed?.question.replies]);
+      const shown = JSON.stringify([!!store,block.reply === undefined,answer,closed?.question.id]);
       if (block.shown !== shown) drawText(block,answer,answer === store?.noAnswer ? closed?.question : undefined);
       block.shown = shown;
       return;

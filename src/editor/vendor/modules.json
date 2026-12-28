@@ -157,6 +157,9 @@
   "chevron": [
     "../../chevron.js"
   ],
+  "cards": [
+    "../../cards.js"
+  ],
   "icon-button": [
     "../../icon-button.js"
   ],

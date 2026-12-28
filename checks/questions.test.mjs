@@ -71,16 +71,19 @@ test('a comment alone is an answer',() => {
   assert.equal(buildMessage([{prompt:'Which?'}],[{picked:[],text:'',files:[],comments:[{}],skip:false,words:'> plan.md\n\nToo long'}]),'**Which?** \n\n> plan.md\n\nToo long');
 });
 
-test('an ordinary question is over after any message, a background question only after its answer',() => {
+test('a question stays until its answer, but the Inbox drops an ordinary one after any message',() => {
   const chats = {a:[agent([block('Now?'),block('Some day?',' background')].join('\n'))]},{store,tell,prompts} = openStore(chats);
-  assert.deepEqual(prompts(),[['Now?'],['Some day?']]);
+  const waiting = () => store.waiting().map(({questions:[{prompt}]}) => prompt);
+  assert.deepEqual([prompts(),waiting()],[[['Now?'],['Some day?']],['Now?','Some day?']]);
   chats.a.push(user('Something else'));
   tell(['a']);
-  assert.deepEqual(prompts(),[['Some day?']]);
+  assert.deepEqual([prompts(),waiting()],[[['Now?'],['Some day?']],['Some day?']]);
   chats.a.push(user('**Some day?** Yes'));
   tell(['a']);
-  assert.deepEqual(prompts(),[]);
-  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['No answer','Yes']);
+  assert.deepEqual([prompts(),waiting()],[[['Now?']],[]]);
+  chats.a.push(user('**Now?** No'));
+  tell(['a']);
+  assert.deepEqual([prompts(),store.closedOf('a').map(({answer}) => answer)],[[],['No','Yes']]);
 });
 
 test('the urgent ones go first, then those that wait, then the older ones',() => {
@@ -146,27 +149,28 @@ test('a background question that the agent asks again is one question',() => {
   assert.deepEqual(prompts(),[['Which?']]);
 });
 
-test('a question that a message ended can still be answered, with what the user began',async () => {
+test('a question that the user passed by keeps what they began, and its answer still goes',async () => {
   const got = [],chats = {a:[agent([block(['Which?','- A','- B']),block('Why?')].join('\n'))]};
   const {store,tell,prompts} = openStore(chats,{async write(_, message) {got.push(message)}});
   store.change(store.groups()[0].questions[0],{text:'Perhaps'});
-  // A tool can write to the chat in the name of the user.
-  chats.a.push(user('Review: approved'));
-  tell(['a']);
-  assert.deepEqual(prompts(),[]);
-  store.reopen(store.closedOf('a')[0].question);
-  assert.deepEqual([prompts(),store.wordsOf(store.groups()[0].questions[0])],[[['Which?']],'Perhaps']);
-  await store.send(store.groups()[0]);
-  assert.deepEqual([got,prompts()],[['**Which?** Perhaps'],[]]);
-  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['Perhaps','No answer']);
-});
-
-test('the next message ends an opened question again',() => {
-  const chats = {a:[agent(block('Which?')),user('Wait')]},{store,tell,prompts} = openStore(chats);
-  store.reopen(store.closedOf('a')[0].question);
   chats.a.push(user('Something else'));
   tell(['a']);
-  assert.deepEqual([prompts(),store.closedOf('a').map(({answer}) => answer)],[[],['No answer']]);
+  const [group] = store.groups();
+  assert.deepEqual([prompts(),store.wordsOf(group.questions[0])],[[['Which?','Why?']],'Perhaps']);
+  store.change(group.questions[1],{text:'So'});
+  await store.send(group);
+  assert.deepEqual([got,prompts()],[['**Which?** Perhaps\n\n**Why?** So'],[]]);
+});
+
+test('a cleared question is over until the user opens it again',() => {
+  const chats = {a:[agent(block('Which?')),user('Wait')]},{store,prompts} = openStore(chats),[[question]] = store.groups().map(({questions}) => questions);
+  const undo = store.clear([question]);
+  assert.deepEqual([prompts(),store.listOf('a'),store.closedOf('a').map(({answer}) => answer)],[[],[],['No answer']]);
+  undo();
+  assert.deepEqual(prompts(),[['Which?']]);
+  store.clear([question]);
+  store.reopen(store.closedOf('a')[0].question);
+  assert.deepEqual([prompts(),store.closedOf('a')],[[['Which?']],[]]);
 });
 
 test('a question that the agent asked again is once in the list, with its last state',() => {
@@ -181,11 +185,11 @@ test('a question that the agent asked again is once in the list, with its last s
 test('cleared questions leave the list, also after a restart, and later ones come into it',() => {
   const chats = {a:[agent([block('One?'),block('Later?',' background')].join('\n'),'09:00'),user('**One?** Yes')]},{store,kept} = openStore(chats);
   const listed = store => store.listOf('a').map(({question}) => question.prompt);
-  const undo = store.clear(store.listOf('a'));
+  const undo = store.clear(store.listOf('a').map(({question}) => question));
   assert.deepEqual([listed(store),store.closedOf('a').length],[[],1]);
   undo();
   assert.deepEqual(listed(store),['One?']);
-  store.clear(store.listOf('a'));
+  store.clear(store.listOf('a').map(({question}) => question));
   // It is from the same message, but it was still open.
   chats.a.push(user('**Later?** No'));
   assert.deepEqual(listed(openStore(chats,{kept}).store),['Later?']);

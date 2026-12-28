@@ -34,7 +34,7 @@
   --bg: #fffdf9; --chrome: var(--sidebar-paper); --hairline: var(--sidebar-rule);
   --text: #332f29; --muted: #6d665c; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: var(--text);
   --ink-secondary: #565049; --chosen: #dbe5f8; --chosen-ink: #354866;
-  --rim: #ffffffb8; --lift: #59401924; --dent: #59401922; --sheet-light: #fff; --well: #8a5f1e; --row-focus: #1f62d0;
+  --rim: #ffffffb8; --lift: #59401924; --dent: #59401922; --glint: #ffffff42; --ambient: #5940190c; --sheet-light: #fff; --well: #8a5f1e; --row-focus: #1f62d0;
   --bubble: #f8f4ec; --composer: #faf6ee; --composer-border: #dcd3c4;
   --card: #faf7f1; --card-inner: #f1ece3; --code: #e6e6e7; --divider: var(--sidebar-rule);
   --hover: #f1ece2; --selected: #e4eafb; --accent: #3b82f6; --input: #d4d4d6;
@@ -47,7 +47,7 @@
   --bg: #282828; --chrome: #282828; --hairline: #504945;
   --text: #d4be98; --muted: #a89984; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
   --ink-secondary: #d4be98; --chosen: #454e54; --chosen-ink: #ebdbb2;
-  --rim: #ffffff12; --lift: #0005; --dent: #0007; --sheet-light: #ffffff1c; --well: #000; --row-focus: #83c1e6;
+  --rim: #ffffff12; --lift: #0005; --dent: #0007; --glint: #ffffff09; --ambient: #0002; --sheet-light: #ffffff1c; --well: #000; --row-focus: #83c1e6;
   --bubble: #262626; --composer: #3c3836; --composer-border: #504945;
   --card: #3c3836; --card-inner: #45403d; --code: #282828; --divider: #504945;
   --hover: #3c3836; --selected: #45403d; --accent: #d8a657; --input: #928374;

@@ -13,9 +13,9 @@ function placeholderOf({skip,picked}, hasOptions) {
 
 /**
  * aside: next to the question. actions: below the field. shelf: the comments on the context. openFile(path): makes the
- * names of the context files links. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
+ * names of the context files links. isNamed: the prompt stands above the form already. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
  */
-function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}) {
+function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,isNamed = false}) {
   const {prompt,multi,options,urgent,now,files} = question;
   const rows = options.map(({label,about,recommended},index) => {
     const row = button('view-row ask-row','',() => store.pick(question,index));
@@ -30,8 +30,9 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}
   const field = kit.answerField(change => store.change(question,change));
   field.element.prepend(shelf.element);
   const skip = button('minibtn','Not needed',() => store.skip(question),'Not needed (0)');
-  const box = create('section',{className:question.background && !urgent ? 'ask later' : 'ask'},
-    create('div',{className:'ask-head'},create('strong',{textContent:prompt}),...multi ? [create('small',{textContent:'Choose any'})] : [],...aside),
+  const about = [...isNamed ? [] : [create('strong',{textContent:prompt})],...multi ? [create('small',{textContent:'Choose any'})] : [],...aside];
+  const box = create('section',{className:question.group.level === 2 ? 'ask later' : 'ask'},
+    ...about.length ? [create('div',{className:'ask-head'},...about)] : [],
     ...urgent ? [fact('Urgent:',urgent)] : [],...now ? [fact('Until you answer:',now)] : [],...links.length ? [fact('Context:',...links)] : [],
     ...rows.length ? [list] : [],field.element,create('div',{className:'ask-actions'},...actions,skip));
 
