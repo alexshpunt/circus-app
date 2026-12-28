@@ -2,8 +2,18 @@
 const showOpening=cfg.live&&require('real/opening')($('main'));
 const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
   // The place of the reader is known only when the last part is drawn.
-  if($('chat').firstElementChild?.turn===turns[0])real.loadOlder();
+  if(isStartDrawn())real.loadOlder();
 }});
+const isStartDrawn=()=>$('chat').firstElementChild?.turn===turns[0];
+// For who looks for a place of the chat. A part is drawn a moment after it came.
+async function loadOlderPart(){
+  if(!await real.loadOlder()){
+    if(real.conversation.before)throw new Error('The older part of the chat did not come');
+    return false;
+  }
+  for(const until=Date.now()+3000;!isStartDrawn()&&Date.now()<until;)await new Promise(requestAnimationFrame);
+  return true;
+}
 // The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
 const senders=require('message/senders')({
   ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
@@ -82,14 +92,14 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:terminalSamples,showStep}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
     isDemo:false,id:CHAT_ID,folder:()=>st.folder,
     entries:type=>real.entries(type),
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
     terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
-    showStep
+    showStep,showPlace,loadOlder:loadOlderPart
   },
   kit:{
     icon:composerIcon,textIcon,goto:ICONS.goto,chevron,answerField,

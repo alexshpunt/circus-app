@@ -22,11 +22,11 @@ function quoteHtml({from,quote}, words) {
   const {name,text:said} = from === 'user' || from === 'circus' ? readQuote(quote) ?? {} : {};
   return '<b>'+esc(name ?? FROM[from])+':</b> '+marked(said ?? quote,words,esc);
 }
-function card({chat,named,hits,count,isOld}, words) {
+function card({chat,named,hits,count,isOld,address}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
   return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
-    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(chat.parked ? text('word','Archive') : '')+'</button></div>'
+    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word','Archive') : '')+'</button></div>'
     +(hits.length ? '<div class="hits">'+shown.map((hit,n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(hit.time ? ' · '+esc(ageOf(hit.time)) : '')+'"><span>'+quoteHtml(hit,words)+'</span></button>').join('')
       +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
 }
@@ -76,7 +76,13 @@ function drawFound() {
     const named = wanted.names && fits(chat.name,words),{hits,count,isOld} = hitsOf(chat,words,wanted);
     if (named || hits.length) results.set(chat,{chat,named,hits,count,isOld});
   }
-  const html = branch(state.root,results,words)+hostNotes()+sessionsBlock(words);
+  // The owner of the address is what the user looks for, so it stands above the chats that only mention it.
+  const owners = addressed.map(({chat,address}) => {
+    const result = results.get(chat) ?? {chat,hits:[],count:0};
+    results.delete(chat);
+    return card({...result,address},words);
+  }).join('');
+  const html = owners+branch(state.root,results,words)+hostNotes()+sessionsBlock(words);
   const off = [...PARTS,...PLACES].filter(([key]) => !wanted[key]).map(([,name]) => name.toLowerCase());
   found.innerHTML = html || '<div class="empty">Nothing found for “'+esc(chatText().trim())+'”.'+(off.length ? ' Not searched: '+off.join(', ')+'. '+again('Search everywhere','everywhere') : '')+'</div>';
   found.scrollTop = top;
@@ -87,6 +93,7 @@ function search() {
   const words = chatWords();
   more = new Set();
   askHosts(searched(),words,wanted,drawFound);
+  askForAddress(searched(),words,drawFound);
   if (words.length && wanted.sessions) askForSessions(drawFound);
   if (!words.length) shell.current()?.demo?.find?.clear();
   drawFound();

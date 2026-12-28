@@ -2,6 +2,7 @@
 // them: `<hc from="t7 reviewer">text</hc>` is from an agent or a script, and `<hc>t7 is done. …</hc>` is a note of the
 // core about a helper.
 
+/** The address of a terminal: t7, or vps/t7 on another machine. */
 const ADDRESS = /^(?:[^\s/"<>]+\/)?t[0-9a-z]+$/;
 // An extension of the agent can put the time before the message.
 const STAMP = /^\[\d{4}-\d\d-\d\d[^\]\n]*\]\s*/;
@@ -53,4 +54,4 @@ function readQuote(quote) {
   return {name,text:text.slice(tag[0].length).replace(/<\/hc>$/,'').trim()};
 }
 
-module.exports = Object.assign(readAgentMessages,{readQuote});
+module.exports = Object.assign(readAgentMessages,{readQuote,ADDRESS});

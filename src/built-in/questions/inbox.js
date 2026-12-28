@@ -21,7 +21,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   const page = circus.addPage({title:'Inbox',rows,choose,takeEscape});
   const {view,head} = page;
   const mark = create('span',{className:'ask-mark'}),name = create('h1'),time = create('small');
-  const toChat = button('minibtn','Go to the chat',() => goTo(group().chat));
+  const toChat = button('minibtn','Go to the chat',() => goTo(question()));
   const steps = create('div',{className:'ask-steps'}),bar = create('div',{className:'review-bar'},steps),body = create('div',{className:'ask-body'});
   const main = button('mainbtn','',forward),end = create('div',{className:'ask-end'});
   head.append(mark,name,time,toChat);
@@ -34,9 +34,9 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   const question = () => groups().flatMap(({questions}) => questions).find(({key}) => key === current),group = () => question()?.group;
   const context = () => question() && contexts.hasContext(question()) ? contexts.viewOf(question(),'inbox') : undefined;
 
-  function goTo(chat) {
+  function goTo(one) {
     page.close();
-    getStore().openChat(chat);
+    getStore().goTo(one);
   }
   function close(one) {
     return {text:'Closed ' + plain(one.questions[0].prompt),restore:getStore().clearGroups([one])};
@@ -44,7 +44,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   function clear(all) {
     return {text:`Cleared ${all.length} from the Inbox`,restore:getStore().clearGroups(all)};
   }
-  const rowButtons = one => [{icon:'goto',name:'Go to the chat',run:() => goTo(one.chat)},
+  const rowButtons = one => [{icon:'goto',name:'Go to the chat',run:() => goTo(one.questions[0])},
     ...getStore().isSending(one) ? [] : [{icon:'park',name:'Close. The question stays in the chat',run:() => close(one)}]];
   function groupButtons(own) {
     const free = own.filter(one => !getStore().isSending(one));

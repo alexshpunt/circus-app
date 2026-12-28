@@ -240,9 +240,10 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   database.run = () => held;
   await star.click();
   assert.equal(await star.getAttribute('aria-pressed'),'true','The star waits for the database');
+  // The message shows for 1.2 seconds, so the wait for it starts before the failure.
+  const told = at('#toast').getByText('The bookmark was not saved: The disk is full.').waitFor();
   fail();
-  await isSaved(false);
-  await at('#toast').getByText('The bookmark was not saved: The disk is full.').waitFor();
+  await Promise.all([told,isSaved(false)]);
   await openList();
   await at('.browser:visible .visits').getByText('The list of bookmarks did not open: The disk is full.').waitFor();
   database.run = run;

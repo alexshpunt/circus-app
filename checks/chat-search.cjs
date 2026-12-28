@@ -55,6 +55,11 @@ function playHost({TURNS,PART}) {
     if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~']});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
     if (message.op === 'page') send(window.pageFails ? {op:'error',id:message.id,message:window.pageFails} : {op:'done',id:message.id,result:talks[message.session] ? partOf(message.session,message.before) : {updates:[],before:null}});
+    if (message.op === 'chat_in') {
+      const session = {t7:'short',t8:'long'}[message.terminal];
+      send(session ? {op:'done',id:message.id,result:{agent:'pi',session,title:null}} : {op:'error',id:message.id,message:'The terminal is gone'});
+    }
+    if (message.op === 'address') send(window.noAddress ? {op:'error',id:message.id,message:window.noAddress} : {op:'done',id:message.id,result:{short:'t7',long:'t8'}[message.session]});
     if (message.op === 'search') {
       asked.push(message.search);
       if (window.holds && message.search.limit > 10) return window.refuse = () => send({op:'error',id:message.id,message:'It ended'});
@@ -299,6 +304,43 @@ let failed;
     assert.equal(await $('#found [data-again]').count(),0);
     await field.fill('');
 
+    await page.close();
+  }
+  // The address of an agent, from the menu of its chat into the search. Another chat mentions it.
+  {
+    const {page,$,at,key,field,shot,openChat} = await openPlayed();
+    await page.context().grantPermissions(['clipboard-read','clipboard-write']);
+    await openChat(SHORT,'short','At nine');
+    await openChat(LONG,'long','Question 29');
+    const copy = async () => {
+      await $('#tree .row').filter({hasText:SHORT}).click({button:'right'});
+      await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Copy Address'}).click();
+    };
+    await page.evaluate(() => {window.noAddress = 'Its Circus Core is too old for this'});
+    await copy();
+    await at('#toast').getByText('Could not copy the address: Its Circus Core is too old for this').waitFor();
+    await page.evaluate(() => {window.noAddress = ''});
+    await copy();
+    await at('#toast').getByText('Copied t7').waitFor();
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()),'t7');
+
+    await field.click();
+    await key('Control+v');
+    const owner = $('#found > .entry').first();
+    await owner.locator('.word').getByText('t7',{exact:true}).waitFor();
+    assert.equal(await owner.locator('.name').textContent(),SHORT);
+    await $('#found .hits').getByText('The buoy needs paint').waitFor();
+    assert.equal(await owner.locator('.name').textContent(),SHORT,'the chats that mention the address stand below');
+    assert.equal(await $('#found .row .name').filter({hasText:SHORT}).count(),1);
+    await shot('address');
+    await key('Enter');
+    await at('#chat').getByText('At nine').waitFor();
+    // A part of an address and one that no agent has.
+    for (const text of ['t','t77']) {
+      await field.fill(text);
+      await page.waitForTimeout(400);
+      assert.equal(await $('#found .word').filter({hasText:/^t/}).count(),0,text);
+    }
     await page.close();
   }
   // The user asks an agent again that did not tell its sessions.

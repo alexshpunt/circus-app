@@ -20,5 +20,7 @@ module.exports = function showQuestions(circus) {
     tab.paint();
     inbox.paint();
     entry.update();
+    const target = store.takeTarget(circus.chat.id);
+    if (target) blocks.reveal(target);
   });
 };

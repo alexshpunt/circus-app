@@ -11,6 +11,7 @@ function chatMenu(item) {
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
+    {name:'Copy Address',icon:actionIcon('address'),off:noProcess || !shell.sessionOf(item),run:() => copyAddress(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
     ...visibilityRow(item),
@@ -23,6 +24,19 @@ function inChat(item, run) {
   const start = () => run(shell.frame(item.id).contentWindow.demo);
   if (shell.ready(item.id)) start();
   else shell.open(item.id).addEventListener('load',start,{once:true});
+}
+// Another agent reaches this one with the address, such as t7. The next process of the agent can have another one.
+async function copyAddress(item) {
+  let news;
+  try {
+    const address = await shell.addressOf(item);
+    // The press was in this page. The page of a chat has no focus and may not write into the clipboard.
+    await shell.page.navigator.clipboard.writeText(address);
+    news = 'Copied '+address;
+  } catch (error) {
+    news = 'Could not copy the address: '+(error.name === 'NotAllowedError' ? 'the clipboard is blocked here' : error.message);
+  }
+  chat().demo.toast(news);
 }
 function askToRestart(item) {
   const run = () => inChat(item,demo => demo.restart()),busy = busyWith(item);

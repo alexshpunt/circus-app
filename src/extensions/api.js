@@ -269,7 +269,14 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
        */
       terminals:chat.terminals,
       /** Goes to a step in the chat. Returns false when the chat has not loaded it. */
-      showStep:chat.showStep
+      showStep:chat.showStep,
+      /** Goes to an element in the chat, such as a block: opens the work around it, puts it in the middle and lights it up. */
+      showPlace:chat.showPlace,
+      /**
+       * Loads the next older part of the chat. Resolves with true when its blocks are there, and with false when the
+       * chat has its start. Fails when the part did not come, and the chat itself tells why.
+       */
+      loadOlder:chat.loadOlder
     }
   };
 };

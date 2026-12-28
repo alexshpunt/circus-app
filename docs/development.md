@@ -1,6 +1,6 @@
 # Development
 
-Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files.
+Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files and the generated `prototype.html`.
 
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
@@ -38,6 +38,8 @@ node checks/run.mjs chat-settings projects # some of them
 ```
 
 Each check has a browser of its own, so they can run at the same time. A check can fail on a loaded machine only. Run it alone before you look for a fault.
+
+CI runs all of them on GitHub for each push to `main`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and GitHub sends an email about it. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
 `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is. `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system. `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL.
 

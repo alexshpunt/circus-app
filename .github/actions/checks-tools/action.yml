@@ -1,0 +1,32 @@
+name: Tools of the checks
+description: Installs the browser and the font that the checks need.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - name: Install the browser and the font
+      shell: bash
+      run: |
+        set -euo pipefail
+        tools="$RUNNER_TEMP/tools"
+        npm install --prefix "$tools" --no-audit --no-fund playwright-core@1.62.1
+        "$tools/node_modules/.bin/playwright-core" install --with-deps chromium-headless-shell
+        sudo apt-get install -y --no-install-recommends ffmpeg
+        # Selawik is the open font of Microsoft with the letter widths of Segoe UI, which is not free to share.
+        curl -fsSL -o "$RUNNER_TEMP/selawik.zip" https://github.com/microsoft/Selawik/releases/download/1.01/Selawik_Release.zip
+        mkdir -p ~/.local/share/fonts ~/.config/fontconfig
+        unzip -qoj "$RUNNER_TEMP/selawik.zip" '*.ttf' -d ~/.local/share/fonts
+        cat > ~/.config/fontconfig/fonts.conf <<'XML'
+        <?xml version="1.0"?>
+        <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+        <fontconfig>
+          <match target="pattern"><test name="family"><string>Segoe UI</string></test><edit name="family" mode="assign" binding="strong"><string>Selawik</string></edit></match>
+        </fontconfig>
+        XML
+        fc-cache -f
+        fc-match 'Segoe UI'
+        echo "NODE_PATH=$tools/node_modules" >> "$GITHUB_ENV"
+        echo 'CHECKS_MACHINE=1' >> "$GITHUB_ENV"

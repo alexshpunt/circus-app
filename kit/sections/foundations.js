@@ -15,7 +15,7 @@ const swatchCss=`<style>
   .icons svg,.icons .ico {width:16px;height:16px;stroke-linecap:round;stroke-linejoin:round} .icons svg[stroke=black] {stroke:currentColor}
   .icons small {color:var(--muted);font-size:12px}</style>`;
 const icon=(name,svg)=>`<div>${svg}<small>${name}</small></div>`;
-const uiIcons=['panel','side','bottom','window','file','folder','newProject','newChat','archive','trash','clear','history','changes','browser','terminal','skill','prompt','branch','timer','machine','reasoning','mic','find','select','sleep','done'];
+const uiIcons=['panel','side','bottom','window','file','folder','newProject','newChat','archive','trash','clear','history','changes','browser','terminal','skill','prompt','branch','timer','machine','reasoning','mic','find','select','sleep','done','address'];
 const textIcons=['copy','goto','quote','comment','file','skill','prompt','machine','folder','branch','reasoning','mic','side','bottom'];
 const signs=['plus','close','expand','collapse','send','stop','wave','menu','attach','actHide','actShow','latest','spinner'];
 const lineIcon=name=>['copy','goto',...signs.slice(7)].includes(name)?ICONS[name]:textIcon(name);

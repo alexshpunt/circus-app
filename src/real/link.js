@@ -221,6 +221,8 @@
       leaveTerminal(id){screens.delete(id)},
       // The chat of the agent in a terminal: {agent, session, title}.
       chatIn:terminal=>ask({op:'chat_in',terminal}),
+      // The address of the terminal with the agent of a session.
+      addressOf:session=>ask({op:'address',session}),
       bring:extensions=>ask({op:'bring',extensions}),
       history(agent,session){
         return new Promise(resolve=>{

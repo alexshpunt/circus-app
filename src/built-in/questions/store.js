@@ -17,7 +17,7 @@ module.exports = function createStore({chats,storage,changed}) {
   const answers = new Map(),sending = new Set(),faults = new Map();
   // An answer is with the agent before the chat has it: {key: {at, answer}}.
   const sent = new Map();
-  let groups = [];
+  let groups = [],target;
 
   function readChat(chat) {
     const last = new Map(),open = [],closed = [],messages = JSON.parse(heard.get(chat)),cleared = new Set(clearedOf(chat));
@@ -153,7 +153,20 @@ module.exports = function createStore({chats,storage,changed}) {
       sent.delete(key);
       setCleared(chat,clearedOf(chat).filter(one => one !== id));
     },
-    describe:chats.describe,openChat:chats.open,
+    describe:chats.describe,
+    /** Shows the question in its chat, also when that chat is not open yet. */
+    async goTo({chat,key}) {
+      await chats.open(chat);
+      target = {chat,key};
+      changed();
+    },
+    /** The key of the question where this chat must go now. Only once. */
+    takeTarget(chat) {
+      if (target?.chat !== chat) return;
+      const {key} = target;
+      target = undefined;
+      return key;
+    },
     isSending:({id}) => sending.has(id),
     /** Why the last try to send failed, or undefined. */
     faultOf:({id}) => faults.get(id),

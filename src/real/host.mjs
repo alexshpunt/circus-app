@@ -107,6 +107,7 @@ export class AgentHost {
         await this.#endShell(terminal);
         reply({op:'done',id});
       }
+      else if (op === 'address') reply({op:'done',id,result:await this.#addressOf(session)});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});
@@ -223,6 +224,16 @@ export class AgentHost {
   /** A part of our own history. */
   #page(agent, part) {
     return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** The terminal with the agent of the session. */
+  async #addressOf(session) {
+    try {
+      return (await this.#askAgain(() => this.#connection.ask(`/sessions/${encodeURIComponent(session)}/terminal`))).terminal;
+    } catch (error) {
+      // The host gives a reason for each refusal of its own. An older one does not know the question.
+      if (error instanceof Refusal && !error.message) throw new Error('Its Circus Core is too old for this');
+      throw error;
+    }
   }
   /** The next search from the same field of the page takes the place of this one. */
   async #search({field,...search}, send) {

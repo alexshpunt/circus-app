@@ -5,7 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 
 const errors = [];
-const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Change Icon','Stop','Sleep','Hide','Delete'];
+const CHOICES = ['Restart','Fork','Rename','Reset to Default Name','Change Icon','Copy Address','Stop','Sleep','Hide','Delete'];
 
 async function open(browser) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
@@ -46,6 +46,7 @@ async function openMenu({page,row,menu,choice,isFocused,current}) {
   const place = await menu.boundingBox();
   assert.ok(Math.abs(place.x - at.x) < 2 && Math.abs(place.y - at.y) < 2,'the menu is at the pointer');
   assert.ok(await choice('Stop').isDisabled(),'an idle agent has nothing to stop');
+  assert.ok(await choice('Copy Address').isDisabled(),'a chat of the samples has no agent');
   await shot(page,'open');
   await page.keyboard.press('Escape');
   assert.ok(await isFocused('Backend'));

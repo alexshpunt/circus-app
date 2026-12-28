@@ -39,5 +39,5 @@ test('the scripts of the app compile', () => {
 
 test('the prototype keeps the samples', () => {
   const prototype = assemble(read, JSON.parse(read('example.json')));
-  for (const word of ['Fieldwork','Lantern Goods','Product launch','UI Kit (prototype)']) assert.ok(prototype.includes(word), word);
+  for (const word of ['Fieldwork','Lantern Goods','Product launch','Open the UI kit (prototype only)']) assert.ok(prototype.includes(word), word);
 });

@@ -1,0 +1,60 @@
+name: nightly
+
+# Every night all checks run on main. The report also reads the last nightly run of Circus Core, which has no issues of its own.
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: Report a failure on purpose, to test the issue and its email.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  # Keeps one open issue for each program while its nightly fails. GitHub sends an email about the issue and its comments.
+  # The next run that passes closes the issue. A cancelled run reports nothing.
+  report:
+    needs: ci
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open, update or close the issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_RESULT: ${{ inputs.simulate_failure && 'failure' || needs.ci.result }}
+          CORE: alexshpunt/circus-core
+        run: |
+          set -euo pipefail
+          report() {
+            local title="$1 nightly is failing" result="$2" url="$3" number
+            number="$(gh issue list --repo "$GITHUB_REPOSITORY" --label nightly --state open --limit 100 --json number,title \
+              | jq -r --arg title "$title" 'map(select(.title == $title)) | .[0].number // empty')"
+            case "$result" in
+              success)
+                if [[ -n "$number" ]]; then gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly passed again: $url"; fi;;
+              failure)
+                if [[ -n "$number" ]]; then gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "The nightly failed again: $url"
+                else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label nightly --assignee "$GITHUB_REPOSITORY_OWNER" \
+                  --body "The nightly run failed: $url"$'\n\n''Each failed night adds a comment. The next night that passes closes this issue.'
+                fi;;
+              *) echo "$1: nothing to report, the result is $result.";;
+            esac
+          }
+          gh label create nightly --repo "$GITHUB_REPOSITORY" --color B60205 --description 'A nightly run is failing' --force
+          report 'Circus App' "$APP_RESULT" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          core="$(gh api "repos/$CORE/actions/workflows/ci.yml/runs?event=schedule&status=completed&per_page=1")"
+          report 'Circus Core' "$(jq -r '.workflow_runs[0].conclusion // "none"' <<<"$core")" "$(jq -r '.workflow_runs[0].html_url // ""' <<<"$core")"
