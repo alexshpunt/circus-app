@@ -12,6 +12,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
   const running = new Map(),followers = new Set();
   const halves = builtIn.filter(({window}) => window);
 
+  const tellCalls = () => chats.callUser([...running.values()].flatMap(({calls = []}) => calls));
   function takeBack(own) {
     own.given = undefined;
     for (const undo of own.undo.splice(0).reverse()) undo();
@@ -76,6 +77,16 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
         findBlocks:(language, run, ids) => chats.findBlocks(language,guard(run),ids),
         /** Calls run(ids) at most once in a second, after something happened in these chats or a chat left the list. */
         watch(run) {own.undo.push(chats.watch(guard(run)))},
+        /** ids: all chats where the extension waits for the user now. Their cards say "Needs you". */
+        callUser(ids) {
+          if (own.error || running.get(name) !== own) return;
+          if (!own.calls) own.undo.push(() => {
+            own.calls = undefined;
+            tellCalls();
+          });
+          own.calls = ids;
+          tellCalls();
+        },
         /** Shows the chat to the user. */
         open:chats.open,
         /** Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not arrive. */

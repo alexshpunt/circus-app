@@ -114,7 +114,7 @@ function connectExtensions(switches) {
         const item = get(id),{machine,folder} = item && shell.sessionOf(item) || {};
         return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};
       },
-      findBlocks,write:writeToChat,
+      findBlocks,write:writeToChat,callUser,
       open:id => requestTopic(get(id)),
       watch(run) {
         chatWatchers.add(run);

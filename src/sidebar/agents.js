@@ -1,12 +1,29 @@
 // The states of the agents on the cards. The chat window owns the state of its agent. A chat that was not
 // opened yet shows the state of its last turn.
-const {agentOf,shown,mostUrgent,word:stateWord,fact,news} = require('agents/state');
+const {agentOf,shown,mostUrgent,word:stateWord,fact,news,ASKS} = require('agents/state');
 const light = '<span class="light" aria-hidden="true"></span>';
 const windows = new Map(), announced = new Map();
 let away = false, paused = false, notify;
 
+// Chats with a question in a reply. The turn of the agent can be over then, and the agent can sleep: an answer wakes it.
+let calls = new Set();
+const asksInReply = item => calls.has(item.id) && !item.parked && !['needs','failed'].includes(item.agent?.state);
 function agentState(item) {
-  return isLauncher(item) ? '' : shown(item.agent ?? {state:'idle'},item);
+  if (isLauncher(item)) return '';
+  return asksInReply(item) ? 'needs' : shown(item.agent ?? {state:'idle'},item);
+}
+/** ids: all chats that have such a question now. */
+function callUser(ids) {
+  const before = calls;
+  calls = new Set(ids);
+  if (calls.size === before.size && calls.isSubsetOf(before)) return;
+  patchAgents();
+  for (const id of calls.difference(before)) {
+    const item = get(id);
+    if (!item?.awake || !asksInReply(item)) continue;
+    $('#news').textContent = item.name+': '+ASKS;
+    if (away) notify?.({id,name:item.name,text:ASKS,open:() => requestTopic(item)});
+  }
 }
 function stateMark(id, state, quiet) {
   const label = stateWord(state,quiet);
@@ -21,7 +38,7 @@ function topicState(item) {
   const state = agentState(item);
   const {classes,word} = stateMark(item.id,state,item.agent?.quiet);
   const asleep = isLauncher(item) || !item.awake;
-  const about = !item.parked && !isLauncher(item) && fact(item.agent ?? {state:'idle'},item);
+  const about = !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : fact(item.agent ?? {state:'idle'},item));
   const others = workspace.others(item.id).map(id => get(id).name).join(', ');
   return {word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
     classes:[classes,asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};

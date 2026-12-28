@@ -99,6 +99,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - Motion means work. Without work nothing moves, and with reduced motion nothing moves at all.
 - If the user has to act, a word comes with the color.
+- A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. A background question counts only when it is urgent: the agent works on without the answer.
 - A folded project shows the most urgent state inside.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 

@@ -1,6 +1,6 @@
 // What an agent does and what the user sees of it. The chat keeps the facts in its last turn:
 // waits, fault, quiet and working. The sidebar, the chat and the notifications read them here.
-const SILENCE = 180;
+const SILENCE = 180,ASKS = 'Asks a question';
 const urgency = ['needs','failed','done','frozen','working'];
 const faults = {link:'Lost the connection to the model',exit:'The agent exited unexpectedly'};
 const minutes = seconds => Math.floor(seconds / 60) + ' min';
@@ -41,7 +41,7 @@ function doing({step,quiet}) {
 function fact(agent, {awake = true,unread = false} = {}) {
   if (!awake) return 'Asleep. A message wakes the agent.';
   if (agent.state === 'working') return doing(agent);
-  if (agent.state === 'needs') return agent.waits.command ? 'Asks for permission' : 'Asks a question';
+  if (agent.state === 'needs') return agent.waits.command ? 'Asks for permission' : ASKS;
   if (agent.state === 'failed') return agent.fault;
   return unread ? 'Finished, not read yet' : '';
 }
@@ -49,4 +49,4 @@ function news(agent) {
   if (agent.state === 'needs') return agent.waits.command ? 'Asks to run: ' + agent.waits.command : agent.waits.text;
   return agent.fault || '';
 }
-module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,faults};
+module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,faults,ASKS};

@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../src/extensions/window.js',import.meta.ur
 
 /** Starts the window halves with one extension. Returns what the window got and the switch. */
 function openWindow(script) {
-  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set();
+  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),calls = [];
   let isOn = true,tell;
   new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
   const halves = module.exports({
@@ -19,12 +19,12 @@ function openWindow(script) {
       return {update(facts) {Object.assign(button,facts)},remove:() => buttons.delete(button)};
     },
     openPage() {},
-    chats:{watch(run) {
+    chats:{callUser:ids => calls.push(ids),watch(run) {
       watchers.add(run);
       return () => watchers.delete(run);
     }}
   });
-  return {halves,brought,buttons,watchers,listeners,turn(on) {isOn = on;tell()}};
+  return {halves,brought,buttons,watchers,listeners,calls,turn(on) {isOn = on;tell()}};
 }
 const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new Error('No page')}});
 circus.chats.watch(ids => button.update({count:ids.length}));
@@ -55,6 +55,12 @@ test('a chat gets the value of the window half, also when it opens later or the 
   turn(false);
   turn(true);
   assert.equal(got.length,2);
+});
+
+test('a chat stops to wait for the user when the extension goes off',() => {
+  const {calls,turn} = openWindow(`circus.chats.callUser(['n1']);circus.chats.callUser(['n1','n2'])`);
+  turn(false);
+  assert.deepEqual(calls,[['n1'],['n1','n2'],[]]);
 });
 
 test('an error of the window half turns the extension off in each chat',() => {
