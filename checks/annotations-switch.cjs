@@ -98,7 +98,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
   {
     const page = await open();
     const app = await openWithExtensions(page,{extensions:{sky:'Sky'},entries:[],readFile:() => SKY,reply:'Look at the sky tonight.\n\nIt will be clear.'});
-    const at = selector => app.locator(selector),field = at('#input'),draft = at('.annotations');
+    const at = selector => app.locator(selector),field = at('#input'),message = at('#composer .ProseMirror:visible, #input:visible'),draft = at('.annotations');
     const canvas = at('.sky canvas'),popup = at('.sky .review-thread'),words = popup.locator('textarea'),marked = () => canvas.getAttribute('data-marked');
     const press = (x,y) => canvas.click({position:{x,y}});
     async function write(text,where = popup) {
@@ -156,7 +156,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await at('.reply').getByText('It will be clear.').click({clickCount:3});
     await page.waitForTimeout(200);
     assert.deepEqual(await left(app),[]);
-    await field.click();
+    await message.click();
     await page.keyboard.press('Control+End');
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.sent.length > 0);
@@ -170,7 +170,7 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     await comment('Blue');
     await at('.reply').first().getByText('It will be clear.').click({clickCount:3});
     await comment('Bring a coat',chatPopup);
-    await field.click();
+    await message.click();
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.sent.length > 1);
     assert.equal(await marked(),'Altair');
@@ -179,14 +179,19 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     assert.equal(await field.inputValue(),'');
     assert.equal(await marked(),'');
     assert.deepEqual(await left(app),[]);
+    await turn(page,app,true);
+    assert.equal(await marked(),'Altair','a sent comment is lost');
+    assert.equal(await at('.reply .quote-tag').count(),1,'a sent comment on the chat is lost');
+
+    // After a start, the chat keeps only the comments on its contents.
+    await turn(page,app,false);
     await page.waitForTimeout(600);
     await reloadNative(page);
     await at('.reply').first().waitFor();
     assert.deepEqual(await left(app),[],'the switch is forgotten after a start');
     await turn(page,app,true);
     await openView(app,'Sky');
-    assert.equal(await marked(),'Altair','a sent comment is lost');
-    assert.equal(await at('.reply .quote-tag').count(),1);
+    assert.equal(await marked(),'Altair','a sent comment is lost after a start');
     await page.close();
   }
 
