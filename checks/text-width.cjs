@@ -1,4 +1,4 @@
-// The width of the text: the three dots after the name of a chat set it for all chats, and it stays.
+// The width of the text: the three dots next to the button of the side panel set it for all chats, and it stays.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -7,12 +7,12 @@ const {openView} = require('./lib/panel.cjs');
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({viewport:{width:1600,height:900}}),errors = [];
+  const page = await browser.newPage({viewport:{width:1800,height:900}}),errors = [];
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.stack));
   await openNative(page);
   const app = appOf(page),at = selector => app.locator(selector);
-  const dots = page.locator('.chat-bar:visible').getByTitle('Text width'),menu = page.locator('.width-menu.show');
+  const dots = at('#textWidth'),menu = at('.width-menu.show');
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/text-width-${name}.png`});
   const open = async name => {
     await at('#projects').getByTitle(new RegExp('^Open '+name+'( · |$)')).click();
@@ -39,18 +39,20 @@ const {openView} = require('./lib/panel.cjs');
   };
 
   await open('Backend');
-  // The dots stand right after the name, with the gap of all small buttons.
-  const gap = await page.evaluate(() => {
-    const bar = document.querySelector('.window').shadowRoot.querySelector('.chat-bar');
-    return bar.querySelector('.icon-button').getBoundingClientRect().left - bar.querySelector('.chat-tab').getBoundingClientRect().right;
+  // The dots stand to the left of the button of the side panel, with the gap of all small buttons.
+  const gap = await at('#chatHeader').evaluate(header => {
+    const edge = (id,side) => header.querySelector(id).getBoundingClientRect()[side];
+    return [edge('#actToggle','left') - edge('#textWidth','right'),edge('#actToggle','top') - edge('#textWidth','top')];
   });
-  assert.equal(gap,0,'the plates have 2px of room each');
+  assert.deepEqual(gap,[0,0],'the plates have 2px of room each');
 
   const wide = await width();
   await dots.click();
   assert.deepEqual(await menu.locator('[aria-checked=true]').allInnerTexts(),['Wide Text']);
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
   await shot('menu');
+  const ends = await menu.evaluate(node => node.getBoundingClientRect().right - document.getElementById('textWidth').getBoundingClientRect().right);
+  assert.ok(Math.abs(ends) <= 1,`the menu ends ${ends}px from the end of its button`);
   // The keys work, and the focus goes back to the button.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
@@ -60,14 +62,14 @@ const {openView} = require('./lib/panel.cjs');
   await choose('Narrow Text');
   const narrow = await width();
   await shot('narrow');
-  for (const [seen,line] of [[wide,780],[medium,650],[narrow,520]]) assert.ok(Math.abs(seen - line) <= 1,`${wide}, ${medium}, ${narrow}`);
+  for (const [seen,line] of [[wide,1040],[medium,780],[narrow,520]]) assert.ok(Math.abs(seen - line) <= 1,`${wide}, ${medium}, ${narrow}`);
 
   // At the end of the chat the end stays in view. In the middle the text that the user reads stays.
   const chat = at('#chat'),toEnd = () => chat.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight);
   assert.ok(await toEnd() < 2);
   await choose('Wide Text');
   assert.ok(await toEnd() < 2);
-  await page.setViewportSize({width:1600,height:420});
+  await page.setViewportSize({width:1800,height:420});
   await chat.hover();
   await page.mouse.wheel(0,-150);
   await page.waitForTimeout(300);
@@ -80,7 +82,7 @@ const {openView} = require('./lib/panel.cjs');
   await choose('Narrow Text');
   await page.waitForTimeout(100);
   assert.ok(Math.abs(await read() - before) < 2,`the text moved from ${before} to ${await read()}`);
-  await page.setViewportSize({width:1600,height:900});
+  await page.setViewportSize({width:1800,height:900});
 
   // All chats have it, also next to the side panel and after a start of the app.
   await open('Website');
@@ -88,6 +90,19 @@ const {openView} = require('./lib/panel.cjs');
   await openView(app,'Files');
   assert.ok(await width() <= narrow + 1);
   await shot('panel');
+  // The dots stay in the header of the chat. An expanded panel hides the text and its button.
+  await dots.click();
+  await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
+  await shot('panel-menu');
+  assert.ok(await menu.getByRole('menuitemradio').evaluateAll(rows => rows.length === 3 && rows.every(row => {
+    const {left,right,top,bottom} = row.getBoundingClientRect();
+    return row.contains(document.elementFromPoint((left + right)/2,(top + bottom)/2));
+  })),'nothing covers the menu next to the panel');
+  await page.keyboard.press('Escape');
+  await at('#expandPanel').click();
+  await dots.waitFor({state:'hidden'});
+  await at('#expandPanel').click();
+  await dots.waitFor();
   await reloadNative(page);
   await at('#chat .turn').first().waitFor();
   assert.equal(await at('html').getAttribute('data-text-width'),'narrow');
@@ -102,7 +117,7 @@ const {openView} = require('./lib/panel.cjs');
 
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('The three dots after the name set one width of the text for all chats.');
+  console.log('The three dots next to the button of the side panel set one width of the text for all chats.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

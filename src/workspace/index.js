@@ -46,7 +46,7 @@ function build() {
   drop = require('workspace/drop')({area,root,page:shell.page,least,current:() => space,stripAt,idOf});
   sashes = require('workspace/sashes')({area,least,place});
   listenToTabs();
-  textWidth = require('workspace/text-width')({root:body,page:shell.page,changed() {if (space) place()}});
+  textWidth = require('workspace/text-width')({page:shell.page,changed() {if (space) place()}});
   const chat = () => shell.current().demo,actionIcon = require('action-icons');
   const kitButton = bar.querySelector('#kitToggle');
   require('brand-menu')({root:body,items:[
@@ -144,6 +144,7 @@ function loaded(id) {
     chats.page(open && chat.demo.pages.rows());
     if (isNew) place();
   };
+  chat.demo.chooseTextWidth = textWidth.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));
   if (wanted?.active === id) commit();

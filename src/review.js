@@ -34,7 +34,7 @@ function showRecents(){
 window.demo={
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook:()=>titleSettings?.paint(),showOwner:()=>showOwner?.(),createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
-  setTextWidth:require('text-width')({chat:$('chat'),fit(){fitDraftToColumns();followColumns()}}),
+  ...(panels&&{setTextWidth:require('text-width')({chat:$('chat'),button:$('textWidth'),choose:width=>window.demo.chooseTextWidth(width),fit(){fitDraftToColumns();followColumns()}})}),
   focusDraft:()=>draftEditor.focus(),
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},

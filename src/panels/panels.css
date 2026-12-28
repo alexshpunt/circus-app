@@ -77,7 +77,12 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 .tabbed :is(#titlebar,#paneTitle) {visibility:hidden}
 .tabbed #paneTitle {flex:1;margin-right:0}
 .home #main #chatHeader {display:flex;position:absolute;z-index:2;inset:0 0 auto}
-.home #main #actToggle {display:none}
+/* A new chat has no text yet, and here the panel takes the place of the text. */
+.home #main #actToggle,.home #main #textWidth,#main.split.compact-pane #textWidth {display:none}
+#main.expanded #textWidth {visibility:hidden}
+/* Two buttons with 2px of room each stand 4px apart. */
+#textWidth + #actToggle {margin-left:-4px}
+#main.split:not(.compact-pane) #chatHeader {padding-right:calc(var(--edge-gap) - 2px)}
 .home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
 #paneTabs {min-width:0;align-self:stretch;display:flex;align-items:stretch;gap:4px;overflow-x:auto;scrollbar-width:none}
 #expandPanel {margin-left:auto}

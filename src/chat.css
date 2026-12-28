@@ -22,10 +22,10 @@
 #main .divider{width:39.6px;cursor:default}
 #main:not(.noact) .divider{cursor:col-resize}
 #main .divider::before{left:18px}
-/* The turns and the composer keep to one column. --line is 120, 100 or 80 characters of 6.5px,
+/* The turns and the composer keep to one column. --line is 160, 120 or 80 characters of 6.5px,
    see docs/text-width.md. */
-#main{--chat-inset:25.3px;--turn-inset:7.7px;--line:780px;--most:calc(var(--line) + 2*var(--turn-inset))}
-[data-text-width=medium] #main{--line:650px}
+#main{--chat-inset:25.3px;--turn-inset:7.7px;--line:1040px;--most:calc(var(--line) + 2*var(--turn-inset))}
+[data-text-width=medium] #main{--line:780px}
 [data-text-width=narrow] #main{--line:520px}
 #chat{padding-inline:var(--chat-inset)}
 #chat .turn{width:min(100%,var(--most));margin:auto;padding:0 var(--turn-inset) 6.6px}

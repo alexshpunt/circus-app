@@ -6,7 +6,7 @@ const tabOf = id => root.querySelector(`.chat-tab[data-chat="${id}"]`);
 function paintStrips(panes) {
   for (const [id,strip] of strips) {
     if (panes.some(({pane}) => pane.id === id)) continue;
-    strip.parentElement.remove();
+    strip.remove();
     strips.delete(id);
   }
   for (const {pane,x,y,w} of panes) {
@@ -17,15 +17,10 @@ function paintStrips(panes) {
       strip.setAttribute('role','tablist');
       strip.setAttribute('aria-label','Chats');
       strips.set(pane.id,strip);
-      const bar = document.createElement('div');
-      bar.className = 'chat-bar';
-      bar.append(strip,textWidth.button());
-      area.append(bar);
+      area.append(strip);
     }
     strip.pane = pane;
-    strip.parentElement.classList.toggle('covered',pane.active === covered);
-    // A new chat has no text yet. A chat that went to the archive leaves an empty pane for a moment.
-    strip.nextElementSibling.hidden = !pane.tabs.includes(pane.active) || !!chats.describe(pane.active).launcher;
+    strip.classList.toggle('covered',pane.active === covered);
     strip.at = {x,y,w};
     const tabs = pane.tabs.map(id => paintTab(tabIn(strip,id) ?? createTab(id),pane));
     if (tabs.some((tab,index) => strip.children[index] !== tab) || strip.children.length > tabs.length) {
@@ -72,16 +67,16 @@ function paintTab(tab, pane) {
 function fitStrip(id) {
   const frame = shell.frame(id),strip = tabOf(id)?.parentElement;
   if (!strip) return;
-  const {x,y,w} = strip.at,bar = strip.parentElement;
+  const {x,y,w} = strip.at;
   let left = 6,right = 138;
   if (frame && !frame.hidden) {
     const name = frame.contentDocument.getElementById('paneTitle').getBoundingClientRect();
-    bar.hidden = !name.width;
+    strip.hidden = !name.width;
     if (!name.width) return;
     left = name.left+(x > 0 ? 1 : 0);
     right = frame.contentWindow.innerWidth-name.right;
   }
-  Object.assign(bar.style,{left:`calc(${share(x)} + ${left}px)`,top:`calc(${share(y)} + ${y > 0 ? 1 : 0}px)`,
+  Object.assign(strip.style,{left:`calc(${share(x)} + ${left}px)`,top:`calc(${share(y)} + ${y > 0 ? 1 : 0}px)`,
     maxWidth:`calc(${share(w)} - ${left+right}px)`});
   revealTab(strip,id);
 }

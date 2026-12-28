@@ -14,13 +14,11 @@ module.exports = `
 .panes {position:relative;flex:1;min-width:0}
 
 /* The tabs lie over the name in the header of the chat. The header is below them, with its color and its line. */
-.chat-bar {position:absolute;z-index:1;display:flex;align-items:center;height:calc(var(--bar-height) - 1px)}
-.chat-bar:is([hidden],.covered),.chat-bar>.icon-button[hidden] {display:none}
 .chat-strip {
-  position:relative;display:flex;align-items:center;min-width:0;height:100%;
+  position:absolute;z-index:1;display:flex;align-items:center;height:calc(var(--bar-height) - 1px);
   overflow-x:auto;scrollbar-width:none;user-select:none;touch-action:none;
 }
-.chat-strip::-webkit-scrollbar {display:none}
+.chat-strip::-webkit-scrollbar,.chat-strip:is([hidden],.covered) {display:none}
 .chat-tab {
   position:relative;isolation:isolate;display:flex;align-items:center;flex:0 1 auto;min-width:min(112px,100%);max-width:260px;
   height:var(--action-hit);font:14px/20px 'Segoe UI',system-ui,sans-serif;color:var(--ink-secondary);
