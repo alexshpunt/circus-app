@@ -373,7 +373,7 @@ function historyShots(turn){
   return '<div class="history-shots">'+turn.shots.map(index=>`<img src="${host.shots[index]}" alt="Screenshot ${index+1}" loading="lazy">`).join('')+'</div>';
 }
 const {patchContent,keepSelection,stepOnce}=require('patch');
-const {withName:nameRecordings}=require('speech/voice-text');
+const {withName:nameRecordings}=require('speech/voice-text'),{withoutPlaces:withoutFiles}=require('message/attached-file');
 const deliveryIcons={"rpc-steer":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/></svg>","rpc-follow-up":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.5V8l2.5 1.5\"/></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 8.5 3.5 3.5L13 4.5\"/></svg>"};
 function receipt(turn,side=false){
   if(!turn.receipt)return '';

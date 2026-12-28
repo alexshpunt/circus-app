@@ -269,6 +269,12 @@
   "speech/voice-text": [
     "../../speech/voice-text.js"
   ],
+  "message/attached-file": [
+    "../../message/attached-file.js"
+  ],
+  "real/keep-file": [
+    "../../real/keep-file.js"
+  ],
   "real/pictures": [
     "../../real/pictures.js"
   ],

@@ -31,7 +31,7 @@ const draftEditor=(()=>{
     return 'attachment:'+Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
   }
   const {writeCommand}=require('real/commands');
-  const voiceText=require('speech/voice-text');
+  const voiceText=require('speech/voice-text'),{isPlace:isFilePlace}=require('message/attached-file');
   const imagePattern=/!\[[^\]]*\]\((attachment:[a-f0-9-]+)\)/g;
   let attached=[],files=[],previous='',view,source,original,selection,oldSelection;
   const back=[],forward=[];
@@ -57,14 +57,14 @@ const draftEditor=(()=>{
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
   }
   /*RESOURCES*/
-  // The file of a recording that the agent host kept. The embeds draw its player.
-  function recordingPlace(token){
-    const address=token.attrGet('src');
-    return token.content===voiceText.NAME&&address.startsWith('/')&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:voiceText.NAME},esc);
+  // A recording or a file of the user on the machine of the agent. The embeds draw it.
+  function keptPlace(token){
+    const address=token.attrGet('src'),isKept=token.content===voiceText.NAME?address.startsWith('/'):isFilePlace(decodeURIComponent(address));
+    return isKept&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:token.content},esc);
   }
   function dress(md,options){
     md.enable('table');
-    md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||recordingPlace(tokens[i])||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
+    md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||keptPlace(tokens[i])||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
     md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
     require('copy-block').addTo(md,ICONS.copy,options);
     return md;

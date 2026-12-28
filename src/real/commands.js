@@ -34,7 +34,7 @@ function groupCommands(commands) {
   return groups.filter(({entries}) => entries.length);
 }
 
-/** A message with the chosen command in words. An agent takes one only at the start, before a space. */
+/** A message with the chosen or typed command in front of its attachments. An agent takes one only at the start, before a space. */
 function writeCommand(message, assets) {
   let command;
   const rest = message.replace(REFERENCE,(reference,key) => {
@@ -43,8 +43,8 @@ function writeCommand(message, assets) {
     command ??= invoke;
     return '';
   }).trim();
-  if (!command) return message;
   const pictures = rest.match(LEADING_PICTURES)?.[0] ?? '',words = rest.slice(pictures.length);
+  if (!command) return pictures && words.startsWith('/') ? `${words}\n\n${pictures.trim()}` : message;
   const call = words && command + (BLOCK.test(words) ? ' \n\n' : ' ') + words;
   return [call || command,pictures.trim()].filter(Boolean).join('\n\n');
 }

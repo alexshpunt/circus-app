@@ -29,7 +29,8 @@ const agentMessages=require('message/from-agent').createAgentMessages({
 function connectChat(){
   const start={...cfg.state};
   showMachines();
-  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio()});
+  const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
+    keepFile:asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset)});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,state:st,clock,pictures,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
