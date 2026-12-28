@@ -16,7 +16,8 @@ module.exports = function createPicker(kit, {lists,align}) {
     element.dataset.tab = name;
     return element;
   });
-  box.querySelector('.tab-row').append(...tabs);
+  const row = box.querySelector('.tab-row');
+  row.append(...tabs);
   if (tabs.length < 2) {
     box.querySelector('.tab-bar').remove();
     content.setAttribute('role','group');
@@ -60,7 +61,7 @@ module.exports = function createPicker(kit, {lists,align}) {
     return true;
   }
 
-  box.querySelector('[role=tablist]').onclick = event => {
+  row.onclick = event => {
     const name = event.target.closest('.tab')?.dataset.tab;
     if (!name || name === tab) return;
     open(name);
