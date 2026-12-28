@@ -1,7 +1,6 @@
 // The Inbox: the open questions of all chats, in place of the chats. The sidebar has the list.
 const {create,button} = require('./dom');
-const {createForm,answerByKeys,createFault,sendText,drawSteps} = require('./form');
-const {isAnswered} = require('./text');
+const {createForm,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
 
 const LOOKS = [
   {icon:'M8 1.75 15 14H1ZM8 6v4M8 12v.2',color:'Coral',tint:true},
@@ -27,8 +26,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     getStore().openChat(chat);
   });
   const steps = create('div',{className:'ask-steps'}),bar = create('div',{className:'review-bar'},steps),body = create('div',{className:'ask-body'});
-  const main = button('mainbtn','',forward),part = button('minibtn','',() => contexts.send(group())),end = create('div',{className:'ask-end'});
-  part.title = 'Ctrl+Enter';
+  const main = button('mainbtn','',forward),end = create('div',{className:'ask-end'});
   head.append(mark,name,time,toChat);
   view.classList.add('ask-user-tab','ask-inbox');
   view.append(bar,body);
@@ -37,13 +35,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
 
   const groups = () => getStore()?.groups() ?? [];
   const question = () => getStore()?.find(current),group = () => question()?.group;
-  const isOpen = one => !isAnswered(getStore().answerOf(one));
   const context = () => question() && contexts.hasContext(question()) ? contexts.viewOf(question(),'inbox') : undefined;
-  /** The open questions of the group after this one, then those before it. */
-  function others() {
-    const all = group().questions,at = all.indexOf(question());
-    return [...all.slice(at + 1),...all.slice(0,at)].filter(isOpen);
-  }
 
   function rowOf(one) {
     const store = getStore(),{id,chat,level,questions:[first]} = one,number = one.questions.length;
@@ -68,7 +60,7 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
   }
 
   function drawQuestion(own) {
-    form = createForm(own,{kit,store:getStore(),actions:[main,part],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
+    form = createForm(own,{kit,store:getStore(),actions:[main],shelf:contexts.shelfOf(own,comment => context().reveal(comment))});
     const answer = create('div',{className:'ask-answer'},form.box,end);
     body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'inbox',answer,size) : answer);
   }
@@ -95,22 +87,20 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     }
     // The files need their place on the page.
     if (page.isOpen() && context() && !context().page()) context().show();
-    const chat = store.describe(own.chat),isSending = store.isSending(own.group),left = others(),fault = store.faultOf(own.group);
+    const chat = store.describe(own.chat),isSending = store.isSending(own.group),next = nextOpen(store,own),wait = waitText(store,own.group),fault = store.faultOf(own.group);
     mark.innerHTML = chat?.icon ?? '';
     name.textContent = chat?.name ?? '';
     time.textContent = timeText(own.at);
     form.paint();
-    main.textContent = left.length && !isSending ? 'Next' : sendText(store,own.group);
-    main.title = left.length ? 'Enter' : 'Enter or Ctrl+Enter';
-    main.disabled = isSending || !left.length && !store.count(own.group);
-    part.hidden = isSending || !left.length || !store.count(own.group);
-    part.textContent = sendText(store,own.group);
+    main.textContent = next && !isSending ? 'Next' : sendText(store,own.group);
+    main.title = next ? 'Enter' : wait || 'Enter or Ctrl+Enter';
+    main.disabled = isSending || !next && !!wait;
     end.replaceChildren(...fault ? [createFault(fault,() => contexts.send(own.group))] : []);
     steps.replaceChildren(...bar.hidden ? [] : drawSteps(kit,store,own.group.questions,own,choose));
   }
   function forward() {
     if (!question() || main.disabled) return;
-    const [next] = others();
+    const next = nextOpen(getStore(),question());
     if (next) choose(next.key);
     else contexts.send(group());
   }
@@ -126,6 +116,6 @@ module.exports = function createInbox(circus, {getStore,contexts}) {
     return true;
   }
   contexts.readByKeys(view,context);
-  answerByKeys(view,{store:getStore,current:question,form:() => form,forward,step,send:() => group() && contexts.send(group())});
+  answerByKeys(view,{store:getStore,current:question,form:() => form,forward,send:forward,step});
   return {paint:() => {if (page.isOpen()) paint()}};
 };

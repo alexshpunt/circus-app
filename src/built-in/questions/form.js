@@ -13,7 +13,7 @@ function placeholderOf({skip,picked}, hasOptions) {
 
 /**
  * aside: next to the question. actions: below the field. shelf: the comments on the context. openFile(path): makes the
- * names of the context files links. Returns {box, paint(), focus()}.
+ * names of the context files links. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
  */
 function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}) {
   const {prompt,multi,options,urgent,now,files} = question;
@@ -49,7 +49,7 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile}
     box.inert = store.isSending(question.group);
   }
   paint();
-  return {box,paint,focus:field.focus};
+  return {box,paint,focus:field.focus,start:() => rows.length ? rows[0].focus({preventScroll:true}) : field.focus()};
 }
 
 const hasModifier = ({ctrlKey,altKey,metaKey}) => ctrlKey || altKey || metaKey;
@@ -63,7 +63,7 @@ function chooseByKey(question, store, event) {
   else return false;
   return true;
 }
-/** The keys of a view with one question: Enter goes on, Ctrl+Enter sends, ← and → change the question, a letter starts an own answer. */
+/** The keys of a view with one question: Enter goes on, Ctrl+Enter sends or goes to what has no answer, ← and → change the question, a letter starts an own answer. */
 function answerByKeys(box, {store,current,form,forward,send,step}) {
   box.addEventListener('keydown',event => {
     const {key,target} = event;
@@ -94,8 +94,18 @@ function createFault(message, retry) {
   return fault;
 }
 function sendText(store, group) {
-  const number = store.count(group);
+  const number = group.questions.length;
   return store.isSending(group) ? 'Sending…' : number > 1 ? `Send ${count(number,'answer')}` : 'Send answer';
+}
+/** Why the answers cannot go yet, or an empty text. */
+function waitText(store, group) {
+  const number = store.missing(group);
+  return !number ? '' : group.questions.length === 1 ? 'No answer yet' : `${count(number,'question')} without answer`;
+}
+/** The question of the same group that needs an answer next: after this one, then before it. */
+function nextOpen(store, question) {
+  const {questions} = question.group,at = questions.indexOf(question);
+  return [...questions.slice(at + 1),...questions.slice(0,at)].find(one => !isAnswered(store.answerOf(one)));
 }
 /** One button for each question of the group, with its state. */
 function drawSteps(kit, store, questions, current, show) {
@@ -108,4 +118,4 @@ function drawSteps(kit, store, questions, current, show) {
   });
 }
 
-module.exports = {createForm,leadOf,isSendKey,chooseByKey,answerByKeys,createFault,sendText,drawSteps};
+module.exports = {createForm,leadOf,isSendKey,chooseByKey,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps};

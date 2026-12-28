@@ -15,11 +15,13 @@ module.exports = function createContexts(circus, getStore) {
     if (targets.has(key)) return targets.get(key);
     const store = getStore(),save = () => store.find(key) && store.change(store.find(key),{comments:target.marks()});
     const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed:save,
-      // "Send now" sends the whole answer, and the question is over.
+      // "Send now" sends the whole answer, and the question is over. With other questions open the comment waits for them.
       send(mark) {
         mark.sent = false;
         save();
-        send(store.find(key).group);
+        const {group} = store.find(key);
+        if (store.missing(group)) kit.toast('Added to your answer. It goes when the other questions have an answer too');
+        else send(group);
       }});
     targets.set(key,target);
     return target;

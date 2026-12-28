@@ -1,6 +1,6 @@
 // The tab Questions: one question with its context, or all questions of the chat, also those that are over.
 const {create,button,drawing} = require('./dom');
-const {createForm,leadOf,answerByKeys,createFault,sendText,drawSteps} = require('./form');
+const {createForm,leadOf,answerByKeys,createFault,sendText,waitText,nextOpen,drawSteps} = require('./form');
 const {isAnswered,toRow} = require('./text');
 
 const ALL = 'all',UNANSWERED = 'No answer',ANSWERED = 'Answered';
@@ -23,7 +23,6 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   const all = button('','All',() => show(current === ALL ? open()[0]?.key : ALL));
   const steps = create('div',{className:'ask-steps'}),body = create('div',{className:'ask-body'}),end = create('div',{className:'ask-end'});
   const next = button('mainbtn','Next',forward);
-  next.title = 'Enter, or Ctrl+Enter to send';
   box.classList.add('ask-user-tab');
   box.append(create('div',{className:'review-bar'},all,steps),body,end);
 
@@ -99,8 +98,8 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
       const fault = store.faultOf(group);
       if (fault) parts.push(createFault(fault,() => contexts.send(group)));
       else if (store.count(group)) {
-        const send = button('mainbtn',sendText(store,group),() => contexts.send(group),group.questions[0].prompt);
-        send.disabled = store.isSending(group);
+        const wait = waitText(store,group),send = button('mainbtn',sendText(store,group),() => contexts.send(group),wait || group.questions[0].prompt);
+        send.disabled = store.isSending(group) || !!wait;
         parts.push(create('div',{className:'ask-actions'},send));
       }
     }
@@ -120,6 +119,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
     all.setAttribute('aria-pressed',current === ALL);
     steps.replaceChildren(...drawSteps(kit,getStore(),questions(),question(),show));
     next.textContent = left.some(({key}) => key !== current) ? 'Next' : 'Check answers';
+    next.title = drawn && !waitText(getStore(),drawn.group) ? 'Enter, or Ctrl+Enter to send' : 'Enter';
     paintEnd();
   }
   /** key: a question, or nothing for all of them. act(view) gets the context of the question. */
@@ -138,8 +138,9 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   }
   function send() {
     if (current === ALL) return forward();
-    const {group} = question();
-    if (!getStore().count(group)) return;
+    const {group} = question(),unanswered = nextOpen(getStore(),question());
+    if (unanswered) return show(unanswered.key);
+    if (getStore().missing(group)) return;
     contexts.send(group);
     // The list takes the place of the form that had the focus.
     box.focus({preventScroll:true});
