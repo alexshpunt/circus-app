@@ -3,6 +3,8 @@
 function levelPicker({levels,normal,level,set}){
   const last=Math.max(1,levels.length-1),place=i=>`calc(12px + (100% - 24px) * ${i/last})`;
   let track,knob,now,hint,saved=level;
+  // Without a level the scale starts in the middle.
+  level??=levels[Math.floor(last/2)];
   function draw(over){
     const i=levels.indexOf(level);
     knob.style.left=place(i);

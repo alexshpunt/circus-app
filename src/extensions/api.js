@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, databases, isSample, addAnnotator}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, passwords, agents, profiles, databases, isSample, addAnnotator}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,databases,isSample,addAnnotator} = parts;
+  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,passwords,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -91,10 +91,13 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
         return tab;
       }};
     },
-    /** Adds a page to Settings. paint() runs when it shows. Returns {open()}. */
-    addSettings({name:label,icon,box,paint}) {
+    /**
+     * Adds a page to Settings. paint() runs when it shows and after a change of the settings. fromHost: the page opens only
+     * when the agent host answers. Returns {open()}.
+     */
+    addSettings({name:label,icon,box,paint,fromHost}) {
       const id = `${name}-${label.toLowerCase()}`;
-      undo(settings.add({id,group:'App',name:label,icon,box,paint:guard(paint),known:() => true}));
+      undo(settings.add({id,group:'App',name:label,icon,box,paint:guard(paint),...(!fromHost && {known:() => true})}));
       return {open:() => settings.open(id)};
     },
     /**
@@ -192,6 +195,17 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,draft,
      * extension in a page can read what was filled in there. Null in an app without them.
      */
     passwords,
+    /**
+     * The agents of this computer: list() returns [{id, name}], icon(id) the HTML of its icon. For modelName(agent, model)
+     * and the menus pickModel() and pickLevel() see settings/agent-menus.js.
+     */
+    agents:{
+      ...agents,
+      pickModel:options => agents.pickModel(guardAll(options)),
+      pickLevel:options => agents.pickLevel(guardAll(options))
+    },
+    /** The kinds of helpers that the user described: list() and save(profiles), see settings/profiles.js. */
+    profiles,
     /**
      * A SQLite database of the extension on this computer, one for all chats and windows. run([{sql, values}]) runs the
      * statements together, all or none, and resolves with the rows of each one: [[{column: value}]]. It outlives a
