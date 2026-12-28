@@ -4,6 +4,7 @@ An agent can start other agents for its own work, with the commands of [Circus C
 
 - **Under its owner.** A helper is a chat like any other: the user can open it, read it and write to it. It stands inside the card of its owner, at any depth.
 - **Folded: one card.** The row has the name of the owner, up to two icons of its helpers and their number. Helpers that need the user come first, then those that failed, then those with news. Each icon has the state of its agent and opens it. The word about the owner itself, such as **Needs you**, takes the place of one icon.
+- **One press for the chat.** A press anywhere on the row of the owner opens its chat, as in every other row. Only the chevron, the icons and × do something else.
 - **Open: a card with cards,** like a project. The one [chevron](../src/chevron.js) on the right of the name folds it.
 - **The way back.** The header of a helper has the button **Helper of Backend**. It opens the owner. The chat of a user has no such button.
 - **Give back.** When the user writes to a helper, its answers are for the user, and the core tells the owner nothing. The header then also has the button **Give back**. After a press the owner hears of the stops again, also of the last one.
