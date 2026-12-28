@@ -44,19 +44,6 @@ const {appOf} = require('./lib/app.cjs');
     }
     assert.equal(performs,1,'a working icon performs');
     assert.equal(await moving('Website'),0);
-    // An agent that waits for the user jumps and blinks until the answer, also after a redraw of the tree.
-    const blinks = name => row(name).locator('.light').evaluate(el => el.getAnimations().length);
-    const jumps = async name => {
-      for (let i = 0; i < 80; i++) {
-        if (await moving(name)) return !!await blinks(name);
-        await page.waitForTimeout(50);
-      }
-      return false;
-    };
-    await page.waitForTimeout(5000);
-    assert.ok(await jumps('Budget'),'a call goes on');
-    await open('Website');
-    assert.ok(await jumps('Budget'),'a redraw does not end a call');
     await shot('tree');
 
     // Agents work on when the user opens another chat, and nothing asks to stop them.
@@ -136,6 +123,25 @@ const {appOf} = require('./lib/app.cjs');
     assert.ok(await page.locator('#other').isHidden());
     assert.ok(await at('.ask').isVisible());
     assert.deepEqual(errors,[]);
+
+    // An agent that waits for the user jumps and blinks until the answer, also after a redraw of the tree. This takes some
+    // seconds, so it has a page of its own: the work of the other agents goes on meanwhile.
+    const calls = await browser.newPage();
+    await calls.goto(pathToFileURL('prototype.html').href+'#projects');
+    const rows = appOf(calls).locator('#projects .row'),budget = rows.filter({hasText:'Budget'});
+    const jumps = async () => {
+      for (let i = 0; i < 80; i++) {
+        const [icon,light] = await budget.evaluate(row => ['.harness','.light'].map(part => row.querySelector(part).getAnimations().length));
+        if (icon) return light === 1;
+        await calls.waitForTimeout(50);
+      }
+      return false;
+    };
+    await budget.waitFor();
+    await calls.waitForTimeout(5000);
+    assert.ok(await jumps(),'a call goes on');
+    await rows.filter({hasText:'Website'}).locator('.primary').click();
+    assert.ok(await jumps(),'a redraw does not end a call');
 
     const still = await browser.newPage({reducedMotion:'reduce'});
     await still.goto(pathToFileURL('prototype.html').href+'#projects');
