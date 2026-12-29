@@ -23,7 +23,7 @@ const publisher = FEED && createPublisher({feed:FEED,tell:build => sendToApp('bu
 
 function receive(line) {
   const message = JSON.parse(line);
-  if (message.op === 'join') agents.join(sendToPages).catch(error => sendToPages({op:'unavailable',message:error.message}));
+  if (message.op === 'join') agents.open(sendToPages);
   else if (message.op === 'extension') {
     agents.readExtension(message.address).then(text => sendToApp('extension',{id:message.id,text:text ?? null}));
   }

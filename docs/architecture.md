@@ -100,6 +100,15 @@ An agent that does not hear gets the words as the text of its message, and its o
 
 The functions of the sidebar change its tree in place. The list of projects and chats is the same for all windows, so each change of it must become an operation such as "move this row". One comparison of the tree with the rows before it makes these operations. A function that changes the tree only gives the operation its name, with `operation()` in [operations.js](../src/sidebar/operations.js). So a new function cannot forget a change. What comes with each key and each line of an answer uses `operationLater()`, which compares once a second at most, because each comparison reads the whole list. The comparison never removes a row: only the code that deletes a chat or a project does it, with `removed()`. Then a fault in the comparison cannot delete a chat.
 
+### Circus opens without the update of Circus Core
+
+The app names the version of Circus Core that it wants in [core.mjs](../src/real/core.mjs) and starts the update itself. A short fault of the network must not take the chats from the user, so an older core with the agent host is enough.
+
+- **The start waits ten seconds for the update.** Then the page connects to the core that is there, and the update goes on. The agents work on when the core restarts, and the page connects again.
+- **A failed update comes again by itself**, first after a minute and at last every half an hour. The line below the chat has the reason and **Try again**.
+- **A feature of a newer core must fail alone.** It says that the core is too old, and the chat goes on. The core can also become newer while the page is open.
+- **Without a host, the page tries to connect again by itself**, after one second at first and at last every 30 seconds. The line below the chat has the reason and **Try again**. The first host that answers opens the chats, without a new page.
+
 ### Only the chats on the screen draw
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.

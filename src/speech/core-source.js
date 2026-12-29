@@ -33,6 +33,8 @@ module.exports = function connectTranscription(link) {
     if (!state.used) await change('use',id);
   }
   read();
+  // The host can come later than this page.
+  link.whenOpen(read);
   // An agent or the user can change the file of the settings meanwhile.
   window.addEventListener('focus',read);
   return {

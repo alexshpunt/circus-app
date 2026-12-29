@@ -416,6 +416,9 @@
   "open-session/samples": [
     "../../open-session/samples.js"
   ],
+  "real/core-notice": [
+    "../../real/core-notice.js"
+  ],
   "real/opening": [
     "../../real/opening.js"
   ],

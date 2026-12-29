@@ -6,8 +6,14 @@ import { AgentHost } from './host.mjs';
 import { createPrograms } from './programs.mjs';
 import { createServers } from './servers.mjs';
 
+/** The pause before the next try to connect to this computer. Each one is twice as long, up to the last one. */
+const RETRY_MS = 1000,LAST_RETRY_MS = 30000;
+
 export class AgentHosts {
   #core;
+  #pages = new Set();
+  /** By page without a connection, what starts its next try now. */
+  #tries = new Map();
   #here;
   #far = new Map();
   #findExtensions;
@@ -21,6 +27,7 @@ export class AgentHosts {
     this.#core = core;
     this.#findExtensions = extensions;
     this.#here = new AgentHost({core,programs,describe:() => this.#describeExtensions()});
+    core.watchUpdate(problem => this.#pages.forEach(send => send({op:'core_update',problem})));
   }
   #describeExtensions() {
     this.#extensions = this.#findExtensions();
@@ -30,15 +37,55 @@ export class AgentHosts {
   /** Adds a page: `send` gets the messages for it. Returns what removes the page. */
   async join(send) {
     const leave = await this.#here.join(send);
+    this.#pages.add(send);
+    send({op:'core_update',problem:this.#core.updateProblem});
     // The user can work on this computer without the list.
     this.#core.machines().then(machines => send({op:'machines',machines}),() => {});
-    return leave;
+    return () => {
+      this.#pages.delete(send);
+      leave();
+    };
+  }
+  /** Joins as soon as this computer has a host. The page hears of each failure. Returns what removes the page. */
+  open(send) {
+    // The try that runs answers this page too.
+    if (this.#tries.has(send)) return this.#tries.get(send)();
+    let isWanted = true,leave,wake = () => {};
+    this.#tries.set(send,() => wake());
+    const connect = async () => {
+      for (let wait = RETRY_MS; isWanted; wait = Math.min(wait * 2,LAST_RETRY_MS)) {
+        try {
+          leave = await this.join(send);
+          break;
+        } catch (error) {
+          send({op:'unavailable',message:error.message});
+        }
+        await new Promise(resolve => {
+          const timer = setTimeout(resolve,wait);
+          wake = () => {
+            clearTimeout(timer);
+            resolve();
+          };
+        });
+      }
+      this.#tries.delete(send);
+      if (!isWanted) leave?.();
+    };
+    connect();
+    return () => {
+      isWanted = false;
+      wake();
+      leave?.();
+    };
   }
 
   /** Does what a page asks for. `send` answers only this page. */
   async receive(message, send) {
     const {op,machine} = message;
     if (op === 'open_server' || op === 'close_server') return this.#serve(message,send);
+    if (op === 'update_core') return this.#core.retryUpdate();
+    // This computer connects for a whole page, and only the page that failed asks again.
+    if (op === 'connect' && !machine) return this.#tries.forEach(tryNow => tryNow());
     if (op !== 'connect') return this.#hostOf(machine).receive(message,send);
     try {
       await this.#hostOf(machine).join(send);
