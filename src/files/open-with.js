@@ -68,7 +68,7 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
   // The rows of extensions.
   function ownRows({path,folder}) {
     const rows = path && !folder ? more(path) : [];
-    return rows.length ? [{sep:true},...rows.map(({name,icon,run}) => row(name,icon,run))] : [];
+    return rows.length ? [{sep:true},...rows.map(({name,icon,run}) => row(name,`<span class="ico" aria-hidden="true">${icon}</span>`,run))] : [];
   }
   // `place` is that of the popup: {anchor, align} below a button, {anchor, point} at the pointer.
   function menu(place,target) {
