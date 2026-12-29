@@ -7,6 +7,7 @@ const {join} = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
 const SPOKEN_SECONDS = 40;
@@ -110,6 +111,8 @@ const SPOKEN_SECONDS = 40;
 
   // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
   await hears(false);
+  // The button goes, because nobody writes the words down yet, and it comes back with the settings.
+  await start.waitFor({state:'detached'});
   await settings({used:'openai',words:[{text:''},{text:'Look at the errors'}]});
   await start.click();
   await state('Listening');
@@ -155,7 +158,7 @@ const SPOKEN_SECONDS = 40;
   assert.equal(await start.count(),0,'a draft has no Send');
 
   // The first message of a new chat can come from a conversation, and the conversation goes on.
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
     settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));
