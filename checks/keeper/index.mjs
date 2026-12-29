@@ -1,46 +1,117 @@
 #!/usr/bin/env node
 // Keeps develop repaired and main green, see "The keeper of develop" in docs/development.md.
-//   node checks/keeper/index.mjs <folder>   looks once at the runs of CI and does what they ask for
+//   node checks/keeper/index.mjs <folder>              looks once at the runs of CI and does what they ask for
+//   node checks/keeper/index.mjs <folder> on|off|try   turns it on or off. try: it only prints what it would do
 // The folder has config.json and gets state.json:
+//   mode     on, off or try
 //   run      the program that runs a check: it gets a commit and a script for the shell
 //   folder   the checkout where a new agent starts
-//   isOn     without it, the keeper only prints what it would send and where it would move main
+//   agent    the options of `hc agents start` that choose the new agent
+//   manager  the chat that hears when the keeper itself needs help
 import {execFileSync} from 'node:child_process';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {headlineOf,runAlone} from './alone.mjs';
+import {fileOf,headlineOf,runAlone} from './alone.mjs';
 import {readChecks,readRuns} from './runs.mjs';
-import {checksIn,findCause,git,isInside} from './search.mjs';
-import {messageFor,tell} from './tell.mjs';
+import {checksIn,findCause,git,isInside,parentsOf} from './search.mjs';
+import {brokenText,failingText,hasPlace,openChatOf,send,startAgent,unstableText,waitingText} from './tell.mjs';
 
-const CHECKS = 'ci.yml',WINDOWS = 'windows.yml';
+const CHECKS = 'ci.yml',WINDOWS = 'windows.yml',MODES = ['on','off','try'];
 // A pass in the search can be the luck of an unstable check, so it counts only after this number of tries.
 const TRIES = 3;
+// The commit that gets the blame must fail each time, and the newest develop must pass each time to count as repaired.
+const PROOFS = 2;
+// After this number of red runs in a row somebody hears about an unstable check, and after as many green ones it is forgotten.
+const ROW = 3;
+// One failed look can be a short fault of the network.
+const FAILED_LOOKS = 3;
 
-const folder = path.resolve(process.argv[2] ?? '');
-const config = JSON.parse(readFileSync(path.join(folder,'config.json'),'utf8'));
+const [folderName = '',wanted] = process.argv.slice(2),folder = path.resolve(folderName);
+const configFile = path.join(folder,'config.json'),stateFile = path.join(folder,'state.json');
+const readJson = file => JSON.parse(readFileSync(file,'utf8'));
+function writeJson(file,value) {
+  writeFileSync(file + '.new',JSON.stringify(value,null,2) + '\n');
+  renameSync(file + '.new',file);
+}
+const config = readJson(configFile);
+if (wanted) {
+  if (!MODES.includes(wanted)) throw new Error(`Use one of ${MODES.join(', ')}, not ${wanted}`);
+  writeJson(configFile,{...config,mode:wanted});
+  console.log(`The keeper is now: ${wanted}`);
+  process.exit();
+}
+if (config.mode === 'off') process.exit();
 process.chdir(new URL('../../',import.meta.url).pathname);
 
-const stateFile = path.join(folder,'state.json');
-// faults: open ones, {check, error, firstError, url, commit, told}. firstError is there if the check failed in another way on the commit. unstable: check -> the runs where it failed only once.
-// results: of the search that is not at its end, so a restart goes on with it.
-const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile,'utf8')) : {faults:[],unstable:{},results:{},examined:{}};
-function save() {
-  writeFileSync(stateFile + '.new',JSON.stringify(state,null,2));
-  renameSync(stateFile + '.new',stateFile);
-}
+const isOn = config.mode === 'on';
+// faults: check, error, url, and the commit if it is proven. firstError is there if the check failed in another way on the commit.
+// unstable: check -> the IDs of its red runs. After a row of them also the urls, and the commit that changed the check last.
+// Both have told, the address that got the message, and waits, if no agent could start for it.
+// results: of the search that is not at its end, so a restart goes on with it. agents: address and time of each start.
+const EMPTY = {mode:config.mode,faults:[],unstable:{},results:{},examined:{},agents:[],failedLooks:0};
+const saved = existsSync(stateFile) && readJson(stateFile);
+// What the keeper only printed was told to nobody.
+const state = saved?.mode === config.mode ? saved : EMPTY;
+const save = () => writeJson(stateFile,state);
 const say = text => console.log(text);
 const keyOf = run => `${run.id}/${run.attempt}`;
 const short = commit => commit.slice(0,9);
 
-async function resultOf(commit,check,tries) {
-  const key = `${commit} ${check} ${tries}`;
+/** A look can take an hour, and somebody can turn the keeper off meanwhile. */
+function stopIfChanged() {
+  if (readJson(configFile).mode === config.mode) return;
+  say('Somebody turned the keeper to another mode, so this look ends');
+  process.exit();
+}
+
+async function resultOf(commit,check,tries,expected = 'pass') {
+  const key = `${commit} ${check} ${tries} ${expected}`;
   if (!state.results[key]) {
-    state.results[key] = await runAlone(config.run,commit,check,tries);
+    stopIfChanged();
+    state.results[key] = await runAlone(config.run,commit,check,tries,expected);
     say(`${check} alone on ${short(commit)}: ${state.results[key].passed ? 'passes' : 'fails'}`);
     save();
   }
   return state.results[key];
+}
+
+const read = new Map();
+function checksOf(run) {
+  if (!read.has(run)) read.set(run,readChecks(run,checksIn(run.commit)));
+  return read.get(run);
+}
+
+/** The last runs that came to a result, this one first. Nothing if there are too few for a row. */
+function rowFrom(run,runs) {
+  const row = runs.slice(runs.indexOf(run)).filter(({isDecided}) => isDecided).slice(0,ROW);
+  return row.length === ROW ? row : [];
+}
+const isWholeRow = (row,test) => row.length > 0 && row.every(test);
+const isRed = (run,check) => check === WINDOWS ? !run.passed : checksOf(run).failed.includes(check);
+const isGreen = (run,check) => check === WINDOWS ? run.passed : checksOf(run).ok.includes(check);
+
+/** The files that make this check. The Windows check has its list in its workflow. */
+function filesOf(check) {
+  if (check !== WINDOWS) return [fileOf(check)];
+  return readFileSync('.github/workflows/' + WINDOWS,'utf8').match(/paths: &paths\n((?: +[-#].*\n)+)/)[1]
+    .split('\n').map(line => line.match(/^ +- (.+)$/)?.[1]).filter(Boolean).map(glob => `:(glob)${glob}`);
+}
+
+function countUnstable(check,run,runs) {
+  const entry = state.unstable[check] ??= {runs:[]};
+  if (!entry.runs.includes(run.id)) entry.runs.push(run.id);
+  say(`${check} is unstable: ${entry.runs.length} times until now`);
+  const row = rowFrom(run,runs);
+  if (entry.commit || !isWholeRow(row,one => isRed(one,check))) return;
+  entry.commit = git('log','-1','--format=%H',run.commit,'--',...filesOf(check));
+  entry.urls = row.map(({url}) => url);
+}
+
+/** A message that nobody got yet is out of date after one green run. After a sent one, the check must show that it is steady. */
+function forgetSteady(run,runs) {
+  for (const [check,entry] of Object.entries(state.unstable)) {
+    if (entry.commit && isGreen(run,check) && (!entry.told || isWholeRow(rowFrom(run,runs),one => isGreen(one,check)))) state.unstable[check] = {runs:entry.runs};
+  }
 }
 
 function close(isRepaired) {
@@ -48,53 +119,51 @@ function close(isRepaired) {
   state.faults = state.faults.filter(fault => !isRepaired(fault));
 }
 
-function countUnstable(check,run) {
-  const runs = state.unstable[check] ??= [];
-  if (!runs.includes(run.id)) runs.push(run.id);
-  say(`${check} is unstable: ${runs.length} times until now`);
-}
-
 /** The pushes from the last one where the check passed, or did not exist yet, to this run. The oldest first. */
 function pushesSince(check,run,runs) {
   const older = runs.slice(runs.indexOf(run) + 1);
-  const last = older.findIndex(one => {
-    const all = checksIn(one.commit);
-    return !all.includes(check) || one.isDecided && readChecks(one,all).ok.includes(check);
-  });
+  const last = older.findIndex(one => !checksIn(one.commit).includes(check) || one.isDecided && isGreen(one,check));
   return last < 0 ? [] : [run,...older.slice(0,last + 1)].map(({commit}) => commit).reverse();
 }
 
+/** The commit that broke the check, if the check fails on it each time and passes each time on the commit before it. */
+async function findProven(check,run,runs) {
+  const pushes = pushesSince(check,run,runs);
+  const passes = async commit => (await resultOf(commit,check,TRIES)).passed;
+  const commit = pushes.length ? await findCause(pushes,async one => one !== run.commit && await passes(one)) : undefined;
+  if (!commit || (await resultOf(commit,check,PROOFS,'fail')).passed) return;
+  // A merge can bring an old fault to develop, and then only its side of develop passes.
+  for (const parent of parentsOf(commit)) if (await passes(parent)) return commit;
+}
+
 async function examine(run,runs) {
-  const all = checksIn(run.commit),{ok,failed,unnamed} = readChecks(run,all);
-  close(({check}) => ok.includes(check) || check !== WINDOWS && !all.includes(check));
-  for (const job of unnamed) countUnstable(`job ${job}`,run);
+  const {ok,failed,unnamed} = checksOf(run),all = checksIn(run.commit);
+  close(({check}) => ok.includes(check) || !all.includes(check));
+  forgetSteady(run,runs);
+  for (const job of unnamed) say(`The job ${job} failed outside of the checks`);
   for (const check of failed) {
-    if (state.faults.some(fault => fault.check === check)) continue;
-    const {passed,error} = await resultOf(run.commit,check,1);
-    if (passed) {
-      countUnstable(check,run);
-      continue;
+    let fault = state.faults.find(one => one.check === check);
+    if (!fault) {
+      const {passed,error} = await resultOf(run.commit,check,1);
+      if (!passed) {
+        const commit = await findProven(check,run,runs);
+        say(commit ? `${check} fails since ${short(commit)}` : `${check} fails, but no commit is proven to be the cause`);
+        // An earlier error can hide the one of the red run, so the message needs both when they differ.
+        const first = commit && state.results[`${commit} ${check} ${PROOFS} fail`].error;
+        fault = {check,error,firstError:first && headlineOf(first) !== headlineOf(error) ? first : undefined,url:run.url,commit};
+        state.faults.push(fault);
+        save();
+      }
     }
-    const pushes = pushesSince(check,run,runs);
-    const commit = pushes.length ? await findCause(pushes,async one => one === run.commit ? false : (await resultOf(one,check,TRIES)).passed) : undefined;
-    say(commit ? `${check} fails since ${short(commit)}` : `${check} fails, but no commit is the cause: it fails also where CI passed it, or it passed in none of the last runs`);
-    // An earlier error can hide the one of the red run, so the message needs both when they differ.
-    const first = state.results[`${commit} ${check} ${TRIES}`]?.error;
-    state.faults.push({check,error,firstError:first && headlineOf(first) !== headlineOf(error) ? first : undefined,url:run.url,commit});
-    save();
+    if (!fault?.commit) countUnstable(check,run,runs);
   }
   state.results = {};
 }
 
-/** This check needs Windows, so it does not run alone on older commits. It is not repeated: a rerun on GitHub can need the approval of a person. The files that start it tell who changed them. */
+/** This check needs Windows, so nothing can prove which commit broke it. A rerun on GitHub can need the approval of a person. */
 function examineWindows(run,runs) {
-  if (run.passed) return close(({check}) => check === WINDOWS);
-  if (state.faults.some(({check}) => check === WINDOWS)) return;
-  const good = runs.slice(runs.indexOf(run)).find(({passed}) => passed);
-  const paths = readFileSync('.github/workflows/' + WINDOWS,'utf8').match(/paths: &paths\n((?: +[-#].*\n)+)/)[1]
-    .split('\n').map(line => line.match(/^ +- (.+)$/)?.[1]).filter(Boolean).map(glob => `:(glob)${glob}`);
-  const candidates = good ? git('rev-list','--no-merges',run.commit,'--not',good.commit,'--',...paths).split('\n').filter(Boolean) : [];
-  state.faults.push({check:WINDOWS,url:run.url,commit:candidates[0],candidates});
+  forgetSteady(run,runs);
+  if (!run.passed) countUnstable(WINDOWS,run,runs);
 }
 
 async function examineNewest(workflow,look) {
@@ -112,35 +181,80 @@ async function examineNewest(workflow,look) {
 /** main is the last commit of develop for which all checks passed. The Windows check runs only for some commits, so the last one before counts. */
 function moveMain() {
   const windows = readRuns(WINDOWS);
-  const isGreen = ({commit,passed}) => passed && (windows.find(run => isInside(run.commit,commit))?.passed ?? true);
+  const isGood = ({commit,passed}) => passed && (windows.find(run => isInside(run.commit,commit))?.passed ?? true);
   const runs = readRuns(CHECKS);
   git('fetch','--quiet','origin');
-  const best = runs.find(isGreen),main = git('rev-parse',config.isOn || !state.main ? 'refs/remotes/origin/main' : state.main);
+  const best = runs.find(isGood),main = git('rev-parse',isOn || !state.main ? 'refs/remotes/origin/main' : state.main);
   if (!best || isInside(best.commit,main)) return;
-  if (config.isOn) execFileSync('git',['push','--quiet','origin',`${best.commit}:refs/heads/main`],{stdio:'inherit',env:{...process.env,CIRCUS_MOVE_MAIN:'1'}});
+  stopIfChanged();
+  if (isOn) execFileSync('git',['push','--quiet','origin',`${best.commit}:refs/heads/main`],{stdio:'inherit',env:{...process.env,CIRCUS_MOVE_MAIN:'1'}});
   state.main = best.commit;
   save();
-  say(`main ${config.isOn ? 'moves' : 'would move'} from ${short(main)} to ${short(best.commit)}`);
+  say(`main ${isOn ? 'moves' : 'would move'} from ${short(main)} to ${short(best.commit)}`);
 }
 
-/** One fault can fail several checks, and all of them go into one message. */
-function tellFaults() {
-  const waiting = Object.groupBy(state.faults.filter(({commit,told}) => commit && !told),({commit}) => commit);
-  for (const [commit,faults] of Object.entries(waiting)) {
-    if (state.faults.some(fault => fault.told && fault.commit === commit)) continue;
-    const reader = config.isOn ? tell(commit,faults,config.folder) : 'nobody, because the keeper is off';
-    for (const fault of faults) fault.told = reader;
+/** What nobody heard yet. One fault can fail several checks, and all of them go into one message. */
+function messagesToSend() {
+  const byCommit = Object.groupBy(state.faults.filter(({commit}) => commit),({commit}) => commit);
+  const broken = Object.entries(byCommit).filter(([,faults]) => !faults.some(({told}) => told))
+    .map(([commit,items]) => ({commit,items,isProven:true,textOf:left => brokenText(commit,left)}));
+  const unstable = Object.entries(state.unstable).filter(([,{commit,told}]) => commit && !told)
+    .map(([check,entry]) => ({commit:entry.commit,items:[entry],textOf:() => unstableText(check,entry,check === WINDOWS)}));
+  return [...broken,...unstable];
+}
+
+/** The search took its time, so somebody can have repaired the fault already. */
+async function closeRepaired(faults) {
+  git('fetch','--quiet','origin');
+  const newest = git('rev-parse','refs/remotes/origin/develop'),repaired = new Set();
+  for (const fault of faults) if ((await resultOf(newest,fault.check,PROOFS)).passed) repaired.add(fault);
+  close(fault => repaired.has(fault));
+  return faults.filter(fault => !repaired.has(fault));
+}
+
+async function tellAll() {
+  for (const {commit,items,isProven,textOf} of messagesToSend()) {
+    const chat = isOn ? openChatOf(commit) : undefined;
+    if (isOn && !chat && !hasPlace(state)) {
+      if (items.some(({waits}) => waits)) continue;
+      send(config.manager,waitingText(textOf(items)));
+      for (const item of items) item.waits = true;
+      save();
+      continue;
+    }
+    const left = isProven ? await closeRepaired(items) : items;
     save();
-    say(`${reader} got this message:\n${messageFor(commit,faults)}`);
+    if (!left.length) continue;
+    stopIfChanged();
+    const text = textOf(left);
+    let reader = chat ?? 'nobody, because the keeper only tries,';
+    if (chat) send(chat,text);
+    else if (isOn) {
+      reader = startAgent(config,text);
+      state.agents.push({address:reader,startedAt:Date.now()});
+    }
+    for (const item of left) item.told = reader;
+    save();
+    say(`${reader} got this message:\n${text}`);
   }
 }
 
 // A step that fails, such as one without a network, does not stop the others. The next look tries it again.
-for (const step of [moveMain,() => examineNewest(WINDOWS,examineWindows),() => examineNewest(CHECKS,examine),tellFaults]) {
+const errors = [];
+for (const step of [moveMain,() => examineNewest(WINDOWS,examineWindows),() => examineNewest(CHECKS,examine),tellAll]) {
   try {
     await step();
   } catch (error) {
-    console.error(error.stderr ? `${error.message}\n${error.stderr}` : error.message);
+    errors.push(error.stderr ? `${error.message}\n${error.stderr}` : error.message);
+    console.error(errors.at(-1));
     process.exitCode = 1;
   }
+}
+state.failedLooks = errors.length ? state.failedLooks + 1 : 0;
+if (!errors.length) state.hasComplained = false;
+save();
+if (isOn && state.failedLooks >= FAILED_LOOKS && !state.hasComplained) {
+  send(config.manager,failingText(state.failedLooks,errors));
+  state.hasComplained = true;
+  save();
 }

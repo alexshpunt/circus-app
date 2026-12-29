@@ -10,19 +10,28 @@ import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {readLog} from './keeper/runs.mjs';
 
-const ROOT = fileURLToPath(new URL('../',import.meta.url)),OPEN = 't7';
-// Each check of the played repository fails when its file in broken/ is there. The file can have the words of the error.
-const CHECK_RUNNER = `import {existsSync,readFileSync} from 'node:fs';
+const ROOT = fileURLToPath(new URL('../',import.meta.url)),OPEN = 't7',MANAGER = 't1';
+// Each check of the played repository fails when its file in broken/ is there. The file can have the words of the error,
+// or the results of an unstable check, such as "fail pass": the first try fails, and the others pass.
+const CHECK_RUNNER = `import {appendFileSync,existsSync,readFileSync} from 'node:fs';
+function fails(name) {
+  if (!existsSync('broken/' + name)) return false;
+  const results = readFileSync('broken/' + name,'utf8').split(' ');
+  if (!results.includes('pass')) return true;
+  const tries = existsSync('../tries') ? readFileSync('../tries','utf8').length : 0;
+  appendFileSync('../tries','x');
+  return (results[tries] ?? 'pass') === 'fail';
+}
 let status = 0;
 console.log('ok   build 0.1s');
 for (const name of ['live',...process.argv.slice(2)]) {
-  const isBroken = existsSync('broken/' + name);
+  const isBroken = fails(name);
   if (isBroken) { console.log('Error: ' + (existsSync('broken/' + name) && readFileSync('broken/' + name,'utf8') || name + ' sees no button')); status = 1; }
   console.log((isBroken ? 'FAIL ' : 'ok   ') + name + ' 0.1s');
 }
 process.exitCode = status;`;
 
-function start(t,{isOn = true} = {}) {
+function start(t,{mode = 'on'} = {}) {
   const folder = mkdtempSync(join(tmpdir(),'circus-keeper-')),at = (...names) => join(folder,...names);
   t.after(() => rmSync(folder,{recursive:true}));
   for (const name of ['bin','work','keeper']) mkdirSync(at(name));
@@ -35,15 +44,21 @@ function start(t,{isOn = true} = {}) {
     const name = args[1].split('/actions/')[1].replace(/\\?.*/, '').replaceAll('/', '_');
     process.stdout.write(fs.readFileSync(folder + '/' + name, 'utf8'));`);
   program('hc',`
-    if (args[0] === 'ls') console.log(JSON.stringify({terminals: args[2] === 'circus=open' ? [{address: '${OPEN}'}] : []}));
-    else fs.appendFileSync(folder + '/messages', JSON.stringify(args) + '\\n');`);
+    const started = fs.existsSync(folder + '/agents') ? JSON.parse(fs.readFileSync(folder + '/agents', 'utf8')) : [];
+    if (args[0] === 'ls') console.log(JSON.stringify({terminals: args[1] !== '--label' ? started : args[2] === 'circus=open' ? [{address: '${OPEN}'}] : []}));
+    else fs.appendFileSync(folder + '/messages', JSON.stringify(args) + '\\n');
+    if (args[0] !== 'agents') return;
+    started.push({address: 'agent' + (started.length + 1), status: 'working'});
+    fs.writeFileSync(folder + '/agents', JSON.stringify(started));
+    console.log(JSON.stringify({terminal: started.at(-1).address}));`);
   program('alone',`
+    if (fs.existsSync(folder + '/isAway')) throw new Error('The machine does not answer');
     const {execFileSync} = require('node:child_process'), [commit, script] = args, copy = fs.mkdtempSync(folder + '/copy-');
     fs.appendFileSync(folder + '/alone', commit + '\\n');
     execFileSync('git', ['clone', '-q', folder + '/remote', copy]);
     execFileSync('git', ['checkout', '-q', commit], {cwd: copy, stdio: 'ignore'});
     execFileSync('bash', ['-c', script], {cwd: copy, stdio: 'inherit'});`);
-  writeFileSync(at('keeper/config.json'),JSON.stringify({run:[at('bin/alone')],folder,isOn}));
+  writeFileSync(at('keeper/config.json'),JSON.stringify({run:[at('bin/alone')],folder,mode,agent:['--profile','Agent'],manager:MANAGER}));
 
   const env = {...process.env,PATH:at('bin') + delimiter + process.env.PATH,GIT_CONFIG_GLOBAL:'/dev/null',HC_TERMINAL_ID:''};
   const git = (...args) => {
@@ -91,15 +106,19 @@ function start(t,{isOn = true} = {}) {
   return {
     first,commit,push,git,
     /** One look of the keeper. */
-    look: () => {
-      const {status,stdout,stderr} = spawnSync(process.execPath,['checks/keeper/index.mjs',at('keeper')],{cwd:at('work'),encoding:'utf8',env});
-      assert.equal(status,0,stderr);
+    look: ({status:expected = 0,mode:to} = {}) => {
+      const {status,stdout,stderr} = spawnSync(process.execPath,['checks/keeper/index.mjs',at('keeper'),...to ? [to] : []],{cwd:at('work'),encoding:'utf8',env});
+      assert.equal(status,expected,stderr);
       return stdout;
     },
+    setAway: isAway => isAway ? writeFileSync(at('isAway'),'') : rmSync(at('isAway')),
+    /** The last agent ends its turn. */
+    rest: () => writeFileSync(at('agents'),JSON.stringify(JSON.parse(lines('agents')[0]).map(agent => ({...agent,status:'done'})))),
     messages: () => lines('messages').map(line => JSON.parse(line)),
     alone: () => lines('alone'),
     main: () => git('ls-remote','origin','refs/heads/main').split('\t')[0],
-    unstable: () => JSON.parse(readFileSync(at('keeper/state.json'),'utf8')).unstable,
+    /** The red runs of each unstable check. */
+    unstable: () => Object.fromEntries(Object.entries(JSON.parse(readFileSync(at('keeper/state.json'),'utf8')).unstable).map(([check,{runs}]) => [check,runs])),
   };
 }
 const goesTo = (message,address,...texts) => {
@@ -242,17 +261,108 @@ test('a check that fails also where CI passed it has no commit as its cause',t =
   look();
   assert.deepEqual(messages(),[]);
 });
-test('a red Windows check goes to the last commit that changed its files',t => {
+test('a commit gets the blame only if the check fails on it each time',t => {
+  const {commit,push,look,messages,unstable} = start(t);
+  // The first try repeats the red run, the other two are the proof.
+  commit({files:{'broken/chat':'fail fail pass'}});
+  push({failed:['chat']});
+  look();
+  assert.deepEqual(messages(),[]);
+  assert.equal(unstable().chat.length,1);
+});
+test('a commit gets no blame if the check does not pass each time on the commit before it',t => {
+  const {commit,push,look,messages} = start(t);
+  // CI passed the first commit by luck.
+  commit({files:{'broken/chat':'fail fail'},chat:'other'});
+  push();
+  commit();
+  push({failed:['chat']});
+  look();
+  assert.deepEqual(messages(),[]);
+});
+test('a fault that is repaired before the message goes out is told to nobody',t => {
+  const {commit,push,look,messages} = start(t);
+  commit({breaks:['chat','files']});
+  push({failed:['chat','files']});
+  commit({repairs:['chat'],chat:'other'});
+  push({conclusion:null});
+  look();
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],OPEN,'files sees no button');
+  assert.ok(!messages()[0].at(-1).includes('chat sees no button'));
+});
+test('three red runs in a row of a check that passes alone go to the last commit that changed it',t => {
+  const {commit,push,look,messages} = start(t);
+  const author = commit({files:{'checks/chat.cjs':'1'}});
+  push();
+  const run = failed => {
+    commit({chat:'other'});
+    push({failed});
+    look();
+  };
+  run(['chat']);
+  run(['chat']);
+  run([]);
+  run(['chat']);
+  run(['chat']);
+  assert.deepEqual(messages(),[],'Green runs between them break the row.');
+  run(['chat']);
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],OPEN,author.slice(0,7),'is unstable','is not blamed','https://example.com/6\n','https://example.com/7','https://example.com/8');
+  run(['chat']);
+  for (const failed of [[],[],['chat'],['chat'],['chat']]) run(failed);
+  assert.equal(messages().length,1,'Two green runs are not enough.');
+  for (const failed of [[],[],[],['chat'],['chat'],['chat']]) run(failed);
+  assert.equal(messages().length,2);
+});
+test('a red Windows check blames nobody, and after three runs the last commit that changed its files hears of it',t => {
   const {commit,push,look,messages} = start(t);
   push({workflow:'windows'});
-  const cause = commit({files:{'windows/Program.cs':'1'}});
-  commit({chat:'other'});
-  push({workflow:'windows',conclusion:'failure'});
-  look();
-  goesTo(messages()[0],OPEN,cause.slice(0,7));
+  const last = commit({files:{'windows/Program.cs':'1'}});
+  for (let count = 0; count < 3; count++) {
+    assert.deepEqual(messages(),[]);
+    commit({chat:'other'});
+    push({workflow:'windows',conclusion:'failure'});
+    look();
+  }
+  goesTo(messages()[0],OPEN,last.slice(0,7),'windows.yml is unstable','is not blamed');
 });
-test('a keeper that is off sends nothing and moves nothing',t => {
-  const {first,commit,push,look,messages,main} = start(t,{isOn:false}),green = commit();
+test('one new agent works at a time, and the manager hears one time about a fault that waits',t => {
+  const {commit,push,look,messages,rest} = start(t);
+  const breakNext = (name,failed) => {
+    commit({breaks:[name],chat:'closed'});
+    push({failed});
+    look();
+  };
+  breakNext('chat',['chat']);
+  breakNext('files',['chat','files']);
+  look();
+  assert.deepEqual(messages().map(([command]) => command),['agents','send']);
+  goesTo(messages()[1],MANAGER,'files sees no button');
+  rest();
+  look();
+  assert.equal(messages().length,2,'The first fault is not repaired yet, so its agent waits for CI.');
+  commit({repairs:['chat'],chat:'other'});
+  push({failed:['files']});
+  look();
+  assert.deepEqual(messages().map(([command]) => command),['agents','send','agents']);
+  assert.ok(messages()[2].at(-1).includes('files sees no button'));
+});
+test('three new agents start in a day',t => {
+  const {commit,push,look,messages,rest} = start(t);
+  for (let count = 0; count < 4; count++) {
+    commit({breaks:['chat'],chat:'closed'});
+    push({failed:['chat']});
+    look();
+    rest();
+    commit({repairs:['chat'],chat:'other'});
+    push();
+    look();
+  }
+  assert.deepEqual(messages().map(([command]) => command),['agents','agents','agents','send']);
+});
+test('a keeper that only tries sends nothing and moves nothing',t => {
+  const {first,commit,push,look,messages,main} = start(t,{mode:'try'}),green = commit();
   push();
   commit({breaks:['chat']});
   push({failed:['chat']});
@@ -260,6 +370,43 @@ test('a keeper that is off sends nothing and moves nothing',t => {
   assert.ok(said.includes(green.slice(0,9)) && said.includes('chat sees no button'));
   assert.deepEqual(messages(),[]);
   assert.equal(main(),first);
+  look({mode:'on'});
+  look();
+  assert.equal(messages().length,1,'What it only printed was told to nobody.');
+  assert.equal(main(),green);
+});
+test('one command turns the keeper off and on',t => {
+  const {first,commit,push,look,messages,alone,main} = start(t),green = commit();
+  push();
+  commit({breaks:['chat']});
+  push({failed:['chat']});
+  look({mode:'off'});
+  look();
+  assert.deepEqual([messages(),alone(),main()],[[],[],first]);
+  look({mode:'on'});
+  look();
+  assert.deepEqual([messages().length,main()],[1,green]);
+});
+test('a keeper that fails again and again tells its manager one time',t => {
+  const {commit,push,look,messages,setAway} = start(t);
+  commit({breaks:['chat']});
+  push({failed:['chat']});
+  const failThreeTimes = () => {
+    setAway(true);
+    for (let count = 0; count < 3; count++) look({status:1});
+  };
+  failThreeTimes();
+  look({status:1});
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],MANAGER,'The machine does not answer');
+  setAway(false);
+  look();
+  goesTo(messages()[1],OPEN,'chat sees no button');
+  commit({breaks:['files']});
+  push({failed:['chat','files']});
+  failThreeTimes();
+  assert.equal(messages().length,3);
+  goesTo(messages()[2],MANAGER,'The machine does not answer');
 });
 test('the log of Node names the file of a failed test',t => {
   const folder = mkdtempSync(join(tmpdir(),'circus-keeper-log-')),{NODE_TEST_CONTEXT,...env} = process.env;

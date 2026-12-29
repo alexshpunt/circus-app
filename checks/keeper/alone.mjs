@@ -7,25 +7,31 @@ export const BUILD = 'build',BUILD_CHECK = 'build --check';
 
 const RESULT = /^keeper: (pass|fail)$/m;
 const LINES_OF_ERROR = 25;
+// The queue of the machine can be long, but a machine that went away must not stop the keeper for good.
+const PATIENCE = 2 * 60 * 60 * 1000;
+
+export const isUnit = check => check.endsWith('.test.mjs');
+export const fileOf = check => [BUILD,BUILD_CHECK].includes(check) ? 'src/build.mjs' : `checks/${check}${isUnit(check) ? '' : '.cjs'}`;
 
 /**
  * The script for the shell. It runs in a checkout of the commit, and its last line is the result. So a job that did not
  * come to its end has no result. The versions of all commits must understand it, so it uses only the oldest commands.
+ * It ends after the first try that is not as expected.
  */
-export function scriptFor(check,times) {
-  const isTest = check.endsWith('.test.mjs');
-  const command = check === BUILD_CHECK ? 'node src/build.mjs --check' : isTest ? `node --test checks/${check}` : `node checks/run.mjs ${check === BUILD ? '' : check}`;
+export function scriptFor(check,times,expected) {
+  const command = check === BUILD_CHECK ? 'node src/build.mjs --check' : isUnit(check) ? `node --test ${fileOf(check)}` : `node checks/run.mjs ${check === BUILD ? '' : check}`;
   // The runner also runs other checks, so only the line of this one counts.
-  const passed = isTest || check === BUILD_CHECK ? '[ $status = 0 ]' : `grep -q '^ok   ${check} ' "$log"`;
-  const file = [BUILD,BUILD_CHECK].includes(check) ? 'src/build.mjs' : isTest ? `checks/${check}` : `checks/${check}.cjs`;
-  return `log=$(mktemp)
-if [ -e ${file} ]; then
+  const passed = isUnit(check) || check === BUILD_CHECK ? '[ $status = 0 ]' : `grep -q '^ok   ${check} ' "$log"`;
+  return `log=$(mktemp) result=pass
+if [ -e ${fileOf(check)} ]; then
   for try in $(seq ${times}); do
     status=0; ${command} >"$log" 2>&1 || status=$?
-    if ! ${passed}; then cat "$log"; rm "$log"; echo 'keeper: fail'; exit 0; fi
+    if ${passed}; then result=pass; else result=fail; fi
+    if [ $result != ${expected} ]; then break; fi
   done
 fi
-rm "$log"; echo 'keeper: pass'`;
+if [ $result = fail ]; then cat "$log"; fi
+rm "$log"; echo "keeper: $result"`;
 }
 
 /** The lines that tell why the check failed, without those of the other checks of the same run. */
@@ -42,13 +48,14 @@ export const headlineOf = error => (error.split('\n').find(line => /error/i.test
 
 /**
  * @param {string[]} program Gets the commit and the script, and runs the script in a checkout of this commit.
+ * @param {'pass'|'fail'} expected The result that all tries must have. Another one ends the tries and is the result.
  * @returns {Promise<{passed: boolean, error?: string}>} A check that the commit does not have cannot fail there, so it passes.
  */
-export async function runAlone(program,commit,check,times) {
+export async function runAlone(program,commit,check,times,expected) {
   const [file,...args] = program,output = [];
-  const child = spawn(file,[...args,commit,scriptFor(check,times)],{stdio:['ignore','pipe','pipe']});
+  const child = spawn(file,[...args,commit,scriptFor(check,times,expected)],{stdio:['ignore','pipe','pipe'],timeout:PATIENCE});
   for (const stream of [child.stdout,child.stderr]) stream.on('data',chunk => output.push(chunk));
-  const [status] = await once(child,'close'),text = Buffer.concat(output).toString(),result = text.match(RESULT)?.[1];
-  if (!result) throw new Error(`${check} did not run on ${commit}, exit ${status}: ${text.trim().slice(-500)}`);
+  const [status,signal] = await once(child,'close'),text = Buffer.concat(output).toString(),result = text.match(RESULT)?.[1];
+  if (!result) throw new Error(`${check} did not run on ${commit}, ${signal ?? 'exit ' + status}: ${text.trim().slice(-500)}`);
   return result === 'pass' ? {passed:true} : {passed:false,error:errorIn(text,check)};
 }

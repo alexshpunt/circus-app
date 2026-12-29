@@ -43,9 +43,12 @@ node .githooks/chat.mjs <commit>   # its address, such as t7, or: closed
 [The keeper](../checks/keeper/index.mjs) reads the runs of CI on `develop`, so that nobody has to look for the owner of a red run. It is a script without a model. It runs on the machine of the chats, because GitHub cannot reach them.
 
 - **After a green run** it moves `main` to this commit. The Windows check runs only for some commits, so the last one before the commit must be green too.
-- **After a red run** it runs each failed check again, alone and on the same commit. A check that passes then is unstable: the keeper counts it and tells nobody. `main` still waits for a green run.
-- **If the check fails again**, the keeper searches the commit that broke it, and the chat of this commit gets the name of the check and its error. If the chat is closed, or the commit names none, a new agent gets the work.
-- **One fault gives one message.** The checks that the same commit broke are in one message, and later red runs are silent until the check passes again.
+- **After a red run** it runs each failed check again, alone and on the same commit. If the check passes then, it is unstable.
+- **If the check fails again**, the keeper searches the commit that broke it. This commit gets the blame only with a proof: alone, the check fails 2 of 2 times on it and passes each time on the commit before it. Without the proof the check counts as unstable. Many red runs come from unstable checks, and a wrong blame costs an agent its work.
+- **The chat of the commit gets a message** with the checks and their errors. Directly before it, the keeper runs the check on the newest `develop`. If it passes there, somebody repaired it, and nobody gets a message.
+- **An unstable check** has no message until it is red in three runs in a row. Then the chat of the last commit that changed the file of the check hears of it. The message says that the check is unstable and that the commit is not blamed. Without this, `main` could wait for a check that nobody owns.
+- **One fault gives one message.** The checks that the same commit broke are in one message, and later red runs are silent until the check passes again. For an unstable check, this takes three green runs in a row.
+- **If the chat is closed**, or the commit names none, a new agent gets the message as its task. Agents cost money, so one works at a time, and at most three start in 24 hours. The place is free again when the fault is repaired or the chat is closed. A fault that waits for a place stays in the list, and the manager hears of it once.
 
 The keeper never reverts a commit.
 
@@ -57,15 +60,19 @@ What it does in the special cases:
 | The commit adds a check that fails at once | This commit is the cause. The message says that the check itself can be wrong |
 | A commit of a branch lacks a repair of `develop` | It gets no blame for the old fault: the search goes over the pushes first, then over the commits of one push |
 | The check failed in another way on the commit that broke it | The message has both errors, because the first can hide the second |
-| The check fails also on the commit where CI passed it | No commit is the cause, such as when a service in the network changed. The keeper prints it and tells nobody |
-| A job of CI fails outside of the checks | It counts as unstable. The next push starts a new run |
-| The Windows check is red | It cannot run here, and the keeper starts no rerun on GitHub, because this can need the approval of a person. The last commit that changed its files gets the message, with the names of the others. The message says that the check ran only one time |
+| The check fails also on the commit where CI passed it | No commit is proven to be the cause, such as when a service in the network changed. The check counts as unstable |
+| A job of CI fails outside of the checks | The keeper only prints it. The next push starts a new run |
+| The Windows check is red | It cannot run alone here, so there is no proof. It counts as unstable. Its files are the ones that start it |
+| The keeper itself fails in three looks in a row, such as without a network | The manager hears of it once. The keeper tries again after each pause |
 
 ```sh
-node checks/keeper/index.mjs <folder>   # looks once. A timer starts it again and again
+node checks/keeper/index.mjs <folder>       # looks once. A timer starts it again and again
+node checks/keeper/index.mjs <folder> off   # turns it off, also in the middle of a search
+node checks/keeper/index.mjs <folder> on    # turns it on
+node checks/keeper/index.mjs <folder> try   # it only prints what it would send and where it would move main
 ```
 
-The folder has `config.json`. [The start of the program](../checks/keeper/index.mjs) describes its fields. Without `isOn` the keeper only prints what it would send and where it would move `main`. Delete `state.json` when you turn it on, because the faults in it count as told. In `state.json` you also find the open faults and the runs of each unstable check. A search that was interrupted goes on from there.
+The folder has `config.json`. [The start of the program](../checks/keeper/index.mjs) describes its fields. In `state.json` you find the open faults and the runs of each unstable check. A search that was interrupted goes on from there.
 
 ## Checks
 
