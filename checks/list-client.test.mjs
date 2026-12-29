@@ -419,3 +419,18 @@ test('After two first messages each window goes on with its own chat', async con
   assert.equal(one.texts.get('a draft'),'of the first');
   assert.equal(other.texts.get('a draft'),'of the second');
 });
+test('A draft that waits while its chat gets a row of its own stays whole', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {core,one,other} = await two(),message = session => ({op:'set',id:'a',fields:{session},identity:identityOf(session)});
+  await one.do('Update',draft('a','draft'));
+  await other.client.refresh();
+  other.link.off = true;
+  other.bases.length = 0;
+  await other.do('Update',message('second'));
+  await other.do('Update',draft('a','draft of B'));
+  await one.do('Update',message('first'));
+  other.link.off = false;
+  await other.client.refresh();
+  assert.deepEqual([...core.keep().parts.values()].map(({value}) => value).sort(),['draft','draft of B']);
+  assert.deepEqual(other.bases,[],'nothing to join');
+});

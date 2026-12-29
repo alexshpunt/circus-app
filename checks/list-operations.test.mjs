@@ -167,3 +167,10 @@ test('News that are older than the stored data of an extension do not go over it
   one.takeParts(part(['q4']));
   assert.deepEqual(one.stored[name],['q4']);
 });
+test('The first data of an extension that another window of this app makes for a chat stay too', () => {
+  const one = sidebar(),name = '["cleared","a"]';
+  one.currentParts();
+  one.stored[name] = ['q1','q2'];
+  one.takeParts([{row:'a',key:'extension/questions/["cleared",null]',value:['q1']}]);
+  assert.deepEqual(one.stored[name],['q1','q2']);
+});

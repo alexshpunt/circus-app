@@ -112,9 +112,10 @@ export function createListCore() {
       }
       if (method === 'DELETE') {
         if (before?.id !== decodeURIComponent(pathname.split('/').at(-1)) || before.rev !== about.rev) return {status:409,body:{error:'The list changed after the import'}};
+        about.rev++;
+        for (const id of rows.keys()) if (!before.rows.has(id)) removed.set(id,about.rev);
         ({rows,parts,imported} = before);
         imports.delete(before.id);
-        about.rev++;
         return answer({...about});
       }
       if (applied.has(body.id) && pathname === '/list/changes') return answer({...about,results:applied.get(body.id)});

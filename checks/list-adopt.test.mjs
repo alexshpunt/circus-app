@@ -304,3 +304,15 @@ test('A second try of an import puts a new chat into its shared project', async 
     assert.equal(next.kept.own.brings,undefined);
   }
 });
+test('A new chat in a project that was deleted after a broken import does not hold the window', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const core = createListCore(),one = createWindow(core,{rows:shop});
+  await broken(core,one);
+  const other = createWindow(core);
+  await other.connect();
+  await other.do({op:'remove',id:'p1'});
+  const next = one.again({rows:[...shop.slice(0,3),row('n5','p1'),shop[3]]});
+  await next.connect();
+  assert.deepEqual(next.faults,[]);
+  assert.deepEqual(next.names(),['n4','n5']);
+});

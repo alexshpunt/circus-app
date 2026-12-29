@@ -7,8 +7,8 @@ const createListClient = require('list/client');
 const RETRY_MS = 5000;
 const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
-/** What Core has in another way than the window sent it. sent, parts: as in the import. inside: the IDs of all rows that the window sent. rows: those of Core. find(id): the ID there. */
-function faultsOf({sent,inside,parts,rows,copy,find}) {
+/** What Core has in another way than the window sent it. sent, parts: as in the import. gone: the IDs in Core that were deleted there. inside: the IDs of all rows that the window sent. rows: those of Core. find(id): the ID there. */
+function faultsOf({sent,gone,inside,parts,rows,copy,find}) {
   const known = new Map(rows.map(row => [row.id,row])),faults = [];
   const last = new Map();
   for (const {id,kind,parent,fields,identity} of sent) {
@@ -18,7 +18,7 @@ function faultsOf({sent,inside,parts,rows,copy,find}) {
       continue;
     }
     if (row.kind !== kind || (row.identity ?? undefined) !== identity || !same(row.fields,fields)) faults.push(`${id} is different`);
-    const place = inside.has(parent) ? find(parent) : null;
+    const place = inside.has(parent) && !gone.has(find(parent)) ? find(parent) : null;
     if (row.parent !== place || row.position <= last.get(place)) faults.push(`${id} is in another place`);
     last.set(place,row.position);
   }
@@ -64,7 +64,7 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
     // An earlier try brought a row, and another window deleted it since then.
     const isMissing = ({id}) => !rows.has(find(id)),gone = new Set(sent.some(isMissing) ? (await client.request('GET','/list?after=0')).removed : []);
     const isToCheck = id => isNew(id) && !gone.has(find(id));
-    const faults = faultsOf({inside,sent:sent.filter(({id}) => isToCheck(id)),parts:parts.filter(part => isToCheck(part.row) && !isJoined(part)),rows:copy.rows(),copy,find});
+    const faults = faultsOf({inside,gone,sent:sent.filter(({id}) => isToCheck(id)),parts:parts.filter(part => isToCheck(part.row) && !isJoined(part)),rows:copy.rows(),copy,find});
     if (faults.length) {
       fault('Circus Core did not take the list as it is, so this window keeps its own:',new Error(faults.join(', ')));
       isRefused = true;

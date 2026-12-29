@@ -126,6 +126,8 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       pair(own,core);
       // What the window did with its chat after that must not change the other one.
       rename(id,core);
+      // The new row has no parts yet.
+      eachQueued(change => change.op === 'part' && change.row === core ? {...change,from:0,was:null} : change);
       changes ??= [...copy.queue()[0].changes];
       // If the chat was deleted here meanwhile, Core has no row with the new ID and skips all of it.
       if (row) changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};

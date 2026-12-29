@@ -76,6 +76,8 @@ function takeParts(news) {
   for (const {row,key,value} of news) {
     before.set(row + key,partsOf(row).get(key));
     partsOf(row).set(key,value);
+    // Another window of this app can have made this data after the start of this one.
+    if (key.startsWith('extension/')) noteData(dataOf(row,key));
   }
   for (const [row,changed] of Map.groupBy(news,({row}) => row)) {
     const item = get(row);
