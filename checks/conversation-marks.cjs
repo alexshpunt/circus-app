@@ -256,10 +256,10 @@ let failed;
   await files.locator('.inspect').click();
   await sent('an element of a file',() => files.getByText('Check the stock').click(),'plan.md','Check the stock');
   await files.locator('.draw-view').click();
-  await sent('a drawing in a file',() => draw(files.getByText('Every lamp gets'),[.1,.2],[.3,.9]),'plan.md');
+  await sent('a drawing in a file',() => draw(files.locator('p',{hasText:'Every lamp gets'}),[.1,.2],[.3,.9]),'plan.md');
   // A line that the user takes back at once is no message.
   const kept = await count();
-  await draw(files.getByText('Every lamp gets'),[.4,.2],[.5,.9]);
+  await draw(files.locator('p',{hasText:'Every lamp gets'}),[.4,.2],[.5,.9]);
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(DRAWN_MS + 600);
   assert.equal(await count(),kept,'a line that the user took back went to the agent');
