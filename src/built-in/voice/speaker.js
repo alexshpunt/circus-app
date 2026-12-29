@@ -23,7 +23,7 @@ const opened = player => player.readyState ? undefined : new Promise(resolve => 
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, isMissing, hasFailed, early}}.
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, hasBegun, isMissing, hasFailed, early}}.
   // All that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the
   // user wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid, toldState:
   // what is in the history. early: its sentences, if it has several or the page saw the command.
@@ -53,6 +53,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     const {isOn,chats:where} = speech.state() ?? {};
     return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
+  /** The user speaks in this chat, so an answer that nobody heard yet must not begin. */
+  const isYielding = ({chat,isAsked,isTaken,hasBegun}) => !isAsked && !isTaken && !hasBegun && !!pageOf(chat)?.isUserSpeaking;
+  const mustWait = message => recording.size > 0 || isYielding(message);
   /** The sound of a text in the voice of its chat. options: see speech.js. */
   const make = (chat, text, options) => speech.make(text,{...options,who:voices()[chat]});
   async function takeSound(message, isKept) {
@@ -165,12 +168,14 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (message.early) message.early.begin();
     else makeSound(message).catch(error => {if (!message.isAsked) fail(message,error)});
     queue.push(message);
-    if (now || recording.size) setState(message,'waits');
+    if ((now || recording.size) && !isYielding(message)) setState(message,'waits');
     next();
   }
   async function next() {
-    if (now || recording.size || !queue.length) return;
-    const message = queue.shift(),turn = now = {message,...Promise.withResolvers()};
+    const message = !now && queue.find(message => !mustWait(message));
+    if (!message) return;
+    unqueue(message);
+    const turn = now = {message,...Promise.withResolvers()};
     // The windows of this computer speak in turn too.
     const {held} = await locks.query();
     if (!message.state && held.some(({name}) => name === TURN)) setState(message,'waits');
@@ -224,9 +229,11 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       turn.player = undefined;
     }
   }
-  /** The player sounds now. During a recording it only waits. */
+  /** The player sounds now. While it is held it only waits. */
   function sounds(turn) {
-    if (now === turn && !turn.isHeld && turn.message.state !== 'speaking') setState(turn.message,'speaking');
+    if (now !== turn || turn.isHeld) return;
+    turn.message.hasBegun = true;
+    if (turn.message.state !== 'speaking') setState(turn.message,'speaking');
   }
   /** A pause before the first sound makes the player fail too, and that is no fault. */
   function cannotPlay(turn, error) {
@@ -240,7 +247,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     player.addEventListener('ended',ended);
     // A press of the user on the player. The end of the sound pauses it too.
     player.addEventListener('pause',() => {if (now === turn && !turn.isHeld && player.paused && !player.ended) leave(turn.message)});
-    if (!recording.size) return player.play();
+    if (!mustWait(turn.message)) return player.play();
     turn.isHeld = true;
     player.pause();
   }
@@ -266,15 +273,39 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   }
   function record(page, isRecording) {
     if (isRecording) recording.add(page); else recording.delete(page);
-    if (recording.size && now?.player && !now.isHeld) {
+    holdOrGoOn();
+  }
+  function holdOrGoOn() {
+    const isHeld = now && mustWait(now.message);
+    if (isHeld && now.player && !now.isHeld) {
       now.isHeld = true;
       now.player.pause();
-    } else if (!recording.size && now?.isHeld) {
+    } else if (!isHeld && now?.isHeld) {
       const turn = now;
       turn.isHeld = false;
       turn.player.play().then(() => sounds(turn),error => cannotPlay(turn,error));
     }
     next();
+  }
+
+  function yieldTo(page, isUserSpeaking) {
+    if (!!page.isUserSpeaking === isUserSpeaking) return;
+    page.isUserSpeaking = isUserSpeaking;
+    page.changed();
+    holdOrGoOn();
+  }
+  /** The agent did not know these words of the user, so an answer that waits for them came too early. */
+  function overtake(chat) {
+    // An agent that heard "waits" relies on it.
+    const isEarly = message => message.chat === chat && !message.state && !message.isAsked && !message.isTaken && !message.hasBegun;
+    for (const message of queue.filter(isEarly)) {
+      unqueue(message);
+      message.early?.stop();
+      setState(message,'early');
+    }
+    if (!now || !isEarly(now.message)) return;
+    setState(now.message,'early');
+    leave(now.message,0);
   }
 
   chats.onEntry(MESSAGE,hear);
@@ -284,7 +315,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     /**
      * A chat with a page. chat(): its ID, which a new chat gets later. player(id) gives the audio element of a message
      * there. changed(id) runs after each change of a message in this chat. Returns {write(calls), record(isRecording), talk(isTalking),
-     * stop(), sounding(), leave()}. During a talk the user hears also a muted chat. stop() drops all that waits, and
+     * yield(isUserSpeaking), overtake(), stop(), sounding(), leave()}. During a talk the user hears also a muted chat. While
+     * the user speaks no answer begins, and overtake() drops those that waited: new words of the user went. stop() drops all that waits, and
      * sounding() gives the player that the user hears now.
      */
     join(chat, {player,changed}) {
@@ -293,7 +325,13 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       return {
         write:calls => write(page,calls),
         record:isRecording => record(page,isRecording),
-        talk(isTalking) { page.isTalking = isTalking; },
+        talk(isTalking) {
+          page.isTalking = isTalking;
+          if (!isTalking) yieldTo(page,false);
+        },
+        yield:isUserSpeaking => yieldTo(page,isUserSpeaking),
+        isYielding:() => !!page.isUserSpeaking,
+        overtake:() => overtake(chat()),
         stop:() => stop(chat()),
         sounding:() => now && now.message.chat === chat() && !now.isHeld && now.player && !now.player.paused ? now.player : undefined,
         leave() {

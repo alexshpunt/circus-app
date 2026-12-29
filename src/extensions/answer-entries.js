@@ -4,8 +4,8 @@
 /** entries(type): [{id, time, data}] of the chat. fail(own, error): an extension could not draw. follow: the height of the chat changed. */
 module.exports = function createAnswerEntries({fail,entries,follow}) {
   const drawers = new Map();
-  let shown = 0;
-  const all = () => [...drawers.keys()].flatMap(type => entries(type).map(entry => ({...entry,type})));
+  let shown = '';
+  const all = () => [...drawers].flatMap(([type,{shows = () => true}]) => entries(type).filter(shows).map(entry => ({...entry,type})));
   function drawIn(box) {
     const [type,id] = [box.dataset.type,box.dataset.entry].map(decodeURIComponent),drawer = drawers.get(type),entry = drawer && entries(type).find(one => one.id === id);
     if (!entry) return;
@@ -16,15 +16,16 @@ module.exports = function createAnswerEntries({fail,entries,follow}) {
     follow();
   }
   return {
-    add(own, type, draw) {
+    /** shows(entry): whether it has a place now. */
+    add(own, type, draw, shows) {
       if (drawers.has(type)) throw new Error(`Another extension already draws entries of the type "${type}".`);
-      drawers.set(type,{own,draw});
+      drawers.set(type,{own,draw,shows});
       return {update:() => update(type),remove:() => drawers.delete(type)};
     },
     /** Whether the answers need another place since the last call. */
     hasNew() {
       const before = shown;
-      shown = all().length;
+      shown = all().map(({id}) => id).join(' ');
       return shown !== before;
     },
     /** The rows of a turn, see chat.js. from, to: its time. */
