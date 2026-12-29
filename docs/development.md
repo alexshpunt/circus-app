@@ -200,6 +200,8 @@ The tool runs only the assembly of the page and reads all other code, so it does
 - a name that the code puts together while it runs
 - the inside of shell and Python scripts: it sees only the files that they name
 
+CI compares each push to `develop` and each pull request with the state before it, in the job `architecture`. It only warns: new faults are annotations and a list in the summary of the run, and nothing fails because of them. CI has only the app, so it does not check the links to Circus Core.
+
 After a change of the tool, run `node --test tools/architecture/test/*.test.mjs`.
 
 ## UI kit
