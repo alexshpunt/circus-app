@@ -1,6 +1,6 @@
 # Prototype
 
-Open [prototype.html](../prototype.html) from a local checkout in a browser. It works offline without an install. In this file agents, commands, machines and voice calls are simulated. No command displayed in the chat runs.
+Build the page with `node src/build.mjs`, and open `prototype.html` from the root of the checkout in a browser. It works offline without an install. In this file agents, commands, machines and voice calls are simulated. No command displayed in the chat runs.
 
 For live reload, run this from the root of the repository:
 
