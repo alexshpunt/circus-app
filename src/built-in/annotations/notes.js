@@ -141,7 +141,8 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
       // Closing can already take the note away.
       if(!annotations.includes(a))continue;
       a.mark=null;a.text='';a.attachments=[];
-      if(!uses(a)){a.row.remove();annotations.splice(annotations.indexOf(a),1)}
+      // A view that did not show the comment yet has no row for it.
+      if(!uses(a)){a.row?.remove();annotations.splice(annotations.indexOf(a),1)}
     }
     refresh();
   }
