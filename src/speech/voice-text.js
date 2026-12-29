@@ -26,8 +26,8 @@ module.exports = {
     else if (after) content.push({type:'text',text:after});
     return content;
   },
-  /** The words of the user can go on after this message. */
-  isPiece:text => text.includes(PIECE_OF_CONVERSATION),
+  /** What a message is in a conversation: a "piece", after which the user can go on, or a "whole" thought. */
+  talkOf:text => text.includes(PIECE_OF_CONVERSATION) ? 'piece' : text.includes(IN_CONVERSATION) ? 'whole' : undefined,
   withoutConversation:text => text.replace(MARKS,'').trim(),
   write:address => `![${NAME}](${address.startsWith('attachment:') ? address : `<${address}>`})`,
   /** Where the recordings of a text are. */

@@ -54,6 +54,27 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       if (/(^|\n\n)\s*$/.test(before) && /^\s*($|\n\n)/.test(after)) return {before,after};
     }
   }
+  function drawThought(parts, markup, escape) {
+    const hasMarks = parts.some(({html}) => html),drawn = [];
+    let run = [];
+    function endRun() {
+      const all = run.map(path => known.get(path) ?? (hasMarks && {recording:path,state:'none'})).filter(Boolean);
+      const done = all.filter(({state}) => state === 'done'),isJoined = done.length > 1;
+      if (isJoined) drawn.push(transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape));
+      drawn.push(...all.filter(({state}) => !isJoined || state !== 'done').map(markup));
+      run = [];
+    }
+    for (const {text,html} of parts) {
+      if (!html) {
+        run.push(...recordingsIn(text));
+        continue;
+      }
+      endRun();
+      drawn.push(`<div class="thought-mark">${html}</div>`);
+    }
+    endRun();
+    return drawn.join('');
+  }
   const recordingsIn = text => voiceText.addresses(text).map(address => assets.get(address)?.recording ?? address);
 
   return {
@@ -128,16 +149,15 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
     /**
      * Shows the transcripts of a message. The pieces of one thought have one text below them. Other recordings, such as two
      * comments, have their own, each below its player. The players stay as they are.
+     * thought: the parts of a thought in their order, {text} for words and {html} for what the user marked between them.
      */
-    draw(bubble, text, escape, isThought) {
-      const paths = recordingsIn(text),all = paths.map(path => known.get(path)).filter(Boolean),done = all.filter(({state}) => state === 'done');
-      const markup = ({recording,state,text,error}) => `<div data-recording="${escape(recording)}">${transcript.markup({state,text:text ?? error},escape)}</div>`;
-      const isJoined = isThought && done.length > 1;
-      const thought = isJoined ? transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape) : '';
-      const players = isThought || paths.length < 2 ? [] : [...bubble.querySelectorAll(PLAYERS)];
+    draw(bubble, text, escape, thought) {
+      const paths = recordingsIn(text),markup = ({recording,state,text,error}) =>
+        `<div data-recording="${escape(recording)}">${transcript.markup({state,text:text ?? error},escape)}</div>`;
+      const players = thought || paths.length < 2 ? [] : [...bubble.querySelectorAll(PLAYERS)];
       const parts = players.length === paths.length && players.length ?
         paths.map((path,at) => ({html:known.has(path) ? markup(known.get(path)) : '',after:blockOf(players[at],bubble)})) :
-        [{html:thought + all.filter(({state}) => !isJoined || state !== 'done').map(markup).join('')}];
+        [{html:thought ? drawThought(thought,markup,escape) : paths.filter(path => known.has(path)).map(path => markup(known.get(path))).join('')}];
       const wanted = parts.filter(({html}) => html),old = [...bubble.querySelectorAll(':scope>.transcripts')];
       if (old.length === wanted.length && wanted.every(({html},at) => old[at].shown === html)) return;
       for (const box of old) box.remove();

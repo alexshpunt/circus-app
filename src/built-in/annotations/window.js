@@ -27,12 +27,13 @@ function besideWords(box,{rects,frame,zoom = 1,kept}) {
 /**
  * parent: the element that holds the window. label, placeholder: the words of the field. buttons: [{id,label,title,main}].
  * comment(): the comment in the window, with `reaction` and `attachments`. isBusy(): the tools do nothing now.
+ * canPoint(): the user talks with the agent, so a mark goes at once and the finger has the place of the microphone.
  * place({box,expanded,kept}): {left,top,side}, or nothing if there is no place now.
  * fill(): puts the comment into the large window. press(id): a reaction or a button. submit(ctrl): Enter in the field.
  * typed(text): the user changed the field. filesChanged(): the user changed the files of the comment.
  */
 module.exports = function createWindow({parent,label,placeholder,buttons,quotes = true,draftEditor,composerIcon,
-  comment,isBusy = () => false,place,fill,press,submit,typed,filesChanged}) {
+  comment,isBusy = () => false,canPoint,place,fill,press,submit,typed,filesChanged}) {
   const box = document.createElement('div');
   box.className = 'format-menu feedback-popup';
   box.hidden = true;
@@ -102,7 +103,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box.classList.toggle('format-bar',!expanded);
   }
   function paintTools() {
-    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,voice.button(),expanded && hasField()).tools;
+    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,canPoint() ? 'point' : voice.button(),expanded && hasField()).tools;
     resize();
     // A field that moves in the page loses the caret.
     if (!expanded) edit.remove();
