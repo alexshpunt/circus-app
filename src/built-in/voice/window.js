@@ -7,6 +7,7 @@ const INSTRUCTIONS = [
   'The user can hear you: `hc voice say "<text>"` says a short message aloud in Circus. It returns within seconds and tells you what became of it. The text also stays in the chat.',
   '',
   '- Say what the user must know now and would miss without a look at the chat: the work is done, something failed, or you need an answer. Do not say each step, and not the same thing twice.',
+  '- The voice begins while you still write the command, sentence by sentence. So make the first sentence short, put the text into the command itself, and put `hc voice say` before long work and not into a command with it. After `npm test && ` it can speak only when the tests are over.',
   '- One or two short sentences in the language of the user, as a person says them. No code, paths, links, lists or signs. Write each number as a word, such as "two tests", because some voices cannot read digits. Write names so that they sound right.',
   '- What you say is in the chat already, so do not write it again. If it is the whole answer, end your turn without a text. Write only what does not fit into speech, such as details, code and links, and write each question as usual.',
   '- `<voice-conversation/>` in a message means that the user talks with you and only listens, without a look at the chat. Answer aloud, at once and shortly, as in a talk, and ask your questions aloud too. The spoken words are the whole answer: write no text after them, also no summary, unless there is code, a link or a list that nobody can listen to.',

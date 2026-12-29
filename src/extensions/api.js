@@ -3,7 +3,7 @@
 const createTabs = require('extensions/tabs');
 const connectPage = require('extensions/page-comments');
 
-const EVENTS = ['entries','draft','terminals','recording','answers'];
+const EVENTS = ['entries','draft','terminals','recording','answers','commands'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
@@ -354,6 +354,12 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
        * screen to the program, and not the hand of the user.
        */
       terminals:chat.terminals,
+      /**
+       * The shell commands that the agent writes or runs now, and that came letter by letter: [{id, time, command, isWhole}].
+       * time: when it began. isWhole: false while the agent still writes, so the command can end anywhere. The event
+       * "commands" tells of each change. An agent that gives only complete commands has none here.
+       */
+      commands:() => chat.commands().map(command => ({...command})),
       /** Goes to a step in the chat. Returns false when the chat has not loaded it. */
       showStep:chat.showStep,
       /** Goes to an element in the chat, such as a block: opens the work around it, puts it in the middle and lights it up. */

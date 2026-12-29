@@ -78,6 +78,7 @@ module.exports = function addSpokenMessages(circus) {
         view.update();
         return player?.isConnected ? player : undefined;
       }});
+      circus.on('commands',() => page.write(chat.commands()));
       circus.on('recording',() => page.record(circus.message.isRecording()));
       window.addEventListener('pagehide',page.leave);
       const voice = circus.addSpeaker({isOn:() => !!speech.state()?.isOn,talk:page.talk,drop:page.stop,level() {
