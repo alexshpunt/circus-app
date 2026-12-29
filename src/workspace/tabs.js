@@ -120,6 +120,11 @@ let tabs;
 function listenToTabs() {
   require('workspace/tab-drag')({area,selector:'.chat-tab',idOf,page:shell.page,root,body,describe:chats.describe,drop,join});
   area.addEventListener('click',clickTab);
+  // A press on the tab in use opens its settings, so its tooltip says that.
+  area.addEventListener('tooltip',({target,detail}) => {
+    const tab = target.closest('.chat-tab:not(.current)');
+    if (tab && target.matches('[role=tab]')) detail.content = chats.tip(tab.dataset.chat) ?? detail.content;
+  });
   // The side panel of the chat has tabs too. The last closed one of both comes back.
   const panel = () => shell.current().demo.panelTabs?.();
   tabs = require('tabs')({area,root:body,page:shell.page,selector:'.chat-tab',strip:'.chat-strip',idOf,

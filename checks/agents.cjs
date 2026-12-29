@@ -52,6 +52,27 @@ const {chooseIn} = require('./lib/projects.cjs');
     await at('#chat .now .harness').waitFor();
     assert.equal(await at('#chat .work-group').last().locator('.work-summary').innerText(),'Work so far');
     await shot('working');
+
+    // The tooltip stands at the side of the list. It has the words of the agent and never a command, also a very long one.
+    const tip = page.locator('.shell .tooltip:popover-open'),part = name => tip.locator('.tip-'+name);
+    const point = async name => {
+      await page.mouse.move(900,500);
+      await row(name).locator('.primary').hover();
+      await part('name').filter({hasText:new RegExp('^'+name+'$')}).waitFor();
+    };
+    await point('Budget');
+    assert.equal(await part('words').innerText(),'Which hosting plan should I count in?');
+    assert.equal(await part('state').innerText(),'Needs you');
+    await shot('tip-needs');
+    await point('Invoices');
+    assert.equal(await part('words').innerText(),'Lost the connection to the model');
+    assert.equal(await part('state').innerText(),'Failed');
+    await point('Release notes');
+    const [box,list] = [await tip.boundingBox(),await tree.boundingBox()];
+    assert.ok(box.x >= list.x + list.width,'the tooltip covers the list');
+    assert.ok(box.height < 120,'the tooltip is ' + box.height + ' px high');
+    assert.match(await part('state').innerText(),/^(Reading|Running a command|Searching|Editing|Thinking|Writing)/);
+    await shot('tip-working');
     await open('Website');
     assert.ok(await tree.locator('dialog').isHidden());
     await page.locator('#rate').selectOption('5');

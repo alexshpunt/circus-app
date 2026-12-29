@@ -40,7 +40,7 @@
   --bubble: #f8f4ec; --composer: #faf6ee; --composer-border: #dcd3c4;
   --card: #faf7f1; --card-inner: #f1ece3; --code: #e6e6e7; --divider: var(--sidebar-rule);
   --hover: #f1ece2; --selected: #e4eafb; --accent: #3b82f6; --input: #d4d4d6;
-  --ok: #2e7d4f; --err: #c43c3c; --dot: #5d6b62; --kw: #a3135b; --str: #1d4f9c;
+  --ok: #2e7d4f; --err: #c43c3c; --call-ink: #7d4603; --fault-ink: #a52f25; --dot: #5d6b62; --kw: #a3135b; --str: #1d4f9c;
   --composer-shadow: inset 0 2px 0 #ffffffda, 0 1px 2px #59401920, 0 3px 8px #5940190b;
   --shadow: 0 8px 28px rgba(0,0,0,.14), 0 0 0 1px rgba(0,0,0,.06);
 }
@@ -55,7 +55,7 @@
   --bubble: #262626; --composer: #3c3836; --composer-border: #504945;
   --card: #3c3836; --card-inner: #45403d; --code: #282828; --divider: #504945;
   --hover: #3c3836; --selected: #45403d; --accent: #d8a657; --input: #928374;
-  --ok: #b8bb26; --err: #fb4934; --dot: #a89984; --kw: #d3869b; --str: #83a598;
+  --ok: #b8bb26; --err: #fb4934; --call-ink: #ffc55c; --fault-ink: #ff9a8c; --dot: #a89984; --kw: #d3869b; --str: #83a598;
   --composer-shadow: 0 2px 6px #0003, 0 6px 26px #0005;
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
@@ -141,6 +141,15 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
   overflow-wrap: anywhere; box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 .tooltip:has(strong) { max-width: 460px; color: var(--ink-secondary); }
 .tooltip strong { color: var(--text); font-weight: 600; }
+/* A chat (sidebar/agent-tip.js). Each part has a limit, so that no agent can fill the window with its words. */
+.tooltip:has(.agent-tip) { padding: 8px 11px; }
+.agent-tip { display: grid; gap: 3px; }
+.agent-tip > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tip-name { font-weight: 600; }
+.tip-state { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip-state.s-needs { color: var(--call-ink); }
+.tip-state.s-failed { color: var(--fault-ink); }
+.tip-state.s-done { color: var(--ok); }
 .pop:focus { outline: none; }
 .pop-filter { width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--sunken-fill);
   box-shadow: var(--sunken-edge); color: var(--text); font: inherit; font-size: 15px; outline: none; margin-bottom: 5px; }

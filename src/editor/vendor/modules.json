@@ -167,6 +167,9 @@
   "clown-wait": [
     "../../clown-wait.js"
   ],
+  "agents/words": [
+    "../../agents/words.js"
+  ],
   "agents/state": [
     "../../agents/state.js"
   ],
@@ -651,6 +654,7 @@
     "../../sidebar/icon-library.js",
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",
+    "../../sidebar/agent-tip.js",
     "../../sidebar/helpers.js",
     "../../sidebar/helper-look.js",
     "../../sidebar/folded.js",

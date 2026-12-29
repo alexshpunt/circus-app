@@ -144,6 +144,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       const item = get(id),{classes,title} = topicState(item);
       return {name:item.name,icon:chatIcon(item),fill:chatTint(item.appearance?.color),classes,title,launcher:isLauncher(item) || item.launching};
     },
+    /** What its tab shows under the pointer. */
+    tip:id => isLauncher(get(id)) ? undefined : agentTip(get(id)),
     // A chat of the archive has a tab only while the search shows it.
     select:(id,pressed) => selectTopic(get(id),pressed,get(id).parked),
     has:id => !!get(id) && !get(id).parked,

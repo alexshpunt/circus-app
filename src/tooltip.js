@@ -9,6 +9,9 @@ const GAP = 4,EDGE = 4;
 // The links of a draft are text.
 const isLink = element => !!element.matches?.('a[href]') && !element.isContentEditable;
 
+// A button can show more than its title. It answers the event `tooltip`: `detail.content` is the element to show, and next to
+// `detail.beside` it covers nothing of that element. The title stays for a screen reader.
+
 // The window around the chats has a document of its own, so it starts its own tooltips. Its home has the styles.
 module.exports = function startTooltips({page = window,home = page.document.body} = {}) {
   const {document} = page;
@@ -17,11 +20,17 @@ module.exports = function startTooltips({page = window,home = page.document.body
   tip.popover = 'manual';
   tip.setAttribute('aria-hidden','true');
   // button: also a link, or the frame that has the link `inFrame`.
-  let button = null,text = '',named = false,timer,watch,closed = -Infinity,spot = '',pointer = {},inFrame = null;
+  let button = null,text = '',named = false,timer,watch,closed = -Infinity,spot = '',pointer = {},inFrame = null,beside = null;
 
   function place() {
     const scale = tip.currentCSSZoom || 1;
     const at = areaOf(),box = tip.getBoundingClientRect();
+    const side = beside && beside.getBoundingClientRect().right + GAP;
+    if (beside && side + box.width <= page.innerWidth - EDGE) {
+      tip.style.left = side / scale + 'px';
+      tip.style.top = Math.max(EDGE,Math.min(at.top,page.innerHeight - box.height - EDGE)) / scale + 'px';
+      return;
+    }
     const below = at.bottom + GAP;
     // A real web page lies over everything of the app. A tooltip in its place needs a hole in it, so it goes above the button.
     const site = [...document.querySelectorAll('.site-place')].some(page => {
@@ -48,11 +57,28 @@ module.exports = function startTooltips({page = window,home = page.document.body
     tip.showPopover();
     place();
     // A list can draw its rows again under the pointer. Then the button is gone without any event.
-    watch = setInterval(() => {if (!button?.isConnected) leave()},200);
+    watch = setInterval(() => {
+      if (!button?.isConnected) leave();
+      else if (text && button.title) renew();
+    },200);
   }
   function openAddress(href) {
     const [before,main,after] = whereTo(href,button);
     open(before,Object.assign(document.createElement('strong'),{textContent:main}),after);
+  }
+  // The app gives a new title while this one shows, such as for the next step of an agent.
+  function renew() {
+    text = button.title;
+    button.title = '';
+    if (named) button.setAttribute('aria-label',text);
+    tip.replaceChildren(contentOf());
+    place();
+  }
+  function contentOf() {
+    const detail = {content:text,beside:null};
+    button.dispatchEvent(new page.CustomEvent('tooltip',{bubbles:true,composed:true,detail}));
+    ({beside} = detail);
+    return detail.content;
   }
   function show() {
     if (!button.isConnected) return;
@@ -64,7 +90,7 @@ module.exports = function startTooltips({page = window,home = page.document.body
     named = !button.hasAttribute('aria-label') && !button.textContent.trim();
     if (named) button.setAttribute('aria-label',text);
     button.title = '';
-    open(text);
+    open(contentOf());
   }
   function hide() {
     clearTimeout(timer);
@@ -79,7 +105,7 @@ module.exports = function startTooltips({page = window,home = page.document.body
   }
   function leave() {
     hide();
-    button = inFrame = null;
+    button = inFrame = beside = null;
     text = '';
     named = false;
   }

@@ -1,8 +1,7 @@
 // The state of an agent on its card in the tree. Warm light calls the user, red tells of a failure and
 // green is a new reply. A failure blinks three times and then stays lit. A call blinks until the user acts, in performers.js.
 module.exports = `
-:is(#tree,#sections) {--call:#ffb52e;--fault:#d9483b;--fresh:#4aa36c;--call-ink:#7d4603;--fault-ink:#a52f25}
-:host-context([data-theme=ink]) :is(#tree,#sections) {--call-ink:#ffc55c;--fault-ink:#ff9a8c}
+:is(#tree,#sections) {--call:#ffb52e;--fault:#d9483b;--fresh:#4aa36c}
 .light {position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .row > .primary {position:relative}
 .word {

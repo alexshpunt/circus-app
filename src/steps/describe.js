@@ -89,6 +89,16 @@ function describeStep(call){
   const also=groups.slice(1).map(group=>phrase(group).toLowerCase()).join(', ');
   return {...facts,verb:phrase(groups[0],call.live),target:[names.filter(Boolean).join(', '),also&&'also '+also].filter(Boolean).join(' · ')};
 }
+// The same in a few words, for a place without room for a command or a pattern. Some agents say themselves what a command is for.
+function briefAction(action){
+  if(!action)return 'Running a script';
+  const {kind,purpose,path,words,name}=action;
+  if(purpose)return purpose;
+  if(kind==='run')return 'Running a command';
+  if(kind==='search')return 'Searching';
+  if(kind==='other')return words?[words[1],path].filter(Boolean).join(' '):'Using '+name;
+  return [actionVerb(action,true),fileName(path)].filter(Boolean).join(' ');
+}
 // A comment at the start of a script says what it is for.
 function scriptPurpose(source=''){
   return source.trim().match(/^\/\/\s*([^\n]+)/)?.[1]||source.replace(/\s+/g,' ').trim();

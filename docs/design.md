@@ -209,6 +209,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
 - A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.
 - A folded project shows the most urgent state inside. So does each helper of [a folded chat](./helpers.md), for all helpers below it.
+- **The tooltip of a chat says what the agent is about, not which command it runs.** It has the whole name, the last words of the agent in at most two lines, and the state with the time of the work. The current step stood there before, and a script with ten commands filled the height of the window. Even one command tells nothing about the task. So a command is only "Running a command", or the words of the agent if it said what the command is for. An open question or a failure takes the place of the last words. The tooltip stands at the side of the sidebar, because below its row it would cover the next chats.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
 ## The chat and History

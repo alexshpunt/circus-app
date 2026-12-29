@@ -1,6 +1,6 @@
 // The states of the agents on the cards. The chat window owns the state of its agent. A chat that was not
 // opened yet shows the state of its last turn.
-const {agentOf,shown,mostUrgent,word:stateWord,fact,news,ASKS} = require('agents/state');
+const {agentOf,shown,mostUrgent,word:stateWord,fact,news,minutes,ASKS} = require('agents/state');
 const light = '<span class="light" aria-hidden="true"></span>';
 const windows = new Map(), announced = new Map();
 let away = false, paused = false, notify;

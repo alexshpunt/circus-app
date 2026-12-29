@@ -29,20 +29,29 @@ function playSteps(turn,{steps,reply},at=0){
 function currentCall({actions}){
   return actions?.findLast(action=>action.ms===undefined&&!action.error)??actions?.at(-1);
 }
-function currentStep(turn){
+// What the agent does while no tool runs.
+function currentPhase(turn){
   if(turn.sending)return turn.sending;
   if(turn.launch||turn.starting)return 'Starting '+HH().name;
   if(agentTurn.connecting())return 'Connecting to '+HH().name;
   if(connecting)return 'Restarting '+HH().name;
   if(compaction)return 'Compacting the context';
   if(turn.streaming)return 'Writing the reply';
+  if(!turn.tools.some(call=>call.live))return turn.step||'Thinking';
+}
+function currentStep(turn){
+  const phase=currentPhase(turn);
+  if(phase)return phase;
   const running=turn.tools.filter(call=>call.live);
-  if(!running.length)return turn.step||'Thinking';
   const call=running.at(-1),now=currentCall(call),count=call.actions?.length??0;
   const {verb,target}=describeStep(now?{live:true,actions:[now]}:call);
   const step=(count>1?count+' calls · ':'')+verb+' '+target.trim().split('\n')[0];
   // Only this line shows running steps, so it tells about the others too.
   return running.length>1?running.length+' steps · '+step:step;
+}
+// The current step without its command, for the tooltip of the chat.
+function currentTask(turn){
+  return currentPhase(turn)??briefAction(currentCall({actions:stepActions(turn.tools.findLast(call=>call.live))}));
 }
 // More lines than the block below the line can show.
 const CURRENT_TEXT=2000;
@@ -62,7 +71,7 @@ function currentAgent(){
   const turn=turns.at(-1);
   if(launch?.phase==='failed')return {state:'failed',fault:'Could not connect to '+MACHINES.find(m=>m.id===st.machine).name};
   if(!turn)return agentTurn.agentOf();
-  return agentTurn.agentOf(turn,{running:st.running||replayIndex>=0||!!launch||connecting,step:currentStep(turn)});
+  return agentTurn.agentOf(turn,{running:st.running||replayIndex>=0||!!launch||connecting,step:currentStep(turn),task:currentTask(turn)});
 }
 function streamWords(value,batch,append,done){
   const words=value.match(/\s*\S+|\s+$/gu)||[];
