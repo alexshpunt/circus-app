@@ -5,7 +5,7 @@ const ordered = value => {
   if (typeof value === 'string') return value.toWellFormed();
   if (Array.isArray(value)) return value.map(ordered);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.keys(value).sort().map(key => [key,ordered(value[key])]));
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key.toWellFormed(),ordered(value[key])]));
 };
 /** The same text for equal values, in whatever order their keys are. */
 const textOf = value => JSON.stringify(ordered(value));

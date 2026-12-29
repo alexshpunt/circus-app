@@ -119,11 +119,13 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   // Two windows sent the first message of the same new chat. Each has a session now, and the second one gets a row of its own.
   function splitSecond(operation) {
     const rows = new Map(copy.rows().map(row => [row.id,row]));
-    let changes;
+    const added = new Map(),along = [];
+    let isSplit = false;
     for (const [at,{op,id,identity,was = null}] of operation.changes.entries()) {
       const taken = op === 'set' && identity && rows.get(id)?.identity;
       if (!taken || taken === identity || taken === was) continue;
       const own = ids.ownOf(id),core = newId(),row = shown.all().find(row => row.id === own);
+      isSplit = true;
       pair(own,core);
       // What the window did with its chat after that must not change the other one.
       rename(id,core);
@@ -134,13 +136,15 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
         const [row,key] = JSON.parse(place);
         return {op:'part',row,key,value:JSON.parse(text)};
       }).filter(({row,key,value}) => row === own && value !== null && !waits.has(key));
-      changes ??= [...copy.queue()[0].changes];
       // If the chat was deleted here meanwhile, Core has no row with the new ID and skips all of it.
       if (!row) continue;
-      changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
-      changes.push(...parts.map(part => ({...part,row:core,from:0,was:null})));
+      added.set(at,{op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity});
+      along.push(...parts.map(part => ({...part,row:core,from:0,was:null})));
     }
-    return changes ? {...copy.queue()[0],changes} : operation;
+    if (!isSplit) return operation;
+    // Each split changes the queue, so only the last state of it has all new IDs.
+    const [now] = copy.queue();
+    return {...now,changes:[...now.changes.map((change, at) => added.get(at) ?? change),...along]};
   }
   /** Core took the operation, and its news are in the copy. */
   function settle(operation, {rev,results}) {

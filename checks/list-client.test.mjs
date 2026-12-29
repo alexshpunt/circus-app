@@ -453,3 +453,18 @@ test('The comments and pictures of a chat go along when it gets a row of its own
   assert.deepEqual(other.bases,[],'the next change begins from the own comment');
   assert.deepEqual(other.copy.queue(),[]);
 });
+test('Two chats that get rows of their own in one operation keep their own comments', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {core,one,other} = await two(),comment = (row, text) => ({op:'part',row,key:'comment/1',value:text});
+  const start = (id, session) => ({op:'set',id,fields:{session},identity:identityOf(session)});
+  await one.do('Update',comment('a','on a'),comment('b','on b'));
+  await other.client.refresh();
+  other.link.off = true;
+  await other.do('Update',start('a','a two'),start('b','b two'),comment('a','a changed'),comment('b','b changed'));
+  await one.do('Update',start('a','a one'),start('b','b one'));
+  other.link.off = false;
+  await other.client.refresh();
+  const {rows,parts} = (await core.ask({method:'GET',path:'/list?after=0'})).body;
+  const has = Object.fromEntries(parts.map(({row,value}) => [rows.find(({id}) => id === row).fields.session,value]));
+  assert.deepEqual(has,{'a one':'on a','b one':'on b','a two':'a changed','b two':'b changed'});
+});
