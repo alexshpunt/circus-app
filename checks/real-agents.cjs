@@ -151,19 +151,19 @@ const scenarios = {
 
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
-    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('How many mugs?','Twelve mugs.');
     model.answer('And plates?','There are ',rest.promise,'nine plates.');
     await chat.open();
     await chat.send('How many mugs?');
-    await chat.answered('There are twelve mugs.');
+    await chat.answered('Twelve mugs.');
     await chat.send('And plates?');
     await chat.answered('There are');
     await app.locator('#input').fill('And spoons?');
     await reload();
-    await chat.answered('There are twelve mugs.');
+    await chat.answered('Twelve mugs.');
     rest.resolve();
     await chat.answered('There are nine plates.');
-    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.']);
+    assert.deepEqual(await chat.texts(),['How many mugs?','Twelve mugs.','And plates?','There are nine plates.']);
     assert.equal(await app.locator('#input').inputValue(),'And spoons?');
   }
 };
