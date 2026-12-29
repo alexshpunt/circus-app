@@ -142,7 +142,7 @@ test('a check that passes alone is unstable, and nobody gets a message',t => {
   assert.equal(unstable().chat.length,1);
 });
 test('a fault in the middle of five commits goes to the chat of its commit, one time',t => {
-  const {commit,push,look,messages} = start(t);
+  const {commit,push,look,messages,alone} = start(t);
   commit({chat:'other'});
   commit({chat:'other'});
   const cause = commit({breaks:['chat']});
@@ -152,10 +152,12 @@ test('a fault in the middle of five commits goes to the chat of its commit, one 
   look();
   assert.equal(messages().length,1);
   goesTo(messages()[0],OPEN,cause.slice(0,7),'chat sees no button');
+  const searched = alone().length;
   commit({chat:'other'});
   push({failed:['chat']});
   look();
   assert.equal(messages().length,1);
+  assert.equal(alone().length,searched,'A known fault starts no second search.');
 });
 test('a fault that comes back after its repair is a new one',t => {
   const {commit,push,look,messages} = start(t);
@@ -217,6 +219,8 @@ test('a branch from the time of an old fault does not get the blame for it',t =>
   push();
   git('merge','-q','--no-ff','--no-commit','side');
   const merge = commit({breaks:['chat']});
+  push({conclusion:'cancelled'});
+  commit({chat:'other'});
   push({failed:['chat']});
   look();
   goesTo(messages()[0],OPEN,merge.slice(0,7));
