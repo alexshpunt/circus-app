@@ -143,7 +143,7 @@ echo "$2" >"$3/manifest.json"
 
   const script = `import {createPublisher} from '${publisher}'; createPublisher({feed:'${feed}',tell() {}}).check()`;
   const watcher = spawn(process.execPath,['--input-type=module','-e',script],{env:{...process.env,...env}});
-  const log = join(env.XDG_CACHE_HOME,'circus/publish.log');
+  const log = join(env.XDG_CACHE_HOME,'circus/publish-feed.log');
   await until(() => existsSync(log) && readFileSync(log,'utf8').includes('started'));
   watcher.kill();
   await once(watcher,'close');
