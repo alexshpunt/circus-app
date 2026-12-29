@@ -69,6 +69,29 @@ test('the works of each kind of project, by the folders of the sidebar',async t 
   assert.ok((await next()).files.some(({name}) => name === 'run'));
 });
 
+/** The first list after the search through all folders. */
+async function searched(next) {
+  for (;;) {
+    const works = await next();
+    if (works.isComplete) return works;
+  }
+}
+
+test('projects in subfolders at any depth, without libraries, build output and hidden folders',async t => {
+  const sound = {'package.json':project('sound','sounds'),'sounds/coin.js':''},at = folder => Object.fromEntries(Object.entries(sound).map(([path,text]) => [folder + '/' + path,text]));
+  const {start} = await prepare(t,{
+    'game/package.json':'{}',...at('game/a/b/c/d/e/audio'),...at('game/target/audio'),
+    ...at('game/node_modules/audio'),...at('game/.cache/audio'),
+    'game/core/target/CACHEDIR.TAG':'',...at('game/core/target/audio'),
+    ...at('.hidden/audio')
+  });
+  // A folder in another one gives no work twice, and one that the user has in the sidebar counts also when it is hidden.
+  const {address} = await start('assets','~/game','~/game/a/b','~/.hidden','~/gone'),{places,projects,files} = await searched(await listen(t,address));
+  assert.deepEqual(files.map(({folder}) => folder).sort(),['~/.hidden/audio','~/game/a/b/c/d/e/audio','~/game/target/audio']);
+  assert.deepEqual(projects,{});
+  assert.equal(places['~/game/a/b'],'~/game/a/b');
+});
+
 test('only Circus reads the works',async t => {
   const {start} = await prepare(t,{'anim/package.json':project('anim','animations')}),{address} = await start('assets','~/anim');
   assert.equal((await fetch(address)).status,403);
