@@ -49,8 +49,21 @@ const SPOKEN_SECONDS = 40;
   const state = name => row.locator('.note').getByText(name,{exact:true}).waitFor({state:'attached'});
   const settings = async change => {
     Object.assign(core,change);
-    // The settings are read again when the user comes back to the window.
+    const from = await page.evaluate(() => {
+      window.answered = [];
+      window.realFromApp ??= fromApp;
+      window.fromApp = async data => {
+        await realFromApp(data);
+        if (['done','error'].includes(data.message?.op)) answered.push(data.message.id);
+      };
+      return messages.length;
+    });
+    // The settings are read again when the user comes back to the window. They count when the page has all answers.
     for (const frame of page.frames()) await frame.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => {});
+    await page.waitForFunction(from => {
+      const asked = messages.slice(from).filter(({message}) => message?.op === 'command').map(({message}) => message.id);
+      return asked.length && asked.every(id => answered.includes(id));
+    },from);
   };
   const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
   const rests = () => page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));

@@ -11,7 +11,7 @@ const YIELD_MS = 300;
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isMissing, hasFailed}}. All that came,
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, isMissing, hasFailed}}. All that came,
   // sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user wants to
   // hear it. isMissing: load() got no sound. toldSaid: the other words that are in the history.
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
@@ -66,7 +66,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (!lock) return;
       const reason = silence(message);
       // Settings that nobody can read are no choice of the user.
-      if (speech.problem()) fail(message,new Error(speech.problem()));
+      if (message.isTaken) {
+        // The user played it before its turn came, so it does not come a second time.
+      } else if (speech.problem()) fail(message,new Error(speech.problem()));
       else if (reason) setState(message,reason); else enqueue(message);
       await new Promise(resolve => setTimeout(resolve,LATE_MS));
     });
@@ -230,6 +232,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     took(id, player) {
       if (now?.player === player) return;
       const message = messages.get(id);
+      message.isTaken = true;
       unqueue(message);
       if (now) leave(now.message);
       const turn = now = {message,page:pageOf(message.chat),...Promise.withResolvers()};
