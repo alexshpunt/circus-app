@@ -14,7 +14,7 @@ const folderSource=require('folders/source')({
 });
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},
@@ -129,12 +129,9 @@ function showConnection(){
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
   $('agent').textContent=HH().name;
 }
-// A page beside the side panel can stand over a new chat, which has no panel of its own.
-const isHome=()=>home&&!windowPages.isBeside();
-function markHome(){document.body.classList.toggle('home',isHome())}
 function context(){
   showConnection();
-  markHome();
+  document.body.classList.toggle('home',home);
   renderComposer(); draftEditor.focus();
 }
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
@@ -417,7 +414,7 @@ function sessionIdle(){
 function actions(){const busy=!sessionIdle();return {
   File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},...(real?[]:[item('Export Session…',exportSession,'',home),item('View Exports…',files,'',!host.files.size)]),item('Close Window',closeWindow,'Ctrl+Shift+W')],
   Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
-  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
+  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',home),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
   Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send or steer\nAlt+Enter: queue\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
 }}

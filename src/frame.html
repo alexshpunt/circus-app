@@ -549,7 +549,7 @@ $("levelChip").onclick = pickLevel;
 const paneZoom=()=>Number(getComputedStyle(document.body).zoom)||1;
 const panels=host.hasProjects?.(window)?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
-  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()&&!(windowPages.isBeside()&&panels.holds(document.activeElement))});
+  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
 const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   get name(){return {title:cfg.title,named:cfg.named}},
   set name(name){Object.assign(cfg,name);renderCaption()},

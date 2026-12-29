@@ -136,7 +136,7 @@ function connectExtensions(switches) {
     tellSoon();
   });
   return require('extensions/window')({builtIn:require('extensions/built-in'),switches,agents:shell.agents,addButton:addHeadButton,
-    openPage:(name, id) => chat().demo.openPage(name,id),
+    openPage:(name, id) => chat().demo.openPage(name,id),addList:createList,
     chats:{
       list:() => topics(state.root).map(({id}) => id),
       describe(id) {

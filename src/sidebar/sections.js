@@ -1,10 +1,13 @@
-// While a page of the window is open, such as the settings, the sidebar shows its rows instead of the tree. The tree
+// While a page of the window is open, such as the settings, the sidebar shows its rows instead of the tree. A list, such as
+// the Inbox, has only rows: the chats stay in the middle, and a row leads to one of them. A page lies over a list. The tree
 // stays below as it was. A group is the same card as a project, and a row the same card as a chat.
 const sections = $('#sections');
 const folded = new Set();
 let chosenRow;
 // What the page gave last. Its buttons belong to these rows.
 let shownPage;
+// The rows of the open page, and the open list: {title, rows(), choose(id), chosen}.
+let pageRows,openList;
 const onPage = () => nav.classList.contains('on-page');
 const pageButtons = (buttons = []) => buttons.map(({icon:kind,name},index) =>
   `<button class="icon-button" data-button="${index}" title="${esc(name)}" aria-label="${esc(name)}">${icon(kind)}</button>`).join('');
@@ -21,7 +24,54 @@ function pageGroup({name,look,note,rows,buttons}) {
     <div class="row group"><button class="primary" data-group="${esc(name)}" aria-expanded="${open}">${projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button>${pageButtons(buttons)}</div>
     <div class="children" ${open ? '' : 'hidden'}>${rows.map(pageRow).join('')}</div></div>`;
 }
-/** page: the rows of the open page, see window-pages/index.js, or nothing after it closed. */
+/** rows: of the open page, see window-pages/index.js, or false after it closed. */
+function showPage(rows) {
+  pageRows = rows || undefined;
+  showSections(pageRows ?? listRows());
+}
+function listRows() {
+  const rows = openList?.rows();
+  // An error in rows() took the list away.
+  if (!openList) return;
+  const isChosen = ({id,chat:owner}) => id === openList.chosen && owner === state.selected?.id;
+  return {title:openList.title,...rows,groups:rows.groups.map(group => ({...group,rows:group.rows.map(row => ({...row,chosen:isChosen(row)}))}))};
+}
+function updateList() {
+  if (!pageRows) showSections(listRows());
+}
+/** own: {title, rows(), choose(id)}. Returns {open(), close(), isOpen(), update()}. */
+function createList(own) {
+  const isOpen = () => openList === own;
+  return {isOpen,
+    open() {
+      openList = own;
+      if (mount.hidden) showPanel(true);
+      updateList();
+      if (isOpen() && !pageRows) focusSection();
+    },
+    close() {if (isOpen()) closeList()},
+    update() {if (isOpen()) updateList()}
+  };
+}
+/** The chats of the sidebar are back. The chat in the middle stays. */
+function closeList() {
+  const hadFocus = nav.contains(root.activeElement);
+  openList = undefined;
+  updateList();
+  if (hadFocus && !pageRows) focusItem(state.selected);
+}
+/** Closes what the sidebar shows over the tree. */
+function closeSections() {
+  if (openList && !pageRows) closeList();
+  else chat().demo.pages.close();
+}
+function chooseSection(id) {
+  if (pageRows) return chat().demo.pages.choose(id);
+  openList.chosen = id;
+  openList.choose(id);
+  updateList();
+}
+/** page: {title} and the rows, or nothing for the tree. */
 function showSections(page) {
   const isNew = page && nav.getAttribute('aria-label') !== page.title;
   nav.classList.toggle('on-page',!!page);
@@ -31,7 +81,7 @@ function showSections(page) {
   if (!page) return;
   // A row that opens from a menu must be in sight.
   const group = page.groups.find(({rows}) => rows.some(({chosen}) => chosen)),id = group?.rows.find(({chosen}) => chosen).id;
-  if (overlayMode() && (isNew || chosenRow !== id)) showPanel(false);
+  if (pageRows && overlayMode() && (isNew || chosenRow !== id)) showPanel(false);
   if (chosenRow !== id) folded.delete(group?.name);
   chosenRow = id;
   // The rows change also while the user is in them.
@@ -66,14 +116,14 @@ function focusSection() {
   (chosenButton() ?? sectionButtons()[0] ?? $('.back')).focus();
 }
 nav.addEventListener('click',({target}) => {
-  if (target.closest('.back')) return chat().demo.pages.close();
+  if (target.closest('.back')) return closeSections();
   const button = target.closest('#sections [data-button]');
   if (button) return runOnPage(pageItem(button.closest('.row')).buttons[button.dataset.button].run);
   const group = target.closest('[data-group]'),row = target.closest('[data-section]');
   if (group) foldGroup(group);
   if (!row) return;
   if (overlayMode()) showPanel(false);
-  chat().demo.pages.choose(row.dataset.section);
+  chooseSection(row.dataset.section);
 });
 // The arrows walk over the way back, the groups and the rows, and fold a group, as they do in the tree.
 nav.addEventListener('keydown',event => {

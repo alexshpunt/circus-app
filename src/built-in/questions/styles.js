@@ -49,24 +49,5 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 :is(.ask-answer,.card-body) .ask-end .launch-error {margin-top:12px}
 .reply-block .ask~* .ask-actions {margin-top:12px}
 .reply-block .launch-error {margin:12px 0}
-.ask-inbox .page-head h1 {min-width:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ask-inbox .page-head small {flex:0 3 auto;min-width:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-secondary);font-size:12px;font-variant-numeric:tabular-nums}
-.ask-inbox .page-head .minibtn {flex:none}
-.ask-inbox .page-head .minibtn svg {display:none;width:16px;height:16px}
-.ask-mark,.ask-mark .harness {display:block;flex:none;width:16px;height:16px}
-.ask-inbox .ask-answer {padding:12px 24px 16px}
-.ask-inbox .ask-answer>* {box-sizing:border-box;width:100%;max-width:calc(var(--line) + 28px);margin-inline:auto}
-/* The question follows a short text. With a long one it stays at the bottom, and the text scrolls. */
-.ask-inbox .content-split:not(.with-files)>.ask-context {flex:0 1 auto;height:auto}
-/* The stage of the viewers does not take the height of its content (container-type:size), so a short text would have none. */
-.ask-inbox .content-split:not(.with-files) .review-stage {container-type:inline-size}
-.ask-inbox .answer-page {padding-inline:24px}
-/* The text stands over the words of the form, which has 14px of padding. */
-.ask-inbox .answer-page>.reply {width:min(100%,calc(var(--line) + 28px));padding-inline:14px}
 .ask-user-tab :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
-@container (width < 480px) {
-  .ask-inbox :is(.ask-answer,.answer-page) {padding-inline:12px}
-  .ask-inbox .page-head .minibtn svg {display:block}
-  .ask-inbox .page-head .minibtn span {display:none}
-}
 `;

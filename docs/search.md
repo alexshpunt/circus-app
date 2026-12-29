@@ -30,7 +30,7 @@ The bar opens under the header, on one line with the field of the sidebar, and t
 
 ## A page over the chats
 
-A page such as the Inbox can take the field for its own rows, see `searches` in [window-pages](../src/window-pages/index.js). Then it filters these rows at once. The Inbox finds the question, its options, its reason and the name of the chat. The words for the chats come back when the page closes.
+A list such as the Inbox can take the field for its own rows, see `searches` in [window-pages](../src/window-pages/index.js). Then it filters these rows at once. The Inbox finds the question, its options, its reason and the name of the chat. The words for the chats come back when the list closes.
 
 ## How it works
 
