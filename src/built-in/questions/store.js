@@ -1,8 +1,8 @@
 // The questions of all chats and the answers that are not sent. A window has one store, and all its chats show it.
-const {LANGUAGE,findBlocks,keyOf,parseQuestion,isAnswered,answerWords,buildMessage,findAnswer} = require('./text');
+const {LANGUAGE,isAnswered,answerWords,buildMessage,findAnswer} = require('./text');
+const {NO_ANSWER,readQuestions} = require('./asked');
 
 const LEVELS = ['Urgent','Waits for you','When you have time'];
-const NO_ANSWER = 'No answer';
 const emptyAnswer = () => ({picked:[],text:'',files:[],comments:[],skip:false});
 const isPassed = ([{passed}]) => passed;
 const levelOf = questions => isPassed(questions) ? 2 : questions.some(({urgent}) => urgent) ? 0 : questions[0].background ? 2 : 1;
@@ -20,31 +20,11 @@ module.exports = function createStore({chats,storage,changed}) {
   let groups = [],target;
 
   function readChat(chat) {
-    const last = new Map(),open = [],closed = [],messages = JSON.parse(heard.get(chat)),cleared = new Set(clearedOf(chat));
-    messages.forEach(({from_user:isUser,text,time},index) => {
-      if (isUser) return;
-      const replies = messages.slice(index + 1).filter(({from_user}) => from_user).map(({text}) => text);
-      const all = findBlocks(text).map((block,number) => {
-        const background = block.info === 'background';
-        // The user wrote something else, and the agent went on. The question stays, but nothing waits for it.
-        return {key:keyOf(chat,block),id:`${time}#${number}`,chat,at:time,background,passed:!background && replies.length > 0,before:block.before,...parseQuestion(block.source)};
-      });
-      const plain = [];
-      for (const question of all) {
-        last.set(question.key,question);
-        const own = sent.get(question.key);
-        const answer = replies.map(reply => findAnswer(question,reply,all)).find(answer => answer !== undefined) ?? (own?.at === time ? own.answer : undefined);
-        if (answer !== undefined || cleared.has(question.id)) closed.push({question,answer:answer ?? NO_ANSWER});
-        else if (question.background) open.push([question]);
-        else {
-          if (!plain.length) open.push(plain);
-          plain.push(question);
-        }
-      }
-    });
-    // An agent can ask the same again. Only the last one counts.
-    const isLast = question => last.get(question.key) === question;
-    return {open:open.map(questions => questions.filter(isLast)).filter(({length}) => length),closed:closed.filter(({question}) => isLast(question))};
+    const cleared = new Set(clearedOf(chat));
+    return readQuestions(chat,JSON.parse(heard.get(chat)),{isCleared:({id}) => cleared.has(id),sentTo({key,at}) {
+      const own = sent.get(key);
+      return own?.at === at ? own.answer : undefined;
+    }});
   }
   /** The same objects for the same questions, so that a form stays as it is. */
   function collect() {

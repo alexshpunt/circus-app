@@ -45,7 +45,7 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-picture .reply-embed :is(img,picture) {max-width:100%;max-height:96px;margin:0;object-fit:contain;cursor:inherit}
 .ask-picture small {padding:0 30px 0 3px;overflow:hidden;font-size:12px;line-height:26px;text-overflow:ellipsis;white-space:nowrap}
 .ask-all {display:flex;align-items:center;gap:8px;padding-inline:8px}
-.ask-all>small {flex:1}
+.ask-all>strong {flex:1;font-size:16px;line-height:22px;font-weight:600}
 .ask-older {display:flex;align-items:center;gap:8px;padding:0 4px}
 .ask-older:empty {display:none}
 .ask-goes {flex:none;padding:6px 12px;overflow:hidden;color:var(--ink-secondary);font-size:12px;text-overflow:ellipsis;white-space:nowrap}

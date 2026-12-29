@@ -127,9 +127,12 @@ let failed;
   assert.deepEqual(JSON.parse(links.bytes),[{title:'the guide',url:'https://www.example.org/guide',said:'Read the guide first.'},
     {title:'the old catalog',url:'https://example.com/catalog',said:'The idea is from the old catalog.'}]);
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);
-  await choose('Export quotes','Copy as Markdown');
-  await find('body').getByText('Copied').waitFor();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()),'- src/pay.js:2-3\n');
+  const quotes = await save('Export quotes','Save as Markdown');
+  assert.deepEqual([quotes.name,String(quotes.bytes)],['quotes.md','- src/pay.js:2-3\n']);
+  for (const [row,text] of [['Copy as Markdown','- src/pay.js:2-3\n'],['Copy as JSON','[\n  {\n    "path": "src/pay.js",\n    "lines": [\n      2,\n      3\n    ]\n  }\n]\n']]) {
+    await choose('Export quotes',row);
+    await page.waitForFunction(async wanted => await navigator.clipboard.readText() === wanted,text);
+  }
   disk.remove('old.png');
   const whole = await save('Export everything of this chat','Save the files as ZIP');
   await find('body').getByText('Saved resources.zip without 1 file that Circus cannot read').waitFor();

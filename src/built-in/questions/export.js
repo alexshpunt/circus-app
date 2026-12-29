@@ -1,34 +1,13 @@
-// Takes the things of the tab Resources out of Circus: as a list for a text, as data for a script, or the files themselves.
+// The menu that takes the things of the tab Resources out of Circus: as a list, as data for a script, or the files themselves.
 const {button,drawing,count} = require('./dom');
-const HAS_FILES = ['picture','file'];
-
-/** What a script needs of a thing. */
-const DATA = {
-  question:({question,answer,state}) => ({question:question.prompt,answer:state === 'closed' ? answer : null,...question.options.length ? {options:question.options.map(({label}) => label)} : {}}),
-  link:({title,url,said}) => ({title,url,said}),
-  picture:({path}) => ({path}),
-  file:({path}) => ({path}),
-  quote:({path,line,last}) => ({path,lines:[line,last]})
-};
-const indent = text => text.replaceAll('\n','\n  ');
-const MARKDOWN = {
-  question:({question,answer}) => `- **${indent(question)}**\n\n  ${indent(answer ?? 'Open')}\n`,
-  link:({title,url,said}) => `- [${title.replace(/[[\]]/g,'\\$&')}](${url})${said && said !== title ? `: ${said}` : ''}`,
-  picture:({path}) => `- ${path}`,
-  file:({path}) => `- ${path}`,
-  quote:({path,lines:[first,last]}) => `- ${path}:${first === last ? first : `${first}-${last}`}`
-};
-
-/** groups: the kinds of the tab, [{kind, name}]. things: what the tab has now. Returns [{kind, name, items}] without the empty ones. */
-const dataOf = (groups, things) => groups.map(({kind,name}) => ({kind,name,items:things.filter(thing => thing.kind === kind).map(DATA[kind])})).filter(({items}) => items.length);
-/** A list with one kind needs no heading. */
-const markdownOf = parts => parts.map(({kind,name,items}) => (parts.length > 1 ? `## ${name}\n\n` : '') + items.map(MARKDOWN[kind]).join('\n').trim()).join('\n\n') + '\n';
-const jsonOf = parts => JSON.stringify(parts.length > 1 ? Object.fromEntries(parts.map(({name,items}) => [name.toLowerCase(),items])) : parts[0].items,null,2) + '\n';
-/** A path inside of the archive. A file outside of the project keeps its folders. */
-const nameIn = path => path.split('/').filter(part => part && part !== '.' && part !== '..').join('/');
+const {HAS_FILES,dataOf,markdownOf,jsonOf,nameIn} = require('./lists');
 
 /** read(): resolves with all things of the chat. Returns {button(groups)}. */
 function createExport({kit,chat}, {read}) {
+  function saveText(name, text, type) {
+    kit.save(name,new Blob([text],{type}));
+    return `Saved ${name}`;
+  }
   async function saveFiles(parts, name, isAll) {
     const paths = parts.filter(({kind}) => HAS_FILES.includes(kind)).flatMap(({items}) => items.map(({path}) => path)),files = [];
     for (const path of paths) {
@@ -37,7 +16,7 @@ function createExport({kit,chat}, {read}) {
     }
     if (!files.length) throw new Error('Circus cannot read these files');
     const lost = paths.length - files.length;
-    if (isAll) files.push({name:'resources.md',content:markdownOf(parts)},{name:'resources.json',content:jsonOf(parts)});
+    if (isAll) files.push({name:'resources.md',content:markdownOf(parts)},{name:'resources.json',content:jsonOf(parts,isAll)});
     kit.save(name + '.zip',await kit.zip(files));
     return lost ? `Saved ${name}.zip without ${count(lost,'file')} that Circus cannot read` : `Saved ${name}.zip`;
   }
@@ -54,10 +33,9 @@ function createExport({kit,chat}, {read}) {
     };
     kit.menu({anchor,align:'right',onPick:row => row.run(),items:[
       {name:'Copy as Markdown',lead:kit.icon('copy'),run:run(parts => {kit.copy(markdownOf(parts))})},
-      {name:'Save as JSON',lead:kit.icon('file'),run:run(parts => {
-        kit.save(name + '.json',new Blob([jsonOf(parts)],{type:'application/json'}));
-        return `Saved ${name}.json`;
-      })},
+      {name:'Copy as JSON',lead:kit.icon('copy'),run:run(parts => {kit.copy(jsonOf(parts,isAll))})},
+      {name:'Save as Markdown',lead:kit.icon('file'),run:run(parts => saveText(name + '.md',markdownOf(parts),'text/markdown'))},
+      {name:'Save as JSON',lead:kit.icon('file'),run:run(parts => saveText(name + '.json',jsonOf(parts,isAll),'application/json'))},
       ...groups.some(({kind}) => HAS_FILES.includes(kind)) ? [{name:'Save the files as ZIP',lead:kit.icon('archive'),run:run(parts => saveFiles(parts,name,isAll))}] : []
     ]});
   }
@@ -72,4 +50,4 @@ function createExport({kit,chat}, {read}) {
     return open;
   }};
 }
-module.exports = Object.assign(createExport,{dataOf,markdownOf,jsonOf,nameIn});
+module.exports = createExport;
