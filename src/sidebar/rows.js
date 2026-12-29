@@ -121,6 +121,7 @@ nav.addEventListener('click', event => {
       return isClosed(item) ? restoreProject(item) : toggle(item);
     case 'fold': return toggle(item,'fold');
     case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
+    case 'park': return dismissChat(item);
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
       return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);

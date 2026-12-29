@@ -33,10 +33,11 @@ async function open(browser, native) {
 const shot = (page,name) => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/archive-${name}.png`});
 
 async function closeAndRestore({page,tree,row,press,archive,isGone,question}) {
-  // Nothing next to a name can close it by mistake.
-  for (const name of ['Backend','Tax return','Development']) {
+  // Only a chat that rests has ×. The helpers of Backend work, Release notes works itself, and a project has only its menu.
+  const cross = name => tree.getByTitle(new RegExp(`^(Archive|Delete) ${name}`));
+  for (const name of ['Backend','Release notes','Development']) {
     await row(name).hover();
-    assert.equal(await tree.getByTitle(new RegExp(`^(Archive|Close|Delete) ${name}`)).count(),0,name);
+    assert.equal(await cross(name).count(),0,name);
   }
   // The helpers of Backend work, so it asks first. Its archive stands at the end of its project.
   await press('Backend','park');
@@ -46,8 +47,10 @@ async function closeAndRestore({page,tree,row,press,archive,isGone,question}) {
   await row('Backend').waitFor();
   assert.deepEqual(await projectRow(tree,'Development').locator('../..').locator('.name').allTextContents(),
     ['Development','Website','Release notes','Archive','Backend']);
-  // A chat of the top level goes to the archive of the top level. It has no work in progress, so one press is enough.
-  await press('Tax return','park');
+  // A chat of the top level goes to the archive of the top level. It has no work in progress, so one press on × is enough.
+  await row('Tax return').hover();
+  await shot(page,'cross');
+  await cross('Tax return').click();
   assert.equal(await question.count(),0);
   await archive().click();
   await row('Tax return').waitFor();
@@ -318,6 +321,11 @@ async function closeWithoutArchive(browser) {
     await question.getByRole('button',{name:'Delete'}).click();
     assert.ok(await isGone(name));
   };
+  // × deletes now, and it asks as the menu does.
+  await row('Morning photo walk').hover();
+  await tree.getByTitle('Delete Morning photo walk',{exact:true}).click();
+  await question.getByText('Don’t ask again').waitFor();
+  await question.getByRole('button',{name:'Cancel'}).click();
   await remove('Morning photo walk');
   assert.ok(await hasFocus(),'the next row keeps the focus after the agent stopped');
   await archive().click();
