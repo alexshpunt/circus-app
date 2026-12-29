@@ -8,6 +8,28 @@ const FOLDER = '/home/ada/shop',TYPE = 'emoji-reaction',NOTICE_MS = 3000;
 const ANSWER = 'The **shop** of `my_shop` is ready, see #12. Do I [publish](https://example.com) it?';
 const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: “The shop of my_shop is ready, see #12. Do I [publish](https://example.com) it?”</hc>';
 
+/** How far the emoji is from the middle of its round end of the plate in px, from the pixels on the screen. The mark of who
+    put it is in the middle of the other end. */
+async function offCenter(page, plate) {
+  const box = await plate.boundingBox(),sign = await plate.locator('.centered-sign').boundingBox(),who = await plate.locator('.reaction-who').boundingBox();
+  const picture = await page.screenshot({clip:{x:sign.x,y:box.y,width:sign.width,height:box.height},scale:'css'});
+  const middle = await page.evaluate(async data => {
+    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const canvas = new OffscreenCanvas(image.width,image.height),pen = canvas.getContext('2d');
+    pen.drawImage(image,0,0);
+    const {data:pixels} = pen.getImageData(0,0,image.width,image.height),rows = [],columns = [];
+    // The plate is one color, so a pixel with another one belongs to the emoji. Above its middle is only the plate.
+    const plain = (image.width + (image.width >> 1)) * 4;
+    for (let at = 0; at < pixels.length; at += 4) if ([0,1,2].some(part => Math.abs(pixels[at + part] - pixels[plain + part]) > 40)) {
+      rows.push(Math.floor(at / 4 / image.width));
+      columns.push(at / 4 % image.width);
+    }
+    const of = all => (Math.min(...all) + Math.max(...all) + 1) / 2;
+    return {x:of(columns),y:of(rows)};
+  },picture.toString('base64'));
+  return {x:sign.x + middle.x - box.x - (box.x + box.width - who.x - who.width / 2),y:middle.y - box.height / 2};
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const page = await browser.newPage({viewport:{width:1200,height:800}}),errors = [];
@@ -21,19 +43,20 @@ const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: 
   await open();
   const app = appOf(page),at = selector => app.locator(selector),popup = at('.emoji-picker'),field = popup.locator('.find-field input');
   const answer = at('#chat .acts.left').first(),question = at('#chat .acts:not(.left)').first();
-  const react = answer.getByRole('button',{name:'React'}),own = answer.locator('.reaction'),theirs = question.locator('.reaction');
+  const react = answer.getByRole('button',{name:'React',exact:true}),own = answer.locator('.reaction'),theirs = question.locator('.reaction');
   const prompts = () => page.evaluate(() => window.prompts);
   const entries = () => page.evaluate(() => (JSON.parse(sessionStorage.getItem('entries'))?.talk ?? []).map(({data}) => data));
   const isFocused = locator => locator.evaluate(element => element === document.activeElement);
   const choose = async sign => {
     await react.click();
+    await popup.getByRole('button',{name:'People'}).click();
     await popup.locator(`[data-sign="${sign}"]`).first().click();
     await popup.waitFor({state:'hidden'});
   };
 
   // The button stands next to Copy and in line with it. The popup has no GIFs and stays in the window.
   await react.waitFor();
-  assert.equal(await question.getByRole('button',{name:'React'}).count(),0,'the user can react to an own message');
+  assert.equal(await question.getByRole('button',{name:'React',exact:true}).count(),0,'the user can react to an own message');
   for (const width of [1200,560,380]) {
     await page.setViewportSize({width,height:width < 500 ? 560 : 800});
     const [copy,button] = await Promise.all([answer.getByRole('button',{name:'Copy'}),react].map(one => one.boundingBox()));
@@ -93,6 +116,14 @@ const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: 
   await theirs.waitFor();
   assert.equal(await theirs.getAttribute('title'),'The agent reacted with 🎉');
   await own.filter({hasText:'🚀'}).waitFor();
+  // Each plate says who put it, is as high as the buttons and holds its emoji in the middle.
+  for (const [plate,row] of [[own,answer],[theirs,question]]) {
+    assert.equal(await plate.locator('.reaction-who').locator('svg,img').count(),1,'nobody knows who reacted');
+    const [box,copy] = await Promise.all([plate,row.getByRole('button',{name:'Copy'})].map(one => one.boundingBox()));
+    assert.ok(Math.abs(box.height - copy.height) < .1 && Math.abs(box.y - copy.y) < .5,'the plate is not in line with Copy');
+    const off = await offCenter(page,plate);
+    assert.ok(Math.abs(off.x) <= 1 && Math.abs(off.y) <= 1,`the emoji is off the middle: ${JSON.stringify(off)}`);
+  }
   await shot('both');
   await page.setViewportSize({width:380,height:560});
   await shot('both-380');
@@ -122,7 +153,7 @@ const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: 
   await page.evaluate(() => say('talk','```sh\nls\n```\n\n```question\nDo I order the mugs?\n```'));
   await at('#chat .reply').filter({hasText:'Do I order the mugs?'}).waitFor();
   const last = at('#chat .acts.left').last();
-  await last.getByRole('button',{name:'React'}).click();
+  await last.getByRole('button',{name:'React',exact:true}).click();
   await field.fill('thumbs up');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.prompts.length);

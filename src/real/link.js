@@ -251,6 +251,8 @@
       leaveTerminal(id){screens.delete(id)},
       // The chat of the agent in a terminal: {agent, session, title}.
       chatIn:terminal=>ask({op:'chat_in',terminal}),
+      // The sessions that the agent has open in terminals: [{session, terminal}]. Only Pi tells its session.
+      openSessions:agent=>ask({op:'open_sessions',agent}),
       // The address of the terminal with the agent of a session.
       addressOf:session=>ask({op:'address',session}),
       // Runs a command that an extension adds to hc, on the machine: the words after hc. Resolves with its JSON.

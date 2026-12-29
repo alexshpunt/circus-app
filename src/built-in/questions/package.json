@@ -32,16 +32,16 @@
   },
   "files": [
     "index.js",
+    "example.js",
     "window.js",
     "store.js",
-    "shown.js",
+    "list.js",
     "text.js",
     "dom.js",
     "form.js",
     "context.js",
     "blocks.js",
     "tab.js",
-    "inbox.js",
     "styles.js"
   ]
 }

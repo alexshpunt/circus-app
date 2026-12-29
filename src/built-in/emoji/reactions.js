@@ -1,5 +1,6 @@
 // The emoji under the messages. Those of the user stand under an answer, and those of the agent under a message of the
 // user. Each one is an entry in the history of the chat, and the last entry for a message counts, see core-reactions.ts.
+const centeredSign = require('./centered-sign');
 const TYPE = 'emoji-reaction',NOTICE_MS = 3000,QUOTE = 200;
 
 /** The text without the signs of Markdown that would only disturb a short quote. */
@@ -13,7 +14,7 @@ const quoteOf = text => {
 
 /** Shows the reactions and the button for one. picker(anchor, choose): opens the emoji. */
 module.exports = function addReactions(circus, picker) {
-  const {chat,kit} = circus;
+  const {chat,kit,agents} = circus;
   // What the user pressed and the history does not have yet, and the notices that wait: {message: emoji}, {message: timer}.
   const pressed = new Map(),waiting = new Map();
 
@@ -24,15 +25,22 @@ module.exports = function addReactions(circus, picker) {
     const message = ids.findLast(id => last.get(id));
     return message && {message,emoji:last.get(message)};
   }
+  /** The emoji with the mark of who put it: the agent of this chat or the user. */
+  function plate(emoji, byAgent, label) {
+    const tag = byAgent ? 'span' : 'button';
+    const who = byAgent ? agents.icon(chat.agent) : kit.icon('person');
+    return `<${tag} ${byAgent ? 'role="img"' : 'type="button" aria-pressed="true"'} class="reaction" title="${label}" aria-label="${label}">`
+      + `${centeredSign(kit.esc(emoji))}<span class="reaction-who" aria-hidden="true">${who}</span></${tag}>`;
+  }
   const footer = circus.addMessageFooter((box, {ids,isUser,text}) => {
-    const own = emojiOf(isUser ? 'agent' : 'user',ids),label = own && (isUser ? `The agent reacted with ${own.emoji}` : `Take back ${own.emoji}`);
+    const own = emojiOf(isUser ? 'agent' : 'user',ids),label = own && (isUser ? `The agent reacted with ${own.emoji}` : `You reacted with ${own.emoji}. Press to take it back`);
     const state = [own?.emoji,label].join();
     // The text of an answer grows, and the button in it can have the focus.
     box.message = {ids,text};
     if (box.dataset.state === state) return;
     const hadFocus = box.contains(document.activeElement);
     box.dataset.state = state;
-    box.innerHTML = own ? `<${isUser ? 'span role="img"' : 'button type="button" aria-pressed="true"'} class="reaction" title="${kit.esc(label)}" aria-label="${kit.esc(label)}">${kit.esc(own.emoji)}</${isUser ? 'span' : 'button'}>`
+    box.innerHTML = own ? plate(own.emoji,isUser,kit.esc(label))
       : isUser ? '' : `<button type="button" class="iconbtn" title="React" aria-haspopup="dialog">${kit.textIcon('emoji')}</button>`;
     const button = box.querySelector('button');
     if (hadFocus) button?.focus();

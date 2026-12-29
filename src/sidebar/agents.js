@@ -42,14 +42,18 @@ function stateMark(id, state, quiet) {
     word:label ? text('word',label) : ''
   };
 }
+// What the agent does, in words.
+const aboutOf = item => !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : fact(item.agent ?? {state:'idle'},item)) || '';
+function openTitle(item, about = aboutOf(item)) {
+  const others = workspace.others(item.id).map(id => get(id).name).join(', ');
+  return `${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`;
+}
 function topicState(item) {
   const state = agentState(item);
   const {classes,word} = stateMark(item.id,state,item.agent?.quiet);
   const asleep = isLauncher(item) || !item.awake;
-  const about = !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : fact(item.agent ?? {state:'idle'},item));
-  const others = workspace.others(item.id).map(id => get(id).name).join(', ');
   const doing = activities.get(item.id);
-  return {word:doing ? text('word',doing.word) : word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
+  return {word:doing ? text('word',doing.word) : word,title:openTitle(item),
     classes:[classes,doing && 'does',asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
 }
 // A folded project shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
@@ -66,11 +70,13 @@ function groupState(item) {
   // The row already shows the name.
   return {classes,word,title:(item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
-// A row in use has no button that closes it: next to the name a press by mistake would stop an agent. The menu has it.
+// A chat has × only while it rests, so a press by mistake stops no work. A project in use closes only from its menu.
 function rowAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
-  return item.parked && isReady ? action('delete','Delete '+item.name) : '';
+  if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
+  if (item.type === 'group' || !rests(item)) return '';
+  return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {
@@ -102,10 +108,9 @@ function patchAgents() {
       patchAction(row,item);
       continue;
     }
-    patchState(row,topicState(item),topicKinds(item));
+    patchState(row,rowState(item),topicKinds(item));
     patchHush(row,item);
-    // The icons of a folded chat hold its button.
-    if (!row.parentElement.classList.contains('folded')) patchAction(row,item);
+    patchAction(row,item);
   }
   patchFolded();
   showAgents();
@@ -119,20 +124,27 @@ function patchHush(row, item) {
   if (focused) row.querySelector('.primary').focus();
 }
 function patchAction(row, item) {
-  const next = rowAction(item),button = row.querySelector('[data-action=delete],[data-action=show]');
+  const next = rowAction(item),button = row.querySelector('[data-action=park],[data-action=delete],[data-action=show]');
   if (button?.dataset.action === /data-action="(\w+)"/.exec(next)?.[1]) return;
   const focused = button && root.activeElement === button;
   button?.remove();
   row.insertAdjacentHTML('beforeend',next);
   if (focused) row.querySelector('.primary').focus();
 }
+// A chat can come to rest without a new state of its agent, such as when a terminal ends. Its owners rest only with it.
+function patchRest(item) {
+  for (const chat of [item,...ancestors(item).filter(place => place.type === 'topic')]) {
+    const row = tree.querySelector(`.row[data-id="${chat.id}"]`);
+    if (row) patchAction(row,chat);
+  }
+}
 // The mark in the last line of a chat that is on the screen.
 const workMark = id => workspace.shown(id)
   && shell.frame(id).contentDocument.querySelector('#chat .now.s-working .harness');
-// The same agent moves alike in the tree, on its tab and in the chat.
+// The same agent moves alike in the tree, on its tab and in the chat. In a folded chat it moves the icon of the helper above it.
 function stage(id) {
-  const icons = [...tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-id="${id}"]:is(.s-working,.s-needs) > .harness`)];
-  const lights = tree.querySelectorAll(`:is(.row,.dot)[data-id="${id}"].s-needs > .light`),here = workMark(id);
+  const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs) > .harness`);
+  const lights = tree.querySelectorAll(`:is(.row[data-id="${id}"],[data-moves="${id}"]).s-needs > .light`),here = workMark(id);
   return [...icons,...lights,...workspace.icons(id),...here ? [here] : []];
 }
 const perform = require('agents/performers').createTroupe(stage);
@@ -142,7 +154,7 @@ function showAgents() {
   for (const item of descendants(state.root)) {
     announced.set(item.id,item.type === 'group' ? /s-(\w+)/.exec(groupState(item).classes)?.[1] : agentState(item));
   }
-  const keys = [...tree.querySelectorAll('.s-working')].map(row => row.dataset.id);
+  const keys = [...new Set([...tree.querySelectorAll('.s-working')].map(({dataset}) => dataset.moves ?? dataset.id))];
   for (const {id} of topics(state.root)) if (!keys.includes(id) && workMark(id)) keys.push(id);
   workspace.paint();
   showOwners();
@@ -161,7 +173,7 @@ function showCalls() {
   const waits = !mount.hidden ? '' : needs ? 'needs' : failed ? 'failed' : '';
   if (waits) button.dataset.waits = waits;
   else delete button.dataset.waits;
-  const why = [needs && `${needs} need${needs === 1 ? 's' : ''} you`,failed && failed+' failed'].filter(Boolean).join(', ');
+  const why = [needs && callText('needs',needs),failed && callText('failed',failed)].filter(Boolean).join(', ');
   const title = button.title.split(' · ')[0]+(waits ? ' · '+why : '');
   if (button.title !== title) button.title = title;
 }
@@ -173,6 +185,7 @@ function updateAgent(session, item) {
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
     // A background terminal does not change the state of its agent.
     if (canShow(item) && keepsInSight(item)) render();
+    else patchRest(item);
     return;
   }
   item.agent = next;

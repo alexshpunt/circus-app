@@ -24,7 +24,7 @@ function togglePanel() {
   if (!overlayMode()) collapsed = !opening;
   showPanel(opening);
   if (opening) return onPage() ? focusSection() : focusItem(state.selected);
-  if (onPage()) chat().demo.pages.focus();
+  if (pageRows) chat().demo.pages.focus();
   else chat().demo.focusDraft();
 }
 
@@ -39,6 +39,8 @@ function attachPanel() {
       restorePanel();
     } else measurePanel();
   }).observe(shell.box);
+  // The second line of a folded chat shows as many helpers as fit.
+  new shell.page.ResizeObserver(() => {if (patchFolded()) showAgents()}).observe(list);
   restorePanel();
 }
 // The buttons and the line of the header keep the scale of the system, as the caption does.

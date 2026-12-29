@@ -312,7 +312,7 @@ let failed;
   await find('.term-pair').waitFor();
   await looks('settings');
   await pick('light','GitHub Light');
-  await pick('typing','After Take over');
+  await find('#settings').getByRole('radio',{name:'After Take over'}).check();
   const size = find('.term-size input');
   await size.fill('16');
   await size.press('Enter');

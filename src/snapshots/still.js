@@ -36,7 +36,7 @@ function paperOf(element) {
     const color = getComputedStyle(node).backgroundColor;
     if (!/^(transparent|rgba\(0, 0, 0, 0\))$/.test(color)) return color;
   }
-  return '#fff';
+  return getComputedStyle(document.documentElement).getPropertyValue('--ground') || '#fff';
 }
 function drawingOf(svg) {
   const clone = svg.cloneNode(true), parts = clone.querySelectorAll('*');

@@ -19,11 +19,15 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
     const row = rowOf(mark);
     return row && (mark.own ? messageOf(row) : repliesOf(row)[mark.index]);
   }
-  // An extension draws its block again at any time. That moves all words after it.
+  // An extension draws its block again at any time, and a file in the answer gets its content and its comments later.
+  // That moves all words after it.
   function follow(mark,root) {
-    const text = root.textContent,at = text.indexOf(mark.quote);
-    if (text.slice(mark.from,mark.to) === mark.quote || !root.querySelector('.reply-block') || at < 0 || text.includes(mark.quote,at + 1)) return;
-    Object.assign(mark,{from:at,to:at + mark.quote.length});
+    const text = root.textContent,{quote} = mark;
+    if (text.slice(mark.from,mark.to) === quote || !root.querySelector('.reply-block,.reply-embed')) return;
+    // All that changed stands before the words, or they are there only once.
+    const moved = mark.from + text.length - mark.of,first = text.indexOf(quote);
+    const at = moved >= 0 && text.slice(moved,moved + quote.length) === quote ? moved : text.includes(quote,first + 1) ? -1 : first;
+    if (at >= 0) Object.assign(mark,{from:at,to:at + quote.length,of:text.length});
   }
   /** The words of the place in a column, or nothing if they are gone. */
   function rangeOf(mark,column) {
@@ -42,7 +46,11 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
     const node = start.nodeType === 1 ? start : start.parentElement,step = node && steps.at(node);
     const root = step?.root || node?.closest('#chat .reply .response,#chat .turn>.u-wrap .bubble');
     const range = root && selectedIn(root);
-    if (!range) return;
+    // A file in the answer has comments of its own. Three clicks on the paragraph before it end at its start.
+    const embedOf = node => (node.closest ? node : node.parentElement).closest('.takes-comments');
+    if (!range || root.contains(embedOf(start))) return;
+    const embed = embedOf(range.endContainer);
+    if (embed && root.contains(embed)) range.setEndBefore(embed);
     // Three clicks on a line of code end after the number of the next line, which is not part of the words.
     const next = !range.endOffset && range.endContainer.parentElement?.closest('.code-row');
     if (next && !next.contains(start)) range.setEndBefore(next);
@@ -51,7 +59,7 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
     const from = offsetOf(root,start,range.startOffset) + raw.indexOf(quote);
     const row = root.closest('.turn');
     const place = step?.place || {turn:row.turn,...(root.matches('.bubble') ? {own:true} : {index:repliesOf(row).indexOf(root)})};
-    return {...place,from,to:from + quote.length,quote};
+    return {...place,from,to:from + quote.length,of:root.textContent.length,quote};
   }
 
   // The words with their sentence and the ones next to it, or with the item of a list and its title.

@@ -30,9 +30,9 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
    * place: {machine, folder} of the files, by default those of this chat. openFile({path, line}): shows a file that a text
    * of addText() names, by default in this viewer. counted(): the comments changed. looked(): runs with each look at the disk.
-   * restore(): puts back the comments that the viewer does not find itself.
+   * restore(): puts back the comments that the viewer does not find itself. comments: more for contents.add(), see contents/index.js.
    */
-  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,openFile,isHome = false}) {
+  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,openFile,comments:more = {},isHome = false}) {
     const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
     const stage = find('.review-stage');
@@ -69,7 +69,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
     // The file of a note, also of one on a picture of the file.
     const fileOf = note => note.doc.host || note.doc;
 
-    const comments = contents.add({root,stage,into,isShown,current:() => doc,docs:() => docs,
+    const comments = contents.add({...more,root,stage,into,isShown,current:() => doc,docs:() => docs,
       canPick:entry => canPick(entry),picked:value => doc?.live?.pick(value),
       isReady:() => !doc?.live || doc.live.isReady(),
       shows:note => fileOf(note) === doc && (doc.places?.shows?.(note) ?? true),
@@ -146,6 +146,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
     }
     function arrive(next,line) {
       if (doc !== next) return;
+      if (disk) take(doc,true);
       if (line) next.goTo?.(line);
       // The keys of a player work at once.
       if (doc.image?.player) doc.page.focus({preventScroll:true});
@@ -161,11 +162,12 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
       refresh();
       return true;
     }
-    function take(entry) {
+    /** isFirst: the user has just opened the file here. Else a viewer that shows it too keeps its comments. */
+    function take(entry,isFirst) {
       for (const mark of documents.entries()) {
         if (!mark.disk && !entry.isText || mark.artifact !== entry.name || notes.has(mark)) continue;
         const other = viewers.find(viewer => viewer.has(mark));
-        if (!other || other.release(mark)) content.wait(entry,mark);
+        if (!other || (isFirst || !other.isShowing(entry.name)) && other.release(mark)) content.wait(entry,mark);
       }
     }
     // A comment from an earlier start, or from a viewer that is gone.
@@ -201,7 +203,10 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
     const sizes = new ResizeObserver(() => {
       if (shown === isShown()) return;
       shown = !shown;
-      if (shown) return void look();
+      if (shown) {
+        if (disk && doc) take(doc,true);
+        return void look();
+      }
       doc?.image?.player?.pause();
       close();
       passages.pick(false);
@@ -213,11 +218,11 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
       /** A comment or a drawing is open, so it takes Esc first. */
       isBusy:comments.isBusy,
       docOf,docAt,fileAt,fileOf,ready,open,refreshHead,keep,release,look,
-      current:() => doc,
+      current:() => doc,isShowing:name => doc?.name === name && isShown(),
       has:notes.has,sync:notes.sync,
       /** Shows a comment, also one that another viewer has. */
       reveal(mark) {
-        if (!notes.has(mark) && mark.disk) take(docAt(mark.artifact));
+        if (!notes.has(mark) && mark.disk) take(docAt(mark.artifact),true);
         notes.reveal(mark);
       },
       picture(marks) {

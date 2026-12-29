@@ -2,10 +2,13 @@
 // the agent, so only this one sees a fault between the parts.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const {mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
+const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
 
@@ -16,6 +19,24 @@ const scenarios = {
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.']);
+  },
+
+  async 'a new chat continues a session of Pi from a terminal'({app,chat,model,hc,home,folder}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','I count nine plates.');
+    await hc('--json','run','--no-parent','--cwd',folder,'--','pi','-p','How many mugs?');
+    const [file] = readdirSync(path.join(home,'.pi/agent/sessions'),{recursive:true}).filter(name => name.endsWith('.jsonl'));
+    const session = file.match(/_([^_]+)\.jsonl$/)[1];
+    await hc('--json','run','--bg','--no-parent','--cwd',folder,'--label','herdr.pi='+JSON.stringify({session}),'--','pi','--session',session);
+    await chat.open();
+    await app.locator('#input').fill('And plates?');
+    await app.locator('#openSession').click();
+    await app.locator('.pop-row',{hasText:'How many mugs?'}).filter({hasText:/Open in t/}).click();
+    await app.getByRole('button',{name:'Open Anyway'}).click();
+    await chat.answered('There are twelve mugs.');
+    await app.locator('#input').press('Enter');
+    await chat.answered('I count nine plates.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.']);
   },
 
   async 'the chat is complete after a restart of the host'({chat,model,killHost}) {
@@ -99,7 +120,7 @@ const scenarios = {
     await hcIn(address,'emoji','react','🎉');
     await theirs.filter({hasText:'🎉'}).waitFor();
 
-    await app.locator('#chat .acts.left').getByRole('button',{name:'React'}).click();
+    await app.locator('#chat .acts.left').getByRole('button',{name:'React',exact:true}).click();
     await app.locator('.emoji-picker .find-field input').fill('thumbs up');
     await app.locator('.emoji-picker .find-field input').press('Enter');
     await chat.answered('They are on their way.');
@@ -139,11 +160,48 @@ const scenarios = {
       assert.equal(await say('-1 mug is left.'),'waits');
       await reload();
       await chat.answered('There are twelve mugs.');
-      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).waitFor();
+      const kept = spoken('The mugs are packed.').locator('audio');
+      await kept.and(app.locator('[src]')).waitFor();
       await page.waitForTimeout(1500);
-      assert.equal(await app.locator('#chat .spoken audio').count(),0,'an old message speaks again');
-      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).click();
-      await spoken('The mugs are packed.').locator('audio').waitFor();
+      assert.ok(await kept.evaluate(audio => audio.paused),'an old message speaks again');
+      assert.equal(speech.asked.filter(text => text === 'The mugs are packed.').length,1,'a kept sound costs again');
+      await kept.evaluate(audio => audio.play());
+    } finally {
+      speech.close();
+    }
+  },
+
+  async 'the user talks with an agent without buttons'({page,app,chat,model,hc,hcIn,reload}) {
+    const said = 'Let me finish what I was saying',speech = await startSpeech(said);
+    try {
+      model.answer('How many mugs?','There are twelve mugs.');
+      model.answer(said,'Go on.');
+      await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
+      await hc('voice','use','server');
+      await hc('voice','speech','--on');
+      // The window reads the settings at its start and when it gets the focus.
+      await reload();
+      await chat.open();
+      await chat.send('How many mugs?');
+      await chat.answered('There are twelve mugs.');
+      await page.context().grantPermissions(['microphone']);
+      await app.locator('#send[data-action=wave]').click();
+      await chat.answered('Go on.');
+      assert.ok(model.asked.some(prompt => prompt.includes('<voice-conversation') && prompt.includes(said)),'the agent does not know that the user listens');
+      // The first Pi is of the new chat before the reload.
+      const {terminals} = await hc('ls'),{address} = terminals.findLast(({agent}) => agent === 'pi');
+      assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
+      await app.locator('#call .note').getByText('Speaking').waitFor({state:'attached'});
+      const looks = async () => {
+        await app.locator('#chat .bubble audio').waitFor();
+        assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+        assert.equal(await page.getByText('voice-conversation').count(),0,'the name of the chat has the line for the agent');
+      };
+      await looks();
+      await app.locator('#endCall').click();
+      await reload();
+      await chat.answered('Go on.');
+      await looks();
     } finally {
       speech.close();
     }
@@ -169,7 +227,10 @@ const scenarios = {
 };
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
+  const folder = mkdtempSync(path.join(tmpdir(),'microphone-')),sound = path.join(folder,'microphone.wav');
+  writeFileSync(sound,microphone(silence(2),phrase(),silence(60)));
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
+    '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   const [only] = process.argv.slice(2);
   for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
     const errors = [],start = Date.now();
@@ -188,4 +249,5 @@ const scenarios = {
     }
   }
   await browser.close();
+  rmSync(folder,{recursive:true});
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

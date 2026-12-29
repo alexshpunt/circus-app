@@ -135,10 +135,11 @@ export default function addSpeech(core: Core) {
     return { text: told, json: { id, state: state?.state ?? null, text: told } };
   }
 
-  async function speak({ text: given, id, model: wanted, voice }: { text: string; id?: string; model?: string; voice?: string }) {
+  async function speak({ text: given, id, kept, model: wanted, voice }: { text: string; id?: string; kept?: boolean; model?: string; voice?: string }) {
     const text = readText(given);
     if (id && !/^[\w-]{1,80}$/.test(id)) throw refusal("usage", "--id has only letters, digits, - and _");
     let sound = id && (await sounds.find(id));
+    if (!sound && kept) throw refusal("not_found", "this computer has no sound of this message", "leave out --kept to make it");
     if (!sound) {
       const settings = await read();
       const speech = await speechOf(settings);
@@ -180,6 +181,7 @@ export default function addSpeech(core: Core) {
     description: "Make the sound of a text for the window of Circus. A service gets paid for it, and a model of this computer is free",
     options: {
       id: { value: "ID", description: "Keep the sound under this name, and give a kept one again" },
+      kept: { description: "Only a kept sound, so nobody gets paid and no text leaves the computer" },
       model: { value: "MODEL", description: "Another model than the chosen one" },
       voice: { value: "VOICE", description: "Another voice than the chosen one" },
     },

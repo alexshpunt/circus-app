@@ -7,7 +7,7 @@ const MESSAGE = 'Message';
 module.exports = function createContexts(circus, getStore) {
   const {kit} = circus,comments = circus.addComments();
   const targets = new Map(),views = new Map();
-  // What the user reads and how far: {key: {name, tops}}. It is the same in the tab and in the Inbox.
+  // What the user reads and how far: {key: {name, tops}}. It outlives the view.
   const reading = new Map();
   // The files that the user opened from a question, in the side panel: {question and path: {key, tab, viewer}}.
   const opened = new Map();
@@ -33,7 +33,7 @@ module.exports = function createContexts(circus, getStore) {
   async function wordsOf(question) {
     const target = targetOf(question);
     // The user can have written the comments in another chat of the window, or before a restart.
-    if (target.marks().some(({picture}) => picture)) await (views.get('inbox' + question.key) ?? viewOf(question,'tab')).ready();
+    if (target.marks().some(({picture}) => picture)) await viewOf(question).ready();
     return [question.key,target.text()];
   }
   const send = group => getStore().send(group,async () =>
@@ -67,7 +67,7 @@ module.exports = function createContexts(circus, getStore) {
     return own.viewer;
   }
 
-  function createView(question, place) {
+  function createView(question) {
     const {key,before,files} = question,names = [...before ? [MESSAGE] : [],...files];
     if (!reading.has(key)) reading.set(key,{name:names[0],tops:new Map()});
     const own = reading.get(key),box = create('div',{className:'ask-context'}),steps = create('div',{className:'ask-steps'});
@@ -94,7 +94,7 @@ module.exports = function createContexts(circus, getStore) {
       try { viewer.open(name); } catch { return kit.toast(`${fileName(name)} is not in this sample`); }
       requestAnimationFrame(() => page()?.scrollTo(0,top));
     }
-    return {box,place,page,show,
+    return {box,page,show,
       isBusy:() => !!viewer?.isBusy(),
       go(by) {
         const next = names[names.indexOf(own.name) + by];
@@ -117,11 +117,11 @@ module.exports = function createContexts(circus, getStore) {
         if (box.parentElement === document.body) box.remove();
       }};
   }
-  /** place: "tab" or "inbox". A view stays while its question is open. */
-  function viewOf(question, place) {
-    const id = place + question.key;
-    if (!views.has(id)) views.set(id,{key:question.key,before:question.before,...createView(question,place)});
-    return views.get(id);
+  /** A view stays while its question is open. */
+  function viewOf(question) {
+    const {key,before} = question;
+    if (!views.has(key)) views.set(key,{before,...createView(question)});
+    return views.get(key);
   }
 
   return {
@@ -140,18 +140,14 @@ module.exports = function createContexts(circus, getStore) {
       }
       for (const [id,{key}] of opened) if (!getStore().find(key)) drop(id);
       // The same question later in the chat has another message above it.
-      for (const [id,view] of views) if (getStore().find(view.key)?.before !== view.before) {
+      for (const [key,view] of views) if (getStore().find(key)?.before !== view.before) {
         view.close();
-        views.delete(id);
-        reading.delete(view.key);
+        views.delete(key);
+        reading.delete(key);
       }
     },
     /** The context above the answer, with a line between them that the user can move. */
-    split(question, place, answer, size) {
-      const view = viewOf(question,place),split = kit.split({top:view.box,bottom:answer,label:'Height of the question',size});
-      split.classList.toggle('with-files',question.files.length > 0);
-      return split;
-    },
+    split:(question, answer, size) => kit.split({top:viewOf(question).box,bottom:answer,label:'Height of the question',size}),
     /** While the form has the focus, ↑, ↓ and the page keys scroll the context, and Shift with ← or → opens another file. */
     readByKeys(box, view) {
       box.addEventListener('keydown',event => {

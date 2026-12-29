@@ -9,6 +9,7 @@ const INSTRUCTIONS = [
   '- Say what the user must know now and would miss without a look at the chat: the work is done, something failed, or you need an answer. Do not say each step, and not the same thing twice.',
   '- One or two short sentences in the language of the user, as a person says them. No code, paths, links, lists or signs. Write each number as a word, such as "two tests", because some voices cannot read digits. Write names so that they sound right.',
   '- Speech adds to your written answer and does not replace it. Write the details, and write each question as usual.',
+  '- `<voice-conversation/>` in a message means that the user talks with you and only listens, without a look at the chat. Answer each such message aloud, at once and shortly, as in a talk, and ask your questions aloud too. Then go on with the work. When nothing needs an answer, say nothing.',
   '- When it was not spoken, go on without a retry. The user chose it, or reads why in the chat.',
   '- A helper of another agent does not speak.'
 ];

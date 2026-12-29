@@ -2,8 +2,9 @@
 const FOLDER = 'built-in/';
 
 /**
- * read: reads a file of src. Returns [{name, title, source, window, instructions, files}]. source is the body of a function
- * that gets `circus` in each chat. window is one for the window, or undefined. instructions: lines for the agents, or
+ * read: reads a file of src. Returns [{name, title, source, window, example, instructions, files}]. source is the body of a function
+ * that gets `circus` in each chat. window is one for the window, or undefined. example: one
+ * that shows in the settings what the extension adds, or undefined if the user sees nothing of it. instructions: lines for the agents, or
  * undefined. files: {path: text} of the half for hc, which is in TypeScript, or undefined. The require() of a script
  * knows only the files of the extension, so an extension cannot reach into Circus.
  */
@@ -25,6 +26,7 @@ function load(file,from){
   return loaded[name].exports;
 }
 for(const script of ${JSON.stringify(scripts)})load(script,'')(circus);`;
-    return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]), instructions, files: forCore};
+    return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]),
+      example: files.includes('example.js') ? sourceOf(['./example.js']) : undefined, instructions, files: forCore};
   });
 }

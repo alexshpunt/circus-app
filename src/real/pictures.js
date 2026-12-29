@@ -72,6 +72,7 @@ module.exports = function createPictures({assets,save,takesAudio = () => false,t
       };
       for (const match of text.matchAll(REFERENCE)) {
         addText(match.index);
+        if (assets.get(match[1])?.isInConversation) add({type:'text',text:voiceText.IN_CONVERSATION});
         add(await toBlock(match[1],told));
         from = match.index + match[0].length;
       }

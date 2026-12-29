@@ -100,7 +100,7 @@
 <mxCell id="q-4s2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Holiday photos" vertex="1">
 <mxGeometry height="44" width="290" x="60" y="1038" as="geometry" />
 </mxCell>
-<mxCell id="q-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4B · All open questions of all chats&lt;/b&gt;" vertex="1">
+<mxCell id="q-4b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4B · All open questions of all chats, in place of the chats on the left&lt;/b&gt;" vertex="1">
 <mxGeometry height="380" width="440" x="380" y="870" as="geometry" />
 </mxCell>
 <mxCell id="q-4t1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FAFAFA;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="Waits for you" vertex="1">
@@ -118,10 +118,10 @@
 <mxCell id="q-4q3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="&lt;b&gt;Do we keep the old page?&lt;/b&gt;&lt;br&gt;Website" vertex="1">
 <mxGeometry height="60" width="400" x="400" y="1140" as="geometry" />
 </mxCell>
-<mxCell id="q-4f" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4C · The question in place of the chat&lt;/b&gt;" vertex="1">
+<mxCell id="q-4f" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;verticalAlign=top;align=left;" value="&lt;b&gt;4C · A press on a question opens its chat at this place. The list stays&lt;/b&gt;" vertex="1">
 <mxGeometry height="380" width="690" x="850" y="870" as="geometry" />
 </mxCell>
-<mxCell id="q-4x" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="What the agent wrote above the question, so that you can decide without the chat" vertex="1">
+<mxCell id="q-4x" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="The ordinary chat, with all that the agent wrote before. The side panel has the files of this agent" vertex="1">
 <mxGeometry height="110" width="650" x="870" y="910" as="geometry" />
 </mxCell>
 <mxCell id="q-4o1" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;align=left;" value="1 · Blue (recommended)" vertex="1">
@@ -139,7 +139,7 @@
 <mxCell id="q-4k2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Not needed" vertex="1">
 <mxGeometry height="44" width="150" x="1030" y="1190" as="geometry" />
 </mxCell>
-<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Go to the chat" vertex="1">
+<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Open in Questions" vertex="1">
 <mxGeometry height="44" width="150" x="1190" y="1190" as="geometry" />
 </mxCell>
 <mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided: the tab Questions stays, for the questions of one chat" vertex="1">

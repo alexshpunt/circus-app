@@ -63,13 +63,13 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       asset.isNew = false;
       if (await isUsed()) await write(recording,() => asset.file);
     },
-    /** Makes the text for an agent that does not hear. Fails with a reason for the user. */
+    /** Makes the text for an agent that does not hear. Fails with a reason for the user, and with isEmpty for no words. */
     async prepare(reference) {
       const asset = assets.get(reference);
       if (asset.words) return asset.words;
       if (!await isUsed()) throw new Error(DEAF);
       const words = await source.transcribe(asset.file);
-      if (!words) throw new Error('No words in this recording.');
+      if (!words) throw Object.assign(new Error('No words in this recording.'),{isEmpty:true});
       return asset.words = words;
     },
     /** The text for the agent. Its machine gets the recording for the player. */

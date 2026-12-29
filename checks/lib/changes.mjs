@@ -7,7 +7,7 @@ const git = (root,...args) => execFileSync('git',args,{cwd:root,encoding:'utf8',
 
 /** The files between two commits, or between a commit and the files on disk, as [{file, text}] for selectChecks(). */
 export function readChanges(root,from,to) {
-  // The generated page has long lines, and its sources are in the same change.
+  // Earlier commits have the generated page. Its lines are long, and its sources are in the same change.
   const diff = git(root,'-c','core.quotePath=false','diff','--no-ext-diff','--no-renames','--no-color','--src-prefix=a/','--dst-prefix=b/','-U0',from,...(to ? [to] : []),'--',':(top)',':(exclude,top)prototype.html');
   const changes = diff.split(/^diff --git /m).slice(1).map(part => {
     const [head,...hunks] = part.split(/^@@.*$/m);
@@ -19,5 +19,5 @@ export function readChanges(root,from,to) {
   return [...changes,...added.map(file => ({file,text:readFileSync(path.join(root,file),'utf8')}))];
 }
 
-/** The commit where the work of this checkout left main. */
-export const startOfWork = root => git(root,'merge-base','HEAD','origin/main').trim();
+/** The commit where the work of this checkout left develop. */
+export const startOfWork = root => git(root,'merge-base','HEAD','origin/develop').trim();

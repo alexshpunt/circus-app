@@ -269,6 +269,15 @@
   "speech/core-source": [
     "../../speech/core-source.js"
   ],
+  "speech/detector": [
+    "../../speech/detector.js"
+  ],
+  "speech/detector-weights": [
+    "../../speech/detector-weights.js"
+  ],
+  "speech/ear": [
+    "../../speech/ear.js"
+  ],
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
@@ -280,6 +289,9 @@
   ],
   "speech/transcripts": [
     "../../speech/transcripts.js"
+  ],
+  "speech/turns": [
+    "../../speech/turns.js"
   ],
   "speech/voice-text": [
     "../../speech/voice-text.js"
@@ -319,6 +331,18 @@
   ],
   "real/older-turns": [
     "../../real/older-turns.js"
+  ],
+  "real/earlier-sessions": [
+    "../../real/earlier-sessions.js"
+  ],
+  "open-session/index": [
+    "../../open-session/index.js"
+  ],
+  "open-session/question": [
+    "../../open-session/question.js"
+  ],
+  "open-session/samples": [
+    "../../open-session/samples.js"
   ],
   "real/opening": [
     "../../real/opening.js"
@@ -392,6 +416,9 @@
   "settings/archive": [
     "../../settings/archive.js"
   ],
+  "settings/helpers": [
+    "../../settings/helpers.js"
+  ],
   "updates/source": [
     "../../updates/link.js",
     "../../updates/source.js"
@@ -407,6 +434,12 @@
   ],
   "settings/index": [
     "../../settings/index.js"
+  ],
+  "settings/examples": [
+    "../../settings/examples.js"
+  ],
+  "sidebar/samples": [
+    "../../sidebar/samples.js"
   ],
   "settings/pick": [
     "../../settings/pick.js"
@@ -557,6 +590,8 @@
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",
     "../../sidebar/helpers.js",
+    "../../sidebar/helper-look.js",
+    "../../sidebar/folded.js",
     "../../sidebar/question.js",
     "../../sidebar/keep-closed.js",
     "../../sidebar/archive.js",
@@ -756,6 +791,9 @@
   ],
   "embeds/index": [
     "../../embeds/index.js"
+  ],
+  "embeds/comments": [
+    "../../embeds/comments.js"
   ],
   "embeds/insert": [
     "../../embeds/insert.js"

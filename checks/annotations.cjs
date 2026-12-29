@@ -199,6 +199,33 @@ async function check(page) {
   assert.deepEqual(await quotes.last().locator('strong').allTextContents(), ['sunrise']);
   assert.equal(await sent.locator('blockquote + p').last().textContent(), '🔥 Earlier?');
   assert.doesNotMatch(await sent.innerText(), /07:10/);
+  // Ctrl+Enter and Send give only this annotation to the agent. The draft and the other annotations stay.
+  await page.locator('#replay').click();
+  await at('.annotations').waitFor();
+  await at('#input').fill('My draft');
+  const waiting = await at('.annotations').innerText();
+  await select(page, reply, 'sunrise');
+  await press('comment');
+  assert.ok(await popup.locator('[data-act=send]').isDisabled(), 'Nothing to send yet');
+  await field.fill('This one now');
+  await page.context().setOffline(true);
+  await key('Control+Enter');
+  await popup.getByText('No connection. Comment not sent.').waitFor();
+  assert.equal(await at('.turn').count(), 1);
+  assert.equal(await field.inputValue(), 'This one now');
+  await page.context().setOffline(false);
+  await key('Control+Enter');
+  await sent.getByText('This one now').waitFor();
+  assert.equal(await popup.isVisible(), false);
+  assert.equal(await sent.locator('blockquote').count(), 1);
+  assert.equal(await at('#input').inputValue(), 'My draft');
+  assert.equal(await at('.annotations').innerText(), waiting);
+  // A saved annotation can go alone too, and leaves the list.
+  await tags.and(at(':not(.sent)')).first().click();
+  await press('send');
+  await page.locator('#next').click();
+  await at('.annotations').filter({ hasNotText: waiting }).waitFor();
+  assert.equal(await tags.and(at('.sent')).count(), 2);
   await page.locator('#replay').click();
   await at('.annotations').waitFor();
   assert.equal(await tags.count(), 9);

@@ -1,5 +1,5 @@
 // How a chat with a real agent uses the window: it starts here, and each change of the session comes here.
-const showOpening=cfg.live&&require('real/opening')($('main'));
+const showOpening=require('real/opening')($('main'));
 const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
   // The place of the reader is known only when the last part is drawn.
   if(isStartDrawn())real.loadOlder();
@@ -104,7 +104,8 @@ function writeToAgent(text){
   return real.send(text,{returns:false});
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
-const CHAT_ID=window.frameElement?.topic?.id;
+// A new chat comes into the sidebar with its first message.
+const chatId=()=>window.frameElement?.topic?.id;
 // A chat without an agent keeps the data of extensions until it closes.
 const demoData=[],demoEntries={
   entries:type=>demoData.filter(entry=>entry.type===type).map(({data})=>data),
@@ -118,8 +119,8 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
-    isDemo:false,id:CHAT_ID,folder:()=>st.folder,
+  chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
+    isDemo:false,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
     addEntry:(type,data)=>real.addEntry(type,data),
     tell(from,text){agentTurn.wake();return real.tell(from,text)},
@@ -135,6 +136,8 @@ const extensions=require('extensions/index')({
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
     pickValue:require('settings/pick'),
+    /** Examples of the values of a setting, see settings/examples.js. */
+    examples:require('settings/examples').createExamples,
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
@@ -213,6 +216,13 @@ function isUserElsewhere(){
   const {frameElement}=window,around=frameElement?.getRootNode().activeElement;
   const isTaken=(element,own)=>!!element&&element!==own&&element!==element.ownerDocument.body;
   return isTaken(around,frameElement)||isTaken(document.activeElement,$('input'));
+}
+// The host has the whole conversation of this earlier session by now, see open-session/index.
+async function continueReal({id,title}){
+  cfg.real={session:id};cfg.title=title;
+  // The line below the chat says why.
+  try{await real.adopt(id)}catch{}
+  context();showRealAgents();showReal();save();
 }
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);

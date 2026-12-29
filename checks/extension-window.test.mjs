@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../src/extensions/window.js',import.meta.ur
 
 /** Starts the window halves with one extension. Returns what the window got and the switch. */
 function openWindow(script) {
-  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [];
+  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [],lists = new Set(),opened = [];
   let isOn = true,tell;
   new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
   const halves = module.exports({
@@ -19,12 +19,16 @@ function openWindow(script) {
       return {update(facts) {Object.assign(button,facts)},remove:() => buttons.delete(button)};
     },
     openPage() {},
+    addList(list) {
+      lists.add(list);
+      return {open:() => opened.push(list.title),close:() => lists.delete(list),isOpen:() => lists.has(list),update() {}};
+    },
     chats:{mark(chat, activity) {if (activity) marks.set(chat,activity); else marks.delete(chat)},callUser:ids => calls.push(ids),watch(run) {
       watchers.add(run);
       return () => watchers.delete(run);
     }}
   });
-  return {halves,brought,buttons,watchers,marks,listeners,calls,turn(on) {isOn = on;tell()}};
+  return {halves,lists,opened,brought,buttons,watchers,marks,listeners,calls,turn(on) {isOn = on;tell()}};
 }
 const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new Error('No page')}});
 circus.chats.watch(ids => button.update({count:ids.length}));
@@ -53,6 +57,19 @@ test('the card of a chat shows what the extension does, until it ends or goes of
   assert.deepEqual([...marks.keys()],['n2']);
   turn(false);
   assert.equal(marks.size,0);
+});
+
+test('a list goes with the switch, and an error in its rows takes the extension away',() => {
+  const script = `const list = circus.addList({title:'Notes',rows() {throw new Error('No rows')},choose() {}});
+    circus.addButton({name:'Notes',press:list.open});`;
+  const {lists,opened,buttons,turn} = openWindow(script);
+  [...buttons][0].press();
+  assert.deepEqual(opened,['Notes']);
+  turn(false);
+  assert.equal(lists.size,0);
+  turn(true);
+  [...lists][0].rows();
+  assert.deepEqual([lists.size,buttons.size],[0,0]);
 });
 
 test('off takes back all that the window half added, and on starts it again',() => {

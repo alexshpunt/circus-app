@@ -117,13 +117,15 @@ button:disabled{opacity:.5;cursor:default}
 .options{margin:6px 0 0;padding:0 12px;gap:4px;font:12px/18px "Segoe UI",sans-serif;justify-content:flex-end}
 .options .chip{min-width:0;color:var(--ink-secondary)}
 .options .chip .ico{flex:none}
-.options #folder{max-width:38%}
+/* The place takes the room that the agent leaves, and a long path gets shorter in it. */
+.options .place{display:flex;gap:1px;flex:1 1 0;min-width:0}
+.options .place .chip{flex:none}
+.options .place #folder{flex:0 1 auto;max-width:320px}
 .options #folder span.path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body:not(.home) .dockwrap{padding-bottom:10px}
 @media(max-width:680px){
   .options{padding:0 3px;gap:2px}
-  .options #folder{max-width:52%;margin-right:auto}
-  .home .options>div{display:block;flex-basis:100%!important;height:0}
+  .options .place{flex-basis:100%}
 }
 .launch-error{margin:22px 16px 0 0;display:grid;justify-items:start;gap:8px}
 .launch-error strong{font-weight:600;color:var(--err)}
@@ -268,7 +270,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
             </span>
           </span>
         </section>
-        <button class="chip launcher" id="machine"></button><button class="chip launcher" id="folder"></button><div class="launcher" style="flex:1"></div><button class="chip launcher" id="agent">Agent</button>
+        <span class="launcher place"><button class="chip" id="machine"></button><button class="chip" id="folder"></button><button class="chip" id="openSession" title="Continue an earlier session of this agent in this folder (Ctrl+O)"></button></span><button class="chip launcher" id="agent">Agent</button>
         <span id="contextUsage" hidden></span><button class="chip" id="modelChip" title="Model (Ctrl+L)" aria-label="Model"></button><button class="chip" id="levelChip" title="Reasoning (Shift+Tab)" aria-label="Reasoning"></button>
     </div>
     </div>
@@ -306,6 +308,7 @@ function textIcon(name) {
     redo:'<path d="m16 4 4.500 4.500L16 13m4-4.500H9.500a5.500 5.500 0 0 0 0 11H15" stroke-width="1.9"/>',
     'draw-pen':'<path d="m4 20 1.200-4.800L16 4.400a2 2 0 0 1 2.800 0l.8.8a2 2 0 0 1 0 2.800L8.800 18.800ZM13.500 7l3.500 3.500" stroke-width="1.7"/>',
     'draw-arrow':'<path d="M5 19 19 5M9.500 5H19v9.500" stroke-width="1.9"/>',
+    history:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/>',
     menu:'<path d="M4 6.500h16M4 12h16M4 17.500h16" stroke-width="1.9"/>',
     star:'<path d="m12 3 2.750 5.700 6.250.850-4.550 4.350 1.120 6.200L12 17.100l-5.570 3 1.120-6.200L3 9.550l6.250-.850Z" stroke-width="1.7"/>',
     outside:'<path d="M13.500 4H20v6.500M20 4l-9 9M9.500 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.500" stroke-width="1.8"/>',
@@ -502,7 +505,7 @@ function renderComposer() {
   $("levelChip").hidden = !st.level;
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
   renderPrimary({
-    hasVoice: messageTools.hasVoice(),
+    canCall: messageTools.hasVoice() && canCall(),
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,
     launching: launch && launch.phase !== 'failed',
@@ -546,7 +549,7 @@ $("levelChip").onclick = pickLevel;
 const paneZoom=()=>Number(getComputedStyle(document.body).zoom)||1;
 const panels=host.hasProjects?.(window)?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
-  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()&&!(windowPages.isBeside()&&panels.holds(document.activeElement))});
+  blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
 const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   get name(){return {title:cfg.title,named:cfg.named}},
   set name(name){Object.assign(cfg,name);renderCaption()},

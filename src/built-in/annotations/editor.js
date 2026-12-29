@@ -1,13 +1,17 @@
 module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
-  const createWindow=require('./window'),{isAt,isSelecting}=require('./core');
+  const createWindow=require('./window'),sendBlock=require('./send-block'),{isAt,isSelecting}=require('./core');
   let current,original,anchor;
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
-    buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)',main:true}],
+    buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
+      {id:'send',label:'Send',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
     comment:()=>current,place,fill,press,
-    submit(){if(valid()){commitEdit();draftEditor.focus()}},
+    submit(ctrl){if(valid()&&commitEdit(ctrl))draftEditor.focus()},
     typed(text){current.comment=text;check()},filesChanged:check});
-  function check(){popup.button('save').disabled=!valid()}
+  function check(){
+    popup.button('save').disabled=popup.button('send').disabled=!valid();
+    popup.status.replaceChildren();
+  }
   function fill(){
     popup.input.value=current.comment||'';
     popup.button('remove').hidden=!original;
@@ -41,14 +45,17 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     lights();
   }
   function valid(){return current.reaction||current.comment?.trim()||current.attachments?.length}
-  function commitEdit(){
-    if(current.sent)return closePanel();
-    if(!valid())return;
-    const m={...current,comment:current.comment?.trim()||''};
+  /** now: the annotation goes to the agent at once, alone. Returns false if the window stays open. */
+  function commitEdit(now=false){
+    if(current.sent){closePanel();return true}
+    if(!valid())return false;
+    const block=now&&sendBlock();
+    if(block){popup.status.textContent=block;popup.focus();return false}
+    const m={...current,comment:current.comment?.trim()||'',sent:now};
     if(original)marks[marks.indexOf(original)]=m;
-    else marks.push(m);
     closePanel();
-    collection.changed(m);
+    collection.commit(m);
+    return true;
   }
   /** Adds what the user wrote and did not save. */
   function keepTyped(){
@@ -63,7 +70,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
       draftEditor.insertQuote(runs);
       return;
     }
-    if(id==='save')return commitEdit();
+    if(id==='save'||id==='send')return commitEdit(id==='send');
     if(id==='remove')return collection.remove(original);
     const large=popup.isExpanded();
     if(!large&&current.reaction===id&&!current.comment&&!current.attachments?.length)return collection.remove(original);

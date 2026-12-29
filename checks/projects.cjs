@@ -497,7 +497,7 @@ async function check(browser, native) {
     for (const title of ['Backend work','Backend']) {
       await at('body').evaluate((_,{id,title}) => {
         const chat = demo.projects.chat(id);
-        const session = {demo:{sessionInfo:() => ({title,harness:chat.harness}),agent:() => chat.agent ?? {state:'idle'}}};
+        const session = {demo:{sessionInfo:() => ({title,harness:chat.harness}),agent:() => chat.agent ?? {state:'idle'},terminals:() => []}};
         demo.projects.update(session,chat);
       },{id,title});
       assert.equal(await other.locator('.name').innerText(),title);

@@ -2,9 +2,10 @@
 const { execFileSync } = require('node:child_process');
 
 const maxLines = 1000;
-// Programs write these files whole, and nobody reads or splits them: the lock files of the package managers, and the
-// page that src/build.mjs makes.
-const generated = /(^|\/)(Cargo\.lock|package-lock\.json)$|^prototype\.html$/;
+// Package managers write their lock files whole, and nobody reads or splits them.
+const generated = /(^|\/)(Cargo\.lock|package-lock\.json)$/;
+// src/build.mjs makes this page. A merge of an older branch can bring it back.
+const BUILT_PAGE = 'prototype.html';
 const NEWLINE = 10;
 const git = (args, input) => execFileSync('git', args, { input, maxBuffer: Infinity });
 
@@ -32,6 +33,11 @@ for (const entry of git(['ls-files', '--stage', '-z']).toString().split('\0')) {
   const path = entry.slice(tab + 1);
   if (mode === '160000') continue; // A submodule points to a commit, not a file.
   if (generated.test(path)) continue;
+  if (path === BUILT_PAGE) {
+    console.error(`${path} is built and not in Git. Take it out of the commit: git rm --cached ${path}`);
+    process.exitCode = 1;
+    continue;
+  }
   files.push({ path, object });
 }
 

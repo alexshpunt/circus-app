@@ -16,7 +16,7 @@ The field stands above the projects and chats. Its results take the place of the
 - **Nothing hides a gap.** Without a result the list names what was not searched and offers **Search everywhere**. A machine or an agent that did not answer stands in the list with **Try again**, and the results of the others stay.
 - **Keys.** The arrows walk through the results, and Enter opens the first one. Escape goes back to the field, then empties it, then returns to the chat.
 
-**Ctrl+R** in a chat still lists all sessions of its folder.
+**Ctrl+R** in a running chat still lists the sessions of all agents in its folder. In a new chat it opens [Open Session](./open-session.md).
 
 ## The open chat
 
@@ -30,7 +30,7 @@ The bar opens under the header, on one line with the field of the sidebar, and t
 
 ## A page over the chats
 
-A page such as the Inbox can take the field for its own rows, see `searches` in [window-pages](../src/window-pages/index.js). Then it filters these rows at once. The Inbox finds the question, its options, its reason and the name of the chat. The words for the chats come back when the page closes.
+A list such as the Inbox can take the field for its own rows, see `searches` in [window-pages](../src/window-pages/index.js). Then it filters these rows at once. The Inbox finds the question, its options, its reason and the name of the chat. The words for the chats come back when the list closes.
 
 ## How it works
 

@@ -39,9 +39,10 @@ const baseCss=`
 const sheets={
   app:[withStates(sharedCss),withStates(baseCss),withStates(proposalsCss)],
   window:[withStates(sharedCss+require('workspace/styles')+require('workspace/tile-styles')+require('updates/button').css+require('agents/row-styles').replaceAll('#tree','.chat-strip')),withStates(baseCss)],
-  sidebar:[withStates(require('sidebar/styles')+require('agents/row-styles')+require('sidebar/search-styles')),withStates(baseCss.replace(':host {display:block;',':host {display:block;background:transparent;'))]
+  sidebar:[withStates(require('sidebar/styles')+require('agents/row-styles')+require('sidebar/helper-styles')+require('sidebar/search-styles')),withStates(baseCss.replace(':host {display:block;',':host {display:block;background:transparent;'))]
 };
 
+require('settings/examples').takeStyles(sharedCss);
 // Menus open outside the blocks. Give the page the variables and the popup styles, not the rest.
 {
   const page=new CSSStyleSheet();

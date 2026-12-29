@@ -426,6 +426,14 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       conversation.audio = undefined;
       this.prepare(choice);
     },
+    /** This new chat continues an earlier session of the chosen agent and folder. The session keeps its model and level. */
+    adopt(id) {
+      session = id;
+      place = placeOf(state);
+      usual = {};
+      wanted.model = wanted.level = undefined;
+      return this.restore();
+    },
     // The choice waits for the session: before the first message, and while the agent sleeps.
     choose(name, value) {
       wanted[name] = value;

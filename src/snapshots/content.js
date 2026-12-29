@@ -14,7 +14,14 @@ function frameOf(scroller) {
   const {left,top,width} = scroller.getBoundingClientRect(), zoom = width / scroller.offsetWidth || 1;
   return {zoom,left:left + (scroller.clientLeft - scroller.scrollLeft) * zoom,top:top + (scroller.clientTop - scroller.scrollTop) * zoom};
 }
-const visibleBox = scroller => ({x:scroller.scrollLeft,y:scroller.scrollTop,width:scroller.clientWidth,height:scroller.clientHeight});
+function visibleBox(scroller) {
+  const {scrollLeft:x,scrollTop:y,clientWidth:width,clientHeight:height} = scroller,all = {x,y,width,height};
+  if (height <= innerHeight) return all;
+  // An open file in an answer is as high as its content, and the window shows a part of it.
+  const box = scroller.getBoundingClientRect(),zoom = box.width / scroller.offsetWidth || 1;
+  const top = Math.max(0,-box.top / zoom),end = Math.min(height,(innerHeight - box.top) / zoom);
+  return end - top < 1 ? all : {x,y:y + top,width,height:end - top};
+}
 
 // `onElement` returns the state for the children, `onText` gets each text that is in the box.
 function visit(scroller,box,{onElement,onText,state}) {

@@ -1,4 +1,4 @@
-// A chat that an agent started stands under the chat that asked for it, folded into icons or open as a card of its own.
+// A chat that an agent started stands under the chat that asked for it: as an icon in its second line, in a stack, or as a card of its own.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
@@ -26,8 +26,8 @@ async function foldAndOpen(page) {
   const {app,tree,row,card,namesIn} = sidebarOf(page);
   await row('Backend').waitFor();
   const icons = card('Backend').locator('.dot');
-  // Folded: two icons and the number, and no rows of the helpers.
-  assert.deepEqual([await namesIn('Backend'),await icons.count(),await card('Backend').locator('.number').innerText()],[['Backend'],2,'3']);
+  // Folded: an icon for each helper, and no rows of the helpers.
+  assert.deepEqual([await namesIn('Backend'),await icons.count(),await card('Backend').locator('.rest').count()],[['Backend'],3,0]);
   await shot(page,'folded');
   await tree.getByTitle('Show 3 helpers of Backend').click();
   assert.deepEqual(await namesIn('Backend'),['Backend','Retry tests','Payment logs','Provider docs']);
@@ -48,6 +48,37 @@ async function foldAndOpen(page) {
   assert.ok(await app.locator('#ownerButton').isHidden(),'a chat of the user has no owner');
 }
 
+// The settings put the helpers under the card, as a stack.
+async function stackOfCards(page) {
+  const {app,tree,row,card} = sidebarOf(page);
+  const choose = async name => {
+    await page.keyboard.press('Control+,');
+    await app.locator('#sections button',{hasText:'Helpers'}).click();
+    await shot(page,'settings');
+    // A press on the picture chooses it too.
+    await app.locator('.example-choice',{hasText:name}).click({position:{x:40,y:20}});
+    assert.equal(await app.getByRole('radio',{name}).isChecked(),true);
+    await page.keyboard.press('Escape');
+  };
+  await choose('Stack of cards');
+  const edges = card('Backend').locator('.edge');
+  assert.deepEqual([await edges.count(),await card('Backend').locator('.dot').count(),await row('Backend').locator('.count').innerText()],[2,0,'3']);
+  await page.locator('#agentChat').focus();
+  await page.locator('#agentChat').selectOption({label:'Payment logs'});
+  await page.locator('#agentEvent').selectOption({label:'Asks a question'});
+  await row('Backend').locator('.calls',{hasText:'1 needs you'}).waitFor();
+  const lit = card('Backend').locator('.edge.s-needs');
+  assert.equal(await lit.getAttribute('title'),'Show 3 helpers of Backend · Payment logs: Asks a question');
+  await shot(page,'stack');
+  // Only the lower end of an edge is in sight.
+  const place = await lit.boundingBox();
+  await page.mouse.click(place.x + 60,place.y + place.height - 3);
+  await tree.getByTitle('Hide 3 helpers of Backend').click();
+  await choose('Second line');
+  assert.deepEqual([await edges.count(),await card('Backend').locator('.dot').count()],[0,3]);
+  await card('Backend').locator('.crew .calls',{hasText:'1 needs you'}).waitFor();
+}
+
 // A press on the row opens the chat of the owner, also beside its name and between the icons.
 async function pressBeside(page) {
   const {tree,row,card} = sidebarOf(page);
@@ -61,17 +92,17 @@ async function pressBeside(page) {
   };
   const fold = await row('Backend').locator('.fold').boundingBox();
   const [first,second] = await Promise.all([0,1].map(at => card('Backend').locator('.dot').nth(at).boundingBox()));
-  await press(fold,(fold.x + fold.width + first.x) / 2);
+  await press(fold,fold.x + fold.width + 8);
   await press(first,(first.x + first.width + second.x) / 2);
   assert.equal(await isOpen(),'false','the press opens the chat and not its helpers');
   await row('Backend').locator('.fold').click();
-  await press(fold,(fold.x + fold.width + first.x) / 2);
+  await press(fold,fold.x + fold.width + 8);
   assert.equal(await isOpen(),'true');
   await row('Backend').locator('.fold').click();
 }
 
 async function archiveTogether(page) {
-  const {tree,row,card,namesIn} = sidebarOf(page);
+  const {tree,row,namesIn} = sidebarOf(page);
   const archive = () => chooseIn(row('Backend'),'Archive');
   await page.locator('#agentChat').focus();
   await page.locator('#agentChat').selectOption({label:'Retry tests'});
@@ -83,7 +114,7 @@ async function archiveTogether(page) {
   await tree.getByText('Archived Backend and 3 helpers').waitFor();
   await tree.getByRole('button',{name:'Undo'}).click();
   await row('Backend').waitFor();
-  assert.equal(await card('Backend').locator('.number').textContent(),'3');
+  await tree.getByTitle('Show 3 helpers of Backend').waitFor();
 
   // From the archive the owner comes back with its helpers.
   await archive();
@@ -91,7 +122,7 @@ async function archiveTogether(page) {
   await tree.getByTitle('Show or hide archived chats in Development').click();
   await row('Backend').locator('.primary').click();
   await tree.locator('.row.topic.current',{hasText:'Backend'}).waitFor();
-  assert.equal(await card('Backend').locator('.number').textContent(),'3');
+  await tree.getByTitle('Show 3 helpers of Backend').waitFor();
 
   // One helper alone goes to the archive as a chat of its own.
   await tree.getByTitle('Show 3 helpers of Backend').click();
@@ -130,6 +161,8 @@ function playAgent() {
     if (state === 'running') update({sessionUpdate:'user_message',messageId:crypto.randomUUID(),content:[{type:'text',text:'Go on'}]});
     update({sessionUpdate:'state_update',state,...(state === 'idle' && {stopReason:'end_turn'})});
   };
+  window.askFor = session => line(session,{id:'ask',method:'session/request_permission',params:{sessionId:session,title:'Run a command?',
+    subject:{toolCall:{toolCallId:'c1',title:'npm test'}},options:[{optionId:'yes',name:'Allow',kind:'allow_once'}]}});
   window.givenBack = [];
   function playApp({op,id,session,message}) {
     if (op === 'join') tell(sessionStorage.getItem('restore') ? started : []);
@@ -281,6 +314,72 @@ async function closedMeanwhile(page) {
   await undo.waitFor({state:'hidden',timeout:2000});
 }
 
+// A folded chat has its next level only, but it tells what happens at any depth.
+async function fromAnyDepth(page) {
+  await openNative(page,{agents:true});
+  await page.evaluate(playAgent);
+  await page.evaluate(() => playApp({op:'join'}));
+  const {tree,row,card} = sidebarOf(page);
+  await page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,
+    {title:'Owner',real:{session:'Owner'},state:{harness:'pi',folder:'~'}}));
+  await row('Owner').waitFor();
+  const crew = Array.from({length:14},(_,at) => 'Helper '+(at + 1));
+  await page.evaluate(crew => {
+    const helper = (session,owner) => ({agent:'pi',session,folder:'~/app',title:session,owner:{agent:'pi',session:owner},with_user:false});
+    tell([helper('Scout','Owner'),helper('Deeper','Scout'),...crew.map(name => helper(name,'Owner'))]);
+  },crew);
+  // Each of them loads a chat of its own.
+  await page.waitForFunction(names => names.every(name => resumed.includes(name)),['Scout','Deeper',...crew],{timeout:60000});
+  const icons = card('Owner').locator('.dot'),rest = card('Owner').locator('.rest');
+  const icon = name => card('Owner').locator(`.dot[title^="Open ${name}"]`);
+  const isWhole = async () => assert.equal(await icons.count() + Number(await rest.innerText()),15);
+  await isWhole();
+  assert.equal(await card('Owner').locator('.dot[title*="Deeper"]').count(),0);
+
+  await page.evaluate(() => work('Deeper','running'));
+  await card('Owner').locator('.dot.s-working[title^="Open Scout · Deeper: "]').waitFor();
+  assert.ok(await icon('Scout').locator('.harness').evaluate(async image => {
+    for (let i = 0; i < 40 && !image.getAnimations().length; i++) await new Promise(done => setTimeout(done,50));
+    return image.getAnimations().length;
+  }),'the icon moves for the work below it');
+  // One of those without a place gets one while it works.
+  assert.equal(await icon('Helper 14').count(),0);
+  await page.evaluate(() => work('Helper 14','running'));
+  await icon('Helper 14').waitFor();
+  await isWhole();
+
+  // The focus stays on the icon, and the light and the words come from the third level.
+  await icon('Scout').focus();
+  await page.evaluate(() => askFor('Deeper'));
+  await card('Owner').locator('.dot.s-needs[title="Open Scout · Deeper: Asks for permission"]').waitFor();
+  assert.equal(await card('Owner').locator('.calls').innerText(),'1 needs you');
+  assert.match(await tree.evaluate(mount => mount.shadowRoot.activeElement.title),/^Open Scout/);
+  assert.doesNotMatch(await row('Owner').getAttribute('class'),/s-needs/);
+  await shot(page,'depth');
+
+  const width = async size => {
+    await tree.evaluate((mount,size) => {mount.style.width = size+'px'},size);
+    await page.waitForTimeout(200);
+    await isWhole();
+    const [line,last] = await Promise.all([card('Owner').boundingBox(),card('Owner').locator('.calls').boundingBox()]);
+    const end = await rest.boundingBox();
+    assert.ok(end.x + end.width <= last.x && last.x + last.width <= line.x + line.width,`${size} px: the line does not fit`);
+    await shot(page,'width-'+size);
+    return icons.count();
+  };
+  const [narrow,wide] = [await width(240),await width(420)];
+  assert.ok(narrow >= 2 && narrow < wide,`${narrow} icons in a narrow sidebar and ${wide} in a wide one`);
+  assert.equal(await icon('Scout').count(),1);
+
+  // The one in the middle asks nothing itself. Its own line leads further.
+  await rest.click();
+  await row('Scout').waitFor();
+  assert.doesNotMatch(await row('Scout').getAttribute('class'),/s-needs/);
+  await card('Scout').locator('.dot.s-needs[title^="Open Deeper"]').click();
+  await tree.getByTitle('Hide 15 helpers of Owner').click();
+  await card('Owner').locator('.dot.on[title^="Open Scout"]').waitFor();
+}
+
 // An agent also stops to wait. Only its own word makes the chat green.
 async function doneByItsWord(page) {
   await openNative(page,{agents:true});
@@ -333,12 +432,14 @@ async function doneByItsWord(page) {
     await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await foldAndOpen(page);
     await pressBeside(page);
+    await stackOfCards(page);
     await archiveTogether(page);
     await realHelpers(await newPage(browser));
     await closedMeanwhile(await newPage(browser));
+    await fromAnyDepth(await newPage(browser));
     await doneByItsWord(await newPage(browser));
     assert.deepEqual(errors,[]);
-    console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it. A chat is green when its agent says that it is done.');
+    console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it. A folded chat tells what happens at any depth. A chat is green when its agent says that it is done.');
   } finally {
     await browser.close();
   }

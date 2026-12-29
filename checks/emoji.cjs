@@ -90,7 +90,8 @@ async function playKlipy(page) {
   assert.equal(await input.inputValue(),'a😀🚀b');
   assert.equal(await input.evaluate(element => element === document.activeElement),true,'the message field has no focus');
   await button.click();
-  assert.deepEqual(await popup.locator('section').first().locator('[data-sign]').evaluateAll(all => all.map(one => one.dataset.sign)),['🚀','😀']);
+  const signsIn = name => popup.locator(`[data-name="${name}"] [data-sign]`).evaluateAll(all => all.map(one => one.dataset.sign));
+  assert.deepEqual(await popup.locator('[data-name="Last used"]').locator('[data-sign]').evaluateAll(all => all.map(one => one.dataset.sign)),['🚀','😀']);
   assert.equal(await field.inputValue(),'','the old search came back');
   await field.fill('zzzz');
   await popup.getByText('No emoji for “zzzz”').waitFor();
@@ -117,6 +118,73 @@ async function playKlipy(page) {
   await page.keyboard.press('ArrowUp');
   assert.equal(await field.evaluate(element => element === document.activeElement),true);
   await shot('search');
+
+  // Only the emoji near the visible part are drawn, because all of them make the popup slow.
+  const drawn = () => popup.locator('[data-sign]').count(),group = name => popup.getByRole('button',{name,exact:true});
+  const isChosen = async name => assert.equal(await group(name).getAttribute('aria-pressed'),'true',`${name} is not the group in sight`);
+  await field.fill('');
+  assert.ok(await drawn() < 250,`${await drawn()} emoji at the start`);
+  await isChosen('Favorites');
+  const inSight = name => popup.evaluate((box,name) => {
+    const list = box.querySelector('.emoji-scroll').getBoundingClientRect(),section = box.querySelector(`[data-name="${name}"]`);
+    const tile = section.querySelector('[data-sign]')?.getBoundingClientRect();
+    return !!tile && tile.top >= list.top && tile.bottom <= list.bottom;
+  },name);
+  for (const name of ['Objects','Flags','Smileys','Travel and places']) {
+    await group(name).click();
+    assert.ok(await inSight(name),`${name} is not in sight`);
+    await page.waitForTimeout(50);
+    await isChosen(name);
+  }
+  assert.ok(await drawn() < 700,'the jumps drew all emoji');
+  assert.equal(await field.evaluate(element => element === document.activeElement),true,'a group took the focus from the search');
+  // The wheel draws the next rows and moves the choice. No place stays empty.
+  await popup.locator('.emoji-scroll').hover();
+  for (let turn = 0; turn < 12; turn++) {
+    await page.mouse.wheel(0,250);
+    await page.waitForTimeout(40);
+  }
+  assert.equal(await popup.evaluate(box => {
+    const {top,bottom} = box.querySelector('.emoji-scroll').getBoundingClientRect();
+    return [...box.querySelectorAll('.look-choices:empty')].some(one => one.getBoundingClientRect().bottom > top && one.getBoundingClientRect().top < bottom);
+  }),false,'rows in sight are empty');
+  assert.equal(await group('Travel and places').getAttribute('aria-pressed'),'false','the choice did not follow the wheel');
+  // The keyboard: Tab from the search to the groups, the arrows between them, and Down into the group.
+  await field.press('Tab');
+  await page.keyboard.press('ArrowLeft');
+  await group('Animals and nature').focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await popup.evaluate(() => document.activeElement.dataset.sign),(await signsIn('Animals and nature'))[0]);
+  for (let turn = 0; turn < 9; turn++) await page.keyboard.press('ArrowDown');
+  assert.ok(await popup.evaluate(() => !!document.activeElement.dataset.sign),'the arrows lost their way at the end of the drawn rows');
+  // A press on a group ends the search.
+  await field.fill('heart');
+  await group('Food and drink').click();
+  assert.equal(await field.inputValue(),'');
+  assert.ok(await inSight('Food and drink'));
+
+  // The right button keeps a favorite, here and in the other popup. The list under the pointer does not move.
+  await popup.locator('[data-name="Food and drink"] [data-sign]').nth(2).scrollIntoViewIfNeeded();
+  const food = popup.locator('[data-name="Food and drink"] [data-sign]').nth(2),sign = await food.getAttribute('data-sign'),before = await food.boundingBox();
+  await food.click({button:'right'});
+  assert.ok(await popup.isVisible());
+  assert.ok(Math.abs((await food.boundingBox()).y - before.y) < 1,'the list moved');
+  await field.fill('rocket');
+  await field.press('ArrowDown');
+  await page.keyboard.press('Shift+F10');
+  await page.keyboard.press('Escape');
+  await closed();
+  await at('#chat').getByRole('button',{name:'React',exact:true}).first().click();
+  assert.deepEqual(await signsIn('Favorites'),[sign,'🚀']);
+  await shot('favorites');
+  await popup.locator('[data-name=Favorites] [data-sign]').first().click({button:'right'});
+  assert.deepEqual(await signsIn('Favorites'),['🚀']);
+  await popup.locator('[data-name=Favorites] [data-sign]').first().click({button:'right'});
+  await popup.getByText('Right-click an emoji to keep it here.').waitFor();
+  await page.keyboard.press('Escape');
+  await closed();
+  await button.click();
 
   // GIFs ask for a key once. A wrong one says so.
   await field.fill('');

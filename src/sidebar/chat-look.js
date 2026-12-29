@@ -43,7 +43,6 @@ const lookOf = item => ({
     workspace.paint();
     const row = tree.querySelector(`.row[data-id="${item.id}"]`);
     if (!row) return;
-    // The row of a folded chat also keeps the room for its helpers.
     row.style.backgroundImage = item.appearance?.color ? chatTint(item.appearance.color) : '';
     if (redraw) row.querySelector('.harness').outerHTML = chatIcon(item);
   },

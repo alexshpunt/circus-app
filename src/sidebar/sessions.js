@@ -28,6 +28,7 @@ function selectTopic(item, pressed, onlyShow) {
   if (state.undo?.item === state.selected && isDraft(state.selected) && state.selected !== item) forgetMove();
   state.selected = item;
   render(pressed ? undefined : item);
+  updateList();
   if (displayed === item && item.fresh) {
     item.fresh = false;
     restorePanel();
@@ -70,8 +71,8 @@ function showSession(target, item, pressed) {
 function updateSession(session, item) {
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
-  // A new row is selected before its chat document finishes loading. A guest is in front without its row.
-  if (session !== chat() || displayed !== state.selected || item !== displayed) {
+  // A new row is selected before its chat document finishes loading.
+  if (session !== chat() || displayed !== state.selected) {
     // A launch goes on after the user left the chat.
     if (info && readSession(info,item)) render();
     return updateAgent(session,item);
@@ -149,7 +150,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     sidebarHidden:() => mount.hidden,
     sidebarDocked:() => !mount.hidden && !overlayMode(),
-    page:showSections,search:openSearch,
+    page:showPage,search:openSearch,
     changed:() => {if (state) patchAgents()}
   }});
   setAgents({piLogo,harnesses});
@@ -197,8 +198,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   head.querySelector('.create').innerHTML = creationActions(state.root);
   root.addEventListener('keydown',event => {
     if (!dialog.open && event.key === 'Escape') {
-      if (overlayMode()) togglePanel();
-      else chat().demo.pages.close();
+      if (overlayMode() && !openList) togglePanel();
+      else closeSections();
     }
     if (dialog.open || event.key === 'Escape') event.stopPropagation();
   });
@@ -243,7 +244,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
     withSession,
-    asks,setAsks,keepsClosed,setKeepsClosed,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.

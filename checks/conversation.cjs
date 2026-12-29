@@ -1,0 +1,175 @@
+// A conversation without buttons: a pause sends what the user said, the agent answers aloud, and the user can speak
+// against it. Chromium plays a recorded microphone, and Circus Core is a fake.
+const assert = require('node:assert/strict');
+const {writeFileSync,mkdtempSync,rmSync} = require('node:fs');
+const {tmpdir} = require('node:os');
+const {join} = require('node:path');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
+const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
+const SPOKEN_SECONDS = 40;
+
+(async () => {
+  const folder = mkdtempSync(join(tmpdir(),'conversation-')),sound = join(folder,'microphone.wav');
+  // The user breathes, speaks at 5 s, and speaks again at 14 s, against the agent.
+  writeFileSync(sound,microphone(silence(1),breath(.6),silence(.6),breath(.6),silence(2.2),phrase(),silence(6.8),phrase(),silence(120)));
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
+    `--use-file-for-fake-audio-capture=${sound}%noloop`]});
+  const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [];
+  page.setDefaultTimeout(12_000);
+  page.on('pageerror',error => {errors.push(error.message);console.error(error.stack)});
+  const core = {isOn:false,used:'nobody',words:[],transcribed:0};
+  page.on('console',message => message.type() === 'error' && errors.push(message.text()));
+  await page.exposeFunction('runCommand',([name,action]) => {
+    if (name !== 'voice') return {error:'Circus Core is too old for this.'};
+    if (action === 'speak') return {data:wav(SPOKEN_SECONDS).toString('base64'),mimeType:'audio/wav'};
+    if (action === 'speech') return {isOn:core.isOn,speed:1,chats:'open',model:'m',voice:'v',here:[],services:[],models:[{id:'m',service:'openai',name:'Model',voices:[{id:'v',name:'Voice'}]}]};
+    return {used:core.used,models:[],services:[{id:'openai',name:'OpenAI',models:[{id:'t',name:'T'}],isReady:true,model:'t'}]};
+  });
+  await page.exposeFunction('transcribe',() => {
+    core.transcribed++;
+    return core.words.shift() ?? {text:''};
+  });
+  const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/conversation-${name}.png`})};
+  const talk = [{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}];
+  const disk = createDisk(FOLDER,{});
+  // The host keeps each recording there.
+  disk.write('/home/ada/recordings/a (1).wav',wav(2));
+  await openWithDisks(page,{disks:{'':disk},talks:{talk}});
+  await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
+  await (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
+  const app = appOf(page),at = (selector, options) => app.locator(selector,options),row = at('#call'),start = at('#send[data-action=wave]');
+  const state = name => row.locator('.note').getByText(name,{exact:true}).waitFor({state:'attached'});
+  const settings = async change => {
+    Object.assign(core,change);
+    // The settings are read again when the user comes back to the window.
+    for (const frame of page.frames()) await frame.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => {});
+  };
+  const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
+  const rests = () => page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));
+  const prompts = () => page.evaluate(() => messages.map(({message}) => message?.message).filter(message => message?.method === 'session/prompt').map(({params}) => params.prompt));
+  const became = async (what, test, limit = 12_000) => {
+    for (const end = Date.now() + limit; Date.now() < end;) {
+      if (await test()) return;
+      await page.waitForTimeout(50);
+    }
+    assert.fail(what);
+  };
+  let count = 0;
+  const say = text => page.evaluate(([id,text]) => window.addEntry('talk','speech',{id,text}),['m' + ++count,text]);
+  const plays = text => at('.spoken').filter({hasText:text}).locator('audio').evaluateAll(players => players.some(player => !player.paused));
+
+  // A conversation needs both directions.
+  await at('#chat').getByText('Hi',{exact:true}).waitFor();
+  await hears(true);
+  await at('#dictate').waitFor();
+  assert.equal(await start.count(),0,'a conversation can start while nobody can speak');
+  await settings({isOn:true});
+  await start.waitFor();
+  assert.equal(await start.getAttribute('title'),'Voice conversation');
+
+  // Breath sends nothing. A pause after speech sends one message, without a press.
+  await start.click();
+  const began = Date.now();
+  await state('Listening');
+  await page.waitForTimeout(3000);
+  assert.deepEqual(await prompts(),[],'breath sent a message');
+  await shot('listening');
+  await became('a pause did not send the message',async () => (await prompts()).length === 1);
+  assert.ok(Date.now() - began > 7000,'the message went before the pause');
+  const [[mark,recording,...more]] = await prompts();
+  assert.deepEqual([mark,recording.type,recording.mimeType,more],[{type:'text',text:MARK},'audio','audio/wav',[]]);
+  const seconds = (Buffer.from(recording.data,'base64').length - 44) / 32000;
+  assert.ok(seconds > 2.2 && seconds < 3.2,'the recording has ' + seconds + ' s');
+  await at('#chat .bubble audio').waitFor();
+  assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+
+  // The agent answers aloud, and the row shows it. The words of the user stop it at once, and its old words do not come back.
+  await say('The first answer.');
+  await say('An old thought.');
+  await became('the agent does not speak',() => plays('The first answer.'));
+  await state('Speaking');
+  await shot('speaking');
+  await became('the agent speaks against the user',async () => !await plays('The first answer.'));
+  assert.equal((await prompts()).length,1,'the agent stopped only with the message');
+  await shot('interrupted');
+  await became('the second message did not go',async () => (await prompts()).length === 2);
+  await page.waitForTimeout(1200);
+  assert.deepEqual([await plays('The first answer.'),await plays('An old thought.')],[false,false],'old words came back');
+  await say('The second answer.');
+  await became('the agent does not answer again',() => plays('The second answer.'));
+
+  // The end of the conversation stops the voice.
+  await rests();
+  await page.keyboard.press('Escape');
+  await row.waitFor({state:'hidden'});
+  await became('the agent speaks after the end',async () => !await plays('The second answer.'));
+  await start.waitFor();
+
+  // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
+  await hears(false);
+  await settings({used:'openai',words:[{text:''},{text:'Look at the errors'}]});
+  await start.click();
+  await state('Listening');
+  await say('A long story.');
+  await became('the agent does not speak in the second conversation',() => plays('A long story.'));
+  await became('nobody read the sound',() => core.transcribed === 1);
+  await became('the agent stays silent after a sound without words',() => plays('A long story.'));
+  assert.equal((await prompts()).length,2,'a sound without words went to the agent');
+  await became('the words did not go',async () => (await prompts()).length === 3);
+  assert.deepEqual((await prompts())[2],[{type:'text',text:MARK + '\n\nLook at the errors'}]);
+  await rests();
+  await state('Listening');
+  await row.locator('#endCall').click();
+  await row.waitFor({state:'hidden'});
+  assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+  assert.equal(await at('#chat .bubble audio').count(),3);
+
+  // What did not arrive stays in the row of the recording, with the reason, and Try again sends it.
+  await settings({words:[{error:'The service is away'},{text:'Again'}]});
+  await start.click();
+  await at('#dictation').getByText('The service is away').waitFor();
+  assert.equal(await row.isVisible(),false);
+  await shot('failed');
+  await page.keyboard.press('Enter');
+  await became('Try again did not send the words',async () => (await prompts()).length === 4);
+  assert.equal((await prompts())[3][0].text,MARK + '\n\nAgain');
+  await rests();
+
+  // Without a microphone the row tells it, and the next try starts a conversation.
+  const microphoneIs = isThere => at('#input').evaluate((_,isThere) => {
+    if (isThere) delete navigator.mediaDevices.getUserMedia;
+    else navigator.mediaDevices.getUserMedia = async () => {throw new DOMException('gone','NotFoundError')};
+  },isThere);
+  await microphoneIs(false);
+  await start.click();
+  await at('#dictation').getByText('There is no microphone.').waitFor();
+  await microphoneIs(true);
+  await page.keyboard.press('Enter');
+  await row.waitFor();
+  await state('Listening');
+  await page.keyboard.press('Escape');
+  await at('#input').fill(DRAFT);
+  assert.equal(await start.count(),0,'a draft has no Send');
+
+  // The first message of a new chat can come from a conversation, and the conversation goes on.
+  await page.reload();
+  await page.evaluate(() => playApp({op:'join'}));
+  await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
+    settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));
+  await start.click();
+  await became('the first message of a chat did not go',async () => (await prompts()).length === 1);
+  await at('#chat .bubble audio').waitFor();
+  assert.equal(await row.isVisible(),true,'the conversation ended with the start of the agent');
+  await page.evaluate(() => window.addEntry('empty','speech',{id:'new',text:'Here I am.'}));
+  await state('Speaking');
+  await became('the agent of a new chat speaks against the user',async () => await row.locator('.note').innerText() !== 'Speaking');
+  await became('the conversation stopped after the first message',async () => (await prompts()).length === 2);
+  await shot('new-chat');
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  rmSync(folder,{recursive:true});
+  console.log('A pause sends the message, the agent answers aloud, and the user can speak against it.');
+})().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

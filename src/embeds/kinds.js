@@ -16,14 +16,16 @@ function isLow(media,width,height) {
 
 /**
  * `found` is the file, `name` what the agent calls it, `words` what the agent says about it. steps, render: see index.js.
- * A kind gives {range, note, copies, copy(), weight, view(box)}. For the view see insert.js.
+ * A kind gives {range, note, copies, copy(), weight, view(box)}. For the view see insert.js. rows: the lines of the whole file.
  */
 const KINDS = {
   folder:({found}) => ({copies:'Copy the path',copy:() => found.path}),
   unknown:({found,size}) => ({range:sizeText(size),copies:'Copy the path',copy:() => found.path}),
 
-  picture({url,words,name,width,picture}) {
+  picture({url,words,name,frame,width,picture}) {
     picture.alt = words || name.split('/').at(-1);
+    // Without a header, only the tooltip has the words of the agent.
+    if (frame === 'none' && words) picture.title = words;
     if (width) picture.style.width = width + 'px';
     return {url,range:picture.naturalWidth ? `${picture.naturalWidth} × ${picture.naturalHeight}` : '',copies:'Copy the picture',copy:() => picture,view() {
       // The browser keeps the picture while something shows it, so the next one is there at once.
@@ -44,10 +46,10 @@ const KINDS = {
   },
   code({path,text,all,first,last,steps}) {
     const {rows} = steps.editDiff({path,after:text}),from = first ? first - 1 : 0,shown = first ? rows.slice(from,Number(last)) : rows;
-    const drawn = rows => rows.map(row => steps.codeRow({...row,kind:'same',index:undefined})).join(''),start = drawn(shown.slice(0,FIRST_LINES));
+    const drawn = rows => rows.map(row => steps.codeRow({...row,kind:'same'})).join(''),start = drawn(shown.slice(0,FIRST_LINES));
     // The lines as they are in the file, with their own spaces.
     const lines = () => text.split(/\r?\n/).slice(from,from + shown.length).join('\n');
-    return {range:first && shown.length ? count(from + 1,from + shown.length) : '',weight:start.length + 3 * text.length,
+    return {rows,range:first && shown.length ? count(from + 1,from + shown.length) : '',weight:start.length + 3 * text.length,
       copies:!first ? 'Copy the file' : shown.length === 1 ? 'Copy this line' : 'Copy these lines',copy:first ? lines : all,view() {
         const element = create('div',{className:'embed-text code-rows',innerHTML:start});
         let isWhole = shown.length <= FIRST_LINES;
@@ -72,9 +74,9 @@ const KINDS = {
           isWhole = isOpen;
           frame?.open(isOpen);
         },
-        // The frame loads only in the document.
-        start() {
-          frame = startPage(box,inside,page,{height,isOpen:isWhole,onCut(next) {
+        // The frame loads only in the document. comments: see comments.js.
+        start(comments) {
+          frame = startPage(box,inside,page,{height,comments,isOpen:isWhole,onCut(next) {
             isCut = next;
             update();
           }});

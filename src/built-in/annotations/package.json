@@ -10,6 +10,7 @@
   },
   "files": [
     "index.js",
+    "example.js",
     "annotator.js",
     "bar-buttons.js",
     "chat.js",
@@ -18,6 +19,7 @@
     "context.js",
     "core.js",
     "draft-quotes.js",
+    "send-block.js",
     "drawing-styles.js",
     "drawing.js",
     "editor.js",

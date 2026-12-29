@@ -19,13 +19,18 @@ const MOST_FILES = 60,MOST_LETTERS = 24_000_000;
 /**
  * render: the Markdown of a file. steps: {editDiff, codeRow, esc}. openLink: opens a web address. openFile(name): in Files.
  * icon, give: Copy, see insert.js. fill(values): the values of a form go to the message field. changed(work): work changes the height of an answer.
+ * contents, chat, room, commentIcon: for the comments, see comments.js.
  */
-module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give,fill,changed}) {
+module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give,fill,changed,...views}) {
   const insert = createInserts({icon,give,changed});
   const drawn = new WeakSet(),places = new WeakMap(),openers = new WeakMap(),frames = new Map();
   // drawings: what each place shows, {draw(box), used, weight}. contents: the files behind them.
   const drawings = createCache({most:MOST_LETTERS,weigh:({weight = 0}) => weight + 2000}),contents = createCache({most:MOST_FILES});
   const heights = createHeights(),names = new WeakMap(),disks = new WeakMap(),opened = new Set();
+  const comments = require('embeds/comments')({...views,nameOf:nameFor,draw:box => {
+    near.unobserve(box);
+    return draw(box);
+  }});
   let files;
 
   const placeFor = box => places.get(box) ?? files;
@@ -58,6 +63,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
 
   /** The next content of this place comes. */
   function empty(box) {
+    comments.stop(box);
     for (const [inside,{frame,owner}] of frames) if (owner === box) {
       frame.close();
       frames.delete(inside);
@@ -72,15 +78,16 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     });
     sizes.observe(box);
   }
-  /** An option of a question is a button, and a cell or a link has no room for buttons. A voice message has no file for the user. */
-  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'sound' && !!box.closest('.bubble') || kind === 'picture' && (!!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
+  /** An option of a question is a button, and a cell or a link has no room for buttons. A voice message has no file for the user.
+   * The agent can also ask for a picture without a frame, see markup.js. */
+  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'sound' && !!box.closest('.bubble') || kind === 'picture' && (box.dataset.frame === 'none' || !!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
 
   /** kind: one of KINDS. facts: what it draws, see kinds.js. */
   function drawingOf(kind,facts,used) {
     const {name,path,first,found,words,place} = facts,content = KINDS[kind](facts),{view} = content;
     const folder = path?.split('/').slice(0,-1).join('/');
     return {used,weight:content.weight,draw(box) {
-      let update = () => {};
+      let update = () => {},cover;
       const shown = view?.(box,() => update()),known = nameFor(box);
       // Not in the data: patch.js compares them with those of the text.
       box.classList.add('embed-' + kind);
@@ -93,13 +100,15 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
         update = made.update;
         put(box,...made.parts);
         update();
+        cover = comments.start(box,{kind,file:found?.path,folder:place.project(),isOwn:place === files,title:words || content.name || name,rows:content.rows,
+          moves:kind === 'film' || /\.gif$/i.test(found?.path),before:made.last});
       }
-      shown?.start?.();
+      shown?.start?.(cover);
     }};
   }
 
   /** Reads what a place shows: {draw(box), used, weight}. used: the files behind it with their stamps. */
-  async function readFile({path:named,words,width,height,attached},place,disk) {
+  async function readFile({path:named,words,frame,width,height,attached},place,disk) {
     const name = named.replace(/^\.\//,''),{project} = place;
     const only = text => ({draw:box => put(box,note(text)),used:null});
     if (!disk) return only(`${words || name} is not in this sample`);
@@ -107,7 +116,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     let found = await disk.find(path);
     if (!found && first) [found,path,first] = [await disk.find(name),name];
     if (!found) return only(`No file ${name}`);
-    const facts = {name,path,words,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
+    const facts = {name,path,words,frame,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
     if (found.folder) return drawingOf('folder',facts,null);
     const format = formatOf(path),used = new Map([[found.path,await disk.stampOf(found.path)]]);
     if (attached) return readAttached(found,format?.kind,disk,used);
@@ -142,10 +151,10 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     return picture;
   }
   /** The frame of a page, inside of its place. */
-  function startPage({project},box,inside,page,{height,isOpen,onCut}) {
+  function startPage({project},box,inside,page,{height,isOpen,onCut,comments:cover = comments.start(box,{kind:'page',title:'Page'})}) {
     const {name} = page,known = nameFor(box) + ' page';
     if (name) setPlace(inside,() => ({folder:project(),name}));
-    const frame = drawPage(inside,page,{name,height:Number(height),likely:heights.get(known),isOpen,onCut,fill,changed,
+    const frame = drawPage(inside,page,{name,comments:cover,height:Number(height),likely:heights.get(known),isOpen,onCut,fill,changed,
       sized(pixels,isOpen) {
         if (!isOpen) heights.set(known,pixels);
       },
@@ -158,8 +167,8 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     return frame;
   }
   async function read(box) {
-    const {embed,html,path,words,height} = box.dataset,place = placeFor(box),disk = diskFor(place);
-    if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',place,picture:await readPicture(path)},new Map());
+    const {embed,html,path,words,frame,height} = box.dataset,place = placeFor(box),disk = diskFor(place);
+    if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',frame,place,picture:await readPicture(path)},new Map());
     if (embed === 'file') return readFile(box.dataset,place,disk);
     const page = await readPage({blob:new Blob(['<meta charset="utf-8">',html]),disk,project:place.project});
     return drawingOf('page',{page,height,place,source:() => html,startPage:(...args) => startPage(place,...args)},page.used);
@@ -182,6 +191,8 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   }
 
   return {
+    /** The comments of all places, as one view. */
+    review:comments.review,
     /**
      * Fills the places below this element. place: {machine, folder} of another chat, when the files are there.
      * openFile(name): where a link in a page opens a file, by default in Files.
@@ -192,6 +203,10 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
         frame.close();
         frames.delete(box);
         near.observe(owner);
+      }
+      for (const box of comments.gone()) {
+        comments.stop(box);
+        near.observe(box);
       }
       for (const box of root.querySelectorAll('.reply-embed')) {
         if (drawn.has(box)) continue;
@@ -210,9 +225,10 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     /** The markup of a file in full, such as one that belongs to a question. */
     placeOf:path => placeOf('div',{embed:'file',path},steps.esc),
     /** The files are there only after the start of the chat. place: {disk, project(), openWith()} with diskOf
-     * and openWithOf for {machine, folder} of another chat. */
+     * and openWithOf for {machine, folder} of another chat. viewers: see files/viewer.js. */
     connect(place) {
       files = place;
+      comments.connect(place.disk && place.viewers);
       setPlace(document.body,() => ({folder:place.project()}));
       for (const box of document.querySelectorAll('.reply-embed:empty')) {
         // The folder is a part of its name.

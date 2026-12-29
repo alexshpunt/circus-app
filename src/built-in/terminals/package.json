@@ -10,6 +10,7 @@
   },
   "files": [
     "index.js",
+    "example.js",
     "tab.js",
     "work.js",
     "cleared.js",

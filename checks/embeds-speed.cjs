@@ -119,7 +119,7 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   });
   const again = await measure('same files',async () => {
     await tell(text('a3','![Report](report.html)\n\n![Plan](docs/plan.svg)\n\n'));
-    await app.locator('.response').last().locator('img').waitFor();
+    await app.locator('.response').last().locator('.embed-media img').waitFor();
     await settle();
   });
   assert.equal(again.reads,0,'a file that did not change is read again');
