@@ -1,6 +1,6 @@
 # Development
 
-Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files and the generated `prototype.html`.
+Enable the hooks of the repository once in each clone, if `git config core.hooksPath` prints nothing: `git config --local core.hooksPath .githooks`. A path that is already there belongs to hooks of the machine, which run these too. The first hook refuses a commit with a file of more than 1,000 lines, except lock files and the generated `prototype.html`.
 
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
@@ -14,6 +14,18 @@ Commit `prototype.html` together with the change of its sources. `windows/app.ht
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
 
 The Windows app shows the last commit of its checkout, not the files on disk. So an edit that is not complete cannot break the open window.
+
+## Chat of a commit
+
+All agents commit with the same author. So the hook [commit-msg](../.githooks/commit-msg) adds a trailer with the session of the chat that makes the commit, such as `Chat: 01a2c0c8-b218-773c-8937-8bc12ea02a4e`. It has no title of the chat, because the repository is public. This command finds the chat, so that you can ask it with `hc send`:
+
+```sh
+node .githooks/chat.mjs <commit>   # its address, such as t7, or: closed
+```
+
+- The hook goes from the terminal of the command up to the first terminal with a session. `$HC_TERMINAL_ID` alone can be the terminal of one command.
+- If a chat amends the commit of another chat, the commit names both, and the command gives the last one.
+- A commit of a person names no chat.
 
 ## Checks
 

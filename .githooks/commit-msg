@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+// Adds the chat that makes the commit to its message, as a trailer. `node .githooks/chat.mjs <commit>` reads it.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { sessionOf, TRAILER } from './chat.mjs';
+
+const [file] = process.argv.slice(2);
+
+/** Without a chat, such as in the terminal of a person, there is nobody to name. */
+function findSession() {
+  if (!process.env.HC_TERMINAL_ID) return;
+  try {
+    return sessionOf(process.env.HC_TERMINAL_ID);
+  } catch (error) {
+    // A commit without the name is better than no commit.
+    console.error(`The commit does not name its chat, because Circus Core did not answer: ${error.message}`);
+  }
+}
+
+// Git stops a commit with an empty message, and a trailer would hide that it is empty.
+const isEmpty = !readFileSync(file, 'utf8').split('\n').some(line => line.trim() && !line.startsWith('#'));
+const session = !isEmpty && findSession();
+// A chat that amends the commit of another one comes after it. The last one knows the commit best.
+if (session) execFileSync('git', ['interpret-trailers', '--in-place', '--no-divider', '--if-exists', 'addIfDifferent', '--trailer', `${TRAILER}: ${session}`, file]);
