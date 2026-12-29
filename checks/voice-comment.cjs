@@ -1,0 +1,162 @@
+// A recording as a comment in the app: on words of the chat and on a line of a file. It goes at once or with the next message, as
+// sound or as its text, and nothing that the user said gets lost. Chromium plays a microphone, and Circus Core is a fake.
+//   SHOTS=/tmp/shots node checks/voice-comment.cjs
+const assert = require('node:assert/strict');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {wav} = require('./lib/wav.cjs');
+const FOLDER = '/home/ada/shop',WORDS = 'Look at the errors first',DRAFT = 'Keep me';
+const REPLY = 'Yearly costs are in [the payment](src/pay.js:3).';
+
+/** Runs in the page: a service that turns speech into text. */
+function useVoice() {
+  const openai = {id:'openai',name:'OpenAI',about:'',isReady:true,model:'gpt-transcribe',models:[{id:'gpt-transcribe',name:'GPT Transcribe',hour:.27}]};
+  window.nextText = [];
+  window.runCommand = ([name,action]) => {
+    if (name !== 'voice') return undefined;
+    if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
+    return action === 'credit' ? {services:[]} : {used:'openai',models:[],services:[openai]};
+  };
+  window.transcribe = async () => {
+    await new Promise(resolve => setTimeout(resolve,400));
+    return nextText.shift() ?? {text:'Look at the errors first'};
+  };
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  const page = await (await browser.newContext({viewport:{width:1400,height:850},permissions:['microphone']})).newPage(),errors = [];
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',error => errors.push(error.stack));
+  await page.addInitScript(useVoice);
+  const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/voice-comment-${name}.png`})};
+  const disk = createDisk(FOLDER,{'src/pay.js':'let a;\nlet b;\nlet price;\nlet d;\n'});
+  // The host answers with this file in place of each recording.
+  disk.write('/home/ada/recordings/a (1).wav',wav(1));
+  const talk = [{from_user:true,text:'Hello'},{from_user:false,text:REPLY}];
+  await openWithDisks(page,{disks:{'':disk},talks:{talk,other:[...talk]}});
+  await openChat(page,{title:'Other',session:'other',folder:FOLDER});
+  await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
+  const app = appOf(page),at = selector => app.locator(selector);
+  const words = at('#chat .reply .response p').first();
+  await words.waitFor();
+  const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
+  const prompts = () => page.evaluate(() => messages.map(({message}) => message?.message).filter(message => message?.method === 'session/prompt').map(({params}) => params.prompt));
+  const prompted = async count => {
+    await page.waitForFunction(count => messages.filter(({message}) => message?.message?.method === 'session/prompt').length === count,count);
+    return (await prompts()).at(-1);
+  };
+  const inChat = at('.feedback-popup:not(.review-thread)'),inFile = at('#docFiles .review-thread');
+  const row = popup => popup.locator('.sound-row'),mic = popup => popup.locator('[data-act=voice]');
+  async function selectWord() {
+    // The user scrolls up, or else the chat goes on to its last message while the players load.
+    const chat = await at('#chat').boundingBox();
+    await page.mouse.move(chat.x + 20,chat.y + chat.height / 2);
+    await page.mouse.wheel(0,-3000);
+    await page.waitForFunction(place => {
+      const top = place.getBoundingClientRect().top,isStill = window.lastTop === top;
+      window.lastTop = top;
+      return top > 0 && isStill;
+    },await words.elementHandle(),{polling:150});
+    const box = await words.boundingBox();
+    await page.mouse.dblclick(box.x + 15,box.y + 12);
+    await inChat.waitFor();
+  }
+  async function record(popup) {
+    await mic(popup).click();
+    await row(popup).locator('.time').getByText('0:01').waitFor();
+  }
+
+  // The recording goes at once with the words that it is about, and the draft stays.
+  await hears(true);
+  await at('#dictate').waitFor();
+  await at('#input').fill(DRAFT);
+  await selectWord();
+  await shot('menu');
+  await record(inChat);
+  await shot('recording');
+  assert.equal(await mic(inChat).getAttribute('aria-pressed'),'true');
+  assert.ok(await inChat.locator('textarea').evaluate(field => field === document.activeElement),'the user cannot write next to the recording');
+  const chatBox = await at('#chat').boundingBox();
+  await page.mouse.click(chatBox.x + chatBox.width / 2,chatBox.y + chatBox.height - 20);
+  assert.ok(await row(inChat).isVisible(),'a press in the chat ended the recording');
+  await at('#dictate').click();
+  assert.equal(await at('#dictation').isVisible(),false,'two recordings at the same time');
+  await inChat.locator('[data-act=send]').click();
+  await inChat.waitFor({state:'hidden'});
+  let prompt = await prompted(1);
+  assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
+  assert.match(prompt[0].text,/Yearly/);
+  assert.equal(await at('#input').inputValue(),DRAFT);
+  const last = at('#chat .turn').last();
+  await last.locator('.bubble audio').waitFor();
+  await last.locator('.transcript em').getByText(WORDS).waitFor();
+  await shot('sent');
+
+  // Escape discards only the recording. The second press of the microphone keeps it, next to a text.
+  await selectWord();
+  await record(inChat);
+  await page.keyboard.press('Escape');
+  await row(inChat).waitFor({state:'hidden'});
+  assert.ok(await inChat.locator('[data-act=save]').isDisabled(),'a discarded recording is still there');
+  await record(inChat);
+  await mic(inChat).click();
+  await row(inChat).waitFor({state:'hidden'});
+  await inChat.locator('.attachment-shelf .thumbnail').waitFor();
+  await inChat.locator('textarea').fill('And this');
+  await shot('kept');
+  await inChat.locator('textarea').press('Enter');
+  await at('[data-click=toggle]').click();
+  assert.match(await at('.feedback-item .jump-note').last().textContent(),/And this · Voice message/);
+  assert.equal((await prompts()).length,1,'a saved comment went to the agent');
+
+  // The same on a line of a file. The recording ends with the chat that leaves the screen, and stays in its comment.
+  await words.locator('a').click();
+  await at('#docFiles .review-page:not([hidden]) [data-row="2"] .number').click();
+  await record(inFile);
+  await shot('file');
+  const goTo = name => page.locator('#projects .row.topic').filter({hasText:name}).locator('.primary').click();
+  await goTo('Other');
+  await at('#paneTitle').filter({hasText:'Other'}).waitFor();
+  await goTo('Talk');
+  await at('#paneTitle').filter({hasText:'Talk'}).waitFor();
+  await inFile.locator('.attachment-shelf .thumbnail').waitFor();
+  await inFile.locator('[data-act=save]').click();
+  await inFile.waitFor({state:'hidden'});
+  assert.equal(await at('.feedback-item .jump-note').count(),2);
+  await at('#input').focus();
+  await page.keyboard.press('Enter');
+  prompt = await prompted(2);
+  assert.deepEqual(prompt.map(({type}) => type),['text','audio','text','audio']);
+  assert.match(prompt[0].text,/Keep me[^]*And this/);
+  assert.match(prompt[2].text,/pay\.js/);
+  const both = at('#chat .turn').last();
+  await both.locator('.transcript em').nth(1).waitFor();
+  const parts = await both.locator('.bubble').evaluate(bubble => [...bubble.children].flatMap(part =>
+    part.matches('.transcripts') ? 'text' : part.querySelector('audio,.reply-embed') ? 'sound' : []));
+  assert.deepEqual(parts,['sound','text','sound','text'],'a text is not below its recording');
+  await shot('both');
+
+  // An agent that does not hear gets the words. Without them nothing goes, and the recording stays in the window.
+  await hears(false);
+  await selectWord();
+  await page.evaluate(() => {nextText.push({error:'No credit left'})});
+  await record(inChat);
+  await inChat.locator('textarea').press('Control+Enter');
+  await row(inChat).getByText('Transcribing…').waitFor();
+  await row(inChat).getByText('No credit left').waitFor();
+  await shot('failed');
+  assert.equal((await prompts()).length,2,'a comment without its words went to the agent');
+  await row(inChat).getByRole('button',{name:'Try again'}).click();
+  await inChat.waitFor({state:'hidden'});
+  prompt = await prompted(3);
+  assert.deepEqual(prompt.map(({type}) => type),['text']);
+  assert.match(prompt[0].text,/Yearly[^]*\n\nLook at the errors first$/);
+  await at('#chat .turn').last().locator('.bubble audio').waitFor();
+  await at('#chat .turn').last().locator('.transcript em').getByText(WORDS).waitFor();
+  await shot('deaf');
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text.');
+})().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

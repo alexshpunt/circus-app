@@ -52,7 +52,7 @@ function showTranscripts(){
 function drawTranscripts(row){
   const bubble=row.querySelector('.bubble');
   // The words of a joined piece stand in the row of the first one.
-  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc);
+  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc,!!row.thought);
 }
 // The turns whose messages stand in this row, see speech/pieces.js.
 function messagesOf(row){return row.thought??[row.turn]}

@@ -16,6 +16,8 @@ export const standIns = {
   // In the app a recording is a message, not a draft.
   'speech/dictation.js':{file:'speech/voice-message.js'},
   'speech/call.js':{file:'speech/talk.js'},
+  // A recording in a comment has the real microphone.
+  'speech/sample-recorder.js':{file:'speech/recorder.js'},
   // A real chat brings its own machines, agents, models, steps and context.
   'models/catalog.js':{file:'app/models.js'},
   'context/sample-report.js':'function sampleReport(){return {percent:0}}',

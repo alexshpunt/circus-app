@@ -229,7 +229,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       refresh();popup.show(jump);
       if(jump&&!a.job)focus();
     },
-    keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,focus:()=>popup.expand(true),place:()=>popup.position(),
+    keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,holds:popup.holds,focus:()=>popup.expand(true),place:()=>popup.position(),
     keepTyped,erase,
     hide(){current=null;popup.hide()},
     remove(){

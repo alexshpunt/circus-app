@@ -56,6 +56,16 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     filesChanged();
     position(true);
   }});
+  const voice = require('./comment-voice')({composerIcon,comment,changed() {
+    if (box.hidden) return;
+    paintTools();
+    attachments.paint();
+    filesChanged();
+    position(true);
+  }});
+  input.after(voice.row);
+  // These buttons take the files of the comment away.
+  status.addEventListener('click',() => voice.cancel(),true);
 
   // While the field grows, the window stays on its side of the words.
   function position(keepSide = false) {
@@ -80,7 +90,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box.classList.toggle('format-bar',!expanded);
   }
   function paintTools() {
-    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes).tools;
+    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,voice.button()).tools;
     resize();
     // A field that moves in the page loses the caret.
     if (!expanded) edit.remove();
@@ -111,15 +121,29 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     else focusOn('more');
   }
 
+  /** Starts a recording, or ends it and leaves it in the comment. */
+  function record() {
+    if (voice.isRecording()) return voice.keep();
+    if (!expanded) expand(true);
+    voice.start();
+    focus();
+  }
+
   // The words stay selected and the caret stays in the field.
   box.addEventListener('pointerdown',event => {if (event.target.closest('[data-act]')) event.preventDefault()});
   box.addEventListener('click',event => {
     const id = event.target.closest('button')?.dataset.act;
-    if (!id || id !== 'close' && isBusy()) return;
-    if (id === 'comment') return expand(!expanded);
+    if (!id || id !== 'close' && (isBusy() || voice.isWorking())) return;
+    if (id === 'voice') return record();
+    if (id === 'comment') {
+      if (voice.isRecording()) voice.keep();
+      else expand(!expanded);
+      return;
+    }
     if (id === 'more') return pick(!picker);
     picker = false;
-    press(id);
+    if (['save','send','ask'].includes(id)) voice.settle(() => press(id));
+    else press(id);
   });
   input.oninput = () => typed(input.value);
 
@@ -130,6 +154,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       pick(false);
       return true;
     }
+    if (event.key === 'Escape' && voice.cancel()) return true;
     if (reactions.key(event) || frame.key(event)) return true;
     if (event.key === 'Tab' || tools.contains(event.target) && ['ArrowLeft','ArrowRight'].includes(event.key)) {
       const items = [...box.querySelectorAll('button,textarea')].filter(item => item.getClientRects().length && !item.disabled);
@@ -138,7 +163,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       return true;
     }
     if (event.target !== input || event.key !== 'Enter' || event.shiftKey || event.isComposing) return false;
-    submit(event.ctrlKey || event.metaKey);
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (!isBusy()) voice.settle(() => submit(ctrl));
     return true;
   }
 
@@ -157,6 +183,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     },
     hide() {
       box.hidden = true;
+      voice.leave();
       picker = expanded = false;
       edit.remove();
       box.remove();
@@ -177,6 +204,9 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       box.remove();
     },
     isExpanded:() => expanded,
+    isRecording:voice.isRecording,
+    /** A press elsewhere must not close the window now: the user speaks, or waits for the text. */
+    holds:() => voice.isRecording() || voice.isWorking(),
     files:attachments.show,
     draw,paintTools,expand,focus,position,key
   };

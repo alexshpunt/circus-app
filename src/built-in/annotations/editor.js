@@ -14,7 +14,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     },
     typed(text){current.comment=text;check()},filesChanged:check});
   function check(){
-    popup.button('save').disabled=popup.button('send').disabled=!valid();
+    popup.button('save').disabled=popup.button('send').disabled=!valid()&&!popup.isRecording();
     popup.status.replaceChildren();
   }
   function fill(){
@@ -40,6 +40,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     into=original?ownerOf(original):targetAt(places.rootOf(current));
   }
   function openEditor(mark,origin){
+    if(popup.holds())return;
     if(collection.pending()&&!mark.sent)collection.cancelPending();
     original=inChat().includes(mark)?mark:null;
     current={...mark};
@@ -102,7 +103,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     if(large){popup.paintTools();check();popup.focus()}else commitEdit();
   }
   document.addEventListener('pointerdown',e=>{
-    if(!current||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
+    if(!current||popup.holds()||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
     if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
        (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
     else closePanel();

@@ -7,10 +7,7 @@ $('dropTake').innerHTML=textIcon('close');
 keepTake.innerHTML=textIcon('tick');
 sendTake.innerHTML=textIcon('send');
 
-// A level from 0 to 1 that looks like speech: words with short pauses.
-function sampleLevel(n){
-  return Math.sin(n/9)<-.62?.06:.2+.8*Math.abs(Math.sin(n*1.7)*Math.cos(n*.37));
-}
+const {sampleLevel}=require('speech/sample-recorder');
 function canRecord(){return true}
 function showTake(phase){
   recorder.dataset.phase=phase;
@@ -22,7 +19,7 @@ function showTake(phase){
 // The text goes into the draft that the user sees, so nothing comes later.
 function keepsTake(){return false}
 function startDictation(){
-  if(connecting||disconnected||speechMode)return;
+  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(recorder,'dictate');showTake('recording');
   take={send:false,timer:drawSound(recorder,n=>[sampleLevel(n)])};
   keepTake.focus();
