@@ -133,6 +133,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 }
 .clown-wait[hidden]{display:none}
 .clown-wait p{margin:0}
+.clown-wait button{margin-top:12px}
 #opening{grid-area:2/1;place-self:center}
 /* While the agent restarts, the conversation stays in view and ends above the clown. */
 #restarting{flex:none;padding-bottom:12px;font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;pointer-events:none}
@@ -177,3 +178,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 #main .delivered svg{color:light-dark(#287644,#83bf70)}
 #activity .delivery{min-height:27px}
 #activity .delivery span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.session-question{width:300px;padding:12px;font-size:13.2px;line-height:18.7px}
+.session-question p{margin:0 0 10px;overflow-wrap:anywhere}
+.session-question div{display:flex;gap:8px}

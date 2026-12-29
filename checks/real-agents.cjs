@@ -2,6 +2,7 @@
 // the agent, so only this one sees a fault between the parts.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const {readdirSync} = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
@@ -16,6 +17,24 @@ const scenarios = {
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.']);
+  },
+
+  async 'a new chat continues a session of Pi from a terminal'({app,chat,model,hc,home,folder}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','I count nine plates.');
+    await hc('--json','run','--no-parent','--cwd',folder,'--','pi','-p','How many mugs?');
+    const [file] = readdirSync(path.join(home,'.pi/agent/sessions'),{recursive:true}).filter(name => name.endsWith('.jsonl'));
+    const session = file.match(/_([^_]+)\.jsonl$/)[1];
+    await hc('--json','run','--bg','--no-parent','--cwd',folder,'--label','herdr.pi='+JSON.stringify({session}),'--','pi','--session',session);
+    await chat.open();
+    await app.locator('#input').fill('And plates?');
+    await app.locator('#openSession').click();
+    await app.locator('.pop-row',{hasText:'How many mugs?'}).filter({hasText:/Open in t/}).click();
+    await app.getByRole('button',{name:'Open Anyway'}).click();
+    await chat.answered('There are twelve mugs.');
+    await app.locator('#input').press('Enter');
+    await chat.answered('I count nine plates.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.']);
   },
 
   async 'the chat is complete after a restart of the host'({chat,model,killHost}) {

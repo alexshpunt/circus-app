@@ -196,6 +196,21 @@ const messageTools=require('editor/message-tools')({
   row:$('messageTools'),drawing:textIcon,insertText:text=>draftEditor.insertText(text),attachFiles:files=>draftEditor.insertFiles(files),
   canWrite:()=>!connecting&&!disconnected&&!speechMode,changed:()=>renderComposer(),
 });
+const sessionSamples=!real&&require('open-session/samples')({clock,projects:()=>window.demo.projects});
+const openSession=require('open-session/index')({
+  Pop,item,button:$('openSession'),status,wait:(...shown)=>showOpening(...shown),focusDraft:()=>draftEditor.focus(),
+  place:()=>({machine:st.machine,agent:st.harness,folder:st.folder,name:HH().name}),
+  source:sessionSamples||require('real/earlier-sessions')({links:host.agents,projects:()=>window.demo.projects}),
+  leaveNew(){home=false;context();busy(true)},
+  backToNew(){home=true;busy(false);context();render()},
+  async begin(session){
+    busy(false);
+    if(real)await continueReal(session);
+    else{turns=sessionSamples.turns();cfg.title=session.title;context();render();save()}
+    host.changed(window);
+  }
+});
+$('openSession').innerHTML=textIcon('history')+'Open Session…';
 const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
 /*EDITOR*/
 function status(label,buttons=[]){$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
@@ -346,11 +361,15 @@ function recentMenu(){
   return [
     ...(recent.length ? recent : [item('No recent sessions',null,'',true)]),
     {sep:true},
-    item('More…',searchSessions,'Ctrl+R'),
+    item('More…',searchAllSessions,home?'':'Ctrl+R'),
     item('Clear Recently Opened',()=>host.clear(),'',!recent.length)
   ];
 }
+// A new chat continues a session of its own choices. A running one looks through the sessions of all agents.
 function searchSessions(){
+  if(home&&!launch&&!connecting)openSession.show();else searchAllSessions();
+}
+function searchAllSessions(){
   if(real)return searchStored();
   Pop.open({anchor:$('titlebar'),align:'center',width:440,items:host.list().map(sessionItem),
     filter:true,placeholder:'Search sessions…',onClose:draftEditor.focus,
@@ -439,7 +458,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySel
     return;
   }
   if(Pop.isOpen()){
-    if(e.ctrlKey&&!e.shiftKey&&e.key==='r'){
+    if(e.ctrlKey&&!e.shiftKey&&e.code==='KeyR'){
       e.preventDefault();
       if(Pop.desktop)searchSessions();
     }
@@ -450,7 +469,9 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySel
     if(!e.repeat)window.demo.projects.toggle();
     return;
   }
-  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key);if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
+  // The place of a letter counts, so a shortcut also works with a Russian layout.
+  const letter=e.ctrlKey&&/^[^\x00-\x7f]$/.test(e.key)&&/^Key([A-Z])$/.exec(e.code)?.[1];
+  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(letter||(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key));if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
 document.addEventListener('keydown',e=>{
   if(!Pop.isOpen()||!Pop.el.classList.contains('desktop')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const buttons=[...$('menubar').children],index=buttons.indexOf(Pop.anchor);

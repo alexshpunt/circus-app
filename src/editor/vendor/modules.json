@@ -320,6 +320,18 @@
   "real/older-turns": [
     "../../real/older-turns.js"
   ],
+  "real/earlier-sessions": [
+    "../../real/earlier-sessions.js"
+  ],
+  "open-session/index": [
+    "../../open-session/index.js"
+  ],
+  "open-session/question": [
+    "../../open-session/question.js"
+  ],
+  "open-session/samples": [
+    "../../open-session/samples.js"
+  ],
   "real/opening": [
     "../../real/opening.js"
   ],

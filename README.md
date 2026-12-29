@@ -43,9 +43,9 @@ Open a new chat, choose the folder, the agent, the model and the level, and send
 
 A session that started in a terminal can go on in Circus.
 
-1. Close it in the other program. Two programs that write one session split it, and nothing checks this.
-2. Open a new chat and choose the folder of the session.
-3. Press Ctrl+R. The list has the sessions of all agents in this folder.
+1. Close it in the other program. Two programs that write one session split it. Circus warns you only about Pi in a terminal of Circus Core.
+2. Open a new chat, and choose the agent and the folder of the session.
+3. Press **Open Session…** next to the folder, or Ctrl+O. The session continues in this chat.
 
 To continue the session in the other program, first choose **Archive** or **Sleep** in the menu of the chat in Circus.
 

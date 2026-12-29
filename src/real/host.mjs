@@ -118,6 +118,7 @@ export class AgentHost {
         reply({op:'done',id});
       }
       else if (op === 'address') reply({op:'done',id,result:await this.#addressOf(session)});
+      else if (op === 'open_sessions') reply({op:'done',id,result:await this.#core.openSessions(agent,this.#machine)});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
         reply({op:'done',id});

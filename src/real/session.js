@@ -1,5 +1,5 @@
 // How a chat with a real agent uses the window: it starts here, and each change of the session comes here.
-const showOpening=cfg.live&&require('real/opening')($('main'));
+const showOpening=require('real/opening')($('main'));
 const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
   // The place of the reader is known only when the last part is drawn.
   if(isStartDrawn())real.loadOlder();
@@ -207,6 +207,13 @@ async function openReal(start){
   delete cfg.real.updatedAt;delete cfg.real.choice;
   context();
   showRealAgents();showReal();
+}
+// The host has the whole conversation of this earlier session by now, see open-session/index.
+async function continueReal({id,title}){
+  cfg.real={session:id};cfg.title=title;
+  // The line below the chat says why.
+  try{await real.adopt(id)}catch{}
+  context();showRealAgents();showReal();save();
 }
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);
