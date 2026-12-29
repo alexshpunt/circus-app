@@ -235,9 +235,12 @@ async function check(browser, native) {
     const positions = () => tree.locator('.row').evaluateAll(rows => rows.map(r => r.getBoundingClientRect().top));
     const checkLauncher = async () => {
       assert.equal(await tree.locator('.current').count(),1);
-      // A chat without an agent has no menu, so nothing there can close.
+      // A chat without an agent has no menu. One whose agent starts has it, but cannot close yet.
       await tree.locator('.current').click({button:'right'});
-      assert.equal(await at('.sidebar-menu.show').count(),0);
+      const menu = at('.sidebar-menu.show');
+      if (!await menu.count()) return;
+      for (const name of ['Archive','Delete']) assert.ok(await menu.getByRole('menuitem',{name,exact:true}).isDisabled(),name);
+      await page.keyboard.press('Escape');
     };
     await checkLauncher();
     await visit('Website');

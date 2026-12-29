@@ -1,6 +1,8 @@
 // The questions of all chats and the answers that are not sent. A window has one store, and all its chats show it.
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,isAnswered,answerWords,buildMessage,findAnswer} = require('./text');
 
+const createShown = require('./shown');
+
 const LEVELS = ['Urgent','Waits for you','When you have time'];
 const NO_ANSWER = 'No answer';
 const emptyAnswer = () => ({picked:[],text:'',files:[],comments:[],skip:false});
@@ -126,6 +128,8 @@ module.exports = function createStore({chats,storage,changed}) {
   });
 
   return {
+    /** Where the Inbox is. */
+    shown:createShown(() => groups),
     levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,
     groups:() => groups,
     /** Whether the questions still call the user. Those that the user passed by do not. */
