@@ -428,7 +428,7 @@ function renderQueue(){
     if(queued.parentNode!==stack)stack.prepend(queued);
     patchContent(queued,st.queue.map(({value},i)=>`<div class="delivery follow-up">
       ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(nameRecordings(value))}</bdi>
-      ${!i&&!compaction&&!disconnected?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
+      ${!i&&!compaction&&!disconnected&&!real?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
     return;
   }
   const owner=$('chat').lastElementChild;

@@ -38,6 +38,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let replaying = false,dated = true;
   // The agent wrote its reply or stopped, so the next message begins something new.
   let replied = false;
+  // The agent began to work while messages wait for it. Either one of them starts a turn, or the last turn goes on.
+  let begins = false;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
   const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',
@@ -84,6 +86,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     return turn;
   }
   function work(turn) {
+    begins = false;
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
@@ -101,10 +104,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     delete turn.fault;
     turn.notice = 'The agent exited unexpectedly.';
   }
-  const isBusy = () => !!last() && (last().working || !!last().waits) || !!session.compaction;
+  const isBusy = () => begins || !!last() && (last().working || !!last().waits) || !!session.compaction;
   function finish(notice) {
     const cancelled = cancelling;
-    cancelling = false;
+    cancelling = begins = false;
     questions.clear();
     session.request = undefined;
     steps.end(now,cancelled);
@@ -230,6 +233,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const text = textOf(content);
     entry.item.text = whole ? text : entry.item.text + text;
     // A last part can come after the end of the work.
+    if (begins && entry.turn === last()) work(last());
     if (whole || entry.turn !== last() || !entry.turn.working) return;
     entry.turn.streaming = kind === 'responses';
     entry.turn.thinking = kind === 'thoughts';
@@ -250,6 +254,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (last()) last().streaming = last().thinking = false;
     if (!call) return;
     if (!last()) startTurn('');
+    if (begins) work(last());
     last().tools.push(call.step);
     replied = false;
     callTurns.set(call.id,last());
@@ -258,7 +263,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     steps.background.setListed(background);
     // The work ended with the close.
     if (session.closing) return;
-    if (state === 'running' && last() && !sent.length && !session.compaction) work(last());
+    if (state === 'running' && last() && !session.compaction) {
+      if (sent.length) begins = !last().working;
+      else work(last());
+    }
     if (state === 'idle') {
       replied = true;
       if (stopReason === 'cancelled') cancelling = true;
