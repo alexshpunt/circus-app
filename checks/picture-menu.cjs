@@ -102,10 +102,11 @@ async function check(page, shot) {
       if (tool === 'arrow') {
         for (let k = 0; k <= 40; k++) assert.ok(!meets(box, from.map((n, i) => n + (to[i] - n) * k / 40)), name + ' is covered');
         // It is at the end where the pointer went up. A tall picture continues below the panel, so the visible end counts.
-        const end = [to[0], Math.min(to[1], (await rect(at('.review-stage'))).bottom)];
+        const stage = await rect(at('.review-stage')), end = [to[0], Math.min(to[1], stage.bottom)];
         const away = Math.hypot(Math.max(0, box.left - end[0], end[0] - box.right), Math.max(0, box.top - end[1], end[1] - box.bottom));
-        // At the top and bottom of a narrow panel there is no room at that end, so the menu is at the other one.
-        assert.ok(away < 45 || [.01, .99].includes(v) && page.viewportSize().width < 1500, name + ' is ' + Math.round(away) + 'px away');
+        // At the top and bottom of a panel the menu stands beside the end. Without the room for it, it is at the other end.
+        const hasRoom = Math.max(end[0] - stage.left, stage.right - end[0]) > box.right - box.left + 14;
+        assert.ok(away < 45 || [.01, .99].includes(v) && !hasRoom, name + ' is ' + Math.round(away) + 'px away');
       } else if (!large) {
         assert.ok(box.top >= Math.max(from[1], to[1]) || box.bottom <= Math.min(from[1], to[1]), name + ' is covered');
       }
