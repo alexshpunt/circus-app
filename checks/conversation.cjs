@@ -52,28 +52,31 @@ const SPOKEN_SECONDS = 40;
   const disk = createDisk(FOLDER,{});
   // The host keeps each recording there.
   disk.write('/home/ada/recordings/a (1).wav',wav(2));
+  await page.addInitScript(() => {
+    if (window !== top) return;
+    window.answered = new Set();
+    let give;
+    Object.defineProperty(window,'fromApp',{configurable:true,get:() => give,set(run) {
+      give = async data => {
+        await run(data);
+        if (['done','error'].includes(data.message?.op)) answered.add(data.message.id);
+      };
+    }});
+  });
   await openWithDisks(page,{disks:{'':disk},talks:{talk}});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   await (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),row = at('#call'),start = at('#send[data-action=wave]');
   const state = name => row.locator('.note').getByText(name,{exact:true}).waitFor({state:'attached'});
+  // Resolves when the page has the answers to all its questions about the voice.
+  const answered = () => page.waitForFunction(() => messages.every(({message}) => message?.op !== 'command' || message.argv[0] !== 'voice' || answered.has(message.id)));
   const settings = async change => {
+    // The page asks for the settings once at a time, so a question from before the change would hide it.
+    await answered();
     Object.assign(core,change);
-    const from = await page.evaluate(() => {
-      window.answered = [];
-      window.realFromApp ??= fromApp;
-      window.fromApp = async data => {
-        await realFromApp(data);
-        if (['done','error'].includes(data.message?.op)) answered.push(data.message.id);
-      };
-      return messages.length;
-    });
-    // The settings are read again when the user comes back to the window. They count when the page has all answers.
+    // The settings are read again when the user comes back to the window.
     for (const frame of page.frames()) await frame.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => {});
-    await page.waitForFunction(from => {
-      const asked = messages.slice(from).filter(({message}) => message?.op === 'command').map(({message}) => message.id);
-      return asked.length && asked.every(id => answered.includes(id));
-    },from);
+    await answered();
   };
   const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
   const rests = () => page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));
