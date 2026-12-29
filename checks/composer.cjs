@@ -198,6 +198,80 @@ async function checkComposer(page) {
   await checkCutoff(app);
 }
 
+// A draft of one line has its files on the shelf. With the second line they stand in the text, and nothing is lost.
+async function checkAttachments(page) {
+  const app = page.frameLocator('iframe:visible'),at = selector => app.locator(selector);
+  const input = at('#input'),editor = at('.ProseMirror'),shelf = at('#shelf');
+  const pictures = editor.locator('img:not(.ProseMirror-separator)'),tiles = shelf.locator('.thumbnail');
+  await page.goto('about:blank');
+  await page.goto(pathToFileURL('prototype.html').href + '#history');
+  await input.waitFor();
+  const picture = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'),{width:400,height:300});
+    canvas.getContext('2d').fillRect(0,0,400,300);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const add = (...names) => at('#file').setInputFiles(names.map(name => ({name,mimeType:'image/png',buffer:Buffer.from(picture,'base64')})));
+  const blocks = () => editor.evaluate(el => [...el.children].map(block => {
+    const names = [...block.querySelectorAll('img:not(.ProseMirror-separator)')].map(image => image.alt).join(' ');
+    return [names,block.innerText.trim()].filter(Boolean).join(' ');
+  }));
+
+  await add('one.png','two.png');
+  await tiles.nth(1).waitFor();
+  await input.pressSequentially('First');
+  assert.equal(await tiles.count(),2,'one line keeps the shelf');
+  await input.press('Shift+Enter');
+  await editor.pressSequentially('Second');
+  assert.equal(await shelf.isVisible(),false,'the shelf goes away');
+  assert.deepEqual(await blocks(),['one.png two.png','First','Second'],'the caret stays in its place');
+  assert.ok((await pictures.first().boundingBox()).height <= 64,'a picture in the low field is as small as on the shelf');
+
+  // Undo takes the words back and never a file.
+  for (let i = 0; i < 4; i++) await editor.press('Control+z');
+  assert.equal(await pictures.count(),2);
+
+  // A new file goes to the caret.
+  await editor.press('Control+End');
+  await add('three.png');
+  await pictures.nth(2).waitFor();
+  assert.equal(await shelf.isVisible(),false);
+  assert.match((await blocks()).at(-1),/three\.png/);
+
+  // An empty draft starts with the shelf again, and Undo brings the files back.
+  await editor.press('Control+a');
+  await editor.press('Backspace');
+  await input.waitFor();
+  await input.press('Control+z');
+  await editor.waitFor();
+  assert.equal(await pictures.count(),3);
+  await editor.press('Control+a');
+  await editor.press('Backspace');
+  await input.waitFor();
+  await add('four.png');
+  await tiles.first().waitFor();
+  assert.equal(await tiles.count(),1);
+  await shelf.getByRole('button',{name:'Remove four.png'}).click();
+  await input.fill('A long line without a break. '.repeat(12));
+  await editor.waitFor();
+  await editor.press('Control+a');
+  await editor.press('Backspace');
+  await input.waitFor();
+
+  // The message has the files before the text, as the draft showed them.
+  await add('five.png');
+  await tiles.first().waitFor();
+  await input.pressSequentially('Top');
+  await input.press('Shift+Enter');
+  await editor.pressSequentially('Bottom');
+  await editor.press('Enter');
+  await input.waitFor();
+  const bubble = at('#chat .bubble').last();
+  await bubble.getByText('Bottom').waitFor();
+  assert.equal(await bubble.locator('img').count(),1);
+  assert.ok((await bubble.locator('img').boundingBox()).y < (await bubble.getByText('Top').boundingBox()).y);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -209,6 +283,7 @@ async function checkComposer(page) {
     await page.goto('about:blank');
     await checkComposer(page);
     await checkOverlayOrder(page);
+    await checkAttachments(page);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

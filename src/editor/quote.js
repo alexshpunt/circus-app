@@ -70,15 +70,16 @@ function create({schema,serializer,input,active,open,getView}){
   }
   function insertQuote(runs){
     if(!runs.length)return;
-    const wasActive=active();
+    const wasActive=active(),text=input.value;
     const offset=input.selectionDirection==='backward'?input.selectionStart:input.selectionEnd;
     if(!wasActive)open();
     const view=getView();
     if(!wasActive){
       // A prefix parsed as Markdown can lose spaces immediately before the caret.
-      const doc=view.state.doc;
-      if(doc.childCount===1&&doc.firstChild.isTextblock&&doc.textContent===input.value){
-        view.dispatch(view.state.tr.setSelection(TextSelection.create(doc,1+offset)));
+      // The attachments of the draft can stand in a paragraph before the text.
+      const doc=view.state.doc,last=doc.lastChild;
+      if(last.isTextblock&&last.textContent===text){
+        view.dispatch(view.state.tr.setSelection(TextSelection.create(doc,doc.content.size-last.nodeSize+1+offset)));
       }
     }
     const quote=n.reply_quote.create({runs});

@@ -89,7 +89,7 @@ The questions added these on 2026-12-28. The way from the Inbox ended at the las
 
 The emoji, the GIFs and the voice messages added these on 2026-12-28:
 
-- `message.addButton` puts a button to the left of the microphone. `message.insert` puts a text at the cursor, and `message.attach` puts files on the shelf, as a drop does. The user sees each change before it goes.
+- `message.addButton` puts a button to the left of the microphone. `message.insert` puts a text at the cursor, and `message.attach` attaches files, as a drop does. The user sees each change before it goes.
 - `addVoiceMessages` shows the microphone, for an agent that hears recordings or gets their text. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch and the page of the settings.
 - `transcription` tells who turns recordings into text, and changes it: see [the source](../src/speech/source.js). In the app this is `hc voice` of Circus Core, and an agent can also edit `~/.circus/voice.json`.
 

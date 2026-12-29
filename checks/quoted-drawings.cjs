@@ -15,7 +15,7 @@ const {openView,openFile} = require('./lib/panel.cjs');
   const app = appOf(page),at = selector => app.locator(selector);
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/quoted-${name}.png`})};
   const thread = at('.review-thread:visible'),message = at('#composer .ProseMirror:visible, #input:visible').first();
-  const pins = at('.picture-pin').filter({visible:true}),attached = at('.attachments img:visible');
+  const pins = at('.picture-pin').filter({visible:true}),attached = at('#composer .ProseMirror img:visible:not(.ProseMirror-separator)');
   const drawAt = async (view,from,to) => {
     const box = await at(view).boundingBox(),point = ([x,y]) => [box.x + box.width * x,box.y + box.height * y];
     await page.mouse.move(...point(from));

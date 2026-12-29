@@ -58,7 +58,15 @@ Send becomes a wave while the message field is empty and the agent does not work
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
 - What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
 
-The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
+The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
+
+### Attachments of a draft
+
+- **A draft of one line has its attachments on a shelf above the text.** With the second line they move to the start of the text, and the shelf goes away. The agent gets them there too. Before, old files stayed on the shelf and new ones went into the text, so one message had its files in two places.
+- **In a draft of several lines each new file goes to the cursor**, from the plus menu, from the clipboard and from a drop.
+- **They do not go back to the shelf** when the draft gets shorter, because the field would jump. The next empty draft begins with the shelf again.
+- **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
+- **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
 
 ## Minimal intervention
 
