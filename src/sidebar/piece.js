@@ -10,6 +10,8 @@ function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
   box.setAttribute('aria-label',label+': '+item.name);
   if (content instanceof Node) box.append(content);
   else box.innerHTML = content;
+  // The user has just chosen this one thing, so its name says nothing new. It stays for a screen reader.
+  box.querySelector('legend')?.classList.add('sr-only');
   nav.append(box);
   placeAtRow(box,item);
   piece = {box,item};

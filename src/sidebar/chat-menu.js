@@ -60,7 +60,7 @@ function askToSleep(item) {
 function renameChat(item) {
   const box = openPiece(item,{
     label:'Rename chat',
-    content:`<label>Name<input type="text" value="${esc(item.name)}" autocomplete="off" spellcheck="false"></label>`,
+    content:`<input type="text" aria-label="Name" value="${esc(item.name)}" autocomplete="off" spellcheck="false">`,
     keep() {
       const name = box.querySelector('input').value.trim();
       if (name && name !== item.name) setChatName(item,name);

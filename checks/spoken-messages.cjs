@@ -11,8 +11,8 @@ const TURBO = 'elevenlabs/eleven-v4-turbo';
 /** `hc voice` with one service that speaks. */
 function createVoice() {
   const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
-  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],kept:new Set(),connected:[],seconds:3};
-  const state = () => ({...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
+  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
+  const state = () => ({settings:{turns:voice.turns},...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
     here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
   voice.run = argv => {
@@ -37,6 +37,14 @@ function createVoice() {
           resolve(state());
         };
       });
+    }
+    if (action === 'turns') {
+      const [judge] = words;
+      if (option('key') === 'wrong') return {error:'TypeSafe does not accept this key.'};
+      if (words.includes('--key')) voice.judges[0].isReady = true;
+      if (words.includes('--chime')) voice.turns = {...voice.turns,chime:option('chime') === 'on'};
+      else if (judge) voice.turns = {...voice.turns,judge};
+      return {...voice.turns,judges:voice.judges};
     }
     if (action === 'cancel') voice.finish(false);
     if (action === 'forget') local.isReady = false;
@@ -148,6 +156,29 @@ function createVoice() {
   await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
   await row('voice').getByRole('button',{name:'Stop'}).waitFor();
   assert.equal(voice.speed,1.75);
+  // The conversation: who finds the end of a thought, and the sound. A service needs its key first.
+  const talkRow = name => at(`[data-talk=${name}]`),choose = async (name, text) => {
+    await talkRow(name).click();
+    await at('.pop.show .pop-row',{hasText:text}).click();
+  };
+  await talkRow('judge').getByText('At once, in pieces').first().waitFor();
+  await choose('judge','After a pause');
+  await at('.voice').getByText('Each longer pause sends your words.').waitFor();
+  assert.equal(voice.turns.judge,'nobody');
+  await choose('judge','TypeSafe');
+  const keyForm = at('.voice form:visible');
+  await keyForm.locator('[name=key]').fill('wrong');
+  await keyForm.getByRole('button',{name:'Save'}).click();
+  await keyForm.getByText('TypeSafe does not accept this key.').waitFor();
+  await keyForm.locator('[name=key]').fill('right');
+  await keyForm.getByRole('button',{name:'Save'}).click();
+  await talkRow('judge').getByText('When the thought is complete').first().waitFor();
+  assert.equal(voice.turns.judge,'typesafe');
+  await choose('chime','Off');
+  await talkRow('chime').getByText('Off',{exact:true}).first().waitFor();
+  assert.equal(voice.turns.chime,false);
+  await shot('conversation-settings');
+  await choose('judge','At once, in pieces');
   await row('voice').getByRole('button',{name:'Stop'}).click();
   await row('voice').getByRole('button',{name:'Listen'}).waitFor();
   await page.keyboard.press('Escape');

@@ -13,8 +13,11 @@ let call=null;
 // It needs both directions: the recordings reach the agent, and the agent can speak.
 function canCall(){return canRecord()&&!!messageTools.speaker()?.isOn()}
 const AGENT='agent';
-// Another judge than the agent reads words, so somebody must make them.
-function findJudge(){const {used,judge}=transcription?.forChat.state()??{};return judge===AGENT||used?judge:undefined}
+// Nothing for a pause. A service reads words, so somebody must make them.
+function findJudge(){
+  const {used,judge}=transcription?.forChat.state()??{};
+  return judge===AGENT||used&&judge!=='nobody'?judge:undefined;
+}
 function openThought(own){
   return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
     send:(samples,words)=>deliverPart(own,samples,words)});
@@ -66,7 +69,7 @@ async function deliverPart(own,samples,known){
       await Promise.allSettled([before,words]);
       while(connecting)await new Promise(resolve=>clock.after(resolve,100));
       await words;
-      sendRecording(key,chime);
+      sendRecording(key,transcription?.forChat.state().hasChime===false?undefined:chime);
     }catch(error){
       // A sound without words was no message.
       if(!error.isEmpty)failPart(reasonOf(error),key);

@@ -38,8 +38,11 @@ function createVoice() {
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   await page.exposeFunction('runCommand',voice.run);
-  await page.exposeFunction('transcribe',(data, by) => {
+  // While this is a promise, the text of a recording is not there yet.
+  let textComes;
+  await page.exposeFunction('transcribe',async (data, by) => {
     heard.push(by ?? 'settings');
+    await textComes;
     return {text:'Look at the errors first'};
   });
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/chat-voice-${name}.png`})};
@@ -77,6 +80,8 @@ function createVoice() {
     await at('#paneTitle').filter({hasText:name}).waitFor();
   };
 
+  // Until the chat is loaded, the window shows the one before it with the same buttons.
+  await at('#paneTitle').filter({hasText:'Shop'}).waitFor();
   // A chat without a choice of its own follows the settings.
   await dots.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
@@ -167,8 +172,14 @@ function createVoice() {
   await page.keyboard.press('Escape');
   await hears('shop');
   await hears('news');
+  // The user goes to another chat before the text is there. The window shows that chat.
+  const text = Promise.withResolvers();
+  textComes = text.promise;
   assert.deepEqual(await record(),{source:'small'});
   await open('News');
+  await at('#chat .reply').first().waitFor();
+  textComes = undefined;
+  text.resolve();
   assert.equal(await record(),'settings');
   await dots.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');

@@ -66,6 +66,7 @@ test('a judge tells whether a thought is complete, and only after the user chose
     return Response.json({answers:{finished:{noul}}},{status});
   });
   await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
+  assert.deepEqual([(await run('turns')).judge,(await run('turns')).chime],['agent',true]);
   await assert.rejects(run('turns',{judge:'typesafe'}),{kind:'usage'});
   status = 401;
   await assert.rejects(run('turns',{judge:'typesafe',key:'wrong'}),{kind:'service_failed'});
@@ -81,7 +82,8 @@ test('a judge tells whether a thought is complete, and only after the user chose
   await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
   await run('turns',{judge:'typesafe'});
   assert.equal((await run('finished',{text:'Look at'})).isFinished,false);
-  await run('turns',{judge:'nobody'});
+  const {judge,chime,judges} = await run('turns',{judge:'nobody',chime:'off'});
+  assert.deepEqual([judge,chime,judges.map(({isReady}) => isReady)],['nobody',false,[true,false]]);
   await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
 });
 

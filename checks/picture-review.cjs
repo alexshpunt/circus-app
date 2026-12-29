@@ -251,7 +251,7 @@ async function check(page, shot, narrow) {
   await at('[data-ink=blue]').click();
   for (const [kind, name] of [['width', 'medium'], ['dash', 'solid']]) {
     await at(`[data-choice=${kind}]`).click();
-    await at(`[data-${kind}=${name}]`).click();
+    await at(`.line-menu [data-${kind}=${name}]`).click();
   }
   await at('.review-page:visible').focus();
   // What is not clear stays as it is: a tick, a wave, a letter, a triangle, an open curve, a scribble.

@@ -44,14 +44,38 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
 // The session starts before the constants of this page are there.
-var transcription,transcripts,messageFooters,answerEntries;
+var transcription,transcripts,messageFooters,answerEntries,pieces;
 // A message can be far above the last one.
 function showTranscripts(){
   for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
 }
 function drawTranscripts(row){
   const bubble=row.querySelector('.bubble');
-  if(bubble)transcripts?.draw(bubble,row.turn.user,esc);
+  // The words of a joined piece stand in the row of the first one.
+  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc);
+}
+// The turns whose messages stand in this row, see speech/pieces.js.
+function messagesOf(row){return row.thought??[row.turn]}
+function pieceText(own){return own.map(({user})=>user).join('\n\n')}
+// What Copy gives: the words of a recording, if somebody wrote them down.
+function wordsOf(row){
+  const words=messagesOf(row).map(({user})=>transcripts?.withWords(user)??user);
+  return words.join(row.thought?' ':'\n\n');
+}
+function drawFooters(row){
+  const own=messagesOf(row);
+  messageFooters?.paint(row,{ids:own.map(({messageId})=>messageId).filter(Boolean),text:pieceText(own)});
+}
+function drawHead(row){
+  const own=messagesOf(row),bubble=row.querySelector('.bubble');
+  drawTranscripts(row);
+  pieces.play(bubble,own.length>1?pieceText(own):'');
+  row.querySelector(':scope>.delivery')?.remove();
+  row.querySelector(':scope>.u-wrap').insertAdjacentHTML('afterend',receipt(own.at(-1)));
+  drawFooters(row);
+}
+function isAnswered(turn){
+  return turn.reply!==undefined||!!turn.responses?.some(({text})=>text.trim())||!!drawnRows(turn).length;
 }
 $('chat').addEventListener('click',event=>{
   if(event.target.closest('[data-transcribe]'))transcripts.retry(event.target.closest('[data-recording]').dataset.recording);
@@ -62,8 +86,10 @@ function connectChat(){
   const keepFile=asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset);
   // The settings use the same source.
   transcription=require('speech/source')(host,chatId);
+  const readKept=async path=>(await fileParts.disk.load(path)).blob;
   transcripts=require('speech/transcripts')({source:transcription?.forChat,assets:host.images,keepFile,
-    readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
+    readKept,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
+  pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
@@ -209,7 +235,7 @@ const extensions=require('extensions/index')({
     /** Views with tabs that the user can move and split, see workspace/panes.js. */
     panes:options=>require('workspace/panes')({...options,zoom:paneZoom})
   },
-  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
+  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});pieces?.show(turns);followColumns()},follow:()=>followColumns(),
   command:words=>host.agents.command(words),
   toMessage:addToMessage,changed:()=>host.changed(window),openSettings:()=>appSettings.open('extensions')
 });

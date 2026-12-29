@@ -191,7 +191,6 @@ const scenarios = {
       await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
       await hc('voice','use','server');
       await hc('voice','speech','--on');
-      await hc('voice','turns','agent');
       // The window reads the settings at its start and when it gets the focus.
       await reload();
       await chat.open();
@@ -199,7 +198,8 @@ const scenarios = {
       await chat.answered('There are twelve mugs.');
       await page.context().grantPermissions(['microphone']);
       await app.locator('#send[data-action=wave]').click();
-      await app.locator('#chat .bubble audio').waitFor();
+      // The agent is silent, so the next piece joins the first one.
+      await app.locator('#chat .joined-sound audio').waitFor({timeout:30_000});
       await app.locator('#call .note').getByText('Listening').waitFor({state:'attached'});
       assert.ok(model.asked.some(prompt => prompt.includes('piece=') && prompt.includes(said)),'the agent does not know that the user listens');
       // The first Pi is of the new chat before the reload.
@@ -207,7 +207,7 @@ const scenarios = {
       assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
       await app.locator('#call .note').getByText('Speaking').waitFor({state:'attached'});
       const looks = async () => {
-        await app.locator('#chat .bubble audio').waitFor();
+        await app.locator('#chat .joined-sound audio').first().waitFor();
         assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
         assert.equal(await page.getByText('voice-conversation').count(),0,'the name of the chat has the line for the agent');
       };
@@ -242,7 +242,7 @@ const scenarios = {
 
 (async () => {
   const folder = mkdtempSync(path.join(tmpdir(),'microphone-')),sound = path.join(folder,'microphone.wav');
-  writeFileSync(sound,microphone(silence(2),phrase(),silence(60)));
+  writeFileSync(sound,microphone(silence(2),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   const [only] = process.argv.slice(2);

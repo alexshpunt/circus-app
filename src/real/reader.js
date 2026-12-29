@@ -115,20 +115,28 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // local: the agent host does not have the message yet.
   // told: what other agents say in it. The user did not write it, so it does not wait in the queue and never comes back
   // to the message field.
-  function prompt(id, text, {mode = 'steer',at = Date.now(),turn,local = false,told} = {}) {
+  function prompt(id, text, {mode = 'steer',at = Date.now(),turn,local = false,told,isPiece} = {}) {
     const known = prompts.get(id);
     if (known) {
       known.local &&= local;
+      markPiece(known,isPiece);
       return;
     }
     now = at;
-    const entry = {id,value:text,mode,at,local,command:isCommand(text),...(told && {told})};
+    const entry = {id,value:text,mode,at,local,command:isCommand(text),...(told && {told}),...(isPiece && {isPiece})};
     prompts.set(id,entry);
     if (entry.command) return;
     sent.push(entry);
     if (told) return;
     if (isBusy() && !turn) queue.push(entry);
     else entry.turn = startTurn(text,undefined,turn);
+    markPiece(entry,isPiece);
+  }
+  // The user can speak on after this message, see speech/pieces.js.
+  function markPiece(entry, isPiece) {
+    if (!isPiece) return;
+    entry.isPiece = true;
+    if (entry.turn) entry.turn.isPiece = true;
   }
   function forget(entry) {
     for (const list of [sent,queue]) {
@@ -138,6 +146,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
   function deliver(entry) {
     if (!entry.turn) entry.turn = startTurn(entry.value,entry.mode);
+    markPiece(entry,entry.isPiece);
     forget(entry);
     return entry.turn;
   }
@@ -154,9 +163,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     texts.set(id,{turn,...more});
   }
   function takeUserMessage(id, given) {
-    const known = texts.get(id),text = placeWords(given,{message:id});
+    const known = texts.get(id),text = placeWords(given,{message:id}),isPiece = voiceText.isPiece(given);
     // Codex starts with an empty message and sends its text after that.
     if (known) {
+      markPiece(known,isPiece);
       if (!known.foreign) return keepRecording(known.turn,text);
       known.turn.user = placeWords(known.turn.user + given,{message:id});
       const told = readAgentMessages(known.turn.user);
@@ -173,9 +183,13 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       takeAgentMessages(id,told ?? entry.told);
     } else if (entry) {
       const turn = deliver(entry);
+      markPiece(entry,isPiece);
       knowMessage(id,turn);
       keepRecording(turn,text);
-    } else if (text && !isCommand(text)) knowMessage(id,startTurn(text),{foreign:true});
+    } else if (text && !isCommand(text)) {
+      knowMessage(id,startTurn(text),{foreign:true});
+      markPiece(texts.get(id),isPiece);
+    }
   }
   // A message of another agent stands in the work of this one, not in the place of the user. After a reply it starts a
   // turn: a replay does not tell that the work ended there.
@@ -381,8 +395,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     } else if (method === 'session/cancel') cancelling = isBusy();
     else if (method === 'session/prompt') {
       const mode = params._meta?.[DELIVERY] === 'follow_up' ? 'follow-up' : 'steer';
-      const text = placeWords(messageOf(params.prompt),{prompt:id});
-      prompt(id,text,{mode,at:now,told:params._meta?.[FROM_CORE] && readAgentMessages(text)});
+      const given = messageOf(params.prompt),text = placeWords(given,{prompt:id});
+      prompt(id,text,{mode,at:now,isPiece:voiceText.isPiece(given),told:params._meta?.[FROM_CORE] && readAgentMessages(text)});
     } else if (id !== undefined) {
       requests.set(id,message);
       if (method === 'session/close') close();

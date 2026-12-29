@@ -17,6 +17,7 @@
     "editor.js",
     "source-list.js",
     "spoken-page.js",
+    "conversation-rows.js",
     "messages.js",
     "chat-voice.js",
     "sample.js",

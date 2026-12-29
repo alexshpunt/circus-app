@@ -22,7 +22,8 @@ const SERVICES = [
 
 function createSample() {
   const watchers = new Set(),wait = time => new Promise(resolve => setTimeout(resolve,time));
-  let used = null;
+  let used = null,judge = 'agent',hasChime = true;
+  const judges = [{id:'typesafe',name:'TypeSafe',isReady:false},{id:'openrouter',name:'OpenRouter',isReady:false}];
   const models = MODELS.map(model => ({...model,isReady:false})),services = SERVICES.map(service => ({...service,isReady:false}));
   const find = id => [...models,...services].find(source => source.id === id);
   const tell = () => {for (const watcher of watchers) watcher()};
@@ -33,7 +34,7 @@ function createSample() {
     tell();
   }
   return {
-    state:() => ({used,models,services}),
+    state:() => ({used,models,services,judge,hasChime}),
     latest:async () => ({used,models,services}),
     async transcribe() {
       await wait(CHECK_MS);
@@ -42,6 +43,18 @@ function createSample() {
     watch(watcher) {
       watchers.add(watcher);
       return () => watchers.delete(watcher);
+    },
+    turns:async () => ({judge,judges}),
+    async setTurns({key,...given}) {
+      const service = judges.find(({id}) => id === given.judge);
+      if (service && !service.isReady) {
+        await wait(CHECK_MS);
+        if (!key || key.length < 8) throw new Error(`${service.name} does not accept this key.`);
+        service.isReady = true;
+      }
+      ({judge = judge,hasChime = hasChime} = given);
+      tell();
+      return {judge,judges};
     },
     async use(id) {
       used = id;
@@ -89,5 +102,5 @@ function sourceOf(host) {
 /** chat(): the ID of the chat. forChat: who makes the text there, see chat-source.js. */
 module.exports = (host, chat) => {
   const source = sourceOf(host);
-  return source && {...source,forChat:require('speech/chat-source')({source,chat})};
+  return source && {...source,playChime:require('speech/chime'),forChat:require('speech/chat-source')({source,chat})};
 };

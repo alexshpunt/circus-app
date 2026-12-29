@@ -31,11 +31,11 @@ module.exports = function createFooters({fail}) {
       answers.set(key,{ids,isUser:false,text});
       return ids.length ? `<span class="message-footer" data-message="${key}"></span>` : '';
     },
-    /** Draws the places in the row of a turn. id: of the message of the user, once the agent has it. */
-    paint(row, {messageId,user}) {
+    /** Draws the places in the row of a turn. ids: of the message of the user, once the agent has it. text: its words. */
+    paint(row, {ids,text}) {
       for (const box of row.querySelectorAll('.message-footer')) {
         const {message} = box.dataset;
-        box.message = message ? answers.get(message) : messageId && {ids:[messageId],isUser:true,text:user};
+        box.message = message ? answers.get(message) : ids.length && {ids,isUser:true,text};
         if (box.message) for (const drawer of drawers) drawIn(box,drawer);
       }
     }

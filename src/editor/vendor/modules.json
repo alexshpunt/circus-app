@@ -299,6 +299,9 @@
   "speech/transcripts": [
     "../../speech/transcripts.js"
   ],
+  "speech/pieces": [
+    "../../speech/pieces.js"
+  ],
   "speech/chime": [
     "../../speech/chime.js"
   ],
