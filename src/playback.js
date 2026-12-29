@@ -25,6 +25,10 @@ function playSteps(turn,{steps,reply},at=0){
     playSteps(turn,{steps,reply},at+1);
   });
 }
+// A script shows the call that it makes now, and between two calls the last one. Before its first call it has none.
+function currentCall({actions}){
+  return actions?.findLast(action=>action.ms===undefined&&!action.error)??actions?.at(-1);
+}
 function currentStep(turn){
   if(turn.sending)return turn.sending;
   if(turn.launch||turn.starting)return 'Starting '+HH().name;
@@ -34,18 +38,24 @@ function currentStep(turn){
   if(turn.streaming)return 'Writing the reply';
   const running=turn.tools.filter(call=>call.live);
   if(!running.length)return turn.step||'Thinking';
-  const {verb,target}=describeStep(running.at(-1)),step=verb+' '+target.split('\n')[0];
+  const call=running.at(-1),now=currentCall(call),count=call.actions?.length??0;
+  const {verb,target}=describeStep(now?{live:true,actions:[now]}:call);
+  const step=(count>1?count+' calls · ':'')+verb+' '+target.trim().split('\n')[0];
   // Only this line shows running steps, so it tells about the others too.
   return running.length>1?running.length+' steps · '+step:step;
 }
 // More lines than the block below the line can show.
 const CURRENT_TEXT=2000;
-// What the current step writes. The line above already has a command of one line.
+// The line above has no room for a longer command, so the block shows it.
+const CURRENT_LINE=100;
+// What the current step writes. The line above already has a short command.
 function currentText(turn){
   const call=turn.tools.findLast(call=>call.live);
   if(!call)return {text:turn.thinking?turn.thoughts.at(-1).text.replaceAll('**','').trim().slice(-CURRENT_TEXT):''};
-  const input=call.input??call.cmd??'',known=currentStep(turn).includes(input);
-  const text=[known?'':input,call.result].filter(Boolean).join('\n').trimEnd();
+  // The calls of a script tell more than its source.
+  const now=call.source===undefined?undefined:currentCall(call);
+  const input=(now?now.command:call.input??call.cmd)??'',known=input.length<=CURRENT_LINE&&currentStep(turn).includes(input);
+  const text=[known?'':input,now?now.output:call.result].filter(Boolean).join('\n').trimEnd();
   return {text:text.slice(-CURRENT_TEXT),code:true};
 }
 function currentAgent(){

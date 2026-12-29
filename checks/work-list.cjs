@@ -101,6 +101,18 @@ const at = second => START + 1000 * second;
     await change('turn.tools.pop()');
     assert.equal(await text.count(),0);
 
+    // A script shows only the call that it makes now. However long the command is, the line stays one line.
+    const oneLine = (await last.locator('.now').boundingBox()).height;
+    await change(`turn.tools.push({at:at(5),t:'10:00:05',name:'codemode',source:'await go()',live:true,actions:[
+      {kind:'read',path:'a.js',ms:3},{kind:'run',command:'first command',output:'old',ms:9},{kind:'run',command:'npm test ' + 'word '.repeat(300) + 'end'}]})`);
+    assert.match(await line(),/^3 calls · Running npm test word/);
+    assert.equal((await last.locator('.now').boundingBox()).height,oneLine);
+    assert.match(await text.textContent(),/word end$/);
+    await change(`Object.assign(turn.tools.at(-1).actions[2],{command:'npm test',output:'ok 1'})`);
+    assert.equal(await line(),'3 calls · Running npm test');
+    assert.equal(await text.textContent(),'ok 1');
+    await change('turn.tools.pop()');
+
     // A question of the agent takes the line away, so the step that waits for the answer is in the list.
     await change(step(6,'read','secret.md') + `;turn.working = false;turn.waits = {text:'Read secret.md?',command:'secret.md'}`);
     assert.equal((await steps()).at(-1),'secret.md');
