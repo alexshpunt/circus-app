@@ -18,7 +18,7 @@ const chatRows=(name,agent,{color,note}={})=>[
   {name:'Stop',icon:actionIcon('stop'),off:!note,run:nothing},
   {},
   {name:'Delete',danger:true,icon:actionIcon('trash'),run:nothing}];
-const widthRows=[{name:'Wide Text',chosen:true,run:nothing},{name:'Medium Text',chosen:false,run:nothing},{name:'Narrow Text',chosen:false,run:nothing}];
+const sortRows=[{name:'By Name',chosen:true,run:nothing},{name:'By Date',chosen:false,run:nothing},{name:'By Size',chosen:false,run:nothing}];
 // The menu of the product, drawn open and fixed in its place.
 const slot='<div class="kit-menu"></div>';
 function shownMenu(place,name,rows){
@@ -39,12 +39,12 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
         items:target=>target.dataset.kind==='project'?projectRows(website,'Website'):chatRows('Backend','claude')});
     }},
   {id:'menu-dropdown',name:'Dropdown of a button',note:'The same menu without a head: the button above it already says what it belongs to. It opens below the button, and a second press closes it.',
-    html:()=>button('Text width','open','aria-haspopup="menu" aria-expanded="false"')+'<div class="live"></div>',
+    html:()=>button('Sort','open','aria-haspopup="menu" aria-expanded="false"')+'<div class="live"></div>',
     setup:root=>{
-      const button=root.querySelector('.open'),menu=require('row-menu')({root:root.querySelector('.live'),name:'width-menu'});
+      const button=root.querySelector('.open'),menu=require('row-menu')({root:root.querySelector('.live'),name:'sort-menu'});
       button.onclick=()=>{
         if(menu.isOpen())return menu.close();
-        menu.open(widthRows,element=>{
+        menu.open(sortRows,element=>{
           const {left,bottom}=button.getBoundingClientRect();
           Object.assign(element.style,{left:left+'px',top:bottom+4+'px'});
         },button);
@@ -54,7 +54,7 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
     html:()=>row(state('With icons',slot),state('Without icons',slot),state('One of them is set',slot)),
     setup:root=>{
       const [first,second,third]=root.querySelectorAll('.kit-menu');
-      shownMenu(third,'width-menu',widthRows);
+      shownMenu(third,'sort-menu',sortRows);
       const menu=shownMenu(first,'sidebar-menu',[
         {name:'At rest',icon:actionIcon('branch')},{name:'Under the pointer',key:'F2',icon:actionIcon('rename')},{name:'Held down',icon:actionIcon('restart')},
         {name:'With a value',value:'website',icon:actionIcon('folder')},{name:'Not now',icon:actionIcon('stop'),off:true},{},{name:'Delete',danger:true,icon:actionIcon('trash')}]);

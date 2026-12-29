@@ -105,7 +105,7 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 // A new chat comes into the sidebar with its first message.
-const chatId=()=>window.frameElement?.topic?.id;
+function chatId(){return window.frameElement?.topic?.id}
 // A chat without an agent keeps the data of extensions until it closes.
 const demoData=[],demoEntries={
   entries:type=>demoData.filter(entry=>entry.type===type).map(({data})=>data),

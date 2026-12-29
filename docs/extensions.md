@@ -26,7 +26,7 @@ The form of `ask_user` needs these calls:
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
-`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number. When a setting changes what the user sees, `kit.examples({label, place: 'chat', options: [{value, name, html}], choose})` shows all its values next to each other and returns `{box, show(value)}`, see [examples.js](../src/settings/examples.js). `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
+`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number. When a setting changes what the user sees, `kit.examples({label, place: 'chat', options: [{value, name, html}], choose})` shows all its values next to each other and returns `{box, show(value)}`, see [examples.js](../src/settings/examples.js). `kit.choose({anchor, label, groups, current, pick})` opens the menu for a choice from many, the one of the models. [choice-menu.js](../src/choice-menu.js) lists its options, such as a search, facts and a sample to hear. `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
 
 The browser needs these calls:
 
@@ -36,6 +36,7 @@ The browser needs these calls:
 - `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind. The tabs come back after a restart if the kind has `reopen(state, label)`. Then `state()` of a tab gives the plain data for it, such as an address. A kind without `open()` has no row, for tabs that only the extension opens, and `remove()` takes such a tab away for good. A tab with a row of its own, such as names or buttons, gives it as `bar` to `create()`. The buttons of the comments then stand at its end, and the tab has no second bar.
 - `addComments` gives a view the comments, drawings and selected passages that all views of Circus have. They go with the message.
 - `addSettings` adds a page to Settings, and `addStyles` adds CSS.
+- `addChatSettings({title, box, paint})` adds a part to the card **Settings of this chat**, under the three dots. `paint()` runs each time before the card opens. Call `place()` of the result when the height of the box changes.
 - `passwords` gives the sites and usernames of the saved passwords and fills one into a page. Its answers never have a password. But an extension can put a script into its page, and that script can read a filled field. So this call is no protection against an extension that the user does not trust.
 - `database` is a SQLite database of the extension, one file for all chats. The core does not know what is in it. An extension cannot reach the database of another one or another file. It is `null` outside the Windows app.
 - `kit` also has the menu, the short message, the row of a new tab and the time.
@@ -176,6 +177,17 @@ An agent says a short message aloud with `hc voice say`. **Settings → Spoken m
 - **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
 - **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
 - **OpenAI speaks with a realtime model**, because its models for speech stop on 2027-01-06. Such a model can use other words than the text. The chat shows them then.
+
+### The voice of one chat
+
+The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design.md#settings-of-one-chat) for the rules of the card.
+
+- **The choice is for exactly this chat.** Its helpers use the general settings, because a helper has another task and no own place in the talk.
+- **A sound that the computer has stays**, also after a change of the voice. A second one would cost money again.
+- **The speed stays one choice for all chats**, because it is a habit of the listener.
+- **Without speech in the settings no chat can have a voice.** The agents do not hear of `hc voice say` then. The button opens the settings.
+- **A recording goes only to the transcriber of its chat.** The page sends the choice with each recording, as `hc voice transcribe --source … --model …`. A watcher that is too old for this refuses the recording and does not give it to the general service.
+- The window [keeps the voice](../src/built-in/voice/speaker.js) and [the transcriber](../src/speech/chat-source.js) under the ID of the chat, so they stay after a restart.
 
 ## Extensions of the core
 
