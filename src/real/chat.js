@@ -221,7 +221,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     conversation.beginAgain();
-    await connect(() => enter(sessionId));
+    // The old conversation is gone from here on. After a failure the message goes back to the composer.
+    connect(() => enter(sessionId)).catch(() => {});
   }
   // The agent copies the session of the source up to the place. It works on there meanwhile.
   async function makeFork(setup) {

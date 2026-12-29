@@ -56,6 +56,28 @@ test('without a place before the first message, the chat goes on in a new sessio
   assert.deepEqual(chat.entries('notes'),[]);
 });
 
+test('an edit of the first message loses no text when the new session fails or messages wait',async () => {
+  const {chat,texts,answers,say} = await open();
+  await chat.open();
+  chat.conversation.cursors.take({cursorId:'c1',capabilities:null});
+  say('from_agent',{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'running'}}});
+  answers['session/prompt'] = () => new Promise(() => {});
+  chat.send('And forks?',{later:true});
+  await settled();
+  say('to_agent',{id:chat.conversation.queue[0].id,method:'session/prompt',params:{prompt:[text('And forks?')]}});
+  answers['session/new'] = () => {throw new Error('No place for a session')};
+  await assert.rejects(chat.edit(chat.conversation.turns[0],'How many cups?'),/No place for a session/);
+  assert.equal(texts()[0],'How many mugs?');
+  assert.equal(chat.conversation.queue.length,1);
+
+  answers['session/new'] = () => ({sessionId:'s2'});
+  answers['session/prompt'] = () => {throw new Error('The agent is away')};
+  await chat.edit(chat.conversation.turns[0],'How many cups?');
+  await settled();
+  assert.deepEqual(chat.conversation.returned.map(({value}) => value),['And forks?']);
+  assert.deepEqual(texts(),['How many cups?'],'a chat with nothing else keeps its message and shows why');
+});
+
 test('a refused rewind changes nothing, and the next try works',async () => {
   let fails = true;
   const {chat,asked,texts} = await open(({cursorId}, say) => {
