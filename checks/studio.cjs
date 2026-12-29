@@ -2,7 +2,7 @@
 // answers, and real viewers. The works are the samples of the studio.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {cpSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
@@ -11,6 +11,12 @@ const SERVERS = path.join(__dirname,'../src/built-in/creative-studio/server/'),W
 process.once('exit',() => rmSync(WORKS,{recursive:true,force:true}));
 const CHAT_WIDTH = 420;
 const DOWNLOAD_MS = 120000;
+/** The build machine draws without a graphics card. */
+const DRAW_MS = 90000;
+/** An empty viewer has only its background there. */
+const LEAST_SHARE = .005;
+
+const pause = ms => new Promise(done => setTimeout(done,ms));
 
 /** The programs of this Circus that run now: [{script, words, env}]. */
 function processesOf(home) {
@@ -24,20 +30,20 @@ function processesOf(home) {
     }
   });
 }
-/** Returns the folder of the studio, as the servers of the extension get it. */
+/** Returns the folder of the studio when the agent host has downloaded it. It does so without a project or a chat. */
 async function findStudio(home) {
-  for (const end = Date.now() + DOWNLOAD_MS; Date.now() < end; await new Promise(done => setTimeout(done,250))) {
-    const server = processesOf(home).find(({script}) => script.startsWith(SERVERS));
-    if (server) return JSON.parse(server.env.find(text => text.startsWith('CIRCUS_PACKAGES=')).slice('CIRCUS_PACKAGES='.length)).studio;
-  }
+  const folder = path.join(home,'state/herdr-core/check/agents/packages/creative-studio/studio/current');
+  for (const end = Date.now() + DOWNLOAD_MS; Date.now() < end; await pause(250)) if (existsSync(folder)) return folder;
   throw new Error('Circus did not get the studio');
 }
 
+let circus;
 (async () => {
   // WebView2 lets the page of the app reach this computer, and the browser of the check asks first.
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=LocalNetworkAccessChecks']});
-  const circus = await startApp(browser),{page,app,model,chat} = circus;
+  circus = await startApp(browser);
+  const {page,app,model,chat} = circus,eye = await browser.newPage();
   page.setDefaultTimeout(12000);
   const VIEWERS = path.join(await findStudio(circus.home),'viewers');
   for (const kind of ['anim','3d','2d','sound']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
@@ -82,9 +88,21 @@ async function findStudio(home) {
     await row(name).first().click();
     await filter.fill('');
   };
+  /** The share of the middle of a frame that does not have its most common color. */
+  const drawnShare = async frame => eye.evaluate(async data => {
+    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob()),{width,height} = image;
+    const brush = new OffscreenCanvas(width,height).getContext('2d'),count = new Map();
+    brush.drawImage(image,0,0);
+    const pixels = new Uint32Array(brush.getImageData(width / 4 | 0,height / 4 | 0,width / 2 | 0,height / 2 | 0).data.buffer);
+    for (const pixel of pixels) count.set(pixel & 0xf8f8f8,(count.get(pixel & 0xf8f8f8) ?? 0) + 1);
+    return 1 - Math.max(...count.values()) / pixels.length;
+  },(await frame.screenshot()).toString('base64'));
   const drawn = async view => {
-    await view.locator('iframe').contentFrame().locator('canvas').first().waitFor();
-    await page.waitForTimeout(3000);
+    const frame = view.locator('iframe');
+    await frame.contentFrame().locator('canvas').first().waitFor();
+    let share = 0;
+    for (const end = Date.now() + DRAW_MS; Date.now() < end && share < LEAST_SHARE; await pause(500)) share = await drawnShare(frame);
+    assert.ok(share >= LEAST_SHARE,'the viewer draws nothing');
     assert.equal(await view.locator('.card-empty').count(),0,'the view shows a fault');
   };
   const menu = async name => {
@@ -376,11 +394,12 @@ async function findStudio(home) {
     for (let i = 0; i < 40 && programs().length; i++) await page.waitForTimeout(500);
     assert.deepEqual(programs(),[],'a program still runs');
   });
-  await browser.close();
-  await circus.close();
   if (failures.length) throw new Error('Failed: ' + failures.join(', '));
   console.log('PASS Creative Studio in Circus');
 })().catch(error => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
+}).finally(async () => {
+  await circus?.close();
+  process.exit();
 });
