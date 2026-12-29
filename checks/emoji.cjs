@@ -5,6 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const createHc = require('./lib/hc.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',KEY = 'good-key';
 const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../src/built-in/emoji/samples.js'),'utf8'))[1],'base64');
 
@@ -220,7 +221,7 @@ async function playKlipy(page) {
   // The key that the window had until 2026-12-28 moves to Circus Core once.
   klipy.keys.clear();
   await page.evaluate(key => localStorage.setItem('circus.emoji.klipy-key',key),KEY);
-  await page.reload();
+  await reload(page);
   await open();
   await button.click();
   await tab('GIFs').click();
