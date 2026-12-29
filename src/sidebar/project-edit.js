@@ -4,7 +4,7 @@
 let renaming;
 
 function projectMenu(project) {
-  const look = projectAppearance(project),color = projectColors[look.color];
+  const look = projectAppearance(project),color = colorValue(look.color);
   // Each icon shows what is set now.
   return [
     {head:project.name,icon:projectIcon(look),color},
@@ -79,9 +79,15 @@ function changeProjectIcon(project) {
   box.querySelector('input:checked').focus();
 }
 function changeProjectColor(project) {
-  const box = openPiece(project,{label:'Change color',content:colorChoices(projectAppearance(project)),undo:putBack(project)});
-  box.addEventListener('change',({target}) => setAppearance(project,{color:target.value}));
-  box.querySelector('input:checked').focus();
+  const choice = projectColorChoice({color:projectAppearance(project).color,toggled:() => placeAtRow(box,project),
+    choose(color) {
+      project.appearance = {...projectAppearance(project),custom:true,color};
+      // The color changes with each move in the picker. To draw the whole list each time would be slow.
+      const card = tree.querySelector(`.row[data-id="${project.id}"]`)?.closest('.project');
+      card?.style.setProperty('--surface',projectSurface({color}));
+    }});
+  const box = openPiece(project,{label:'Change color',content:choice.element,undo:putBack(project)});
+  box.querySelector('input:checked,.custom-color.chosen').focus();
 }
 let pickProjectFolder;
 function changeFolder(project) {

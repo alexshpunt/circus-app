@@ -119,10 +119,10 @@ const {appOf} = require('./lib/app.cjs');
     // The rainbow circle takes over from the chosen color. A ready color closes the picker.
     const teal = await fill('Payments');
     const custom = panel.getByRole('button',{name:'Custom color'});
-    const picker = at('#colorPicker');
+    const picker = at('#chatColors .look-extra');
     await custom.click();
     assert.ok(await at('#chatLook .icon-picker .look-extra').isHidden());
-    assert.equal(await panel.locator('[name=chatColor]:checked').count(),0);
+    assert.equal(await panel.locator('[name=color]:checked').count(),0);
     assert.equal(await picker.locator('input').inputValue(),'#208579');
     await picker.locator('input').fill('#c026d3');
     assert.notEqual(await fill('Payments'),teal);

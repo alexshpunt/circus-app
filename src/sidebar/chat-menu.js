@@ -5,7 +5,7 @@ function chatMenu(item) {
   const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
   const noProcess = !item.awake || item.parked || starts || stops;
   return [
-    {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:chatAccent(item.appearance?.color)},
+    {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:colorValue(item.appearance?.color)},
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},

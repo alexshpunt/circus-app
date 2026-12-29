@@ -54,9 +54,10 @@ module.exports = function createRowMenu({root,name}) {
     // The gradients of an icon have fixed names. In a hidden menu they would take the color from the same icon elsewhere.
     menu.replaceChildren();
   }
+  // The focus goes back first. If its row went away with the focus, a card around the menu would close too.
   function leave() {
-    close();
     before?.focus?.({preventScroll:true});
+    close();
   }
   menu.addEventListener('click',event => {
     const row = event.target.closest('button:enabled');
@@ -67,7 +68,7 @@ module.exports = function createRowMenu({root,name}) {
   root.addEventListener('pointerdown',event => {
     // The button can be in a tree of its own, where target is only the host.
     const path = event.composedPath();
-    if (!path.includes(button) && !path.includes(menu)) close();
+    if (isOpen && !path.includes(button) && !path.includes(menu)) leave();
   });
   // A press in a chat, which is a page of its own.
   menu.addEventListener('focusout',({relatedTarget}) => {

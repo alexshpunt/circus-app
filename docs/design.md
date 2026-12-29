@@ -151,6 +151,14 @@ Before you add an element, look for one that does the same work, in the UI kit a
 
 Every button has a tooltip, because an icon alone does not say what it does.
 
+## Custom color
+
+A chat, a project and a mark on a picture take any color from one [picker](../src/panels/color-picker.js). A chat and a project open it from the end of one [row of colors](../src/color-choice.js).
+
+- **The picker** has a field for saturation and brightness, a bar for the hue and one line with the value. The button before the value names its format and opens the list: HEX, RGB, HSL, HSB and OKLCH. It is a menu and not a row of buttons, because five names do not fit into a narrow sidebar. All pickers keep the last format.
+- **Any value goes in as it is.** The field reads all these formats, with commas or spaces, and also the names of CSS. A pasted value brings its own format with it, so the user never chooses the format before. The text does not change under the cursor. After the field loses the focus, it shows the color in the usual form. A value that is not complete changes nothing.
+- **No transparency.** The color is mixed with the paper anyway, so the transparency of a pasted value is left out.
+
 ## Two sets of icons
 
 - **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.

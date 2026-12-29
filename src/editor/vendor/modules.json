@@ -175,6 +175,12 @@
   "color-picker/styles": [
     "../../panels/color-picker-styles.js"
   ],
+  "color-formats": [
+    "../../panels/color-formats.js"
+  ],
+  "color-choice": [
+    "../../color-choice.js"
+  ],
   "color-picker": [
     "../../panels/color-picker.js"
   ],
