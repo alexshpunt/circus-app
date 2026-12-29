@@ -292,7 +292,7 @@ let failed;
   // The same in a file.
   await comment(file,'Nobody opened it','Not even a robot?','Add to draft');
   await inMessage.getByText('1 annotation').waitFor();
-  await file.getByText('Nobody opened it').click();
+  await file.getByText('Nobody opened it').click({position:{x:12,y:8}});
   await popup.waitFor();
   await shot('beside-file');
   await move(popup,'Add to answer');

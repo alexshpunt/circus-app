@@ -96,11 +96,11 @@ let failed;
   await card('question').getByRole('button',{name:/Which photo/}).click();
   await isInChat(find('#chat .ask').getByText('Which photo is better?'));
 
-  // A press opens the file, by the keys too. Its comments go to the question that names it, or with the message.
+  // A press opens the file, by the keys too. Its comments go with the message, or to the question that names it.
   const goes = find('.ask-goes').filter({visible:true});
   await card('file').getByRole('button',{name:/^shop\.html/}).focus();
   await page.keyboard.press('Enter');
-  await goes.getByText('Comments go to your answer: Which photo is better?').waitFor();
+  await goes.getByText('Comments go with your next message, or to your answer: Which photo is better?').waitFor();
   await shot('file');
   await openView(app,'Resources');
   await card('picture').getByRole('button',{name:/sketch\.png/}).first().click();
