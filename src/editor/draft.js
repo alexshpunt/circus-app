@@ -266,7 +266,10 @@ const draftEditor=(()=>{
     const state=EditorState.create({doc,plugins:[history(),inputRules({rules}),keymap(keys),keymap(textKeys)]});
     if(view){view.updateState(state);return}
     view=new EditorView(rich,{state,attributes:{role:'textbox','aria-label':'Markdown message','aria-multiline':'true'},
-      nodeViews:{image:node=>{let dom=assetView(node.attrs.src);if(dom.nodeType===3){const span=document.createElement('span');span.append(dom);dom=span}return {dom,stopEvent:e=>!!e.target.closest?.('audio,video,a'),ignoreMutation:()=>true}}},
+      nodeViews:{image:(node,view,getPos)=>{
+        const {src}=node.attrs;let dom=assetView(src);
+        if(assets.has(src))return require('editor/inline-file')({content:dom,name:assets.get(src).name||'Attachment',view,getPos,focus});
+        if(dom.nodeType===3){const span=document.createElement('span');span.append(dom);dom=span}return {dom,stopEvent:e=>!!e.target.closest?.('audio,video,a'),ignoreMutation:()=>true}}},
       dispatchTransaction(tr){this.updateState(this.state.apply(tr));if(tr.docChanged)sync()},
       handleKeyDown(v,e){
         if(e.key==='Escape'&&!e.isComposing&&!Pop.isOpen()){

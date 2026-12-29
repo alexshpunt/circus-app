@@ -228,6 +228,21 @@ async function checkAttachments(page) {
   if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/draft-attachments.png'});
   assert.ok((await pictures.first().boundingBox()).height <= 64,'a picture in the low field is as small as on the shelf');
 
+  // The cross takes one file out, and the last one takes its empty paragraph with it. Undo brings each back.
+  const both = await blocks(),remove = async name => {
+    await editor.getByAltText(name).hover();
+    await editor.getByRole('button',{name:'Remove ' + name}).click();
+  };
+  await remove('one.png');
+  assert.deepEqual(await blocks(),['two.png','First','Second']);
+  await remove('two.png');
+  assert.deepEqual(await blocks(),['First','Second']);
+  await editor.press('Control+z');
+  await editor.press('Control+z');
+  assert.deepEqual(await blocks(),both);
+  await pictures.first().hover();
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/draft-cross.png'});
+
   // Undo takes the words back and never a file.
   for (let i = 0; i < 4; i++) await editor.press('Control+z');
   assert.equal(await pictures.count(),2);

@@ -118,6 +118,12 @@
   "editor/attachment-shelf": [
     "../attachment-shelf.js"
   ],
+  "editor/remove-cross": [
+    "../remove-cross.js"
+  ],
+  "editor/inline-file": [
+    "../inline-file.js"
+  ],
   "document-review/sound": [
     "../../document-review/sound.js"
   ],
