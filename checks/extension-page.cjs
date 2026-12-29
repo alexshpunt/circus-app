@@ -51,7 +51,7 @@ const FILES = {
     }
     let start;
     circus.addMenuRows(() => [{name:'Begin another chat',run:() => start()},isWork ? {name:'Leave the desk',run:page.close} : {name:'Work at the desk',run:work}]);
-    circus.fromWindow(value => {start = value.start;if (value.work === circus.chat.id) work()});
+    circus.fromWindow(value => {console.log('given',String(value.work),'here',String(circus.chat.id));start = value.start;if (value.work === circus.chat.id) work()});
   }`
 };
 
@@ -68,6 +68,7 @@ let failed = () => {};
   };
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/extension-page-${name}.png`});
 
+  page.on('console',message => console.log('page:',message.text()));
   failed = () => shot('failed');
 
   // The script of the package adds the button, and the page shows a folder in a folder.
