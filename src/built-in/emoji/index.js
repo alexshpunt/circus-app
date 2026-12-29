@@ -7,11 +7,11 @@ const createSettings = require('./settings');
 const addReactions = require('./reactions');
 
 module.exports = function startEmoji(circus) {
-  const {kit,message} = circus,{esc} = kit;
+  const {kit,message} = circus;
   const service = circus.chat.isDemo ? require('./samples') : require('./gifs').createGifs(circus.command);
   circus.addStyles(require('./styles'));
   const picker = createPicker(kit,{align:'right',lists:{
-    Emoji:createEmojiList({esc,choose(sign, stays) {
+    Emoji:createEmojiList({kit,choose(sign, stays) {
       if (!stays) picker.close();
       message.insert(sign);
       // The message field takes the focus.
@@ -24,7 +24,7 @@ module.exports = function startEmoji(circus) {
   }});
   message.addButton({icon:'emoji',title:'Emoji and GIFs',press:picker.toggle});
   let react;
-  const reactions = createPicker(kit,{align:'left',lists:{Emoji:createEmojiList({esc,choose(sign) {
+  const reactions = createPicker(kit,{align:'left',lists:{Emoji:createEmojiList({kit,choose(sign) {
     reactions.close();
     react(sign);
   }})}});

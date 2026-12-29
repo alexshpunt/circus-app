@@ -313,6 +313,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       get id() {return chat.id},
       /** The folder of the project on the machine of the chat, such as ~/shop. The user can change it before the first message. */
       get folder() {return chat.folder()},
+      /** The ID of the agent in the chat, for agents.icon(). The user can change it before the first message. */
+      get agent() {return chat.agent()},
       /** A chat without a real agent. */
       isDemo:chat.isDemo,
       /** Returns the data that this half, the core half or the half in the agent stored in the session under this type. */

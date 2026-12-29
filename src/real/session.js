@@ -118,8 +118,8 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
-    isDemo:false,id:CHAT_ID,folder:()=>st.folder,
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
+    isDemo:false,id:CHAT_ID,agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
     addEntry:(type,data)=>real.addEntry(type,data),
     tell(from,text){agentTurn.wake();return real.tell(from,text)},

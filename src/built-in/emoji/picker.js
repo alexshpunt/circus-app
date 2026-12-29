@@ -54,6 +54,7 @@ module.exports = function createPicker(kit, {lists,align}) {
       if (field.value.trim()) firstTile()?.dispatchEvent(new MouseEvent('click',{bubbles:true,shiftKey:event.shiftKey}));
       return true;
     }
+    if (lists[tab].key?.(target,name)) return true;
     if (!isTile(target) || !name.startsWith('Arrow')) return false;
     const next = lists[tab].next(target,name);
     if (next) next.focus();
@@ -67,6 +68,11 @@ module.exports = function createPicker(kit, {lists,align}) {
     open(name);
     field.focus();
   };
+  // A group of the emoji shows all of them again.
+  content.addEventListener('leave-search',() => {
+    field.value = '';
+    lists[tab].show('');
+  });
   field.oninput = () => lists[tab].show(field.value,true);
   return {
     close:() => popup.close(),

@@ -99,7 +99,7 @@ const scenarios = {
     await hcIn(address,'emoji','react','🎉');
     await theirs.filter({hasText:'🎉'}).waitFor();
 
-    await app.locator('#chat .acts.left').getByRole('button',{name:'React'}).click();
+    await app.locator('#chat .acts.left').getByRole('button',{name:'React',exact:true}).click();
     await app.locator('.emoji-picker .find-field input').fill('thumbs up');
     await app.locator('.emoji-picker .find-field input').press('Enter');
     await chat.answered('They are on their way.');
