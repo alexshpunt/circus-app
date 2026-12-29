@@ -73,7 +73,7 @@ module.exports.css = `
 .chat-options>div+div {margin-top:12px;padding-top:12px;border-top:1px solid var(--divider)}
 .chat-options h2 {margin:0 0 10px;font-size:13.2px;line-height:19px;font-weight:600}
 .chat-options h2 span {font-weight:400;color:var(--muted)}
-.chat-options .button-plate {display:flex}
-.chat-options .button-plate>button {flex:1;height:32px}
+.chat-options .button-plate {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.chat-options .button-plate>button {height:32px}
 .chat-options .button-plate>[aria-pressed=true] {font-weight:600}
 `;

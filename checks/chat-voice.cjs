@@ -183,10 +183,11 @@ function createVoice() {
   // A narrow window in the dark: the card and the menu stay inside.
   voice.speech.isOn = true;
   await page.setViewportSize({width:420,height:620});
-  await page.emulateMedia({colorScheme:'dark'});
+  await Promise.all(page.frames().map(frame => frame.evaluate(() => {document.documentElement.dataset.theme = 'ink'})));
   if (await card.isVisible()) await dots.click();
   await dots.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
+  await shot('narrow-card');
   await field('Voice').click();
   for (const box of [await card.boundingBox(),await menu.boundingBox()]) assert.ok(box.x >= 0 && box.x + box.width <= 420 && box.y + box.height <= 620,JSON.stringify(box));
   await shot('narrow');
