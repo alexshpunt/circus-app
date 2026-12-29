@@ -15,7 +15,9 @@ module.exports = function startInside({send}) {
   // The script starts before the page has its first element.
   const root = () => document.documentElement;
   const page = () => document.scrollingElement || root();
-  let mode = '',notes = [],looks = {},boxes = [],open = false;
+  let mode = '',notes = [],looks = {},boxes = [],open;
+  // The user pressed on the page after the comment opened. So the selection is a new one, and a late close leaves it.
+  let isPressed = false;
   let pointed = null,waiting = 0,told = {};
   const found = new Map();
 
@@ -136,6 +138,7 @@ module.exports = function startInside({send}) {
   });
   on(['pointerout'],event => {if (mode === 'pick' && !event.relatedTarget) point(last = null)});
   on(['pointerdown'],event => {
+    isPressed = true;
     send({pressed:true});
     if (mode) swallow(event);
   });
@@ -255,9 +258,10 @@ module.exports = function startInside({send}) {
       notes = message.notes;
       delete told.places;
       delete told.whole;
-      open = notes.some(({look}) => look === 'current');
+      open = notes.find(({look}) => look === 'current')?.id;
+      if (open && open !== had) isPressed = false;
       for (const id of found.keys()) if (!notes.some(note => note.id === id)) found.delete(id);
-      if (had && !open && !isTyping(document.activeElement)) getSelection().removeAllRanges();
+      if (had && !open && !isPressed && !isTyping(document.activeElement)) getSelection().removeAllRanges();
     }
     if (message.boxes) {
       boxes = message.boxes;

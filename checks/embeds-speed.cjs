@@ -65,19 +65,27 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   const settle = () => page.waitForTimeout(700);
   let app,heights;
 
-  async function show(name) {
+  async function started(pages,before) {
+    for (const end = Date.now() + 8000; pages.some(name => starts[name] === before[name]);) {
+      assert.ok(Date.now() < end,`not every page started: ${JSON.stringify(starts)}`);
+      await page.waitForTimeout(20);
+    }
+  }
+  async function show(name,pages) {
+    const before = {...starts};
     return measure(name,async () => {
       await open();
       app = await appOf(page);
       await app.locator('.reply .response').first().waitFor();
       await watchHeights(app);
       await app.frameLocator('.reply-embed iframe').last().locator('h1').waitFor();
+      await started(pages,before);
       await settle();
       heights = await heightsOf(app);
       console.log(name,'heights',JSON.stringify(heights));
     });
   }
-  assert.deepEqual((await show('open')).starts,{First:1,Report:1},'a page starts once');
+  assert.deepEqual((await show('open',['First','Report'])).starts,{First:1,Report:1},'a page starts once');
 
   const tell = update => page.evaluate(update => tell('fast',update),update);
   const text = (messageId,text) => ({sessionUpdate:'agent_message_chunk',messageId,content:{type:'text',text}});
@@ -143,7 +151,7 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   assert.equal(await inside.locator('button').textContent(),'2','the page started again');
   await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
-  await show('open again');
+  await show('open again',['First']);
   assert.equal(heights.length,1,'an answer that was open before has its full height at once');
   assert.deepEqual(errors,[]);
   await browser.close();
