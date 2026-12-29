@@ -22,7 +22,7 @@ async function createHome(model, own) {
   symlinkSync(pi,path.join(bin,'pi'));
   // The watcher and the core find the programs as on the computer of a user: through the login shell.
   writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
-  const provider = {baseUrl:model.address,api:'openai-completions',apiKey:'none',models:[{id:'scripted'}]};
+  const provider = {baseUrl:model.address,api:'openai-completions',apiKey:'none',models:[{id:'scripted',input:['text','image']}]};
   writeFileSync(path.join(settings,'models.json'),JSON.stringify({providers:{check:provider}}));
   writeFileSync(path.join(settings,'settings.json'),JSON.stringify({defaultProvider:'check',defaultModel:'scripted',...own}));
   const env = {
