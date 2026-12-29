@@ -6,7 +6,7 @@ const actionIcon = require('action-icons');
 const {wholeOf,partsOf,bare,asFolder,above} = require('folders/paths');
 const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
 
-/** root: the place of the dialog in the page. Returns open({machine,current,choose}). */
+/** root: the place of the dialog in the page. Returns open({machine,start,choose}). start: the folder to open. */
 module.exports = function createFolderDialog({root,folders}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'folder-dialog';
@@ -24,7 +24,7 @@ module.exports = function createFolderDialog({root,folders}) {
       <div class="actions"><button type="button" value="cancel" title="Close without a change (Esc)">Cancel</button><button title="Use the folder in the field (Enter)">Choose</button></div>`,
     folder => folder ? enter(folder) : accept());
     at('input').oninput = show;
-    enter(asFolder(options.current || '~'));
+    enter(asFolder(options.start || '~'));
   }
   function enter(folder) {
     const input = at('input');
