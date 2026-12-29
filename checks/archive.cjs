@@ -5,6 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
+const {followOperations,checkAllOperations} = require('./lib/operations.cjs');
 
 const errors = [];
 async function open(browser, native) {
@@ -15,6 +16,7 @@ async function open(browser, native) {
   else await page.goto(pathToFileURL('prototype.html').href+'#projects');
   const app = appOf(page),tree = app.locator('#projects');
   await tree.waitFor();
+  await followOperations(page);
   const row = name => tree.locator('.row').filter({has:page.locator('.name',{hasText:new RegExp('^'+name+'$')})});
   const trash = async name => {
     await row(name).hover();
@@ -397,6 +399,7 @@ async function deleteProjectOfFirst(browser) {
     await emptyArchives(await open(browser));
     await closeWithoutArchive(browser);
     await deleteWhileAgentStops(browser);
+    await checkAllOperations(browser);
     assert.deepEqual(errors,[]);
     console.log('A chat and a project close into the archive of their place, come back from it and go for good.');
   } finally {

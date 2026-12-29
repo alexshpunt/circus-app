@@ -3,6 +3,7 @@ const {readFileSync} = require('node:fs');
 const {readFile} = require('node:fs/promises');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
+const {followOperations,checkOperations} = require('./operations.cjs');
 const url = 'https://runner.invalid/';
 
 /** How long each message of the host is on its way to the page, in ms. See --delay of run.mjs. */
@@ -48,8 +49,12 @@ async function openNative(page, start = {}, change = html => html) {
  * Waits until the page has the first message of the app and the chat that comes with it is loaded. Without a delay the
  * page loads both before its own load ends. Before that a user has nothing to press.
  */
-const started = page => page.waitForFunction(() => window.hasStarted && [...document.querySelectorAll('iframe')].some(frame => frame.openStored));
+async function started(page) {
+  await page.waitForFunction(() => window.hasStarted && [...document.querySelectorAll('iframe')].some(frame => frame.openStored));
+  await followOperations(page);
+}
 async function reloadNative(page) {
+  await checkOperations(page);
   await page.evaluate(() => {
     sessionStorage.setItem('restore',JSON.stringify(captureSession()));
     // The app gives the page the chat that it saved last.

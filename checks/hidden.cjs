@@ -4,6 +4,7 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
+const {followOperations,checkOperations,checkAllOperations} = require('./lib/operations.cjs');
 
 const errors = [];
 async function open(browser, native) {
@@ -14,6 +15,7 @@ async function open(browser, native) {
   else await page.goto(pathToFileURL('prototype.html').href+'#projects');
   const app = appOf(page),tree = app.locator('#projects'),list = tree.locator('#list'),shelf = tree.locator('#shelf');
   await tree.waitFor();
+  await followOperations(page);
   const named = (place,name) => place.locator('.row').filter({has:page.locator('.name',{hasText:new RegExp('^'+name+'$')})});
   const seen = name => named(list,name),away = name => named(shelf,name);
   const menu = app.locator('.sidebar-menu.show');
@@ -294,9 +296,11 @@ async function restart(browser) {
         await shot(view.page,'failed-'+name);
         throw error;
       }
+      await checkOperations(view.page);
       await view.page.close();
     }
     await restart(browser);
+    await checkAllOperations(browser);
     assert.deepEqual(errors,[]);
     console.log('A project and a chat go out of sight and come back to the same place, alone or together.');
   } finally {

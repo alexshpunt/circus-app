@@ -19,6 +19,7 @@ function requestTopic(item) {
 // A press inside a chat selects it too, and then the focus stays where the user put it.
 // onlyShow: a chat of the archive stays there until the user restores it or writes in it.
 function selectTopic(item, pressed, onlyShow) {
+  if (item.parked && !onlyShow) operation('Restore');
   // A folded chat shows the icon of its helper, so it stays folded.
   if (!onlyShow) {
     for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
@@ -41,6 +42,7 @@ function selectTopic(item, pressed, onlyShow) {
 function restoreChat(id) {
   const item = get(id);
   if (!item?.parked) return;
+  operation('Restore');
   for (const each of [item,...workersOf(item)]) each.parked = false;
   reopenAround(item);
   render();
@@ -70,6 +72,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
+  operationLater();
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
   // A new row is selected before its chat document finishes loading.
@@ -255,7 +258,13 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       selectTopic(attach(projectOf(state.selected),topic(stored.title,folder,{harness,stored})));
     },
     selected:() => state.selected,
+    // The rows that all windows share, and each change of them.
+    rows:currentRows,
+    onOperation(take) {
+      takeOperation = take;
+    },
     start(reviewSample) {
+      startOperations();
       const current = reviewSample
         ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main
         : state.selected;

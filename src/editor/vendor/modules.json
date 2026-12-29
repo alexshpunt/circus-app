@@ -588,6 +588,9 @@
   "back-icon": [
     "../../back-icon.js"
   ],
+  "list/rows": [
+    "../../list/rows.js"
+  ],
   "sidebar/back": [
     "../../sidebar/back.js"
   ],
@@ -689,6 +692,7 @@
     "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
+    "../../sidebar/operations.js",
     "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",

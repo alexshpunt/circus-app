@@ -5,6 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
+const {followOperations,checkOperations} = require('./lib/operations.cjs');
 
 async function check(browser, native) {
   const page = await browser.newPage({viewport:{width:1200,height:850}});
@@ -33,6 +34,7 @@ async function check(browser, native) {
       await openNative(page);
     } else await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await tree.waitFor();
+    await followOperations(page);
     const bar = at('#titlebar');
     const toggle = at('#sidebarToggle');
     const edge = tree.getByRole('separator',{name:'Sidebar width'});
@@ -611,6 +613,7 @@ async function check(browser, native) {
     await page.setViewportSize({width:1100,height:800});
     await tree.waitFor();
     assert.equal(await page.locator('#windows option').count(),1);
+    await checkOperations(page);
     assert.deepEqual(errors,[]);
   } finally {await page.close();}
 }

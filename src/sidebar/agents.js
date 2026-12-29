@@ -100,6 +100,7 @@ function patchState(row, {classes,word,title}, kinds) {
   else button.insertAdjacentHTML('beforeend',word);
 }
 function patchAgents() {
+  operation();
   if (activeHidden().length) return render();
   for (const row of tree.querySelectorAll('.row:not(.history)')) {
     const item = get(row.dataset.id);
