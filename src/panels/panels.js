@@ -183,7 +183,8 @@ function createPanels(){
   const holds=target=>!!target.closest('#documents,#activity,#panelHeader,.panel-tiles')||
     tiles.shown().includes('draft')&&!!target.closest('.dockwrap');
   followRow($('paneTabs'));
-  function paintPane(key){
+  function paintPane(key){textWidth.besidePanel(!!key,()=>showPane(key))}
+  function showPane(key){
     const shown=key?tiles.shown():[];
     workspace.classList.toggle('split',!!key);
     workspace.classList.toggle('noact',!shown.includes('history'));
@@ -278,6 +279,7 @@ function createPanels(){
   }
   // The field of the message still has its text in one line.
   const STRETCH_CHAT=420; // px
+  // Without a width of the user the panel takes what the text of the chat and the line between them leave.
   function resizePanel(size){
     panelWidth=size;
     const space=workspace.clientWidth;
@@ -287,7 +289,7 @@ function createPanels(){
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
     const max=space-361;
-    const width=Math.round(Math.min(max,Math.max(320,size===Infinity?space-STRETCH_CHAT:size??space*.4)));
+    const width=Math.round(Math.min(max,Math.max(320,size===Infinity?space-STRETCH_CHAT:size??space-1-textWidth.column())));
     workspace.style.setProperty('--right-size',width+'px');
     grip.setAttribute('aria-valuemin',320);
     grip.setAttribute('aria-valuemax',max);
@@ -379,7 +381,7 @@ function createPanels(){
   return {
     tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fitText:()=>resizePanel(panelWidth),toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),

@@ -605,7 +605,6 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...menuRows.chat].flatMap(draw=>draw()??[])});
-const textWidth=panels&&require('text-width')({chat:$('chat'),choose:width=>window.demo.chooseTextWidth(width),fit(){fitDraftToColumns();followColumns()}});
 chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
