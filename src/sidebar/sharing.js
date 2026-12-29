@@ -11,7 +11,7 @@ function startSharing() {
     list(ids) {
       for (const id of ids) if (get(id)) get(id).listed = true;
     },
-    onOperation(take) {takeOperation = take},
+    onOperation(take) {[takeOperation,moreChanges] = [take,partChanges]},
     show({changes,parts}) {
       if (changes.length) changeFromOutside(changes);
       takeParts(parts);

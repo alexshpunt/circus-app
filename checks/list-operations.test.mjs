@@ -19,7 +19,7 @@ function sidebar() {
   const parts = Function('require','state','shell','console',source + `
     const get = id => state.root.children.find(item => item.id === id);
     startOperations();
-    return {operation,operationLater,currentRows,takeParts,currentParts,follow(take) {takeOperation = take},
+    return {operation,operationLater,currentRows,takeParts,currentParts,follow(take) {[takeOperation,moreChanges] = [take,partChanges]},
       type(item) {editedChats.add(item);operationLater()}};`)(name => name === 'extensions/stored' ? data : load(name),state,shell,{error:(...error) => errors.push(error)});
   parts.follow(({name,changes}) => told.push([name,...changes.map(({fields}) => fields)]));
   return {...parts,state,chat,place,shell,drafts,comments,stored,data,told,errors};

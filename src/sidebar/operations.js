@@ -5,7 +5,8 @@ const shared = require('list/rows')();
 const LATER_MS = 1000;
 let pending = null,later = 0;
 // takeOperation: the shared list. watchOperation: whoever follows all changes of the tree, also those from outside.
-let takeOperation,watchOperation;
+// moreChanges(): what changed in the chats besides their rows, see shared-parts.js.
+let takeOperation,watchOperation,moreChanges;
 
 /** All changes of the list in this turn are one operation. The first name in the turn counts, because one action can be a
  * part of another one. Without a name the list changes by itself, such as with a new title from an agent. */
@@ -53,7 +54,7 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   const gone = removed.filter(shared.has).map(id => ({op:'remove',id}));
   shared.apply(gone);
   changes.push(...gone);
-  if (takeOperation) changes.push(...partChanges());
+  if (takeOperation) changes.push(...moreChanges());
   if (!changes.length) return;
   takeOperation?.({name,changes});
   watchOperation?.({name,changes});

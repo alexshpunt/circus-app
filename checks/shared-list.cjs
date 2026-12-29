@@ -159,7 +159,9 @@ const scenarios = {
     await red(circus).click();
     await becomes(() => red(other).getAttribute('aria-checked'),'true','the answer');
     await inbox(other).click();
-    await projects(other.page).getByRole('button',{name:/^Close. The question/}).first().click();
+    const close = projects(other.page).getByRole('button',{name:/^Close. The question/}).first();
+    await close.locator('xpath=ancestor::*[contains(@class,"row")][1]').hover();
+    await close.click();
     await inbox(circus).waitFor({state:'hidden'});
     await isSame(circus,other);
   },
