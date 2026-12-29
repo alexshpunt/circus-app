@@ -63,6 +63,8 @@ async function startChat({chat,model,page,app}, name) {
   await rowOf({page},name).waitFor();
 }
 
+const question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
+
 const scenarios = {
   async 'chats and drafts of one app come to the other'(circus) {
     const {chat,model,app,page} = circus;
@@ -118,7 +120,7 @@ const scenarios = {
   },
 
   async 'comments, their pictures and questions show in the other app'(circus) {
-    const {chat,model,page} = circus,question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
+    const {chat,model,page} = circus;
     writeFileSync(path.join(circus.folder,'plan.md'),'# The plan\n\nEvery lamp gets a **price tag** today.\n');
     model.answer('Show the plan',['Here it is.','![Plan](plan.md)'].join('\n\n'));
     await chat.open();
@@ -168,6 +170,75 @@ const scenarios = {
     await close.click();
     await inbox(circus).waitFor({state:'hidden'});
     await isSame(circus,other);
+  },
+
+  async 'the last word before a start stays, and a sent draft stays away'(circus) {
+    await startChat(circus,'Mugs');
+    const {app,chat,model} = circus;
+    await app.locator('#input').fill('One');
+    await circus.page.waitForTimeout(2500);
+    await app.locator('#input').fill('One two three');
+    await circus.reload();
+    await becomes(() => typed(circus),'One two three','the draft');
+    await circus.page.waitForTimeout(1500);
+    assert.equal(await typed(circus),'One two three');
+    model.answer('One two three','Counted.');
+    await app.locator('#input').press('Enter');
+    await app.locator('#chat .bubble',{hasText:'One two three'}).waitFor();
+    await circus.reload();
+    await chat.answered('Counted.');
+    await circus.page.waitForTimeout(2500);
+    assert.equal(await typed(circus),'');
+  },
+
+  async 'comments and drafts stay when the first message changes in the other app'(circus) {
+    const {chat,model,folder} = circus;
+    writeFileSync(path.join(folder,'plan.md'),'# Plan\n\n**Mugs** cost 12 euros.\n');
+    model.answer('Show the plan','![Plan](plan.md)');
+    await chat.open();
+    await chat.send('Show the plan');
+    const plan = ({app}) => app.locator('#chat .reply-embed[data-path="plan.md"]'),count = window => plan(window).locator('.review-count').innerText();
+    await plan(circus).locator('strong').waitFor();
+    // The page of the first chat of a window also holds the sidebar, so it takes another way.
+    const other = await circus.openApp();
+    await select(other,'Show the plan');
+    await plan(other).locator('strong').waitFor();
+    await plan(circus).locator('strong').dblclick({position:{x:8,y:8}});
+    const popup = circus.app.locator('.feedback-popup:visible');
+    await popup.locator('[data-act=comment]').click();
+    await popup.locator('textarea').fill('Which price?');
+    await popup.locator('textarea').press('Enter');
+    await becomes(() => count(other),'1','the comment');
+    await other.app.locator('#input').fill('A draft');
+    await becomes(() => typed(circus),'A draft','the draft');
+
+    model.answer('Show the whole plan','Again: ![Plan](plan.md)');
+    await other.app.locator('.turn>.acts [data-edit]:enabled').first().click();
+    await other.app.locator('.message-edit textarea').fill('Show the whole plan');
+    await other.app.locator('.message-edit textarea').press('Enter');
+    for (const window of [other,circus]) await window.app.locator('#chat .reply',{hasText:'Again:'}).waitFor();
+    await circus.page.waitForTimeout(3000);
+    for (const window of [circus,other]) {
+      assert.equal(await count(window),'1','the comment is gone');
+      assert.equal(await typed(window),'A draft');
+    }
+    await isSame(circus,other);
+  },
+
+  async 'two windows of one app show the same answer to a question'(circus) {
+    const {chat,model} = circus;
+    model.answer('Which color?',question('Which color?'));
+    await chat.open();
+    await chat.send('Which color?');
+    const option = ({app}, text) => app.locator('#chat').locator('.ask-row',{hasText:text}),isOn = (window, text) => option(window,text).getAttribute('aria-checked');
+    await option(circus,'Red').click();
+    const other = await circus.openWindow();
+    await select(other,'Which color?');
+    await becomes(() => isOn(other,'Red'),'true','the answer');
+    await option(circus,'Blue').click();
+    await becomes(() => isOn(other,'Blue'),'true','the other answer');
+    await option(other,'Red').click();
+    await becomes(() => isOn(circus,'Red'),'true','the answer back');
   },
 
   async 'a result that the user read in one app is read in the other'(circus) {

@@ -23,24 +23,39 @@ module.exports = function createCopy({storage,window,fault}) {
   const queue = keysOf(QUEUE + window + '/').sort().map(key => ({key,operation:read(key)}));
   let serial = Number(queue.at(-1)?.key.slice(-DIGITS) ?? 0);
 
+  function clear() {
+    for (const key of keysOf(COPY)) storage.removeItem(key);
+  }
   function store(write) {
     try {write()}
     catch (error) {
-      // Half of a copy must not look like a whole one.
-      storage.removeItem(ABOUT);
+      // Half of a copy must not look like a whole one, and the window and its queue need the place.
+      clear();
       fault('The copy of the list was not stored:',error);
     }
   }
   function storeQueued({key,operation}) {
-    try {storage.setItem(key,JSON.stringify(operation))}
-    catch (error) {fault('A change of the list is only in this window:',error)}
+    const text = JSON.stringify(operation);
+    try {storage.setItem(key,text)}
+    catch {
+      // Core has all of the copy, but nobody else has this change.
+      clear();
+      try {storage.setItem(key,text)}
+      catch (error) {fault('A change of the list is only in this window:',error)}
+    }
   }
 
-  /** The stored copy is always whole up to its number. So a window that is behind another one leaves it as it is. */
-  function storeNews(news, isWhole) {
-    const stored = read(ABOUT);
-    if (!isWhole && (stored?.generation !== news.generation || stored.rev >= news.rev)) return;
-    if (isWhole) for (const key of keysOf(COPY)) storage.removeItem(key);
+  /** The stored copy is always whole up to its number. So a window that is behind another one leaves it as it is.
+   * from: the number that the news come after. */
+  function storeNews(news, isWhole, from) {
+    const stored = read(ABOUT),isSame = stored?.list === news.list && stored.generation === news.generation;
+    if (isSame ? stored.rev >= news.rev : !isWhole) return;
+    if (isWhole) clear();
+    // Between the stored copy and these news are others, which only this window has.
+    else if (stored.rev < from) {
+      clear();
+      news = {removed:[],rows:[...rows.values()],parts:[...parts.values()]};
+    }
     for (const id of news.removed) {
       storage.removeItem(COPY + 'row/' + id);
       for (const key of keysOf(COPY + 'part/' + JSON.stringify([id]).slice(0,-1) + ',')) storage.removeItem(key);
@@ -58,6 +73,7 @@ module.exports = function createCopy({storage,window,fault}) {
     part:(row, key) => parts.get(partKey({row,key})),
     /** Takes an answer of GET /list. isWhole: it has everything and not only the news. */
     take(news, isWhole) {
+      const from = about?.rev;
       about = {list:news.list,generation:news.generation,rev:news.rev};
       if (isWhole) for (const map of [rows,parts]) map.clear();
       for (const id of news.removed) {
@@ -66,7 +82,7 @@ module.exports = function createCopy({storage,window,fault}) {
       }
       for (const row of news.rows) rows.set(row.id,row);
       for (const part of news.parts) parts.set(partKey(part),part);
-      store(() => storeNews(news,isWhole));
+      store(() => storeNews(news,isWhole,from));
     },
 
     /** The operations that Core has not confirmed, the oldest first. */
@@ -82,11 +98,14 @@ module.exports = function createCopy({storage,window,fault}) {
       if (operation) storeQueued(Object.assign(queue[at],{operation}));
       else storage.removeItem(queue.splice(at,1)[0].key);
     },
-    /** Those of windows that ended before Core confirmed them. A window that is still open sends its own too: Core does
-     * nothing the second time. */
+    /** Takes those of windows that ended before Core confirmed them into this queue. A window that is still open sends its own
+     * too: Core does nothing the second time. */
     takeOver() {
-      return keysOf(QUEUE).filter(key => !key.startsWith(QUEUE + window + '/')).sort()
-        .map(key => ({operation:read(key),done:() => storage.removeItem(key)}));
+      for (const key of keysOf(QUEUE).filter(key => !key.startsWith(QUEUE + window + '/')).sort()) {
+        const operation = read(key);
+        storage.removeItem(key);
+        this.add(operation);
+      }
     }
   };
 };

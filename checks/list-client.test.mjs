@@ -112,7 +112,6 @@ test('Another window sends what a closed one could not send', async context => {
   one.link.off = true;
   await one.do('Rename',{op:'set',id:'a',fields:{name:'offline'}});
   const next = createWindow(core,{storage:one.storage});
-  await next.client.sendForOthers();
   await next.open();
   assert.deepEqual(next.names(),['offline','b','c']);
   assert.deepEqual(createCopy({storage:one.storage,window:one.name}).queue(),[]);
@@ -311,4 +310,69 @@ test('A full storage does not stop the list', async () => {
   assert.deepEqual(other.names(),['first','b','c']);
   assert.ok(one.faults.length);
   assert.equal(createCopy({storage:one.storage,window:'x'}).about(),null,'half of a copy does not count');
+});
+
+test('All that the user typed in a window that closed without Core arrives', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {core,one,other} = await two();
+  one.link.off = true;
+  for (const text of ['one','one two','one two three']) await one.do('Update',draft('a',text));
+  await other.do('Update',draft('a','other'));
+  const next = createWindow(core,{storage:one.storage});
+  await next.open();
+  assert.equal(next.texts.get('a draft'),'other\none two three');
+  await other.client.refresh();
+  assert.equal(other.texts.get('a draft'),'other\none two three');
+  assert.deepEqual(next.copy.queue(),[]);
+});
+
+test('An older whole answer leaves no gap in the stored copy', async () => {
+  const {core,one} = await two(),{ask} = core;
+  // A window that starts gets its first answer late.
+  const late = createWindow(core,{storage:one.storage}),old = (await ask({method:'GET',path:'/list?after=0'})).body;
+  await one.do('Rename',{op:'set',id:'a',fields:{name:'new'}});
+  late.copy.take(old,true);
+  await one.do('Rename',{op:'set',id:'b',fields:{name:'newer'}});
+  const {about,rows} = createCopy({storage:one.storage,window:'x'});
+  assert.equal(about().rev,core.about.rev);
+  assert.deepEqual(rows().map(({fields}) => fields.name).sort(),['c','new','newer']);
+});
+
+test('News that the stored copy does not reach replace it as a whole', async () => {
+  const {core,one} = await two(),old = (await core.ask({method:'GET',path:'/list?after=0'})).body;
+  await one.do('Rename',{op:'set',id:'a',fields:{name:'new'}});
+  one.storage.setItem('circus.list/copy/about',JSON.stringify({list:old.list,generation:old.generation,rev:old.rev}));
+  one.storage.setItem('circus.list/copy/row/a',JSON.stringify(old.rows.find(({id}) => id === 'a')));
+  await one.do('Rename',{op:'set',id:'b',fields:{name:'newer'}});
+  assert.deepEqual(createCopy({storage:one.storage,window:'x'}).rows().map(({fields}) => fields.name).sort(),['c','new','newer']);
+});
+
+test('A full storage gives the place of the copy to the changes', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {one} = await two(),{storage} = one,{setItem} = storage;
+  one.link.off = true;
+  const isCopyThere = () => storage.getItem('circus.list/copy/about') !== null;
+  storage.setItem = function (key, text) {
+    if (isCopyThere()) throw new Error('The storage is full');
+    return setItem.call(this,key,text);
+  };
+  one.client.change({name:'Rename',changes:[{op:'set',id:'a',fields:{name:'kept'}}]});
+  storage.setItem = setItem;
+  assert.equal(createCopy({storage,window:one.name}).queue().length,1);
+  assert.deepEqual(one.faults,[]);
+});
+
+test('A chat that was deleted before its first message went out does not stop the window', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {core,one,other} = await two();
+  one.link.off = true;
+  await one.do('Start',{op:'set',id:'a',identity:identityOf('mine'),fields:{}});
+  await one.do('Delete',{op:'remove',id:'a'});
+  await other.do('Start',{op:'set',id:'a',identity:identityOf('theirs'),fields:{}});
+  await other.do('Rename',{op:'set',id:'b',fields:{name:'seen'}});
+  one.link.off = false;
+  await one.client.refresh();
+  assert.deepEqual(one.names(),['seen','c']);
+  assert.deepEqual(one.copy.queue(),[]);
+  assert.equal(core.about.rev,one.copy.about().rev);
 });

@@ -92,7 +92,7 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id(),get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     commands:()=>extensions.emit('commands'),

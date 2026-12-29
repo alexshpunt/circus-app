@@ -343,10 +343,9 @@ function enableProjects(owner,initial){
       if(terminals)runner.agents?.endShells(terminals);
       shell.drop(item);
     },
-    // Another window gave the chat a new session. Its page opens again with it and keeps the draft.
-    replace(item,stored){
-      const frame=chatFrame(item.id),id=initial.id+':'+item.id;
-      const draft=(frame&&api(frame)?.projects?api(frame).draft():owner.savedChats[id]?.draft);
+    // Another window gave the chat a new session. Its page opens again with it and the draft.
+    replace(item,stored,draft){
+      const id=initial.id+':'+item.id;
       shell.drop(item);
       item.stored=stored;
       if(draft)owner.savedChats[id]={session:{id,synthetic:true,history:item.history,...stored},draft};

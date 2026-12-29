@@ -6,6 +6,8 @@ const mergeLists = require('list/merge-lists');
 const knownParts = new Map(),editedChats = new Set();
 // The keys of the parts that a chat of this window had. It takes only these out of the list.
 const ownKeys = new Map();
+// The data of extensions that this window changed. Another window of the app writes to the same storage, and tells its own changes.
+const editedData = new Set();
 const partsOf = id => knownParts.get(id) ?? knownParts.set(id,new Map()).get(id);
 
 function editParts(item) {
@@ -20,7 +22,7 @@ function partChanges() {
     const known = partsOf(item.id),parts = chatParts(item),before = ownKeys.get(item.id) ?? [];
     for (const key of new Set([...parts.keys(),...before])) {
       const value = parts.get(key) ?? null;
-      if (isSamePart(key,value,known.get(key))) continue;
+      if (key.startsWith('extension/') && !editedData.delete(item.id + key) || isSamePart(key,value,known.get(key))) continue;
       known.set(key,value);
       changes.push({op:'part',row:item.id,key,value});
     }
@@ -45,17 +47,45 @@ function currentParts() {
   }
   return all;
 }
+/** What the next start needs to find changes of an earlier version, which does not know the list: {ID of a chat: {draft, comments}}. */
+function toldParts() {
+  const all = {};
+  for (const {id,kind} of shared.all()) {
+    const item = kind === 'chat' && get(id),draft = item && sharedDraft(item)?.text,comments = item ? shell.commentsOf(item).map(({id}) => id) : [];
+    if (draft || comments.length) all[id] = {draft,comments};
+  }
+  return all;
+}
+/** The drafts and comments that such a version added. It cannot tell an empty draft from one with files, which no start keeps. */
+function editedParts(told) {
+  const changes = [];
+  if (told) for (const {id,kind} of shared.all()) {
+    const item = kind === 'chat' && get(id),{draft = '',comments = []} = told[id] ?? {};
+    if (item) for (const [key,value] of chatParts(item)) {
+      const isDraft = key === 'draft' && value.text && value.text !== draft;
+      if (isDraft) changes.push({op:'part',row:id,key,value,was:draft ? {text:draft} : null});
+      if (key.startsWith('comment/') && !comments.includes(key.slice('comment/'.length))) changes.push({op:'part',row:id,key,value,was:null});
+    }
+  }
+  return changes;
+}
 /** Parts that another window changed: [{row, key, value}]. */
 function takeParts(news) {
+  const before = new Map();
   // A comment and its picture come together, in any order.
-  for (const {row,key,value} of news) partsOf(row).set(key,value);
+  for (const {row,key,value} of news) {
+    before.set(row + key,partsOf(row).get(key));
+    partsOf(row).set(key,value);
+  }
   for (const [row,changed] of Map.groupBy(news,({row}) => row)) {
     const item = get(row);
     if (!item) continue;
     const known = partsOf(row),keys = new Set(changed.map(({key}) => key)),now = chatParts(item);
     for (const [key,value] of known) {
       const isNews = keys.has(key) || key.startsWith('comment/') && keys.has(value?.anchor?.shot?.picture);
-      if (isNews && !isSamePart(key,now.get(key),value)) takePart(item,key,value);
+      // Another window of this app already wrote the data of an extension into the storage, but the extension here has the old one.
+      const shows = key.startsWith('extension/') ? before.get(row + key) : now.get(key);
+      if (isNews && !isSamePart(key,shows,value)) takePart(item,key,value);
     }
     ownKeys.set(row,[...chatParts(item).keys()]);
     // Another window can take out a picture that a new comment of this window has.
@@ -80,6 +110,9 @@ function mergeParts({key,...values}) {
   return key.startsWith('extension/') && isList(values.own) && isList(values.other) ? mergeLists(values) : values.own;
 }
 extensionData.onSet((extension, name) => {
-  const item = get(noteData({extension,name}));
-  if (item) editParts(item);
+  const {row,key} = dataPlace({extension,name}) ?? {};
+  if (!row) return;
+  noteData({extension,name});
+  editedData.add(row + key);
+  editParts(get(row));
 });

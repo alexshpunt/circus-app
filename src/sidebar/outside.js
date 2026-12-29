@@ -117,8 +117,10 @@ function setPlace(item, whole, fields) {
 // Another window sent the first message again, or the first one at all.
 function openAgain(item, stored) {
   const isSeen = workspace.shown(item.id);
+  // They belong to the chat and not to its session. The first chat gets another ID below, so its page is found only now.
+  const draft = shell.draftOf(item),annotations = shell.commentsOf(item);
   const next = item.main ? takeFromMain(item) : item;
-  shell.replace(next,stored);
+  shell.replace(next,{...stored,annotations},draft);
   if (state.selected === next) return selectTopic(next,true,next.parked);
   if (isSeen) shell.open(next.id);
   else if (next.awake && !next.parked) openLater([next]);

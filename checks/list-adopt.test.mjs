@@ -21,7 +21,7 @@ const row = (id, parent = null, fields = {}, session) =>
   ({id,kind:id.startsWith('p') ? 'project' : 'chat',parent,fields:{name:id,...fields},...(session && {identity:JSON.stringify(['','pi',session])})});
 
 /** A window as it was stored: its rows, drafts, marks and pairs of IDs. */
-function createWindow(core, {rows = [],drafts = {},stored = {own:{window:randomUUID(),pairs:[]},listed:[]},storage = createStorage()} = {}) {
+function createWindow(core, {rows = [],drafts = {},edited = [],stored = {own:{window:randomUUID(),pairs:[]},listed:[]},storage = createStorage()} = {}) {
   const shown = createRows(),texts = new Map(Object.entries(drafts)),listed = new Set(stored.listed),faults = [],own = structuredClone(stored.own);
   const window = {faults,texts,storage,ask:core.ask,kept:stored};
   let take,changed;
@@ -30,7 +30,7 @@ function createWindow(core, {rows = [],drafts = {},stored = {own:{window:randomU
   const shared = shareList({host,storage,own,fault:(...fault) => faults.push(fault.join(' ')),
     keep() {window.kept = structuredClone({own,listed:[...listed]})},
     tree:{
-      rows:() => shown.all(),parts:() => [...texts].map(([row,value]) => ({row,key:'draft',value})),
+      rows:() => shown.all(),parts:() => [...texts].map(([row,value]) => ({row,key:'draft',value})),edited:() => edited,
       isListed:id => listed.has(id),list(ids) {for (const id of ids) listed.add(id)},
       onOperation(taker) {take = taker},
       show({changes,parts}) {
@@ -38,7 +38,7 @@ function createWindow(core, {rows = [],drafts = {},stored = {own:{window:randomU
         for (const {op,id} of changes) if (op === 'add') listed.add(id);
         for (const {row,value} of parts) texts.set(row,value);
       },
-      merge:({own,other}) => [other,own].filter(Boolean).join('\n')
+      merge:({own,other,base}) => own === base ? other : [other,own].filter(Boolean).join('\n')
     }});
   return Object.assign(window,{
     connect:shared.connect,news:() => changed(),shares:() => !!take,
@@ -77,7 +77,7 @@ test('The window ends in the middle of the import, and nothing comes twice', asy
     return answer;
   };
   await one.connect();
-  assert.equal(one.shares(),false);
+  assert.deepEqual(one.kept.listed,[],'no row counts as shared');
   const again = one.again();
   await again.connect();
   assert.deepEqual(again.rows(),shop);
@@ -173,4 +173,93 @@ test('Without Core the window starts with its copy and sends its changes later',
   await again.news();
   await one.connect();
   assert.equal(one.rows().at(-1).fields.name,'offline');
+});
+
+test('A draft of a second app stays when the first one sent its own', async () => {
+  const core = createListCore(),one = createWindow(core,{rows:[row('n1',null,{},'pay')],drafts:{n1:'sent'}});
+  await one.connect();
+  one.texts.set('n1',null);
+  await one.do({op:'part',row:'n1',key:'draft',value:null});
+  const other = createWindow(core,{rows:[row('n9',null,{},'pay')],drafts:{n9:'not sent'}});
+  await other.connect();
+  assert.equal(other.texts.get('n9'),'not sent');
+  await one.news();
+  assert.equal(one.texts.get('n1'),'not sent');
+});
+
+test('What the user does before the second try of an import is not lost', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const core = createListCore(),one = createWindow(core,{rows:shop,drafts:{n4:'one'}});
+  let hasImport = false;
+  one.ask = async request => {
+    if (hasImport) throw new Error('The connection broke');
+    hasImport = request.path === '/list/imports';
+    return core.ask(request);
+  };
+  await one.connect();
+  one.texts.set('n4','one two');
+  one.do({op:'set',id:'n4',fields:{name:'Later'}},{op:'part',row:'n4',key:'draft',value:'one two'});
+  await new Promise(resolve => setImmediate(resolve));
+  one.ask = core.ask;
+  await one.connect();
+  const next = createWindow(core);
+  await next.connect();
+  assert.deepEqual(next.names(),['p1','  n2','  n3','Later']);
+  assert.match(next.texts.get('n4'),/one two$/);
+  assert.equal(one.names().at(-1),'Later');
+});
+
+test('A helper that only this window has comes in below a chat that Core knows', async () => {
+  const core = createListCore(),one = createWindow(core,{rows:[row('n1',null,{},'pay')]});
+  await one.connect();
+  const other = createWindow(core,{rows:[row('n5',null,{},'pay'),row('n6','n5',{},'test')]});
+  await other.connect();
+  assert.deepEqual(other.faults,[]);
+  await one.news();
+  assert.deepEqual(one.names(),['n1','  n6']);
+});
+
+test('A list that Core refused is not sent again by this window', async () => {
+  const core = createListCore(),one = createWindow(core,{rows:shop});
+  let imports = 0;
+  one.ask = async request => {
+    const answer = await core.ask(request);
+    if (request.path === '/list/imports') imports++;
+    if (request.method === 'GET') for (const each of answer.body.rows) each.fields.name = 'other';
+    return answer;
+  };
+  await one.connect();
+  await one.news();
+  assert.equal(imports,1);
+  assert.deepEqual(one.rows(),shop);
+});
+
+test('A window without its copy keeps its rows when Core lost the list, and not those that were deleted', async () => {
+  const core = createListCore(),one = createWindow(core,{rows:shop});
+  await one.connect();
+  const other = createWindow(core);
+  await other.connect();
+  await other.do({op:'remove',id:'n3'});
+  const later = one.again({storage:createStorage()});
+  await later.connect();
+  assert.deepEqual(later.names(),['p1','  n2','n4']);
+  core.lose();
+  const last = later.again({storage:createStorage()});
+  await last.connect();
+  assert.deepEqual(last.names(),['p1','  n2','n4']);
+  const next = createWindow(core);
+  await next.connect();
+  assert.deepEqual(next.names(),['p1','  n2','n4']);
+});
+
+test('A draft that changed while the window did not share is a change of this window', async () => {
+  const core = createListCore(),one = createWindow(core,{rows:shop,drafts:{n4:'old'}});
+  await one.connect();
+  one.texts.set('n4','by an earlier version');
+  const later = one.again({edited:[{op:'part',row:'n4',key:'draft',value:'by an earlier version',was:'old'}]});
+  await later.connect();
+  assert.match(later.texts.get('n4'),/by an earlier version/);
+  const next = createWindow(core);
+  await next.connect();
+  assert.match(next.texts.get('n4'),/by an earlier version/);
 });

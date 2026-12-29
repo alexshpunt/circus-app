@@ -6,7 +6,7 @@ const attachTo = require('real/screens');
  * links: the connections of the page to the agent hosts. place(): the machine and the folder of the chat now.
  * kept: {get(), set(value)}, saved with the chat: {chat, machines}. chat: the name that the core has for this chat, because
  * a new chat has no session yet. machines: where it started terminals, '' for this computer. kept.name(): the ID of its row, so that
- * all windows give the chat the same name.
+ * all windows give the chat the same name. Nothing for an old ID such as n157, which another chat of another app can have too.
  * changed(): the list is another one. The other functions: see `terminals` in extensions/api.js.
  */
 module.exports = function createOwnTerminals({links,place,kept,toClock,changed}) {

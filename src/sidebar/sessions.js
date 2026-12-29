@@ -98,6 +98,7 @@ function updateSession(session, item) {
 
 // Store IDs instead of parent pointers so the native live preview can round-trip JSON.
 function snapshot() {
+  if (shell.agents) keepShared();
   function copy({parent,children,...item}) {
     // A reload would leave a fork without a session.
     return {...item,children:children.filter(child => !child.forking).map(copy)};

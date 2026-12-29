@@ -24,7 +24,7 @@ function inOrder(rows) {
 }
 
 /**
- * ask({method, path, body}): resolves with {status, body}, and rejects when Core is not there.
+ * ask({method, path, body}): resolves with {status, body}, and rejects when Core is not there. Then the client tries again.
  * copy: see copy.js. pairs: those of the last start, see ids.js. keepPairs(pairs) stores them. newId(): a new ID.
  * collect(): the window calls change() for all that it did not tell yet. It runs right before show().
  * show({changes, parts}): what the window has to change now. changes: as in rows.js. parts: [{row, key, value}].
@@ -35,10 +35,12 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   const ids = createIds({pairs,newId}),shown = createRows();
   // The value of each part in the window as JSON, and the number of the value in Core that it began from.
   const shownParts = new Map(),began = new Map();
+  // The values that were equal to these, so that a picture is not compared with each key.
+  const compared = new Map();
   let running,again = false,retry,isOpen = false;
 
   async function request(method, path, body) {
-    const answer = await ask({method,path,body});
+    const answer = await ask({method,path,body}).catch(cause => {throw Object.assign(new Error('Circus Core is not there',{cause}),{isAway:true})});
     if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `The list answered ${answer.status}`),{status:answer.status});
     return answer.body;
   }
@@ -76,8 +78,15 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       changes.push({op:'remove',id});
       shown.apply([{op:'remove',id}]);
     }
-    const news = parts.filter(part => JSON.stringify(part.value) !== shownParts.get(partKey(part)));
-    for (const part of news) shownParts.set(partKey(part),JSON.stringify(part.value));
+    const news = parts.filter(part => {
+      const key = partKey(part);
+      if (compared.has(key) && compared.get(key) === part.value) return false;
+      compared.set(key,part.value);
+      const text = JSON.stringify(part.value);
+      if (text === shownParts.get(key)) return false;
+      shownParts.set(key,text);
+      return true;
+    });
     for (const part of copy.parts()) began.set(partKey(part),part.rev);
     return {changes,parts:news};
   }
@@ -94,6 +103,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     // A backup took the place of the list, or it is the list of another Core. The copy brings back what is missing there.
     if (about && (news.list !== about.list || news.generation !== about.generation || news.rev < about.rev)) return restore(about);
     copy.take(news,!about);
+    return news;
   }
   async function restore({list,generation}) {
     const {ids:given} = await request('POST','/list/restore',{list,generation,rows:copy.rows(),parts:copy.parts()});
@@ -102,6 +112,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     if (lost.length) throw new Error(`The list did not take back ${lost.length} rows`);
     for (const [old,core] of Object.entries(given)) if (old !== core) pair(ids.ownOf(old),core);
     copy.take(news,true);
+    return news;
   }
 
   // Two windows sent the first message of the same new chat. Each has a session now, and the second one gets a row of its own.
@@ -112,6 +123,8 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       const taken = op === 'set' && identity && rows.get(id)?.identity;
       if (!taken || taken === identity || taken === was) continue;
       const own = ids.ownOf(id),core = newId(),row = shown.all().find(row => row.id === own);
+      // The chat was deleted here meanwhile.
+      if (!row) continue;
       pair(own,core);
       changes ??= [...operation.changes];
       changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
@@ -182,8 +195,9 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     do {
       again = false;
       await read();
-      while (await send());
-      tell();
+      try {while (await send());}
+      // An operation that does not go out must not hold the news.
+      finally {tell()}
     } while (again);
   }
   /** Sends what waits and reads what is new. Without Core it tries again later. */
@@ -192,7 +206,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     again = true;
     clearTimeout(retry);
     running ??= exchange().catch(error => {
-      if (error.status) fault('The list cannot be read:',error);
+      if (!error.isAway) fault('The list is not up to date:',error);
       again = false;
       retry = setTimeout(refresh,RETRY_MS);
     }).finally(() => {
@@ -205,12 +219,14 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   const queue = ({name,changes}) => copy.add({id:newId(),name,changes});
 
   return {
-    request,read,pair,refresh,
-    /** From now on the window shows the list of Core. rows, parts: what it showed before. operations: what changed since then. */
+    request,read,pair,refresh,coreOf:ids.coreOf,
+    /** From now on the window shows the list of Core. rows, parts: what it showed before. operations: what changed since then.
+     * A change of a part there can have `was`: the value that it began from. */
     open({rows,parts,operations = []}) {
       shown.compare(rows);
       for (const part of parts) shownParts.set(partKey(part),JSON.stringify(part.value));
       operations.forEach(this.change);
+      copy.takeOver();
       isOpen = true;
       tell();
       return refresh();
@@ -221,19 +237,13 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       shown.apply(changes);
       const own = changes.map(change => {
         if (change.op !== 'part') return ids.forCore(change.identity && change.op === 'set' ? {...change,was:known.get(change.id)?.identity ?? null} : change);
-        const was = JSON.parse(shownParts.get(partKey(change)) ?? null),part = ids.forCore(change);
-        shownParts.set(partKey(change),JSON.stringify(change.value));
+        const key = partKey(change),{was = JSON.parse(shownParts.get(key) ?? null)} = change,part = ids.forCore(change);
+        shownParts.set(key,JSON.stringify(change.value));
+        compared.delete(key);
         return {...part,from:began.get(partKey(part)) ?? 0,was};
       });
       queue({name,changes:own});
       refresh();
-    },
-    /** What windows that ended could not send any more. */
-    async sendForOthers() {
-      for (const {operation,done} of copy.takeOver()) {
-        await post(operation);
-        done();
-      }
     }
   };
 };
