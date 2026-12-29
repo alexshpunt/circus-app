@@ -20,7 +20,7 @@ function createProject(parent) {
   const draft = {parent};
   let path = '';
   showDialog(creationLabel('New project',parent), `<label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
-    ${appearanceControls(draft)}
+    ${appearanceControls()}
     <div class="default-folder"><span id="folder-label">Default folder</span>
       <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name" title="Only new chats in this project use this folder"><span id="folder-name">Automatic</span>${chevron()}</button>
       <div class="folder-place"></div></div>${formEnd('Create')}`, pressed => {
@@ -32,12 +32,12 @@ function createProject(parent) {
       return;
     }
     const project = group(name);
-    project.appearance = readAppearance();
+    project.appearance = chosenLook();
     dialog.close();
     project.path = path;
     render(attach(parent,project));
   });
-  previewAppearance(draft);
+  const chosenLook = previewAppearance(draft);
   // The dialog is modal, so the menu stands in it. A press on a row is no press on a button of the dialog.
   const place = $('.folder-place'),pickFolder = createFolderMenu({root:place,page:shell.page,folders}),button = $('#folder');
   place.onclick = event => event.stopPropagation();

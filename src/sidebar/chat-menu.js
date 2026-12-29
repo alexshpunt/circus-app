@@ -5,7 +5,7 @@ function chatMenu(item) {
   const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
   const noProcess = !item.awake || item.parked || starts || stops;
   return [
-    {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:chatAccent(item.appearance?.color)},
+    {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:colorValue(item.appearance?.color)},
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
@@ -60,7 +60,7 @@ function askToSleep(item) {
 function renameChat(item) {
   const box = openPiece(item,{
     label:'Rename chat',
-    content:`<label>Name<input type="text" value="${esc(item.name)}" autocomplete="off" spellcheck="false"></label>`,
+    content:`<input type="text" aria-label="Name" value="${esc(item.name)}" autocomplete="off" spellcheck="false">`,
     keep() {
       const name = box.querySelector('input').value.trim();
       if (name && name !== item.name) setChatName(item,name);
@@ -92,19 +92,33 @@ function changeChatIcon(item) {
   box.querySelector('input:checked').focus();
 }
 
-// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
-async function forkChat(item) {
-  const {path,harness,appearance} = item,before = state.selected;
-  // The fork belongs to the user, so it is no helper, also when its chat is one.
-  const parent = projectOf(item),row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
-  const fork = topic('Fork: '+item.name,path,{harness,forking:true,agent:{state:'working'},...(appearance && {appearance:{...appearance}})});
+// The fork belongs to the user, so it is no helper, also when its chat is one.
+function addFork(item, more) {
+  const {path,harness,appearance} = item,parent = projectOf(item);
+  const row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
+  const fork = topic('Fork: '+item.name,path,{harness,...more,...(appearance && {appearance:{...appearance}})});
   fork.parent = parent;
   parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
+  return fork;
+}
+const forkedChat = ({name}, stored, history) =>
+  ({agent:agentOf(history?.at(-1)),stored:{...stored,title:name,named:true},...(history && {history})});
+// A fork from an answer opens at once: its session comes with the first message. stored: what its page starts with.
+function forkFrom(item, {history,...stored}) {
+  // A chat of the samples has no agent that sleeps.
+  const fork = addFork(item,{awake:!stored.real});
+  Object.assign(fork,forkedChat(fork,stored,history));
+  selectTopic(fork);
+}
+// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
+async function forkChat(item) {
+  const before = state.selected;
+  const fork = addFork(item,{forking:true,agent:{state:'working'}});
   render(fork);
   try {
     const {history,...stored} = await shell.fork(item);
     delete fork.forking;
-    Object.assign(fork,{agent:agentOf(history?.at(-1)),stored:{...stored,title:fork.name,named:true},...(history && {history})});
+    Object.assign(fork,forkedChat(fork,stored,history));
   } catch (error) {
     fork.parent.children.splice(fork.parent.children.indexOf(fork),1);
     render();

@@ -17,7 +17,10 @@ function showTake(phase){
   recorder.querySelector('.note').textContent=
     {recording:'',working:'Transcribing…',failed:'No text came back. The recording is kept.'}[phase];
   keepTake.disabled=sendTake.disabled=phase!=='recording';
+  extensions.emit('recording');
 }
+// The text goes into the draft that the user sees, so nothing comes later.
+function keepsTake(){return false}
 function startDictation(){
   if(connecting||disconnected||speechMode)return;
   openSoundRow(recorder,'dictate');showTake('recording');
@@ -45,7 +48,7 @@ function insertDictation(text){
   draftEditor.changed();draftEditor.reconcile();
 }
 function closeDictation(){
-  clock.cancel(take.timer);take=null;
+  clock.cancel(take.timer);take=null;recorder.dataset.phase='';
   closeSoundRow(recorder);
 }
 $('dictate').onclick=startDictation;

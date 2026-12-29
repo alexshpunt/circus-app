@@ -60,7 +60,7 @@ function stripAt(x, y) {
   });
   return box && {pane:box.pane,strip:strips.get(box.pane.id)};
 }
-// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. The place of the key counts, so they also work with a
+// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. In a side panel they search its tab and all its tabs. The place of the key counts, so they also work with a
 // Russian layout.
 function findKey(event) {
   if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
@@ -71,7 +71,8 @@ function findKey(event) {
   event.stopPropagation();
   // A dialog is over everything, so nothing behind it opens.
   if (isIn('dialog')) return;
-  const {demo} = shell.current();
+  const {demo} = shell.current(),{panelFind} = demo;
+  if (!isHidden() && panelFind?.holds(event.target)) return event.shiftKey ? panelFind.openAll() : panelFind.openTab();
   if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
   else demo.find?.open();
 }
@@ -116,10 +117,20 @@ function show(id) {
 }
 // The old space stays on the screen until the new chat can replace it.
 let pressed = false;
+// A chat that leaves the screen ends its recording and puts the caret back into its message. That is no choice of the user.
+let isLeaving = false;
+function leaveScreen(frame) {
+  isLeaving = true;
+  try {
+    frame.contentWindow.demo?.leave();
+  } finally {
+    isLeaving = false;
+  }
+}
 function commit() {
   space = wanted;
   wanted = null;
-  if (covered && covered !== space.active) shell.frame(covered).contentWindow.demo.leave();
+  if (covered && covered !== space.active) leaveScreen(shell.frame(covered));
   place();
   shell.activate(space.active,pressed);
   resumePage();
@@ -145,7 +156,7 @@ function loaded(id) {
   doc.getElementById('titlebar').classList.add('with-sidebar');
   // A press or the focus in a chat makes its pane the active one. Neither may move the focus.
   const use = () => {
-    if (!space || space.active === id || frame.hidden) return;
+    if (isLeaving || !space || space.active === id || frame.hidden) return;
     pressed = true;
     chats.select(id,true);
     pressed = false;
@@ -202,7 +213,7 @@ function place() {
   }
   for (const frame of shell.frames()) {
     const hidden = !seen.has(frame);
-    if (hidden && !frame.hidden) frame.contentWindow.demo?.leave();
+    if (hidden && !frame.hidden) leaveScreen(frame);
     frame.hidden = hidden;
     if (!hidden) frame.contentWindow.demo?.comeToFront();
   }

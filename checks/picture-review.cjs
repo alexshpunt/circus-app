@@ -190,7 +190,7 @@ async function check(page, shot, narrow) {
   await page.mouse.down();
   await page.mouse.move(field.x + 120, field.y + 30, {steps:5});
   await page.mouse.up();
-  await at('.picture-bar .color-hex').fill('#8a3ffc');
+  await at('.picture-bar .color-value').fill('#8a3ffc');
   await shot('rainbow');
   assert.equal((await outline())[0], '#8a3ffc');
   await key('Escape');
@@ -251,7 +251,7 @@ async function check(page, shot, narrow) {
   await at('[data-ink=blue]').click();
   for (const [kind, name] of [['width', 'medium'], ['dash', 'solid']]) {
     await at(`[data-choice=${kind}]`).click();
-    await at(`[data-${kind}=${name}]`).click();
+    await at(`.line-menu [data-${kind}=${name}]`).click();
   }
   await at('.review-page:visible').focus();
   // What is not clear stays as it is: a tick, a wave, a letter, a triangle, an open curve, a scribble.

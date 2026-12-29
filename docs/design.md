@@ -30,6 +30,7 @@ What the user said stands in italics below the player, because it is a reading o
 
 - An agent that hears gets the recording at once and never the transcript. The transcript comes later. **Try again** makes only the transcript, and the message does not go again.
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
+- A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
 ### Settings of one chat
@@ -44,20 +45,30 @@ The three dots in the header of a chat open a card with the settings that can di
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
 
-- **The user chooses who finds the end of a thought**, with `hc voice turns`. This is a trial, and the page of the settings gets the choice when one way has won.
-- **With `agent` each piece goes at once**, after a pause of 0.5 seconds, or of 0.2 seconds after 10 seconds of speech. The agent takes the pieces into its current work. It decides itself whether the thought is complete, tells with a few words that it listens, and can already read what the talk is about. This costs more answers of the agent, but the history before them comes from its cache.
+- **Each piece goes at once, and the agent finds the end of the thought.** A piece ends after a pause of 0.5 seconds, or of 0.2 seconds after 10 seconds of speech. The agent takes the pieces into its current work. It tells with a few words that it listens, and can already read what the talk is about. The user tried this next to the other ways, and it felt most like a talk. It costs more answers of the agent, but the history before them comes from its cache.
+- **The user can choose another way** in Settings → Spoken messages, or with `hc voice turns`. The length of the pauses is not there: nobody can judge such a number by ear, and a wrong one breaks the talk.
+- **The chat shows the pieces as one message until the agent answers.** They have one player with the sound of all, one text and one row of buttons, and the silent work of the agent stands below. A bubble for each piece made one thought look like ten messages. A text or a spoken message of the agent begins a new one, also a short "yes", because otherwise it would stand in the wrong place.
 - **With `typesafe` or `openrouter` a complete thought goes.** People stop in the middle of a sentence to think. After each piece [a judge](../src/built-in/voice/core-turns.ts) reads all words so far. A complete thought goes at once, about a second after the last word. An incomplete one waits for more, at most 6 seconds. All pieces go as one voice message.
 - **This judge is Jev**, a model that only decides. In a trial with 29 Russian texts it made no mistake and answered in 0.17 seconds. It gets the words of the user, so it works only after the user chose it.
-- **Without a judge a pause of 1.2 seconds sends.** [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
+- **With `nobody` a pause of 1.2 seconds sends.** [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
 - **Nobody interrupts the other.** The agent speaks on while the user does, and its next words wait for their turn. The first version stopped the voice at the first words of the user. But a sigh stopped it too, and then the user could not hear the rest.
-- **A quiet sound of two notes tells that a message went**, because the user does not look at the chat. It comes when the agent has the message, and not before.
+- **A quiet sound of two notes tells that a message went**, because the user does not look at the chat. It comes when the agent has the message, and not before. The settings turn it off.
 - **The agent does not write again what it said.** The words stand in the chat with their player. When they are the whole answer, the agent ends its turn without a text.
 - **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line. In a conversation the agent also tells before each larger step what it will do, because silence sounds as if it forgot the user.
 - **The end stops the voice and not the work.** What the user said until then still goes to the agent, because nobody wants to say a long thought again.
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
 - What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
 
-The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
+The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
+
+### Attachments of a draft
+
+- **A draft of one line has its attachments on a shelf above the text.** With the second line they move to the start of the text, and the shelf goes away. The agent gets them there too. Before, old files stayed on the shelf and new ones went into the text, so one message had its files in two places.
+- **In a draft of several lines each new file goes to the cursor**, from the plus menu, from the clipboard and from a drop.
+- **They do not go back to the shelf** when the draft gets shorter, because the field would jump. The next empty draft begins with the shelf again.
+- **A file in the text has the cross of the shelf** under the pointer. Undo brings the file back. Backspace takes a file out too, so Tab does not stop at the cross.
+- **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
+- **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
 
 ## Minimal intervention
 
@@ -74,6 +85,8 @@ The interface moves only as much as the action needs.
 A menu, a popup or a dialog has a shadow and lies above all other content, also above headers that stay at the top. This is true while the user scrolls and resizes the window. Check both what is painted on top and what gets the pointer.
 
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
+
+A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
 
 ## Choices
 
@@ -139,6 +152,14 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, the shelf of attachments and the comment window exist once. A second version drifts away from the first, and the user has to learn both.
 
 Every button has a tooltip, because an icon alone does not say what it does.
+
+## Custom color
+
+A chat, a project and a mark on a picture take any color from one [picker](../src/panels/color-picker.js). A chat and a project open it from the end of one [row of colors](../src/color-choice.js).
+
+- **The picker** has a field for saturation and brightness, a bar for the hue and one line with the value. The button before the value names its format and opens the list: HEX, RGB, HSL, HSB and OKLCH. It is a menu and not a row of buttons, because five names do not fit into a narrow sidebar. All pickers keep the last format.
+- **Any value goes in as it is.** The field reads all these formats, with commas or spaces, and also the names of CSS. A pasted value brings its own format with it, so the user never chooses the format before. The text does not change under the cursor. After the field loses the focus, it shows the color in the usual form. A value that is not complete changes nothing.
+- **No transparency.** The color is mixed with the paper anyway, so the transparency of a pasted value is left out.
 
 ## Two sets of icons
 
@@ -219,7 +240,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 ## Search
 
-[Search](./search.md) has the rules of both searches: over all chats in the sidebar, and in the open chat.
+[Search](./search.md) has the rules of all searches: over all chats in the sidebar, in the open chat, and in the side panel.
 
 The buttons inside a search field are flat, because the field is a recess and a raised plate in it would be a second layer. Their plate comes with the pointer. They keep 4px to each edge of the field, as the buttons of a card do.
 

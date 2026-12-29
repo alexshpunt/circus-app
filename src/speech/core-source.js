@@ -10,7 +10,7 @@ module.exports = function connectTranscription(link) {
   let state = {used:null,models:[],services:[]},reading;
 
   function take(told) {
-    state = {used:told.used === NOBODY ? null : told.used,models:told.models,services:told.services,judge:told.settings?.turns?.judge};
+    state = {used:told.used === NOBODY ? null : told.used,models:told.models,services:told.services,judge:told.settings?.turns?.judge ?? 'agent',hasChime:told.settings?.turns?.chime !== false};
     for (const watcher of [...watchers]) watcher();
     if (state.models.some(({loaded}) => loaded !== undefined)) setTimeout(read,LOADING_MS);
     return state;
@@ -58,7 +58,15 @@ module.exports = function connectTranscription(link) {
       await change('connect',id,...given);
       await finish(id);
     },
-    /** Whether these words of the user are a complete thought. Only with a judge other than the agent in the state. */
+    /** How a conversation finds the end of a thought: {judge, judges: [{id, name, isReady}]}. */
+    turns:() => run('turns'),
+    /** judge: agent, nobody or a service, which needs its key once. */
+    async setTurns({judge,key,hasChime}) {
+      const told = await run('turns',...(judge ? [judge] : []),...(key ? ['--key',key] : []),...(hasChime === undefined ? [] : ['--chime',hasChime ? 'on' : 'off']));
+      await read();
+      return told;
+    },
+    /** Whether these words of the user are a complete thought. Only with a service as the judge in the state. */
     isFinished:async words => (await run('finished','--',words)).isFinished,
     /** Resolves with the words of a WAV recording, or with an empty text. by: {source, model} instead of the chosen one. */
     async transcribe(file, by) {

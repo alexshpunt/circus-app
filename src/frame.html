@@ -169,7 +169,9 @@ body.editing:not(.side-edit) :is(#chat,#activity,#divider){visibility:hidden}
 body.markdown #input{position:absolute;visibility:hidden;left:18px;width:calc(100% - 59px);height:0!important;min-height:0;pointer-events:none}
 body.markdown #rich{display:block;max-height:min(240px,36vh);min-height:19px;overflow:auto;margin-right:var(--draft-gutter,29px);overscroll-behavior:contain}
 body.markdown.editing #rich{max-height:none}
-body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:140px}
+/* The field is low until the user expands it. Its files are as small as on the shelf, so that the text keeps its place. */
+body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:64px}
+body.markdown:not(.editing) .ProseMirror .resource :is(video,audio){display:none}
 body.editing #rich{flex:1;min-height:0}
 .ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;line-height:1.55;cursor:text}
 .ProseMirror-selectednode{outline:2px solid var(--text)}
@@ -431,9 +433,11 @@ function renderQueue(){
   }
   const owner=$('chat').lastElementChild;
   if(queued.parentNode!==owner)owner.appendChild(queued);
-  patchContent(queued,st.queue.map(({mode,value})=>`
-    <div class="u-wrap"><div class="bubble md">${draftEditor.render(value)}</div></div>
+  const waiting=pieces?.group(st.queue)??st.queue.map(entry=>[entry]),textOf=group=>group.map(({value})=>value).join('\n\n');
+  patchContent(queued,waiting.map(group=>[group[0].mode,textOf(group),group.length>1?'<div class="joined-sound"></div>':'']).map(([mode,value,sound])=>`
+    <div class="u-wrap"><div class="bubble md">${sound}${draftEditor.render(value)}</div></div>
     <div class="delivery ${mode}" role="status">${deliveryIcons['rpc-'+mode]}${mode==='steer'?'Steer · at the next tool step':'Follow-up · after this turn'}</div>`).join(''));
+  if(pieces)queued.querySelectorAll('.bubble').forEach((bubble,i)=>pieces.play(bubble,waiting[i].length>1?textOf(waiting[i]):''));
 }
 queued.onclick=e=>{
   if(e.target.closest('[data-resume-queue]')&&!st.running&&!disconnected){
@@ -456,7 +460,7 @@ function renderTurn(x,i){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.style.cssText=side.style.cssText=turnStyle(number);
-    main.turn=x;main.number=number;main.user=x.user;
+    main.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button><span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
@@ -473,7 +477,7 @@ function renderTurn(x,i){
   main.classList.toggle('no-steps',!side.childElementCount);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
-  messageFooters?.paint(main,x);answerEntries?.paint(main);
+  drawFooters(main);answerEntries?.paint(main);
   embeds.paint(main,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
@@ -493,6 +497,7 @@ function render(keepScroll){
     if(i===turns.length-1||i===lastShown||row?.turn!==turn||row.number!==firstTurn()+i)renderTurn(turn,i);
   });
   chat.querySelector('.turn:not(:last-child) [data-retry-compact]')?.remove();
+  pieces?.show(turns);
   messageActions();
   renderComposer();
   if(!keepScroll)followColumns();

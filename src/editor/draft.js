@@ -119,6 +119,25 @@ const draftEditor=(()=>{
   shelfStyles.textContent=require('editor/attachment-styles');document.head.append(shelfStyles);
   const attachmentShelf=options=>require('editor/attachment-shelf')({assets,assetView,preview:preview.open,chevron,...options});
   const shelf=attachmentShelf({element:$('shelf'),remove(index){remember();attached.splice(index,1);draw();focus()}});
+  const isPictureOrSpace=node=>node.type===schema.nodes.image||node.isText&&!node.text.trim();
+  // Puts attachments into the first paragraph, where the agent gets them. Undo does not take them out, or they would be lost.
+  function insertFirst(refs){
+    if(!refs.length)return;
+    const {image,paragraph}=schema.nodes,{doc,tr}=view.state,first=doc.firstChild;
+    const nodes=refs.flatMap((src,i)=>[...(i?[schema.text(' ')]:[]),image.create({src,alt:'Attachment'})]);
+    let hasOnlyPictures=first.type===paragraph&&first.childCount>0;
+    first.forEach(node=>{hasOnlyPictures&&=isPictureOrSpace(node)});
+    if(hasOnlyPictures)tr.insert(first.nodeSize-1,[schema.text(' '),...nodes]);
+    else tr.insert(0,paragraph.create(null,nodes));
+    view.dispatch(tr.setMeta('addToHistory',false));
+  }
+  // A draft of several lines has its attachments in the text. Only a skill or a prompt stays on the shelf: it is no part of the text.
+  function emptyShelf(){
+    const refs=attached.filter(src=>!isCommand(src));
+    if(!refs.length)return;
+    attached=attached.filter(isCommand);
+    insertFirst(refs);draw();
+  }
   function updateAttachment(){attachment=assets.get(attached[0]||files[0]?.src)?.name||''}
   function draw(){
     shelf.paint(attached);
@@ -137,6 +156,7 @@ const draftEditor=(()=>{
       document.body.classList.add('markdown');
       setup(schema.nodeFromJSON(s.quoted));
       view.dispatch(view.state.tr.setSelection(TextSelection.atEnd(view.state.doc)));
+      emptyShelf();
     }else if(s.rich&&!active())open();else reconcile();
     focus()}
   function clear(){const wasActive=active();document.body.classList.remove('markdown');attached=[];files=[];previous=input.value='';source=null;forward.length=back.length=0;draw();if(wasActive)focus()}
@@ -167,6 +187,13 @@ const draftEditor=(()=>{
   // Puts a picture next to the message, or in the place of its older version. Returns its address.
   function swapImage(name,url,old){
     const src=attachImage(name,url).slice(14,-1),at=attached.indexOf(old);
+    if(active()){
+      const {doc,tr}=view.state;
+      doc.descendants((node,pos)=>{if(node.type===schema.nodes.image&&node.attrs.src===old)tr.setNodeAttribute(pos,'src',src)});
+      if(tr.docChanged)view.dispatch(tr.setMeta('addToHistory',false));
+      else insertFirst([src]);
+      return src;
+    }
     remember();
     if(at<0)attached.push(src);
     else attached.splice(at,1,src);
@@ -178,10 +205,10 @@ const draftEditor=(()=>{
     host.saveAsset(src,{file,name:file.name||file.type.split('/')[0]||'File',type:file.type,size:file.size});
     return src;
   }
-  function insert(filesToAdd,inline=active()){
+  function insert(filesToAdd){
     const refs=Array.from(filesToAdd,attachFile);
     if(!refs.length)return;
-    if(inline){
+    if(active()){
       const tr=view.state.tr;
       if(tr.selection.$from.parent.type===schema.nodes.code_block){
         const after=tr.selection.$from.after();
@@ -194,13 +221,13 @@ const draftEditor=(()=>{
       remember();attached.push(...refs);draw();focus();
     }
   }
-  /** Puts attachments that the page has already back on the shelf. */
-  function attach(refs){remember();attached.push(...refs.filter(src=>assets.has(src)));draw()}
+  /** Puts attachments that the page has already back into the draft. */
+  function attach(refs){remember();attached.push(...refs.filter(src=>assets.has(src)));draw();if(active())emptyShelf()}
   function insertText(text){
     if(!active())return replacePlain(text);
     view.dispatch(view.state.tr.insertText(text).scrollIntoView());view.focus();
   }
-  $('file').onchange=e=>{insert(e.target.files,false);e.target.value=''};
+  $('file').onchange=e=>{insert(e.target.files);e.target.value=''};
   /*FORMAT*/
   function inline(regex,mark,attrs){return new InputRule(regex,(state,m,start,end)=>{
     const text=m[1];return state.tr.insertText(text,start,end).addMark(start,start+text.length,mark.create(attrs?.(m))).removeStoredMark(mark);
@@ -239,7 +266,10 @@ const draftEditor=(()=>{
     const state=EditorState.create({doc,plugins:[history(),inputRules({rules}),keymap(keys),keymap(textKeys)]});
     if(view){view.updateState(state);return}
     view=new EditorView(rich,{state,attributes:{role:'textbox','aria-label':'Markdown message','aria-multiline':'true'},
-      nodeViews:{image:node=>{let dom=assetView(node.attrs.src);if(dom.nodeType===3){const span=document.createElement('span');span.append(dom);dom=span}return {dom,stopEvent:e=>!!e.target.closest?.('audio,video,a'),ignoreMutation:()=>true}}},
+      nodeViews:{image:(node,view,getPos)=>{
+        const {src}=node.attrs;let dom=assetView(src);
+        if(assets.has(src))return require('editor/inline-file')({content:dom,name:assets.get(src).name||'Attachment',view,getPos,focus});
+        if(dom.nodeType===3){const span=document.createElement('span');span.append(dom);dom=span}return {dom,stopEvent:e=>!!e.target.closest?.('audio,video,a'),ignoreMutation:()=>true}}},
       dispatchTransaction(tr){this.updateState(this.state.apply(tr));if(tr.docChanged)sync()},
       handleKeyDown(v,e){
         if(e.key==='Escape'&&!e.isComposing&&!Pop.isOpen()){
@@ -269,6 +299,7 @@ const draftEditor=(()=>{
       const doc=view.state.doc;
       view.dispatch(view.state.tr.setSelection(TextSelection.between(doc.resolve(map(input.selectionStart)),doc.resolve(map(input.selectionEnd)))));
     }
+    emptyShelf();
     oldSelection=view.state.selection;view.focus();view.dispatch(view.state.tr.scrollIntoView());
   }
   function close(){

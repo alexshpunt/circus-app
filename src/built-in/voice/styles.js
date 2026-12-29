@@ -3,6 +3,7 @@ module.exports = `
 .voice>:is(.voice-sources,form):not([hidden]) {display:grid;gap:12px}
 .voice [hidden] {display:none}
 .voice h3+p {margin-top:-8px}
+.talk-rows:not([hidden]) {display:contents}
 .voice :is(.facts,small,[data-note]) {font-size:13px;line-height:18px;color:var(--muted)}
 .voice .who small {font-weight:400;font-variant-numeric:tabular-nums}
 .voice .settings-agents>li {gap:4px}

@@ -42,7 +42,7 @@ window.demo={
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   ...(panels&&{setTextWidth:width=>textWidth.set(width)}),
-  focusDraft:()=>draftEditor.focus(),find:chatFind,
+  focusDraft:()=>draftEditor.focus(),find:chatFind,panelFind:panels?.search,
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
@@ -58,8 +58,8 @@ window.demo={
     stop();agentTurn.sleep(true);
     if(real)await sleepReal();
   },
-  // The microphone stays with the chat on the screen. The agent works on.
-  leave(){if(speechMode)leaveSpeech();windowPages.leave()},
+  // The microphone stays with the chat on the screen. The agent works on, and what the user sent still arrives.
+  leave(){if(speechMode&&!keepsTake())leaveSpeech();windowPages.leave()},
   isSendingFiles:()=>!!real?.isSendingFiles(),
   // The window shows this chat from now on.
   comeToFront,

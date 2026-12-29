@@ -71,6 +71,8 @@
 #chat .agent-stack>.reply-wrap:first-child:not(:has(>.r-meta)){padding-top:13.2px}
 #chat .turn .u-time,#chat .r-meta{height:39.6px}
 #chat .unasked>:is(.u-time,.u-wrap,.acts){display:none}
+/* Pieces of one thought: one message, and one row of buttons below all of the work. */
+#chat .joined>:is(.u-time,.u-wrap,.delivery,.acts),#chat .goes-on .reply-wrap>.acts{display:none}
 .call .call-actions button{width:26.4px;height:26.4px}
 .call [data-zoom-call]{visibility:hidden}
 .call .clipped [data-zoom-call]{visibility:visible}

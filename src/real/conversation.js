@@ -5,7 +5,7 @@ const createReader = require('real/reader');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first'];
+const SHOWN = ['queue','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first','cursors'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
 // How a turn began.
@@ -23,6 +23,8 @@ module.exports = function createConversation(options) {
   let current = createReader(options),next;
   // Messages from before a replay that wait for the agent. The page before this one sent them, so no reader has them.
   let held = [];
+  // The chat shows the conversation of another session, and the next replay tells its copy.
+  let isCopy = false;
   // The open terminals whose output the agent sends: {id, screen, line}.
   const screens = new Set();
   current.adopt(turns,new Map());
@@ -33,7 +35,7 @@ module.exports = function createConversation(options) {
   // The replay that the chat waits for is complete. Without a known turn there is a gap in between.
   function arrive() {
     const known = new Map(current.items());
-    if (!known.size || !next.before || [...next.items()].some(([id]) => known.has(id))) show();
+    if (isCopy || !known.size || !next.before || [...next.items()].some(([id]) => known.has(id))) show();
   }
 
   // The turns that both readers have: the turn that the chat shows for a turn of the replay.
@@ -46,6 +48,12 @@ module.exports = function createConversation(options) {
       taken.add(shown);
     }
     return pairs;
+  }
+  // A copy can have other IDs, but it ends at the same place.
+  function pairEnds() {
+    const waiting = new Set(current.unanswered().map(({turn}) => turn)),shown = turns.filter(turn => !waiting.has(turn));
+    const count = Math.min(shown.length,next.turns.length);
+    return new Map(Array.from({length:count},(_,at) => [next.turns.at(at - count),shown.at(at - count)]));
   }
   const countItems = turn => KINDS.reduce((count,kind) => count + turn[kind].length,0);
   // The replay can begin in the middle of a turn. The chat keeps what it has from before that place.
@@ -67,12 +75,13 @@ module.exports = function createConversation(options) {
   // Puts the replay in the place of what the chat shows.
   function show() {
     if (!next) return;
-    const told = next.turns,known = new Map(current.items()),pairs = findKnown();
+    const told = next.turns,known = new Map(current.items()),pairs = isCopy ? pairEnds() : findKnown();
     const start = told.findIndex(turn => pairs.has(turn));
     let first = turns.length && current.first + turns.length - told.length,older = [],{before} = next;
     if (start >= 0) {
       const at = turns.indexOf(pairs.get(told[start]));
-      older = turns.slice(0,Math.max(0,at - start));
+      // The older part of a copy loads from the copy.
+      older = isCopy ? [] : turns.slice(0,Math.max(0,at - start));
       first = current.first + at - start - older.length;
       if (older.length) before = current.before;
     }
@@ -89,7 +98,7 @@ module.exports = function createConversation(options) {
         pairs.delete(turn);
         continue;
       }
-      if (isCut && turn === told[0]) {
+      if (isCut && !isCopy && turn === told[0]) {
         const count = countItems(turn);
         joinStart(shown,turn,ids);
         if (countItems(turn) > count || shown.user) before = current.before;
@@ -106,6 +115,8 @@ module.exports = function createConversation(options) {
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
     next.audio ??= current.audio;
+    if (!isCopy) next.keepCursors(current.cursors);
+    isCopy = false;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
     if (current.closing) next.close();
@@ -191,6 +202,8 @@ module.exports = function createConversation(options) {
       next.addOlder(page);
       show();
     },
+    /** The session is a copy of the one that the chat shows. Its replay takes the place of all that is here. */
+    becomeCopy() { isCopy = true; },
     /** The turns of a part of our history that the chat does not show. */
     turnsOf(page) {
       const apart = createReader(options);

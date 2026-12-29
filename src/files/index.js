@@ -2,6 +2,7 @@
 // The tree chooses the file, and a viewer shows it (viewer.js).
 const {rowsOf,artifactRows,createTree} = require('files/tree');
 const {findPlace} = require('contents/places');
+const {readView} = require('panel-find/parts');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 
@@ -58,6 +59,12 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
     viewer.refreshHead();
     notes.refresh();
   }
+  // The search of the panel names the file and not the tab.
+  panels.addToSearch({name:'Files',owns:key => key === root.id,read() {
+    const doc = viewer.current();
+    if (!doc || !document.getElementById('tab-' + root.id)) return [];
+    return [{name:fileName(doc.name),note:doc.name.split('/').slice(0,-1).join('/'),icon:'file',lines:() => readView(doc.page),open:openView}];
+  }});
   function drawHead() {
     const doc = viewer.current();
     root.classList.toggle('no-file',!doc);

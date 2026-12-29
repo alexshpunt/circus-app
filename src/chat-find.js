@@ -1,6 +1,6 @@
 // Search in the open chat. The bar opens under the header, and the conversation makes room for it. A long conversation
 // loads its older parts later, so the agent host counts the places there, and they load when the user goes to them.
-const icon = require('action-icons'),{cross} = require('cross'),{anyOf,phrase} = require('find-text');
+const icon = require('action-icons'),{cross} = require('cross'),{anyOf,phrase} = require('find-text'),{placesIn,unfold} = require('find-places');
 const {arrow,sliders} = require('find-icons');
 const css = require('find-field')+`
 #chatFind:not([hidden]) {grid-area:2/1;align-self:start;position:relative;z-index:3;padding:var(--edge-gap);border-bottom:1px solid var(--rule);background:var(--bg)}
@@ -10,8 +10,6 @@ const css = require('find-field')+`
 ::highlight(found) {background:#ffe39a;color:#393530}
 ::highlight(found-now) {background:#ff9d3c;color:#2b2118}
 `;
-// Text in these stays in the line of the text around it.
-const INLINE = ':not(a,abbr,b,bdi,code,del,em,i,kbd,mark,s,small,span,strong,sub,sup,u)';
 const withoutSpaces = text => text.replace(/\s+/g,'').toLowerCase();
 // How long a page that opens can take, and how often it is asked.
 const OPENING = 20_000,ASK_AGAIN = 100,HOST_DELAY = 200;
@@ -28,7 +26,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     <button class="icon-button older" title="Older (Enter)" aria-label="Older">${arrow('up')}</button><button class="icon-button newer" title="Newer (Shift+Enter)" aria-label="Newer">${arrow('down')}</button>
     <button class="icon-button find-options" title="What to search" aria-label="What to search" aria-expanded="false">${sliders}</button>
     <button class="icon-button shut" title="Close (Esc)" aria-label="Close">${cross}</button></div><div class="find-note" hidden></div>
-    <div class="find-settings" role="group" aria-label="What to search" hidden><h2>Look in</h2>
+    <div class="find-settings" role="group" aria-label="What to search" hidden>
     <label title="What you and the agent wrote"><input type="checkbox" data-part="messages" checked><span>Messages<small>What you and the agent wrote</small></span></label>
     <label title="Commands, files and output of the agent"><input type="checkbox" data-part="steps"><span>Steps<small>Commands, files and output of the agent</small></span></label></div></div>`);
   const bar = document.getElementById('chatFind'),$ = selector => bar.querySelector(selector);
@@ -46,37 +44,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     : part === 'steps' ? parent.closest('.work-list')
     : parent.closest('.bubble,.reply') && !parent.closest('.work-group,.work-part');
 
-  // A place can begin in one element and end in another, such as a bold word. So the texts of a block are one text.
-  function find(pattern, part, home = area) {
-    const found = [],walk = document.createTreeWalker(home,NodeFilter.SHOW_TEXT);
-    let block,nodes = [];
-    const at = index => {
-      const own = nodes.findLast(({start}) => start <= index);
-      return [own.node,index-own.start];
-    };
-    function search() {
-      const text = nodes.map(({node}) => node.data).join('');
-      for (const {0:hit,index} of text.matchAll(pattern)) {
-        if (!hit) continue;
-        const range = document.createRange(),[end,offset] = at(index+hit.length-1);
-        range.setStart(...at(index));
-        range.setEnd(end,offset+1);
-        found.push(range);
-      }
-      nodes = [];
-    }
-    for (let node; (node = walk.nextNode());) {
-      const parent = node.parentElement;
-      if (!node.data || parent.closest('button,time,style,script') || !isWanted(parent,part)) continue;
-      const own = parent.closest(INLINE);
-      if (own !== block) search();
-      block = own;
-      const previous = nodes.at(-1);
-      nodes.push({node,start:previous ? previous.start+previous.node.data.length : 0});
-    }
-    search();
-    return found;
-  }
+  const find = (pattern, part, home = area) => placesIn(home,pattern,parent => isWanted(parent,part));
   function paint() {
     CSS.highlights.set('found',new Highlight(...ranges));
     const current = new Highlight(...ranges[now] ? [ranges[now]] : []);
@@ -99,7 +67,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
   function show() {
     paint();
     if (!ranges[now]) return;
-    for (let node = ranges[now].startContainer.parentElement; node; node = node.parentElement) if (node.localName === 'details') node.open = true;
+    unfold(ranges[now]);
     requestAnimationFrame(() => {if (ranges[now]) scrollTo(ranges[now])});
   }
   const isKnown = () => older !== undefined;

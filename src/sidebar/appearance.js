@@ -19,14 +19,11 @@ function projectAppearance({appearance}) {
 function projectIcon({icon}) {
   return `<img class="project-icon" draggable="false" alt="" src="${libraryIcons.get(icon)}">`;
 }
-function projectStyle({color}) {
-  return color ? `style="--surface:color-mix(in srgb,${projectColors[color]} 14%,var(--sheet))"` : '';
-}
-function lookChoices(label, name, options, chosen, draw) {
-  const inputs = Object.keys(options).map(value => `<label title="${value || 'No color'}">
-    <input type="radio" name="${name}" value="${value}" aria-label="${value || 'No color'}" ${value === chosen ? 'checked' : ''}>
-    ${draw(value)}</label>`);
-  return `<fieldset class="${name}-choices"><legend>${label}</legend><div class="look-choices">${inputs.join('')}</div></fieldset>`;
+// A color is a name from projectColors or '#rrggbb', for a chat too.
+const colorValue = color => color ? projectColors[color] ?? color : '';
+const projectSurface = ({color}) => color ? `color-mix(in srgb,${colorValue(color)} 14%,var(--sheet))` : '';
+function projectStyle(look) {
+  return look.color ? `style="--surface:${projectSurface(look)}"` : '';
 }
 // A new project has all choices in one window. The menu of a project opens them one at a time.
 const createIconPicker = require('icon-picker');
@@ -36,16 +33,16 @@ function projectIconPicker({icon,choose,toggled}) {
   picker.show(icon);
   return picker;
 }
-const colorChoices = ({color}) => lookChoices('Color','color',{'':'',...projectColors},color,
-  name => name ? `<span style="background:${projectColors[name]}"></span>` : '<span class="look-none"></span>');
-function appearanceControls(project) {
-  const look = projectAppearance(project);
-  return `<div id="appearance"><div id="preview"></div><div id="icons"></div>${colorChoices(look)}</div>`;
+const createColorChoice = require('color-choice');
+function projectColorChoice({color,choose,toggled}) {
+  const choice = createColorChoice({colors:projectColors,choose,toggled});
+  choice.show(color);
+  return choice;
 }
-function readAppearance() {
-  return {custom:true,icon:$('[name=icon]:checked').value,color:$('[name=color]:checked').value};
-}
+const appearanceControls = () => '<div id="appearance"><div id="preview"></div><div id="icons"></div><div id="colors"></div></div>';
+/** Fills the controls of a new project. Returns a function that tells what the user chose. */
 function previewAppearance(project) {
+  let look = {...projectAppearance(project),custom:true};
   const nameInput = $('#new-name');
   const preview = $('#preview');
   // Stack the same translucent backgrounds under the preview as under the card.
@@ -57,13 +54,19 @@ function previewAppearance(project) {
   preview.classList.toggle('nested',layers.length > 0);
   preview.style.backgroundImage = layers.join(',');
   function update() {
-    const appearance = readAppearance();
     const name = nameInput.value.trim() || 'New project';
-    preview.innerHTML = `<div class="row group project" ${projectStyle(appearance)}>${projectIcon(appearance)}${text('name',name)}</div>`;
+    preview.innerHTML = `<div class="row group project" ${projectStyle(look)}>${projectIcon(look)}${text('name',name)}</div>`;
   }
-  const picker = projectIconPicker({icon:projectAppearance(project).icon,choose:update});
-  $('#icons').replaceWith(picker.element);
-  $('#appearance').oninput = update;
+  function change(part) {
+    look = {...look,...part};
+    update();
+  }
+  // Only one of the two panels is open, so the window does not grow too high.
+  const icons = projectIconPicker({icon:look.icon,choose:icon => change({icon}),toggled:open => {if (open) colors.open(false)}});
+  const colors = projectColorChoice({color:look.color,choose:color => change({color}),toggled:open => {if (open) icons.open(false)}});
+  $('#icons').replaceWith(icons.element);
+  $('#colors').replaceWith(colors.element);
   nameInput.oninput = update;
   update();
+  return () => look;
 }

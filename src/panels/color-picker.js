@@ -1,27 +1,20 @@
-// Pick any color with a saturation and brightness field, a hue slider or a hex value.
-const clamp=(value,max=1)=>Math.min(max,Math.max(0,value));
+// Pick any color with a saturation and brightness field, a hue slider or a value such as #3e72bc or rgb(62 114 188).
+const {clamp,toHex,fromHex,formats,readColor}=require('color-formats');
+const createRowMenu=require('row-menu');
+const {chevron}=require('chevron');
 
-function parseHex(text){
-  let digits=text.trim().replace(/^#/,'').toLowerCase();
-  if(/^[0-9a-f]{3}$/.test(digits))digits=digits.replace(/./g,'$&$&');
-  return /^[0-9a-f]{6}$/.test(digits)?'#'+digits:null;
+// The last format of the user, for all pickers of all chats.
+const KEY='circus.color-format';
+let format='HEX';
+function recallFormat(){
+  try{
+    const saved=localStorage.getItem(KEY);
+    if(saved in formats)format=saved;
+  }catch{}
 }
-function toHex({hue,saturation,value}){
-  const channel=offset=>{
-    const k=(offset+hue/60)%6;
-    const level=value-value*saturation*clamp(Math.min(k,4-k));
-    return Math.round(level*255).toString(16).padStart(2,'0');
-  };
-  return '#'+channel(5)+channel(3)+channel(1);
-}
-// Gray has no hue and black has no saturation. Keep the previous ones.
-function fromHex(hex,previous){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-  const value=Math.max(r,g,b),range=value-Math.min(r,g,b);
-  if(!value)return {...previous,value};
-  if(!range)return {...previous,saturation:0,value};
-  const sector=value===r?(g-b)/range+6:value===g?(b-r)/range+2:(r-g)/range+4;
-  return {hue:sector%6*60,saturation:range/value,value};
+function useFormat(name){
+  format=name;
+  try{localStorage.setItem(KEY,name)}catch{}
 }
 
 module.exports=function createColorPicker(root,onInput){
@@ -36,14 +29,33 @@ module.exports=function createColorPicker(root,onInput){
     <div class="color-field" role="slider" tabindex="0" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100">
       <span class="color-thumb"></span>
     </div>
+    <div class="color-hue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360">
+      <span class="color-rail"><span class="color-thumb"></span></span>
+    </div>
     <div class="color-row">
-      <div class="color-hue" role="slider" tabindex="0" aria-label="Hue" aria-valuemin="0" aria-valuemax="360">
-        <span class="color-rail"><span class="color-thumb"></span></span>
-      </div>
-      <input class="color-hex" type="text" aria-label="Hex color" spellcheck="false" autocomplete="off">
+      <button type="button" class="color-format" title="Format of the value" aria-haspopup="menu" aria-expanded="false"></button>
+      <input class="color-value" type="text" aria-label="Color value" spellcheck="false" autocomplete="off">
     </div>`;
-  const [field,hue,rail,hexInput]=['.color-field','.color-hue','.color-rail','.color-hex'].map(s=>root.querySelector(s));
+  const [field,hue,rail,formatButton,text]=['.color-field','.color-hue','.color-rail','.color-format','.color-value'].map(s=>root.querySelector(s));
+  const menu=createRowMenu({root,name:'color-formats'});
   let color={hue:0,saturation:1,value:1};
+
+  // On the top layer no card cuts the menu off. It is still a part of its card, so the card stays open.
+  function placeMenu(element){
+    element.popover='manual';
+    if(!element.matches(':popover-open'))element.showPopover();
+    const {left,top,bottom}=formatButton.getBoundingClientRect(),{width,height}=element.getBoundingClientRect();
+    const scale=width/element.offsetWidth,fits=bottom+4+height<=element.ownerDocument.defaultView.innerHeight-6;
+    Object.assign(element.style,{left:left/scale+'px',top:(fits?bottom+4:top-height-4)/scale+'px'});
+  }
+  formatButton.onclick=()=>{
+    if(menu.isOpen())return menu.close();
+    menu.open(Object.keys(formats).map(name=>({name,chosen:name===format,run(){
+      useFormat(name);
+      text.value=formats[format](color);
+      paint();
+    }})),placeMenu,formatButton);
+  };
 
   function place(area,x,y,fill){
     const {style}=area.querySelector('.color-thumb');
@@ -60,8 +72,9 @@ module.exports=function createColorPicker(root,onInput){
     field.setAttribute('aria-valuetext',`Saturation ${saturation}%, brightness ${brightness}%`);
     hue.setAttribute('aria-valuenow',Math.round(color.hue));
     hue.setAttribute('aria-valuetext',Math.round(color.hue)+'°');
-    // Leave a short or unprefixed value alone while the user types it.
-    if(parseHex(hexInput.value)!==hex)hexInput.value=hex;
+    if(formatButton.textContent!==format)formatButton.innerHTML=`<span>${format}</span>${chevron()}`;
+    // Leave the value alone as the user typed it.
+    if(readColor(text.value,format)?.hex!==hex)text.value=formats[format](color);
   }
   function change(next){
     color={...color,...next};
@@ -95,19 +108,24 @@ module.exports=function createColorPicker(root,onInput){
   drag(hue,rail,x=>change({hue:x*360}));
   keys(field,(x,y)=>change({saturation:clamp(color.saturation+x/100),value:clamp(color.value+y/100)}));
   keys(hue,(x,y)=>change({hue:clamp(color.hue+x+y,360)}));
-  hexInput.oninput=()=>{
-    const hex=parseHex(hexInput.value);
-    if(hex)change(fromHex(hex,color));
+  text.oninput=()=>{
+    const read=readColor(text.value,format);
+    if(!read)return;
+    // A pasted value stays as it is, and its format becomes the one in use.
+    if(read.format!==format)useFormat(read.format);
+    change(fromHex(read.hex,color));
   };
-  hexInput.onblur=()=>{hexInput.value=toHex(color);};
+  text.onblur=()=>{text.value=formats[format](color)};
 
+  recallFormat();
   paint();
   return {
     set(hex){
-      const next=parseHex(hex);
+      const before=format;
+      recallFormat();
       // The same color can come back from the caller. Keep the exact hue.
-      if(!next||next===toHex(color))return;
-      color=fromHex(next,color);
+      if(hex!==toHex(color))color=fromHex(hex,color);
+      else if(before===format)return;
       paint();
     }
   };

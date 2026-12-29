@@ -351,7 +351,7 @@ $('chat').addEventListener('click',e=>{
   if(!control)return;
   const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
   if(control.title==='Copy'){
-    copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):turn.turn.user);
+    copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):wordsOf(turn));
     return;
   }
   const groups=reply?.querySelectorAll('.work-group')||[];
@@ -390,7 +390,14 @@ function files(){
     showText(name,source);
   })),i=>i.run());
 }
-function fork(){if(real)return toast('A real session cannot fork here yet');menu($('titlebar'),turns.map((t,i)=>item(t.user,()=>host.open({state:cfg.state,title:'Fork: '+cfg.title,history:turns.slice(0,i+1)}))),i=>i.run())}
+// One row for each message of the user. The new chat ends with its answer.
+function fork(){
+  const rows=turns.filter(({user})=>user).map(turn=>{
+    const place=forkPlace(turn,turn.responses?.at(-1)?.agentId,true);
+    return item(turn.user,()=>openFork(place),'',!!place.problem);
+  });
+  menu($('titlebar'),rows,i=>i.run());
+}
 const zoom = require('zoom')(Pop);
 function paste(){if(connecting)return;if(draftEditor.active())return draftEditor.pasteText(host.clip);const a=$('input');a.setRangeText(host.clip,a.selectionStart,a.selectionEnd,'end');a.focus();draftEditor.changed();draftEditor.reconcile()}
 function closeWindow(){save();host.close(window)}
@@ -603,7 +610,7 @@ chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>speechMode==='dictate'},
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });

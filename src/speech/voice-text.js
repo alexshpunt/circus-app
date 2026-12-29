@@ -13,6 +13,8 @@ module.exports = {
   NAME,
   IN_CONVERSATION,
   PIECE_OF_CONVERSATION,
+  /** The words of the user can go on after this message. */
+  isPiece:text => text.includes(PIECE_OF_CONVERSATION),
   withoutConversation:text => text.replace(MARKS,'').trimStart(),
   write:address => `![${NAME}](${address.startsWith('attachment:') ? address : `<${address}>`})`,
   /** Where the recordings of a text are. */

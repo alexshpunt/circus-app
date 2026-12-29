@@ -52,7 +52,7 @@ function useVoice() {
     if (name !== 'voice') return undefined;
     // The spoken messages have a page of their own.
     if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
-    if (action !== 'show') voiceRuns.push([action,...given].join(' '));
+    if (!['show','turns'].includes(action)) voiceRuns.push([action,...given].join(' '));
     const error = actions[action](...given);
     sessionStorage.setItem('voice',JSON.stringify(kept));
     return error ? {error} : structuredClone(kept);
@@ -72,7 +72,7 @@ function useVoice() {
   page.on('pageerror',error => errors.push(error.message));
   await page.addInitScript(useVoice);
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/transcript-${name}.png`})};
-  const disk = createDisk(FOLDER,{}),talks = {talk:[{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}]};
+  const disk = createDisk(FOLDER,{}),talk = [{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}],talks = {talk,other:[...talk]};
   await openWithDisks(page,{disks:{'':disk},talks});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   const app = appOf(page),at = (selector,options) => app.locator(selector,options),row = at('#dictation'),mic = at('#dictate');
@@ -203,6 +203,52 @@ function useVoice() {
   await shot('heard');
   const sent = (await prompts()).slice(before);
   assert.deepEqual(sent.map(prompt => prompt.map(({type}) => type)),[['audio']],'the agent got the text or a second message');
+
+  // The user goes to another chat while the text is made. The message arrives in its own chat.
+  const goTo = async name => {
+    await page.locator('#projects .row.topic').filter({hasText:name}).locator('.primary').click();
+    await at('#paneTitle').filter({hasText:name}).waitFor();
+  };
+  await hears(false);
+  const old = (await prompts()).length;
+  const prompted = count => page.waitForFunction(count => messages.filter(({message}) => message?.message?.method === 'session/prompt').length === count,old + count);
+  await openChat(page,{title:'Other',session:'other',folder:FOLDER});
+  await at('#paneTitle').filter({hasText:'Other'}).waitFor();
+  await goTo('Talk');
+  await next({text:'From far away'});
+  await send();
+  await row.getByText('Transcribing…').waitFor();
+  await goTo('Other');
+  await prompted(1);
+  assert.deepEqual((await prompts()).at(-1),[{type:'text',text:'From far away'}]);
+  assert.equal(await at('#paneTitle').innerText(),'Other','the message took the user back to its chat');
+  await goTo('Talk');
+  await row.waitFor({state:'hidden'});
+  await at('.transcript em').getByText('From far away').waitFor();
+  // A failure waits in its chat, also when the user comes and goes without another try.
+  await next({error:'The line is dead'});
+  await send();
+  await goTo('Other');
+  await page.waitForTimeout(600);
+  assert.equal(await row.isVisible(),false,'another chat has the recording');
+  await goTo('Talk');
+  await row.getByText('The line is dead').waitFor();
+  await goTo('Other');
+  await goTo('Talk');
+  await shot('waits');
+  assert.equal((await prompts()).length,old + 1);
+  await next({text:'Now it works'});
+  await row.getByRole('button',{name:'Try again'}).click();
+  await prompted(2);
+  await row.waitFor({state:'hidden'});
+  await at('.transcript em').getByText('Now it works').waitFor();
+  // A recording that still runs ends with the chat, so no microphone stays open.
+  const texts = await count();
+  await record();
+  await goTo('Other');
+  await goTo('Talk');
+  await row.waitFor({state:'hidden'});
+  assert.deepEqual([(await prompts()).length,await count()],[old + 2,texts],'a recording that nobody sent went away');
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('Voice messages have a transcript, and an agent that does not hear gets it as text.');

@@ -6,17 +6,15 @@
     <button class="icon-button" id="findChat" title="Find in this chat (Ctrl+F)" aria-label="Find in this chat" aria-expanded="false"></button>
     <button class="icon-button" id="chatOptions" title="Settings of this chat" aria-label="Settings of this chat" aria-haspopup="dialog" aria-expanded="false"></button>
     <button class="icon-button" id="actToggle" title="Open side panel (Ctrl+J)" aria-label="Open side panel" aria-controls="panelHeader"></button>
-  <section id="chatLook" role="dialog" aria-label="Name and icon" tabindex="-1" hidden>
+  <section id="chatLook" class="card-form" role="dialog" aria-label="Name and icon" tabindex="-1" hidden>
     <div class="look-name">
       <label>Name<input type="text" id="chatName" autocomplete="off" spellcheck="false"></label>
       <button class="icon-button" id="resetName" title="Reset to default name" aria-label="Reset to default name"></button>
     </div>
     <div id="chatIcons"></div>
-    <fieldset><legend>Color</legend>
-      <div class="look-choices"><div id="chatColors"></div><button id="customColor" class="look-more" title="Custom color" aria-label="Custom color" aria-expanded="false" aria-controls="colorPicker"><span></span></button></div>
-      <div id="colorPicker" class="look-extra" hidden></div>
-    </fieldset>
+    <div id="chatColors"></div>
     <button id="exportChat">Export…</button>
+    <div id="lookActions"></div>
   </section>
   </header>
   <div id="divider" role="separator" aria-label="Side panel width" aria-orientation="vertical"
@@ -25,6 +23,7 @@
     <button class="icon-button" id="closePane" title="Close side panel (Ctrl+J)" aria-label="Close side panel"></button>
     <div id="paneTabs" class="tab-row" role="tablist" aria-label="Side panel"></div>
     <button class="icon-button" id="addPane" title="New tab" aria-label="New tab"></button>
+    <button class="icon-button" id="findPanel" title="Search this panel (Ctrl+Shift+F)" aria-label="Search this panel" aria-expanded="false"></button>
     <button class="icon-button" id="expandPanel"></button>
   </header>
   <section id="documents"></section>
