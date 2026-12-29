@@ -10,7 +10,7 @@ const TURBO = 'elevenlabs/eleven-v4-turbo';
 /** `hc voice` with one service that speaks. */
 function createVoice() {
   const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
-  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],connected:[],seconds:3};
+  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],kept:new Set(),connected:[],seconds:3};
   const state = () => ({...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
     here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
@@ -18,10 +18,12 @@ function createVoice() {
     const [,action,...words] = argv,option = name => words[words.indexOf('--' + name) + 1];
     if (voice.isBroken) return {error:'voice.json is not valid JSON.'};
     if (action === 'speak') {
-      const text = words.at(-1);
-      voice.made.push(text);
+      const text = words.at(-1),id = option('id'),isKept = voice.kept.has(id);
+      if (words.includes('--kept') && !isKept) return {error:'this computer has no sound of this message'};
+      if (!isKept) voice.made.push(text);
       if (voice.problem) return {error:voice.problem};
-      return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
+      voice.kept.add(id);
+      return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...!isKept && text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
     }
     if (action === 'download') {
       local.loaded = 100;
@@ -82,6 +84,11 @@ function createVoice() {
     }
     assert.deepEqual(await statesOf(session,id),states);
   };
+  const ready = text => player(text).evaluate(audio => new Promise((resolve,reject) => {
+    if (audio.readyState) return resolve();
+    audio.addEventListener('loadedmetadata',resolve);
+    setTimeout(() => reject(new Error('the player has no sound')),6000);
+  }));
   const plays = async (text, isPlaying) => {
     for (let tries = 0; tries < 60; tries++) {
       if (await player(text).count() && await player(text).evaluate(audio => !audio.paused) === isPlaying) return;
@@ -158,6 +165,7 @@ function createVoice() {
   voice.seconds = 2;
   const [first,second,far] = [await say('shop','First one.'),await say('shop','Second one.'),await say('news','Nobody looks here.')];
   await became('news',far,['closed']);
+  assert.ok(!voice.made.includes('Nobody looks here.'),'a chat that nobody opened gets a sound');
   await plays('First one.',true);
   await plays('Second one.',true);
   await plays('First one.',false);
@@ -235,26 +243,35 @@ function createVoice() {
   await card('Shop').click({button:'right'});
   await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Turn Off Speech'}).click();
   await plays('Too long for me.',false);
-  const made = voice.made.length;
   id = await say('shop','Muted.');
   await became('shop',id,['muted']);
-  assert.equal(voice.made.length,made);
-  // The user can still hear it.
-  await spoken('Muted.').getByRole('button',{name:'Listen'}).click();
+  // It has its player at once, and the user can still hear it.
+  await ready('Muted.');
+  assert.equal(await spoken('Muted.').getByRole('button').count(),0);
+  await plays('Muted.',false);
+  await player('Muted.').evaluate(audio => audio.play());
   await plays('Muted.',true);
   await became('shop',id,['muted']);
   await stop('Shop').click();
   // Other words that come with a silent message stay in the history.
   id = await say('shop','I look at it for ten minutes.');
+  await spoken('I look at it').getByText('a couple of minutes').waitFor();
   await became('shop',id,['muted']);
-  await spoken('I look at it').getByRole('button',{name:'Listen'}).click();
-  await became('shop',id,['muted','speaking']);
 
   // After a new start the messages are there, and nothing speaks by itself.
   await page.reload();
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
-  await spoken('The tests passed.').getByRole('button',{name:'Listen'}).waitFor();
-  assert.equal(await at('.spoken audio').count(),0);
+  const paid = voice.made.length;
+  await player('The tests passed.').waitFor();
+  await spoken('The tests passed.').scrollIntoViewIfNeeded();
+  await ready('The tests passed.');
+  await page.waitForTimeout(500);
+  assert.ok(await at('.spoken audio').evaluateAll(all => all.every(audio => audio.paused)),'an old message speaks again');
+  assert.equal(voice.made.length,paid,'a kept sound costs again');
+  // Its text came while speech was off, so only a press may send it.
+  await spoken('Nobody hears this.').getByRole('button',{name:'Listen'}).click();
+  await plays('Nobody hears this.',true);
+  await stop('Shop').click();
   await spoken('I look at it').getByText('a couple of minutes').waitFor();
   // Nobody pressed anything in this page, and the agent still speaks.
   await letSpeak();

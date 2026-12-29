@@ -102,8 +102,11 @@ test('a model of this computer speaks without a service, and its end ends the sp
 test('a sound with a name costs only once',async () => {
   await connect();
   await run('speech',{on:true,voice:'onyx'});
+  await assert.rejects(run('speak',{text:'The tests passed.',id:'m1',kept:true}),{kind:'not_found'});
+  assert.deepEqual(asked,[]);
   const first = await run('speak',{text:'The tests passed.',id:'m1'});
   assert.deepEqual(await run('speak',{text:'The tests passed.',id:'m1'}),first);
+  assert.deepEqual(await run('speak',{text:'The tests passed.',id:'m1',kept:true}),first);
   assert.equal(Buffer.from(first.data,'base64').toString(),'sound');
   assert.deepEqual(asked,[{model:'tts',input:'The tests passed.',voice:'onyx',response_format:'mp3'}]);
   await assert.rejects(run('speak',{text:'Hello',id:'../m2'}),{kind:'usage'});

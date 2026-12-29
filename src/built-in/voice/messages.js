@@ -1,6 +1,8 @@
 // The spoken messages in the answers: the player with the text below it. The speaker of the window plays them there, so
-// the user can stop and repeat a message in place.
+// the user can stop and repeat a message in place. The player is there at once, and its sound comes when the user sees it.
 const MESSAGE = 'speech',STATE = 'speech-state';
+// The sound is there before the user scrolls to its message.
+const NEAR = '300px';
 
 /** Returns {meet(speaker)}: the speaker comes from the half in the window. */
 module.exports = function addSpokenMessages(circus) {
@@ -16,29 +18,44 @@ module.exports = function addSpokenMessages(circus) {
   }
   function playerOf(message) {
     const {id,src} = message;
-    if (!src) return;
     let player = players.get(id);
-    if (player?.src !== src) {
-      player = Object.assign(document.createElement('audio'),{controls:true,src});
+    if (!player) {
+      player = Object.assign(document.createElement('audio'),{controls:true});
       player.setAttribute('aria-label','Spoken message');
-      speaker.adjust(player);
       player.addEventListener('play',() => speaker.took(id,player));
       players.set(id,player);
     }
+    if (src && player.src !== src) {
+      player.src = src;
+      speaker.adjust(player);
+    }
     return player;
   }
+  const load = box => {if (box.isSeen && box.message) speaker?.load(box.message)};
+  const seen = new IntersectionObserver(changes => {
+    for (const {isIntersecting,target} of changes) if (isIntersecting) {
+      seen.unobserve(target);
+      target.isSeen = true;
+      load(target);
+    }
+  },{rootMargin:NEAR});
   const view = circus.addToAnswers(MESSAGE,(box, {data:{id,text}}) => {
     const live = speaker?.message(id),{state,reason,said} = {...lastStates().get(id),...live?.state && {state:live.state,reason:live.reason},...live?.said && {said:live.said}};
-    const player = live && playerOf(live),hasFailed = state === 'failed';
-    const isComing = live?.state === 'waits' && !player;
-    const look = JSON.stringify([!!player,state,reason,said,isComing,!!speaker]);
+    const hasFailed = state === 'failed';
+    // While speech was off, only a press of the user may give the text to a service.
+    const hasPlayer = live?.src || !(hasFailed || state === 'off' || live?.isMissing && state !== 'waits');
+    const player = hasPlayer && playerOf({id,src:live?.src});
+    if (!box.message) seen.observe(box);
+    box.message = {id,chat:chat.id,text,state};
+    load(box);
+    const look = JSON.stringify([!!player,state,reason,said,!!speaker]);
     if (box.look === look && (!player || box.contains(player))) return;
     box.look = look;
     const hadFocus = box.contains(document.activeElement);
     box.classList.add('spoken');
-    const button = (label, title) => `<button type="button" class="minibtn" title="${title}" ${isComing || !speaker ? 'disabled' : ''}>${label}</button>`;
+    const button = (label, title) => `<button type="button" class="minibtn" title="${title}" ${speaker ? '' : 'disabled'}>${label}</button>`;
     const rest = document.createElement('div');
-    rest.innerHTML = `${player || hasFailed ? '' : button(isComing ? 'Getting the sound…' : 'Listen','Hear this message')}
+    rest.innerHTML = `${player || hasFailed ? '' : button('Listen','Hear this message')}
       <p><em>${esc(text)}</em></p>${said ? `<p>The voice used other words: ${esc(said)}</p>` : ''}
       ${hasFailed ? `<p class="spoken-problem" role="alert"><span>${esc(reason ?? 'It was not spoken.')}</span>${button('Try again','Speak the text again. The agent does not get a message.')}</p>` : ''}`;
     // The player stays where it is: it stops when it leaves the page.

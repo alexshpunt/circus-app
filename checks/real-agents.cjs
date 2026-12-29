@@ -139,11 +139,12 @@ const scenarios = {
       assert.equal(await say('-1 mug is left.'),'waits');
       await reload();
       await chat.answered('There are twelve mugs.');
-      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).waitFor();
+      const kept = spoken('The mugs are packed.').locator('audio');
+      await kept.and(app.locator('[src]')).waitFor();
       await page.waitForTimeout(1500);
-      assert.equal(await app.locator('#chat .spoken audio').count(),0,'an old message speaks again');
-      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).click();
-      await spoken('The mugs are packed.').locator('audio').waitFor();
+      assert.ok(await kept.evaluate(audio => audio.paused),'an old message speaks again');
+      assert.equal(speech.asked.filter(text => text === 'The mugs are packed.').length,1,'a kept sound costs again');
+      await kept.evaluate(audio => audio.play());
     } finally {
       speech.close();
     }
