@@ -110,6 +110,8 @@ const {openView} = require('./lib/panel.cjs');
 
   // A sheet and a terminal work the same.
   await openView(app,'Terminals');
+  // A drawing goes when the content under it changes, and the text of the terminal comes late.
+  await at('.term-pane:visible .term-row').filter({hasText:/\S/}).first().waitFor();
   await at('.review-frame:visible .draw-view').click();
   // At the start of the view the wheel brings out what lies under the tools, and takes it back.
   const start = await at('.term-pane:visible').boundingBox();
