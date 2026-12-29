@@ -20,12 +20,14 @@ function playAgent({LONG,PICTURE}) {
   let history = JSON.parse(sessionStorage.getItem('history')) ?? [
     ...turnOf(1,[text('Hello')],'Hi.',null),
     ...turnOf(2,[{type:'image',data:PICTURE,mimeType:'image/png'},text(LONG)],'It is the join.',{rewind:{}}),
-    ...turnOf(3,[text('Fix it')],'Done.',{rewind:{}})];
-  const line = (direction, message) => send({op:'line',agent:'pi',session:SESSION,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
-  const update = update => line('from_agent',{method:'session/update',params:{sessionId:SESSION,update}});
+    ...turnOf(3,[text('Fix it')],'Done.',null)];
+  let session = SESSION;
+  const line = (direction, message) => send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
+  const update = update => line('from_agent',{method:'session/update',params:{sessionId:session,update}});
   const keep = () => sessionStorage.setItem('history',JSON.stringify(history));
   const answers = {
-    'session/new':() => ({sessionId:'empty'}),
+    // The window has an empty chat too.
+    'session/new':() => ({sessionId:'fresh'}),
     'session/close':() => ({}),
     'session/resume'() {
       history.forEach(update);
@@ -38,7 +40,9 @@ function playAgent({LONG,PICTURE}) {
       update({sessionUpdate:'session_rewound',cursorId});
       return {};
     },
-    'session/prompt'({prompt}) {
+    'session/prompt'({prompt,sessionId}) {
+      if (sessionId !== session) history = [];
+      session = sessionId;
       const turn = turnOf(9,prompt,'I see.',{rewind:{}});
       history.push(...turn);
       keep();
@@ -50,7 +54,7 @@ function playAgent({LONG,PICTURE}) {
   window.asked = [];
   window.playApp = ({op,id,message}) => {
     if (op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:[],closed:[]});
-    if (op === 'history') send({op,agent:'pi',session:SESSION,lines:[]});
+    if (op === 'history') send({op,agent:'pi',session,lines:[]});
     if (op === 'page') send({op:'done',id,result:{updates:history,before:null}});
     if (op !== 'send' || !message.id) return;
     const {method,params} = message;
@@ -90,8 +94,8 @@ function playAgent({LONG,PICTURE}) {
     const all = await texts();
     assert.equal(all.length,3);
 
-    assert.ok(await pencil(0).isDisabled());
-    assert.equal(await pencil(0).getAttribute('title'),'The agent cannot go back to this message');
+    assert.ok(await pencil(2).isDisabled());
+    assert.equal(await pencil(2).getAttribute('title'),'The agent cannot go back to this message');
     assert.equal(await app.locator('.reply-wrap [data-edit]').count(),0,'an answer has no pencil');
 
     // Escape changes nothing.
@@ -153,6 +157,16 @@ function playAgent({LONG,PICTURE}) {
     await start();
     await app.locator('#chat').getByText('I see.').waitFor();
     assert.deepEqual((await texts()).map(value => value.trim()),['Hello','Find the slow page']);
+
+    // The agent marked no place before the first message, so the chat goes on in a new session.
+    await pencil(0).click();
+    await field.fill('Good morning');
+    await page.keyboard.press('Enter');
+    await app.locator('#chat').getByText('Hello').waitFor({state:'detached'});
+    await app.locator('#chat').getByText('I see.').waitFor();
+    assert.deepEqual((await texts()).map(value => value.trim()),['Good morning']);
+    assert.deepEqual((await asked('session/prompt')).map(({sessionId}) => sessionId),['fresh']);
+    assert.ok((await asked('session/close')).some(({sessionId}) => sessionId === 'orders'),'the old session ends');
     assert.deepEqual(errors,[]);
     console.log('A message of the user can change: the session goes back to before it, and the new text goes out.');
   } finally {

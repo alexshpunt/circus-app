@@ -34,6 +34,7 @@ The button **Fork** below an answer opens a new chat with the conversation up to
 The pencil below a message of the user opens the message in a field in its own place, with its files. **Send** or Enter takes the same session back to before this message and sends the new text. The old message and all that came after it leave the chat and the context of the agent. **Cancel** or Escape changes nothing.
 
 - **Nothing happens before Send.** The agent does not even start. If it refuses to go back, the chat stays as it is, and the reason stands below the field with the new text.
+- **The first message** can change with each agent, also with one that cannot go back.
 - **During the work** the pencil works too. The agent ends its work first.
 - **Files stay as they are:** a line below the field says so. Commands that Pi runs in the background go on, and the list of the terminals shows them.
 - **When it is off.** The title of the button says why, such as an agent that [cannot go back](./architecture.md#an-edit-takes-the-session-back) to this message.
