@@ -203,7 +203,7 @@ const scenarios = {
       await app.locator('#call').evaluate(async row => {while (!(Number(row.style.getPropertyValue('--voice')) > .3)) await new Promise(requestAnimationFrame)});
       await page.waitForTimeout(1000);
       await app.locator('.feedback-popup:visible [data-act="👍"]').click();
-      await app.locator('#chat .bubble',{hasText:'There are twelve mugs.'}).last().waitFor();
+      await app.locator('#chat .bubble:visible',{hasText:'There are twelve mugs.'}).last().waitFor();
     };
     try {
       model.answer('How many mugs?','There are twelve mugs.');
@@ -219,17 +219,28 @@ const scenarios = {
       await chat.answered('There are twelve mugs.');
       await page.context().grantPermissions(['microphone']);
       await mark();
-      const bubbles = app.locator('#chat .bubble:visible');
-      await bubbles.nth(3).locator('.transcript').waitFor({timeout:30_000});
-      // The words before the mark, the mark, and the words after it.
-      const texts = (await bubbles.allInnerTexts()).slice(1).map(text => text.includes('👍') ? 'mark' : text.includes(said) ? 'words' : text);
-      assert.deepEqual(texts.slice(0,3),['words','mark','words']);
+      // The words before the mark, the mark, and the words after it are one message, with one player.
+      const joined = app.locator('#chat .bubble:visible',{hasText:'👍'}).first();
+      const isInOrder = async () => {
+        const [before,after = ''] = (await joined.innerText()).split('👍');
+        return before.trim().startsWith(said) && before.includes('There are twelve mugs.') && after.includes(said);
+      };
+      const inOrder = async what => {
+        for (const end = Date.now() + 30_000; !await isInOrder();) {
+          assert.ok(Date.now() < end,`${what}: the mark does not stand between the words: ${await joined.innerText()}`);
+          await page.waitForTimeout(100);
+        }
+        await joined.locator('.joined-sound audio').waitFor();
+      };
+      await inOrder('in the talk');
+      assert.equal(await app.locator('#chat .bubble:visible').count(),2,'the parts are messages of their own');
       const marksAndWords = texts => texts.filter(text => text.includes('👍') || text.includes(said)).map(text => text.includes('👍') ? 'mark' : 'words');
       const known = await conversation(texts => marksAndWords(texts).length >= 3);
       assert.deepEqual(marksAndWords(known),['words','mark','words'],'the agent got another order');
       await has('the mark','piece=','👍','There are twelve mugs.');
       assert.equal(known.join('\n').split('<voice-conversation-rules>').length,2,'the rules did not come once');
       await app.locator('#endCall').click();
+      await app.locator('#call').waitFor({state:'hidden'});
       // The agent rests, so it hears of the end with the next message.
       await chat.send('And plates?');
       await chat.answered('Nine plates.');
@@ -248,6 +259,13 @@ const scenarios = {
       await app.locator('#chat').getByText('The user ended the voice conversation').first().waitFor();
       await has('the end during the work','<hc from="Voice conversation">');
       assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the lines for the agent');
+      // The chat opens again from what Pi and the agent host kept.
+      const shown = await app.locator('#chat .bubble:visible').count();
+      await chat.answered('I look. All is fine.');
+      await reload();
+      await chat.answered('I look. All is fine.');
+      await inOrder('after a restart');
+      assert.equal(await app.locator('#chat .bubble:visible').count(),shown,'the messages part after a restart');
     } finally {
       rest.resolve('');
       speech.close();

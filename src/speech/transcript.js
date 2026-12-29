@@ -1,8 +1,8 @@
 // The text of a voice message, below its player. Only the user reads it there: what the agent gets is a matter of the message.
-const NOTES = {working:'Transcribing…',empty:'No words in this recording.'};
+const NOTES = {working:'Transcribing…',empty:'No words in this recording.',none:'Voice message'};
 
 module.exports = {
-  /** state: working, done, empty or failed. text: the words, or the reason of the failure. */
+  /** state: working, done, empty, failed or none, which holds the place of a recording that nobody writes down. text: the words, or the reason of the failure. */
   markup({state,text = ''}, escape) {
     if (state === 'done') return `<p class="transcript"><em>${escape(text)}</em></p>`;
     if (state === 'failed') return `<p class="transcript failed" role="alert"><span>${escape(text)}</span>

@@ -172,7 +172,58 @@ function useVoice() {
   await at('#chat .turn').last().locator('.bubble audio').waitFor();
   await at('#chat .turn').last().locator('.transcript em').getByText(WORDS).waitFor();
   await shot('deaf');
+
+  // The message has two open questions. A recording alone has its sign in the text, a notice names the question that takes it,
+  // and Send gives only the recording to the agent.
+  await hears(true);
+  await page.evaluate(text => say('talk',text),['There are two ways.','The second one is faster.','```question\nWhich way?\n- Ledger\n- Webhook\n```','```question\nWhen?\n```'].join('\n\n'));
+  const ways = at('#chat .reply .response').filter({hasText:'There are two ways.'});
+  const inAnswer = ways.locator('.annotations:not([hidden])');
+  // Until the window has read the question, a comment goes with the message.
+  await ways.locator('.ask').nth(1).waitFor();
+  async function selectLine(words) {
+    const line = ways.getByText(words);
+    await line.scrollIntoViewIfNeeded();
+    await line.click({clickCount:3});
+    await inChat.waitFor();
+  }
+  await selectLine('There are two ways.');
+  await record(inChat);
+  await shot('for-answer');
+  await inChat.getByRole('button',{name:'Add to answer'}).click();
+  await at('.toast').getByText('Added to your answer: Which way?').waitFor();
+  await inAnswer.getByText('1 annotation').waitFor();
+  const tag = ways.locator('.quote-tag');
+  assert.equal(await tag.locator('svg').count(),1,'a recording has no sign in the text');
+  assert.match(await tag.getAttribute('title'),/Voice message/);
+  await shot('in-answer');
+  assert.equal((await prompts()).length,3,'a comment for the answer went to the agent');
+  await tag.click();
+  await inChat.locator('[data-act=send]').click();
+  prompt = await prompted(4);
+  assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
+  assert.match(prompt[0].text,/two ways/);
+  await inAnswer.waitFor({state:'detached'});
+  assert.equal(await ways.locator('.ask').count(),2,'a comment ended the questions');
+  assert.match(await tag.getAttribute('class'),/sent/);
+  // Ctrl+Enter does the same as Send.
+  await selectLine('The second one is faster.');
+  await record(inChat);
+  // One that does not arrive waits in the answer, and the user can send it again.
+  await page.evaluate(() => {window.fails = 'No connection'});
+  await page.keyboard.press('Control+Enter');
+  await at('.toast').getByText('The comment was not sent and is in your answer: No connection').waitFor();
+  await inAnswer.getByText('1 annotation').waitFor();
+  await shot('not-sent');
+  await page.evaluate(() => {window.fails = ''});
+  await ways.locator('.quote-tag:not(.sent)').click();
+  await inChat.waitFor();
+  await page.keyboard.press('Control+Enter');
+  prompt = await prompted(6);
+  assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
+  await inAnswer.waitFor({state:'detached'});
+  await shot('alone');
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text.');
+  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text, also next to open questions.');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

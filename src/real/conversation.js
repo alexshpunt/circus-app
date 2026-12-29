@@ -140,7 +140,7 @@ module.exports = function createConversation(options) {
   }
   // A message that the agent has not shown yet goes on to wait after the replay.
   function carry(entry, taken) {
-    const {id,value,mode,at,local} = entry;
+    const {id,value,mode,at,local,talk} = entry;
     if (entry.isKept) return current.keepWaiting(entry);
     if (current.promptOf(id)) return;
     const place = local ? -1 : taken.indexOf(comparable(value));
@@ -148,7 +148,7 @@ module.exports = function createConversation(options) {
     const isBusy = current.isBusy();
     // The agent does not have it any more.
     if (!local && !isBusy) return current.returned.push(entry);
-    current.prompt(id,value,{mode,at,local,turn:isBusy ? undefined : entry.turn});
+    current.prompt(id,value,{mode,at,local,talk,turn:isBusy ? undefined : entry.turn});
   }
 
   const conversation = {

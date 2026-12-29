@@ -23,7 +23,7 @@ async function until(check) {
   assert.fail('It did not happen in time');
 }
 
-test('the package has every file that the watcher imports',() => {
+test('the package has every file that the watcher imports or runs',() => {
   const found = new Set();
   (function visit(file) {
     if (found.has(file)) return;
@@ -31,6 +31,13 @@ test('the package has every file that the watcher imports',() => {
     const imports = readFileSync(source(file),'utf8').matchAll(/^import\s(?:[^'"]*from\s*)?['"](\.[^'"]+)['"]/gm);
     for (const [,path] of imports) visit(new URL(path,'file:///' + file).pathname.slice(1));
   })('src/windows-preview.mjs');
+  // The programs of the built-in extensions, and what the watcher reads to find them.
+  const readJson = file => JSON.parse(readFileSync(source(file),'utf8')),folder = 'src/built-in/';
+  found.add(folder + 'index.json');
+  for (const name of readJson(folder + 'index.json')) {
+    const {circus,files} = readJson(`${folder}${name}/package.json`);
+    if (circus.servers) for (const file of ['package.json',...files.filter(file => file.startsWith('server/'))]) found.add(`${folder}${name}/${file}`);
+  }
   assert.deepEqual(readFileSync(source(WATCHER_FILES),'utf8').trim().split('\n'),[...found].sort());
 });
 

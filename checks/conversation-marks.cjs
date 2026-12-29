@@ -35,11 +35,13 @@ let failed;
   writeFileSync(sound,microphone(silence(SPEAKS_AT),phrase(),silence(.15),phrase(),silence(.15),phrase(),silence(600)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
     `--use-file-for-fake-audio-capture=${sound}%noloop`]});
-  const context = await browser.newContext({viewport:{width:1500,height:900},permissions:['microphone'],reducedMotion:'reduce'});
+  const context = await browser.newContext({viewport:{width:1500,height:900},permissions:['microphone','clipboard-read','clipboard-write'],reducedMotion:'reduce'});
   await context.route(SHOP + '**',route => route.fulfill({contentType:'text/html',body:'<!doctype html><title>Lantern Shop</title><h1>Lantern Shop</h1><p id="lead">Every lantern is made by hand.</p><button>Buy now</button>'}));
   const page = await context.newPage(),errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror',error => errors.push(error.stack));
+  const warnings = [];
+  page.on('console',message => {if (message.type() === 'warning') warnings.push(message.text())});
   const {sites} = await hostSites(context,page);
   const core = {used:'nobody',judge:'nobody',words:[]};
   await page.exposeFunction('runCommand',([name,action]) => {
@@ -59,7 +61,7 @@ let failed;
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/conversation-marks-${name}.png`})};
   failed = async () => {
     await shot('failed');
-    console.error(errors.join('\n'));
+    console.error([...errors,...warnings].join('\n'));
   };
   async function until(what, ready, limit = 12_000) {
     for (const end = Date.now() + limit; Date.now() < end;) {
@@ -76,6 +78,7 @@ let failed;
     await tell({sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'});
     await page.waitForTimeout(400);
   };
+  const answer = text => tell({sessionUpdate:'agent_message_chunk',messageId:'answer ' + text + Date.now(),content:{type:'text',text}});
   const works = () => tell({sessionUpdate:'state_update',state:'running'});
   const settings = async change => {
     await answered();
@@ -114,7 +117,7 @@ let failed;
   ]) {
     await page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),hears);
     await settings(change);
-    const first = await count(),began = await begin();
+    const first = await count(),shown = await chat.locator('.bubble:visible').count(),began = await begin();
     if (name === 'a recording') assert.equal(await talk.innerText(),'Talking','the extension does not know of the conversation');
     await tab.locator('.inspect').click();
     await page.waitForTimeout(began + (SPEAKS_AT + SPOKEN / 2) * 1000 - Date.now());
@@ -128,7 +131,25 @@ let failed;
       const lengths = [parts[0],parts[2]].map(({prompt}) => (Buffer.from(prompt.at(-1).data,'base64').length - 44) / 32000),all = lengths[0] + lengths[1];
       assert.ok(all > SPOKEN - .6 && all < SPOKEN + 1.6 && lengths[0] > 2 && lengths[1] > 2,'the parts have ' + lengths + ' s');
     }
-    if (name === 'the agent') await shot('order');
+    // The chat shows the three as one message, with one player and with the mark between the words.
+    const spoken = hears ? ['Voice message','Voice message'] : ['I like','this one.'],joined = chat.locator('.bubble:visible').last();
+    await until(`${name}: the mark does not stand between the words`,async () => {
+      const lines = (await joined.innerText()).split('\n').map(line => line.trim()).filter(Boolean);
+      return lines[0] === spoken[0] && lines.at(-1) === spoken[1] && lines.slice(1,-1).join().includes('Rent a van');
+    });
+    assert.equal(await chat.locator('.bubble:visible').count(),shown + 1,`${name}: the parts are messages of their own`);
+    // The fake core keeps no recording that an agent hears.
+    if (!hears) {
+      await until(`${name}: the player does not have both recordings`,() => joined.locator('.joined-sound audio').evaluate(audio => audio.duration > 6));
+      assert.equal(await joined.locator('audio:visible').count(),1);
+    }
+    await shot('joined-' + name.replaceAll(' ','-'));
+    if (name === 'the agent') {
+      await joined.hover();
+      await chat.locator('.turn:has(.joined-sound)>.acts').last().getByTitle('Copy').click();
+      await until('Copy has another order',async () => /^I like\n\n>[^]*Rent a van[^]*\n\nthis one\.$/.test(await page.evaluate(() => navigator.clipboard.readText())));
+    }
+    await answer('Fine.');
     await rests();
     await end();
     assert.equal(await talk.innerText(),'Quiet');
@@ -170,6 +191,16 @@ let failed;
   await popup.waitFor();
   await page.waitForTimeout(DRAWN_MS + 500);
   assert.equal(await count(),before,'selected words went without a press');
+  assert.equal(await popup.locator('[data-act=voice]').count(),0,'the microphone is there twice');
+  await shot('menu');
+  // The finger is enough: the user says the rest.
+  await sent('the finger in the chat',() => popup.getByTitle('Point at this').click(),'The last words stand here.','👆');
+  await popup.waitFor({state:'hidden'});
+  await chat.getByText('The last words stand here.').first().click({clickCount:3});
+  await popup.locator('[data-act=comment]').click();
+  await popup.locator('textarea').fill('Shorter');
+  await sent('the finger in the window',() => popup.getByTitle('Point at this').click(),'The last words stand here.','👆 Shorter');
+  await chat.getByText('The last words stand here.').first().click({clickCount:3});
   await sent('a reaction in the chat',() => popup.locator('[data-act="👍"]').click(),'The last words stand here.','👍');
   await chat.getByText('The lamp stands in the hall.').click({clickCount:3});
   await sent('a comment in the chat',async () => {
@@ -218,12 +249,17 @@ let failed;
   await openFile(app,'plan.md');
   const files = at('#docFiles');
   await files.locator('.inspect').click();
+  // Words of a file, with the finger.
+  await files.locator('.inspect').click();
+  await files.getByText('Every lamp gets').click({clickCount:3});
+  await sent('the finger in a file',() => popup.getByTitle('Point at this').click(),'plan.md','Every lamp gets','👆');
+  await files.locator('.inspect').click();
   await sent('an element of a file',() => files.getByText('Check the stock').click(),'plan.md','Check the stock');
   await files.locator('.draw-view').click();
-  await sent('a drawing in a file',() => draw(files.getByText('Every lamp gets'),[.1,.2],[.3,.9]),'plan.md');
+  await sent('a drawing in a file',() => draw(files.locator('p',{hasText:'Every lamp gets'}),[.1,.2],[.3,.9]),'plan.md');
   // A line that the user takes back at once is no message.
   const kept = await count();
-  await draw(files.getByText('Every lamp gets'),[.4,.2],[.5,.9]);
+  await draw(files.locator('p',{hasText:'Every lamp gets'}),[.4,.2],[.5,.9]);
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(DRAWN_MS + 600);
   assert.equal(await count(),kept,'a line that the user took back went to the agent');
@@ -266,7 +302,11 @@ let failed;
   await rests();
   assert.deepEqual((await typed('And now?')).lines,[]);
 
-  // After the conversation a mark waits for the message again.
+  // After the conversation there is no finger, and a mark waits for the message again.
+  await chat.getByText('The lamp stands in the hall.').first().click({clickCount:3});
+  await popup.waitFor();
+  assert.equal(await popup.getByTitle('Point at this').count(),0,'the finger is there without a conversation');
+  await page.keyboard.press('Escape');
   await openView(app,'Plan');
   await tab.locator('.inspect').click();
   const after = await count();

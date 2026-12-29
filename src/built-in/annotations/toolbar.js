@@ -1,6 +1,8 @@
 const reactionIcon=require('./reaction-icon');
 // writes: the field is open. Next to a recording the window can be without it.
-// voice: the state of the microphone, "on" or "off". Without it there is no button.
+// voice: the state of the microphone, "on" or "off". Without it there is no button. In a conversation it is "point": the finger
+// stands in the place of the microphone.
+const POINT='👆';
 module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true,voice,writes=editing){
   const reactions=['❤️','🎉','🔥','👏','🤔','😂','😮','😕','🙏','✅','👀','💡','🚀','💯','✨','🙌','🤝','😅','🥰','😢','⚠️','🐛','💪','⭐'];
   function action(id,label,icon=reactionIcon(id)){
@@ -9,11 +11,11 @@ module.exports=function selectionTools(composerIcon,current,editing,picker,quote
     return '<button class="tool'+chosen+'" data-act="'+id+'"'+state+' aria-label="'+label+'" title="'+label+'">'+icon+'</button>';
   }
   function toolbar(){
-    const extra=current.reaction&&!['👍','👎','❓','🚫'].includes(current.reaction);
+    const extra=current.reaction&&!['👍','👎','❓','🚫',...(voice==='point'?[POINT]:[])].includes(current.reaction);
     return '<div class="tools" role="toolbar" aria-label="Selection actions">'+
       (editing||!quotes?'':action('quote','Quote',composerIcon('quote')))+
       action('comment','Comment',composerIcon('comment'))+
-      (voice?action('voice',voice==='on'?'Stop and keep the recording':'Record a voice comment',composerIcon('mic')):'')+'<span class="group button-plate">'+
+      (voice==='point'?action(POINT,'Point at this'):voice?action('voice',voice==='on'?'Stop and keep the recording':'Record a voice comment',composerIcon('mic')):'')+'<span class="group button-plate">'+
       action('👍','Like')+action('👎','Dislike')+
       action('❓','Explain this')+action('🚫','Exclude this')+
       // A reaction from the list stands next to the button of the list. This button only opens it.
@@ -23,3 +25,4 @@ module.exports=function selectionTools(composerIcon,current,editing,picker,quote
   const tools=toolbar()+(picker?'<div class="emoji-grid" popover="manual" role="group" aria-label="More reactions">'+reactions.map(r=>action(r,r)).join('')+'</div>':'');
   return {tools,action};
 };
+module.exports.POINT=POINT;
