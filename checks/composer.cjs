@@ -5,17 +5,32 @@ const {openView} = require('./lib/panel.cjs');
 const { chromium } = require('./lib/browser.cjs');
 
 async function checkCutoff(app) {
-  const plus = await app.locator('#attach').boundingBox();
+  // After a change of the window the parts get their new places one after another, so the check reads all of them at once
+  // and waits until they rest.
+  const { plus, columns, draft, composer, reply, activity } = await app.locator('body').evaluate(async body => {
+    const boxOf = element => {
+      const { x, y, width, height } = element?.getBoundingClientRect() ?? {};
+      return width && height ? { x, y, width, height } : null;
+    };
+    const read = () => {
+      const find = selector => boxOf(body.querySelector(selector));
+      return {
+        plus: find('#attach'), draft: find('.draft-shell'), composer: find('#composer'),
+        reply: find('#chat .reply'), activity: find('#activity .a-turn'),
+        columns: [...body.querySelectorAll('.col')].map(boxOf).filter(Boolean)
+      };
+    };
+    for (let before = '', same = 0; same < 6;) {
+      await new Promise(requestAnimationFrame);
+      const now = JSON.stringify(read());
+      same = now === before ? same + 1 : 0;
+      before = now;
+    }
+    return read();
+  });
   const edge = plus.y + plus.height / 2;
-  for (const column of await app.locator('.col:visible').all()) {
-    const box = await column.boundingBox();
-    assert.ok(Math.abs(box.y + box.height - edge) < 1, 'Clip at the plus button center');
-  }
-  const draft = await app.locator('.draft-shell').boundingBox();
-  const composer = await app.locator('#composer').boundingBox();
+  for (const box of columns) assert.ok(Math.abs(box.y + box.height - edge) < 1, 'Clip at the plus button center');
   assert.ok(Math.abs(composer.width - draft.width) < 1, 'Fill the shell with the editor and controls');
-  const reply = await app.locator('#chat .reply').first().boundingBox();
-  const activity = await app.locator('#activity .a-turn').first().boundingBox();
   // The browser rounds the two layouts apart by 1/64 px.
   const same = (a, b) => Math.abs(a - b) < .1;
   assert.ok(same(draft.x, reply.x), `Align the composer with the left edge of the reply: ${draft.x}, ${reply.x}`);
