@@ -16,6 +16,7 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   const sent = (op,id) => page.evaluate(([op,id]) => messages.filter(message => message.type === 'page' && message.op === op && (!id || message.id === id)),[op,id]);
   const answer = (id,event,data) => page.evaluate(message => fromApp(message),{type:'page',id,event,...data});
   const loaded = (id,url,title) => answer(id,'state',{url,title,loading:false,back:false,forward:false});
+  const pictureAfter = count => page.waitForFunction(count => messages.filter(message => message.type === 'page' && message.op === 'picture').length > count,count);
   // The last place of a page, as soon as it is the wanted one.
   async function placed(id,wanted) {
     let last;
@@ -59,13 +60,37 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   await placed(1,({covers}) => covers?.length === 0);
   await page.waitForTimeout(400);
 
+  // The search of the side panel lies over the page, and its bar moves the page down. This page gives no answer.
+  const list = at('.panel-search'),bar = at('.panel-find'),before = (await placed(1,({box}) => box)).box;
+  await at('#findPanel').click();
+  // A tooltip would lie over the page too.
+  await page.mouse.move(300,300);
+  await page.keyboard.type('lamp');
+  await placed(1,({box,covers}) => !box || covers?.some(({x,y,width,height}) => x <= box.x && y <= box.y &&
+    x + width >= box.x + box.width && y + height >= box.y + box.height));
+  await list.getByText('Not searched').waitFor();
+  await list.getByRole('button',{name:'Try again'}).waitFor();
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/web-pages-search.png'});
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await list.waitFor({state:'hidden'});
+  await placed(1,({box,covers}) => box && !covers.length);
+  await shown('.address').focus();
+  await page.keyboard.press('Control+F');
+  await bar.waitFor();
+  const high = (await bar.boundingBox()).height;
+  await placed(1,({box,covers}) => box && !covers.length && box.y >= before.y + high - 1);
+  await page.keyboard.press('Escape');
+  await placed(1,({box}) => box?.y === before.y);
+  await page.waitForTimeout(400);
+
   // A dialog dims a picture of the page, and the page itself is out of view.
   const pictures = (await sent('picture')).length;
   await page.keyboard.press('Control+Shift+P');
   await page.keyboard.type('Export Session');
   await page.keyboard.press('Enter');
   await at('#dialog').waitFor();
-  while ((await sent('picture')).length === pictures) await page.waitForTimeout(20);
+  await pictureAfter(pictures);
   await answer(1,'picture',{url:DOT});
   await placed(1,place => !place.box);
   assert.match(await shown('.site-place').evaluate(place => place.style.backgroundImage),/^url/);
@@ -85,7 +110,7 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   assert.ok(question.x + question.width > stage.x - 200,'The question lies over the page');
   // The question shows through the page until the picture is there.
   await placed(1,({covers}) => covers?.some(cover => near(cover,question)));
-  while ((await sent('picture')).length === asked) await page.waitForTimeout(20);
+  await pictureAfter(asked);
   await answer(1,'picture',{url:DOT});
   await placed(1,place => !place.box);
   await page.keyboard.press('Escape');
