@@ -1,10 +1,11 @@
 const reactionIcon=require('./reaction-icon');
+// writes: the field is open. Next to a recording the window can be without it.
 // voice: the state of the microphone, "on" or "off". Without it there is no button.
-module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true,voice){
+module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true,voice,writes=editing){
   const reactions=['❤️','🎉','🔥','👏','🤔','😂','😮','😕','🙏','✅','👀','💡','🚀','💯','✨','🙌','🤝','😅','🥰','😢','⚠️','🐛','💪','⭐'];
   function action(id,label,icon=reactionIcon(id)){
     const chosen=current.reaction===id?' chosen':'';
-    const state=chosen||id==='comment'&&editing||id==='voice'&&voice==='on'?' aria-pressed="true"':id==='more'?' aria-haspopup="true" aria-expanded="'+!!picker+'"':'';
+    const state=chosen||id==='comment'&&writes||id==='voice'&&voice==='on'?' aria-pressed="true"':id==='more'?' aria-haspopup="true" aria-expanded="'+!!picker+'"':'';
     return '<button class="tool'+chosen+'" data-act="'+id+'"'+state+' aria-label="'+label+'" title="'+label+'">'+icon+'</button>';
   }
   function toolbar(){

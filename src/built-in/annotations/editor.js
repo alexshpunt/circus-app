@@ -28,7 +28,10 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   function place({box,kept}){
     const lines=[...places.rangeOf(current)?.getClientRects()||[]];
     const first=anchor?.isConnected?anchor.getBoundingClientRect():lines[0];
-    if(first)return createWindow.besideWords(box,{rects:[first,...lines.slice(-1)],frame:new DOMRect(0,0,innerWidth,innerHeight),kept});
+    if(!first)return;
+    // The title bar lies over the window and would take its clicks.
+    const top=Math.max(0,chat.getBoundingClientRect().top);
+    return createWindow.besideWords(box,{rects:[first,...lines.slice(-1)],frame:new DOMRect(0,top,innerWidth,innerHeight-top),kept});
   }
   function open(large){
     // The popup lies outside the chat, but its main button has the color of the chat.

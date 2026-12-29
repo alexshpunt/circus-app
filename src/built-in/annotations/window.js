@@ -7,12 +7,14 @@ const inFront = {preventScroll:true};
 /**
  * The place above or below the words, in the middle of their first line. `rects` are the lines of the words and `frame` is
  * the view that the window stays in, both in pixels of the screen. `kept` is the side from before.
+ * The window leaves it only when it grows over the words there and has room on the other side.
  */
 function besideWords(box,{rects,frame,zoom = 1,kept}) {
   const [first] = rects,width = box.offsetWidth,height = box.offsetHeight,high = frame.height / zoom;
   const start = (first.top - frame.top) / zoom,end = (rects.at(-1).bottom - frame.top) / zoom;
   const above = start - height - 7,below = end + 7,bottom = high - height - 6;
-  const side = kept || (above >= 6 || below > bottom && start > high - end ? 'above' : 'below');
+  const fits = {above:above >= 6,below:below <= bottom},other = {above:'below',below:'above'}[kept];
+  const side = kept && (fits[kept] || !fits[other]) ? kept : fits.above || !fits.below && start > high - end ? 'above' : 'below';
   const clamp = (value,most) => Math.max(6,Math.min(value,most));
   const left = clamp((first.left + first.width / 2 - frame.left) / zoom - width / 2,frame.width / zoom - width - 6);
   return {
@@ -36,6 +38,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   box.hidden = true;
   // In the top layer, so that the user can drag it out of the panel.
   box.popover = 'manual';
+  // Without the field the window itself takes the keys.
+  box.tabIndex = -1;
   box.innerHTML = `<div class="comment-tools"></div>
     <div class="comment-edit">
       <div class="thread-body" aria-live="polite"></div>
@@ -49,7 +53,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   const body = find('.thread-body'),status = find('.thread-status');
   // The field is in the page only while the user can write.
   edit.remove();
-  let expanded = false,picker = false,side;
+  // writes: the user asked for the field. Next to a recording it is only there then, or with a text.
+  let expanded = false,picker = false,writes = false,side;
   const reactions = require('./reaction-list')(box,() => {picker = false});
   const frame = require('./popup-frame')(box,() => position(true));
   const attachments = require('./comment-attachments')(box,{draftEditor,target:comment,changed() {
@@ -67,7 +72,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   // These buttons take the files of the comment away.
   status.addEventListener('click',() => voice.cancel(),true);
 
-  // While the field grows, the window stays on its side of the words.
+  // While the field grows, the window stays on its side of the words, see besideWords().
   function position(keepSide = false) {
     if (box.hidden) return;
     if (!frame.place()) {
@@ -84,29 +89,39 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   if (parent !== document.body) layout.observe(parent);
 
   const focusOn = id => find(`[data-act="${id}"]`).focus(inFront);
-  const focus = () => input.focus(inFront);
+  const hasField = () => writes || !!input.value || !voice.isUsed();
+  const focus = () => (hasField() ? input : box).focus(inFront);
+  function paintField() {
+    const isShown = hasField(),{activeElement} = document;
+    if (edit.classList.contains('without-field') !== isShown) return;
+    edit.classList.toggle('without-field',!isShown);
+    if (activeElement === input || activeElement === box) focus();
+  }
   function resize() {
     box.classList.toggle('wide',expanded);
     box.classList.toggle('format-bar',!expanded);
   }
   function paintTools() {
-    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,voice.button()).tools;
+    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,voice.button(),expanded && hasField()).tools;
     resize();
     // A field that moves in the page loses the caret.
     if (!expanded) edit.remove();
     else if (!edit.parentNode) tools.after(edit);
+    paintField();
     position();
   }
   function draw() {
     paintTools();
     if (!expanded) return;
     fill();
+    // The text says if there is a field.
+    paintTools();
     attachments.paint();
     position();
   }
   /** Opens the field, or goes back to the small menu. The text stays for the next time. */
   function expand(on) {
-    expanded = on;
+    expanded = writes = on;
     picker = false;
     if (!on) frame.reset();
     else getSelection().removeAllRanges();
@@ -123,9 +138,19 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
 
   /** Starts a recording, or ends it and leaves it in the comment. */
   function record() {
-    if (voice.isRecording()) return voice.keep();
-    if (!expanded) expand(true);
-    voice.start();
+    if (voice.isRecording()) voice.keep();
+    else {
+      if (!expanded) expand(true);
+      writes = false;
+      voice.start();
+    }
+    focus();
+  }
+  /** Opens and closes the field next to a recording. Without a recording the window goes back to the small menu. */
+  function write() {
+    if (!expanded || hasField() && !voice.isRecording()) return expand(!expanded);
+    writes = !writes;
+    paintTools();
     focus();
   }
 
@@ -135,17 +160,16 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     const id = event.target.closest('button')?.dataset.act;
     if (!id || id !== 'close' && (isBusy() || voice.isWorking())) return;
     if (id === 'voice') return record();
-    if (id === 'comment') {
-      if (voice.isRecording()) voice.keep();
-      else expand(!expanded);
-      return;
-    }
+    if (id === 'comment') return write();
     if (id === 'more') return pick(!picker);
     picker = false;
     if (['save','send','ask'].includes(id)) voice.settle(() => press(id));
     else press(id);
   });
-  input.oninput = () => typed(input.value);
+  input.oninput = () => {
+    writes = true;
+    typed(input.value);
+  };
 
   /** Handles the keys of the window. Returns true if the key is done. */
   function key(event) {
@@ -162,7 +186,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       items[at < 0 ? back ? items.length - 1 : 0 : (at + (back ? -1 : 1) + items.length) % items.length]?.focus(inFront);
       return true;
     }
-    if (event.target !== input || event.key !== 'Enter' || event.shiftKey || event.isComposing) return false;
+    if (![input,box].includes(event.target) || event.key !== 'Enter' || event.shiftKey || event.isComposing) return false;
     const ctrl = event.ctrlKey || event.metaKey;
     if (!isBusy()) voice.settle(() => submit(ctrl));
     return true;
@@ -177,7 +201,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       box.hidden = false;
       if (!box.matches(':popover-open')) box.showPopover();
       expanded = large;
-      picker = false;
+      picker = writes = false;
       frame.reset();
       draw();
     },

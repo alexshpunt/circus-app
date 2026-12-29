@@ -77,7 +77,15 @@ function useVoice() {
   await record(inChat);
   await shot('recording');
   assert.equal(await mic(inChat).getAttribute('aria-pressed'),'true');
-  assert.ok(await inChat.locator('textarea').evaluate(field => field === document.activeElement),'the user cannot write next to the recording');
+  // Who speaks sees no empty field. Comment opens and closes it, and the recording goes on.
+  const field = inChat.locator('textarea'),write = inChat.locator('[data-act=comment]');
+  assert.equal(await field.isVisible(),false,'an empty field stands next to the recording');
+  assert.equal(await write.getAttribute('aria-pressed'),null);
+  await write.click();
+  assert.ok(await field.evaluate(field => field === document.activeElement),'the user cannot write next to the recording');
+  await write.click();
+  await field.waitFor({state:'hidden'});
+  assert.equal(await mic(inChat).getAttribute('aria-pressed'),'true');
   const chatBox = await at('#chat').boundingBox();
   await page.mouse.click(chatBox.x + chatBox.width / 2,chatBox.y + chatBox.height - 20);
   assert.ok(await row(inChat).isVisible(),'a press in the chat ended the recording');
@@ -99,12 +107,20 @@ function useVoice() {
   await record(inChat);
   await page.keyboard.press('Escape');
   await row(inChat).waitFor({state:'hidden'});
+  assert.ok(await field.isVisible(),'the discarded recording took the field away');
   assert.ok(await inChat.locator('[data-act=save]').isDisabled(),'a discarded recording is still there');
   await record(inChat);
   await mic(inChat).click();
   await row(inChat).waitFor({state:'hidden'});
   await inChat.locator('.attachment-shelf .thumbnail').waitFor();
-  await inChat.locator('textarea').fill('And this');
+  assert.equal(await field.isVisible(),false);
+  await inChat.locator('.attachment-shelf .thumbnail').hover();
+  await shot('only-voice');
+  const [popupBox,wordsBox,areaBox] = await Promise.all([inChat,words,at('#chat')].map(place => place.boundingBox()));
+  assert.ok(popupBox.y >= areaBox.y,'the window lies under the title bar');
+  assert.ok(popupBox.y >= wordsBox.y + wordsBox.height - 4 || popupBox.y + popupBox.height <= wordsBox.y + 4,'the window covers its words');
+  await write.click();
+  await field.fill('And this');
   await shot('kept');
   await inChat.locator('textarea').press('Enter');
   await at('[data-click=toggle]').click();
@@ -143,7 +159,7 @@ function useVoice() {
   await selectWord();
   await page.evaluate(() => {nextText.push({error:'No credit left'})});
   await record(inChat);
-  await inChat.locator('textarea').press('Control+Enter');
+  await page.keyboard.press('Control+Enter');
   await row(inChat).getByText('Transcribing…').waitFor();
   await row(inChat).getByText('No credit left').waitFor();
   await shot('failed');

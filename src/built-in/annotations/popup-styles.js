@@ -32,6 +32,8 @@ module.exports=`
 .feedback-popup .emoji-grid:popover-open{display:grid;grid-template-columns:repeat(6,32px);justify-items:center}
 .feedback-popup .emoji-grid .reaction-icon{width:18px;height:18px}
 .feedback-popup textarea{display:block;width:100%;min-height:min(var(--comment-field,51.4px),60vh);margin:0;resize:none;field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;font:13.2px/18.7px 'Segoe UI',sans-serif;color:var(--text);background:var(--sunken-fill);border:0;box-shadow:var(--sunken-edge);border-radius:6px;padding:7px 9px;outline:none}
+.comment-edit.without-field textarea{display:none}
+.feedback-popup:focus{outline:0}
 .feedback-popup textarea::placeholder{color:var(--muted)}
 .feedback-popup :is(.minibtn,.mainbtn){width:auto;height:28px;padding:0 10px;justify-content:center}
 .feedback-popup .minibtn:is(:hover,:focus-visible):not(:disabled){background:var(--raised-hover)}
@@ -41,6 +43,8 @@ module.exports=`
 .feedback-popup .mainbtn:disabled{opacity:1;background:color-mix(in srgb,var(--ink-secondary) 12%,var(--composer));box-shadow:none;color:var(--muted)}
 .feedback-popup .attachment-shelf{margin-bottom:4px}
 .feedback-popup .attachments{padding-inline:0}
+/* Names of files need no room for a picture. */
+.feedback-popup .attachments:not(:has(img,video)){height:auto}
 .feedback-popup.receiving{outline:2px solid var(--accent);outline-offset:-2px}
 .feedback-popup.wide :is(.tools,header){cursor:grab}
 .feedback-popup.wide:active :is(.tools,header):active{cursor:grabbing}
