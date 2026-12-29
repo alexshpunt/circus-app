@@ -53,7 +53,7 @@ module.exports = function createComments({contents,chat,room,commentIcon,nameOf,
       doc.page = body;
       body.classList.add('review-page');
     }
-    const comments = contents.add({root:box,stage:body,room,before,current:() => doc,beside:() => contents.targetAt(box),
+    const comments = contents.add({root:box,stage:body,room,before,current:() => doc,
       isShown:() => isShown(box),
       canPick:() => !rows,
       picked:value => doc.live?.pick(value),
@@ -142,7 +142,7 @@ module.exports = function createComments({contents,chat,room,commentIcon,nameOf,
       stage.style.height = Math.max(LEAST_HIGH,Math.min(high,MOST_HIGH)) + 'px';
       for (const player of media.querySelectorAll('video,audio')) player.pause();
       body.replaceChildren(stage);
-      viewer = viewers.create({root:box,beside:() => contents.targetAt(box),isShown:() => isShown(box),comments:{before,room}});
+      viewer = viewers.create({root:box,isShown:() => isShown(box),comments:{before,room}});
       viewer.open(viewer.docAt(name));
       paint();
     }

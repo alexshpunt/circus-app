@@ -249,11 +249,12 @@ let failed;
 
   // A comment alone is an answer. One on the message, one on the file of the question and one on a file of the message go together.
   const popup = find('.review-thread').filter({visible:true}),onText = find('.feedback-popup'),file = find('.ask-user-tab .review-page:not([hidden])').filter({visible:true});
-  async function write(box, note, press = 'Add to answer') {
+  async function write(box, note, press) {
     await box.waitFor();
     if (!await box.locator('textarea').isVisible()) await box.locator('[data-act=comment]').click();
     await box.locator('textarea').fill(note);
-    await box.getByRole('button',{name:press}).click();
+    if (press) await box.getByRole('button',{name:press}).click();
+    else await box.locator('textarea').press('Enter');
     await box.waitFor({state:'hidden'});
   }
   async function comment(place, words, note, press) {
@@ -264,40 +265,50 @@ let failed;
   const goes = find('.ask-goes').filter({visible:true}),openFileOf = (question, name) => ask(chat,question).locator('.ask-link',{hasText:name}).click();
   await go(OLD);
   await openFileOf(OLD,'notes.md');
-  assert.equal(await goes.innerText(),`Comments go with your next message, or to your answer: ${OLD}`);
-  // An annotation goes with the next message until the user puts it into the answer, also a reaction. It can go back.
+  assert.equal(await goes.innerText(),'Comments go with your next message');
+  // An annotation goes into the field with the cursor, or the last one that had it. Without a choice this is the message field.
   const inMessage = find('.annotations:not(.ask *)').filter({visible:true}),inAnswer = ask(chat,OLD).locator('.annotations').filter({visible:true});
-  await chat.getByText('The new site works.').first().click({clickCount:3});
-  await onText.locator('[data-act="👍"]').click();
+  const fieldOf = question => ask(chat,question).last().locator('.answer-input'),chosenField = find('.gets-comments');
+  const react = async () => {
+    await chat.getByText('The new site works.').first().click({clickCount:3});
+    await onText.locator('[data-act="👍"]').click();
+  };
+  const tag = chat.locator('.quote-tag'),removeTag = async () => {
+    await tag.click();
+    await onText.getByRole('button',{name:'Remove'}).click();
+    await tag.waitFor({state:'detached'});
+  };
+  await react();
   await inMessage.getByText('1 annotation').waitFor();
   assert.equal(await inAnswer.count(),0,'a reaction went into the answer');
   assert.ok(await chat.getByRole('button',{name:'Send answer'}).isDisabled(),'a reaction is an answer');
-  const move = async (box, name) => {
-    await box.getByRole('button',{name}).click();
-    await box.waitFor({state:'hidden'});
-  };
-  const tag = chat.locator('.quote-tag');
-  await tag.click();
-  await looks('beside');
-  await move(onText,'Add to answer');
+  assert.equal(await chosenField.count(),0);
+  await removeTag();
+  // The field of the answer stays chosen after a press on a text, and it shows this.
+  await fieldOf(OLD).click();
+  assert.equal(await goes.innerText(),`Comments go to your answer: ${OLD}`);
+  await react();
   await annotated(OLD,'1 annotation');
-  await inMessage.waitFor({state:'detached'});
+  assert.equal(await inMessage.count(),0,'the reaction is in both places');
+  await looks('chosen');
+  // A comment stays in its place when the user goes to the message field.
+  await find('#input').click();
+  await chosenField.waitFor({state:'detached'});
+  assert.equal(await goes.innerText(),'Comments go with your next message');
   await tag.click();
-  await move(onText,'With next message');
-  await inMessage.getByText('1 annotation').waitFor();
-  assert.equal(await inAnswer.count(),0,'the annotation is in both places');
-  await tag.click();
-  await move(onText,'Remove');
-  await inMessage.waitFor({state:'detached'});
-  // The same in a file.
-  await comment(file,'Nobody opened it','Not even a robot?','Add to draft');
-  await inMessage.getByText('1 annotation').waitFor();
-  await file.getByText('Nobody opened it').click({position:{x:12,y:8}});
-  await popup.waitFor();
-  await shot('beside-file');
-  await move(popup,'Add to answer');
+  await write(onText,'Good');
   await annotated(OLD,'1 annotation');
+  assert.equal(await inMessage.count(),0,'an edit moved the comment');
+  await removeTag();
+  // The same in a file, for the message and for the answer.
+  await comment(file,'Nobody opened it','Since when?');
+  await inMessage.getByText('1 annotation').waitFor();
+  await inMessage.locator('[data-click=toggle]').click();
+  await inMessage.locator('.remove-note').click();
   await inMessage.waitFor({state:'detached'});
+  await fieldOf(OLD).click();
+  await comment(file,'Nobody opened it','Not even a robot?');
+  await annotated(OLD,'1 annotation');
   await comment(chat,'The new site works.','On phones too?');
   await annotated(OLD,'2 annotations');
   await openView(app,'Resources');
@@ -353,7 +364,7 @@ let failed;
   assert.equal(await inUse(),'Payments');
   assert.equal((await lastOf('shop')).text,`**${NAME}** Not needed`);
 
-  // "Send now" sends only the comment, and the question stays open.
+  // "Send now" sends only the comment, also from the chosen field, and the question stays open.
   await go('Shall I tell the team?');
   await openFileOf('Shall I tell the team?','notes.md');
   await comment(file,'Nobody opened it','Tell them this','Send now');
@@ -463,6 +474,7 @@ let failed;
   await popup.waitFor({state:'hidden'});
   assert.ok(await file.isVisible());
   await file.locator('img').first().click();
+  await fieldOf('Is this the logo?').click();
   await write(popup,'Move it up');
   await annotated('Is this the logo?','1 annotation');
   await shot('picture');
@@ -479,18 +491,10 @@ let failed;
   await page.evaluate(words => say('shop',words),'The red one is gone.\n\n' + again);
   await ask(chat,'Which one stays?').waitFor();
   await page.evaluate(words => say('shop',words),'The blue one is gone too.\n\n' + again);
+  await fieldOf('Which one stays?').click();
   await comment(chat,'The blue one is gone too.','And the green one?');
   await annotated('Which one stays?','1 annotation');
   await looks('message');
-  // Out of the answer it waits for the next message, and can go back.
-  const unsent = chat.locator('.quote-tag:not(.sent)');
-  await unsent.click();
-  await move(onText,'With next message');
-  await inMessage.getByText('1 annotation').waitFor();
-  await unsent.click();
-  await move(onText,'Add to answer');
-  await annotated('Which one stays?','1 annotation');
-  await inMessage.waitFor({state:'detached'});
 
   // Ctrl+Enter sends what the user chose or wrote in the chat, also when a press on a text took the focus away.
   const asks = async (...questions) => {

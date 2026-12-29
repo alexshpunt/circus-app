@@ -8,9 +8,8 @@ module.exports = function createContexts(circus, comments, getStore) {
   const targets = new Map();
   // The files that the user opened, in the side panel: {path: {tab, goes, viewer}}.
   const opened = new Map();
-  // The files of a question, and those in the text above it: {question: {own, above}}.
-  const files = new WeakMap();
-  let fileTabs;
+  // chosen: the key of the question whose field gets the comments.
+  let fileTabs,chosen;
 
   /** The place that collects the comments of an answer. */
   function targetOf({key}) {
@@ -24,7 +23,11 @@ module.exports = function createContexts(circus, comments, getStore) {
       if (now > count && question) kit.toast(`Added to your answer: ${plain(question.prompt)}`);
       count = now;
     }
-    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed});
+    const choice = isChosen => {
+      chosen = isChosen ? key : undefined;
+      paintGoes();
+    };
+    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed,choice});
     targets.set(key,target);
     return target;
   }
@@ -50,19 +53,9 @@ module.exports = function createContexts(circus, comments, getStore) {
     Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length)
       .map(async question => [question.key,await textOf(targetOf(question))]))));
 
-  function filesOf(question) {
-    const inProject = path => ownPath(path,chat.folder);
-    if (!files.has(question)) files.set(question,{own:question.files.map(inProject),above:kit.named(question.before).filter(({path}) => path).map(({path}) => inProject(path))});
-    return files.get(question);
-  }
-  /** The open question that a file belongs to: it names the file, or the text above it does. */
-  function questionOf(path) {
-    const store = getStore(),open = (store?.groupsOf(chat.id) ?? []).filter(group => !store.isSending(group)).flatMap(({questions}) => questions);
-    return open.find(question => filesOf(question).own.includes(path)) ?? open.find(question => filesOf(question).above.includes(path));
-  }
-  function paintGoes(path) {
-    const question = questionOf(path);
-    opened.get(path).goes.textContent = 'Comments go with your next message' + (question ? `, or to your answer: ${plain(question.prompt)}` : '');
+  function paintGoes() {
+    const question = chosen && getStore().find(chosen);
+    for (const {goes} of opened.values()) goes.textContent = question ? `Comments go to your answer: ${plain(question.prompt)}` : 'Comments go with your next message';
   }
   /** Shows a file in a tab of its own. */
   function openFile(named, {line} = {}) {
@@ -77,11 +70,8 @@ module.exports = function createContexts(circus, comments, getStore) {
     }
     const own = opened.get(path);
     own.tab.open();
-    own.viewer ??= comments.addFiles({box:own.tab.box,beside() {
-      const question = questionOf(path);
-      return question && targetOf(question);
-    },bring:own.tab.open});
-    paintGoes(path);
+    own.viewer ??= comments.addFiles({box:own.tab.box,bring:own.tab.open});
+    paintGoes();
     try { own.viewer.open(path,{line}); } catch {
       own.viewer.close();
       own.tab.remove();
@@ -107,9 +97,10 @@ module.exports = function createContexts(circus, comments, getStore) {
         else {
           target.close();
           targets.delete(key);
+          if (chosen === key) chosen = undefined;
         }
       }
-      for (const path of opened.keys()) paintGoes(path);
+      paintGoes();
     }
   };
 };

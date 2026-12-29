@@ -164,7 +164,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     if (id === 'comment') return write();
     if (id === 'more') return pick(!picker);
     picker = false;
-    if (['move','save','send','ask'].includes(id)) voice.settle(() => press(id));
+    if (['save','send','ask'].includes(id)) voice.settle(() => press(id));
     else press(id);
   });
   input.oninput = () => {

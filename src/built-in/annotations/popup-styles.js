@@ -68,8 +68,7 @@ module.exports=`
 .feedback-popup .sound-row[data-phase=failed] .note{flex:1;color:var(--err);white-space:normal}
 .edit-actions{gap:4px;margin-top:4px;flex-wrap:wrap}
 /* The first button stands apart: it asks here or removes. The others put the comment into the chat. */
-.edit-actions>:nth-last-child(2):not(:first-child),.edit-actions>:only-child,.edit-actions>:is([data-act=move],[data-act=save]){margin-left:auto}
-.edit-actions>[data-act=move]:not([hidden])+[data-act=save]{margin-left:0}
+.edit-actions>:nth-last-child(2):not(:first-child),.edit-actions>:only-child,.edit-actions>[data-act=save]{margin-left:auto}
 .feedback-popup [data-act=remove]:hover{color:var(--err)}
 .feedback-popup header{justify-content:space-between;color:var(--muted);padding-left:6px}
 .sent-body{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:4px 6px 8px}

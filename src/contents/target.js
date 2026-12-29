@@ -1,14 +1,15 @@
 // A place for comments outside the message, such as the answer to a question. A view of documents takes it instead of
-// the message (collection.js) or next to it, and the comments look and work the same.
+// the message (collection.js), or the user chooses it with its field. The comments look and work the same.
 
 const upgrade = require('contents/old-marks');
 
 /**
  * name: how the buttons call the place, such as "answer". marks: the comments from an earlier start.
  * changed(): runs after each change. send(mark): sends one comment at once. Without it the view has no "Send now".
- * format(marks): the text of comments for the agent.
+ * format(marks): the text of comments for the agent. choice(isChosen): runs when the user chose or left the field with the list
+ * of the place, see choose() in index.js.
  */
-module.exports = function createTarget({name,marks = [],changed = () => {},send,format}) {
+module.exports = function createTarget({name,marks = [],changed = () => {},choice = () => {},send,format}) {
   const list = marks.map(upgrade),views = new Set();
   function update() {
     for (const sync of views) sync();
@@ -26,6 +27,7 @@ module.exports = function createTarget({name,marks = [],changed = () => {},send,
   const open = () => list.filter(mark => !mark.sent);
 
   return {
+    choice,
     /** What a view of documents needs, as in collection.js. A quote belongs to the message, so there is none. */
     documents:{
       name,hint:`Add to ${name} (Enter)`,sends:!!send,

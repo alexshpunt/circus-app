@@ -520,6 +520,7 @@ document.addEventListener('keydown',e=>{
 },true);
 /*DOCUMENT_REVIEW*/
 const contents=require('contents/index')();
+document.addEventListener('focusin',({target})=>contents.choose(target));
 let changesReview,filesReview,fileViewers,largePicture;
 const embeds=require('embeds/index')({
   render:draftEditor.render,steps:{editDiff,codeRow,esc},openLink:require('links/index').open,icon:ico('copy'),

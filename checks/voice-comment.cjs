@@ -173,13 +173,12 @@ function useVoice() {
   await at('#chat .turn').last().locator('.transcript em').getByText(WORDS).waitFor();
   await shot('deaf');
 
-  // The message has two open questions. A recording alone has its sign in the text, a notice names the question that takes it,
+  // The message has two open questions. A recording alone has its sign in the text, a notice names the question of the chosen field,
   // and Send gives only the recording to the agent.
   await hears(true);
   await page.evaluate(text => say('talk',text),['There are two ways.','The second one is faster.','```question\nWhich way?\n- Ledger\n- Webhook\n```','```question\nWhen?\n```'].join('\n\n'));
   const ways = at('#chat .reply .response').filter({hasText:'There are two ways.'});
   const inAnswer = ways.locator('.annotations:not([hidden])');
-  // Until the window has read the question, the window of a comment has no "Add to answer".
   await ways.locator('.ask').nth(1).waitFor();
   async function selectLine(words) {
     const line = ways.getByText(words);
@@ -187,10 +186,11 @@ function useVoice() {
     await line.click({clickCount:3});
     await inChat.waitFor();
   }
+  await ways.locator('.answer-input').first().click();
   await selectLine('There are two ways.');
   await record(inChat);
   await shot('for-answer');
-  await inChat.getByRole('button',{name:'Add to answer'}).click();
+  await inChat.getByRole('button',{name:'Save'}).click();
   await at('.toast').getByText('Added to your answer: Which way?').waitFor();
   await inAnswer.getByText('1 annotation').waitFor();
   const tag = ways.locator('.quote-tag');

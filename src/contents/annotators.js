@@ -14,10 +14,10 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
   contents.checkFree();
   const chatPlaces = require('contents/chat-places')(chat);
   const ending = new AbortController();
-  const {targetAt,ownerOf,chatMarks} = contents;
+  const {ownerOf,chatMarks,inFields,chosen} = contents;
   const made = create({...chat,chatPlaces,signal:ending.signal,
-    // The targets that the comments on the text of the chat have or can have.
-    targetAt,ownerOf,chatMarks,
+    // The places of the comments outside the message, and the one that gets a new comment.
+    ownerOf,chatMarks,inFields,chosen,
     // How the contents tell about their places.
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,

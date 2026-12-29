@@ -5,7 +5,7 @@ import {createRequire} from 'node:module';
 
 const require = createRequire(import.meta.url);
 const createContents = require('../src/contents/index.js');
-const placeBeside = require('../src/built-in/annotations/beside.js');
+const placeByField = require('../src/built-in/annotations/by-field.js');
 
 /** The element of a view, with only what the views share. */
 function createRoot() {
@@ -109,54 +109,31 @@ test('a view that is gone gets no annotator, and there is only one annotator',()
   assert.deepEqual(calls.filter(([name]) => name === 'stop'),[['stop','gone']]);
 });
 
-test('a view asks again where its comments can go',() => {
-  const contents = createContents(),{annotate,calls} = createAnnotator(),targets = [],changes = [];
-  const answer = {name:'answer'};
-  let target;
-  contents.provide({annotate(content,annotations) {
-    targets.push(content.beside);
-    return annotate(content,annotations);
-  }});
-  contents.add({name:'page',root:createRoot(),beside:() => contents.targetAt('page'),changed:() => changes.push(targets.length)});
-  const end = contents.addRoute(element => element === 'page' ? target : undefined);
-  assert.deepEqual(targets,[undefined],'nothing changes while no answer can take the comments');
-  target = answer;
-  contents.reroute();
-  contents.reroute();
-  assert.deepEqual(targets,[undefined,answer]);
-  assert.deepEqual(changes,[2],'the view puts its comments back once');
-  end();
-  assert.deepEqual(targets,[undefined,answer,undefined]);
-  assert.equal(calls.filter(([name]) => name === 'stop').length,2);
-});
-
-test('a comment goes with the message until the user puts it into the answer',() => {
+test('a comment goes into the chosen field and stays there',() => {
   const createPlace = name => {
     const marks = [];
     return {name,entries:() => [...marks],commit(mark) {if (!marks.includes(mark)) marks.push(mark)},remove:mark => marks.splice(marks.indexOf(mark),1)};
   };
-  const message = createPlace('draft'),answer = createPlace('answer'),both = placeBeside(message,answer);
-  const places = () => [message.entries(),answer.entries()];
-  const mark = {comment:'Why?',sent:false};
-  both.commit(mark);
-  assert.deepEqual(places(),[[mark],[]]);
-  both.move(mark);
-  assert.deepEqual(places(),[[],[mark]]);
-  assert.equal(both.homeOf(mark).name,'answer');
-  both.commit(mark);
-  assert.deepEqual(places(),[[],[mark]],'an edit moved the comment');
-  both.move(mark);
-  assert.deepEqual(places(),[[mark],[]]);
-  both.move(mark);
-  mark.sent = true;
-  both.commit(mark);
-  assert.deepEqual(places(),[[mark],[]],'a comment that goes at once is no answer');
-  both.remove(mark);
-  assert.deepEqual(both.entries(),[]);
-  // A new one can go into the answer directly.
-  const next = {comment:'And how?',sent:false};
-  both.move(next);
-  assert.deepEqual(places(),[[],[next]]);
+  const message = createPlace('draft'),answer = createPlace('answer'),target = {documents:answer};
+  let chosen;
+  const places = placeByField(message,{inFields:() => [target],chosen:() => chosen}),inBoth = () => [message.entries(),answer.entries()];
+  const first = {comment:'Why?',sent:false},second = {comment:'And how?',sent:false};
+  places.commit(first);
+  assert.equal(places.homeOf().name,'draft');
+  chosen = target;
+  assert.equal(places.homeOf().name,'answer');
+  places.commit(second);
+  places.commit(first);
+  assert.deepEqual(inBoth(),[[first],[second]],'an edit moved a comment');
+  chosen = undefined;
+  places.commit(second);
+  assert.deepEqual(inBoth(),[[first],[second]],'an edit moved a comment');
+  assert.deepEqual(places.entries(),[first,second]);
+  second.sent = true;
+  places.commit(second);
+  assert.deepEqual(inBoth(),[[first,second],[]],'a comment that goes at once is no answer');
+  places.remove(first);
+  assert.deepEqual(inBoth(),[[second],[]]);
 });
 
 test('unsent comments leave the places outside the message as text',() => {

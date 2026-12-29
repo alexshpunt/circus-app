@@ -23,6 +23,8 @@ module.exports=function startComments(){
   function refreshChat(){
     for(const row of chat.children)selection.refresh(row);
     selection.lights();
+    // A view shows the comments of an answer too.
+    views.sync();
   }
   function reveal(mark){
     if(!mark.artifact)selection.reveal(mark);

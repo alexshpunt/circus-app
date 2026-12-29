@@ -1,16 +1,16 @@
 // The window of a comment on a content.
-const createWindow=require('./window'),menuPlace=require('./menu-place'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{paintMove}=require('./beside');
+const createWindow=require('./window'),menuPlace=require('./menu-place'),{POINT}=require('./toolbar'),sendBlock=require('./send-block');
 const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,answer}=require('./core');
 const cannotReach=()=>isOffline()||!navigator.onLine;
 
-/** documents: where the comments go: the message (collection.js), another place of an extension, or both (beside.js). */
+/** documents: where the comments go: the message (collection.js), another place of an extension, or the one of the chosen field (by-field.js). */
 module.exports=function reviewThread({stage,refresh,close,annotations,documents}){
   let current;
   const popup=createWindow({parent:stage,draftEditor,composerIcon,quotes:!!documents.quote,
     label:'Comment or question',placeholder:'Comment or ask a question…',
-    buttons:[{id:'ask',label:'Ask agent',title:'Ask here (Ctrl+Enter)'},{id:'move'},{id:'save'},
+    buttons:[{id:'ask',label:'Ask agent',title:'Ask here (Ctrl+Enter)'},{id:'save'},
       {id:'send',label:'Send now',main:true}],
-    comment:()=>current,isBusy:()=>!!current.job,canPoint:()=>!!documents.isLive?.(),place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
+    comment:()=>current,isBusy:()=>!!current.job,canPoint:()=>!!current&&!!homeOf(current).isLive?.(),place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
     typed(text){current.text=text;forgive()},filesChanged:forgive});
   const {box,body,status,input,actions,focus}=popup;
   box.classList.add('review-thread');
@@ -91,7 +91,6 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     const home=homeOf(a);
     popup.button('save').textContent=(editing?'Update ':'Add to ')+home.name;
     popup.button('save').title=home.hint;
-    paintMove(popup.button('move'),documents.beside,documents.isBeside?.(a.mark));
     input.value=a.text;
     input.hidden=actions.hidden=!!a.job;
     // A chat with a real agent has no separate answers next to a document.
@@ -158,7 +157,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   function send(mode){
     const a=current;
     if(!a||a.job)return;
-    if(mode==='save'&&documents.isLive?.())mode='send';
+    if(mode==='save'&&homeOf(a).isLive?.())mode='send';
     a.error='';a.retry=mode;
     if(mode==='explain')return askHere(a,true);
     if(!a.text.trim()&&(mode==='ask'||!a.reaction&&!a.attachments?.length)){
@@ -176,8 +175,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     a.retry=null;
     remember(a);
     close();getSelection().removeAllRanges();
-    if(mode==='move')documents.move(mark);
-    else documents.commit(mark);
+    documents.commit(mark);
     // A window without the side panel has views of extensions too.
     if(!a.pin&&!a.doc.takesMany)panels?.closeIfCompact();
     if(panels?.currentPane())a.doc.page.focus({preventScroll:true});
@@ -213,12 +211,12 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       }});
       return;
     }
-    if(['ask','move','save','send'].includes(id))return send(id);
+    if(['ask','save','send'].includes(id))return send(id);
     if(id==='❓'&&canAsk(a)){
       popup.expand(true);
       return send(a.text.trim()&&a.text!==a.mark?.comment?'ask':'explain');
     }
-    if(id===POINT&&documents.isLive?.()){a.reaction=id;return send('send')}
+    if(id===POINT&&homeOf(a).isLive?.()){a.reaction=id;return send('send')}
     a.reaction=a.reaction===id?'':id;
     if(popup.isExpanded()){popup.paintTools();focus()}
     else if(!a.reaction&&!a.text&&!a.attachments?.length&&a.mark)documents.remove(a.mark);

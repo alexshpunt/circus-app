@@ -1,7 +1,7 @@
 // Comments over one content (contents/index.js): the buttons in the bar of its view, the list, the window, the pen, selected
 // text and the choice of an element.
 const barButtons = require('./bar-buttons');
-const placeBeside = require('./beside');
+const placeByField = require('./by-field');
 const createNotes = require('./notes');
 const createPassages = require('./passages');
 const createGoneText = require('./gone-text');
@@ -16,9 +16,9 @@ function element(html) {
 /** A view without a bar has no pen. */
 const NO_PEN = {show() {},refresh() {},stop() {},reach() {},remove() {},restore:() => null,load() {},tools:{update() {},history() {}}};
 
-module.exports = ({feedback,snapshots,Pop,composerIcon}) => function annotate(content,annotations) {
-  const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into = feedback,beside} = content;
-  const places = beside ? placeBeside(into.documents,beside.documents) : into.documents;
+module.exports = ({feedback,snapshots,Pop,composerIcon,inFields,chosen}) => function annotate(content,annotations) {
+  const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into} = content;
+  const places = into?.documents ?? placeByField(feedback.documents,{inFields,chosen});
   const documents = content.quoting ? {...places,quote(...request) {
     content.quoting();
     places.quote(...request);

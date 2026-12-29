@@ -19,8 +19,11 @@ const EMPTY = {
 };
 
 module.exports = function createContents() {
-  const contents = new Set(),followers = new Set(),targets = new Set(),shelves = new Set(),routes = new Set();
-  let annotator;
+  const contents = new Set(),followers = new Set(),targets = new Set(),shelves = new Set();
+  // The list of the comments of each target. It can stand in a field.
+  const lists = new Map();
+  // chosenTarget: the one with the last field that had the cursor. None for the message field.
+  let annotator,chosenTarget;
 
   /**
    * content:
@@ -41,10 +44,8 @@ module.exports = function createContents() {
    *   picked(value)     runs when the choice of an element starts and ends
    *   parts             a selector of more elements that the user can select
    *   isReady()         whether the content can take marks now, by default yes
-   *   into              where the comments go, see contents/target.js. By default into the message. It can be a function that
-   *                     returns the target of now, or nothing. reroute() asks it again.
-   *   beside            a target that the user can choose for a comment that else goes into the message, such as an answer.
-   *                     It can be a function too.
+   *   into              the target of all comments, see contents/target.js. By default a comment goes into the chosen field, see
+   *                     choose().
    *   quoting()         runs before a quote of a comment goes to the message field
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
@@ -61,13 +62,9 @@ module.exports = function createContents() {
     // The pages where the user can select text.
     const watched = new Map();
     const paint = () => content.root.classList.toggle('no-comments',!isOn());
-    let into,beside;
-    const nowOf = place => typeof place === 'function' ? place() : place;
     const entry = {root:content.root,
       attach() {
-        into = nowOf(content.into);
-        beside = nowOf(content.beside);
-        now = annotator.annotate({...content,into,beside},annotations);
+        now = annotator.annotate(content,annotations);
         paint();
         for (const [doc,page] of watched) if (doc.page === page && content.canPick?.(doc) !== false) now.passages.watch(doc);
       },
@@ -76,14 +73,6 @@ module.exports = function createContents() {
         now = EMPTY;
         annotations.length = 0;
         paint();
-      },
-      reroute() {
-        if (!annotator || nowOf(content.into) === into && nowOf(content.beside) === beside) return;
-        // What the user began to write belongs to the place that the window named.
-        entry.keepTyped();
-        entry.detach();
-        entry.attach();
-        entry.changed();
       },
       keepTyped:() => now.keepTyped?.(),
       changed:() => content.changed?.()
@@ -129,26 +118,34 @@ module.exports = function createContents() {
     refresh();
     return () => {
       targets.delete(target);
+      lists.delete(target);
+      if (chosenTarget === target) chosenTarget = undefined;
       refresh();
     };
   }
-  /** Asks again where the comments go, for example after a question got its answer. */
-  function reroute() {
-    for (const entry of [...contents]) entry.reroute();
-  }
+  const fieldOf = target => lists.get(target)?.element.closest('.draft-shell');
+  const paintField = target => fieldOf(target)?.classList.toggle('gets-comments',target === chosenTarget);
   /**
-   * The user can put a comment on an answer in the chat into a target while targetOf(element) returns one for this part of it.
-   * Returns a function that ends this.
+   * New comments go into the field with the cursor. A press on a text takes the cursor away, so the last field stays chosen until
+   * the user goes to another one. element: what got the focus.
    */
-  function addRoute(targetOf) {
-    routes.add(targetOf);
-    reroute();
-    return () => {
-      routes.delete(targetOf);
-      reroute();
-    };
+  function choose(element) {
+    const field = element.matches('textarea,[contenteditable=true]') && element.closest('.draft-shell');
+    if (!field) return;
+    const before = chosenTarget;
+    chosenTarget = [...targets].find(target => fieldOf(target) === field);
+    if (chosenTarget === before) return;
+    for (const target of [before,chosenTarget].filter(Boolean)) {
+      paintField(target);
+      target.choice(target === chosenTarget);
+    }
   }
-  const targetAt = element => [...routes].map(targetOf => targetOf(element)).find(Boolean);
+  /** The target of the chosen field, or nothing for the message. A field that the user cannot see or use now gets no comments. */
+  function chosen() {
+    const field = chosenTarget && fieldOf(chosenTarget);
+    return field?.checkVisibility() && !field.closest('[inert]') ? chosenTarget : undefined;
+  }
+  const inFields = () => [...targets].filter(fieldOf);
   /**
    * Takes the comments that the user did not send yet out of all such places. Returns their text for the agent. A comment that
    * is still in its window goes to its place first.
@@ -164,17 +161,20 @@ module.exports = function createContents() {
     }
     return texts;
   }
-  /** The list of the comments of such a place. It is empty without an annotator. Returns {element, update()}. */
-  function createShelf(options) {
+  /** The list of the comments of a target. It is empty without an annotator. jump(mark): goes to a comment. Returns {element, update()}. */
+  function createShelf(target, {jump}) {
+    const options = {marks:target.marks,remove:target.remove,jump};
     const element = document.createElement('div');
     let from,list;
     const shelf = {element,update() {
       shelves.add(shelf);
+      paintField(target);
       if (from === annotator) return list?.update();
       from = annotator;
       list = annotator?.createShelf(options);
       element.replaceChildren(...list ? [list.element] : []);
     }};
+    lists.set(target,shelf);
     shelf.update();
     return shelf;
   }
@@ -207,7 +207,7 @@ module.exports = function createContents() {
       tell();
     };
   }
-  return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,addRoute,reroute,targetAt,
+  return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,choose,chosen,inFields,
     /** The comments on the text of the chat that a target has, and the target of such a comment. */
     chatMarks:() => [...targets].flatMap(({documents}) => documents.entries()).filter(({artifact}) => !artifact),
     ownerOf:mark => [...targets].find(({documents}) => documents.entries().includes(mark)),

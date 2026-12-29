@@ -3,8 +3,7 @@ const {create,button} = require('./dom');
 const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen} = require('./form');
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten,plain} = require('./text');
 
-/** drawn(): runs after a block came or changed. */
-module.exports = function createBlocks(circus, {getStore,contexts,drawn}) {
+module.exports = function createBlocks(circus, {getStore,contexts}) {
   const {kit,chat} = circus;
   // used: the block that had the focus last.
   // search: the number of the last way to a question. A new one ends those before it.
@@ -19,7 +18,6 @@ module.exports = function createBlocks(circus, {getStore,contexts,drawn}) {
       box.addEventListener('focusin',() => {used = block});
     }
     paint();
-    drawn();
   });
   // A press on a text takes the focus away from the form. The key still belongs to the answer until the user goes to
   // another control, such as the message field.
@@ -84,12 +82,6 @@ module.exports = function createBlocks(circus, {getStore,contexts,drawn}) {
   }
   return {
     paint,
-    /** The open question that this part of an answer belongs to: the first one in the same message. */
-    openAt(element) {
-      const answer = element?.closest('.reply .response'),store = getStore();
-      if (!answer || !store) return;
-      return blocks.filter(({box}) => answer.contains(box)).map(({key}) => store.find(key)).find(question => question && !store.isSending(question.group));
-    },
     /** Goes to a question in the chat, also in a part that is not loaded yet. */
     async reveal(key) {
       const own = ++search,find = () => blocks.findLast(block => block.key === key);

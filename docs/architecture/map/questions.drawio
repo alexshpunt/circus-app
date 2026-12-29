@@ -139,7 +139,7 @@
 <mxCell id="q-4k2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Not needed" vertex="1">
 <mxGeometry height="44" width="150" x="1030" y="1190" as="geometry" />
 </mxCell>
-<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Add to answer" vertex="1">
+<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Save" vertex="1">
 <mxGeometry height="44" width="150" x="1190" y="1190" as="geometry" />
 </mxCell>
 <mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided on 2026-12-29: the tab Questions goes, and the tab Resources comes" vertex="1">
@@ -181,7 +181,7 @@
 <mxCell id="q-8a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8A · You mark anything that the question shows&lt;/b&gt;&lt;br&gt;the message of the agent, a line of code, a cell, a moment of a video, a place on a page. The same window and pen as in Files" vertex="1">
 <mxGeometry height="130" width="480" x="40" y="1930" as="geometry" />
 </mxCell>
-<mxCell id="q-8b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8B · The comment goes with the message or the answer&lt;/b&gt;&lt;br&gt;By default it waits for the next message. &quot;Add to answer&quot; puts it over the answer field, and there it alone is an answer too" vertex="1">
+<mxCell id="q-8b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8B · The comment goes with the message or the answer&lt;/b&gt;&lt;br&gt;It goes into the field with the cursor, or the last one that had it. In the field of the answer it alone is an answer too" vertex="1">
 <mxGeometry height="130" width="480" x="560" y="1930" as="geometry" />
 </mxCell>
 <mxCell id="q-8c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8C · &quot;Send now&quot; sends only the comment&lt;/b&gt;&lt;br&gt;The agent gets it with its quote and picture. The question stays open" vertex="1">

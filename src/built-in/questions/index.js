@@ -6,26 +6,12 @@ const {create,button,drawing} = require('./dom');
 const {isAnswered} = require('./text');
 
 module.exports = function showQuestions(circus) {
-  let store,isFollowing = false;
+  let store;
   const {kit,chat} = circus,getStore = () => store,comments = circus.addComments();
   circus.addStyles(require('./styles'));
   const contexts = createContexts(circus,comments,getStore);
-  const blocks = createBlocks(circus,{getStore,contexts,drawn:followRoute});
+  const blocks = createBlocks(circus,{getStore,contexts});
   const resources = createResources(circus,{getStore,openFile:contexts.openFile,goToQuestion:blocks.reveal});
-  // A comment on the message of a question can be a part of the answer.
-  const route = comments.addRoute(element => {
-    const question = blocks.openAt(element);
-    return question && contexts.targetOf(question);
-  });
-  /** A block can be drawn before its message is in the page. */
-  function followRoute() {
-    if (isFollowing) return;
-    isFollowing = true;
-    setTimeout(() => {
-      isFollowing = false;
-      route.changed();
-    });
-  }
 
   let last;
   const open = () => (store?.groupsOf(chat.id) ?? []).filter(group => !store.isSending(group)).flatMap(({questions}) => questions);
@@ -49,7 +35,6 @@ module.exports = function showQuestions(circus) {
     blocks.paint();
     resources.paint();
     entry.update();
-    followRoute();
     const target = store.takeTarget(chat.id);
     if (target) blocks.reveal(target);
   });
