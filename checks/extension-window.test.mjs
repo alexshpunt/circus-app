@@ -1,15 +1,18 @@
 // The half of an extension that a window has once: it follows the switch, meets the half in each chat and fails with it.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
+import {setTimeout as pause} from 'node:timers/promises';
 
 const source = readFileSync(new URL('../src/extensions/window.js',import.meta.url),'utf8');
 
 /** Starts the window halves with one extension. Returns what the window got and the switch. */
-function openWindow(script, agents = {}) {
+function openWindow(script, agents = {}, fetch = async () => {}) {
   const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [],lists = new Set(),opened = [];
   let isOn = true,tell;
-  new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
+  new Function('module','window','console','fetch',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}},fetch);
   const halves = module.exports({
     builtIn:[{name:'notes',source:'chat',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
     switches:{isOn:() => isOn,watch(run) {tell = run}},
@@ -142,4 +145,26 @@ test('a server runs until the extension goes off, and a new address reaches the 
   assert.equal(uses.size,1);
   turn(false);
   assert.equal(uses.size,0);
+});
+
+test('the extension gets the address of a server only when the page can reach it',async t => {
+  // WSL without mirrored networking opens a port for Windows about a second after the server listens.
+  const server = createServer((request, response) => response.end()).listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const {port} = server.address(),address = `http://localhost:${port}`,seen = [];
+  server.close();
+  await once(server,'close');
+  t.after(() => {
+    turn(false);
+    delete globalThis.seen;
+    server.close();
+    server.closeAllConnections();
+  });
+  globalThis.seen = seen;
+  const {turn} = openWindow("circus.openServer('pages',(address,error) => seen.push(address ?? error.message));",{openServer:async () => address,async closeServer() {}},fetch);
+  await pause(300);
+  assert.deepEqual(seen,[]);
+  server.listen(port,'127.0.0.1');
+  for (let i = 0; i < 100 && !seen.length; i++) await pause(50);
+  assert.deepEqual(seen,[address]);
 });

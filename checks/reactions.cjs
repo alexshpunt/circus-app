@@ -80,6 +80,8 @@ async function offCenter(page, plate) {
   assert.equal(await react.count(),0,'a second emoji is possible');
   await own.click();
   await react.waitFor();
+  // The button is back before the host has the new entry.
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem('entries')).talk.length === 2);
   assert.deepEqual((await entries()).map(({emoji}) => emoji),['👍','']);
   await page.waitForTimeout(NOTICE_MS + 500);
   assert.deepEqual(await prompts(),[],'the agent heard of a reaction that is gone');

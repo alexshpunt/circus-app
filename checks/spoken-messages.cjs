@@ -154,7 +154,8 @@ function createVoice() {
   await shot('settings');
   await row('speed').locator('.settings-pick').click();
   await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
-  await row('voice').getByRole('button',{name:'Stop'}).waitFor();
+  await row('voice').getByRole('button',{name:'Stop'}).click();
+  await row('voice').getByRole('button',{name:'Listen'}).waitFor();
   assert.equal(voice.speed,1.75);
   // The conversation: who finds the end of a thought, and the sound. A service needs its key first.
   const talkRow = name => at(`[data-talk=${name}]`),choose = async (name, text) => {
@@ -179,8 +180,6 @@ function createVoice() {
   assert.equal(voice.turns.chime,false);
   await shot('conversation-settings');
   await choose('judge','At once, in pieces');
-  await row('voice').getByRole('button',{name:'Stop'}).click();
-  await row('voice').getByRole('button',{name:'Listen'}).waitFor();
   await page.keyboard.press('Escape');
 
   // The open chat speaks in the player of its message, and its card shows that. The button on the card stops it.
@@ -401,7 +400,10 @@ function createVoice() {
   await spoken('It came at once.').scrollIntoViewIfNeeded();
   await became('shop',id,['speaking']);
   await stop('Shop').waitFor({state:'detached'});
-  assert.deepEqual([paidNow(),(await played()).length],[['It came at once.','In two parts.'],8]);
+  assert.deepEqual(paidNow(),['It came at once.','In two parts.']);
+  // On a slow machine the whole sound is there before the first sentence begins, and its player plays all of it.
+  const last = (await played()).slice(6),isWhole = last.length === 1 && last[0].isInChat && last[0].from === 0;
+  assert.ok(isWhole || last.length === 2,`not each part sounds once: ${JSON.stringify(last)}`);
   await ready('It came at once.');
   // A service that fails in the middle tells it once.
   voice.problem = 'OpenRouter has no credit left.';
