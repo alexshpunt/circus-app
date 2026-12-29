@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop';
 const TURBO = 'elevenlabs/eleven-v4-turbo';
@@ -261,7 +262,7 @@ function createVoice() {
   await became('shop',id,['muted']);
 
   // After a new start the messages are there, and nothing speaks by itself.
-  await page.reload();
+  await reload(page);
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
   const paid = voice.made.length;
   await player('The tests passed.').waitFor();

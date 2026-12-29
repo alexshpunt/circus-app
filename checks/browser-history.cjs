@@ -153,7 +153,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   // The search row of a typed address, and the mouse. A page stays where it was with a click for a new tab.
   await type('docs.example/guide');
   await expectNames(['docs.example/guide','docs.example/guide']);
-  assert.match(await rows.first().innerText(),/Guide/);
+  await until('The row has no title',async () => /Guide/.test(await rows.first().innerText()));
   await rows.last().click();
   await until('The search does not open',() => sites.get(2).page.url() === 'https://www.google.com/search?q=docs.example%2Fguide');
   await type('cart');

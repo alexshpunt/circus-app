@@ -8,6 +8,14 @@ const {openView} = require('./lib/panel.cjs');
 async function open(browser) {
   const page = await browser.newPage({viewport:{width:1600,height:900}}),errors = [];
   page.on('pageerror',error => errors.push(error.stack));
+  // The engine of a terminal comes late, so the first keys are there before it.
+  await page.addInitScript(() => {
+    const {instantiate} = WebAssembly;
+    WebAssembly.instantiate = async (...parts) => {
+      await new Promise(resolve => setTimeout(resolve,400));
+      return instantiate(...parts);
+    };
+  });
   await openNative(page);
   const until = async (read,wanted,message) => {
     let seen;
@@ -58,7 +66,7 @@ async function panel(browser) {
   await press(page,'Control+Shift+T');
   await until(tabs,['Files','Changes*','Terminals','History']);
 
-  // A closed terminal runs on, and comes back with its text.
+  // A closed terminal runs on, and comes back with its text. Its engine loads after the press, and keeps the keys from before.
   await tab('Terminal').locator('[role=tab]').click();
   await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await press(page,'p','w','d','Enter');
@@ -66,6 +74,8 @@ async function panel(browser) {
   await printed();
   await press(page,'Control+w');
   await until(tabs,['Files','Changes*','History']);
+  // The panel lets its screens go within a second. The tab must fill itself again after that.
+  await page.waitForTimeout(1300);
   // Keys work in another keyboard layout too.
   await at('body').evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
     {key:'Е',code:'KeyT',ctrlKey:true,shiftKey:true,bubbles:true,cancelable:true})));

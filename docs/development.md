@@ -59,11 +59,14 @@ The browser checks need `playwright-core` with its Chromium, and the Segoe UI fo
 node checks/run.mjs changed --jobs 2       # the checks that your change can break
 node checks/run.mjs chat-settings projects # some of them
 node checks/run.mjs all --jobs 8           # all checks
+node checks/run.mjs embeds --delay 150     # each message of the host comes 150 ms later
 ```
 
 Use `changed` for your work. CI runs all checks, so do not run them all by hand.
 
-Each check has a browser of its own, so they can run at the same time. Each run also starts a preview of its own on a free port, so runs of several checkouts do not meet. A check can fail on a loaded machine only. Run it alone before you look for a fault.
+Each check has a browser of its own, so they can run at the same time. Each run also starts a preview of its own on a free port, so runs of several checkouts do not meet.
+
+A check must pass on a slow machine too, or a red run says nothing about the app. It waits for the state that it needs and not for a time: for the answer of the host, for the place of the caret or for the drawn page. Try a new check with `--delay 150` and on two processors: `taskset -c 0,1 node checks/run.mjs <names> --jobs 2`. The prototype has no host, so `--delay` changes nothing in its checks.
 
 ### Checks of a change
 
@@ -99,7 +102,7 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 - The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
 - Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
 
-CI runs all of them on GitHub for each push to `develop`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
+CI runs all of them on GitHub for each push to `develop`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. The browser, the packages of the system, the font, Circus Core and Pi come from the cache of GitHub, see [checks-tools](../.github/actions/checks-tools/action.yml). Only the first run after a change of a version or of the machine image downloads them, because a download can hang or fail. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
 ### The Windows program
 

@@ -28,10 +28,11 @@ const {openView} = require('./lib/panel.cjs');
 
   // The next button answers in the same moment, also one that is disabled. The first one has its title again.
   const forward = at('.browser [data-go=forward]');
-  const answers = forward.evaluate(el => new Promise(done => el.addEventListener('pointerover',() => queueMicrotask(() =>
-    done(el.ownerDocument.querySelector('.tooltip:popover-open')?.textContent)),{once:true})));
+  // The page listens before the pointer moves.
+  const answer = await forward.evaluateHandle(el => ({text:new Promise(done => el.addEventListener('pointerover',() => queueMicrotask(() =>
+    done(el.ownerDocument.querySelector('.tooltip:popover-open')?.textContent)),{once:true}))}));
   await forward.hover({force:true});
-  assert.equal(await answers,'Forward (Alt+→)');
+  assert.equal(await answer.evaluate(({text}) => text),'Forward (Alt+→)');
   assert.equal(await arrow.getAttribute('title'),'Arrow, start where it points (A)');
 
   // A press takes it away. It does not come back over what the press opened.

@@ -23,10 +23,10 @@ const opened = player => player.readyState ? undefined : new Promise(resolve => 
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isMissing, hasFailed, early}}. All that came,
-  // sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user wants to
-  // hear it. isMissing: load() got no sound. toldSaid, toldState: what is in the history. early: its sentences, if
-  // it has several or the page saw the command.
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, isMissing, hasFailed, early}}.
+  // All that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the
+  // user wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid, toldState:
+  // what is in the history. early: its sentences, if it has several or the page saw the command.
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The same for what agents write now: {command/number: message}. isDraft: the message itself did not come yet, so it has no
   // id and no text. isStarted: it speaks without waiting for the message. isElsewhere: another window does that.
@@ -105,7 +105,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (!lock) return;
       const reason = silence(message);
       // Settings that nobody can read are no choice of the user.
-      if (speech.problem()) fail(message,new Error(speech.problem()));
+      if (message.isTaken) {
+        // The user played it before its turn came, so it does not come a second time.
+      } else if (speech.problem()) fail(message,new Error(speech.problem()));
       else if (reason) setState(message,reason); else enqueue(message);
       await new Promise(resolve => setTimeout(resolve,LATE_MS));
     });
@@ -348,6 +350,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     took(id, player) {
       if (now?.player === player) return;
       const message = messages.get(id);
+      message.isTaken = true;
       unqueue(message);
       if (now) leave(now.message);
       const turn = now = {message,page:pageOf(message.chat),...Promise.withResolvers()};

@@ -138,10 +138,10 @@ function markHome(){
   classList.toggle('home',isHome());
   classList.toggle('greets',home&&windowPages.keepsChat());
 }
-function context(){
+function context(takesFocus=true){
   showConnection();
   markHome();
-  renderComposer(); draftEditor.focus();
+  renderComposer(); if(takesFocus)draftEditor.focus();
 }
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
 // or the defaults.

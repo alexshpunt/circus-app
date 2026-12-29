@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {openFile} = require('./lib/panel.cjs');
+const {openFile,modelDrawn} = require('./lib/panel.cjs');
 
 (async () => {
   const browser = await chromium.launch({args:['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
@@ -19,6 +19,7 @@ const {openFile} = require('./lib/panel.cjs');
       const canvas = at('.model-view canvas');
       const frame = async name => {
         await page.waitForTimeout(700);
+        await modelDrawn(app);
         const image = await canvas.screenshot();
         if (process.env.SHOTS && name) await page.screenshot({path:`${process.env.SHOTS}/model-${name}-${width}.png`});
         return image.toString('base64');
@@ -79,7 +80,7 @@ const {openFile} = require('./lib/panel.cjs');
       // From behind, the number is weaker.
       for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
       await shot('behind');
-      assert.ok(await pins.evaluate(el => el.classList.contains('behind')));
+      await pins.and(page.locator('.behind')).waitFor({state:'attached'});
       // The list returns to the view of the comment.
       await at('.review-count').click();
       await at('.review-list .jump-note').last().click();

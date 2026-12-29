@@ -52,6 +52,7 @@ function playHost({TURNS,PART}) {
   }
   const send = message => fromApp({type:'agents',message});
   window.asked = [];
+  window.answered = [];
   window.playApp = message => {
     if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~']});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
@@ -83,7 +84,8 @@ function playHost({TURNS,PART}) {
       // A chat that works asks before it goes to the archive.
       update({sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'});
     }
-    line('from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
+    const told = line('from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
+    if (method === 'session/prompt') Promise.resolve(told).then(() => answered.push(params.prompt[0].text));
   };
 }
 
@@ -238,7 +240,9 @@ let failed;
     await field.fill('');
     await row.waitFor();
     // With the tree in sight, a message leaves the focus in its field, and a press in the archive restores the chat too.
-    const showFromArchive = async () => {
+    const showFromArchive = async after => {
+      // The agent of the last message has to be done, or the archive asks first.
+      await page.waitForFunction(text => answered.includes(text),after);
       await chooseIn(row,'Archive');
       await row.waitFor({state:'detached'});
       await field.fill('ferry');
@@ -247,12 +251,12 @@ let failed;
       await field.fill('');
       await $('#tree').waitFor();
     };
-    await showFromArchive();
+    await showFromArchive('And back?');
     await at('#input').fill('Still here?');
     await key('Enter');
     await row.waitFor();
     assert.equal(await at('#input:focus').count(),1,'the message field keeps the focus');
-    await showFromArchive();
+    await showFromArchive('Still here?');
     await $('#tree .row').filter({hasText:'Archive'}).locator('.primary').click();
     await row.locator('.primary').click();
     await at('#restoreChat').waitFor({state:'hidden'});

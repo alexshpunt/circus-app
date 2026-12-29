@@ -35,7 +35,7 @@ module.exports = function createTab(circus, look) {
     }
   };
   const names = createNames({kit,act}),panes = new Map();
-  const tab = tabs.create({bar:names.bar,goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
+  const tab = tabs.create({again:() => openHere(),bar:names.bar,goTo,state:() => ({current:wanted ?? current})}),{box} = tab;
   const paneOf = (terminal, more) => createPane({terminal,typed,look,kit,act:{...act,...more,changed:paint},attach:options => work.attach(terminal.id,options)});
   const own = createOwnTabs({tabs,work,kit,paneOf:terminal => paneOf(terminal,{moveOut:undefined}),changed:paint,arrived:watch,back:id => { current = id; }});
 

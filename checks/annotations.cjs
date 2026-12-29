@@ -39,6 +39,22 @@ async function check(page) {
   const input = at('#input');
   const editor = at('.ProseMirror');
   const press = action => popup.locator('[data-act="' + action + '"]').click();
+  // ProseMirror puts the caret back for a moment after it gets the focus or a new text. No user is that fast, so Home
+  // repeats until it has its effect. After that each key moves the caret.
+  const caretAt = () => at('#input:visible,.ProseMirror:visible').evaluate(async field => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+    return field.selectionStart ?? getSelection().anchorOffset;
+  });
+  async function caretTo(offset) {
+    for (let tries = 0; tries < 50; tries++) {
+      await key('Home');
+      if (await caretAt() === 0) break;
+    }
+    for (let i = 1; i <= offset; i++) {
+      await key('ArrowRight');
+      assert.equal(await caretAt(), i, 'The caret moves with the key');
+    }
+  }
   const scene = page.locator('#scene');
   await input.waitFor();
   await page.evaluate(() => runner.openRecent(runner.list().find(s => s.title === 'Short session').id));
@@ -77,10 +93,7 @@ async function check(page) {
   for (const side of [false, true]) {
     if (side) await at('#sideDraft').click();
     await at('#input:visible,.ProseMirror:visible').fill('left right');
-    // Right after such a fill ProseMirror puts the caret back for about 50 ms. No user is that fast.
-    await page.waitForTimeout(150);
-    await key('Home');
-    for (let i = 0; i < 5; i++) await key('ArrowRight');
+    await caretTo(5);
     await select(page, reply, 'Press');
     await popup.waitFor();
     if (side) await press('quote');

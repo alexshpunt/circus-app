@@ -131,6 +131,8 @@ const FILE = {
     chosen = null;
     await press('choose');
     await part('[role=status]').filter({hasText:/^$/}).waitFor({state:'attached'});
+    // The status goes at the start. The buttons come back with the answer.
+    await part('[data-do=choose]:enabled').waitFor();
 
     await savedRows.filter({hasText:'old'}).getByRole('button').click();
     await at('.pop.show .pop-row',{hasText:'Remove'}).click();
@@ -181,7 +183,7 @@ const FILE = {
     await visit(ORIGIN + '/first-step');
     await fill();
     assert.deepEqual(await values(),['','mira@example.com','']);
-    assert.match(await toast.innerText(),/username is filled in/);
+    await toast.filter({hasText:/username is filled in/}).waitFor();
     await visit(ORIGIN + '/new-account');
     await fill();
     assert.deepEqual(await values(),['mira@example.com','',''],'a new account got the saved password');
@@ -194,7 +196,7 @@ const FILE = {
     assert.deepEqual(await values(),['mira@example.com']);
     await visit(ORIGIN + '/plain');
     await fill();
-    assert.match(await toast.innerText(),/no sign-in form/);
+    await toast.filter({hasText:/no sign-in form/}).waitFor();
 
     // Only the page that the user chose for gets a password: not a frame, a sandbox, another site or a later page.
     await visit(ORIGIN + '/framed');

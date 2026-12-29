@@ -7,6 +7,7 @@ const {join} = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
 const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
@@ -58,8 +59,21 @@ const SPOKEN_SECONDS = 40;
   const state = name => row.locator('.note').getByText(name,{exact:true}).waitFor({state:'attached'});
   const settings = async change => {
     Object.assign(core,change);
-    // The settings are read again when the user comes back to the window.
+    const from = await page.evaluate(() => {
+      window.answered = [];
+      window.realFromApp ??= fromApp;
+      window.fromApp = async data => {
+        await realFromApp(data);
+        if (['done','error'].includes(data.message?.op)) answered.push(data.message.id);
+      };
+      return messages.length;
+    });
+    // The settings are read again when the user comes back to the window. They count when the page has all answers.
     for (const frame of page.frames()) await frame.evaluate(() => window.dispatchEvent(new Event('focus'))).catch(() => {});
+    await page.waitForFunction(from => {
+      const asked = messages.slice(from).filter(({message}) => message?.op === 'command').map(({message}) => message.id);
+      return asked.length && asked.every(id => answered.includes(id));
+    },from);
   };
   const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
   const rests = () => page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));
@@ -123,6 +137,8 @@ const SPOKEN_SECONDS = 40;
 
   // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
   await hears(false);
+  // The button goes, because nobody writes the words down yet, and it comes back with the settings.
+  await start.waitFor({state:'detached'});
   await settings({used:'openai',words:[{text:''},{text:'Look at the errors'}]});
   await start.click();
   await state('Listening');
@@ -137,6 +153,7 @@ const SPOKEN_SECONDS = 40;
   await row.locator('#endCall').click();
   await row.waitFor({state:'hidden'});
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+  await at('#chat .bubble audio').nth(2).waitFor();
   assert.equal(await at('#chat .bubble audio').count(),3);
 
   // What did not arrive stays in the row of the recording, with the reason, and Try again sends it.
@@ -206,7 +223,7 @@ const SPOKEN_SECONDS = 40;
   assert.equal(await start.count(),0,'a draft has no Send');
 
   // The first message of a new chat can come from a conversation, and the conversation goes on.
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
     settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));

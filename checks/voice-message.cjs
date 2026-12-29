@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me';
 const RECORDED_MS = 1200;
 
@@ -34,8 +35,12 @@ const RECORDED_MS = 1200;
 
   await at('#input').fill(DRAFT);
   await record();
-  const loudest = await at('#dictation .take-wave i').evaluateAll(bars => Math.max(...bars.map(bar => Number(bar.style.getPropertyValue('--level')))));
-  assert.ok(loudest > .3,'the row does not show the sound: ' + loudest);
+  // A busy machine gives the sound of the microphone late.
+  await at('#input').evaluate(() => new Promise(done => {
+    const look = () => [...document.querySelectorAll('#dictation .take-wave i')].some(bar => bar.style.getPropertyValue('--level') > .3)
+      ? done() : requestAnimationFrame(look);
+    look();
+  }));
   assert.equal(await at('#keepTake').count(),0,'no service turns speech into text');
   await shot('recording');
   await page.keyboard.press('Escape');
@@ -70,6 +75,8 @@ const RECORDED_MS = 1200;
 
   // The message has a player with the file that the host kept. Until the host answers, the recording of the window plays.
   const player = at('#chat .bubble .reply-embed audio');
+  // The bubble draws again for the file, and has no player until the page has the bytes.
+  await page.waitForFunction(() => asked.some(({action,path}) => action === 'read' && path.endsWith('a (1).wav')));
   await player.waitFor();
   const lasts = () => player.evaluate(audio => audio.duration || new Promise(resolve => {audio.onloadedmetadata = () => resolve(audio.duration)}));
   assert.ok(await lasts() * 1000 > RECORDED_MS / 2,'the recording is cut');
@@ -91,7 +98,7 @@ const RECORDED_MS = 1200;
   await mic.waitFor({state:'hidden'});
 
   // The first message of a chat can be a recording too. The agent told in a chat before that it hears.
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
     settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));

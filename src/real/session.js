@@ -253,8 +253,14 @@ async function openReal(start){
     host.opened(window);
   }
   delete cfg.real.updatedAt;delete cfg.real.choice;
-  context();
+  context(!isUserElsewhere());
   showRealAgents();showReal();
+}
+// The host can answer late. Meanwhile the user can be in a menu of the sidebar or in a panel, and the focus stays there.
+function isUserElsewhere(){
+  const {frameElement}=window,around=frameElement?.getRootNode().activeElement;
+  const isTaken=(element,own)=>!!element&&element!==own&&element!==element.ownerDocument.body;
+  return isTaken(around,frameElement)||isTaken(document.activeElement,$('input'));
 }
 // The host has the whole conversation of this earlier session by now, see open-session/index.
 async function continueReal({id,title}){

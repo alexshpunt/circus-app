@@ -111,7 +111,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -138,7 +138,9 @@
       ready(message){
         // The same list again is no change.
         const latest=(known,told=[])=>JSON.stringify(told)===JSON.stringify(known)?known:told;
-        ({agents,home,extensions=[],settings,defaultPrompt}=message);
+        ({agents,home,extensions=[],settings:told,defaultPrompt}=message);
+        // An answer to an earlier change does not know the later ones yet.
+        if(!changing)settings=told;
         helpers=latest(helpers,message.helpers);
         closed=latest(closed,message.closed);
         if(message.shells)shells=latest(shells,message.shells);
@@ -215,13 +217,15 @@
       file:(action,request)=>ask({op:'file',file:{action,...request}}),
       // The change shows at once. A failure brings back what the host has.
       changeSettings(changed){
-        const known=settings;
+        changing++;
         settings=changed;
         for(const watcher of watchers)watcher();
-        return ask({op:'change_settings',settings}).catch(error=>{
-          settings=known;
+        return ask({op:'change_settings',settings}).then(()=>{
+          told=changed;
+        }).finally(()=>{
+          if(--changing)return;
+          settings=told;
           for(const watcher of watchers)watcher();
-          throw error;
         });
       },
       follow(agent,session,take){

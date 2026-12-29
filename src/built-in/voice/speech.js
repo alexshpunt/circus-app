@@ -6,13 +6,18 @@ const LOADING_MS = 500;
 /** command(words): runs `hc` on this computer and gives its JSON, see core-speech.ts. changed(state): after each new state. */
 module.exports = function createSpeech({command,changed}) {
   const watchers = new Set();
-  let state,shown,problem = '',reading;
+  let state,shown,problem = '',reading,downloads = 0;
   function take(next) {
     state = next;
     problem = '';
     tell();
     clearTimeout(reading);
-    if (next.here?.some(({loaded}) => loaded !== undefined)) reading = setTimeout(() => ask().catch(() => {}),LOADING_MS);
+    // An answer from before the download does not know it yet, so it must not end the reading.
+    if (downloads || next.here?.some(({loaded}) => loaded !== undefined)) readSoon();
+  }
+  function readSoon() {
+    clearTimeout(reading);
+    reading = setTimeout(() => ask().catch(() => {}),LOADING_MS);
   }
   function tell() {
     const now = JSON.stringify([state,problem]);
@@ -51,10 +56,10 @@ module.exports = function createSpeech({command,changed}) {
     /** Saves a service for the texts and the recordings. Fails when it does not answer. */
     connect:({id,...options}) => bring(['connect',id,...wordsOf(options)]),
     /** Resolves when the model of this computer is there, or after a cancellation. */
-    download(id) {
-      const loaded = bring(['download',id]);
-      reading = setTimeout(() => ask().catch(() => {}),LOADING_MS);
-      return loaded;
+    async download(id) {
+      downloads++;
+      readSoon();
+      try { await bring(['download',id]); } finally { downloads--; }
     },
     async cancel(id) {
       await command(['voice','cancel',id]);

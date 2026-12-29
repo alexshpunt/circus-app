@@ -162,7 +162,7 @@ const DESK = `export default function (circus) {
   await last.getByText('For how long?').waitFor();
   await last.getByText('Wrong color').waitFor();
   assert.equal(await last.locator('img').count(),1);
-  assert.equal(await list.innerText(),'Nothing');
+  await list.filter({hasText:/^Nothing$/}).waitFor();
   await draft.filter({hasText:'2 annotations'}).waitFor();
   await shot('sent');
 

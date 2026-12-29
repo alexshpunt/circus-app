@@ -412,13 +412,14 @@ async function check(browser, native) {
     await named('New chat in Development').click();
     await at('body.home').waitFor();
     assert.equal(await input.inputValue(),'A new project chat');
-    await page.locator('#play').click();
     await input.press('Enter');
     await at('body:not(.home)').waitFor();
     // The message is sent, so the chat has its row before the agent runs.
     await tree.locator('.current.s-working').waitFor();
     assert.equal(await activeMark(),'Codex');
+    // Nothing can close the chat until the agent runs, so the clock starts only after this look.
     await checkLauncher();
+    await page.locator('#play').click();
     await visit('Website');
     assert.equal(await mark(row('New chat')),'Codex');
     await row('New chat').click();

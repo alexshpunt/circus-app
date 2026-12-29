@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop';
 const drawing = (width,height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#4678c8"/></svg>`;
 const pageOf = name => `<h1>${name}</h1><button onclick="this.textContent=+this.textContent+1">0</button><div style="height:300px;background:#eee"></div>`;
@@ -64,19 +65,27 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   const settle = () => page.waitForTimeout(700);
   let app,heights;
 
-  async function show(name) {
+  async function started(pages,before) {
+    for (const end = Date.now() + 8000; pages.some(name => starts[name] === before[name]);) {
+      assert.ok(Date.now() < end,`not every page started: ${JSON.stringify(starts)}`);
+      await page.waitForTimeout(20);
+    }
+  }
+  async function show(name,pages) {
+    const before = {...starts};
     return measure(name,async () => {
       await open();
       app = await appOf(page);
       await app.locator('.reply .response').first().waitFor();
       await watchHeights(app);
       await app.frameLocator('.reply-embed iframe').last().locator('h1').waitFor();
+      await started(pages,before);
       await settle();
       heights = await heightsOf(app);
       console.log(name,'heights',JSON.stringify(heights));
     });
   }
-  assert.deepEqual((await show('open')).starts,{First:1,Report:1},'a page starts once');
+  assert.deepEqual((await show('open',['First','Report'])).starts,{First:1,Report:1},'a page starts once');
 
   const tell = update => page.evaluate(update => tell('fast',update),update);
   const text = (messageId,text) => ({sessionUpdate:'agent_message_chunk',messageId,content:{type:'text',text}});
@@ -140,9 +149,9 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   assert.deepEqual(end.starts,{},'the end of the work starts the pages again');
   if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/speed.png'});
   assert.equal(await inside.locator('button').textContent(),'2','the page started again');
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
-  await show('open again');
+  await show('open again',['First']);
   assert.equal(heights.length,1,'an answer that was open before has its full height at once');
   assert.deepEqual(errors,[]);
   await browser.close();

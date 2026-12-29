@@ -1,5 +1,5 @@
 // Plays the app, an agent and the disks of its machines, so a check can show a real chat with real files.
-const {openNative} = require('./native.cjs');
+const {openNative,reload} = require('./native.cjs');
 
 const PART_BYTES = 1024 * 1024;
 const KEPT = '/home/ada/.local/state/circus/attachments/';
@@ -251,7 +251,7 @@ async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talk
   await page.evaluate(playApp,played);
   await page.evaluate(() => playApp({op:'join'}));
   await page.addInitScript(playApp,played);
-  if (session) await page.reload();
+  if (session) await reload(page);
 }
 const openChat = (page,{title,session,folder,machine}) => page.evaluate(({title,session,folder,machine}) =>
   runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:'pi',folder,...(machine && {machine})}}),

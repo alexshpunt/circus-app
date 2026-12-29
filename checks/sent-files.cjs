@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const {readFileSync} = require('node:fs');
 const FOLDER = '/home/ada/shop',ARCHIVE_BYTES = 2_500_000;
 const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../src/built-in/emoji/samples.js'),'utf8'))[1],'base64');
@@ -70,7 +71,7 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
     await shot(name);
   }
   await looksRight('sent');
-  await page.reload();
+  await reload(page);
   await open();
   await at('#chat .reply').first().waitFor();
   await looksRight('reloaded');

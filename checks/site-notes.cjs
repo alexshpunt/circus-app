@@ -40,7 +40,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   const page = await context.newPage(),errors = [];
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.stack));
-  const {sites,places} = await hostSites(context,page);
+  const host = await hostSites(context,page),{sites,places} = host;
   await openNative(page,{pages:true});
   const app = appOf(page),at = selector => app.locator(selector),shown = selector => at('.browser:visible ' + selector);
   const thread = at('.review-thread:visible'),message = at('#composer .ProseMirror:visible, #input:visible').first();
@@ -48,7 +48,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   const shot = async (name,site) => {
     if (!process.env.SHOTS) return;
     await page.screenshot({path:`${process.env.SHOTS}/site-${name}.png`});
-    if (site) await site.screenshot({path:`${process.env.SHOTS}/site-${name}-page.png`});
+    if (site) await host.look(site,{path:`${process.env.SHOTS}/site-${name}-page.png`});
   };
   async function until(what,ready) {
     for (let tries = 0; tries < 80; tries++) {
@@ -58,7 +58,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
     assert.fail(what);
   }
   // The marks are in a closed tree, so only a picture of the page shows them.
-  const look = (site,clip) => site.screenshot({clip}).then(data => data.toString('base64'));
+  const look = (site,clip) => host.look(site,{clip}).then(data => data.toString('base64'));
   const boxOf = (site,selector) => site.locator(selector).boundingBox();
   async function select(site,selector) {
     const box = await boxOf(site,selector);

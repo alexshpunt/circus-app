@@ -102,6 +102,9 @@ let failed;
   await page.keyboard.press('Escape');
   assert.match(JSON.stringify(await page.evaluate(() => brought)),/```question background/);
   const resumed = () => page.evaluate(() => messages.filter(({type,message}) => type === 'agents' && message.message?.method === 'session/resume').map(({message}) => message.message.params.sessionId));
+  const resumes = session => page.waitForFunction(session => messages.some(({message}) =>
+    message?.message?.method === 'session/resume' && message.message.params.sessionId === session),session);
+  await resumes('shop');
   assert.deepEqual(await resumed(),['shop'],'the agent on the other machine sleeps');
 
   // The questions stand in the text of the agent. One button sends those that belong together.
@@ -156,6 +159,7 @@ let failed;
     await ask(chat,words).last().waitFor();
   };
   await go(OLD);
+  await resumes('site');
   assert.deepEqual(await resumed(),['shop','site'],'the chat that asks opens');
   assert.equal(await inUse(),'Old site');
   assert.equal(await marked.textContent(),OLD);
@@ -306,7 +310,7 @@ let failed;
   await inbox.click();
   assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook\n\n**${PLANS}** Start, Pair`);
   await go(NAME);
-  assert.equal(await inbox.textContent(),'1');
+  await inbox.filter({hasText:/^1$/}).waitFor({state:'attached'});
 
   // "Not needed" goes to the agent. Another agent asks meanwhile, and the user stays in this chat.
   await page.evaluate(([words]) => say('site',words,'far'),['Done.\n\n' + block('','Shall I tell the team?','Context: notes.md')]);
