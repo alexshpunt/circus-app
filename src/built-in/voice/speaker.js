@@ -19,7 +19,7 @@ const opened = player => player.readyState ? undefined : new Promise(resolve => 
 });
 
 /**
- * chats, storage: of window.js. speech: see speech.js. locks: navigator.locks. createPlayer(): an audio element for a chat
+ * chats, storage: of window.js. speech: see speech.js. locks: see machine-locks.js. createPlayer(): an audio element for a chat
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
@@ -177,8 +177,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     unqueue(message);
     const turn = now = {message,...Promise.withResolvers()};
     // The windows of this computer speak in turn too.
-    const {held} = await locks.query();
-    if (!message.state && held.some(({name}) => name === TURN)) setState(message,'waits');
+    const isTaken = await locks.isTaken(TURN);
+    if (!message.state && isTaken) setState(message,'waits');
     locks.request(TURN,async () => {
       if (now === turn) speak(turn);
       await turn.promise;

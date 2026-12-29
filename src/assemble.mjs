@@ -42,14 +42,19 @@ export function assemble(read, fixture, scenario = 'demo', validate) {
   });
 }
 
+const developmentCss = read => read('edition-development.js').match(/exports\.css = `([^`]*)`/)[1];
+
 /**
  * The app: the same page without all of that. See app/stand-ins.mjs. version: a number that grows with the page. Without
- * it the page counts as older than all others, such as the one that the Windows app shows until its watcher works.
+ * it the page counts as older than all others, such as the one that the Windows app shows until its watcher works. isDevelopment:
+ * the page gets the name and the look of the app that shows each commit, see edition-development.js.
  */
-export function assembleApp(read, validate, version = 0) {
+export function assembleApp(read, validate, version = 0, {isDevelopment = false} = {}) {
   const readApp = file => {
-    const {pathname} = new URL(file, 'file:///');
-    const text = standIns[pathname.slice(1)];
+    const {pathname} = new URL(file, 'file:///'), path = pathname.slice(1);
+    if (isDevelopment && path === 'edition.js') return read('edition-development.js');
+    if (isDevelopment && path === 'kit.css') return read(file) + developmentCss(read);
+    const text = standIns[path];
     return text === undefined ? read(file) : text.file ? read(text.file) : text;
   };
   return build(readApp, {samples: readApp('review/samples.js'), kitOf: () => '', validate, version});
@@ -96,6 +101,7 @@ function build(read, {samples, kitOf, validate, version = 0}) {
   });
   const frame = fill(session, {KIT: kitOf(session)});
   const desktop = fill(withoutComments(read('desktop.html')), {
+    NAME: read('edition.js').match(/exports\.name = '(.*)'/)[1],
     FRAME: embedded(frame),
     VERSION: String(version),
     REVIEW_CSS: withoutComments(read('review/bar.css')),

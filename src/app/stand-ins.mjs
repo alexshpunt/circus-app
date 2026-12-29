@@ -4,7 +4,9 @@
 const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js',
   'review/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
   'document-review/pricing.css','built-in/browser/pages.js','built-in/browser/sample-history.js',
-  'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js'];
+  'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js',
+  // Only the UI kit shows both. The development app has it as edition.js.
+  'edition-development.js'];
 const noView = 'module.exports=()=>null;';
 
 export const standIns = {
@@ -43,7 +45,7 @@ export const standIns = {
   'review/agent.js':'function recordedTurn(){}\nfunction reply(){}',
   'review/bar.js':'const reviewBar=null;',
   'review/samples.js':"const START_FOLDER='~',reviewSample=false;\nObject.assign(runner,{example:[],shots:[]});",
-  'review/states.js':"function preview(){}\nfunction aboutText(){\n  const version=updates.state()?.version;\n  return 'Circus'+(version?' '+version:'')+'\\nChats with the agents of your machines.';\n}",
+  'review/states.js':"function preview(){}\nfunction aboutText(){\n  const version=updates.state()?.version;\n  return require('edition').name+(version?' '+version:'')+'\\nChats with the agents of your machines.';\n}",
   'sandbox/desktop.js':'const isolated=false;',
   'sandbox/session.js':'startSession(parent.runner);',
 };

@@ -27,7 +27,7 @@ internal sealed class Preview : IDisposable
 
     public Preview(StartOptions options)
     {
-        using var file = typeof(Preview).Assembly.GetManifestResourceStream("app.html")!;
+        using var file = typeof(Preview).Assembly.GetManifestResourceStream(Edition.Current.FirstPage)!;
         using var buffer = new MemoryStream();
         file.CopyTo(buffer);
         Page = buffer.ToArray();
@@ -70,7 +70,8 @@ internal sealed class Preview : IDisposable
         // WSL translates the paths of the variables with /p.
         info.Environment["CIRCUS_APP"] = InstallFolder.App;
         info.Environment["CIRCUS_FEED"] = publishes ? InstallFolder.Feed : "";
-        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p".TrimStart(':');
+        info.Environment["CIRCUS_FOLLOW"] = Edition.Current.Follows ?? "";
+        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p:CIRCUS_FOLLOW".TrimStart(':');
     }
 
     async Task ReadPages(StreamReader reader)

@@ -26,9 +26,13 @@ Circus runs on Windows and starts the agents in WSL.
 2. Install the agents in WSL and sign in to them. Circus uses their own settings.
 3. In Windows, install the x64 .NET 10 Desktop Runtime and the WebView2 Runtime.
 4. In WSL, install the .NET 10 SDK, `jq`, Python 3 with Pillow, and Node.js 24 at `/usr/bin/node`.
-5. Clone this repository in WSL and run `bash windows/install.sh` in it. The script builds the last commit and puts a shortcut on the desktop.
+5. Clone this repository in WSL and run `bash windows/install.sh stable` in it. The script builds the last finished version and puts the shortcut **Circus** on the desktop. The app follows the branch `main` and [updates itself](#updates).
 
-The app stays connected with this checkout. After `git pull`, it [updates itself](#updates). To use another checkout, run the script there.
+### Circus Dev
+
+To work on Circus, run `bash windows/install.sh` without `stable`. This installs a second app, **Circus Dev**, which shows each commit of your checkout at once. Its tent and its headers are teal. Both apps can run at the same time and show the same projects and chats. So when a commit breaks Circus Dev, open Circus and go on in the same chat.
+
+To use Circus Dev with another checkout, run the script there.
 
 ## Use
 
@@ -59,13 +63,13 @@ The start screen lists this computer and the machines of `hc machine ls`. Choose
 
 ### Updates
 
-While Circus runs, it sees each new commit of the checkout. A commit that changes only the interface shows at once. Another commit gets a new build, and then a button appears in the title bar.
+Circus looks for a new version of `main` every minute, and Circus Dev sees each new commit of its checkout. A commit that changes only the interface shows at once. Another commit gets a new build, and then a button appears in the title bar.
 
 - **Click the button** to restart into the new version. If the restart loses something, such as the files of a draft, Circus asks first. The agents work on.
 - **Without a click**, Circus installs the update after a pause of 10 seconds, if only one window is open and nothing is lost. Otherwise it installs at the next start.
 - **Settings → Updates** shows the versions and the last error.
 
-If the new version does not start, the previous one comes back. The packages are in `%LOCALAPPDATA%\Circus.feed`, and the log of the last build is `~/.cache/circus/publish.log`.
+If the new version does not start, the previous one comes back. Circus is in `%LOCALAPPDATA%\CircusStable` and Circus Dev in `%LOCALAPPDATA%\Circus`. Next to each folder is one with the packages, such as `CircusStable.feed`. The log of the last build is `~/.cache/circus/publish-CircusStable.log` or `publish-Circus.log`.
 
 When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminals survive this.
 

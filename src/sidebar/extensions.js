@@ -135,7 +135,8 @@ function connectExtensions(switches) {
     changedPlaces.add(placeKey(place));
     tellSoon();
   });
-  return require('extensions/window')({builtIn:require('extensions/built-in'),packages:() => shell.agents?.extensions() ?? [],switches,agents:shell.agents,addButton:addHeadButton,
+  return require('extensions/window')({builtIn:require('extensions/built-in'),packages:() => shell.agents?.extensions() ?? [],switches,agents:shell.agents,
+    locks:require('machine-locks')({own:navigator.locks,service:shell.locks}),addButton:addHeadButton,
     openPage:(name, id) => chat().demo.openPage(name,id),addList:createList,
     chats:{
       list:() => topics(state.root).map(({id}) => id),

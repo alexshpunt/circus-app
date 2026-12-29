@@ -5,19 +5,19 @@ Enable the hooks of the repository once in each clone, if `git config core.hooks
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
 ```sh
-node src/build.mjs          # writes prototype.html and windows/app.html
+node src/build.mjs          # writes prototype.html and the two pages of the Windows apps
 node src/build.mjs --check  # refuses a second version of shared elements
 ```
 
-Neither page is in Git. `windows/app.html` is the page that the Windows build embeds. [The command of the checks](#checks) builds both first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
+No page is in Git. The Windows build embeds `windows/app.html` for Circus and `windows/app-development.html` for Circus Dev. [The command of the checks](#checks) builds both first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
 
-The Windows app shows the last commit of its checkout, not the files on disk. So an edit that is not complete cannot break the open window.
+Circus Dev shows the last commit of its checkout, not the files on disk. So an edit that is not complete cannot break the open window.
 
 ## Branches
 
-Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: [the keeper](#the-keeper-of-develop) moves it forward to a commit of `develop` that passed all checks.
+Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: [the keeper](#the-keeper-of-develop) moves it forward to a commit of `develop` that passed all checks. [The installed Circus](./architecture.md#two-apps-next-to-each-other) follows `main`, so each move reaches its users within minutes.
 
 - **Do not wait and do not test again because others pushed.** If `develop` moved, merge `origin/develop` and push. A run of your branch stays valid when others push after it. Test again only the files where the merge had a conflict.
 - **A failure that was there before your commit is not your work.** Compare with the last run of `develop` without your commit. The chat that broke it repairs it, and [the keeper](#the-keeper-of-develop) tells it.

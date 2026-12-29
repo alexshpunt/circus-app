@@ -12,7 +12,7 @@ Several agents can edit one checkout at the same time. Changes without a commit 
 - Push to `develop`, never to `main`, and do not wait for others or for CI. [The rules of the branches](./docs/development.md#branches) say which failures are your work.
 - Each commit names its chat. `node .githooks/chat.mjs <commit>` gives you its address, so ask there about a change of another agent.
 
-The Windows app shows each commit of its checkout at once. Commit only a complete change.
+Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), shows each commit of its checkout at once. Commit only a complete change.
 
 ## Structure
 

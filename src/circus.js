@@ -5,7 +5,8 @@ const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
 const logo = `<svg viewBox="0 0 32 32" aria-hidden="true">${mark}${noseMark}</svg>`;
 exports.logo = logo;
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
-exports.brand = `<span class="circus-brand">${logo}<span>Circus</span></span>`;
+exports.brandOf = ({name,tent}) => `<span class="circus-brand">${logo.replace('#282049',tent)}<span>${name}</span></span>`;
+exports.brand = exports.brandOf(require('edition'));
 
 function circusBall() {
   const colors = ['#fa4333', '#ffe497', '#1aaea9', '#ffc533', '#f9583a', '#ffe497', '#4875d6', '#ffc533'];

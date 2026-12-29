@@ -16,8 +16,8 @@ internal class WindowFrame : Form
 
     protected WindowFrame()
     {
-        Text = "Circus";
-        Icon = Icon.ExtractIcon(Application.ExecutablePath, 0, LogicalToDeviceUnits(32));
+        Text = Edition.Current.Name;
+        Icon = new Icon(Edition.Current.IconFile, LogicalToDeviceUnits(new Size(32, 32)));
         StartPosition = FormStartPosition.WindowsDefaultLocation;
         MinimumSize = new Size(340, 320);
         var area = Screen.FromPoint(Cursor.Position).WorkingArea;

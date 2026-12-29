@@ -331,3 +331,5 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 ## Look
 
 The interface has one theme, Paper: a warm, light paper with a cream sidebar. The styles of a dark theme in the source are not finished, so Circus offers no switch.
+
+The app that shows each commit has the name Circus Dev, a teal tent and teal headers. The color of the headers shows also with a closed sidebar and in the preview of the taskbar. A badge on the icon would look like a number of new messages, and a plate in the header like a button.

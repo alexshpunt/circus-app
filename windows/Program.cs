@@ -24,6 +24,13 @@ internal sealed class Program : ApplicationContext
             return;
         }
 
+        // install.ps1 marks its shortcut with this, because PowerShell cannot.
+        if (args is ["--mark-shortcut", var shortcut, var taskbarId])
+        {
+            Taskbar.MarkShortcut(shortcut, taskbarId);
+            return;
+        }
+
         ApplicationConfiguration.Initialize();
         var options = StartOptions.Parse(args);
         // The installer starts this build to see whether it works, so it must not install anything itself.
@@ -60,6 +67,8 @@ internal sealed class Program : ApplicationContext
 
         var window = new SessionWindow(preview);
         windows.Add(id, window);
+        window.HandleCreated += (_, _) => Taskbar.Describe(window.Handle, options);
+        window.HandleDestroyed += (_, _) => Taskbar.Forget(window.Handle);
         window.Activated += (_, _) => Touch(id);
         window.FormClosed += (_, closed) =>
         {
@@ -148,7 +157,7 @@ internal sealed class Program : ApplicationContext
     {
         if (window.Failure == null) updates.EndedByUser();
         else if (!updates.InstallerWatches)
-            MessageBox.Show(window.Failure, "Circus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(window.Failure, Edition.Current.Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     void Seed(JsonElement seeds)

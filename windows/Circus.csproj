@@ -14,18 +14,26 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <!-- node src/build.mjs writes this page. -->
+    <!-- node src/build.mjs writes these pages, one for each app. -->
     <EmbeddedResource Include="app.html" LogicalName="app.html" />
+    <EmbeddedResource Include="app-development.html" LogicalName="app-development.html" />
   </ItemGroup>
   <Target Name="RemoveUnusedWpf" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
       <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
     </ItemGroup>
   </Target>
-  <Target Name="BuildIcon" BeforeTargets="CoreCompile">
+  <!-- One build runs as both apps, so it has the icons of both next to the program. See Edition.cs. -->
+  <Target Name="BuildIcon" BeforeTargets="CoreCompile;AssignTargetPaths">
     <PropertyGroup>
       <ApplicationIcon>$(IntermediateOutputPath)Circus.ico</ApplicationIcon>
+      <DevelopmentIcon>$(IntermediateOutputPath)CircusDev.ico</DevelopmentIcon>
     </PropertyGroup>
-    <Exec Command="python3 icon.py &quot;$(ApplicationIcon)&quot;" />
+    <Exec Command="python3 icon.py edition.js &quot;$(ApplicationIcon)&quot;" />
+    <Exec Command="python3 icon.py edition-development.js &quot;$(DevelopmentIcon)&quot;" />
+    <ItemGroup>
+      <None Include="$(ApplicationIcon)" Link="Circus.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <None Include="$(DevelopmentIcon)" Link="CircusDev.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
   </Target>
 </Project>

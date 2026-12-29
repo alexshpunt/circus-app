@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 
 const vendor = new URL('../src/editor/vendor/',import.meta.url);
-const sections = JSON.parse(readFileSync(new URL('modules.json',vendor),'utf8'));
+const sections = Object.assign({},...['packages.json','modules.json'].map(list => JSON.parse(readFileSync(new URL(list,vendor),'utf8'))));
 const loaded = {};
 
 export function load(name) {

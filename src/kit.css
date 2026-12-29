@@ -32,6 +32,7 @@
 :root, [data-theme="paper"] {
   --sidebar-paper: #f5efe4; --sidebar-rule: #e4dccf; --panel-accent: #265cae;
   --strip: #efe7d9; --strip-in: #f8f3ea; /* rows of tabs: over a view, and inside it */
+  --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule); /* the caption: over the sidebar, over a view */
   --bg: #fffdf9; --chrome: var(--sidebar-paper); --hairline: var(--sidebar-rule);
   --text: #332f29; --muted: #6d665c; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: var(--text);
   --ink-secondary: #565049; --chosen: #dbe5f8; --chosen-ink: #354866;
@@ -46,6 +47,7 @@
 [data-theme="ink"] {
   --sidebar-paper: #282828; --sidebar-rule: #504945; --panel-accent: var(--accent);
   --strip: #1d1d1d; --strip-in: #232323;
+  --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule);
   --bg: #282828; --chrome: #282828; --hairline: #504945;
   --text: #d4be98; --muted: #a89984; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
   --ink-secondary: #d4be98; --chosen: #454e54; --chosen-ink: #ebdbb2;

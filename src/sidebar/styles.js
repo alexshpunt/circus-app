@@ -37,7 +37,7 @@ nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);
    stand 4px apart, as in the rows of the tree. */
 .sidebar-head {
   zoom:var(--caption-scale,1);flex:none;display:flex;align-items:center;
-  height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--rule);user-select:none;
+  height:var(--bar-height);padding:0 calc(var(--edge-gap) + 28px) 0 calc(var(--edge-gap) + 6px);border-bottom:1px solid var(--head-rule);background:var(--head-paper);user-select:none;
 }
 .create {display:flex;margin-left:auto}
 nav.on-page :is(.circus-brand,.head-count,.create,#tree,#foot),nav:not(.on-page) :is(.back,#sections),nav .head-count[hidden] {display:none}
