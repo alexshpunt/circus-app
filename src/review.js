@@ -32,7 +32,7 @@ function showRecents(){
   Pop.showChild(Pop.items.findIndex(i=>i.submenu===recentMenu));
 }
 // The chat comes out of the archive.
-function restoreChat(){window.demo.projects?.restore(CHAT_ID)}
+function restoreChat(){window.demo.projects?.restore(chatId())}
 const chatFind=panels&&require('chat-find')({
   main:$('main'),area:$('chat'),button:$('findChat'),restoreButton:$('restoreChat'),turns:()=>turns,history:real,
   showChat:()=>panels.showChat(),focusDraft:()=>draftEditor.focus(),toast,
