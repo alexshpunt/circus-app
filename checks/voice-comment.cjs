@@ -99,7 +99,7 @@ function useVoice() {
   await shot('kept');
   await inChat.locator('textarea').press('Enter');
   await at('[data-click=toggle]').click();
-  assert.match(await at('.jump-note').last().textContent(),/And this · Voice message/);
+  assert.match(await at('.feedback-item .jump-note').last().textContent(),/And this · Voice message/);
   assert.equal((await prompts()).length,1,'a saved comment went to the agent');
 
   // The same on a line of a file. The recording ends with the chat that leaves the screen, and stays in its comment.
@@ -115,7 +115,7 @@ function useVoice() {
   await inFile.locator('.attachment-shelf .thumbnail').waitFor();
   await inFile.locator('[data-act=save]').click();
   await inFile.waitFor({state:'hidden'});
-  assert.equal(await at('.jump-note').count(),2);
+  assert.equal(await at('.feedback-item .jump-note').count(),2);
   await at('#input').focus();
   await page.keyboard.press('Enter');
   prompt = await prompted(2);
