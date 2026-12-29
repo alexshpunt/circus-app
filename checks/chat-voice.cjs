@@ -49,12 +49,6 @@ function createVoice() {
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),side = page.locator('#projects');
   const dots = at('#chatOptions'),card = at('.chat-options'),menu = at('.pop.choice.show'),rows = menu.locator('.pop-list .pop-row');
   const field = name => card.getByRole('button',{name,exact:true}),note = name => card.locator('.chat-field').filter({hasText:name}).locator('small');
-  const shows = async (name, value, below) => {
-    await field(name).locator('.settings-value>span').first().filter({hasText:value}).waitFor();
-    assert.equal(await note(name).innerText(),below);
-  };
-  const row = name => rows.filter({has:page.locator('.name',{hasText:new RegExp(`^${name}$`)})});
-  const tab = name => menu.locator('.tabs').getByText(name,{exact:true});
   const until = async (what, test) => {
     for (let tries = 0; tries < 60; tries++) {
       if (await test()) return;
@@ -62,6 +56,13 @@ function createVoice() {
     }
     assert.fail(what);
   };
+  // The card paints again when the settings arrive.
+  const shows = async (name, value, below) => {
+    const now = async () => [await field(name).locator('.settings-value>span').first().innerText(),await note(name).innerText()].join(' | ');
+    await until(`${name} does not show ${value}, ${below}`,async () => await now() === `${value} | ${below}`);
+  };
+  const row = name => rows.filter({has:page.locator('.name',{hasText:new RegExp(`^${name}$`)})});
+  const tab = name => menu.locator('.tabs').getByText(name,{exact:true});
   let count = 0;
   /** An agent says it, and Circus makes the sound with this voice. */
   const saysWith = async (session, ...who) => {
