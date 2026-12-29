@@ -59,6 +59,8 @@ class FakeHost {
   brought = [];
   /** What extensions stored. A host from before them has no place for it. */
   entries;
+  /** Answers a request to the shared list with {status, body}. A host from before the list has none. */
+  list;
 
   constructor(journal, answer) {
     this.journal = journal;
@@ -121,6 +123,10 @@ class FakeHost {
     if (request.url.startsWith('/extensions?')) {
       this.brought.push({version:new URL(request.url,'http://agents').searchParams.get('version'),extensions:JSON.parse(body)});
       return response.writeHead(204).end();
+    }
+    if (request.url.startsWith('/list')) {
+      const {status,body:answer} = this.list?.({method:request.method,path:request.url,...(body && {body:JSON.parse(body)})}) ?? {status:404};
+      return response.writeHead(status).end(answer && JSON.stringify(answer));
     }
     if (request.url === '/entries') {
       if (!this.entries) return response.writeHead(404).end();
@@ -216,6 +222,9 @@ class FakeHost {
   startHelper(helper) {
     this.helpers = [...this.helpers,helper];
     this.#add('host',{method:'_circus/helpers_changed',params:helper});
+  }
+  changeList() {
+    this.#add('host',{method:'_circus/list_changed',params:{rev:1}});
   }
   /** Removes the old files of the journal. The messages without an answer stay. */
   forget() {
@@ -481,6 +490,27 @@ test('the window learns which agents finished their task, and an older host tell
   assert.deepEqual(seen,[[[],undefined],[[chat],undefined],[[],undefined]]);
   await agents.on('far').opened;
   assert.equal(agents.on('far').done(),undefined);
+});
+
+test('the window asks for the shared list, and learns when it changed or can have changed',async () => {
+  const here = new FakeHost('list','Hi');
+  await here.listen();
+  const {agents} = await openWindow(),host = agents.on();
+  const get = {method:'GET',path:'/list?after=0'},change = {method:'POST',path:'/list/changes',body:{id:'one'}};
+  assert.equal((await host.list(get)).status,404,'an older host has no list, and that is no failure');
+  here.list = request => request.method === 'GET' ? {status:200,body:{rows:[]}} : {status:409,body:request.body};
+  assert.deepEqual(await host.list(get),{status:200,body:{rows:[]}});
+  assert.equal((await host.list(change)).status,409);
+  let told = 0;
+  const forget = host.watchList(() => told++);
+  here.changeList();
+  await until(() => told === 1);
+  here.disconnect();
+  await until(() => told === 2);
+  forget();
+  here.changeList();
+  await pause(100);
+  assert.equal(told,2);
 });
 
 test('the next host learns the extensions and their version again',async () => {
