@@ -118,6 +118,9 @@ let failed = () => {};
   const chat = await app.locator('#chat').boundingBox();
   assert.ok(Math.abs(chat.width - 420) < 3,`the chat is ${chat.width} px wide`);
   await shot('work');
+  // Esc in the search field leads to the chat, and the page stays.
+  await page.getByPlaceholder('Filter files…').press('Escape');
+  assert.ok(await row('One.txt').isVisible(),'Esc ended the page');
   await app.locator('#textWidth').click();
   await app.getByText('Leave the desk').click();
   await rows.waitFor({state:'hidden'});

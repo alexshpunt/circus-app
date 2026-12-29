@@ -120,11 +120,12 @@ module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,
       doc.image = reviewPicture(doc,{...viewer.review,tools:drawing.tools});
     },
     async added(doc) {
-      const {parts,draw} = added(doc.name),box = document.createElement('div');
+      const {parts,draw,picks} = added(doc.name),box = document.createElement('div');
       doc.parts = parts;
       doc.page.replaceChildren(box);
       listen(doc);
-      await draw(box,{path:doc.name,blob:doc.file.blob});
+      const drawn = await draw(box,{path:doc.name,blob:doc.file.blob,...picks === false && {review:{...viewer.review,doc}}});
+      if (drawn) Object.assign(doc,{places:drawn.places,image:drawn});
     }
   };
   kinds.problem = kinds.unknown;
@@ -158,6 +159,8 @@ module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,
       Object.assign(doc,{picture:file.picture});
       return old.image.renew(file.picture);
     }
+    // The content of an extension with marks of its own shows the change itself.
+    if (old.image && kind === 'added' && doc.kind === kind) return;
     if (doc.live && kind !== 'html') {
       doc.live.close();
       delete doc.live;

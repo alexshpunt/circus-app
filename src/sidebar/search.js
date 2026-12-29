@@ -204,7 +204,8 @@ nav.addEventListener('keydown',event => {
   if (event.key === 'Escape') {
     if (at >= 0) query.focus();
     else if (query.value) clearSearch();
-    else if (onPage()) closeSections();
+    // A page that keeps the chat ends only with Back.
+    else if (onPage() && !chat().demo.pages.keepsChat()) closeSections();
     else leaveSearch();
   } else if (event.key === 'Enter' && isField) (onPage() ? sections.querySelector('[data-section]') : rows.find(({dataset}) => dataset.hit || dataset.stored))?.click();
   else if (event.key === 'ArrowDown' && rows.length) rows[Math.min(at+1,rows.length-1)].focus();

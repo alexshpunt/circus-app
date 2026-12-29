@@ -143,6 +143,8 @@ const extensions=require('extensions/index')({
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
     tabs:require('tabs/look'),
+    /** The address of a picture with the numbers of its comments: (picture, [{anchor:{number, x, y}}]), x and y as fractions. */
+    markedPicture,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);

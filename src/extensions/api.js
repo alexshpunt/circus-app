@@ -198,8 +198,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * elements, on files, and for a place of its own, such as an answer. Tabs, views, blocks and web pages have comments
      * without it. The comments go with the message.
      * open(document) shows a document and returns its tab {root, notes}. knows(mark) tells whether the document of a
-     * comment belongs to the extension. Without documents of its own the extension needs neither. For the result see
-     * comments.js.
+     * comment belongs to the extension. picture(marks) gives the picture of these comments for the agent, {name, url}, see
+     * kit.markedPicture. Without documents of its own the extension needs none of them. For the result see comments.js.
      */
     addComments(options) {
       const added = comments.add({name,guard,guardAll},options);
@@ -252,13 +252,19 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.
      * draw(box, {path, blob}) draws the content, and again after a change of the file. The user can select its text and
      * draw on it. parts: a selector of the elements that can also get a comment, such as the cells of a table. An element
-     * names its place with data-scope, and with data-quote its content. picks:false: the content has comments of its own,
-     * so the user selects no elements in it.
+     * names its place with data-scope, and with data-quote its content.
+     * picks:false: the content sets marks of its own, as a picture does, and the user selects no elements in it. Then draw
+     * also gets `review`, the comments of the file: {doc} and the parts of `review` in contents/index.js. It returns
+     * {places, refresh()}: places of contents/places.js, and refresh() draws the marks again. Such a content follows the
+     * changes of its file by itself, so nothing draws it again.
      */
     addFileKind({matches,draw:show,parts,picks}) {
       const fail = guard(error => {throw error});
       undo(fileKinds.addKind({matches:guard(matches),draw:async (...values) => {
-        try { await show(...values); } catch (error) { fail(error); }
+        try {
+          const drawn = await show(...values);
+          return drawn && {...drawn,refresh:guard(drawn.refresh)};
+        } catch (error) { fail(error); }
       },parts,picks}));
     },
     /**
