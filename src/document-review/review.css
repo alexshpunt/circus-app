@@ -35,10 +35,15 @@
 .review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}
 .review-stage:has(.drawing) {overflow:clip}
 .review-list {max-height:24%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;border-bottom:1px solid var(--rule);padding:4px 12px}
-.review-list button {display:flex;width:100%;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;text-align:left}
-.review-list bdi {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.review-list :is(span,small) {font-size:12px;color:var(--muted);white-space:nowrap}
-.review-list span {max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.review-note {display:flex;align-items:center}
+.review-list button {border-radius:6px}
+.review-list .jump-note {display:flex;flex:1;min-width:0;align-items:center;gap:8px;padding:6px 8px;text-align:left}
+.review-list .remove-note {height:26px}
+.review-list .remove-note:hover {color:var(--err)}
+.review-list .remove-note :is(.ico,svg) {display:block;width:16px;height:16px}
+.review-list .jump-note bdi {flex:1;max-width:none;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.review-list .jump-note>:is(span,small) {font-size:12px;color:var(--muted);white-space:nowrap}
+.review-list .jump-note>span {max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .review-stage {position:relative;min-height:0;flex:1}
 .review-page {height:100%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;overflow-wrap:anywhere;outline-offset:-2px}
 .review-page>.md:not(.reply) {max-width:90ch;margin:auto;padding:20px 24px;line-height:1.55}

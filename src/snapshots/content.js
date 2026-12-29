@@ -54,7 +54,7 @@ function visit(scroller,box,{onElement,onText,state}) {
 
 // What the box shows, as a list of texts and pictures with their places. Headers that stay in view are not a part of the content.
 function contentOf(scroller,box) {
-  const SOLID = 'svg,img,canvas,input,textarea,select';
+  const SOLID = 'svg,img,canvas,input,textarea,select,iframe';
   const content = [], add = (label,{x,y,width,height}) => content.push([label,x,y,width,height]);
   visit(scroller,box,{
     state:{},
@@ -69,12 +69,15 @@ function contentOf(scroller,box) {
   });
   return content;
 }
+const inArea = (list,area) => area ? list.filter(([,x,y,width,height]) => overlap({x,y,width,height},area)) : list;
+// The page of a frame can scroll and change, and nothing outside of it sees that.
+const hasFrame = (list,area) => inArea(list,area).some(([label]) => label.startsWith('iframe '));
 // Compares two lists, or only what they have in one area.
 function sameContent(old,now,area) {
-  const within = list => area ? list.filter(([,x,y,width,height]) => overlap({x,y,width,height},area)) : list;
+  const within = list => inArea(list,area);
   const before = within(old), after = within(now);
   return before.length === after.length && before.every(([label,...rect],i) =>
     label === after[i][0] && rect.every((n,k) => Math.abs(n - after[i][k + 1]) < 1.5));
 }
 
-module.exports = {visit,contentOf,sameContent,visibleBox,overlap,frameOf};
+module.exports = {visit,contentOf,sameContent,hasFrame,visibleBox,overlap,frameOf};

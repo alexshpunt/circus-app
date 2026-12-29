@@ -1,6 +1,6 @@
 // The comments of one review: the popup, the list, the count and the highlights in the text.
 // All views of the side panel use the same ones, so a comment looks and works the same in each.
-const {uses}=require('./core');
+const {uses,composerIcon}=require('./core');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();
@@ -42,17 +42,22 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
     for(const a of annotations){
       if(a.mark)a.known??=a.mark.comment;
       if(!a.row){
-        a.row=document.createElement('button');
-        a.row.innerHTML='<span></span><bdi></bdi><small></small>';
-        a.row.onclick=()=>show(a,true);
+        a.row=document.createElement('div');
+        a.row.className='review-note';
+        a.row.innerHTML=`<button class="jump-note"><span></span><bdi></bdi><small></small></button>
+          <button class="remove-note" title="Remove annotation (Delete)" aria-label="Remove annotation">${composerIcon('close')}</button>`;
+        const [go,away]=a.row.children;
+        go.onclick=()=>show(a,true);
+        away.onclick=()=>removeRow(a);
         list.append(a.row);
       }
+      const go=a.row.firstElementChild;
       const label=a.pin?a.mark?.comment||a.text||a.messages[0]?.question||a.quote:a.quote;
-      a.row.firstChild.textContent=a.pin?a.passage:a.source||a.doc.name;
-      a.row.children[1].textContent=label;
-      a.row.title=label;
-      a.row.lastChild.textContent=statusOf(a);
-      a.row.setAttribute('aria-current',String(a===active));
+      go.firstChild.textContent=a.pin?a.passage:a.source||a.doc.name;
+      go.children[1].textContent=label;
+      go.title=label;
+      go.lastChild.textContent=statusOf(a);
+      go.setAttribute('aria-current',String(a===active));
     }
     list.scrollTop=top;
   }
@@ -74,6 +79,14 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
     thread.show(a,jump);
   }
 
+  // The focus stays in the list, so the user can remove several.
+  function removeRow(a){
+    const {row}=a,near=row.nextElementSibling||row.previousElementSibling;
+    thread.erase(a);
+    if(near)near.firstElementChild.focus();
+    else{if(!list.hidden)counter.click();counter.focus()}
+  }
+
   counter.onclick=()=>{
     list.hidden=!list.hidden;
     counter.setAttribute('aria-expanded',String(!list.hidden));
@@ -81,9 +94,10 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   };
   list.onkeydown=e=>{
     if(e.key==='Escape'){counter.click();counter.focus();e.preventDefault();return}
-    const row=e.target.closest('button');
+    const row=e.target.closest('.review-note');
+    if(e.key==='Delete'){e.preventDefault();removeRow(annotations.find(a=>a.row===row));return}
     const next={ArrowDown:row.nextElementSibling,ArrowUp:row.previousElementSibling,Home:list.firstChild,End:list.lastChild}[e.key];
-    if(next){e.preventDefault();next.focus()}
+    if(next){e.preventDefault();next.firstElementChild.focus()}
   };
   // The large preview of a picture covers all reviews but its own.
   const isCovered=()=>{const preview=document.querySelector('#imageViewer[open]');return !!preview&&!preview.contains(root)};
