@@ -182,6 +182,70 @@ const scenarios = {
     }
   },
 
+  async 'the user marks something while speaking'({page,app,chat,model,hc,reload}) {
+    const said = 'Let me finish what I was saying',speech = await startSpeech(said),rest = Promise.withResolvers();
+    const has = (what, ...words) => {
+      const all = model.asked.filter(prompt => words.every(word => prompt.includes(word)));
+      assert.ok(all.length,`${what}: no prompt has ${words}`);
+      return all;
+    };
+    const mark = async () => {
+      await app.locator('#send[data-action=wave]').click();
+      await app.locator('#call .note').getByText('Listening').waitFor({state:'attached'});
+      await app.locator('#chat').getByText('There are twelve mugs.',{exact:true}).click({clickCount:3});
+      // The user is in the middle of the first sentence.
+      await app.locator('#call').evaluate(async row => {while (!(Number(row.style.getPropertyValue('--voice')) > .3)) await new Promise(requestAnimationFrame)});
+      await page.waitForTimeout(1000);
+      await app.locator('.feedback-popup:visible [data-act="👍"]').click();
+      await app.locator('#chat .bubble',{hasText:'There are twelve mugs.'}).last().waitFor();
+    };
+    try {
+      model.answer('How many mugs?','There are twelve mugs.');
+      model.answer(said,'');
+      model.answer('👍','');
+      model.answer('And plates?','Nine plates.');
+      await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
+      await hc('voice','use','server');
+      await hc('voice','speech','--on');
+      await reload();
+      await chat.open();
+      await chat.send('How many mugs?');
+      await chat.answered('There are twelve mugs.');
+      await page.context().grantPermissions(['microphone']);
+      await mark();
+      const bubbles = app.locator('#chat .bubble:visible');
+      await bubbles.nth(3).locator('.transcript').waitFor({timeout:30_000});
+      // The words before the mark, the mark, and the words after it.
+      const texts = (await bubbles.allInnerTexts()).slice(1).map(text => text.includes('👍') ? 'mark' : text.includes(said) ? 'words' : text);
+      assert.deepEqual(texts.slice(0,3),['words','mark','words']);
+      const got = model.asked.join('\n');
+      assert.ok(got.indexOf(said) < got.indexOf('👍') && got.indexOf('👍') < got.lastIndexOf(said),'the agent got another order');
+      has('the mark','piece=','👍','There are twelve mugs.');
+      assert.equal(model.asked.join('\n').split('<voice-conversation-rules>').length,2,'the rules did not come once');
+      await app.locator('#endCall').click();
+      // The agent rests, so it hears of the end with the next message.
+      await chat.send('And plates?');
+      await chat.answered('Nine plates.');
+      has('the end','And plates?','<voice-conversation-ended>');
+      // An agent that works hears it at once.
+      model.answer('👎','I look.',rest.promise);
+      await app.locator('#send[data-action=wave]').click();
+      await app.locator('#chat .reply').getByText('Nine plates.',{exact:true}).click({clickCount:3});
+      await app.locator('.feedback-popup:visible [data-act="👎"]').click();
+      await chat.answered('I look.');
+      await app.locator('#endCall').click();
+      await app.locator('#call').waitFor({state:'hidden'});
+      await page.waitForTimeout(500);
+      // Pi takes the message after this step.
+      rest.resolve(' All is fine.');
+      await app.locator('#chat').getByText('The user ended the voice conversation').first().waitFor();
+      has('the end during the work','<hc from="Voice conversation">');
+      assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the lines for the agent');
+    } finally {
+      rest.resolve('');
+      speech.close();
+    }
+  },
   async 'the user talks with an agent without buttons'({page,app,chat,model,hc,hcIn,reload}) {
     const said = 'Let me finish what I was saying',speech = await startSpeech(said);
     try {
