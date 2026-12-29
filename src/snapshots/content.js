@@ -71,7 +71,7 @@ function contentOf(scroller,box) {
 }
 const inArea = (list,area) => area ? list.filter(([,x,y,width,height]) => overlap({x,y,width,height},area)) : list;
 // The page of a frame can scroll and change, and nothing outside of it sees that.
-const hasFrame = (list,area) => inArea(list,area).some(([label]) => label.startsWith('iframe '));
+const hasFrame = list => list.some(([label]) => label.startsWith('iframe '));
 // Compares two lists, or only what they have in one area.
 function sameContent(old,now,area) {
   const within = list => inArea(list,area);
