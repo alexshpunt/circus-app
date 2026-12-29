@@ -35,14 +35,14 @@ module.exports = function addChatVoice(circus, openPage) {
         });
       },
       general() {
-        const {isOn,model,voice} = speech.state();
-        return isOn ? {model,voice} : undefined;
+        const {model,voice} = speech.state();
+        return {model,voice};
       },
       own:() => speaker.isMuted(chat.id) ? NOBODY : speaker.voiceOf(chat.id),
       idOf:({model,voice}) => `${model} ${voice}`,
       nameOf:({voice}) => voice,
       // Without speech in the settings the agents do not hear of it, so no single chat can have it.
-      isClosed:() => !speech?.state()?.isOn,closed:'Turn on in Settings…',
+      isClosed:() => !speech.state().isOn,closed:'Turn on in Settings…',
       choose(who) {
         speaker.mute(chat.id,who === NOBODY);
         if (who !== NOBODY) speaker.setVoice(chat.id,who);

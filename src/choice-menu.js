@@ -79,7 +79,7 @@ function choiceMenu({name,label,groups,general=[],current,start,search,facts,mor
       el.classList.add(name);
       const rows=`<div class="pop-list" role="listbox" aria-label="${esc(label)}"></div>`;
       const tabs=groups.map(({name})=>`<button type="button" class="pop-row" data-tab="${esc(name)}" tabindex="-1" title="${esc(name)}"><span class="name">${esc(name)}</span></button>`).join('');
-      const last=more?`<button type="button" class="pop-row more" tabindex="-1" title="${esc(more.title)}"><span class="name">${esc(more.name)}</span></button>`:'';
+      const last=more?`<button type="button" class="pop-row more" title="${esc(more.title)}"><span class="name">${esc(more.name)}</span></button>`:'';
       el.innerHTML=(search?`<input class="pop-filter" placeholder="${esc(search)}" aria-label="${esc(search)}">`:'')
         +(many||more?`<div class="columns"><div class="tabs">${tabs}${last}</div>${rows}</div>`:rows)+'<div class="foot"></div>';
       [list,foot,filter]=['.pop-list','.foot','.pop-filter'].map(name=>el.querySelector(name));
@@ -106,7 +106,8 @@ function choiceMenu({name,label,groups,general=[],current,start,search,facts,mor
     key(event){
       const step={ArrowDown:1,ArrowUp:-1}[event.key],side={ArrowRight:1,ArrowLeft:-1}[event.key];
       if(event.key==='Escape'&&isAsking)cancel();
-      else if(event.target.closest?.('.foot'))return false;
+      // These buttons work as everywhere. Tab leads to them.
+      else if(event.target.closest?.('.foot,.more'))return false;
       else if(step&&shown.length)mark((at+step+shown.length)%shown.length);
       else if(event.key==='Enter')choose();
       else if(event.key===' '&&!query&&shown[at]?.canListen)sound.listen(shown[at]);

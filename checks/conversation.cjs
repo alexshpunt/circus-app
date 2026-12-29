@@ -21,7 +21,7 @@ const SPOKEN_SECONDS = 40;
   const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror',error => {errors.push(error.message);console.error(error.stack)});
-  const core = {isOn:false,used:'nobody',words:[],judged:[],transcribed:0};
+  const core = {isOn:false,used:'nobody',words:[],judged:[],transcribed:0,by:[]};
   page.on('console',message => message.type() === 'error' && errors.push(message.text()));
   // The page makes the signal itself, so the check counts its tones.
   await page.addInitScript(() => {
@@ -41,8 +41,9 @@ const SPOKEN_SECONDS = 40;
     if (action === 'speech') return {isOn:core.isOn,speed:1,chats:'open',model:'m',voice:'v',here:[],services:[],models:[{id:'m',service:'openai',name:'Model',voices:[{id:'v',name:'Voice'}]}]};
     return {used:core.used,settings:{turns:core.judge},models:[],services:[{id:'openai',name:'OpenAI',models:[{id:'t',name:'T'}],isReady:true,model:'t'}]};
   });
-  await page.exposeFunction('transcribe',() => {
+  await page.exposeFunction('transcribe',(data, by) => {
     core.transcribed++;
+    core.by.push(by ?? 'settings');
     return core.words.shift() ?? {text:''};
   });
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/conversation-${name}.png`})};
@@ -149,6 +150,18 @@ const SPOKEN_SECONDS = 40;
   assert.equal((await prompts())[3][0].text,MARK + '\n\nAgain');
   await rests();
 
+  // The pieces for a judge go to the transcriber of this chat too.
+  const transcribedBy = async name => {
+    await at('#chatOptions').click();
+    await at('.chat-options').getByRole('button',{name:'Transcribed by',exact:true}).click();
+    await at('.pop.choice.show .pop-list .name').getByText(name,{exact:true}).click();
+    await page.keyboard.press('Escape');
+    await at('.chat-options').waitFor({state:'hidden'});
+  };
+  assert.deepEqual([...new Set(core.by)],['settings']);
+  await transcribedBy('T');
+  core.by = [];
+
   // With a judge a pause for thought sends nothing. The complete thought goes in one message with both pieces.
   await settings({judge:{judge:'typesafe'},words:[{text:'Look at'},{text:'the errors'}]});
   await start.click();
@@ -157,6 +170,7 @@ const SPOKEN_SECONDS = 40;
   assert.equal((await prompts()).length,4,'a pause for thought sent a message');
   await became('the complete thought did not go',async () => (await prompts()).length === 5);
   assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
+  assert.deepEqual(core.by,Array(2).fill({source:'openai',model:'t'}));
   await rests();
   await state('Listening');
   await page.keyboard.press('Escape');
@@ -171,6 +185,7 @@ const SPOKEN_SECONDS = 40;
   await shot('pieces');
   await rests();
   await page.keyboard.press('Escape');
+  await transcribedBy('As in Settings');
   await settings({judge:undefined,used:'nobody'});
   await hears(true);
 

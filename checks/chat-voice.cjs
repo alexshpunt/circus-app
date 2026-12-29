@@ -158,7 +158,9 @@ function createVoice() {
   await dots.click();
   await shows('Voice','Male 1','As in Settings · free');
   await field('Voice').click();
-  await menu.getByText('Add…').click();
+  await page.keyboard.press('Tab');
+  assert.equal(await menu.locator('.more').evaluate(node => node === node.getRootNode().activeElement),true,'Tab does not lead to Add…');
+  await page.keyboard.press('Enter');
   await at('#settings').getByRole('heading',{name:'Spoken messages'}).waitFor();
   await page.keyboard.press('Escape');
   await open('Shop');
