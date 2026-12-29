@@ -10,7 +10,7 @@ const MODEL = {id:'model',category:'model',type:'select',currentValue:'small',op
 // An agent that gives each new session the next ID and tells its options with the first one.
 function chat({options = [],learned} = {}) {
   const asked = [],prompts = [],entries = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
-  let sessions = 0;
+  let sessions = 0,opened;
   const answers = {
     'session/new'() {
       agent.options = [MODEL];
@@ -25,15 +25,22 @@ function chat({options = [],learned} = {}) {
     agents:() => [agent],
     follow(harness, session, take) {
       link.tell = message => take({time:new Date().toISOString(),direction:'from_agent',message});
+      // The journal has the request for the new session and its answer.
+      const time = new Date().toISOString();
+      if (opened) {
+        take({time,direction:'to_agent',message:{id:'new',method:'session/new',params:{}}});
+        take({time,direction:'from_agent',message:{id:'new',result:opened}});
+      }
       return () => {};
     },
     onRestart() {},
     on:() => link,
     async addEntry(...entry) {entries.push(entry)},
-    async request(harness, method, {sessionId,prompt,_meta}) {
+    async request(harness, method, {sessionId,prompt,_meta,...params}) {
       // The host never answers at once.
       await undefined;
-      const result = answers[method]();
+      const result = answers[method](params);
+      if (result.configOptions && result.sessionId) opened = result;
       if (prompt) prompts.push({text:prompt[0].text,_meta});
       asked.push([method,sessionId ?? result.sessionId]);
       return result;
@@ -47,7 +54,7 @@ function chat({options = [],learned} = {}) {
     }},
     ui:{changed:() => drawings.push(1),stored() {},failed:text => failures.push(text),connected() {}}
   });
-  return {real,state,asked,prompts,entries,answers,failures,drawings,tell:message => link.tell(message)};
+  return {agent,real,state,asked,prompts,entries,answers,failures,drawings,tell:message => link.tell(message)};
 }
 // The chat draws a little later than it hears.
 const settled = () => new Promise(resolve => setTimeout(resolve,100));
@@ -86,6 +93,81 @@ test('a model that the agent does not offer any more gives way to its own',() =>
   const {real,state} = chat({options:[TWO_MODELS,LEVEL]});
   real.prepare({model:'gone',level:'max',levels:['low','max']});
   assert.deepEqual([state.model,state.level],['small','low']);
+});
+
+// The options of each new session, and what a change of them does: the levels belong to the model.
+function tellOptions({answers,agent}, {model = 'small',level = 'low',levels = {small:['low'],large:['low','max']},refuses = false} = {}) {
+  const now = {model,level};
+  const options = () => [{...TWO_MODELS,currentValue:now.model},
+    {...LEVEL,currentValue:now.level,options:levels[now.model].map(value => ({value,name:value}))}];
+  const set = [];
+  answers['session/new'] = () => ({sessionId:'s1',configOptions:options()});
+  answers['session/set_config_option'] = ({configId,value}) => {
+    set.push(value);
+    if (!refuses) now[configId === 'effort' ? 'level' : 'model'] = value;
+    return {configOptions:options()};
+  };
+  return {now,set,knows:(model, level) => {agent.options = [{...TWO_MODELS,currentValue:model},{...LEVEL,currentValue:level,options:levels[model].map(value => ({value,name:value}))}]}};
+}
+
+// A window that was stored before the agent told its options has empty choices.
+test('an agent starts with the shown model and level, also when the stored choices are empty',async () => {
+  const one = chat(),{real,state} = one,{now,knows} = tellOptions(one);
+  knows('large','max');
+  real.prepare({model:'',level:''});
+  assert.deepEqual([state.model,state.level],['large','max']);
+  await real.send('Hello');
+  assert.deepEqual(now,{model:'large',level:'max'});
+});
+
+test('an agent starts with the shown model when the one of the last launch is gone',async () => {
+  const one = chat(),{real,state} = one,{now,knows} = tellOptions(one);
+  knows('large','max');
+  real.prepare({model:'gone',level:'high',levels:['high']});
+  assert.deepEqual([state.model,state.level],['large','max']);
+  await real.send('Hello');
+  assert.deepEqual(now,{model:'large',level:'max'});
+});
+
+test('a level that no session told yet reaches the agent after its model',async () => {
+  const one = chat(),{real} = one,{now} = tellOptions(one);
+  real.prepare({model:'large',level:'max',levels:['low','max']});
+  await real.send('Hello');
+  assert.deepEqual(now,{model:'large',level:'max'});
+});
+
+test('a chosen model shows its level before a session tells the levels of this model',async () => {
+  const one = chat(),{real,state} = one,{now,knows} = tellOptions(one);
+  knows('small','low');
+  real.prepare();
+  real.choose('model','large');
+  real.choose('level','max');
+  await settled();
+  assert.deepEqual([state.model,state.level],['large','max']);
+  await real.send('Hello');
+  assert.deepEqual(now,{model:'large',level:'max'});
+});
+
+test('the chat shows the real model and level when the agent keeps its own',async () => {
+  const one = chat(),{real,state} = one,{set,knows} = tellOptions(one,{refuses:true});
+  knows('large','max');
+  real.prepare();
+  await real.send('Hello');
+  await settled();
+  assert.deepEqual(set,['large']);
+  assert.deepEqual([state.model,state.level],['small','low']);
+});
+
+test('an empty chat draws the options that the past of the agent changed',async () => {
+  let tellPast;
+  const one = chat({learned:new Promise(resolve => {tellPast = resolve;})}),{real,state,drawings} = one,{knows} = tellOptions(one);
+  knows('small','low');
+  real.prepare();
+  knows('large','max');
+  tellPast();
+  await settled();
+  assert.deepEqual([state.model,state.level],['large','max']);
+  assert.ok(drawings.length > 0,'the chat shows other options than its agent gets');
 });
 
 test('a restart ends only the process of its own session',async () => {
