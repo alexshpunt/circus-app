@@ -1,74 +1,6 @@
 {
-  "markdown-it": [
-    "markdown-it.js"
-  ],
-  "dompurify": [
-    "dompurify.js"
-  ],
-  "orderedmap": [
-    "orderedmap.js"
-  ],
-  "prosemirror-commands": [
-    "prosemirror-commands.js"
-  ],
-  "prosemirror-history": [
-    "prosemirror-history.js"
-  ],
-  "prosemirror-inputrules": [
-    "prosemirror-inputrules.js"
-  ],
-  "prosemirror-keymap": [
-    "prosemirror-keymap.js"
-  ],
-  "prosemirror-markdown": [
-    "prosemirror-markdown/parser.js",
-    "prosemirror-markdown/serializer.js"
-  ],
-  "prosemirror-model": [
-    "prosemirror-model/fragment.js",
-    "prosemirror-model/positions.js",
-    "prosemirror-model/node.js",
-    "prosemirror-model/content.js",
-    "prosemirror-model/schema.js",
-    "prosemirror-model/dom-parser.js",
-    "prosemirror-model/dom-serializer.js"
-  ],
-  "prosemirror-schema-list": [
-    "prosemirror-schema-list.js"
-  ],
-  "prosemirror-state": [
-    "prosemirror-state.js"
-  ],
-  "prosemirror-transform": [
-    "prosemirror-transform/steps.js",
-    "prosemirror-transform/replace-step.js",
-    "prosemirror-transform/structure.js",
-    "prosemirror-transform/fitter.js",
-    "prosemirror-transform/transform.js"
-  ],
-  "prosemirror-view": [
-    "prosemirror-view/dom.js",
-    "prosemirror-view/descriptors.js",
-    "prosemirror-view/tree.js",
-    "prosemirror-view/navigation.js",
-    "prosemirror-view/clipboard.js",
-    "prosemirror-view/selection.js",
-    "prosemirror-view/input.js",
-    "prosemirror-view/decorations.js",
-    "prosemirror-view/dom-changes.js",
-    "prosemirror-view/editor.js"
-  ],
-  "rope-sequence": [
-    "rope-sequence.js"
-  ],
-  "w3c-keyname": [
-    "w3c-keyname.js"
-  ],
   "editor/primary": [
     "../../editor/primary.js"
-  ],
-  "editor/quote": [
-    "../quote.js"
   ],
   "card-actions": [
     "../../card-actions.js"
@@ -117,18 +49,6 @@
   ],
   "cross": [
     "../../cross.js"
-  ],
-  "editor/attachment-styles": [
-    "../attachment-styles.js"
-  ],
-  "editor/attachment-shelf": [
-    "../attachment-shelf.js"
-  ],
-  "editor/remove-cross": [
-    "../remove-cross.js"
-  ],
-  "editor/inline-file": [
-    "../inline-file.js"
   ],
   "document-review/sound": [
     "../../document-review/sound.js"
@@ -228,6 +148,15 @@
   ],
   "chat-settings": [
     "../../panels/chat-settings.js"
+  ],
+  "edition": [
+    "../../edition.js"
+  ],
+  "edition-development": [
+    "../../edition-development.js"
+  ],
+  "machine-locks": [
+    "../../machine-locks.js"
   ],
   "circus": [
     "../../circus.js"
@@ -475,9 +404,6 @@
   ],
   "extensions/answer-entries": [
     "../../extensions/answer-entries.js"
-  ],
-  "editor/answer-field": [
-    "../answer-field.js"
   ],
   "panels/content-split": [
     "../../panels/content-split.js"

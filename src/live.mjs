@@ -13,10 +13,10 @@ export async function preview(validate, root = dir) {
   const fixture = useLocal ? readFileSync(local, 'utf8') : read('example.json');
   return assemble(read, JSON.parse(fixture), useLocal ? 'recording' : 'demo', validate);
 }
-/** The page of the app, for real agents. version: that of these sources, see committed.mjs. */
-export async function appPreview(validate, root = dir, version = versionOf()) {
+/** The page of the app, for real agents. version: that of these sources, see committed.mjs. look: see assembleApp(). */
+export async function appPreview(validate, root = dir, version = versionOf(), look) {
   const { read, assembleApp } = await assembler(root);
-  return assembleApp(read, validate, version);
+  return assembleApp(read, validate, version, look);
 }
 async function assembler(root) {
   const src = new URL('src/', root);

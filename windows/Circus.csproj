@@ -22,10 +22,16 @@
       <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
     </ItemGroup>
   </Target>
-  <Target Name="BuildIcon" BeforeTargets="CoreCompile">
+  <!-- One build runs as both apps, so it has the icons of both next to the program. See Edition.cs. -->
+  <Target Name="BuildIcon" BeforeTargets="CoreCompile;AssignTargetPaths">
     <PropertyGroup>
       <ApplicationIcon>$(IntermediateOutputPath)Circus.ico</ApplicationIcon>
+      <DevelopmentIcon>$(IntermediateOutputPath)CircusDev.ico</DevelopmentIcon>
     </PropertyGroup>
-    <Exec Command="python3 icon.py &quot;$(ApplicationIcon)&quot;" />
+    <Exec Command="python3 icon.py edition.js &quot;$(ApplicationIcon)&quot;" />
+    <Exec Command="python3 icon.py edition-development.js &quot;$(DevelopmentIcon)&quot;" />
+    <ItemGroup>
+      <None Include="$(ApplicationIcon);$(DevelopmentIcon)" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
   </Target>
 </Project>

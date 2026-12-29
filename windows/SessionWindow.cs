@@ -15,6 +15,7 @@ internal sealed class SessionWindow : WindowFrame
     byte[]? rendered;
     WebPages? pages;
     PasswordDesk? passwords;
+    readonly MachineLocks locks = new();
     readonly FolderDialog? folderDialog;
     // One for all windows, so that they wait for each other and not for a lock of the file.
     static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
@@ -43,6 +44,7 @@ internal sealed class SessionWindow : WindowFrame
         {
             preview.Changed -= OnPageChanged;
             preview.AgentMessage -= OnAgentMessage;
+            locks.Dispose();
         };
         Shown += Initialize;
         Resize += (_, _) => Post(new { type = "size", maximized = Maximized });
@@ -146,6 +148,7 @@ internal sealed class SessionWindow : WindowFrame
             case "passwords": passwords!.Receive(message); break;
             case "databases": AnswerFromDatabase(message); break;
             case "folderDialog": AnswerFromFolderDialog(message); break;
+            case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
             case "outside": WebPages.OpenOutside(message.GetProperty("url").GetString()); break;
             default: Command?.Invoke(message); break;
         }
@@ -155,13 +158,14 @@ internal sealed class SessionWindow : WindowFrame
     public void Start(int id, JsonElement? session, string? simulate, int[] kept)
     {
         ready = true;
-        // The tabs of the pages are gone after a reload.
+        // The tabs and the locks of the page are gone after a reload.
         pages!.CloseAll();
         passwords!.ForgetFile();
+        locks.Dispose();
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = preview.HasAgents,
-            pages = true, passwords = true, databases = true, folderDialog = folderDialog != null
+            pages = true, passwords = true, databases = true, folderDialog = folderDialog != null, locks = true
         });
         restore = null;
         OnPageChanged();

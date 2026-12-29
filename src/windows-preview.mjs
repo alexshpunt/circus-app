@@ -2,7 +2,8 @@ import { appPreview } from './live.mjs';
 import { watchCommits, withCommit } from './committed.mjs';
 import { Script } from 'node:vm';
 import { createInterface } from 'node:readline';
-import { FEED } from './checkout.mjs';
+import { FEED, FOLLOWED } from './checkout.mjs';
+import { follow } from './follow.mjs';
 import { AgentHosts } from './real/hosts.mjs';
 import { createPublisher } from './publisher.mjs';
 import { createServers } from './real/servers.mjs';
@@ -44,7 +45,7 @@ function validate(...documents) {
 // gets only commits.
 async function send() {
   try {
-    const html = await withCommit((root, version) => appPreview(validate, root, version));
+    const html = await withCommit((root, version) => appPreview(validate, root, version, {isDevelopment:!FOLLOWED}));
     if (previous === html) return;
     process.stdout.write(JSON.stringify(html) + '\n');
     previous = html;
@@ -55,3 +56,4 @@ async function send() {
 let sending = send();
 sending.then(() => publisher?.check());
 watchCommits(() => { sending = sending.then(send).then(() => publisher?.check()); });
+if (FOLLOWED) follow(FOLLOWED);

@@ -66,6 +66,17 @@ A picture and, for an agent that hears it, a recording go inside the message. Th
 - **The message goes after its files.** If one does not arrive, the text and the files go back to the message field.
 - **Circus never removes these files.** The conversation names them, also after months.
 
+### Two apps next to each other
+
+A broken commit must not take Circus from the user. So a second app can stand next to the one that shows each commit, and it follows `main`, where only finished versions go.
+
+- **One build runs as both.** The folder of the app tells which one it is, see [Edition.cs](../windows/Edition.cs): the name, the icon, the button in the taskbar and the branch that it follows. An option of the command line would stop an older build, which can come back after a failed update.
+- **The present app became Circus Dev** and kept its folder, so nobody lost data. The finished one is in `CircusStable`.
+- **Circus has a checkout of its own**, `~/.local/share/circus/stable`. Its watcher [moves it forward](../src/follow.mjs) with `main` each minute. Nobody works in it, so an edit or a broken worktree cannot stop the updates.
+- **Both use the same Circus Core**, with the same chats. Circus does not help when the core is broken.
+- **Only one of them speaks.** The browser keeps the locks of two apps apart, so [the Windows program holds them too](../windows/MachineLocks.cs).
+- **What the core does not keep is separate**: the places of the windows, the zoom, the logins of web pages and the databases of extensions.
+
 ### WebView2 for the interface
 
 The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.

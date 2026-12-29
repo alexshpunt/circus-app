@@ -14,12 +14,12 @@ const INSTRUCTIONS = [
   '- A helper of another agent does not speak.'
 ];
 
-module.exports = function startSpeech({command,chats,storage,instruct,toChats}) {
+module.exports = function startSpeech({command,chats,storage,locks,instruct,toChats}) {
   const speech = createSpeech({command:command ?? require('./samples'),changed({isOn}) {
     instruct(isOn ? INSTRUCTIONS : undefined);
     speaker.check();
   }});
-  const speaker = createSpeaker({chats,storage,speech,locks:navigator.locks,createPlayer:src => new Audio(src)});
+  const speaker = createSpeaker({chats,storage,speech,locks,createPlayer:src => new Audio(src)});
   chats.addMenuRow(chat => {
     if (!speech.state()?.isOn) return;
     const isMuted = speaker.isMuted(chat);

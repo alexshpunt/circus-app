@@ -200,6 +200,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     if(data.type==='passwords')runner.passwords?.receive(data);
     if(data.type==='databases')runner.databases?.receive(data);
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
+    if(data.type==='locks')runner.locks?.receive(data);
     if(data.type==='size'){
       runner.maximized=data.maximized;
       for(const f of frames.keys())f.contentWindow?.showSize?.(!data.maximized);
@@ -213,6 +214,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       if(data.passwords)runner.passwords=connectService('passwords');
       if(data.databases)runner.databases=connectService('databases');
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
+      if(data.locks)runner.locks=connectService('locks');
       const {id,simulate}=data;
       let {session,restore}=data;
       startState=restore??null;

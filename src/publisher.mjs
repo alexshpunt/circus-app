@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { git } from './committed.mjs';
 
 const CACHE = join(process.env.XDG_CACHE_HOME ?? join(homedir(),'.cache'),'circus');
@@ -79,7 +79,8 @@ async function build(commit, feed) {
   // The app starts this without the profile of the user, and the shell finds the compilers there.
   const command = `exec bash -c ${[recipe,RECIPE,checkout,commit,feed].map(quote).join(' ')}`;
 
-  const logFile = join(CACHE,'publish.log');
+  // Two installed apps can build at the same time, so each has a log of its own.
+  const logFile = join(CACHE,`publish-${basename(feed,'.feed')}.log`);
   mkdirSync(CACHE,{recursive:true});
   writeFileSync(logFile,'');
   // The build goes on after the app closes, so that the next start has the update. A pipe to this process would end it.

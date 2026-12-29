@@ -11,10 +11,10 @@ const stored = require('extensions/stored');
 /**
  * builtIn: [{name, title, source, window, instructions, packages}], see bundle.mjs. packages(): those of the machine, where window is
  * the address of a script, see real/extensions.mjs. switches: see switches.js. agents: the link to
- * the agent hosts, or nothing. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
+ * the agent hosts, or nothing. locks: see machine-locks.js. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
  * sidebar/extensions.js.
  */
-module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,addButton,addList,openPage,chats}) {
+module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,locks,addButton,addList,openPage,chats}) {
   const running = new Map(),followers = new Set();
   const halves = () => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))].filter(({window}) => window);
   // The scripts of a package come from its folder, and the ones of a built-in extension are in the page.
@@ -81,6 +81,11 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
           own.undo.push(stored.onTake((extension, key) => {if (extension === name) tell(key)}));
         }
       },
+      /**
+       * request(name, {ifAvailable}, use) and isTaken(name): locks for all windows of this computer, also of two installed Circus
+       * apps, see machine-locks.js. Begin a name with the one of the extension.
+       */
+      locks,
       /** Gives a value to the half in each chat, also to those that open later. See fromWindow() in api.js. */
       toChats(value) {
         // Work from before the switch can end later, and must not take the place of the new state.

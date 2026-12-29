@@ -1,43 +1,59 @@
-# Puts the build from Circus.next in the place of Circus and creates the shortcut, which launches the Windows
-# executable and not a terminal. A running Circus stays as it is: it takes the same build as an update.
+# Puts the build from <Folder>.next in the place of the app and creates the shortcut, which launches the Windows
+# executable and not a terminal. A running app stays as it is: it takes the same build as an update.
 param(
     [Parameter(Mandatory)][string]$Distribution,
-    [Parameter(Mandatory)][string]$Checkout
+    [Parameter(Mandatory)][string]$Checkout,
+    # The two apps, see Edition.cs.
+    [Parameter(Mandatory)][ValidateSet('Circus', 'CircusStable')][string]$Folder
 )
 $ErrorActionPreference = 'Stop'
-$folder = Join-Path $env:LOCALAPPDATA 'Circus'
-$next = "$folder.next"
-$exe = Join-Path $folder 'Circus.exe'
-$link = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'Circus.lnk'
+$name, $icon, $taskbarId = if ($Folder -eq 'CircusStable') { 'Circus', 'Circus.ico', 'Circus.Stable' }
+    else { 'Circus Dev', 'CircusDev.ico', 'Circus.Development' }
+$app = Join-Path $env:LOCALAPPDATA $Folder
+$next = "$app.next"
+$exe = Join-Path $app 'Circus.exe'
+$desktop = [Environment]::GetFolderPath('DesktopDirectory')
+$link = Join-Path $desktop "$name.lnk"
+
+# Outside the folder of the app, because the shortcut can come before the first build that has the icon there.
+$iconFile = "$app.ico"
 
 function Install-Files {
     # The projects, chats and drafts are in WebView2.
-    New-Item $folder -ItemType Directory -Force | Out-Null
-    Get-ChildItem $folder -Force | Where-Object Name -ne 'WebView2' | Remove-Item -Recurse -Force
-    Get-ChildItem $next -Force | Move-Item -Destination $folder
+    New-Item $app -ItemType Directory -Force | Out-Null
+    Get-ChildItem $app -Force | Where-Object Name -ne 'WebView2' | Remove-Item -Recurse -Force
+    Get-ChildItem $next -Force | Move-Item -Destination $app
     # An update that waited can be older than this build. InstallFolder.cs names the files.
-    foreach ($waiting in "$folder.new.json", "$folder.new") {
+    foreach ($waiting in "$app.new.json", "$app.new") {
         if (Test-Path $waiting) { Remove-Item $waiting -Recurse -Force }
     }
 }
 
 function Save-Shortcut {
-    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+    $shell = New-Object -ComObject WScript.Shell
+    # Before there were two apps, the shortcut of the development app had the name of the stable one.
+    $former = Join-Path $desktop 'Circus.lnk'
+    if ($former -ne $link -and (Test-Path $former) -and $shell.CreateShortcut($former).TargetPath -eq $exe) {
+        if (Test-Path $link) { Remove-Item $former } else { Rename-Item $former "$name.lnk" }
+    }
+    $shortcut = $shell.CreateShortcut($link)
     if ((Test-Path $link) -and $shortcut.TargetPath -ne $exe) { throw "Another program already owns $link." }
     $shortcut.TargetPath = $exe
     $shortcut.Arguments = '--live "{0}" "{1}"' -f $Distribution, $Checkout
-    $shortcut.WorkingDirectory = $folder
-    $shortcut.Description = 'Circus'
-    $shortcut.IconLocation = "$exe,0"
+    $shortcut.WorkingDirectory = $app
+    $shortcut.Description = $name
+    $shortcut.IconLocation = "$iconFile,0"
     $shortcut.Save()
+    Start-Process (Join-Path $next 'Circus.exe') -ArgumentList '--mark-shortcut', "`"$link`"", $taskbarId -Wait
 }
 
+Copy-Item (Join-Path $next $icon) $iconFile -Force
 Save-Shortcut
 if (Get-Process Circus -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
-    Write-Host 'Circus runs. It finds this build as an update and installs it in a pause, or at its next start.'
+    Write-Host "$name runs. It finds this build as an update and installs it in a pause, or at its next start."
 }
 else {
     Install-Files
-    Write-Host 'Installed. Start Circus from its shortcut.'
+    Write-Host "Installed. Start $name from its shortcut."
 }
 if (Test-Path $next) { Remove-Item $next -Recurse -Force }

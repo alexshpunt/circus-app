@@ -9,6 +9,7 @@ src/built-in/creative-studio/server/works.mjs
 src/built-in/index.json
 src/checkout.mjs
 src/committed.mjs
+src/follow.mjs
 src/live.mjs
 src/publisher.mjs
 src/real/attachments.mjs

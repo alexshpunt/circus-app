@@ -70,7 +70,8 @@ internal sealed class Preview : IDisposable
         // WSL translates the paths of the variables with /p.
         info.Environment["CIRCUS_APP"] = InstallFolder.App;
         info.Environment["CIRCUS_FEED"] = publishes ? InstallFolder.Feed : "";
-        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p".TrimStart(':');
+        info.Environment["CIRCUS_FOLLOW"] = Edition.Current.Follows ?? "";
+        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p:CIRCUS_FOLLOW".TrimStart(':');
     }
 
     async Task ReadPages(StreamReader reader)

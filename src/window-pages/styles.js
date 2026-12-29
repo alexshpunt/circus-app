@@ -6,7 +6,7 @@ module.exports = `
 .window-page[hidden] {display:none}
 .tabbed .window-page {inset:0}
 .page-open #main {visibility:hidden}
-.window-page>.page-head {flex:none;gap:8px;border-bottom:1px solid var(--sidebar-rule)}
+.window-page>.page-head {flex:none;gap:8px;border-bottom:1px solid var(--head-rule)}
 .page-head h1 {margin:0;font-size:14px;line-height:20px;font-weight:600}
 .window-page>.page-head:not(.sections-outside *) {padding-left:calc(var(--edge-gap) - 2px)}
 .room-left .window-page>.page-head {padding-left:calc(var(--edge-gap) + 28px)}

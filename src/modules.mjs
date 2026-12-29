@@ -1,9 +1,10 @@
 // Joins modules of Circus into one script, with a require() that knows only them.
-const LIST = 'editor/vendor/modules.json';
+// The bundled packages, and the modules of Circus itself.
+const LISTS = ['editor/vendor/packages.json','editor/vendor/modules.json'];
 
 /** Returns [name, source] of each module. names: without it all of them. */
 export function readModules(read, names) {
-  const modules = JSON.parse(read(LIST));
+  const modules = Object.assign({},...LISTS.map(list => JSON.parse(read(list))));
   // All sections of a package share one CommonJS scope, in upstream order.
   return (names ?? Object.keys(modules)).map(name => [name,modules[name].map(file => read('editor/vendor/' + file)).join('')]);
 }

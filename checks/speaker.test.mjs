@@ -28,7 +28,7 @@ function setup(kept = new Map()) {
         return {src:text};
       }
     },
-    locks:{query:async () => ({held:[]}),request:async (name, ...given) => given.at(-1)({name})},
+    locks:{isTaken:async () => false,request:async (name, ...given) => given.at(-1)({name})},
     createPlayer:() => Object.assign(new EventTarget(),{dataset:{},async play() {},pause() {}}),
     clock:{now:() => NOW}
   });

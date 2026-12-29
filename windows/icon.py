@@ -1,4 +1,5 @@
-"""Draw the tent of Circus as a Windows icon. The shapes come from src/circus.js."""
+"""Draw the tent of Circus as a Windows icon: icon.py <edition.js> <icon>. The shapes come from src/circus.js, and the
+file in src/ of the edition has the color of the tent."""
 
 import re
 import sys
@@ -8,12 +9,17 @@ from PIL import Image, ImageDraw
 SIZES = (16, 20, 24, 32, 36, 40, 48, 64, 72, 96, 128, 256)
 SMOOTH = 8  # Each size is drawn this many times larger and then reduced.
 
-source = (Path(__file__).parent.parent / "src/circus.js").read_text(encoding="utf-8")
+SRC = Path(__file__).parent.parent / "src"
+edition, target = sys.argv[1:]
+
+source = (SRC / "circus.js").read_text(encoding="utf-8")
+tent = re.search(r"tent = '(#\w+)'", (SRC / edition).read_text(encoding="utf-8"))[1]
 mark = source[source.index("const mark"):source.index("const logo")]
 paths = re.findall(r'<path fill="(#\w+)" d="([^"]+)"', mark)
 nose = re.search(r'<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)" fill="(#\w+)"', mark)
 if len(paths) != 2 or not nose:
     sys.exit("The tent in src/circus.js has a new form. Update windows/icon.py.")
+paths[0] = (tent, paths[0][1])
 nose_x, nose_y, nose_radius = (float(value) for value in nose.groups()[:3])
 nose_fill = nose[4]
 
@@ -55,4 +61,4 @@ def draw(size):
 
 
 icons = [draw(size) for size in SIZES]
-icons[-1].save(sys.argv[1], format="ICO", append_images=icons[:-1], sizes=[(size, size) for size in SIZES])
+icons[-1].save(target, format="ICO", append_images=icons[:-1], sizes=[(size, size) for size in SIZES])
