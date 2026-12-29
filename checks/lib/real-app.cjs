@@ -14,7 +14,7 @@ const {startModel} = require('./scripted-model.cjs');
 const run = promisify(execFile);
 
 /** Makes the home of a user with Circus Core, Pi and one project. The path is short, because it has sockets. */
-async function createHome(model) {
+async function createHome(model, own) {
   const {hc,pi} = await getTools();
   const home = mkdtempSync('/tmp/circus-real-'),bin = path.join(home,'bin'),settings = path.join(home,'.pi/agent'),folder = path.join(home,'shop');
   for (const each of [bin,settings,folder,path.join(home,'run')]) mkdirSync(each,{recursive:true,mode:0o700});
@@ -24,7 +24,7 @@ async function createHome(model) {
   writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
   const provider = {baseUrl:model.address,api:'openai-completions',apiKey:'none',models:[{id:'scripted'}]};
   writeFileSync(path.join(settings,'models.json'),JSON.stringify({providers:{check:provider}}));
-  writeFileSync(path.join(settings,'settings.json'),JSON.stringify({defaultProvider:'check',defaultModel:'scripted'}));
+  writeFileSync(path.join(settings,'settings.json'),JSON.stringify({defaultProvider:'check',defaultModel:'scripted',...own}));
   const env = {
     HOME:home,SHELL:'/bin/bash',LANG:'C.UTF-8',PATH:`${path.dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,PI_OFFLINE:'1',
     // A core with other folders wants a name of its own.
@@ -74,9 +74,9 @@ function startWatcher({home,env}, take) {
   };
 }
 
-/** Starts everything and opens the window. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
-async function startApp(browser) {
-  const model = await startModel(),{home,folder,hc,env} = await createHome(model);
+/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
+async function startApp(browser, settings) {
+  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings);
   const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
