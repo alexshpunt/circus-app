@@ -33,15 +33,10 @@ body.editing:not(.side-edit) #main #documents {visibility:hidden}
 body.side-edit #main .dockwrap {grid-area:2/3;min-width:0;min-height:0;width:auto;padding:12px 14px 3px}
 body.side-edit #main .compose-stack {max-width:none}
 body.side-edit #main #jump {left:calc((100% - var(--right-size) - 1px)/2)}
-#main .compose-stack {container-type:inline-size}
-/* A new chat can be narrow in a wide window, beside the page of an extension. */
-@container (max-width:660px) {
-  .home #main .options .place {flex-basis:100%}
-}
+body:not(.home) #main .compose-stack {container-type:inline-size}
 @container (max-width:380px) {
   body:not(.home) #main #sessionInfo {flex-basis:100%;margin-inline:0;height:24px}
-  #main .compose-stack .options {padding-inline:6px}
-  body:not(.home) #main .compose-stack .options {row-gap:0}
+  #main .compose-stack .options {padding-inline:6px;row-gap:0}
 }
 
 .pane-head {zoom:var(--caption-scale,1);box-sizing:border-box;height:var(--bar-height);display:flex;align-items:center;min-width:0;gap:4px;padding-inline:calc(var(--edge-gap) + 5px) 12px;border-bottom:1px solid var(--rule);background:var(--chat-tint,none) var(--strip);user-select:none}
@@ -76,6 +71,11 @@ body.side-edit #main #jump {left:calc((100% - var(--right-size) - 1px)/2)}
 .home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
 /* A new chat next to its side panel, see markHome(): the greeting stands in the column of the chat. */
 .greets #main :is(#chat,#jump,#sessionInfo,#findChat) {display:none}
+/* The chat is narrow here in a wide window. The place gets a line of its own, as in a narrow window. */
+@container (max-width:660px) {
+  .greets #main .compose-stack .options {row-gap:4px}
+  .greets #main .options .place {flex-basis:100%}
+}
 .greets:not(.editing) #main .dockwrap {top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 #expandPanel {margin-left:auto}
 .compact-pane #expandPanel {display:none}

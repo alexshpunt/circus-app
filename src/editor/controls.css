@@ -20,13 +20,13 @@
     0 1px 1px color-mix(in srgb,var(--lift) 60%,transparent),
     0 0 0 1px color-mix(in srgb,var(--ink-secondary) 7%,transparent);
 }
-#main .options #machine,.home #main .options #agent,#main .options :is(#contextChip,#contextUsage[hidden]+#modelChip),
+#main .options #machine,:is(.home,.greets) #main .options #agent,#main .options :is(#contextChip,#contextUsage[hidden]+#modelChip),
 #main .options #modelChip:first-child{border-radius:6px 0 0 6px}
 #main .options :is(#openSession,#levelChip){border-radius:0 6px 6px 0}
-.home #main .options #agent~#modelChip{border-start-start-radius:0;border-end-start-radius:0}
+:is(.home,.greets) #main .options #agent~#modelChip{border-start-start-radius:0;border-end-start-radius:0}
 /* An agent that did not tell its models or levels yet has no plate for them. */
 #main .options .chip[hidden]{display:none}
-.home #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
+:is(.home,.greets) #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
 #main .options #modelChip:has(+#levelChip[hidden]){border-start-end-radius:6px;border-end-end-radius:6px}
 
 :is(#main,.window-page) :is(:is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate),.options .chip):hover{background:var(--raised-hover)}

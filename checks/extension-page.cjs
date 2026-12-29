@@ -156,8 +156,8 @@ let failed = () => {};
   }));
   const covers = (one,other) => one !== other && one.left < other.right - 1 && other.left < one.right - 1 && one.top < other.bottom - 1 && other.top < one.bottom - 1;
   assert.deepEqual(chips.filter(one => chips.some(other => covers(one,other))).map(({id}) => id),[],'buttons under the field cover each other');
-  const folder = chips.find(({id}) => id === 'folder');
-  assert.ok(folder.right - folder.left > 50,'nobody can read the folder');
+  const [session,agent] = ['openSession','agent'].map(id => chips.find(chip => chip.id === id));
+  assert.ok(agent.top >= session.bottom,'the folder shares its line with the agent');
   await browser.close();
   console.log('PASS page of an extension');
 })().catch(async error => {
