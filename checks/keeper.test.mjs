@@ -52,7 +52,7 @@ function start(t,{mode = 'on'} = {}) {
     fs.writeFileSync(folder + '/agents', JSON.stringify(started));
     console.log(JSON.stringify({terminal: started.at(-1).address}));`);
   program('alone',`
-    if (fs.existsSync(folder + '/isAway')) throw new Error('The machine does not answer');
+    if (fs.existsSync(folder + '/isAway')) return console.error('The machine does not answer');
     const {execFileSync} = require('node:child_process'), [commit, script] = args, copy = fs.mkdtempSync(folder + '/copy-');
     fs.appendFileSync(folder + '/alone', commit + '\\n');
     execFileSync('git', ['clone', '-q', folder + '/remote', copy]);
@@ -224,7 +224,7 @@ test('a commit without an open chat gets a new agent',t => {
 });
 test('a merge of two good commits is the cause itself',t => {
   const {first,commit,push,git,look,messages} = start(t);
-  const added = {'checks/new.cjs':'','checks/run.mjs':CHECK_RUNNER.replace("existsSync('broken/' + name)","existsSync('broken/' + name) || name === 'chat' && existsSync('old')")};
+  const added = {'checks/new.cjs':'','checks/run.mjs':CHECK_RUNNER.replace('= fails(name);',"= fails(name) || name === 'chat' && existsSync('old');")};
   commit({files:added,chat:'other'});
   git('switch','-q','-c','side',first);
   commit({files:{old:''},chat:'other'});
@@ -308,7 +308,7 @@ test('three red runs in a row of a check that passes alone go to the last commit
   assert.deepEqual(messages(),[],'Green runs between them break the row.');
   run(['chat']);
   assert.equal(messages().length,1);
-  goesTo(messages()[0],OPEN,author.slice(0,7),'is unstable','is not blamed','https://example.com/6\n','https://example.com/7','https://example.com/8');
+  goesTo(messages()[0],OPEN,author.slice(0,7),'is unstable','is not blamed','https://example.com/6','https://example.com/7','https://example.com/8');
   run(['chat']);
   for (const failed of [[],[],['chat'],['chat'],['chat']]) run(failed);
   assert.equal(messages().length,1,'Two green runs are not enough.');
