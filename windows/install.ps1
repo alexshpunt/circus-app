@@ -33,8 +33,8 @@ function Save-Shortcut {
     $shell = New-Object -ComObject WScript.Shell
     # Before there were two apps, the shortcut of the development app had the name of the stable one.
     $former = Join-Path $desktop 'Circus.lnk'
-    if ($former -ne $link -and (Test-Path $former) -and $shell.CreateShortcut($former).TargetPath -eq $exe) {
-        if (Test-Path $link) { Remove-Item $former } else { Rename-Item $former "$name.lnk" }
+    if ((Test-Path $former) -and $shell.CreateShortcut($former).TargetPath -eq (Join-Path $env:LOCALAPPDATA 'Circus\Circus.exe')) {
+        if (Test-Path (Join-Path $desktop 'Circus Dev.lnk')) { Remove-Item $former } else { Rename-Item $former 'Circus Dev.lnk' }
     }
     $shortcut = $shell.CreateShortcut($link)
     if ((Test-Path $link) -and $shortcut.TargetPath -ne $exe) { throw "Another program already owns $link." }
