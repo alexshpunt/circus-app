@@ -174,6 +174,16 @@ function createVoice() {
   await row('As in Settings').click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
 
+  // The same for a transcriber, also when no other one is left.
+  voice.texts.used = 'nobody';
+  for (const source of [...voice.texts.models,...voice.texts.services]) source.isReady = false;
+  await dots.click();
+  await dots.click();
+  await shows('Transcribed by','small','Only this chat · not set up any more');
+  await field('Transcribed by').click();
+  await row('As in Settings').click();
+  await field('Transcribed by').filter({hasText:'Set up in Settings…'}).waitFor();
+
   // Without speech in the settings no single chat can have it.
   voice.speech.isOn = false;
   await dots.click();

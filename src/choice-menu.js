@@ -18,7 +18,7 @@ const PLAY_SMALL='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l
  */
 function choiceMenu({name,label,groups,general=[],current,start,search,facts,more,sound,question,pick}){
   const all=groups.flatMap(({name,rows,isMixed})=>isMixed?[]:rows.map(row=>({from:name,...row}))),many=groups.length>1;
-  let el,list,foot,filter,group=groups.find(group=>group.name===start)??groups[0],query='',shown=[],at=0,isAsking=false;
+  let el,list,foot,filter,group=groups.find(group=>group.name===start)??groups[0]??{rows:[]},query='',shown=[],at=0,isAsking=false;
 
   function found(){
     if(!query)return [...general,...group.rows];
