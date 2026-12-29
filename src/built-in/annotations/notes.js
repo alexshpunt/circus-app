@@ -72,9 +72,9 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   // `prepare` brings the document of the note into the panel. It returns false for a note without a popup.
   function show(a,jump=false){
     if(active!==a)close();
-    // Selected words are not a mark yet: the user can select them to copy or to read.
+    // Selected words are not a mark yet: the user can select them to copy or to read. The user can point at one thing again.
     const isMark=a.pin||!a.range&&(!a.place||a.place.element);
-    if(!jump&&isMark&&!uses(a)&&documents.isLive?.()&&!sendBlock())return thread.point(a);
+    if(!jump&&isMark&&(!uses(a)||a.mark?.sent)&&documents.isLive?.()&&!sendBlock())return thread.point(a);
     if(prepare(a)===false)return;
     active=a;
     if(jump)bring(a);

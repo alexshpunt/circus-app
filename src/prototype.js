@@ -495,8 +495,20 @@ document.addEventListener('keydown',e=>{
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
+// During a conversation the user marks things too, so Escape first closes the window of a comment or stops the tool.
+function givesEscape(e){
+  if(document.querySelector('.feedback-popup:popover-open,.inspect[aria-pressed=true]'))return true;
+  const pen=[...document.querySelectorAll('.drawing')].find(surface=>surface.checkVisibility());
+  // The pen hears only the keys of its own view.
+  if(pen&&!pen.contains(e.target)){
+    e.preventDefault();e.stopImmediatePropagation();
+    pen.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  }
+  return !!pen;
+}
 document.addEventListener('keydown',e=>{
   if(speechMode&&e.key==='Escape'&&!Pop.isOpen()&&!document.querySelector('dialog[open]')){
+    if(speechMode==='voice'&&givesEscape(e))return;
     e.preventDefault();e.stopImmediatePropagation();leaveSpeech()
   }
 },true);

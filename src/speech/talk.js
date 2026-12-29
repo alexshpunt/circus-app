@@ -33,7 +33,7 @@ function openThought(own){
 function startCall(){
   if(connecting||disconnected||speechMode)return;
   openSoundRow(callRow,'voice');
-  const own=call={isTalking:false,parts:0,marks:[],usedAt:clock.now()},change=run=>value=>{if(call===own)run(value)};
+  const own=call={isTalking:false,parts:0,marks:[],usedAt:clock.now()},change=run=>(...given)=>{if(call===own)run(...given)};
   wantsRules=true;isOver=false;
   const judge=findJudge();
   own.inPieces=!!judge;
@@ -143,15 +143,15 @@ function linesOfTalk(text){
   const isMark=markTexts.delete(text),isPart=isMark||voiceText.addresses(text).some(key=>host.images.get(key)?.mark);
   const lines={before:isMark?voiceText.PIECE_OF_CONVERSATION:undefined};
   if(isPart&&wantsRules){lines.after=voiceText.RULES;wantsRules=false}
-  else if(!isPart&&isOver){lines.after=voiceText.ENDED;isOver=false}
+  else if(!isPart&&isOver&&!wantsRules){lines.after=voiceText.ENDED;isOver=false}
   return lines;
 }
 // An agent that works must know at once that the user reads again. Another one hears it with the next message.
 async function tellEnd(own){
   await own.last;
-  if(call||!own.hasSent)return;
+  if(call)return;
   isOver=true;
-  if(!st.running||disconnected)return;
+  if(!own.hasSent||!st.running||disconnected)return;
   isOver=false;
   real.tell('Voice conversation',require('speech/talk-rules').ENDED).catch(error=>{isOver=!call;console.warn('The agent does not know that the conversation is over:',error)});
 }

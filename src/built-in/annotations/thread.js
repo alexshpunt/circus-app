@@ -180,7 +180,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   /** A mark that needs no words, in a conversation. Its lines go as one drawing already, see commit() in collection.js. */
   function point(a){
     if(!a.stroke){
-      a.text='';
+      a.text=a.reaction='';a.attachments=[];
       remember(a);
       documents.commit(write(a,true));
     }
