@@ -127,6 +127,8 @@ const placeInChat = (x,y) => {
   const {left,top} = chat().frameElement.getBoundingClientRect();
   return [x - left,y - top];
 };
+// A page that runs apart from Circus takes the pointer, also from a drag that began here.
+const coverPages = isCovered => chat().document.body.classList.toggle('moving-tab',isCovered);
 nav.addEventListener('pointerdown',event => {
   const row = event.target.closest('#sections [data-section]');
   if (!row || event.button !== 0 || !event.isPrimary) return;
@@ -140,6 +142,7 @@ nav.addEventListener('pointermove',event => {
     if (Math.hypot(x - carried.x,y - carried.y) < threshold) return;
     carried.active = suppressClick = true;
     nav.setPointerCapture(event.pointerId);
+    coverPages(true);
   }
   workspace.ghost(land.describe(id),x,y);
   carried.target = land.hint(...placeInChat(x,y),id);
@@ -151,6 +154,7 @@ function dropRow(commit) {
   carried = undefined;
   if (!active) return;
   workspace.ghost();
+  coverPages(false);
   land.clearHint();
   nav.classList.remove('invalid');
   if (commit && target) land.join(id,target);
