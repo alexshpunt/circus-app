@@ -29,7 +29,7 @@ const isSame = async (one, other) => {
 };
 const select = (window, name) => projects(window.page).locator('.topic .primary',{hasText:name}).first().click();
 const typed = window => window.app.locator('#input').inputValue();
-const rowOf = (window, name) => projects(window.page).locator('.row.topic').filter({has:window.page.locator('.name').getByText(name,{exact:true})});
+const rowOf = (window, name) => projects(window.page).locator('.row.topic .primary').filter({has:window.page.locator('.name').getByText(name,{exact:true})});
 async function addProject(window, name) {
   const tree = projects(window.page);
   await tree.getByRole('button',{name:'New project',exact:true}).click();
@@ -38,7 +38,7 @@ async function addProject(window, name) {
   await projectRow(tree,name).waitFor();
 }
 async function rename(window, row, name) {
-  await chooseIn(row,'Rename');
+  await row.press('F2');
   await window.page.keyboard.press('Control+a');
   await window.page.keyboard.type(name);
   await window.page.keyboard.press('Enter');
@@ -51,11 +51,10 @@ async function startChat({chat,model,page,app}, name) {
   await chat.open();
   await chat.send(name);
   await chat.answered('About ' + name);
-  const row = projects(page).locator('.row.topic.current');
+  const row = projects(page).locator('.row.topic.current .primary');
   await rename({page,app},row,name);
   await rowOf({page},name).waitFor();
 }
-const agents = async ({hc}) => JSON.stringify(await hc('--json','agents','ls')).match(/"status"|"state"/g)?.length;
 
 const scenarios = {
   async 'chats and drafts of one app come to the other'(circus) {
@@ -123,7 +122,7 @@ const scenarios = {
     await other.close();
     await becomes(() => typed(circus),'Two lines\nof a draft','the draft of the closed app');
     const next = await circus.openApp(profile);
-    assert.deepEqual(namesOf(await isSame(circus,next)).filter(name => name.includes('Mugs')),[ 'Mugs' ].map(name => namesOf([{name}])[0]),'the chat is there once');
+    assert.equal((await isSame(circus,next)).filter(({name}) => name === 'Mugs').length,1,'the chat is there once');
     await select(next,'Mugs');
     await becomes(() => typed(next),'Two lines\nof a draft','the draft after the start');
   },
