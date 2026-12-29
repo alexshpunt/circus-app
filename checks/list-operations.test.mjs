@@ -16,7 +16,7 @@ function sidebar() {
     const get = id => state.root.children.find(item => item.id === id);
     startOperations();
     return {operation,operationLater,currentRows,takeParts,currentParts,follow(take) {takeOperation = take},
-      type(item) {changedChats.add(item);operationLater()}};`)(() => createRows,state,shell,{error:(...error) => errors.push(error)});
+      type(item) {editedChats.add(item);operationLater()}};`)(() => createRows,state,shell,{error:(...error) => errors.push(error)});
   parts.follow(({name,changes}) => told.push([name,...changes.map(({fields}) => fields)]));
   return {...parts,state,chat,place,shell,drafts,told,errors};
 }

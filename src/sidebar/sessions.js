@@ -72,7 +72,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
-  changedChats.add(item);
+  editedChats.add(item);
   operationLater();
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
