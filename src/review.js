@@ -58,8 +58,8 @@ window.demo={
     stop();agentTurn.sleep(true);
     if(real)await sleepReal();
   },
-  // The microphone stays with the chat on the screen. The agent works on.
-  leave(){if(speechMode)leaveSpeech();windowPages.leave()},
+  // The microphone stays with the chat on the screen. The agent works on, and what the user sent still arrives.
+  leave(){if(speechMode&&!keepsTake())leaveSpeech();windowPages.leave()},
   isSendingFiles:()=>!!real?.isSendingFiles(),
   // The window shows this chat from now on.
   comeToFront,

@@ -30,6 +30,7 @@ What the user said stands in italics below the player, because it is a reading o
 
 - An agent that hears gets the recording at once and never the transcript. The transcript comes later. **Try again** makes only the transcript, and the message does not go again.
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
+- A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
 ### Settings of one chat
