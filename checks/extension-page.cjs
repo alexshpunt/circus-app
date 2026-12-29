@@ -51,7 +51,7 @@ const FILES = {
     }
     let start;
     circus.addMenuRows(() => [{name:'Begin another chat',run:() => start()},isWork ? {name:'Leave the desk',run:page.close} : {name:'Work at the desk',run:work}]);
-    circus.fromWindow(value => {console.log('given',String(value.work),'here',String(circus.chat.id));start = value.start;if (value.work === circus.chat.id) work()});
+    circus.fromWindow(value => {start = value.start;if (value.work && value.work === circus.chat.id) work()});
   }`
 };
 
@@ -68,7 +68,6 @@ let failed = () => {};
   };
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/extension-page-${name}.png`});
 
-  page.on('console',message => console.log('page:',message.text()));
   failed = () => shot('failed');
 
   // The script of the package adds the button, and the page shows a folder in a folder.
@@ -127,6 +126,13 @@ let failed = () => {};
   // The page goes with its chat, and comes back with it.
   await app.locator('#textWidth').click();
   await app.getByText('Begin another chat').click();
+  await row('One.txt').waitFor({state:'hidden'});
+  await page.locator('.row.topic, .row[data-id]').filter({hasText:'New chat'}).first().click({button:'right'});
+  await page.getByRole('menuitem',{name:'Work at the desk'}).click();
+  await row('One.txt').waitFor();
+  await shot('new');
+  await app.locator('#textWidth').click();
+  await app.getByText('Leave the desk').click();
   await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click();
   await row('One.txt').waitFor();
