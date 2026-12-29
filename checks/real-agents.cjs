@@ -286,6 +286,60 @@ const scenarios = {
     assert.deepEqual(model.known.at(-1),['And bowls?']);
   },
 
+  async 'the messages that wait can change, leave and go now'({app,chat,model,reload}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','I count ',rest.promise,'twelve mugs.');
+    model.answer('And plates?','I count nine plates.');
+    model.answer('And spoons?','There are thirty spoons.');
+    const row = words => app.locator('.queue-row',{hasText:words}),said = () => app.locator('.queue-say').allTextContents();
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('I count');
+    for (const words of ['And plats?','And forks?','And spoons?']) {
+      await app.locator('#input').fill(words);
+      await app.locator('#input').press('Alt+Enter');
+      await row(words).getByRole('button',{name:'Edit'}).waitFor();
+    }
+    await row('And plats?').getByRole('button',{name:'Edit'}).click();
+    await app.locator('#queued textarea').fill('And plates?');
+    await app.locator('#queued textarea').press('Enter');
+    await row('And plates?').getByRole('button',{name:'Edit'}).waitFor();
+    await row('And forks?').getByRole('button',{name:'Remove'}).click();
+    await app.locator('#queued .gone').waitFor();
+    await reload();
+    await row('And spoons?').getByRole('button',{name:'Send now'}).waitFor();
+    assert.deepEqual(await said(),['And plates?','And spoons?']);
+    await row('And spoons?').getByRole('button',{name:'Send now'}).click();
+    await chat.answered('There are thirty spoons.');
+    await chat.answered('I count nine plates.');
+    rest.resolve();
+    assert.equal(await app.locator('.queue-row').count(),0);
+    assert.deepEqual((await chat.texts()).filter(words => words !== 'I count'),
+      ['How many mugs?','And spoons?','There are thirty spoons.','And plates?','I count nine plates.']);
+    assert.deepEqual(model.asked,['How many mugs?','And spoons?','And plates?']);
+  },
+
+  async 'a stop leaves the messages that wait'({app,chat,model}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','I count ',rest.promise,'twelve mugs.');
+    model.answer('And plates?','I count nine plates.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('I count');
+    await app.locator('#input').fill('And plates?');
+    await app.locator('#input').press('Alt+Enter');
+    await app.locator('#queued').getByRole('button',{name:'Send now'}).waitFor();
+    await app.locator('#input').press('Escape');
+    await app.locator('.queue-when',{hasText:'Waits for you'}).waitFor();
+    rest.resolve();
+    // It must not go by itself after the end of the work.
+    await app.locator('body').page().waitForTimeout(1000);
+    assert.deepEqual(model.asked,['How many mugs?']);
+    await app.locator('#queued').getByRole('button',{name:'Send now'}).click();
+    await chat.answered('I count nine plates.');
+    assert.deepEqual(model.asked,['How many mugs?','And plates?']);
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');

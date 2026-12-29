@@ -15,6 +15,8 @@ function settleCompaction(op,result){
   if(result)(turn.compactions??=[]).push({...result,reason,time:stampFor(clock.date())});
   if(result?.error||result?.cancelled){
     cancelRun();replayIndex=-1;st.running=false;
+    // The messages that wait go on only with the user.
+    st.paused=true;
     render();
   }else finish(turn);
   // The user chose a model that needed a smaller chat.

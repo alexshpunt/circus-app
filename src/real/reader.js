@@ -3,6 +3,7 @@
 // conversation gets a reader of its own, see real/conversation.
 const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
+const createWaiting = require('real/waiting');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
@@ -42,7 +43,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let begins = false;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
-  const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',
+  const session = {turns:[],queue:[],paused:false,returned:[],options:[],commands:[],title:'',
     // Whether the agent hears recordings, if it told it for this session.
     audio:undefined,usage:undefined,compaction:undefined,closing:false,exited:false,
     // The host does not hear the agent any more, but the agent works on.
@@ -67,6 +68,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   const others = new Map();
   // Messages that the agent has not shown yet, in the order in which they were sent.
   const sent = [];
+  const waiting = createWaiting({prompts,sent,queue,read:(content, id) => placeWords(messageOf(content),{prompt:id}),takeBack(entry) {
+    const at = turns.indexOf(entry.turn);
+    if (at >= 0) turns.splice(at,1);
+    entry.turn = undefined;
+  }}),{forget} = waiting;
   const last = () => turns.at(-1);
   const show = part => isKeptRecording(part) ? voiceText.write(part.uri.replace(/^file:\/\//,'')) : showPicture(part);
   // A picture stands in a paragraph of its own.
@@ -132,10 +138,12 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const entry = {id,value:text,mode,at,local,command:isCommand(text),...(told && {told}),...(isPiece && {isPiece})};
     prompts.set(id,entry);
     if (entry.command) return;
-    sent.push(entry);
-    if (told) return;
-    if (isBusy() && !turn) queue.push(entry);
-    else entry.turn = startTurn(text,undefined,turn);
+    if (told) return sent.push(entry);
+    if (isBusy() && !turn) waiting.add(entry);
+    else {
+      sent.push(entry);
+      entry.turn = startTurn(text,undefined,turn);
+    }
     markPiece(entry,isPiece);
   }
   // The user can speak on after this message, see speech/pieces.js.
@@ -143,12 +151,6 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (!isPiece) return;
     entry.isPiece = true;
     if (entry.turn) entry.turn.isPiece = true;
-  }
-  function forget(entry) {
-    for (const list of [sent,queue]) {
-      const at = list.indexOf(entry);
-      if (at >= 0) list.splice(at,1);
-    }
   }
   function deliver(entry) {
     if (!entry.turn) entry.turn = startTurn(entry.value,entry.mode);
@@ -181,9 +183,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       return takeAgentMessages(id,told,known.turn);
     }
     const words = voiceText.comparable(text);
-    const own = sent.find(({value}) => voiceText.comparable(value) === words);
+    const taken = sent.filter(({isKept}) => !isKept),own = taken.find(({value}) => voiceText.comparable(value) === words);
     const told = own ? own.told : readAgentMessages(text);
-    const entry = own ?? (text ? sent.find(entry => !!entry.told === !!told) : sent[0]);
+    const entry = own ?? (text ? taken.find(entry => !!entry.told === !!told) : taken[0]);
     if (told || entry?.told) {
       forget(entry);
       takeAgentMessages(id,told ?? entry.told);
@@ -216,6 +218,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     }
     const waited = queue.includes(entry);
     forget(entry);
+    if (entry.isWithdrawn) return;
     if (waited) returned.push(entry);
     else if (entry.turn === last() && !last()?.fault) finish(error.message);
   }
@@ -264,7 +267,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     // The work ended with the close.
     if (session.closing) return;
     if (state === 'running' && last() && !session.compaction) {
-      if (sent.length) begins = !last().working;
+      if (sent.some(({isKept}) => !isKept)) begins = !last().working;
       else work(last());
     }
     if (state === 'idle') {
@@ -418,6 +421,17 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     showRequest();
   }
 
+  // The user takes the message out of the queue, here or in another window.
+  function withdraw(id) {
+    const entry = prompts.get(id);
+    if (!entry || !queue.includes(entry)) return;
+    entry.isWithdrawn = true;
+    // Without it here, the page does not send it any more.
+    if (entry.local) prompts.delete(id);
+    forget(entry);
+    return entry;
+  }
+
   const requests = new Map();
   function fromPage(message) {
     const {id,method,params} = message;
@@ -425,8 +439,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       const request = questions.get(id);
       if (request) requestAnswered(request,message.result);
     } else if (method === 'session/cancel') cancelling = isBusy();
+    else if (method === '$/cancel_request') withdraw(params.requestId);
     else if (method === 'session/prompt') {
-      const mode = params._meta?.[DELIVERY] === 'follow_up' ? 'follow-up' : 'steer';
+      const mode = ['follow_up','queue'].includes(params._meta?.[DELIVERY]) ? 'follow-up' : 'steer';
       const given = messageOf(params.prompt),text = placeWords(given,{prompt:id});
       prompt(id,text,{mode,at:now,isPiece:voiceText.isPiece(given),told:params._meta?.[FROM_CORE] && readAgentMessages(text)});
     } else if (id !== undefined) {
@@ -453,6 +468,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (isRequest(method)) {
       questions.set(id,readRequest(message));
       return showRequest();
+    }
+    if (method === '_app.circus/outbox') {
+      session.paused = params.isPaused;
+      return waiting.take(params.prompts,now);
     }
     if (method) return;
     if (prompts.has(id)) return promptAnswered(prompts.get(id),message);
@@ -493,7 +512,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     session.compaction = undefined;
     finish();
     // A message that no agent has yet waits for the next start.
-    for (const entry of sent.filter(({local}) => !local)) {
+    for (const entry of sent.filter(({local,isKept}) => !local && !isKept)) {
       if (queue.includes(entry)) returned.push(entry);
       forget(entry);
     }
@@ -510,6 +529,13 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   return Object.assign(session,{
     prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
+    withdraw,change:waiting.change,
+    // The host keeps this message, and another reader knew it.
+    keepWaiting(entry) {
+      if (prompts.has(entry.id)) return;
+      prompts.set(entry.id,entry);
+      waiting.add(entry);
+    },
     // The messages of the user that the agent has not shown yet.
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) && !entry.told || entry.command && entry.local),
     take({time,direction,message,text}) {

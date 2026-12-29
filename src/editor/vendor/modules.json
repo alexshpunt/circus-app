@@ -284,6 +284,21 @@
   "work-group/parts": [
     "../../work-group/parts.js"
   ],
+  "real/queue": [
+    "../../real/queue.js"
+  ],
+  "real/waiting": [
+    "../../real/waiting.js"
+  ],
+  "queue/list": [
+    "../../queue/list.js"
+  ],
+  "queue/styles": [
+    "../../queue/styles.js"
+  ],
+  "queue/demo": [
+    "../../queue/demo.js"
+  ],
   "real/steps": [
     "../../real/steps.js"
   ],

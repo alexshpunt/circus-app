@@ -4,7 +4,7 @@
 
 // All other updates belong to the conversation, or the agent tells them after each replay.
 const SESSION_UPDATES = new Set(['available_commands_update','config_option_update','session_info_update','usage_update']);
-const SESSION_NOTES = new Set(['_app.circus/queue','_app.circus/status','_app.circus/widget']);
+const SESSION_NOTES = new Set(['_app.circus/outbox','_app.circus/queue','_app.circus/status','_app.circus/widget']);
 
 export const isEnd = ({text}) => /^(Exited|Lost the connection)/.test(text);
 

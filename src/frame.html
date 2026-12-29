@@ -309,6 +309,7 @@ function textIcon(name) {
     emoji:'<circle cx="12" cy="12" r="9"/><path d="M8 14.2a4.800 4.800 0 0 0 8 0M9 9v.900M15 9v.900"/>',
     undo:'<path d="M8 4 3.500 8.500 8 13M4 8.500h10.500a5.500 5.500 0 0 1 0 11H9" stroke-width="1.9"/>',
     redo:'<path d="m16 4 4.500 4.500L16 13m4-4.500H9.500a5.500 5.500 0 0 0 0 11H15" stroke-width="1.9"/>',
+    'send-now':'<path d="M12 19V5.500M6 11.500l6-6 6 6" stroke-width="1.7"/>',
     'draw-pen':'<path d="m4 20 1.200-4.800L16 4.400a2 2 0 0 1 2.800 0l.8.8a2 2 0 0 1 0 2.800L8.800 18.800ZM13.500 7l3.500 3.500" stroke-width="1.7"/>',
     'draw-arrow':'<path d="M5 19 19 5M9.500 5H19v9.500" stroke-width="1.9"/>',
     history:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/>',
@@ -394,6 +395,7 @@ function receipt(turn,side=false){
 }
 const queued=document.createElement('div');
 queued.id='queued';
+let queueList;
 // The column of the chat is a rule in chat.css. Only the room to the right of the chat, such as its scrollbar, is measured.
 function fitDraftToColumns(){
   const chat=$('chat');
@@ -422,28 +424,12 @@ dockObserver.observe(document.querySelector('.compose-stack'));
 dockObserver.observe($('status'));
 dockObserver.observe($('attach'));
 function renderQueue(){
-  if(!st.queue.length){queued.remove();queued.replaceChildren();return}
-  if(compaction||!st.running){
-    const stack=document.querySelector('.compose-stack');
-    if(queued.parentNode!==stack)stack.prepend(queued);
-    patchContent(queued,st.queue.map(({value},i)=>`<div class="delivery follow-up">
-      ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(nameRecordings(value))}</bdi>
-      ${!i&&!compaction&&!disconnected&&!real?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
-    return;
-  }
-  const owner=$('chat').lastElementChild;
-  if(queued.parentNode!==owner)owner.appendChild(queued);
-  const waiting=pieces?.group(st.queue)??st.queue.map(entry=>[entry]),textOf=group=>group.map(({value})=>value).join('\n\n');
-  patchContent(queued,waiting.map(group=>[group[0].mode,textOf(group),group.length>1?'<div class="joined-sound"></div>':'']).map(([mode,value,sound])=>`
-    <div class="u-wrap"><div class="bubble md">${sound}${draftEditor.render(value)}</div></div>
-    <div class="delivery ${mode}" role="status">${deliveryIcons['rpc-'+mode]}${mode==='steer'?'Steer · at the next tool step':'Follow-up · after this turn'}</div>`).join(''));
-  if(pieces)queued.querySelectorAll('.bubble').forEach((bubble,i)=>pieces.play(bubble,waiting[i].length>1?textOf(waiting[i]):''));
+  queueList??=createQueueList();
+  queueList.paint();
+  const stack=document.querySelector('.compose-stack');
+  if(!queued.childElementCount)queued.remove();
+  else if(queued.parentNode!==stack)stack.prepend(queued);
 }
-queued.onclick=e=>{
-  if(e.target.closest('[data-resume-queue]')&&!st.running&&!disconnected){
-    deliverQueued();
-  }
-};
 const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
