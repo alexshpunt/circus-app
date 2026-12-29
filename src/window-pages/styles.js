@@ -14,7 +14,7 @@ module.exports = `
 .sections-outside .page-back {display:none}
 /* A page beside the side panel stands in the column of the chat. Its header is the first one there, as that of the chat is. */
 .page-beside #main>.window-page {position:relative;inset:auto;grid-area:1/1/-1/2;min-width:0}
-.page-beside #main :is(#chatHeader,#chat,#jump),.page-beside:not(.side-edit) #main>.dockwrap {visibility:hidden}
+.page-beside #main :is(#chatHeader,#chat,#jump,.clown-wait),.page-beside:not(.side-edit) #main>.dockwrap {visibility:hidden}
 #main>.window-page #actToggle {margin-left:auto}
 .page-beside #main:not(.split)>.window-page>.page-head {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
 .page-beside #main.split>.window-page>.page-head,.page-beside.tabbed:not(.room-right) #main>.window-page>.page-head {padding-right:calc(var(--edge-gap) - 2px)}

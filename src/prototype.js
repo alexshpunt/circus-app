@@ -14,7 +14,7 @@ const folderSource=require('folders/source')({
 });
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},

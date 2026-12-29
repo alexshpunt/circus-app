@@ -138,16 +138,23 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
      * takes only the place of the chat, and the side panel stays. open() of the window half opens it, and its
      * rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
-     * Returns {view, head, open(id), close(), isOpen(), update()}. update() draws the rows again.
+     * Returns {view, head, open(id), moveTo(chat, keepFocus), close(), isOpen(), update()}. update() draws the rows again.
+     * moveTo() opens the page in another chat, with the side panel of that chat, and the way back stays the same. It
+     * returns true when the page is there already. Until the other chat is loaded, this page stays. keepFocus: the
+     * focus stays in the sidebar if it is there.
      */
-    addPage({title,rows,choose,takeEscape,besidePanel}) {
-      const show = guard(choose),{remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),besidePanel});
+    addPage({title,rows,choose,takeEscape,opened,besidePanel}) {
+      const show = guard(choose);
+      const {remove,open,moveTo,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),opened:guard(opened ?? (() => {})),besidePanel});
       undo(remove);
-      own.page = {...page,open(id) {
-        show(id);
-        // An error in choose() took the page away.
-        if (!own.error) open();
-      }};
+      own.page = {...page,
+        open(id, keepFocus) {
+          show(id);
+          // An error in choose() took the page away.
+          if (!own.error) open(keepFocus);
+        },
+        moveTo:(chat, keepFocus) => moveTo(chat,(demo, stays) => demo.openPage(name,undefined,stays),keepFocus)
+      };
       return own.page;
     },
     /**

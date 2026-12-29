@@ -179,7 +179,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
-- **There is one side panel.** A page of the sidebar, such as the Inbox, changes the list on the left and the middle, and the panel stays. Only Settings takes the whole window. A page without the panel would need its own place for files, and the user would lose the tabs that they work with.
+- **There is one side panel.** A page of the sidebar, such as the Inbox, changes the list on the left and the middle, and the panel stays. Only Settings takes the whole window. A page without the panel would need its own place for files.
+- **The panel belongs to what stands next to it.** A question in the Inbox opens in the chat that asked it, so the files, the history and the terminals are those of this agent. The panel of another chat next to a question would disorient the user, who looks there for the answer. The way back leads to the chat where the user was.
 - **A text of an agent has one renderer.** Wherever Circus shows it, it is drawn by [one module](../src/embeds/answer.js) with the look of the chat.
 
 ## Search

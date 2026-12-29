@@ -316,10 +316,12 @@ function enableProjects(owner,initial){
       if(active===frame)active=owner;
       removeFrame(frame);
     },
-    activate(id,pressed){
+    // A guest has only its page in front. The chat of the user stays the selected one.
+    activate(id,pressed,isGuest){
       const frame=chatFrame(id),front=box(active)===owner.box;
       if(frame!==owner.current)api(owner.current).zoom.hide();
       owner.current=frame;
+      if(isGuest)return front&&select(frame,true);
       const stay=owner.projects.show(frame.contentWindow,frame.topic,pressed);
       if(front)select(frame,stay);
     }

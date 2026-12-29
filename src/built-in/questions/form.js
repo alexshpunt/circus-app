@@ -14,21 +14,21 @@ function placeholderOf({skip,picked}, hasOptions) {
 /**
  * aside: next to the question. actions: below the field. shelf: the comments on the context. openFile(path): makes the
  * names of the context files links. openLink({path, line}): shows a file that the question names, outside of the chat.
- * withFiles: shows these files too. place: where the chat of the question has its files. isNamed: the prompt stands above
- * the form already. focus(): to the field. start(): to the first option. Returns {box, paint(), focus(), start()}.
+ * withFiles: shows these files too. isNamed: the prompt stands above the form already. focus(): to the field.
+ * start(): to the first option. Returns {box, paint(), focus(), start()}.
  */
-function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,openLink,withFiles = false,place,isNamed = false}) {
+function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,openLink,withFiles = false,isNamed = false}) {
   const {prompt,multi,options,urgent,now,files} = question;
   // A text without pictures stays as the agent wrote it.
   const isRich = text => plain(text) !== text;
   function promptOf() {
-    const text = kit.answer(prompt,place,openLink);
+    const text = kit.answer(prompt,undefined,openLink);
     text.classList.add('ask-prompt');
     return text;
   }
   function textOf(label) {
     const text = create('span',{textContent:isRich(label) ? '' : label});
-    if (isRich(label)) text.append(kit.answer(label,place));
+    if (isRich(label)) text.append(kit.answer(label));
     return text;
   }
   const rows = options.map(({label,about,recommended},index) => {
@@ -48,7 +48,7 @@ function createForm(question, {kit,store,shelf,aside = [],actions = [],openFile,
   const box = create('section',{className:question.group.level === 2 ? 'ask later' : 'ask'},
     ...about.length ? [create('div',{className:'ask-head'},...about)] : [],
     ...urgent ? [fact('Urgent:',urgent)] : [],...now ? [fact('Until you answer:',now)] : [],...links.length ? [fact('Context:',...links)] : [],
-    ...isNamed && isRich(prompt) ? [kit.answer(prompt,place,openLink)] : [],...withFiles ? files.map(kit.file) : [],
+    ...isNamed && isRich(prompt) ? [kit.answer(prompt,undefined,openLink)] : [],...withFiles ? files.map(kit.file) : [],
     ...rows.length ? [list] : [],field.element,create('div',{className:'ask-actions'},...actions,skip));
 
   function paint() {

@@ -39,8 +39,6 @@ module.exports = function createContexts(circus, getStore) {
   const send = group => getStore().send(group,async () =>
     Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(wordsOf))));
 
-  /** The files of this chat follow its folder. */
-  const placeOf = chat => chat === circus.chat.id ? undefined : getStore().describe(chat)?.place;
   function drop(id) {
     const {tab,viewer} = opened.get(id);
     viewer?.close();
@@ -48,7 +46,7 @@ module.exports = function createContexts(circus, getStore) {
     opened.delete(id);
   }
   /** Shows a file that the agent named, next to the question. A comment on it belongs to the answer. */
-  function openFile({key,chat}, {path,line}) {
+  function openFile({key}, {path,line}) {
     const id = JSON.stringify([key,path]);
     if (!opened.has(id)) {
       // The first kind of tabs is Questions, and its place in the stored layout has no number.
@@ -60,7 +58,7 @@ module.exports = function createContexts(circus, getStore) {
     }
     const own = opened.get(id);
     own.tab.open();
-    own.viewer ??= comments.addFiles({box:own.tab.box,into:targetOf({key}),place:placeOf(chat),bring:own.tab.open});
+    own.viewer ??= comments.addFiles({box:own.tab.box,into:targetOf({key}),bring:own.tab.open});
     try { own.viewer.open(path,{line}); } catch {
       drop(id);
       kit.toast(`${fileName(path)} is not in this sample`);
@@ -70,7 +68,7 @@ module.exports = function createContexts(circus, getStore) {
   }
 
   function createView(question, place) {
-    const {key,before,files,chat} = question,names = [...before ? [MESSAGE] : [],...files];
+    const {key,before,files} = question,names = [...before ? [MESSAGE] : [],...files];
     if (!reading.has(key)) reading.set(key,{name:names[0],tops:new Map()});
     const own = reading.get(key),box = create('div',{className:'ask-context'}),steps = create('div',{className:'ask-steps'});
     const buttons = names.map(name => {
@@ -84,7 +82,7 @@ module.exports = function createContexts(circus, getStore) {
     box.addEventListener('scroll',({target}) => {if (target === page()) own.tops.set(own.name,target.scrollTop)},true);
     function start() {
       viewer ??= comments.addFiles({box,into:targetOf(question),head:steps,texts:before ? [{name:MESSAGE,text:before}] : [],
-        place:placeOf(chat),openFile:target => openFile(question,target),
+        openFile:target => openFile(question,target),
         shown(name) {
           own.name = name;
           buttons.forEach((step,index) => step.setAttribute('aria-pressed',names[index] === name));
