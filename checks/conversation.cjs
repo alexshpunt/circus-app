@@ -19,10 +19,10 @@ const SPOKEN_SECONDS = 40;
   writeFileSync(sound,microphone(silence(1),breath(.6),silence(.6),breath(.6),silence(2.2),phrase(),silence(5),phrase(),silence(120)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
     `--use-file-for-fake-audio-capture=${sound}%noloop`]});
-  const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [];
+  const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone','clipboard-read','clipboard-write']})).newPage(),errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror',error => {errors.push(error.message);console.error(error.stack)});
-  const core = {isOn:false,used:'nobody',words:[],judged:[],transcribed:0,by:[]};
+  const core = {isOn:false,used:'nobody',judge:{judge:'nobody'},words:[],judged:[],transcribed:0,by:[]};
   page.on('console',message => message.type() === 'error' && errors.push(message.text()));
   // The page makes the signal itself, so the check counts its tones.
   await page.addInitScript(() => {
@@ -191,19 +191,52 @@ const SPOKEN_SECONDS = 40;
   await rests();
   await state('Listening');
   await page.keyboard.press('Escape');
-  // With the agent as the judge each piece goes at once, and the mark tells that more can come.
-  await settings({judge:{judge:'agent'},words:[{text:'Look at'},{text:'the errors'}]});
+  // Without a choice the agent is the judge: each piece goes at once, and the mark tells that more can come.
+  const visible = () => at('#chat .bubble:visible').count(),before = await visible();
+  await settings({judge:{chime:false},words:[{text:'Look at'},{text:'the errors'}]});
+  const tones = await page.evaluate(() => window.tones);
   await start.click();
   await became('the first piece waited',async () => (await prompts()).length === 6);
   await became('the second piece did not go',async () => (await prompts()).length === 7);
   assert.deepEqual((await prompts()).slice(5).map(([{text}]) => text),['Look at','the errors'].map(words => PIECE + '\n\n' + words));
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
   assert.equal(core.judged.length,2,'the words went to a judge that the user did not choose');
+  // The chat shows them as one message, with one text and one player.
+  const thought = at('#chat .bubble:visible',{hasText:'Look at the errors'}).last(),joined = thought.locator('.joined-sound audio');
+  await thought.locator('.transcript').getByText('Look at the errors',{exact:true}).waitFor();
+  assert.equal(await visible(),before + 1,'the pieces stand apart');
+  assert.equal(await thought.locator('audio:visible').count(),1);
+  const length = () => joined.evaluate(audio => audio.duration);
+  await became('the pieces have no common sound',async () => await length() > 1);
+  assert.equal(await page.evaluate(() => window.tones),tones,'the sound came although it is off');
   await shot('pieces');
+  await thought.hover();
+  await at('#chat .turn:has(.joined-sound)>.acts').getByTitle('Copy').click();
+  await became('the words were not copied',async () => await page.evaluate(() => navigator.clipboard.readText()) === 'Look at the errors');
+  // The next piece joins them while the player sounds, and does not stop it. After an answer a new message begins.
+  await rests();
+  await page.keyboard.press('Escape');
+  await settings({words:[{text:'and fix them.'},{text:'Now the tests.'}]});
+  await joined.evaluate(audio => {
+    audio.playbackRate = .1;
+    return audio.play();
+  });
+  await start.click();
+  const longer = at('#chat .bubble:visible',{hasText:'Look at the errors and fix them.'});
+  await longer.waitFor();
+  const player = longer.locator('.joined-sound audio');
+  assert.deepEqual([await visible(),await player.evaluate(audio => audio.paused)],[before + 1,false],'the new piece stopped the player');
+  const short = await player.evaluate(audio => audio.duration);
+  await player.evaluate(audio => audio.pause());
+  await became('the player lacks the new piece',() => player.evaluate((audio,short) => audio.duration > short + 1 && audio.currentTime > 0,short));
+  await say('I look at them.');
+  await at('#chat .bubble:visible',{hasText:'Now the tests.'}).waitFor();
+  assert.equal(await visible(),before + 2,'the answer does not part the messages');
+  await shot('parted');
   await rests();
   await page.keyboard.press('Escape');
   await transcribedBy('As in Settings');
-  await settings({judge:undefined,used:'nobody'});
+  await settings({judge:{judge:'nobody'},used:'nobody'});
   await hears(true);
 
   // Without a microphone the row tells it, and the next try starts a conversation.

@@ -39,31 +39,46 @@ export default function addTurns(core: Core) {
     return probability;
   }
 
-  core.addCommand("voice turns <judge>", {
-    description: `Choose who tells in a voice conversation that the user finished the thought: ${IDS}. With nobody a pause does. The agent gets each piece at once. A service gets the words of the user`,
+  const isReady = (id: string, place?: string) =>
+    !!place && findKey(id, { key: place }).then(Boolean, () => false);
+  const placeOf = (id: string, settings: any) => settings[id]?.key ?? settings.turns?.key;
+  async function show() {
+    const settings = await read();
+    const { judge: id = AGENT, chime = true } = settings.turns ?? {};
+    const judges = await Promise.all(
+      JUDGES.map(async ({ id, name }) => ({ id, name, isReady: await isReady(id, placeOf(id, settings)) })),
+    );
+    const text = `The end of a thought: ${id === NOBODY ? "a pause" : id}. The sound when words go: ${chime ? "on" : "off"}.`;
+    return { text, json: { judge: id, chime, judges } };
+  }
+
+  core.addCommand("voice turns [judge]", {
+    description: `Show or choose who tells in a voice conversation that the user finished the thought: ${IDS}. The agent gets each piece at once, and it is the first choice. With nobody a pause does. A service gets the words of the user`,
     options: {
       key: { value: "KEY", description: "The key. It is kept apart from the settings" },
       "key-from": { value: "PLACE", description: "`env:NAME` for a variable, or `pi` for the key that Pi has" },
+      chime: { value: "on|off", description: "The quiet sound when words of the user went to the agent" },
     },
-    async run({ judge: id, key, "key-from": from }: { judge: string; key?: string; "key-from"?: string }) {
-      if (id === AGENT) await change((settings) => ({ ...settings, turns: { ...settings.turns, judge: AGENT } }));
-      else if (id !== NOBODY) {
+    async run({ judge: id, key, "key-from": from, chime }: { judge?: string; key?: string; "key-from"?: string; chime?: string }) {
+      if (chime !== undefined && chime !== "on" && chime !== "off") throw refusal("usage", "--chime is on or off");
+      let place: string | undefined;
+      if (id && id !== AGENT && id !== NOBODY) {
         if (key) await core.keys.set(id, key);
-        const settings = await read();
-        const place = key ? "saved" : (from ?? (settings[id]?.key ?? settings.turns?.key));
+        place = key ? "saved" : (from ?? placeOf(id, await read()));
         if (!place) throw refusal("usage", `${id} needs a --key or --key-from`);
         // The choice stays only when the service answers.
         await judge(id, place, "Yes.");
-        await change((settings) => ({ ...settings, turns: { judge: id, key: place } }));
-      } else await change(({ turns: _, ...settings }) => settings as any);
-      return { text: `The end of a thought: ${id === NOBODY ? "a pause" : id}.`, json: { judge: id } };
+      }
+      const next = { ...(id && { judge: id }), ...(place && { key: place }), ...(chime && { chime: chime === "on" }) };
+      if (Object.keys(next).length) await change((settings) => ({ ...settings, turns: { ...settings.turns, ...next } }));
+      return show();
     },
   });
   core.addCommand("voice finished <text>", {
     description: "Tell whether these words of the user are a finished thought",
     async run({ text }: { text: string }) {
       const { turns } = await read();
-      if (!turns?.judge || turns.judge === AGENT) throw refusal("not_ready", "nobody decides it", "run `hc voice turns typesafe`");
+      if (!JUDGES.some(({ id }) => id === turns?.judge)) throw refusal("not_ready", "nobody decides it", "run `hc voice turns typesafe`");
       const probability = await judge(turns.judge, turns.key, text);
       const isFinished = probability >= SURE;
       return { text: isFinished ? "Finished." : "Not finished.", json: { isFinished, probability } };

@@ -63,6 +63,8 @@ function replace(old, next) {
 function patchNode(old, next) {
   // Saved summaries are immutable. Leave lazily rendered Markdown and manual folds intact.
   if (old.id && old.id === next.id && old.matches('.compact')) return;
+  // The player of several recordings, see speech/pieces.js.
+  if (old.matches?.('.joined-sound') && next.matches?.('.joined-sound')) return;
   // An extension filled this place.
   if (old.matches?.('.reply-block,.message-footer,.answer-entry')) {
     if (!sameData(old,next)) replace(old,next);

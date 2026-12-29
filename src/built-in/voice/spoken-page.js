@@ -1,7 +1,9 @@
-// Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats.
+// Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats, and the conversation
+// without buttons.
 const createEditor = require('./editor');
 const createRows = require('./source-list'),{drawList} = createRows;
 const createSample = require('./sample');
+const createConversationRows = require('./conversation-rows');
 const HERE = 'Only the open chat',EVERYWHERE = 'All chats',SPEEDS = [1,1.25,1.5,1.75,2];
 const ABOUT = {
   openrouter:'Voices of ElevenLabs, Google, Qwen and others.',
@@ -12,7 +14,7 @@ const SAID = '<p><em>The tests passed.</em></p>';
 const speedName = speed => `${speed}×`;
 
 /** speech: see speech.js. It comes from the window half, so the page is there before it. */
-module.exports = function createSpokenPage({kit}) {
+module.exports = function createSpokenPage({kit,transcription}) {
   const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div');
   box.className = 'voice';
   const pick = (what, name) => `<div class="settings-row" data-row="${what}"><span id="say-${what}">${name}</span><div>${what === 'voice' ? '<button class="minibtn" data-listen></button>' : ''}<button class="minibtn settings-pick" data-pick="${what}" aria-labelledby="say-${what}" title="${name}"></button></div></div>`;
@@ -21,6 +23,7 @@ module.exports = function createSpokenPage({kit}) {
     <div class="voice-sources"><div data-place="on"></div>
       <p data-note></p><p class="settings-error" role="alert"></p>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}
       <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>. Another voice for one chat is behind the three dots at its top.</p>
+      <div data-place="conversation"></div>
       <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
       <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
@@ -39,6 +42,19 @@ module.exports = function createSpokenPage({kit}) {
   }});
   box.append(editor.form);
 
+  const conversation = transcription && createConversationRows({kit,transcription,failed:text => say(text),setUp(judge) {
+    edited = judge;
+    judgeEditor.open(judge);
+    paint();
+  }});
+  if (conversation) find('[data-place=conversation]').replaceWith(conversation.box);
+  else find('[data-place=conversation]').remove();
+  const judgeEditor = createEditor({save:({id,key}) => conversation.choose({judge:id,key}),kit,speaks:true},{leave() {
+    edited = null;
+    paint();
+    conversation.focus();
+  }});
+  box.append(judgeEditor.form);
   const state = () => speech?.state();
   const model = () => state().models.find(({id}) => id === state().model);
   /** A model of this computer has none. */
@@ -64,12 +80,14 @@ module.exports = function createSpokenPage({kit}) {
   }
   function paint() {
     find('.voice-sources').hidden = !!edited;
-    editor.form.hidden = !edited;
+    for (const {form} of [editor,judgeEditor]) form.hidden = !edited || !form.childElementCount;
+    if (conversation) conversation.box.hidden = true;
     if (!state()) return say(speech?.problem() ?? '');
     const {isOn,models,voice,speed,chats,here,services} = state(),chosen = model(),speaks = isOn && !!chosen;
     choices.show(speaks,!chosen);
+    if (conversation) conversation.box.hidden = !speaks;
     find('[data-note]').textContent = describe(chosen);
-    for (const place of [...box.querySelectorAll('[data-row]'),find('[data-quiet]')]) place.hidden = !speaks;
+    for (const place of [...box.querySelectorAll('.voice-sources>[data-row]'),find('[data-quiet]')]) place.hidden = !speaks;
     if (chosen) {
       const {name = voice} = chosen.voices.find(({id}) => id === voice) ?? {};
       const show = (what, value, values) => {find(`[data-pick=${what}]`).innerHTML = pickValue(esc(value),values.map(esc))};
@@ -107,14 +125,14 @@ module.exports = function createSpokenPage({kit}) {
   };
   box.onclick = ({target}) => {
     const button = target.closest('.voice-sources button');
-    if (!button) return;
+    if (!button || conversation?.box.contains(button)) return;
     const {pick,setup,listen,...actions} = button.dataset,[[action,id] = []] = Object.entries(actions);
     if (pick) menu({anchor:button,width:pick === 'model' ? 300 : 220,items:menus[pick](),onPick:({options,isHeard}) => change(options,isHeard)});
     else if (setup) {
       sample.stop();
       edited = state().services.find(({id}) => id === setup);
-      paint();
       editor.open(edited);
+      paint();
     } else if (action) run(action,id);
     else if (sample.playing()) {
       sample.stop();
@@ -125,6 +143,7 @@ module.exports = function createSpokenPage({kit}) {
     page:{name:'Spoken messages',icon:'Megaphone',box,paint() {
       paint();
       speech?.read();
+      conversation?.read();
     }},
     /** Returns the way back. */
     meet(given) {

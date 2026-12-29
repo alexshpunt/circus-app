@@ -31,6 +31,19 @@ function toWav(samples, rate) {
   return new Blob([view],{type:'audio/wav'});
 }
 
+/** One recording from several of toWav(), as Blobs. Fails for a sound in another format. */
+async function joinWav(files) {
+  const parts = await Promise.all(files.map(file => file.arrayBuffer()));
+  const [first] = parts,format = part => new Uint8Array(part.slice(20,36)).join();
+  const isOwn = part => String.fromCharCode(...new Uint8Array(part.slice(36,40))) === 'data' && format(part) === format(first);
+  if (!parts.every(isOwn)) throw new Error('The recordings have different formats.');
+  const header = new DataView(first.slice(0,HEADER_BYTES)),sounds = parts.map(part => part.slice(HEADER_BYTES));
+  const bytes = sounds.reduce((sum,{byteLength}) => sum + byteLength,0);
+  header.setUint32(4,HEADER_BYTES - 8 + bytes,true);
+  header.setUint32(40,bytes,true);
+  return new Blob([header,...sounds],{type:'audio/wav'});
+}
+
 /** Fails without a microphone. Returns {level(), stop(), cancel()}. stop() gives the file. */
 async function startRecorder() {
   const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}});
@@ -66,4 +79,4 @@ async function startRecorder() {
   };
 }
 
-module.exports = {startRecorder,toWav,loudness,RATE};
+module.exports = {startRecorder,toWav,joinWav,loudness,RATE};

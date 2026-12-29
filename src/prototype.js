@@ -351,7 +351,7 @@ $('chat').addEventListener('click',e=>{
   if(!control)return;
   const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
   if(control.title==='Copy'){
-    copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):turn.turn.user);
+    copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):wordsOf(turn));
     return;
   }
   const groups=reply?.querySelectorAll('.work-group')||[];

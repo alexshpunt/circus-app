@@ -52,7 +52,7 @@ function useVoice() {
     if (name !== 'voice') return undefined;
     // The spoken messages have a page of their own.
     if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
-    if (action !== 'show') voiceRuns.push([action,...given].join(' '));
+    if (!['show','turns'].includes(action)) voiceRuns.push([action,...given].join(' '));
     const error = actions[action](...given);
     sessionStorage.setItem('voice',JSON.stringify(kept));
     return error ? {error} : structuredClone(kept);
