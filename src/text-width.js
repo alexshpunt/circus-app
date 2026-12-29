@@ -49,9 +49,10 @@ module.exports = function createTextWidth({chat,fit,choose}) {
   }
   function column() {
     const style = getComputedStyle(chat),px = name => parseFloat(style.getPropertyValue(name));
-    // The scrollbar has its own room. A chat that has no width at this moment does not show it.
-    if (chat.clientWidth) scrollbar = chat.offsetWidth - chat.clientWidth;
-    return px('--line') + 2*(px('--turn-inset') + px('--chat-inset')) + scrollbar;
+    const insets = 2*(px('--turn-inset') + px('--chat-inset'));
+    // The scrollbar has its own room. A chat without room, such as right after the window got smaller, does not show it.
+    if (chat.clientWidth > insets) scrollbar = chat.offsetWidth - chat.clientWidth;
+    return px('--line') + insets + scrollbar;
   }
   const scope = () => `all chats, side panel ${place === 'beside' ? 'open' : 'closed'}`;
   return {section:{title:'Text width',scope,box,paint},set,besidePanel,column};
