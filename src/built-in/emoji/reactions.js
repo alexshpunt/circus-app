@@ -3,8 +3,10 @@
 const TYPE = 'emoji-reaction',NOTICE_MS = 3000,QUOTE = 200;
 
 /** The text without the signs of Markdown that would only disturb a short quote. */
+const wordsOf = text => text.replace(/^\s*```.*$/gm,' ').replace(/<[^>]*>/g,' ').replace(/^\s*(?:#+|>)\s+/gm,'').replace(/[*`]+/g,'').replace(/\s+/g,' ').trim();
 const quoteOf = text => {
-  const words = text.replace(/```[^]*?(?:```|$)/g,' ').replace(/<[^>]*>/g,' ').replace(/^\s*(?:#+|>)\s+/gm,'').replace(/[*`]+/g,'').replace(/\s+/g,' ').trim();
+  // Code says little in a quote, but an answer can be only a block, such as a question.
+  const words = wordsOf(text.replace(/```[^]*?(?:```|$)/g,' ')) || wordsOf(text);
   return words.length > QUOTE ? words.slice(0,QUOTE).trimEnd() + '…' : words;
 };
 
