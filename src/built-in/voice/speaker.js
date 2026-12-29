@@ -37,9 +37,6 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   const voices = () => storage.get(VOICES) ?? {};
   // All windows and apps of this computer share data with such a name. Otherwise the other app speaks for a silent chat.
   const mutedKey = chat => JSON.stringify([MUTED,chat]),isMuted = chat => !!storage.get(mutedKey(chat));
-  // An earlier version kept one list for all chats, and only its own app knew it.
-  for (const chat of storage.get(MUTED) ?? []) storage.set(mutedKey(chat),true);
-  storage.set(MUTED,undefined);
   storage.watch(key => {
     const [kind,chat] = JSON.parse(key);
     if (kind === MUTED && isMuted(chat)) stop(chat);

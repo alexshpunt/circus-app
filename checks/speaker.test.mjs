@@ -110,14 +110,6 @@ test('a chat that the user silences in the other app stops at once, and stays si
   assert.deepEqual(states.map(([,state]) => state),['speaking','muted','speaking']);
 });
 
-test('a chat that was silent in an earlier version is silent for all apps', () => {
-  const {speaker,kept} = setup(new Map([['muted',['shop']]]));
-  assert.equal(speaker.isMuted('shop'),true);
-  assert.equal(kept.get(JSON.stringify(['muted','shop'])),true);
-  speaker.mute('shop',false);
-  assert.equal(setup(kept).speaker.isMuted('shop'),false);
-});
-
 test('an answer does not begin while the user speaks, and new words of the user make it too early', {timeout:5000}, async () => {
   const {speaker,send,states} = setup(),page = speaker.join(() => 'shop',{player() {},changed() {}});
   page.talk(true);
