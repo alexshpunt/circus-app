@@ -290,6 +290,9 @@
   "speech/transcripts": [
     "../../speech/transcripts.js"
   ],
+  "speech/chime": [
+    "../../speech/chime.js"
+  ],
   "speech/thought": [
     "../../speech/thought.js"
   ],

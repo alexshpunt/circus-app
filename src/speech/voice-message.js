@@ -67,16 +67,18 @@ async function prepareTake(own){
   closeDictation();
   sendRecording(own.key);
 }
-async function sendRecording(key){
+// sent(): see send() in real/chat.js.
+async function sendRecording(key,sent){
   const text=voiceText.write(key);
   if(home){
     // After a cancelled start the recording lies with the draft.
     const draft=draftEditor.snapshot();
+    sent?.();
     return launchWith(text,{...draft,attached:[...draft.attached,key]});
   }
   restoreChat();
   agentTurn.wake();followLatest($('chat'));
-  try{await real.send(text,{later:!!compaction,returns:false})}
+  try{await real.send(text,{later:!!compaction,returns:false,sent})}
   catch(error){
     if(speechMode==='voice')endCall();
     // Another recording has the row now.

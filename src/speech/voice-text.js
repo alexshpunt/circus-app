@@ -2,15 +2,18 @@
 const NAME = 'Voice message';
 const WRITTEN = /!\[Voice message\]\((?:<[^>]*>|[^)]*)\)/g;
 
-// Tells the agent that the user listens and talks. The user does not see it.
+// Tells the agent that the user listens and talks. The user does not see it. A piece can end in the middle of a thought.
 const IN_CONVERSATION = '<voice-conversation answer-with="hc voice say"/>';
+const PIECE_OF_CONVERSATION = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+const MARKS = /<voice-conversation answer-with="hc voice say"[^<>]*\/>/g;
 
 const withoutAddress = text => text.replace(WRITTEN,`![${NAME}]()`);
 
 module.exports = {
   NAME,
   IN_CONVERSATION,
-  withoutConversation:text => text.replace(IN_CONVERSATION,'').trimStart(),
+  PIECE_OF_CONVERSATION,
+  withoutConversation:text => text.replace(MARKS,'').trimStart(),
   write:address => `![${NAME}](${address.startsWith('attachment:') ? address : `<${address}>`})`,
   /** Where the recordings of a text are. */
   addresses:text => [...text.matchAll(WRITTEN)].map(([written]) => written.slice(written.indexOf('](') + 2,-1).replace(/^<|>$/g,'')),

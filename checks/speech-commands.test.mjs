@@ -76,6 +76,11 @@ test('a judge tells whether a thought is complete, and only after the user chose
   noul = .1;
   assert.equal((await run('finished',{text:'Look at'})).isFinished,false);
   assert.deepEqual(told.at(-1),['Bearer secret','Look at']);
+  // The agent of the chat needs no key, and the way back does not ask for it again.
+  await run('turns',{judge:'agent'});
+  await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
+  await run('turns',{judge:'typesafe'});
+  assert.equal((await run('finished',{text:'Look at'})).isFinished,false);
   await run('turns',{judge:'nobody'});
   await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
 });
