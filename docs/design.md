@@ -36,10 +36,12 @@ What the user said stands in italics below the player, because it is a reading o
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
 
-- **A pause of 1.2 seconds sends** what the user said, as a voice message. Nothing else does: a long story stays one message. [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
-- **The user can speak against the agent.** The voice stops at the first words. When the message goes, the older answers do not come back. A sound without words changes nothing, and the voice goes on.
-- **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line.
-- **The end stops the voice and not the work.** A sentence that the user did not finish goes away with it.
+- **A complete thought goes, and not each pause.** People stop in the middle of a sentence to think. After each pause of 0.5 seconds somebody makes the text of the new piece, and [a judge](../src/built-in/voice/core-turns.ts) reads all words so far. A complete thought goes at once, about a second after the last word. An incomplete one waits for more, at most 6 seconds. All pieces go as one voice message.
+- **The judge is Jev**, a model that only decides. In a trial with 29 Russian texts it made no mistake and answered in 0.17 seconds. It gets the words of the user, so it works only after `hc voice turns typesafe` or `hc voice turns openrouter`.
+- **Without a judge a pause of 1.2 seconds sends.** [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
+- **Nobody interrupts the other.** The agent speaks on while the user does, and its next words wait for their turn. The first version stopped the voice at the first words of the user. But a sigh stopped it too, and then the user could not hear the rest.
+- **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line. In a conversation the agent also tells before each larger step what it will do, because silence sounds as if it forgot the user.
+- **The end stops the voice and not the work.** What the user said until then still goes to the agent, because nobody wants to say a long thought again.
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
 - What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
 

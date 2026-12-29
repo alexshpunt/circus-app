@@ -57,6 +57,29 @@ test('agents of a new user only write',async () => {
   await assert.rejects(run('speak',{text:'Hello'}),{kind:'not_found'});
 });
 
+test('a judge tells whether a thought is complete, and only after the user chose it',async t => {
+  const real = globalThis.fetch,told = [];
+  let noul = .9,status = 200;
+  t.mock.method(globalThis,'fetch',async (url,options) => {
+    if (!String(url).includes('typesafe.ai')) return real(url,options);
+    told.push([options.headers.authorization,JSON.parse(options.body).state.transcript]);
+    return Response.json({answers:{finished:{noul}}},{status});
+  });
+  await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
+  await assert.rejects(run('turns',{judge:'typesafe'}),{kind:'usage'});
+  status = 401;
+  await assert.rejects(run('turns',{judge:'typesafe',key:'wrong'}),{kind:'service_failed'});
+  await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
+  status = 200;
+  await run('turns',{judge:'typesafe',key:'secret'});
+  assert.equal((await run('finished',{text:'Look at the tests'})).isFinished,true);
+  noul = .1;
+  assert.equal((await run('finished',{text:'Look at'})).isFinished,false);
+  assert.deepEqual(told.at(-1),['Bearer secret','Look at']);
+  await run('turns',{judge:'nobody'});
+  await assert.rejects(run('finished',{text:'Look at'}),{kind:'not_ready'});
+});
+
 test('the user chooses the model, the voice, the speed and the chats',async () => {
   await connect();
   assert.equal((await run('speech')).isOn,false);
