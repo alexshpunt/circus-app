@@ -53,14 +53,20 @@ async function started(page) {
   await page.waitForFunction(() => window.hasStarted && [...document.querySelectorAll('iframe')].some(frame => frame.openStored));
   await followOperations(page);
 }
-async function reloadNative(page) {
-  await checkOperations(page);
-  await page.evaluate(() => {
+/** typed: the user types this text right before it, so no operation can be compared before. */
+async function reloadNative(page, typed) {
+  if (typed === undefined) await checkOperations(page);
+  await page.evaluate(typed => {
+    if (typed !== undefined) {
+      const {document,Event} = [...frames].find(([frame]) => frame.offsetParent)[0].contentWindow,input = document.getElementById('input');
+      input.value = typed;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
     sessionStorage.setItem('restore',JSON.stringify(captureSession()));
     // The app gives the page the chat that it saved last.
     const saved = messages.findLast(({type}) => type === 'save');
     if (saved) sessionStorage.setItem('session',JSON.stringify(saved.session));
-  });
+  },typed);
   await reload(page);
 }
 /** Loads the page again without a saved state. */

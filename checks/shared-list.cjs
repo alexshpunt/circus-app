@@ -177,8 +177,7 @@ const scenarios = {
     const {app,chat,model} = circus;
     await app.locator('#input').fill('One');
     await circus.page.waitForTimeout(2500);
-    await app.locator('#input').fill('One two three');
-    await circus.reload();
+    await circus.reload('One two three');
     await becomes(() => typed(circus),'One two three','the draft');
     await circus.page.waitForTimeout(1500);
     assert.equal(await typed(circus),'One two three');
@@ -212,12 +211,15 @@ const scenarios = {
     await other.app.locator('#input').fill('A draft');
     await becomes(() => typed(circus),'A draft','the draft');
 
+    const sessionOf = ({page}) => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session).fields.session);
+    const session = await sessionOf(circus);
     model.answer('Show the whole plan','Again: ![Plan](plan.md)');
     await other.app.locator('.turn>.acts [data-edit]:enabled').first().click();
     await other.app.locator('.message-edit textarea').fill('Show the whole plan');
     await other.app.locator('.message-edit textarea').press('Enter');
     for (const window of [other,circus]) await window.app.locator('#chat .reply',{hasText:'Again:'}).waitFor();
     await circus.page.waitForTimeout(3000);
+    for (const window of [circus,other]) assert.notEqual(await sessionOf(window),session,'the chat has the same session');
     for (const window of [circus,other]) {
       assert.equal(await count(window),'1','the comment is gone');
       assert.equal(await typed(window),'A draft');

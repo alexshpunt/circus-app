@@ -127,9 +127,9 @@ async function openApp(browser, {home,env,storage,beside,window = 55}) {
       await page.evaluate(() => {runner.keep()});
       return context.storageState();
     },
-    async reload() {
+    async reload(typed) {
       isReady = false;
-      await reloadNative(page);
+      await reloadNative(page,typed);
       await app.locator('#composer:visible').waitFor();
     }
   };
