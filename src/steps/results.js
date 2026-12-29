@@ -17,14 +17,20 @@ function changeCount({added,removed}){
 const MOST_LINES=400,MOST_CODE=60,MOST_ACTIONS=100,LONGEST_LINE=2000;
 const shortLine=line=>line.length>LONGEST_LINE?line.slice(0,LONGEST_LINE)+'…':line;
 const leftOut=(count,noun='line')=>`<div class="left-out">${counted(count,'more '+noun)}, not shown here</div>`;
+// What is short shows at once. More than this would push the chat out of sight, so it waits for a press. A long line
+// takes several rows of the page.
+const SHORT=16,ROW_LENGTH=120;
+const rowsOf=lines=>lines.reduce((sum,line)=>sum+Math.max(1,Math.ceil(line.length/ROW_LENGTH)),0);
 // The end of the output says how a command ended, so the start folds.
-function outputHtml(output,limit=16){
+function outputHtml(output){
   const all=output.replace(/\n$/,'').split('\n'),missing=Math.max(0,all.length-MOST_LINES);
-  const lines=all.slice(missing).map(shortLine).map(line=>{
+  const last=all.slice(missing).map(shortLine);
+  const lines=last.map(line=>{
     const style=/^\s*(✖|✗|not ok\b|\w*Error\b|error\b|FAIL)/i.test(line)?'errc':/^\s*(✔|✓|ok\b|PASS)/.test(line)?'okc':'';
     return {pieces:[{text:line,style}]};
   });
-  const cut=lines.length>limit+3?lines.length-limit:0;
+  let cut=0;
+  if(rowsOf(last)>SHORT+3)for(cut=last.length-1;cut&&rowsOf(last.slice(cut-1))<=SHORT;)cut--;
   return (missing?leftOut(missing):'')+codeBlock((cut?codeGap(lines.slice(0,cut),'earlier lines'):'')+lines.slice(cut).map(codeRow).join(''),'plain');
 }
 // The colors of a line cost more than its text, and a script can read many files. The name of the file opens all of it.
@@ -34,12 +40,13 @@ function readHtml({text,path,line}){
   return fileHtml(lines.slice(0,MOST_CODE).map(shortLine).join('\n'),path,line)+(missing?leftOut(missing):'');
 }
 function resultHtml(result){
-  const lines=result.split('\n'),missing=Math.max(0,lines.length-MOST_LINES);
-  return section('Result',plain(esc(lines.slice(0,MOST_LINES).map(shortLine).join('\n')))+(missing?leftOut(missing):''));
+  const lines=result.trimEnd().split('\n'),missing=Math.max(0,lines.length-MOST_LINES),isShort=rowsOf(lines)<=SHORT;
+  const size=isShort?'':` <span>${lines.length>1?counted(lines.length,'line'):counted(result.length,'character')}</span>`;
+  return section('Result'+size,plain(esc(lines.slice(0,MOST_LINES).map(shortLine).join('\n')))+(missing?leftOut(missing):''),isShort);
 }
 function matchesHtml(action){
   let left=MOST_CODE*2;
-  const missing=action.matches.reduce((sum,{lines})=>sum+lines.length,-left);
+  const total=action.matches.reduce((sum,{lines})=>sum+lines.length,0),missing=total-left;
   return action.matches.map(({path,lines})=>{
     const shown=lines.slice(0,left);
     if(!shown.length)return '';
@@ -50,7 +57,7 @@ function matchesHtml(action){
       for(let at=text.indexOf(action.query);action.query&&at>=0;at=text.indexOf(action.query,at+action.query.length))ranges.push([at,at+action.query.length]);
       return codeRow({number,pieces:codePieces(text,codeLanguage(path)),ranges});
     });
-    return section(`${esc(path)} <span>${counted(lines.length,'match')}</span>`,codeBlock(rows.join('')));
+    return section(`${esc(path)} <span>${counted(lines.length,'match')}</span>`,codeBlock(rows.join('')),total<=SHORT);
   }).join('')+(missing>0?leftOut(missing):'');
 }
 // A picture stays out of the text of the page: a screenshot has some hundred kilobytes, and the page compares the text
@@ -81,7 +88,9 @@ function buildActionBody(action,inside){
   return (action.input?inputHtml(action.input):'')+actionResult(action,inside)+picturesHtml(action.pictures);
 }
 function actionResult(action,inside){
-  const error=action.error?plain(`<span class="errc">${esc(action.error)}</span>`):'';
+  const reason=text=>plain(`<span class="errc">${esc(text)}</span>`);
+  const isLong=action.error&&rowsOf(action.error.split('\n'))>SHORT;
+  const error=!action.error?'':isLong?reason(shortLine(action.error.split('\n')[0]))+resultHtml(action.error):reason(action.error);
   // The row of an action has room for the name and the folder of its file.
   const file=body=>(inside?'':wholeTarget(esc(action.path)))+body;
   // Below the error of an edit is the change that the agent wanted.

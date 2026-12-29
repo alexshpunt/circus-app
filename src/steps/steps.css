@@ -33,7 +33,7 @@
 }
 #main .action-row>summary:hover {background:var(--hover)}
 #main .action-row strong {min-width:0;max-width:60%;color:var(--text);font-weight:400;overflow:hidden;text-overflow:ellipsis}
-#main .action-row .chevron {margin-left:-3px}
+#main .action-row>summary>.chevron {margin-left:-3px}
 #main .action-row .argument {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #main .action-row .fate {color:var(--text)}
 #main .action-row time {order:3;min-width:42px;text-align:right}

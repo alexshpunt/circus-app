@@ -59,6 +59,7 @@ const script="// Reuse the stored payment on a retry\nconst dir='src/payments/';
   "await edit('gateway.js','async charge(total, card)','async charge(total, card, { key })');\nawait edit('webhook.js','onCharge(event)','onCharge(event, key)');if(failed.length)text(failed.join('\\n'));return {changed:4-failed.length,failed};";
 const passed=n=>`✔ ${['keeps the total','rejects an expired card','rounds to cents','returns a receipt','refunds a payment','logs a failed attempt'][n%6]}${n<6?'':' ('+['yearly','trial','coupon'][Math.floor(n/6)-1]+')'} (${(n*7)%5+1} ms)`;
 const checks=Array.from({length:22},(_,n)=>passed(n));
+const page=code(...Array.from({length:40},(_,n)=>`- row ${n+1} of the page`));
 const receipt='<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120"><rect width="320" height="120" fill="#f4f1ea"/><text x="24" y="52" font-family="sans-serif" font-size="20" fill="#333">Payment received</text><text x="24" y="84" font-family="sans-serif" font-size="15" fill="#666">1 charge, 42.00</text></svg>';
 module.exports={
   t:'09:16:10',user:'Do it, and prove that a retry does not charge twice.',summaries:{user:'Made retries reuse the stored payment'},
@@ -85,7 +86,7 @@ module.exports={
       '✔ charges once when the first answer is lost (9 ms)','','tests 23, passed 23, failed 0')},
     {t:'09:16:56',name:'computer_click',durationMs:380,actions:[
       {kind:'other',name:'computer_click',words:['Clicked','Clicking'],path:'button “Pay again” · Shop',input:{window:'w1',target:"getByRole('button',{name:'Pay again'})"},
-        output:'The page shows the receipt.',pictures:[{mimeType:'image/svg+xml',data:btoa(receipt)}]}]}
+        output:'The page shows the receipt.\n'+page,pictures:[{mimeType:'image/svg+xml',data:btoa(receipt)}]}]}
   ],
   responses:[{rt:'09:16:58',text:'A retry now finds the stored payment and returns it. The gateway also gets one key per order, so it charges once even if its answer is lost. The new test covers that case, and all 23 pass.\n\nOne edit did not apply: `webhook.js` has no `onCharge` any more. The webhook does not charge, so nothing is missing there.'}]
 };

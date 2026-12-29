@@ -120,6 +120,12 @@ async function main() {
       assert.match(await click.locator('> summary').textContent(),/Clicked.*button “Pay again” · Shop/);
       await open(click);
       assert.deepEqual(await click.locator('.step-input dt').allTextContents(),['window','target']);
+      // A long result says only its length until the user opens it.
+      const result = click.locator('.tool-section').last(),text = result.getByText('- row 40 of the page');
+      assert.match(await result.locator('> summary').textContent(),/Result 41 lines/);
+      assert.equal(await text.isVisible(),false);
+      await open(result);
+      assert.ok(await text.isVisible());
       await click.locator('.step-pictures img').evaluate(picture => picture.decode());
     }
     // A press shows the picture at its full size.
