@@ -18,11 +18,18 @@ function pageRow({id,name,about,icon,chat:owner,state:mark,word,title = '',chose
   return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
     ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon}})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div></div>`;
 }
-function pageGroup({name,look,note,rows,buttons}) {
-  const shown = projectAppearance({appearance:look}),open = !folded.has(name);
+// A row with rows of its own is a folder: a group inside the group. closed: the user opens it first.
+const met = new Set(),keyOf = ({id,name}) => id ?? name;
+const flatRows = rows => rows.flatMap(row => row.rows ? flatRows(row.rows) : [row]);
+const allGroups = rows => rows.filter(({rows}) => rows).flatMap(row => [row,...allGroups(row.rows)]);
+function pageGroup(group) {
+  const {name,look,note,rows,buttons,closed} = group,key = keyOf(group);
+  if (closed && !met.has(key)) folded.add(key);
+  met.add(key);
+  const shown = projectAppearance({appearance:look}),open = !folded.has(key) || !!(pageHasField() && query.value.trim());
   return `<div class="entry project" ${projectStyle(shown)}>
-    <div class="row group"><button class="primary" data-group="${esc(name)}" aria-expanded="${open}">${projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button>${pageButtons(buttons)}</div>
-    <div class="children" ${open ? '' : 'hidden'}>${rows.map(pageRow).join('')}</div></div>`;
+    <div class="row group"><button class="primary" data-group="${esc(key)}" aria-expanded="${open}">${projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button>${pageButtons(buttons)}</div>
+    <div class="children" ${open ? '' : 'hidden'}>${rows.map(row => row.rows ? pageGroup(row) : pageRow(row)).join('')}</div></div>`;
 }
 /** rows: of the open page, see window-pages/index.js, or false after it closed. */
 function showPage(rows) {
@@ -80,9 +87,12 @@ function showSections(page) {
   shownPage = page && filterRows(page);
   if (!page) return;
   // A row that opens from a menu must be in sight.
-  const group = page.groups.find(({rows}) => rows.some(({chosen}) => chosen)),id = group?.rows.find(({chosen}) => chosen).id;
+  const around = allGroups(page.groups).filter(({rows}) => flatRows(rows).some(({chosen}) => chosen)),id = flatRows(page.groups).find(({chosen}) => chosen)?.id;
   if (pageRows && overlayMode() && (isNew || chosenRow !== id)) showPanel(false);
-  if (chosenRow !== id) folded.delete(group?.name);
+  if (chosenRow !== id) for (const group of around) {
+    met.add(keyOf(group));
+    folded.delete(keyOf(group));
+  }
   chosenRow = id;
   // The rows change also while the user is in them.
   const had = sections.contains(root.activeElement),{section,group:name} = had && root.activeElement.closest('.row').querySelector('.primary').dataset || {};
@@ -104,13 +114,55 @@ const sectionButtons = () => [...sections.querySelectorAll('.primary')].filter(b
 /** The group or the row of the page that this element of the sidebar shows. */
 function pageItem(row) {
   const {section,group} = row.querySelector('.primary').dataset;
-  return group === undefined ? shownPage.groups.flatMap(({rows}) => rows).find(({id}) => id === section) : shownPage.groups.find(({name}) => name === group);
+  return group === undefined ? flatRows(shownPage.groups).find(({id}) => id === section) : allGroups(shownPage.groups).find(item => keyOf(item) === group);
 }
 /** run() can answer {text, restore}: what happened, and the way back. */
 function runOnPage(run) {
   const done = run();
   if (done) offerUndo({chats:[],restore:done.restore},done.text);
 }
+// A row can go to a place of the page or of the side panel by a drag, if the page takes it.
+let carried;
+const placeInChat = (x,y) => {
+  const {left,top} = chat().frameElement.getBoundingClientRect();
+  return [x - left,y - top];
+};
+nav.addEventListener('pointerdown',event => {
+  const row = event.target.closest('#sections [data-section]');
+  if (!row || event.button !== 0 || !event.isPrimary) return;
+  const land = chat().demo.pages.landing();
+  if (land) carried = {land,id:row.dataset.section,x:event.clientX,y:event.clientY,pointer:event.pointerId};
+});
+nav.addEventListener('pointermove',event => {
+  if (carried?.pointer !== event.pointerId) return;
+  const {clientX:x,clientY:y} = event,{land,id} = carried;
+  if (!carried.active) {
+    if (Math.hypot(x - carried.x,y - carried.y) < threshold) return;
+    carried.active = suppressClick = true;
+    nav.setPointerCapture(event.pointerId);
+  }
+  workspace.ghost(land.describe(id),x,y);
+  carried.target = land.hint(...placeInChat(x,y),id);
+  nav.classList.toggle('invalid',!carried.target);
+});
+function dropRow(commit) {
+  if (!carried) return;
+  const {land,id,target,active} = carried;
+  carried = undefined;
+  if (!active) return;
+  workspace.ghost();
+  land.clearHint();
+  nav.classList.remove('invalid');
+  if (commit && target) land.join(id,target);
+}
+nav.addEventListener('pointerup',() => dropRow(true));
+nav.addEventListener('pointercancel',() => dropRow(false));
+root.addEventListener('keydown',event => {
+  if (event.key !== 'Escape' || !carried?.active) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dropRow(false);
+},true);
 const chosenButton = () => sectionButtons().find(button => button.matches('[aria-current]'));
 function focusSection() {
   (chosenButton() ?? sectionButtons()[0] ?? $('.back')).focus();

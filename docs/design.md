@@ -34,7 +34,7 @@ What the user said stands in italics below the player, because it is a reading o
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**.
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.

@@ -39,6 +39,9 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
   const takeOut = ({area,selector,nameOf:name,open:give}) => require('workspace/tab-drag')({area,selector,idOf:part => part,page:window,root:document,
     body:document.body,describe:part => ({icon:'',name:name(part)}),drop,join:(part,target) => join(give(part),target)});
 
+  /** For a drag that starts outside the panel, such as in a page beside it: the same places as for its own tabs. */
+  const landing = give => ({hint:(x,y) => open && space ? drop.hint(x,y) : undefined,clearHint:drop.clearHint,join:(part,target) => join(give(part),target)});
+
   function barOf(pane) {
     if (bars.has(pane.id)) return bars.get(pane.id);
     const bar = document.createElement('div');
@@ -151,7 +154,7 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       if (used.includes(key)) used.splice(used.indexOf(key),1);
       used.push(key);
     },
-    take,takeOut,
+    take,takeOut,landing,
     snapshot:() => structuredClone(space),
     restore(next) {
       space = next;

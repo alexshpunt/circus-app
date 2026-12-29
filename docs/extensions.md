@@ -51,10 +51,10 @@ For files and comments there are these calls:
 
 The questions of all chats in one Inbox added these on 2026-12-27:
 
-- `circus.window` in `package.json` names a second script. It runs once in each window, next to the sidebar, and gets [its own `circus`](../src/extensions/window.js). It can add a button with a number next to the name Circus, find the messages with a code block in all chats of the sidebar, keep plain data on this computer, and send a message to a chat that is not open. Only built-in extensions have it until a package needs it.
+- `circus.window` in `package.json` names a second script. It runs once in each window, next to the sidebar, and gets [its own `circus`](../src/extensions/window.js). It can add a button with a number next to the name Circus, find the messages with a code block in all chats of the sidebar, keep plain data on this computer, and send a message to a chat that is not open. A package gives its path, and the script exports a function, as the ones in `extensions` do.
+- An `icon` is a name from [the icons of Circus](../src/action-icons.js), or an `<svg>` with the class `color-icon` from the package.
 - `fromWindow` gives the chat the value that this script made with `toChats`. So all chats of a window share one state. An error in the window script turns the extension off in all chats.
 - `addList` of the window half puts a list into the sidebar in place of the chats, and the rest of the window stays. A row and a group can have buttons. The Inbox is such a list.
-- `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. `openPage` of the window half opens it. [The same module](../src/window-pages/index.js) shows Settings.
 - `addBlock` also gets the words after the name of the block, such as `background`, and `chat.id` is the ID of the chat in the window.
 - `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. Such a text looks exactly as in the chat, because the same module draws both. `openFile` shows a file that the text names somewhere else. An extension can put its own buttons in the bar of the view.
 - `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
@@ -119,6 +119,18 @@ The spoken messages added these on 2026-12-28:
 - The half in the window hears of new entries in all chats with `chats.onEntry`, stores some with `chats.addEntry`, and knows with `chats.isShown` whether the user sees a chat.
 - `chats.mark` shows a word on the card of a chat with a button that stops the work, and `chats.addMenuRow` adds a row to the menu of each chat.
 - `instruct` changes what the agents of new sessions read about the extension. So they do not hear of a function that is off.
+
+The Creative Studio, an extension in a package of its own, added these on 2026-12-29. It shows the animations, models, pictures and sounds that scripts make:
+
+- `openServer` of the window script starts a program of the package on this computer. `circus.servers` in `package.json` has a path for each name, such as `{"viewer": "./server.mjs"}`. The program listens on a free port of `127.0.0.1` and writes its address as the first line, such as `http://localhost:4000`. A frame in the page can show this address. The Windows app refuses all other addresses. The program gets the words of the call after its name, such as a folder, and each list of words has a program of its own. [The watcher](../src/real/servers.mjs) starts the program for the first window that needs it, and ends it after the last one, with all programs that it started. When Circus ends without a word, the input of the program ends.
+- `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. `openPage` of the window half opens it. With `besidePanel` it takes only the place of the chat, and the side panel stays. A row and a group can have buttons. [The same module](../src/window-pages/index.js) shows Settings.
+- A row of a page with `rows` is a folder. With `keepChat(true)` the page has only these rows: the chat and its side panel stay in place. `stretchPanel` gives the side panel the room that the chat can spare. Such a page belongs to its chat: it goes with the chat, and comes back when the window shows the chat again. A new chat has its greeting there too. Only Back or `close()` ends it, and Esc in the search field leads to the message. After a restart of Circus nothing is open, so the extension stores in `circus.storage` which chats work in this way.
+- `kit.panes` shows views with tabs that the user can move and split, as [the chats of the window](../src/workspace/panes.js). `landing` of `addPage` takes a row of the sidebar by a drag, and `landing` of `addTabs` is the side panel as such a place.
+- `addMenuRows` adds rows to the top of the card **Settings of this chat**, and `addFileMenuRow` adds one to the menu of a file. `chats.projects` and `chats.startIn` of the window script know the projects of the sidebar.
+- `chats.open` of the window script also opens a new chat, and `chats.describe` gives the name, the icon and the folder of a chat. `chats.write` sends a message to a chat that is not open.
+- `createTarget` keeps comments that wait for a chat. `sent(marks)` takes only these from the list, and `wait(marks)` puts them back when the message did not arrive.
+- `addFileKind` with `picks: false` is for a view that sets marks of its own, as a picture does. Its marks are comments of the file, so the list and the count of Files have them. Circus adds no button to select an element.
+- `picture` of `addComments` gives the agent a picture of the commented place. `kit.markedPicture` draws the numbers on it.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 

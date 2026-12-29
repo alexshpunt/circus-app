@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals','recording','answers'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, answerEntries, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator, menuRows}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
+  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -122,8 +122,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */
     addTabs(options) {
-      const {create,takeOut} = addTabs(options);
-      return {create,takeOut};
+      const {create,takeOut,landing} = addTabs(options);
+      return {create,takeOut,landing};
     },
     /**
      * Adds a page to Settings. paint() runs when it shows and after a change of the settings. fromHost: the page opens only
@@ -144,12 +144,15 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       return {place:() => chatOptions?.place()};
     },
     /**
-     * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. openPage() of the
-     * window half opens it, and its rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
-     * Returns {view, head, open(id), close(), isOpen(), update()}. update() draws the rows again.
+     * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
+     * takes only the place of the chat, and the side panel stays. openPage() of the window half opens it, and its
+     * rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
+     * Returns {view, head, open(id), close(), isOpen(), update(), search()}. update() draws the
+     * rows again, and search() puts the cursor into the field over them.
      */
-    addPage({title,rows,choose,takeEscape}) {
-      const show = guard(choose),{remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape)});
+    addPage({title,rows,choose,takeEscape,opened,closed,besidePanel,landing}) {
+      const show = guard(choose);
+      const {remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),opened:guard(opened ?? (() => {})),closed:guard(closed ?? (() => {})),besidePanel,landing});
       undo(remove);
       own.page = {...page,open(id) {
         show(id);
@@ -175,6 +178,20 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
         back = run(value);
       }));
     },
+    /** Gives the side panel all the room that the chat can spare, and the width from before back. */
+    stretchPanel:on => panel?.stretch(on),
+    /** Adds rows to the top of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
+    addMenuRows(draw) {
+      const own = guard(draw);
+      menuRows.chat.add(own);
+      undo(() => menuRows.chat.delete(own));
+    },
+    /** Adds a row to the menu of a file: in Files, and of a link or a path in the chat. draw(path) returns {name, icon, run}, or nothing. icon: HTML. */
+    addFileMenuRow(draw) {
+      const own = guard(draw);
+      menuRows.file.add(own);
+      undo(() => menuRows.file.delete(own));
+    },
     /** Adds CSS to the chat. */
     addStyles(text) {
       const style = Object.assign(document.createElement('style'),{textContent:text});
@@ -190,8 +207,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * elements, on files, and for a place of its own, such as an answer. Tabs, views, blocks and web pages have comments
      * without it. The comments go with the message.
      * open(document) shows a document and returns its tab {root, notes}. knows(mark) tells whether the document of a
-     * comment belongs to the extension. Without documents of its own the extension needs neither. For the result see
-     * comments.js.
+     * comment belongs to the extension. picture(marks) gives the picture of these comments for the agent, {name, url}, see
+     * kit.markedPicture. Without documents of its own the extension needs none of them. For the result see comments.js.
      */
     addComments(options) {
       const added = comments.add({name,guard,guardAll},options);
@@ -245,12 +262,19 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * draw(box, {path, blob}) draws the content, and again after a change of the file. The user can select its text and
      * draw on it. parts: a selector of the elements that can also get a comment, such as the cells of a table. An element
      * names its place with data-scope, and with data-quote its content.
+     * picks:false: the content sets marks of its own, as a picture does, and the user selects no elements in it. Then draw
+     * also gets `review`, the comments of the file: {doc} and the parts of `review` in contents/index.js. It returns
+     * {places, refresh()}: places of contents/places.js, and refresh() draws the marks again. Such a content follows the
+     * changes of its file by itself, so nothing draws it again.
      */
-    addFileKind({matches,draw:show,parts}) {
+    addFileKind({matches,draw:show,parts,picks}) {
       const fail = guard(error => {throw error});
       undo(fileKinds.addKind({matches:guard(matches),draw:async (...values) => {
-        try { await show(...values); } catch (error) { fail(error); }
-      },parts}));
+        try {
+          const drawn = await show(...values);
+          return drawn && {...drawn,refresh:guard(drawn.refresh)};
+        } catch (error) { fail(error); }
+      },parts,picks}));
     },
     /**
      * Real web pages, only in the Windows app and null elsewhere. connect(element, options) shows a page over the
