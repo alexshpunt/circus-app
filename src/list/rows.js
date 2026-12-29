@@ -17,8 +17,13 @@ const withValues = fields => Object.fromEntries(Object.entries(fields).filter(([
 function longestRun(values) {
   const ends = [],before = [];
   for (const [at,value] of values.entries()) {
-    let length = ends.findIndex(end => values[end] > value);
-    if (length < 0) length = ends.length;
+    // The first end that is larger. The ends grow, so half of them drop out with each step.
+    let length = 0;
+    for (let most = ends.length; length < most;) {
+      const middle = length + most >> 1;
+      if (values[ends[middle]] > value) most = middle;
+      else length = middle + 1;
+    }
     before[at] = ends[length-1];
     ends[length] = at;
   }
@@ -76,7 +81,7 @@ module.exports = function createRows() {
 
   function difference(row, wanted) {
     const fields = withValues(wanted.fields),changed = {};
-    for (const [name,value] of Object.entries(fields)) if (!same(value,row.fields[name])) changed[name] = value;
+    for (const [name,value] of Object.entries(fields)) if (!same(value,row.fields[name])) changed[name] = structuredClone(value);
     // A field that this version does not know comes from a newer one, so it stays.
     for (const name of Object.keys(wanted.fields)) if (name in row.fields && !(name in fields)) changed[name] = null;
     const identity = wanted.identity && wanted.identity !== row.identity ? wanted.identity : undefined;
@@ -96,8 +101,8 @@ module.exports = function createRows() {
       around.get(parent).push(row);
     }
     for (const [parent,group] of around) {
-      const old = below(parent),known = group.filter(({id}) => old.includes(id));
-      const run = longestRun(known.map(({id}) => old.indexOf(id)));
+      const old = new Map(below(parent).map((id,at) => [id,at])),known = group.filter(({id}) => old.has(id));
+      const run = longestRun(known.map(({id}) => old.get(id)));
       const stays = new Set(known.filter((_,at) => run.has(at)).map(({id}) => id));
       // From the last one to the first, so that the row after each one is in its place already.
       let before = null;

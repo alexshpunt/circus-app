@@ -72,7 +72,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
-  operation();
+  operationLater();
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
   // A new row is selected before its chat document finishes loading.
@@ -259,7 +259,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     selected:() => state.selected,
     // The rows that all windows share, and each change of them.
-    rows:sharedRows,
+    rows:currentRows,
     onOperation(take) {
       takeOperation = take;
     },

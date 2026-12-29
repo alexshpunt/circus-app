@@ -95,3 +95,11 @@ test('Any list becomes any other list, and a second window with the same changes
     assert.deepEqual(list.compare(to),[]);
   }
 });
+
+test('A change holds copies, so nobody can change the tree through it', () => {
+  const list = start(chat('a')),wanted = chat('a',null,{appearance:{color:'red'}});
+  const [{fields}] = list.compare([wanted]);
+  fields.appearance.color = 'blue';
+  assert.equal(wanted.fields.appearance.color,'red');
+  assert.deepEqual(list.compare([wanted]),[]);
+});
