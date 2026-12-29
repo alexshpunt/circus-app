@@ -119,7 +119,7 @@ async function check(page) {
   await at('#send').click();
   await at('[data-click=cancel]').waitFor();
   await at('[data-click=toggle]').click();
-  await at('.jump-note').first().click();
+  await at('.annotations .jump-note').first().click();
   assert.equal(await popup.isVisible(), false);
   await at('[data-click=cancel]').click();
   assert.equal(await at('.turn').count(), 1);
@@ -129,7 +129,7 @@ async function check(page) {
   await page.locator('#next').click();
   await at('[data-click=retry]').waitFor();
   assert.equal(await editor.textContent(), 'left right');
-  await at('.jump-note').last().click();
+  await at('.annotations .jump-note').last().click();
   assert.equal(await popup.isVisible(), false);
   await at('[data-click=retry]').click();
   // Advance past both the simulation toast and the retry.
@@ -161,7 +161,7 @@ async function check(page) {
   await press('🔥');
   await at('[data-click=toggle]').click();
   const list = at('.feedback-list');
-  const last = at('.jump-note').last();
+  const last = at('.annotations .jump-note').last();
   await last.scrollIntoViewIfNeeded();
   const scroll = await list.evaluate(el => el.scrollTop);
   await last.click();

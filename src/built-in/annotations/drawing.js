@@ -1,7 +1,7 @@
 // Drawing on any view. The first mark takes a picture of the visible part, and the agent gets this picture with the marks.
 // The marks lie over the live content and scroll with it. A new mark uses a picture that already shows its place,
 // as long as the content there is the same. So several marks on one screen share one picture.
-const {contentOf,sameContent,visibleBox,overlap,still,cross} = require('./core');
+const {contentOf,sameContent,hasFrame,visibleBox,overlap,still,cross} = require('./core');
 // What is this near to a mark belongs to it.
 const AROUND = 24;
 const photos = new Map();
@@ -116,12 +116,16 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       entries.splice(entries.indexOf(entry),1);
     }
     const marksOf = entry => notes().annotations.filter(note => note.doc === entry.doc);
+    // Over a frame nobody can tell whether a drawing still fits. So it goes when it is sent, and the list shows it on its picture.
+    const isOver = (entry,area) => !!area && hasFrame(entry.doc.shot.content,area) && marksOf(entry).every(({mark}) => mark?.sent);
+    // For the same reason a new mark over a frame shares only the picture that the user sees now.
+    const isCurrent = ({doc:{shot,host}}) => !hasFrame(shot.content) || !!shot.url && shot.url === host.real?.picture();
     const same = (entry,area) => sameContent(entry.doc.shot.content,contentAt(entry.doc.host,entry.doc.shot),area);
     function pictureAt(event) {
       const host = plain(), scroller = surfaceOf(host);
       const box = scroller.getBoundingClientRect(), zoom = box.width / scroller.offsetWidth || 1;
       const point = {x:(event.clientX - box.left) / zoom + scroller.scrollLeft,y:(event.clientY - box.top) / zoom + scroller.scrollTop,width:1,height:1};
-      return entries.findLast(entry => entry.doc.host === host && entry.doc.scroller === scroller && overlap(point,entry.doc.shot.box) && same(entry)) || take(host);
+      return entries.findLast(entry => entry.doc.host === host && entry.doc.scroller === scroller && overlap(point,entry.doc.shot.box) && same(entry) && isCurrent(entry)) || take(host);
     }
     // A drawing that goes past its picture gets a new one, which shows all of it.
     function handOver(entry,stroke) {
@@ -159,7 +163,7 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
         }
         // A page that was drawn again has lost its layers.
         if (page.parentNode !== scroller) scroller.append(page);
-        const fits = same(entry,areaOf(entry)), wanted = revealed === doc || open === doc;
+        const area = areaOf(entry), fits = same(entry,area) && !isOver(entry,area), wanted = revealed === doc || open === doc;
         page.classList.toggle('gone',!fits && !wanted);
         page.classList.toggle('still',!fits && wanted);
       }

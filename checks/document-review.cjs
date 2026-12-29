@@ -120,13 +120,13 @@ async function check(page) {
   await openFile(app,'Pricing.html');
   await step(1100);
   await click('.review-count');
-  await at('.review-list button').last().click();
+  await at('.review-list .jump-note').last().click();
   assert.match(await at('.thread-body').innerText(), /\$240/);
   await input.fill('Explain annual billing.');
   await click('[data-act=save]');
   await checkDraft();
   assert.equal(await at('.feedback-item').count(), 2);
-  await at('.jump-note').first().click();
+  await at('.annotations .jump-note').first().click();
   assert.equal(await input.inputValue(), 'Change the heading.');
   await input.fill('Simplify the heading.');
   await input.press('Enter');

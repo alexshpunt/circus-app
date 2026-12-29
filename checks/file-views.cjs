@@ -88,7 +88,7 @@ const DESK = `export default function (circus) {
   await files.locator('td',{hasText:'29'}).click();
   await comment(files,'Too much');
   await count(files).click();
-  const row = files.locator('.review-list button');
+  const row = files.locator('.review-list .jump-note');
   assert.match(await row.innerText(),/prices\.csv · B3/);
   disk.write('prices.csv',PRICES.replace('Team','Pair,19\nTeam'));
   await files.locator('td',{hasText:'19'}).waitFor();
@@ -109,7 +109,7 @@ const DESK = `export default function (circus) {
   await popup(answer).getByRole('button',{name:'Add to answer'}).click();
   await list.filter({hasText:'For how long?'}).waitFor();
   await count(answer).click();
-  assert.match(await answer.locator('.review-list button').innerText(),/In answer/);
+  assert.match(await answer.locator('.review-list .jump-note').innerText(),/In answer/);
   await count(answer).click();
   assert.equal(await draft.innerText(),'1 annotation');
 
