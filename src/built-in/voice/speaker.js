@@ -11,9 +11,10 @@ const YIELD_MS = 300;
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, isMissing, hasFailed}}. All that came,
-  // sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user wants to
-  // hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid: the other words that are in the history.
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isTaken, isMissing, hasFailed}}. All
+  // that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user
+  // wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid: the other words
+  // that are in the history.
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
