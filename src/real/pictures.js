@@ -8,6 +8,7 @@ const attachedFile = require('message/attached-file');
 const voiceText = require('speech/voice-text');
 // A model takes a GIF as one still picture, and an SVG not at all. As files they stay whole.
 const isStill = type => /^image\/(?!gif|svg)/.test(type);
+const UNKNOWN = 'application/octet-stream';
 const TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 
 /**
@@ -46,7 +47,7 @@ module.exports = function createPictures({assets,save,takesAudio = () => false,t
   async function toFileLine(reference, file, name, told) {
     const path = await keepFile({file,name,told:share => told({name,share})});
     kept.set(path,reference);
-    const type = [file.type,formatOf(name)?.type].find(type => TYPE.test(type)) ?? 'application/octet-stream';
+    const type = [file.type,formatOf(name)?.type].find(type => TYPE.test(type)) ?? UNKNOWN;
     return {type:'text',text:attachedFile.write({path,type})};
   }
 
@@ -58,6 +59,8 @@ module.exports = function createPictures({assets,save,takesAudio = () => false,t
     },
     /** The text of the composer as the content of a prompt. told({name, share}) hears how a file gets to the machine. */
     async toContent(text, told = () => {}) {
+      // An edited message can name a file that the machine of the agent has already.
+      text = attachedFile.toLines(text,path => formatOf(path.split('/').at(-1))?.type ?? UNKNOWN);
       const content = [];
       let from = 0;
       // The lines of files stand in one text with the words: not every agent puts a break between two texts.
