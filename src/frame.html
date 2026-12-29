@@ -71,7 +71,7 @@
 }
 .kit-open .hello .circus-stage { display:none; }
 
-.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home) .launcher,body:not(.home) .hello{display:none!important}
+.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello){display:none!important}
 .home .dockwrap{top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 .crow{flex-wrap:wrap}.chip{max-width:100%;overflow:hidden}
 #status{background:var(--bg);padding:10px;font-size:14px}

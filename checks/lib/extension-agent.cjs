@@ -50,7 +50,7 @@ function playAgent({extensions,entries,reply}) {
 }
 
 /**
- * extensions: {name: title}. readFile(name, path): the text of a file of an extension. reply: the answer of the agent in
+ * extensions: {name: title}, or {name: {title, window: true}} for one that also has window.js. readFile(name, path): the text of a file of an extension. reply: the answer of the agent in
  * the first turn. Returns the frame of the chat.
  * It plays again after a reload of the page. start, change: see openNative().
  */
@@ -60,7 +60,8 @@ async function openWithExtensions(page, {extensions,entries,readFile,reply = 'Re
     return route.fulfill({body:readFile(name,path.join('/')),contentType:'text/javascript'});
   });
   const played = {entries,reply,extensions:Object.entries(extensions)
-    .map(([name,title]) => ({name,title,scripts:[`/extensions/${name}/v1/index.js`]}))};
+    .map(([name,facts]) => ({name,title:facts.title ?? facts,scripts:[`/extensions/${name}/v1/index.js`],
+      ...(facts.window && {window:`/extensions/${name}/v1/window.js`})}))};
   await openNative(page,{agents:true,...start},change);
   await page.evaluate(playAgent,played);
   await page.evaluate(() => playApp({op:'join'}));

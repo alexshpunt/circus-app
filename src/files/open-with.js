@@ -2,7 +2,7 @@
 // The examples start no program and say what the product would open. For a file of a real chat, `system` does the work.
 const ownColors = require('own-colors');
 
-module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system}) {
+module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system,more = () => []}) {
   const apps = require('files/apps')();
   // The buttons in the answers come and go, so nothing here keeps them.
   const buttons = new Set(),paints = new WeakMap();
@@ -58,12 +58,17 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
   const explorer = target => row(target.folder ? 'File Explorer' : 'Show in File Explorer',composerIcon('folder'),() => show(target));
   function rowsOf(target) {
     const chosen = appOf(target),path = row('Copy path',ico('copy'),() => copy(fullPath(target)));
-    if (!isNear(target)) return [{head:target.name},path];
+    if (!isNear(target)) return [{head:target.name},path,...ownRows(target)];
     return [{head:target.name},
       ...appsFor(target).map(name => row(name,icon(name),() => choose(name,target),{current:name === chosen})),
       ...target.folder || target.runs ? [] : [row('Default app',icon(''),() => choose('',target),{key:system ? '' : 'Double-click',current:!chosen})],
       ...target.folder || !system ? [] : [row('Other program…',composerIcon('window'),() => ask('choose',target))],
-      explorer(target),path];
+      explorer(target),path,...ownRows(target)];
+  }
+  // The rows of extensions.
+  function ownRows({path,folder}) {
+    const rows = path && !folder ? more(path) : [];
+    return rows.length ? [{sep:true},...rows.map(({name,icon,run}) => row(name,`<span class="ico" aria-hidden="true">${icon}</span>`,run))] : [];
   }
   // `place` is that of the popup: {anchor, align} below a button, {anchor, point} at the pointer.
   function menu(place,target) {

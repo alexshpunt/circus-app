@@ -577,6 +577,9 @@
   "workspace/drop": [
     "../../workspace/drop.js"
   ],
+  "workspace/panes": [
+    "../../workspace/panes.js"
+  ],
   "workspace/sashes": [
     "../../workspace/sashes.js"
   ],

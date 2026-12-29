@@ -201,7 +201,7 @@ function createPanels(){
     if(compaction)renderProgress(compaction.turn);
   }
   function openPane(key,place){
-    if(home)return;
+    if(isHome())return;
     if(!panelTabs.has(key)){
       registerPane(key,...views[key]);
       panelTabs.get(key).comesBack={by:key};
@@ -275,6 +275,8 @@ function createPanels(){
     }
     openPane(key);
   }
+  // The field of the message still has its text in one line.
+  const STRETCH_CHAT=420; // px
   function resizePanel(size){
     panelWidth=size;
     const space=workspace.clientWidth;
@@ -284,7 +286,7 @@ function createPanels(){
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
     const max=space-361;
-    const width=Math.round(Math.min(max,Math.max(320,size??space*.4)));
+    const width=Math.round(Math.min(max,Math.max(320,size===Infinity?space-STRETCH_CHAT:size??space*.4)));
     workspace.style.setProperty('--right-size',width+'px');
     grip.setAttribute('aria-valuemin',320);
     grip.setAttribute('aria-valuemax',max);
@@ -301,6 +303,14 @@ function createPanels(){
   function narrow(){
     if(widened&&panelWidth===widened.to)resizePanel(widened.before);
     widened=null;
+  }
+  // The panel takes all the room that the chat can give, also after a change of the window. Later the width from before is back.
+  let beforeStretch;
+  function stretch(on){
+    if(on===!!beforeStretch)return;
+    const {width}=beforeStretch??{width:Infinity};
+    beforeStretch=on?{width:panelWidth}:undefined;
+    resizePanel(width);
   }
   new ResizeObserver(()=>resizePanel(panelWidth)).observe(workspace);
   grip.ondblclick=()=>resizePanel();
@@ -349,12 +359,17 @@ function createPanels(){
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),offer,widen,narrow,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),
     closeIfCompact,
     // For actions that lead to the chat.
-    showChat(){expand(false);closeIfCompact()}
+    showChat(){expand(false);closeIfCompact()},
+    /** A page takes the place of the chat, and the button of the panel stands in its header. Without a header the chat is back. */
+    hostPage(header){
+      header?header.append($('actToggle')):$('textWidth').after($('actToggle'));
+      if(!header&&home)paintPane('');
+    }
   };
 }

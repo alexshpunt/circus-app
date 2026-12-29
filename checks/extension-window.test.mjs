@@ -6,14 +6,14 @@ import {readFileSync} from 'node:fs';
 const source = readFileSync(new URL('../src/extensions/window.js',import.meta.url),'utf8');
 
 /** Starts the window halves with one extension. Returns what the window got and the switch. */
-function openWindow(script) {
+function openWindow(script, agents = {}) {
   const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [],lists = new Set(),opened = [];
   let isOn = true,tell;
   new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
   const halves = module.exports({
-    builtIn:[{name:'notes',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
+    builtIn:[{name:'notes',source:'chat',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
     switches:{isOn:() => isOn,watch(run) {tell = run}},
-    agents:{bring:extensions => brought.push(extensions)},
+    agents:{bring:extensions => brought.push(extensions),...agents},
     addButton(button) {
       buttons.add(button);
       return {update(facts) {Object.assign(button,facts)},remove:() => buttons.delete(button)};
@@ -117,4 +117,29 @@ test('an error in later work of the window half is found by its address',() => {
   assert.equal(buttons.size,1);
   listeners.unhandledrejection({reason:Object.assign(new Error('Late'),{stack:'at /extension-windows/notes/index.js:3'})});
   assert.equal(buttons.size,0);
+});
+
+test('a server runs until the extension goes off, and a new address reaches the extension',async t => {
+  t.mock.timers.enable({apis:['setInterval']});
+  const uses = new Set(),addresses = ['http://localhost:1','http://localhost:1','http://localhost:2'],seen = [];
+  const agents = {
+    async openServer(name, server, words, use) {
+      assert.deepEqual([name,server,words],['notes','pages',['~/notes']]);
+      uses.add(use);
+      return addresses.shift() ?? Promise.reject(new Error('It ended'));
+    },
+    async closeServer(use) {uses.delete(use)}
+  };
+  globalThis.seen = seen;
+  const {turn} = openWindow("circus.openServer('pages',(address,error) => seen.push(address ?? error.message),['~/notes']);",agents);
+  for (let i = 0; i < 4; i++) {
+    await new Promise(setImmediate);
+    t.mock.timers.tick(60000);
+  }
+  await new Promise(setImmediate);
+  delete globalThis.seen;
+  assert.deepEqual(seen.slice(0,3),['http://localhost:1','http://localhost:2','It ended']);
+  assert.equal(uses.size,1);
+  turn(false);
+  assert.equal(uses.size,0);
 });

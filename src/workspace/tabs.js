@@ -22,7 +22,7 @@ function paintStrips(panes) {
       area.append(strip);
     }
     strip.pane = pane;
-    strip.classList.toggle('covered',pane.active === covered);
+    strip.classList.toggle('covered',pane.active === covered && isHidden());
     strip.at = {x,y,w};
     const tabs = pane.tabs.map(id => paintTab(tabIn(strip,id) ?? createTab(id),pane,panes.length > 1));
     if (tabs.some((tab,index) => strip.children[index] !== tab) || strip.children.length > tabs.length) {
