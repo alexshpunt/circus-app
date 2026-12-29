@@ -18,6 +18,7 @@ function createVoice() {
   voice.run = ([,action,...words]) => {
     const option = name => words.includes('--' + name) ? words[words.indexOf('--' + name) + 1] : undefined;
     if (action === 'speak') {
+      if (voice.problem) return {error:voice.problem};
       voice.made.push([words.at(-1),option('model'),option('voice')]);
       return {data:WAV,mimeType:'audio/wav'};
     }
@@ -81,6 +82,20 @@ function createVoice() {
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
   await shows('Transcribed by','GPT Transcribe','As in Settings · $0.27 per hour');
   await shot('card');
+
+  // An agent can choose a voice and a model that no menu has. They work, so the card does not call them gone.
+  Object.assign(voice.speech,{voice:'olga'}).models[1].isOpen = true;
+  voice.texts.services[0].model = 'gpt-next';
+  await dots.click();
+  await dots.click();
+  await shows('Voice','olga','As in Settings · $0.03 per minute');
+  await shows('Transcribed by','gpt-next','As in Settings');
+  voice.speech.voice = 'nikolay';
+  voice.texts.services[0].model = 'gpt';
+  await dots.click();
+  await dots.click();
+  await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
+  await shows('Transcribed by','GPT Transcribe','As in Settings · $0.27 per hour');
   await saysWith('shop',undefined,undefined);
 
   // The menu opens at the voice in use. A sample sounds without a choice, and a second press stops it.
@@ -95,6 +110,16 @@ function createVoice() {
   await row('Marina').getByTitle('Listen to Marina').waitFor();
   assert.deepEqual(voice.made.at(-1).slice(1),['turbo','marina']);
   await shot('voices');
+
+  // A failure tells its reason where the user looks, and another try is possible.
+  voice.problem = 'OpenRouter has no credit left.';
+  await row('Marina').getByTitle('Listen to Marina').click();
+  await menu.locator('.foot').getByText(voice.problem).waitFor();
+  await shot('failed');
+  voice.problem = undefined;
+  await row('Marina').getByTitle('Listen to Marina').click();
+  await row('Marina').getByTitle('Stop').waitFor();
+  assert.equal(await menu.locator('.foot').innerText(),'OpenRouter · $0.03 per minute');
 
   // The keys: the search, the group, the row.
   await page.keyboard.type('female 2');

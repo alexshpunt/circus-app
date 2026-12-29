@@ -99,9 +99,11 @@ function choiceMenu({name,label,groups,general=[],current,start,search,facts,mor
       if(more)el.querySelector('.more').onclick=()=>{Pop.close(true);more.run()};
       fill();
     },
-    /** Another row sounds now, or none. */
-    update(){
+    /** Another row sounds now, or none. problem: why, in the place of the facts until another row is marked. */
+    update(problem){
       for(const button of list.querySelectorAll('[data-listen]'))button.outerHTML=earOf(shown[button.closest('.pop-row').dataset.n]);
+      showFacts();
+      if(problem)foot.innerHTML=`<b role="alert">${esc(problem)}</b>`;
     },
     key(event){
       const step={ArrowDown:1,ArrowUp:-1}[event.key],side={ArrowRight:1,ArrowLeft:-1}[event.key];

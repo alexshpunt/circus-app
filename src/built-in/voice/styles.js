@@ -17,8 +17,7 @@ module.exports = `
 .chat-field .settings-pick {max-width:none;font-size:13.2px}
 .chat-field .own {font-weight:600}
 .chat-field small {grid-column:2;margin-top:3px;font-size:12px;line-height:16px;color:var(--muted)}
-.chat-voice .settings-error {margin:0}
-.chat-voice :is(small,.settings-error):empty {display:none}
+.chat-voice small:empty {display:none}
 .pop.choice.chat-voices {--groups:156px;--rows:272px;--foot:64px}
 .pop.choice.chat-texts {--rows:166px;--foot:46px}
 .spoken {padding:8px 0;max-width:420px}

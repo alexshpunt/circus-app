@@ -171,12 +171,12 @@ const extensions=require('extensions/index')({
     },
     /**
      * Opens the menu for a choice from many, see choice-menu.js: {anchor, closed, ...}. closed(): the user left it without
-     * a choice. Returns {update()}: another row sounds now.
+     * a choice. Returns {update(problem)}: another row sounds now, or none for this reason.
      */
     choose({anchor,closed,...options}){
       const view=choiceMenu(options);
       Pop.open({anchor,align:'right',view,onClose:closed});
-      return {update(){if(Pop.isOpen()&&Pop.view===view)view.update()}};
+      return {update(problem){if(Pop.isOpen()&&Pop.view===view)view.update(problem)}};
     },
     /** A card that folds, or one with such cards on it, see cards.js. */
     card:require('cards').createCard,

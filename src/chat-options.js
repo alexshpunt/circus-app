@@ -3,7 +3,7 @@
 
 /**
  * button: opens the card. isMenu(node): whether the node is in a menu that a section opened, which lies outside the card.
- * closeMenus(): closes them. Returns {add(section), place(), close()}. A section is {title, scope, box, paint}. scope: which
+ * closeMenus(): closes them. Returns {add(section), place()}. A section is {title, scope, box, paint}. scope: which
  * chats it changes. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
  */
 module.exports = function createChatOptions({button,isMenu,closeMenus}) {
@@ -63,8 +63,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus}) {
         place();
       };
     },
-    place,
-    close
+    place
   };
 };
 module.exports.css = `

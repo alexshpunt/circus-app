@@ -15,24 +15,25 @@ module.exports = function addChatVoice(circus, openPage) {
   box.className = 'chat-voice';
   const field = (what, name) => `<div class="chat-field" data-field="${what}"><span id="chat-${what}">${name}</span>
     <button type="button" class="minibtn settings-pick" data-pick="${what}" aria-labelledby="chat-${what}" title="${name}"></button><small></small></div>`;
-  box.innerHTML = field('voice','Voice') + (texts ? field('text','Transcribed by') : '') + '<p class="settings-error" role="alert"></p>';
+  box.innerHTML = field('voice','Voice') + (texts ? field('text','Transcribed by') : '');
   const find = query => box.querySelector(query);
-  const say = text => {
-    find('.settings-error').textContent = text;
-    card.place();
-  };
-  const sample = createSample({speech:() => speech,failed:say,changed:() => menu?.update()});
+  // The menu covers the card, so the reason of a failure stands in the menu.
+  const sample = createSample({speech:() => speech,failed:reason => menu.update(reason),changed:() => menu.update()});
 
   // Each kind of choice: its groups of rows, the row of the settings, and the one that the user chose for this chat.
   const kinds = {
     voice:{
       nobody:'Nobody speaks',search:'Search voices and models',
       groups() {
-        const {models,services} = speech.state();
-        return models.map(({id:model,name,about,service,minute,voices}) => {
-          const place = services.find(({id}) => id === service)?.name,price = place ? dollars(minute,'minute') : 'free';
-          return {name,rows:voices.map(voice => ({id:`${model} ${voice.id}`,name:voice.name,place:place ?? HERE,price,about,canListen:true,who:{model,voice:voice.id}}))};
-        });
+        return speech.state().models.map(model => ({name:model.name,rows:model.voices.map(voice => this.rowOf(model,voice))}));
+      },
+      rowOf({id:model,about,service,minute}, {id:voice,name}) {
+        const place = speech.state().services.find(({id}) => id === service)?.name,who = {model,voice};
+        return {id:this.idOf(who),name,place:place ?? HERE,price:place ? dollars(minute,'minute') : 'free',about,canListen:true,who};
+      },
+      unlisted({model:id,voice}) {
+        const model = speech.state().models.find(model => model.id === id);
+        return model?.isOpen && this.rowOf(model,{id:voice,name:voice});
       },
       general() {
         const {model,voice} = speech.state();
@@ -62,6 +63,10 @@ module.exports = function addChatVoice(circus, openPage) {
         const {used,services} = transcription.state(),model = services.find(({id}) => id === used)?.model;
         return used ? {source:used,...model && {model}} : undefined;
       },
+      unlisted({source,model}) {
+        const service = transcription.state().services.find(({id,isReady}) => id === source && isReady);
+        return service && service.model === model && {name:model,place:service.name};
+      },
       own() {
         const by = texts.choice();
         return by?.source === NOBODY ? NOBODY : by;
@@ -73,9 +78,12 @@ module.exports = function addChatVoice(circus, openPage) {
     }
   };
   const rowsOf = kind => kind.groups().flatMap(({rows}) => rows);
-  /** The row of a choice. A model that is gone has only the name that is left. */
+  /**
+   * The row of a choice. unlisted(): one that works without a row in the menu, because an agent can choose any name of a
+   * service. What is gone has only the name that is left.
+   */
   const rowOf = (kind, who) => !who || who === NOBODY ? {name:kind.nobody}
-    : rowsOf(kind).find(({id}) => id === kind.idOf(who)) ?? {name:kind.nameOf(who),price:'not set up any more'};
+    : rowsOf(kind).find(({id}) => id === kind.idOf(who)) || kind.unlisted(who) || {name:kind.nameOf(who),price:'not set up any more'};
 
   function paintField(what) {
     const kind = kinds[what],place = find(`[data-field=${what}]`),button = place.querySelector('button'),isClosed = kind.isClosed();
@@ -100,7 +108,6 @@ module.exports = function addChatVoice(circus, openPage) {
       sample.stop();
       run(...values);
     };
-    say('');
     menu = kit.choose({
       anchor,name:`chat-${what}s`,label:anchor.title,groups,
       current:!own ? SETTINGS : own === NOBODY ? NOBODY : kind.idOf(own),
@@ -128,7 +135,6 @@ module.exports = function addChatVoice(circus, openPage) {
     if ('closed' in button.dataset) openPage[pick](); else openMenu(pick,button);
   };
   const card = circus.addChatSettings({title:'Voice',box,paint() {
-    say('');
     paint();
     // An agent or another window can change the settings meanwhile.
     speech?.read();

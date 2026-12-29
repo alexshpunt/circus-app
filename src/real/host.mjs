@@ -129,9 +129,8 @@ export class AgentHost {
       }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
       else if (op === 'command') reply({op:'done',id,result:await this.#command(argv)});
-      else if (op === 'transcribe') reply({op:'done',id,result:await transcribe(data,undefined,words => this.#command(words))});
-      // An op of its own: a watcher from before would send the recording to the one of the settings.
-      else if (op === 'transcribe_by') reply({op:'done',id,result:await transcribe(data,by,words => this.#command(words))});
+      // With `by` it is an op of its own: a watcher from before would send the recording to the one of the settings.
+      else if (op === 'transcribe' || op === 'transcribe_by') reply({op:'done',id,result:await transcribe(data,by,words => this.#command(words))});
       else if (op === 'keep_transcript') {
         await this.#askAgain(() => this.#post('/transcripts',{agent,session,transcript},'PUT'));
         reply({op:'done',id});
