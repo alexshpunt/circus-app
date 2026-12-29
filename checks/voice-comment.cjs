@@ -212,7 +212,7 @@ function useVoice() {
   // One that the agent refuses goes back to the message field, as each message.
   await page.evaluate(() => {window.fails = 'No connection'});
   await page.keyboard.press('Control+Enter');
-  await at('.draft-shell').getByText('The second one is faster.').waitFor();
+  await at('.draft-shell').getByText('The second one is faster.').first().waitFor();
   await at('.draft-shell audio').first().waitFor({state:'attached'});
   assert.equal(await inAnswer.count(),0);
   await shot('not-sent');
