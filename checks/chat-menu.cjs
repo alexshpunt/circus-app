@@ -66,6 +66,7 @@ async function rename({page,row,choose,card,isFocused,current}) {
   const before = await current(),field = card.getByRole('textbox',{name:'Name'});
   await choose('Backend','Rename');
   assert.equal(await field.inputValue(),'Backend');
+  assert.equal(await card.innerText(),'','the card does not repeat what the user chose');
   await shot(page,'rename');
   await page.keyboard.type('Discarded');
   await page.keyboard.press('Escape');
@@ -111,6 +112,7 @@ async function changeIcon({page,tree,row,choose}) {
     const open = async () => {
       await choose(name,'Change Icon');
       assert.ok(await piece.getByRole('radio',{name:'Agent icon'}).isChecked());
+      assert.ok((await piece.locator('legend').boundingBox()).width <= 1,'the card does not repeat what the user chose');
       await piece.getByRole('button',{name:'More icons'}).click();
       await piece.locator('.icon-library').getByRole('radio',{name:'Paw',exact:true}).check();
       assert.notEqual(await mark(name),before,'the row shows the icon at once');

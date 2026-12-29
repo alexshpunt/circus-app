@@ -75,6 +75,8 @@ A menu, a popup or a dialog has a shadow and lies above all other content, also 
 
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
+A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
+
 ## Choices
 
 One of several values is chosen in a menu and not in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
