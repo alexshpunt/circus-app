@@ -250,9 +250,9 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
 async function keepClosed({page,app}, isOn) {
   await page.keyboard.press('Control+,');
   await app.locator('#sections button',{hasText:'Archive'}).click();
-  const field = app.locator('#settings').getByLabel('Keep closed chats and projects in the archive');
+  const field = app.locator('#settings').getByRole('radio',{name:'Keep closed chats and projects'});
   assert.equal(await field.isChecked(),!isOn);
-  await field.setChecked(isOn);
+  await app.locator('#settings').getByRole('radio',{name:isOn ? 'Keep closed chats and projects' : 'Delete them at once'}).check();
   await shot(page,'setting');
   await page.keyboard.press('Escape');
 }

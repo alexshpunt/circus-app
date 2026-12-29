@@ -8,6 +8,7 @@ const ABOUT = {
   openai:'Sounds natural, but can say a text in other words. The chat shows then what it said.',
   server:'Your gateway or your model on another computer.'
 };
+const SAID = '<p><em>The tests passed.</em></p>';
 const speedName = speed => `${speed}×`;
 
 /** speech: see speech.js. It comes from the window half, so the page is there before it. */
@@ -17,7 +18,7 @@ module.exports = function createSpokenPage({kit}) {
   const pick = (what, name) => `<div class="settings-row" data-row="${what}"><span id="say-${what}">${name}</span><div>${what === 'voice' ? '<button class="minibtn" data-listen></button>' : ''}<button class="minibtn settings-pick" data-pick="${what}" aria-labelledby="say-${what}" title="${name}"></button></div></div>`;
   box.innerHTML = `<h2>Spoken messages</h2>
     <p>An agent can say a short message aloud, for example that the tests passed. The agent decides what to say. The message stays in the chat with its text.</p>
-    <div class="voice-sources"><label class="settings-switch"><input type="checkbox" data-on disabled>Agents can speak</label>
+    <div class="voice-sources"><div data-place="on"></div>
       <p data-note></p><p class="settings-error" role="alert"></p>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}
       <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>.</p>
       <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
@@ -25,6 +26,11 @@ module.exports = function createSpokenPage({kit}) {
     </div>`;
   const find = query => box.querySelector(query);
   let speech,edited = null,sample;
+  const choices = kit.examples({label:'A spoken message in the chat',place:'chat',options:[
+    {value:true,name:'Agents can speak',html:`<div class="spoken"><audio controls></audio>${SAID}</div>`},
+    {value:false,name:'Agents only write',html:`<div class="spoken"><button class="minibtn">Listen</button>${SAID}</div>`}
+  ],choose:value => change({[value ? 'on' : 'off']:true})});
+  find('[data-place=on]').replaceWith(choices.box);
   const editor = createEditor({save:options => speech.connect(options),kit,speaks:true},{leave() {
     const {id} = edited;
     edited = null;
@@ -56,8 +62,7 @@ module.exports = function createSpokenPage({kit}) {
     editor.form.hidden = !edited;
     if (!state()) return say(speech?.problem() ?? '');
     const {isOn,models,voice,speed,chats,here,services} = state(),chosen = model(),speaks = isOn && !!chosen;
-    find('[data-on]').checked = speaks;
-    find('[data-on]').disabled = !chosen;
+    choices.show(speaks,!chosen);
     find('[data-note]').textContent = describe(chosen);
     for (const place of [...box.querySelectorAll('[data-row]'),find('[data-quiet]')]) place.hidden = !speaks;
     if (chosen) {
@@ -122,7 +127,6 @@ module.exports = function createSpokenPage({kit}) {
     speed:() => SPEEDS.map(speed => ({name:speedName(speed),current:speed === state().speed,options:{speed},isHeard:true})),
     chats:() => [[HERE,'open'],[EVERYWHERE,'all']].map(([name,chats]) => ({name,current:chats === state().chats,options:{chats}}))
   };
-  find('[data-on]').onchange = ({target}) => change({[target.checked ? 'on' : 'off']:true});
   box.onclick = ({target}) => {
     const button = target.closest('.voice-sources button');
     if (!button) return;

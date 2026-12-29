@@ -21,7 +21,7 @@ const { chromium } = require('./lib/browser.cjs');
       const isOpen = () => block.evaluate(el => el.open);
       const summarize = async on => {
         await page.keyboard.press('Control+,');
-        await app.locator('#settings [data-field=enabled]').setChecked(on);
+        await app.locator('#settings').getByRole('radio',{name:on ? 'With a summary' : 'Without a summary'}).check();
         await page.keyboard.press('Escape');
       };
       assert.equal(await block.locator('.work-summary').count(),1,'summaries are on by default');

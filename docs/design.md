@@ -209,6 +209,14 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out.
 
+**A setting shows its result.** When a setting changes anything in sight, its page shows how it looks before and after. The user compares with one look, and does not leave the settings for each value.
+
+- **A few fixed results stand next to each other,** such as the two looks of a folded chat. A press on an example chooses it, and a blue-gray edge marks the one in use. The examples take the place of a menu or a checkbox, so that one thing has one control. If another control has the choice, as in **Voice messages**, the examples say **In use now**.
+- **A result with many values has a live sample,** such as the font, the size and the themes of the terminals. It follows each choice at once.
+- **A list of switches has an example at each switch,** as in **Questions** and **Extensions**. It fades when the switch is off. A built-in extension draws its own in `example.js`.
+- **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
+- **What nobody sees has no example:** passwords, the key for GIFs, the profiles of Workflow and the updates. A voice has **Listen**.
+
 ## Archive
 
 **Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.

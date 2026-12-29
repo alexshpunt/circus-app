@@ -26,7 +26,7 @@ The form of `ask_user` needs these calls:
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
-`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number. `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
+`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number. When a setting changes what the user sees, `kit.examples({label, place: 'chat', options: [{value, name, html}], choose})` shows all its values next to each other and returns `{box, show(value)}`, see [examples.js](../src/settings/examples.js). `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
 
 The browser needs these calls:
 

@@ -110,7 +110,7 @@ function createVoice() {
   await page.locator('#foot').getByRole('button',{name:'Settings'}).click();
   await at('#sections').getByRole('button',{name:'Spoken messages'}).click();
   const voicePage = at('#settings .voice').filter({hasText:'Agents can speak'}),form = voicePage.locator('form');
-  const isOn = voicePage.locator('[data-on]'),row = name => voicePage.locator(`[data-row=${name}]`);
+  const isOn = voicePage.getByRole('radio',{name:'Agents can speak'}),row = name => voicePage.locator(`[data-row=${name}]`);
   assert.equal(await isOn.isDisabled(),true,'speech has a switch without anybody who speaks');
   assert.equal(await row('voice').isVisible(),false);
   await shot('settings-new');

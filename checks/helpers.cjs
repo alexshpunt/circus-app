@@ -54,10 +54,10 @@ async function stackOfCards(page) {
   const choose = async name => {
     await page.keyboard.press('Control+,');
     await app.locator('#sections button',{hasText:'Helpers'}).click();
-    await app.locator('.settings-page .settings-pick').click();
     await shot(page,'settings');
-    await app.locator('.pop.show').getByText(name,{exact:true}).click();
-    await app.locator('.settings-page .settings-value>span:first-child',{hasText:name}).waitFor();
+    // A press on the picture chooses it too.
+    await app.locator('.example-choice',{hasText:name}).click({position:{x:40,y:20}});
+    assert.equal(await app.getByRole('radio',{name}).isChecked(),true);
     await page.keyboard.press('Escape');
   };
   await choose('Stack of cards');

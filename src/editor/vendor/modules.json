@@ -435,6 +435,12 @@
   "settings/index": [
     "../../settings/index.js"
   ],
+  "settings/examples": [
+    "../../settings/examples.js"
+  ],
+  "sidebar/samples": [
+    "../../sidebar/samples.js"
+  ],
   "settings/pick": [
     "../../settings/pick.js"
   ],

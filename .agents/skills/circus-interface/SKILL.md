@@ -31,6 +31,18 @@ Everything that Circus puts into an answer, a question or a block of an extensio
 - Copy gives the source of the content, and not the part on the screen.
 - Add a short and a long sample of the kind to `checks/embeds-kinds.cjs`. The check fails without them.
 
+## Settings
+
+When a setting changes anything that the user sees, its page always shows the result, before and after. The user must not leave the settings, or go from value to value, to compare.
+
+- A few fixed results, also on and off: show all of them next to each other with `createExamples` from [examples.js](../../../src/settings/examples.js), in an extension with `kit.examples`. A press on an example chooses it, so add no menu and no checkbox.
+- Many values, such as a font, a size or a theme: show one live sample that follows the choice, as in [the terminals](../../../src/built-in/terminals/settings.js).
+- A list of switches: put an example at each switch with `createExample`. A built-in extension that shows something has an `example.js`.
+- Take the markup from the code of the product or from [samples.js](../../../src/sidebar/samples.js). Do not draw a picture of it.
+- Add the page and the number of its examples to `checkExamples` in `checks/settings.cjs`.
+
+The reasons are in [the design](../../../docs/design.md#settings).
+
 ## Before you report
 
 Look at the changed place with real content: a long name, a long note, many rows and no rows, in the light and in the dark theme.

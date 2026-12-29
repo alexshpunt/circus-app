@@ -136,6 +136,8 @@ const extensions=require('extensions/index')({
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
     pickValue:require('settings/pick'),
+    /** Examples of the values of a setting, see settings/examples.js. */
+    examples:require('settings/examples').createExamples,
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
