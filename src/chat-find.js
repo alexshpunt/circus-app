@@ -28,7 +28,7 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     <button class="icon-button older" title="Older (Enter)" aria-label="Older">${arrow('up')}</button><button class="icon-button newer" title="Newer (Shift+Enter)" aria-label="Newer">${arrow('down')}</button>
     <button class="icon-button find-options" title="What to search" aria-label="What to search" aria-expanded="false">${sliders}</button>
     <button class="icon-button shut" title="Close (Esc)" aria-label="Close">${cross}</button></div><div class="find-note" hidden></div>
-    <div class="find-settings" role="group" aria-label="What to search" hidden><h2>Look in</h2>
+    <div class="find-settings" role="group" aria-label="What to search" hidden>
     <label title="What you and the agent wrote"><input type="checkbox" data-part="messages" checked><span>Messages<small>What you and the agent wrote</small></span></label>
     <label title="Commands, files and output of the agent"><input type="checkbox" data-part="steps"><span>Steps<small>Commands, files and output of the agent</small></span></label></div></div>`);
   const bar = document.getElementById('chatFind'),$ = selector => bar.querySelector(selector);

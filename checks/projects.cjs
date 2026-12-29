@@ -191,6 +191,8 @@ async function check(browser, native) {
     await key('Enter');
     await change('Development','Change Color');
     assert.ok(await pick('No color').isChecked());
+    assert.ok((await piece.locator('legend').boundingBox()).width <= 1,'the card does not repeat what the user chose');
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-color.png'});
     await pick('Coral').check();
     assert.equal(await pathOf(),star,'the color is only for the card');
     await input.click();
