@@ -57,15 +57,24 @@ function startWatcher({home,env}, take) {
   const watcher = spawn(process.execPath,[program],{cwd:commitSources(home),env:{...env,CIRCUS_APP:path.dirname(program)},stdio:['pipe','pipe','inherit']});
   watcher.on('exit',() => page.reject(new Error('The watcher ended without a page')));
   page.promise.catch(() => {});
+  const readings = new Map();
   createInterface({input:watcher.stdout}).on('line',line => {
     const message = JSON.parse(line);
     if (typeof message === 'string') page.resolve(message);
     // A list is for the app itself.
     else if (!Array.isArray(message)) take(message);
+    else if (message[0] === 'extension') readings.get(message[1].id)?.(message[1].text);
   });
+  const send = message => watcher.stdin.write(JSON.stringify(message) + '\n');
   return {
-    page:page.promise,
-    send:message => watcher.stdin.write(JSON.stringify(message) + '\n'),
+    page:page.promise,send,
+    /** The text of a file of an extension, or null. */
+    readExtension(address) {
+      const id = readings.size + 1,{promise,resolve} = Promise.withResolvers();
+      readings.set(id,resolve);
+      send({op:'extension',id,address});
+      return promise;
+    },
     async close() {
       if (watcher.exitCode !== null || watcher.signalCode) return;
       watcher.stdin.end();
@@ -83,6 +92,10 @@ async function startApp(browser, settings) {
   let isReady = false,sent = Promise.resolve();
   const watcher = startWatcher({home,env},message => {
     sent = sent.then(() => isReady && page.evaluate(message => fromApp({type:'agents',message}),message)).catch(() => {});
+  });
+  await page.route('https://runner.invalid/extensions/**',async route => {
+    const body = await watcher.readExtension(new URL(route.request().url()).pathname);
+    return route.fulfill(body === null ? {status:404} : {body,contentType:'text/javascript'});
   });
   await page.exposeFunction('toHost',({type,message}) => {
     if (type === 'ready') isReady = true;
