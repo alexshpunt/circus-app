@@ -1,7 +1,7 @@
 // Files and pages in the answers of the agent and in its questions. markup.js leaves an empty place for each of them, and
 // here it gets its content when it comes near the screen.
 const {formatOf} = require('files/formats');
-const {placeOf} = require('embeds/markup');
+const {placeOf,RANGE} = require('embeds/markup');
 const {createCache,createHeights,nameOf,withMemory} = require('embeds/memory');
 const {readPage,drawPage} = require('embeds/page');
 const {KINDS} = require('embeds/kinds');
@@ -11,7 +11,6 @@ const drawAttached = require('embeds/attached');
 const pathFrom = require('links/path');
 const {setPlace} = require('links/where');
 const NEAR = '900px';
-const RANGE = /^(.*\.\w+):(\d+)(?:-(\d+))?(?::\d+)?$/;
 // A smaller picture is a sign in the text, such as an icon, and has no room for a header.
 const LEAST_WIDTH = 160;
 const MOST_FILES = 60,MOST_LETTERS = 24_000_000;

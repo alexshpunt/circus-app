@@ -1,5 +1,5 @@
 <mxfile host="embed.diagrams.net">
-<diagram id="questions" name="Questions and Inbox">
+<diagram id="questions" name="Questions, Inbox and Resources">
 <mxGraphModel dx="1600" dy="2450" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="2440" background="#ffffff" math="0" shadow="0">
 <root>
 <mxCell id="0" />
@@ -139,16 +139,16 @@
 <mxCell id="q-4k2" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Not needed" vertex="1">
 <mxGeometry height="44" width="150" x="1030" y="1190" as="geometry" />
 </mxCell>
-<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Open in Questions" vertex="1">
+<mxCell id="q-4k3" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFFFFF;strokeColor=#999999;fontColor=#222222;spacing=10;" value="Add to answer" vertex="1">
 <mxGeometry height="44" width="150" x="1190" y="1190" as="geometry" />
 </mxCell>
-<mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided: the tab Questions stays, for the questions of one chat" vertex="1">
+<mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided on 2026-12-29: the tab Questions goes, and the tab Resources comes" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="1300" as="geometry" />
 </mxCell>
-<mxCell id="q-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · The tab goes&lt;/b&gt;&lt;br&gt;A question has two places: in the chat, and in the Inbox with much space. The arrow of a question opens it in the Inbox" vertex="1">
+<mxCell id="q-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · The tab goes&lt;/b&gt;&lt;br&gt;A question has one place: the chat. Comments on its message go to the answer. The tab Resources lists the questions, pictures, files, quotes and links of the chat" vertex="1">
 <mxGeometry height="100" width="740" x="40" y="1350" as="geometry" />
 </mxCell>
-<mxCell id="q-5b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;5B · The tab stays&lt;/b&gt;&lt;br&gt;It has all questions of this chat, open and answered, next to the chat. Ways in: the row &quot;Questions&quot; over the message field, the arrow of a question, and + in the side panel" vertex="1">
+<mxCell id="q-5b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;5B · The tab stays&lt;/b&gt;&lt;br&gt;It has all questions of this chat, open and answered, next to the chat. So was it until 2026-12-29: the user had two places for one answer" vertex="1">
 <mxGeometry height="100" width="740" x="820" y="1350" as="geometry" />
 </mxCell>
 <mxCell id="q-x13" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="6 · What Circus itself needs for this. It still knows nothing about questions" vertex="1">
@@ -193,7 +193,7 @@
 <mxCell id="q-e82" edge="1" parent="1" source="q-8b" target="q-8c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="q-8d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8D · One module for all annotations&lt;/b&gt;&lt;br&gt;It has a list of kinds: text, code, page, PDF, table, picture, video, sound, 3D. Files, Changes, Browser, Terminal and Questions use it. Each says where the comments go: into the message or into the answer" vertex="1">
+<mxCell id="q-8d" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8D · One module for all annotations&lt;/b&gt;&lt;br&gt;It has a list of kinds: text, code, page, PDF, table, picture, video, sound, 3D. Files, Changes, Browser, Terminal and the chat use it. Each says where the comments go: into the message or into the answer" vertex="1">
 <mxGeometry height="150" width="480" x="40" y="2100" as="geometry" />
 </mxCell>
 <mxCell id="q-8e" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8E · An unknown kind has comments too&lt;/b&gt;&lt;br&gt;Text in it can be selected. The pen takes a picture of the view, and you draw and write on it. No kind can be without annotations" vertex="1">
