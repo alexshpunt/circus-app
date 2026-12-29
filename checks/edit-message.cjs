@@ -103,7 +103,7 @@ function playAgent({LONG,PICTURE}) {
     assert.equal(await bubbles.count(),2,'the field stands in the place of the message');
     await shot('light');
     // In a narrow window the side panel takes the place of the chat.
-    await app.getByTitle('Close side panel').first().click();
+    await app.locator('[title^="Close side panel"]:visible').click();
     await page.setViewportSize({width:420,height:850});
     await form.waitFor();
     await page.waitForTimeout(300);
