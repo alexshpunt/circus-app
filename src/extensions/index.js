@@ -5,6 +5,7 @@ const createApi = require('extensions/api');
 const createFields = require('extensions/fields');
 const {errorHtml,styles} = require('extensions/views');
 const createBlocks = require('extensions/blocks');
+const createFooters = require('extensions/footers');
 
 // A reference to an attachment as a value of its own, not a text of the user with this word.
 const FILE = /"attachment:[\w-]+"/;
@@ -12,14 +13,15 @@ const FILE = /"attachment:[\w-]+"/;
 /**
  * builtIn: [{name, title, source}], see bundle.mjs. list: the extensions of the machine, see real/extensions.mjs.
  * isOn: whether the user left one on. places: {name: the element that gets the views}.
- * chat: {isDemo, entries(type), send(name, type, data), write(text), readPicture(file)}.
+ * chat: {isDemo, entries(type), addEntry(type, data), send(name, type, data), write(text), tell(from, text), readPicture(file)}.
+ * command(words): runs a command of hc.
  * kit: the elements of Circus for extensions. repaint: draws all answers again.
  * toMessage: puts a text into the message field. changed: the user typed in a view.
  */
 module.exports = function createExtensions(host) {
   const {builtIn,isOn,places,errors,repaint,toMessage,changed,openSettings} = host;
   document.head.append(Object.assign(document.createElement('style'),{textContent:styles}));
-  const running = new Map(),fields = createFields(),blocks = createBlocks({fail});
+  const running = new Map(),fields = createFields(),blocks = createBlocks({fail}),footers = createFooters({fail});
   // Unsent answers of extensions: {name: {value, text}}.
   let kept = {};
   // What the rest of the chat gives, see api.js. Nothing starts before it is there.
@@ -104,7 +106,7 @@ module.exports = function createExtensions(host) {
     const guard = run => run && ((...values) => {
       try { return run(...values); } catch (error) { fail(own,error); }
     });
-    const connect = () => createApi(own,{host,parts,guard,showView,blocks,draft,followWindow});
+    const connect = () => createApi(own,{host,parts,guard,showView,blocks,footers,draft,followWindow});
     if (extension.source) guard(() => {
       new Function('circus',`${extension.source}\n//# sourceURL=/extensions/${extension.name}/index.js`)(connect());
     })();
@@ -156,7 +158,7 @@ module.exports = function createExtensions(host) {
   }
 
   return {
-    blocks,emit,list,sync,
+    blocks,footers,emit,list,sync,
     /** Gives the parts of the chat that extensions use, and starts the extensions. */
     begin(given) {
       parts = given;

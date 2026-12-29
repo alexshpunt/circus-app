@@ -325,7 +325,7 @@ function messageActions(){
   save();
 }
 $('chat').addEventListener('click',e=>{
-  const control=e.target.closest('.acts button');
+  const control=e.target.closest('.acts>button');
   if(!control)return;
   const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
   if(control.title==='Copy'){

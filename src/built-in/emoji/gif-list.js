@@ -1,5 +1,4 @@
 // The GIFs of the service in two columns. More of them come when the user gets near the end.
-const {WrongKey} = require('./gifs');
 const createKeyForm = require('./key-form');
 const COLUMNS = 2,TYPING_MS = 350,NEAR_END = 300;
 
@@ -7,7 +6,7 @@ const COLUMNS = 2,TYPING_MS = 350,NEAR_END = 300;
 module.exports = function createGifList({kit,service,choose}) {
   const element = Object.assign(document.createElement('div'),{className:'gif-list'});
   // The words that show, and what still loads for them. An older search must not draw over a newer one.
-  let words,number,hasMore,loading,columns,typing;
+  let words,number,hasMore,loading,columns,typing,asksForKey;
 
   function say(text, again) {
     const note = Object.assign(document.createElement('p'),{className:'emoji-note',textContent:text});
@@ -19,6 +18,7 @@ module.exports = function createGifList({kit,service,choose}) {
     return note;
   }
   function askForKey(problem) {
+    asksForKey = true;
     // The popup can be closed when the answer of KLIPY comes.
     const {form} = createKeyForm({service,problem,saved() { if (element.isConnected) start(words); }});
     element.replaceChildren(form);
@@ -48,12 +48,13 @@ module.exports = function createGifList({kit,service,choose}) {
     }
   }
   async function loadPage() {
-    const own = loading = new AbortController(),end = say(number ? 'Loading more…' : 'Loading GIFs…');
+    const own = loading = {},end = say(number ? 'Loading more…' : 'Loading GIFs…');
     element.append(end);
     try {
-      const found = await service.page({key:service.key(),words,number:number + 1,signal:own.signal});
+      const found = await service.page({words,number:number + 1});
       if (loading !== own) return;
       loading = undefined;
+      if (found.needsKey) return askForKey(found.problem);
       end.remove();
       number++;
       hasMore = found.hasMore;
@@ -63,7 +64,6 @@ module.exports = function createGifList({kit,service,choose}) {
     } catch (error) {
       if (loading !== own) return;
       loading = undefined;
-      if (error instanceof WrongKey) return askForKey(error.message);
       end.replaceWith(say(error.message,event => {
         event.target.parentElement.remove();
         loadPage();
@@ -79,7 +79,7 @@ module.exports = function createGifList({kit,service,choose}) {
     stop();
     words = text;
     number = 0;
-    if (!service.key()) return askForKey();
+    asksForKey = false;
     columns = Array.from({length:COLUMNS},() => ({high:0,box:Object.assign(document.createElement('div'),{className:'gif-column'})}));
     element.replaceChildren(Object.assign(document.createElement('div'),{className:'gif-columns'}));
     element.firstChild.append(...columns.map(({box}) => box));
@@ -88,7 +88,6 @@ module.exports = function createGifList({kit,service,choose}) {
   }
   function stop() {
     clearTimeout(typing);
-    loading?.abort();
     loading = undefined;
   }
   element.addEventListener('scroll',loadNear);
@@ -99,7 +98,7 @@ module.exports = function createGifList({kit,service,choose}) {
       clearTimeout(typing);
       if (!isTyping) return start(next);
       // The question for a key stays while the user types.
-      if (next !== words && service.key()) typing = setTimeout(() => start(next),TYPING_MS);
+      if (next !== words && !asksForKey) typing = setTimeout(() => start(next),TYPING_MS);
     },
     /** The tile that an arrow key goes to: down and up in its column, left and right in the other one. */
     next(tile, key) {

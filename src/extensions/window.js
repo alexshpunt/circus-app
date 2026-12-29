@@ -113,7 +113,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
   window.addEventListener('error',watchErrors);
   window.addEventListener('unhandledrejection',watchErrors);
 
-  agents?.bring(builtIn.filter(({instructions}) => instructions).map(({name,instructions}) => ({name,instructions})));
+  agents?.bring(builtIn.filter(({instructions,files}) => instructions || files).map(({name,instructions,files}) => ({name,instructions,files})));
   switches.watch(sync);
   sync();
   return {

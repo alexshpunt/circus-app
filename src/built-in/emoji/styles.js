@@ -26,4 +26,8 @@ module.exports = `
 .gif-key small {margin-right:auto;color:var(--muted);font-size:13px;line-height:18px}
 .gif-list .gif-key {padding:8px 4px;font-size:13px;line-height:18px}
 .gif-list .gif-key input:focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
+.reaction {display:grid;place-items:center;width:26.4px;height:26.4px;min-height:0;padding:0;border:0;border-radius:6px;background:none;font:16px/1 'Segoe UI Emoji','Noto Color Emoji',sans-serif}
+button.reaction {cursor:pointer}
+button.reaction:hover {background:var(--hover)}
+button.reaction:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
 `;

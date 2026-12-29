@@ -77,7 +77,7 @@ Workflow added these on 2026-12-28:
 
 A graph of the tasks of a project, an extension in a package of its own, added this on 2026-12-28:
 
-- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network, except for [the addresses of KLIPY](#emoji-and-gifs).
+- `chat.folder` is the folder of the project, so an extension can show what belongs to it. A page of a local server is in the tab through `webPages`, because the page of the app has no network, except for [the address of KLIPY](#emoji-and-gifs).
 
 The questions added these on 2026-12-28. The way from the Inbox ended at the last place of the chat, and the user had to look for the question:
 
@@ -90,6 +90,14 @@ The emoji, the GIFs and the voice messages added these on 2026-12-28:
 - `message.addButton` puts a button to the left of the microphone. `message.insert` puts a text at the cursor, and `message.attach` puts files on the shelf, as a drop does. The user sees each change before it goes.
 - `addVoiceMessages` shows the microphone, for an agent that hears recordings or gets their text. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch and the page of the settings.
 - `transcription` tells who turns recordings into text, and changes it: see [the source](../src/speech/source.js). In the app this is `hc voice` of Circus Core, and an agent can also edit `~/.circus/voice.json`.
+
+The reactions added these on 2026-12-28:
+
+- `chat.addEntry` stores data in the history of the chat, and `chat.entries` reads it. The agent host keeps it, so it works for each agent, and all windows get it. An entry never changes: the last one counts.
+- `chat.tell` tells the agent something that the user did not write, and wakes it. It stands in the chat as a step, as a message of another agent does.
+- `addMessageFooter` puts something next to the buttons below each message.
+- `command` runs a command that the extension added to `hc`.
+- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
@@ -132,9 +140,13 @@ A star in the address field and `Ctrl+D` save the open page. `Ctrl+Shift+O` open
 The button to the left of the microphone opens one popup with two tabs and a search.
 
 - **The names are in English and Russian.** [emoji-data.mjs](../src/built-in/emoji-data.mjs) makes them from a package. The flags of countries are not in the list, because Windows shows them as two letters.
-- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the two addresses of KLIPY that pass, and [the check](../checks/emoji.cjs) has the same limit.
-- **Each user has a key of their own.** The tab asks for it, and **Settings → GIFs** changes or removes it. Both use [one form](../src/built-in/emoji/key-form.js), which tries a key at KLIPY before it saves it on the computer. A key in this public repository would be open to all, and all users would share its limit.
+- **The GIFs come from KLIPY.** Google closed the API of Tenor in 2026, and GIPHY takes money for a product. KLIPY is free. It wants "Search KLIPY" in the field of the search. The search goes through `hc gifs`. The Windows app answers each request of the page to the web with 403. [WebServices.cs](../windows/WebServices.cs) lists the one address that passes, for the GIFs themselves, and [the check](../checks/emoji.cjs) has the same limit.
+- **Each user has a key of their own.** The tab asks for it, and **Settings → GIFs** changes or removes it. Both use [one form](../src/built-in/emoji/key-form.js), which tries a key at KLIPY before it saves it. The key is in Circus Core and not in the window, so the agents of this computer use it too. A key in this public repository would be open to all, and all users would share its limit.
 - **A GIF is a file of the message**, not a link. The agent gets the file, see [Any file goes to the agent](./architecture.md#any-file-goes-to-the-agent). GIFs of at most 2 MB are taken, because larger ones only take longer to send.
+- **A reaction is a small answer.** The user puts an emoji under an answer with the button next to Copy, and the agent puts one on a message of the user with `hc emoji react`. Each side has one emoji on a message. A press on it takes it back.
+- **A reaction of the user wakes the agent.** It gets the emoji with the start of its answer, because 👍 is often the yes to a question. The notice goes three seconds after the press, so a wrong press costs nothing. To take a reaction back later is silent.
+- **The chat shows this notice as a step**, because the user did not write it.
+- **The agent searches and downloads GIFs** with `hc gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path.
 - **The prototype has samples** and no network.
 
 ## Extensions of the core

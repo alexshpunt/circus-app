@@ -11,7 +11,7 @@ function openWindow(script) {
   let isOn = true,tell;
   new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
   const halves = module.exports({
-    builtIn:[{name:'notes',window:script,instructions:['Write notes']},{name:'plain'}],
+    builtIn:[{name:'notes',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
     switches:{isOn:() => isOn,watch(run) {tell = run}},
     agents:{bring:extensions => brought.push(extensions)},
     addButton(button) {
@@ -30,8 +30,11 @@ const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new
 circus.chats.watch(ids => button.update({count:ids.length}));
 circus.toChats({greeting:'Hi'});`;
 
-test('the agents get the instructions of the extensions that have some',() => {
-  assert.deepEqual(openWindow(SCRIPT).brought,[[{name:'notes',instructions:['Write notes']}]]);
+test('the host gets the extensions with instructions or commands for the agents',() => {
+  assert.deepEqual(openWindow(SCRIPT).brought,[[
+    {name:'notes',instructions:['Write notes'],files:undefined},
+    {name:'smile',instructions:undefined,files:{'core.ts':'Commands'}}
+  ]]);
 });
 
 test('off takes back all that the window half added, and on starts it again',() => {
