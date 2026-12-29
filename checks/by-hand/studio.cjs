@@ -1,13 +1,13 @@
 // Creative Studio in the real Circus: its watcher, Circus Core that downloads the studio, Pi with a model that has fixed
-// answers, and real viewers. The works are the samples of the studio.
+// answers, and real viewers. The works are the samples of the studio. Neither CI nor run.mjs runs it, see "Creative Studio" in docs/extensions.md.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
-const {chromium} = require('./lib/browser.cjs');
-const {startApp} = require('./lib/real-app.cjs');
+const {chromium} = require('../lib/browser.cjs');
+const {startApp} = require('../lib/real-app.cjs');
 
-const SERVERS = path.join(__dirname,'../src/built-in/creative-studio/server/'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
+const SERVERS = path.join(__dirname,'../../src/built-in/creative-studio/server/'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
 process.once('exit',() => rmSync(WORKS,{recursive:true,force:true}));
 const CHAT_WIDTH = 420;
 const DOWNLOAD_MS = 120000;
