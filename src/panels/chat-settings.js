@@ -1,6 +1,6 @@
 // Click the chat title to rename the chat or give it an icon and a color.
 // Changes show in the header and the sidebar at once. Escape restores them.
-const createIconPicker=require('icon-picker');
+const createIconPicker=require('icon-picker'),createColorChoice=require('color-choice');
 module.exports=function createChatSettings({$,Pop,session}){
   const style=document.createElement('style');
   style.textContent=require('chat-settings/styles');
@@ -8,7 +8,7 @@ module.exports=function createChatSettings({$,Pop,session}){
   const button=$('paneTitle'),panel=$('chatLook'),name=$('chatName'),resetName=$('resetName');
   const look=()=>window.demo.projects.look;
   // The name that stands while the field is empty: the one from before, or the default one after a reset.
-  let before,kept,painted,icons;
+  let before,kept,painted,icons,colors;
 
   function paint(){
     const {icon,color}=look().get(),mark=look().draw(icon);
@@ -18,43 +18,21 @@ module.exports=function createChatSettings({$,Pop,session}){
     $('main').style.setProperty('--chat-accent',look().accent(color));
     if(mark!==painted)$('chatMark').innerHTML=painted=mark;
   }
-  function choice(group,value,label,content){
-    return `<label title="${label}"><input type="radio" name="${group}" value="${value}" aria-label="${label}">${content}</label>`;
-  }
   function update(){
-    const {icon='',color=''}=look().get();
+    const {icon,color}=look().get();
     icons.show(icon);
-    for(const input of panel.querySelectorAll('[name=chatColor]'))input.checked=input.value===color;
-    const custom=color.startsWith('#');
-    $('customColor').classList.toggle('chosen',custom);
-    if(custom)$('customColor').style.setProperty('--custom',color);
+    colors.show(color);
     paint();
   }
   function build(){
-    const {quick,library,colors,draw}=look();
-    icons=createIconPicker({quick,library,draw,own:'Agent icon',upload:true,toggled:open=>{if(open)showPicker(false)},
+    const {quick,library,colors:ready,draw}=look();
+    // Only one of the two panels is open, so the card stays in the window.
+    icons=createIconPicker({quick,library,draw,own:'Agent icon',upload:true,toggled:open=>{if(open)colors.open(false)},
       choose(icon){look().set({...look().get(),icon:icon||undefined});update()}});
+    colors=createColorChoice({colors:ready,toggled:open=>{if(open)icons.open(false)},
+      choose(color){look().set({...look().get(),color:color||undefined});paint()}});
     $('chatIcons').replaceChildren(icons.element);
-    $('chatColors').innerHTML=choice('chatColor','','No color','<span class="look-none"></span>')
-      +Object.entries(colors).map(([color,value])=>
-        choice('chatColor',color,color,`<span style="background:${value}"></span>`)).join('');
-    showPicker(false);
-  }
-  // The rainbow circle is one more color choice. It takes over from the current color.
-  function showPicker(shown){
-    $('colorPicker').hidden=!shown;
-    $('customColor').setAttribute('aria-expanded',shown);
-    if(!shown)return;
-    icons.open(false);
-    const {color='Blue'}=look().get();
-    // Project colors hold a light and a dark value. The picker takes the light one.
-    const hex=color.startsWith('#')?color:look().colors[color].match(/#[0-9a-f]{6}/i)[0];
-    picker.set(hex);
-    setCustom(hex);
-  }
-  function setCustom(color){
-    look().set({...look().get(),color});
-    update();
+    $('chatColors').replaceChildren(colors.element);
   }
   function open(){
     Pop.close();
@@ -106,14 +84,6 @@ module.exports=function createChatSettings({$,Pop,session}){
   name.oninput=typeName;
   resetName.innerHTML=session.resetIcon;
   resetName.onclick=reset;
-  panel.onchange=({target})=>{
-    if(target.name!=='chatColor')return;
-    look().set({...look().get(),color:target.value||undefined});
-    showPicker(false);
-    update();
-  };
-  const picker=require('color-picker')($('colorPicker'),setCustom);
-  $('customColor').onclick=()=>showPicker($('colorPicker').hidden);
   $('exportChat').onclick=()=>{close();session.export()};
   panel.onkeydown=event=>{
     event.stopPropagation();

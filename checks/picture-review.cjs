@@ -190,7 +190,7 @@ async function check(page, shot, narrow) {
   await page.mouse.down();
   await page.mouse.move(field.x + 120, field.y + 30, {steps:5});
   await page.mouse.up();
-  await at('.picture-bar .color-hex').fill('#8a3ffc');
+  await at('.picture-bar .color-value').fill('#8a3ffc');
   await shot('rainbow');
   assert.equal((await outline())[0], '#8a3ffc');
   await key('Escape');

@@ -15,7 +15,8 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
   layer.innerHTML = '<div class="drop-preview" hidden></div><div class="drop-line" hidden></div><div class="drag-ghost" hidden></div>';
   main.append(layer);
   const bars = new Map(), used = [];
-  let space, open = false;
+  // inset: the tab whose view leaves room at its top, for the bar of the search.
+  let space, open = false, inset = {height:0};
 
   const rowOf = pane => bars.get(pane.id)?.firstElementChild ?? first;
   const within = ({left,right,top,bottom},x,y) => x >= left && x < right && y >= top && y < bottom;
@@ -68,7 +69,7 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
   function paint() {
     const {panes,sashes:lines} = open && space ? layout.boxes(space) : {panes:[],sashes:[]};
     const tiled = panes.length > 1, own = tiled && main.matches('.expanded:not(.compact-pane)');
-    main.classList.toggle('tiled',tiled);
+    main.classList.toggle('tiled',tiled || inset.height > 0);
     main.classList.toggle('own-bars',own);
     const css = getComputedStyle(main), bar = parseFloat(css.getPropertyValue('--bar-height')) * (parseFloat(css.getPropertyValue('--caption-scale')) || 1);
     const {clientWidth:wide,clientHeight:high} = layer;
@@ -100,7 +101,9 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
         element.classList.toggle('beside',x > 0);
         element.classList.toggle('inside',inside);
       }
-      if (tiled) placeView(viewOf(pane.active),{left,top:top + (inside ? bar : 0),width,height:Math.round((y + h) * high) - top - (inside ? bar : 0)});
+      const head = inside ? bar : 0, extra = pane.active === inset.key ? inset.height : 0;
+      if (tiled || extra) placeView(viewOf(pane.active),{left,top:top + head + extra,width,height:Math.round((y + h) * high) - top - head - extra});
+      if (extra) Object.assign(inset.bar.style,{left:left + 'px',top:top + head + 'px',width:width + 'px'});
     });
     sashes.paint(lines);
     changed();
@@ -154,7 +157,13 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       if (used.includes(key)) used.splice(used.indexOf(key),1);
       used.push(key);
     },
-    take,takeOut,landing,
+    take,takeOut,landing,layer,
+    /** The bar lies over the top of this view, which begins below it. A height of 0 ends that. */
+    room(key,height,bar) {
+      if (inset.key === key && inset.height === height) return;
+      inset = {key,height,bar};
+      paint();
+    },
     snapshot:() => structuredClone(space),
     restore(next) {
       space = next;

@@ -36,9 +36,7 @@ module.exports=function attachmentShelf({element=document.createElement('section
     node.className=picture?'thumbnail':'thumbnail attached-file';node.append(open);
     if(picture)open.onclick=()=>preview(view);
     if(remove){
-      const cross=button('remove-image cross-button','Remove '+name,drawing(require('cross').cross));
-      cross.onclick=()=>remove(index);
-      node.append(cross);
+      node.append(require('editor/remove-cross')(name,()=>remove(index)));
     }
     return node;
   }

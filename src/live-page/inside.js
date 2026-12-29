@@ -4,6 +4,7 @@
 // The page can still write any text into itself. So the app takes all that comes from here as plain text.
 const {isSelecting} = require('contents/text');
 const createAnchors = require('live-page/anchors'),createLayer = require('live-page/layer');
+const createFind = require('live-page/find');
 const {contentOf} = require('snapshots/content'),still = require('snapshots/still');
 
 /** send(message) gives the app what is new. Returns {take(message), begin()}. */
@@ -242,7 +243,9 @@ module.exports = function startInside({send}) {
     else start.observe(document,{childList:true,subtree:true});
   }
 
+  const find = createFind({send});
   function take(message) {
+    if (message.find) find(message.find);
     if (message.looks) looks = message.looks;
     if (message.mode !== undefined) {
       mode = message.mode;
