@@ -21,6 +21,9 @@ const SHELLS_CHANGED = '_circus/shells_changed';
 const DONE_CHANGED = '_circus/done_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
+/** The window asks for a server again after a minute, see extensions/window.js. */
+const DOWNLOAD_MS = 50000;
+const LOOK_MS = 500;
 
 const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
 
@@ -92,6 +95,18 @@ export class AgentHost {
     this.#pages.add(send);
     this.#tell(send,this.#introduction());
     return () => this.#pages.delete(send);
+  }
+
+  /** Returns the folders of these packages of an extension by their names, as soon as the host downloaded them. */
+  async packagesOf(extension, names) {
+    for (const end = Date.now() + DOWNLOAD_MS; Date.now() < end; await pause(LOOK_MS)) {
+      const told = await this.#askAgain(() => this.#connection.ask('/extensions'));
+      const {packages = {}} = told.find(({name}) => name === extension) ?? {};
+      const missing = names.filter(name => !packages[name]?.folder),problem = missing.map(name => packages[name]?.problem).find(Boolean);
+      if (problem) throw new Error(problem);
+      if (!missing.length) return Object.fromEntries(names.map(name => [name,packages[name].folder]));
+    }
+    throw new Error('Its download takes long. Circus goes on with it.');
   }
 
   /** Does what a page asks for. `send` answers only this page. */
@@ -183,7 +198,9 @@ export class AgentHost {
   /** The host keeps those of the newest app that is connected. */
   async #bring() {
     const {extensions,version = 0} = this.#brought;
-    await this.#post(`/extensions?version=${version}`,extensions,'PUT');
+    // An older host would tell the agents the lines without the folder of the package.
+    const known = await this.#askForList('/extensions',null) ? extensions : extensions.filter(({packages}) => !packages);
+    await this.#post(`/extensions?version=${version}`,known,'PUT');
   }
   /** The host knows only from this connection that the app is open. Meanwhile an older one can have brought its own. */
   async #bringAgain() {

@@ -36,9 +36,10 @@ export function createServers({tell = () => {},lingerMs = LINGER_MS,leaseMs = LE
     try { process.kill(-server.child.pid); } catch { /* It ended by itself. */ }
     tellAddresses();
   }
-  function start(key, {script,folder,words}) {
+  function start(key, {script,folder,words,packages}) {
     // The end of its input tells the server that Circus ended without a word.
-    const child = spawn(process.execPath,[script,...words],{cwd:folder,detached:true,stdio:['pipe','pipe','pipe']});
+    const child = spawn(process.execPath,[script,...words],{cwd:folder,detached:true,stdio:['pipe','pipe','pipe'],
+      env:{...process.env,...(packages && {CIRCUS_PACKAGES:JSON.stringify(packages)})}});
     const server = {child,uses:new Map()};
     running.set(key,server);
     server.address = new Promise((resolve, reject) => {
@@ -79,10 +80,11 @@ export function createServers({tell = () => {},lingerMs = LINGER_MS,leaseMs = LE
   return {
     /**
      * words: what the program gets after its name. Other words are another server. use: an ID of the user, the same one
-     * to renew its need. Resolves with the address.
+     * to renew its need. packages: the folders of those that the extension needs, by their names. The program gets them as
+     * JSON in CIRCUS_PACKAGES. Resolves with the address.
      */
-    open({script,folder,words = [],use}) {
-      const key = JSON.stringify([script,...words]),server = running.get(key) ?? start(key,{script,folder,words});
+    open({script,folder,words = [],use,packages}) {
+      const key = JSON.stringify([script,...words]),server = running.get(key) ?? start(key,{script,folder,words,packages});
       clearTimeout(server.linger);
       clearTimeout(server.uses.get(use));
       server.uses.set(use,setTimeout(() => drop(key,server,use),leaseMs));

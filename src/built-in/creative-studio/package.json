@@ -1,0 +1,46 @@
+{
+  "name": "creative-studio",
+  "private": true,
+  "circus": {
+    "name": "creative-studio",
+    "title": "Creative Studio",
+    "extensions": [
+      "./index.js"
+    ],
+    "window": "./window.js",
+    "servers": {
+      "assets": "./server/assets.mjs",
+      "viewer": "./server/viewer.mjs"
+    },
+    "packages": {
+      "studio": {
+        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.1.0/creative-studio-0.1.0.tar.gz",
+        "sha256": "0d8f2685bce66f7daeee2289ed0196b1bff855ab13258e0ad011fcc0fc8c6c90"
+      }
+    },
+    "instructions": [
+      "With Creative Studio you make animations, 3D models, pictures and sounds as scripts. When the user asks for such a work or for a change of one, read the skill for it first and follow it:",
+      "- An animation of a character, or a scene with characters: `{studio}/skills/animate-character/SKILL.md`",
+      "- A 3D model or a 3D scene: `{studio}/skills/model-3d/SKILL.md`",
+      "- A drawn or painted picture, an illustration or a background: `{studio}/skills/paint-2d/SKILL.md`",
+      "- Music or a sound effect: `{studio}/skills/make-sound/SKILL.md`",
+      "If this chat runs in the folder of the project with the work, Circus starts the viewer itself, and the user finds the work on the page Creative Studio. Then do not start it. In another folder start it as the skill says."
+    ]
+  },
+  "files": [
+    "index.js",
+    "icons.js",
+    "outbox.js",
+    "page.js",
+    "styles.js",
+    "viewer.js",
+    "window.js",
+    "server/assets.mjs",
+    "server/serve.mjs",
+    "server/viewer.mjs",
+    "server/works.mjs",
+    "server/parts/circus.css",
+    "server/parts/frame-page.js",
+    "server/parts/viewer.css"
+  ]
+}
