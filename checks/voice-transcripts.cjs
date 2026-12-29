@@ -72,7 +72,7 @@ function useVoice() {
   page.on('pageerror',error => errors.push(error.message));
   await page.addInitScript(useVoice);
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/transcript-${name}.png`})};
-  const disk = createDisk(FOLDER,{}),talk = [{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}],talks = {talk,other:talk};
+  const disk = createDisk(FOLDER,{}),talk = [{from_user:true,text:'Hello'},{from_user:false,text:'Hi'}],talks = {talk,other:[...talk]};
   await openWithDisks(page,{disks:{'':disk},talks});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   const app = appOf(page),at = (selector,options) => app.locator(selector,options),row = at('#dictation'),mic = at('#dictate');
@@ -171,12 +171,47 @@ function useVoice() {
   await at('#chat .turn').nth(4).waitFor();
   assert.equal(await at('#chat .turn').nth(4).locator('audio').count(),0,'typed words became a recording');
 
+  // The chat opens again: each player and each text once, and nobody pays again.
+  const paid = await count();
+  await reload(page);
+  await page.evaluate(() => playApp({op:'join'}));
+  await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
+  await at('#chat .turn').nth(4).waitFor();
+  await at('.transcript em').getByText('Second try').waitFor();
+  await at('#chat .bubble audio').nth(2).waitFor();
+  assert.equal(await at('#chat .bubble audio').count(),3);
+  assert.equal(await at('.transcript').count(),2);
+  assert.equal(await at('#chat .turn').count(),5);
+  assert.equal(await at('#chat .turn').nth(4).locator('audio').count(),0);
+  assert.equal(await count(),0,'the chat asked for a text again');
+  assert.ok(paid);
+  await shot('reopened');
+
+  // An agent that hears gets the recording at once. The text comes later, and Try again asks only for the text.
+  await page.evaluate(() => {sessionStorage.setItem('transcripts','{}')});
+  await hears(true);
+  await next({error:'The service is away'});
+  const before = (await prompts()).length;
+  await send();
+  const heard = at('#chat .turn').nth(5);
+  await heard.locator('audio').waitFor();
+  await heard.getByText('Transcribing…').waitFor();
+  await heard.getByText('The service is away').waitFor();
+  await shot('failed');
+  await heard.locator('[data-transcribe]').click();
+  await heard.locator('.transcript em').getByText(WORDS).waitFor();
+  await shot('heard');
+  const sent = (await prompts()).slice(before);
+  assert.deepEqual(sent.map(prompt => prompt.map(({type}) => type)),[['audio']],'the agent got the text or a second message');
+
   // The user goes to another chat while the text is made. The message arrives in its own chat.
   const goTo = async name => {
     await page.locator('#projects .row.topic').filter({hasText:name}).locator('.primary').click();
     await at('#paneTitle').filter({hasText:name}).waitFor();
   };
-  const prompted = count => page.waitForFunction(count => messages.filter(({message}) => message?.message?.method === 'session/prompt').length === count,count);
+  await hears(false);
+  const old = (await prompts()).length;
+  const prompted = count => page.waitForFunction(count => messages.filter(({message}) => message?.message?.method === 'session/prompt').length === count,old + count);
   await openChat(page,{title:'Other',session:'other',folder:FOLDER});
   await at('#paneTitle').filter({hasText:'Other'}).waitFor();
   await goTo('Talk');
@@ -184,8 +219,8 @@ function useVoice() {
   await send();
   await row.getByText('Transcribing…').waitFor();
   await goTo('Other');
-  await prompted(5);
-  assert.deepEqual((await prompts())[4],[{type:'text',text:'From far away'}]);
+  await prompted(1);
+  assert.deepEqual((await prompts()).at(-1),[{type:'text',text:'From far away'}]);
   assert.equal(await at('#paneTitle').innerText(),'Other','the message took the user back to its chat');
   await goTo('Talk');
   await row.waitFor({state:'hidden'});
@@ -201,10 +236,10 @@ function useVoice() {
   await goTo('Other');
   await goTo('Talk');
   await shot('waits');
-  assert.equal((await prompts()).length,5);
+  assert.equal((await prompts()).length,old + 1);
   await next({text:'Now it works'});
   await row.getByRole('button',{name:'Try again'}).click();
-  await prompted(6);
+  await prompted(2);
   await row.waitFor({state:'hidden'});
   await at('.transcript em').getByText('Now it works').waitFor();
   // A recording that still runs ends with the chat, so no microphone stays open.
@@ -213,40 +248,7 @@ function useVoice() {
   await goTo('Other');
   await goTo('Talk');
   await row.waitFor({state:'hidden'});
-  assert.deepEqual([(await prompts()).length,await count()],[6,texts],'a recording that nobody sent went away');
-
-  // The chat opens again: each player and each text once, and nobody pays again.
-  const paid = await count();
-  await reload(page);
-  await page.evaluate(() => playApp({op:'join'}));
-  await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
-  await at('#chat .turn').nth(4).waitFor();
-  await at('.transcript em').getByText('Second try').waitFor();
-  await at('#chat .bubble audio').nth(4).waitFor();
-  assert.equal(await at('#chat .bubble audio').count(),5);
-  assert.equal(await at('.transcript').count(),4);
-  assert.equal(await at('#chat .turn').count(),7);
-  assert.equal(await at('#chat .turn').nth(4).locator('audio').count(),0);
-  assert.equal(await count(),0,'the chat asked for a text again');
-  assert.ok(paid);
-  await shot('reopened');
-
-  // An agent that hears gets the recording at once. The text comes later, and Try again asks only for the text.
-  await page.evaluate(() => {sessionStorage.setItem('transcripts','{}')});
-  await hears(true);
-  await next({error:'The service is away'});
-  const before = (await prompts()).length;
-  await send();
-  const heard = at('#chat .turn').nth(7);
-  await heard.locator('audio').waitFor();
-  await heard.getByText('Transcribing…').waitFor();
-  await heard.getByText('The service is away').waitFor();
-  await shot('failed');
-  await heard.locator('[data-transcribe]').click();
-  await heard.locator('.transcript em').getByText(WORDS).waitFor();
-  await shot('heard');
-  const sent = (await prompts()).slice(before);
-  assert.deepEqual(sent.map(prompt => prompt.map(({type}) => type)),[['audio']],'the agent got the text or a second message');
+  assert.deepEqual([(await prompts()).length,await count()],[old + 2,texts],'a recording that nobody sent went away');
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('Voice messages have a transcript, and an agent that does not hear gets it as text.');
