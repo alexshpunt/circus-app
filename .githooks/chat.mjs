@@ -29,17 +29,27 @@ function sessionIn(commit) {
   return read(commit) || merged && read(merged);
 }
 
+/**
+ * The chat that made a commit.
+ * @returns {string|undefined} The address of its terminal, `closed`, or nothing if the commit names no chat.
+ */
+export function chatOf(commit) {
+  const session = sessionIn(git('rev-parse', '--verify', commit + '^{commit}'));
+  if (!session) return;
+  const [terminal] = hc('ls', '--label', `${LABEL}=${session}`).terminals;
+  return terminal?.address ?? 'closed';
+}
+
 if (import.meta.main) {
   const [commit] = process.argv.slice(2);
   if (!commit) {
     console.error('Usage: node .githooks/chat.mjs <commit>');
     process.exit(2);
   }
-  const session = sessionIn(git('rev-parse', '--verify', commit + '^{commit}'));
-  if (!session) {
+  const chat = chatOf(commit);
+  if (!chat) {
     console.error(`${commit} names no chat: a person made it, or it is older than this rule.`);
     process.exit(1);
   }
-  const [terminal] = hc('ls', '--label', `${LABEL}=${session}`).terminals;
-  console.log(terminal?.address ?? 'closed');
+  console.log(chat);
 }
