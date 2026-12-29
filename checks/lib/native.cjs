@@ -44,8 +44,11 @@ async function openNative(page, start = {}, change = html => html) {
   await page.goto(url);
   await started(page);
 }
-/** Waits until the page has the first message of the app. Before that it has no chat. */
-const started = page => page.waitForFunction(() => window.hasStarted);
+/**
+ * Waits until the page has the first message of the app and the chat that comes with it is loaded. Without a delay the
+ * page loads both before its own load ends. Before that a user has nothing to press.
+ */
+const started = page => page.waitForFunction(() => window.hasStarted && [...document.querySelectorAll('iframe')].some(frame => frame.openStored));
 async function reloadNative(page) {
   await page.evaluate(() => {
     sessionStorage.setItem('restore',JSON.stringify(captureSession()));
