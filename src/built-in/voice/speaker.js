@@ -1,20 +1,36 @@
 // Speaks the messages that agents wrote with `hc voice say`: one at a time in all windows of this computer, and never
 // while the user records. An agent hears what became of its message through an entry in the history of its chat.
+// It speaks sentence by sentence, and begins while the agent still writes the command, see early-speech.js.
+const createEarlySpeech = require('./early-speech');
+const readWrittenSpeech = require('./written-speech');
+const {split} = readWrittenSpeech;
+
 const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',VOICES = 'voices',TURN = 'circus.speech';
 // A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
 const LATE_MS = 5*60_000,PAUSE_MS = 500;
 // Of several windows, the one that shows the chat takes the message.
 const YIELD_MS = 300;
+// The message comes while its command runs. After that the same words are a new message.
+const EXPECTED_MS = 10_000;
+
+/** Resolves when the player can go to a time in its sound. A broken one tells its fault when it plays. */
+const opened = player => player.readyState ? undefined : new Promise(resolve => {
+  for (const name of ['loadedmetadata','error']) player.addEventListener(name,resolve,{once:true});
+});
 
 /**
  * chats, storage: of window.js. speech: see speech.js. locks: navigator.locks. createPlayer(): an audio element for a chat
  * without a page. Returns what the half in each chat uses.
  */
 module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
-  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isMissing, hasFailed}}. All that came,
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isMissing, hasFailed, early}}. All that came,
   // sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user wants to
-  // hear it. isMissing: load() got no sound. toldSaid: the other words that are in the history.
+  // hear it. isMissing: load() got no sound. toldSaid, toldState: what is in the history. early: its sentences, if
+  // it has several or the page saw the command.
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
+  // The same for what agents write now: {command/number: message}. isDraft: the message itself did not come yet, so it has no
+  // id and no text. isStarted: it speaks without waiting for the message. isElsewhere: another window does that.
+  const written = new Map();
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
 
@@ -23,11 +39,12 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
     Object.assign(message,{state,reason:undefined,...more});
+    if (message.isDraft) return;
     tell(message.id);
     // The history does not get longer when the user hears an old message again.
     const {id,reason,said} = message;
     if (message.isAsked && !message.hasFailed && said === message.toldSaid) return;
-    Object.assign(message,{hasFailed:state === 'failed',toldSaid:said});
+    Object.assign(message,{hasFailed:state === 'failed',toldSaid:said,toldState:state});
     chats.addEntry(message.chat,STATE,{id,state,...reason && {reason},...said && {said}})
       .catch(error => console.warn('The agent did not hear of its spoken message:',error));
   }
@@ -36,9 +53,12 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     const {isOn,chats:where} = speech.state() ?? {};
     return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
+  /** The sound of a text in the voice of its chat. options: see speech.js. */
+  const make = (chat, text, options) => speech.make(text,{...options,who:voices()[chat]});
   async function takeSound(message, isKept) {
-    const {src,said} = await speech.make(message.text,{id:message.id,isKept,who:voices()[message.chat]});
-    Object.assign(message,{src,said:said ?? message.said});
+    const early = !isKept && await message.early?.all();
+    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids});
+    Object.assign(message,{src,said:said ?? early?.said ?? message.said});
     tell(message.id);
   }
   const makeSound = message => message.sound ??= takeSound(message);
@@ -53,12 +73,31 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     leave(message);
   }
 
-  async function hear({chat,time,data:{id,text}}) {
+  const createSentences = chat => createEarlySpeech((text, id) => make(chat,text,{id}));
+  /** The message with this ID, also when only its words were known until now. */
+  function receive({id,chat,text}) {
     // Its chat can show it before it comes here.
-    const message = messages.get(id) ?? {id,chat,text};
-    if (message.isHeard || clock.now() - time > LATE_MS) return;
-    message.isHeard = true;
+    if (messages.has(id)) return messages.get(id);
+    const draft = [...written.values()].find(message => message.isDraft && message.chat === chat && message.early.fits(text));
+    const message = draft && !draft.isElsewhere ? Object.assign(draft,{id,text}) : {id,chat,text,isElsewhere:draft?.isElsewhere};
+    if (draft) draft.isDraft = false;
+    // Several sentences begin sooner one by one, also from an agent that gives only complete commands.
+    if (!draft && split(text,true).length > 1) message.early = createSentences(chat);
+    message.early?.complete(text);
     messages.set(id,message);
+    return message;
+  }
+  async function hear({chat,time,data:{id,text}}) {
+    if (clock.now() - time > LATE_MS) return;
+    const message = receive({id,chat,text});
+    if (message.isHeard) return;
+    Object.assign(message,{isHeard:true,time});
+    if (message.isElsewhere) return;
+    if (message.isStarted) {
+      const {state,toldState,reason} = message;
+      if (state !== toldState) setState(message,state,{reason});
+      return;
+    }
     await speech.read();
     if (silence(message)) await new Promise(resolve => setTimeout(resolve,YIELD_MS));
     // Nobody waits for the lock: the window that has it speaks. It keeps it as long as another one could still ask.
@@ -71,8 +110,58 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       await new Promise(resolve => setTimeout(resolve,LATE_MS));
     });
   }
+  /** calls: the commands that the agent writes or runs now, see chat.commands() in extensions/api.js. */
+  function write(page, calls) {
+    const chat = page.chat();
+    for (const {id,time,command,isWhole} of calls) {
+      // It can have spoken before the page was there.
+      if (time < page.time) continue;
+      page.calls.set(id,isWhole);
+      for (const [index,said] of readWrittenSpeech(command,isWhole).entries()) {
+        const key = `${id}/${index}`;
+        if (!written.has(key) && !silence({chat}) && !speech.problem()) prepare(key,{chat,time,...said});
+        written.get(key)?.early?.grow(said.sentences,said.isWhole);
+      }
+    }
+    for (const [id,isWhole] of page.calls) if (!calls.some(call => call.id === id)) {
+      page.calls.delete(id);
+      forget(id,isWhole);
+    }
+  }
+  function prepare(key, {chat,time,sentences,isWhole,isNext}) {
+    const early = createSentences(chat),message = {chat,early,isDraft:true};
+    early.grow(sentences,isWhole);
+    // The message can be faster than the page.
+    const drafts = [...written.values()];
+    const known = [...messages.values()].find(message => message.chat === chat && message.time >= time && !drafts.includes(message) && early.fits(message.text));
+    written.set(key,known ?? message);
+    if (known) return;
+    locks.request(`${TURN}.${key}`,{ifAvailable:true},async lock => {
+      message.isElsewhere = !lock;
+      if (!lock) return;
+      early.begin();
+      if (isNext && message.isDraft) {
+        message.isStarted = true;
+        enqueue(message);
+      }
+      await new Promise(resolve => setTimeout(resolve,LATE_MS));
+    });
+  }
+  /** The command is over. isWhole: it ran, and did not stop before its end. */
+  function forget(id, isWhole) {
+    for (const [key,message] of written) {
+      if (!key.startsWith(id + '/') || !message.isDraft) continue;
+      if (!isWhole) {
+        message.isDraft = false;
+        message.early.stop();
+        unqueue(message);
+        leave(message);
+      } else if (message.isStarted) setTimeout(() => {message.isDraft = false},EXPECTED_MS);
+    }
+  }
   function enqueue(message) {
-    makeSound(message).catch(error => {if (!message.isAsked) fail(message,error)});
+    if (message.early) message.early.begin();
+    else makeSound(message).catch(error => {if (!message.isAsked) fail(message,error)});
     queue.push(message);
     if (now || recording.size) setState(message,'waits');
     next();
@@ -96,6 +185,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       return leave(message,0);
     }
     try {
+      if (message.early && !message.early.isOver()) return await speakSentences(turn);
       await makeSound(message);
       if (now !== turn) return;
       const page = pageOf(message.chat),player = page?.player(message.id);
@@ -104,6 +194,32 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       sounds(turn);
     } catch (error) {
       cannotPlay(turn,error);
+    }
+  }
+  /** One sentence after the other. The player of the message takes over between two of them when it has the whole sound. */
+  async function speakSentences(turn) {
+    const {message} = turn;
+    let seconds = 0;
+    for (let index = 0; ; index++) {
+      const sound = await message.early.sound(index);
+      if (now !== turn) return;
+      if (!sound) return leave(message);
+      const page = pageOf(message.chat),whole = message.src && page?.player(message.id);
+      if (whole) {
+        turn.page = page;
+        await opened(whole);
+        if (now !== turn) return;
+        whole.currentTime = seconds;
+        await play(turn,whole);
+        return sounds(turn);
+      }
+      const player = createPlayer(sound.src),{promise,resolve} = Promise.withResolvers();
+      await play(turn,player,resolve);
+      sounds(turn);
+      await promise;
+      if (now !== turn) return;
+      seconds += player.duration;
+      turn.player = undefined;
     }
   }
   /** The player sounds now. During a recording it only waits. */
@@ -115,11 +231,11 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (now === turn && !turn.isHeld) fail(turn.message,error);
   }
   /** Resolves when it sounds, or at once when it has to wait. */
-  async function play(turn, player) {
+  async function play(turn, player, ended = () => leave(turn.message)) {
     turn.player = player;
     adjust(player);
     chats.mark(turn.message.chat,{word:'Speaking',stop:{title:'Stop speaking',run:() => stop(turn.message.chat)}});
-    player.addEventListener('ended',() => leave(turn.message));
+    player.addEventListener('ended',ended);
     // A press of the user on the player. The end of the sound pauses it too.
     player.addEventListener('pause',() => {if (now === turn && !turn.isHeld && player.paused && !player.ended) leave(turn.message)});
     if (!recording.size) return player.play();
@@ -136,6 +252,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (now?.message !== message) return;
     const {player,resolve} = now;
     now = undefined;
+    message.early?.stop();
     player?.pause();
     chats.mark(message.chat);
     resolve();
@@ -164,14 +281,15 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     message:id => messages.get(id),
     /**
      * A chat with a page. chat(): its ID, which a new chat gets later. player(id) gives the audio element of a message
-     * there. changed(id) runs after each change of a message in this chat. Returns {record(isRecording), talk(isTalking),
+     * there. changed(id) runs after each change of a message in this chat. Returns {write(calls), record(isRecording), talk(isTalking),
      * stop(), sounding(), leave()}. During a talk the user hears also a muted chat. stop() drops all that waits, and
      * sounding() gives the player that the user hears now.
      */
     join(chat, {player,changed}) {
-      const page = {chat,player,changed};
+      const page = {chat,player,changed,time:clock.now(),calls:new Map()};
       pages.add(page);
       return {
+        write:calls => write(page,calls),
         record:isRecording => record(page,isRecording),
         talk(isTalking) { page.isTalking = isTalking; },
         stop:() => stop(chat()),
@@ -189,7 +307,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
      * now or at the time of the message, it takes only a sound that this computer kept.
      */
     async load({id,chat,text,state}) {
-      const message = messages.get(id) ?? {id,chat,text,isHeard:!!state};
+      const message = messages.get(id) ?? (state ? {id,chat,text,isHeard:true} : receive({id,chat,text}));
       if (message.src || message.sound || message.isLoading || message.isMissing || state === 'failed') return;
       messages.set(id,message);
       message.isLoading = true;

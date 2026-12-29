@@ -2,15 +2,10 @@
 const {create,button,drawing,fileName} = require('./dom');
 const createExport = require('./export');
 const createFound = require('./found');
+const {KINDS} = require('./lists');
 const {isAnswered,plain,toRow} = require('./text');
 
-const GROUPS = [
-  {kind:'question',name:'Questions',icon:'prompt'},
-  {kind:'picture',name:'Pictures',icon:'picture'},
-  {kind:'file',name:'Files',icon:'file'},
-  {kind:'quote',name:'Quotes',icon:'quote'},
-  {kind:'link',name:'Links',icon:'browser'}
-];
+const ICONS = {question:'prompt',picture:'picture',file:'file',quote:'quote',link:'browser'};
 const linesOf = ({line,last}) => line === last ? `line ${line}` : `lines ${line}–${last}`;
 
 /** Puts these nodes into the box. A node that stays does not move, so it keeps its focus. */
@@ -107,10 +102,10 @@ module.exports = function createResources(circus, {getStore,openFile,goToQuestio
     if (older.fault) throw new Error('The earlier part of the chat did not come');
     return things();
   }});
-  const all = create('div',{className:'ask-all'},create('small',{textContent:'All of this chat'}),exporting.button(GROUPS));
-  const cards = GROUPS.map(group => {
-    const {kind,name,icon} = group,actions = [exporting.button([group]),...kind === 'question' ? [clear] : []];
-    const card = kit.card({name,lead:create('span',{className:'ask-lead'},drawing(kit.icon(icon))),actions,isCarrier:true,open:true});
+  const all = create('div',{className:'ask-all'},create('strong',{textContent:'All of this chat'}),exporting.button(KINDS));
+  const cards = KINDS.map(group => {
+    const {kind,name} = group,actions = [exporting.button([group]),...kind === 'question' ? [clear] : []];
+    const card = kit.card({name,lead:create('span',{className:'ask-lead'},drawing(kit.icon(ICONS[kind]))),actions,isCarrier:true,open:true});
     card.element.classList.add('ask-of-' + kind);
     return {kind,...card};
   });

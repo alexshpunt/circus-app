@@ -135,10 +135,11 @@ export default function addSpeech(core: Core) {
     return { text: told, json: { id, state: state?.state ?? null, text: told } };
   }
 
-  async function speak({ text: given, id, kept, model: wanted, voice }: { text: string; id?: string; kept?: boolean; model?: string; voice?: string }) {
+  async function speak({ text: given, id, kept, parts, model: wanted, voice }: { text: string; id?: string; kept?: boolean; parts?: string; model?: string; voice?: string }) {
     const text = readText(given);
-    if (id && !/^[\w-]{1,80}$/.test(id)) throw refusal("usage", "--id has only letters, digits, - and _");
-    let sound = id && (await sounds.find(id));
+    const ids = parts?.split(",") ?? [];
+    if ([id, ...ids].some((name) => name !== undefined && !/^[\w-]{1,80}$/.test(name))) throw refusal("usage", "--id and --parts have only letters, digits, - and _");
+    let sound = id && ((await sounds.find(id)) ?? (ids.length ? await sounds.join(id, ids) : undefined));
     if (!sound && kept) throw refusal("not_found", "this computer has no sound of this message", "leave out --kept to make it");
     if (!sound) {
       const settings = await read();
@@ -182,6 +183,7 @@ export default function addSpeech(core: Core) {
     options: {
       id: { value: "ID", description: "Keep the sound under this name, and give a kept one again" },
       kept: { description: "Only a kept sound, so nobody gets paid and no text leaves the computer" },
+      parts: { value: "IDS", description: "Kept sounds, with commas between them, that make this text together. They become the sound of --id" },
       model: { value: "MODEL", description: "Another model than the chosen one" },
       voice: { value: "VOICE", description: "Another voice than the chosen one" },
     },

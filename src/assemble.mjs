@@ -1,6 +1,7 @@
 // Pass the version of this module on, so that a live preview gets the current kit code too.
 const { search } = new URL(import.meta.url);
 const { composeKit } = await import('../kit/compose.mjs' + search);
+const { joinModules, readModules } = await import('./modules.mjs' + search);
 const { bundleBuiltIn } = await import('./extensions/bundle.mjs' + search);
 const { standIns } = await import('./app/stand-ins.mjs' + search);
 
@@ -8,18 +9,8 @@ const { standIns } = await import('./app/stand-ins.mjs' + search);
 const embedded = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 
 function editorRuntime(read) {
-  // All sections of a package share one CommonJS scope, in upstream order.
-  const modules = JSON.parse(read('editor/vendor/modules.json'));
-  const factories = Object.entries(modules).map(([name, sections]) => {
-    const source = sections.map(file => read('editor/vendor/' + file)).join('');
-    return JSON.stringify(name) + ':function(module,exports,require){\n' + source + '\n}';
-  });
-  factories.push("'extensions/built-in':function(module){module.exports=" + embedded(bundleBuiltIn(read)) + '}');
-  // require.source() gives the text of a module, for a script in a page of its own.
-  return 'const require=(()=>{const factories={' + factories.join(',') +
-    '},cache={};function require(name){if(!cache[name]){const m=cache[name]={exports:{}};' +
-    'factories[name](m,m.exports,require)}return cache[name].exports}' +
-    'require.source=name=>String(factories[name]);return require})();';
+  const builtIn = 'module.exports=' + embedded(bundleBuiltIn(read));
+  return 'const require=' + joinModules([...readModules(read),['extensions/built-in',builtIn]]) + ';';
 }
 
 // The page has a limit of lines, and nobody reads the comments there. An empty line goes too, and the last break,

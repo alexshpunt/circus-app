@@ -8,7 +8,8 @@ const textOf = content => typeof content === 'string' ? content : content.map(pa
 /**
  * Returns {address, answer, asked, close}.
  * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
- * that holds the rest of the answer back. An answer to an unknown message is "Unknown".
+ * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
+ * parts, which can be promises too. After the command the model says "Done". An answer to an unknown message is "Unknown".
  * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
  */
 async function startModel() {
@@ -16,15 +17,24 @@ async function startModel() {
   const server = createServer(async (request,response) => {
     const {messages} = await json(request),prompt = textOf(messages.findLast(({role}) => role === 'user').content);
     asked.push(prompt);
-    const [,parts] = answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
+    const isAfterCall = messages.at(-1).role === 'tool';
+    const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
     const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({id:'answer',object:'chat.completion.chunk',created:0,model:'scripted',choices:[{index:0,delta,finish_reason}]})}\n\n`);
     response.writeHead(200,{'content-type':'text/event-stream'});
     send({role:'assistant',content:''});
+    const run = parts.find(part => part?.run)?.run;
     for (const part of parts) {
+      if (part?.run) {
+        const call = (fields, first) => send({tool_calls:[{index:0,...first,function:fields}]});
+        call({name:'bash',arguments:'{"command":"'},{id:'call-' + asked.length,type:'function'});
+        for (const words of part.run) call({arguments:JSON.stringify(await words).slice(1,-1)});
+        call({arguments:'"}'});
+        continue;
+      }
       const content = await part;
       if (content) send({content});
     }
-    send({},'stop');
+    send({},run ? 'tool_calls' : 'stop');
     response.end('data: [DONE]\n\n');
   }).listen(0,'127.0.0.1');
   await once(server,'listening');

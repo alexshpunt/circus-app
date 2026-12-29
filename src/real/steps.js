@@ -25,6 +25,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   // Calls whose arguments the agent still writes. They come in very small parts, so the chat reads
   // them only when it draws.
   const written = new Set();
+  // The calls that came this way and still run.
+  const streamed = new Set();
   const background = createBackground({terminals,callOf,toClock,commandOf:call => describe(call)[0].command});
 
   function terminal(id) {
@@ -42,6 +44,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     if (chunk) {
       call.inputText = (call.inputText ?? '') + chunk;
       written.add(call);
+      if (!call.end) streamed.add(call);
       return known ? undefined : call;
     }
     if (update.rawInput) {
@@ -103,6 +106,13 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       ...(call.denied && {cancelled:'Denied'})
     });
   }
+  function commands() {
+    for (const call of streamed) if (call.end) streamed.delete(call);
+    return [...streamed].filter(call => KINDS[call.kind] === 'run').flatMap(call => {
+      const {command} = inputOf(call);
+      return typeof command === 'string' ? [{id:call.id,time:call.at,command,isWhole:!!call.rawInput}] : [];
+    });
+  }
   const inputOf = call => call.rawInput ?? call.unfinishedInput ?? {};
   function describe(call) {
     const input = inputOf(call),kind = KINDS[call.kind] ?? 'other';
@@ -147,11 +157,12 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   return {
-    updateCall,addContent,updateTerminal,addOutput,readWritten,background,
+    updateCall,addContent,updateTerminal,addOutput,readWritten,commands,background,
     find:id => calls.get(id)?.step,
     forget() {
       calls.clear();
       written.clear();
+      streamed.clear();
       terminals.clear();
     },
     // A text of an extension to the model stands between the steps: it is no reply of the agent.

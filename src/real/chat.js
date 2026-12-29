@@ -70,6 +70,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       showOptions();
       ui.changed();
       showTerminals();
+      showCommands();
     },DRAW_MS);
   }
   let shownTerminals = '[]';
@@ -79,6 +80,13 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     if (now === shownTerminals) return;
     shownTerminals = now;
     ui.terminals();
+  }
+  let shownCommands = '[]';
+  function showCommands() {
+    const now = JSON.stringify(conversation.commandsNow());
+    if (now === shownCommands) return;
+    shownCommands = now;
+    ui.commands();
   }
   function choices() {
     const known = readOptions(options()),{models} = known;
@@ -391,6 +399,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
+    commandsNow:() => conversation.commandsNow(),
     entriesOf:type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data})),
     /** Stores data of an extension in the history. It comes back as a line. */
     async addEntry(type, data) {

@@ -36,9 +36,9 @@ function setup(kept = new Map()) {
   return {
     speaker,kept,made,states,
     /** Resolves when the agent of this chat knows what became of its message. */
-    async say(chat) {
+    async say(chat, text = chat) {
       const before = states.length;
-      hear({chat,time:NOW,data:{id:`${chat}-${++count}`,text:chat}});
+      hear({chat,time:NOW,data:{id:`${chat}-${++count}`,text}});
       while (states.length === before) {
         await turn();
         mock.timers.tick(100);
@@ -58,6 +58,13 @@ test('an own voice speaks only in its chat, also after a restart', {timeout:5000
   const other = setup(first.kept);
   await other.say('news');
   assert.deepEqual(other.made,[['news',undefined]]);
+});
+
+test('each sentence of a message has the voice of its chat', {timeout:5000}, async () => {
+  const {speaker,say,made} = setup();
+  speaker.setVoice('shop',MARINA);
+  await say('shop','The build is ready. The tests passed.');
+  assert.deepEqual(made.slice(0,2),[['The build is ready.',MARINA],['The tests passed.',MARINA]]);
 });
 
 test('a chat that follows the settings again leaves the others as they are', () => {

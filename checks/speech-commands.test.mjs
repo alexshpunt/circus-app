@@ -178,3 +178,26 @@ test('numbers and foreign words may sound in another way, and other words are to
   assert.ok(!hasSameWords('The deploy failed','The deploy worked'));
   assert.ok(!hasSameWords('Готово, жду ответа','Готово'));
 });
+
+test('the sounds of sentences become the sound of their message without a second payment',async () => {
+  await connect();
+  const first = await run('speak',{text:'I look.',id:'a'}),second = await run('speak',{text:'It works.',id:'b'});
+  const whole = await run('speak',{text:'I look. It works.',id:'m1',parts:'a,b'});
+  const sound = ({data}) => Buffer.from(data,'base64');
+  assert.deepEqual(sound(whole),Buffer.concat([sound(first),sound(second)]));
+  assert.equal(asked.length,2);
+  assert.deepEqual(await run('speak',{text:'I look. It works.',id:'m1',kept:true}),whole);
+  // Without one of them the whole text gets a new sound.
+  await run('speak',{text:'I look. It works.',id:'m2',parts:'a,b'});
+  assert.equal(asked.length,3);
+});
+
+test('sounds with a head join to one',async () => {
+  const {joinSounds} = await import('../src/built-in/voice/core-joined.ts'),{toWav} = await import('../src/built-in/voice/core-wav.ts');
+  const wave = byte => ({type:'wav',bytes:toWav(Buffer.alloc(200,byte),24000)});
+  assert.deepEqual(joinSounds([wave(1),wave(2)]).bytes,toWav(Buffer.concat([Buffer.alloc(200,1),Buffer.alloc(200,2)]),24000));
+  assert.equal(joinSounds([wave(1),{type:'wav',bytes:toWav(Buffer.alloc(200),16000)}]),undefined);
+  const tag = Buffer.from([...Buffer.from('ID3'),4,0,0,0,0,0,3,9,9,9]),frame = Buffer.from([0xff,0xfb,0x92,0xc4,1,2,3,4]);
+  const mp3 = {type:'mp3',bytes:Buffer.concat([tag,frame])};
+  assert.deepEqual(joinSounds([mp3,mp3]).bytes,Buffer.concat([frame,frame]));
+});

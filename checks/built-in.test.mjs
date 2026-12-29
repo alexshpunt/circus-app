@@ -18,9 +18,10 @@ const REQUIRE = /\brequire\(\s*(['"`])(.*?)\1/g,IMPORT = /\bimport\s*\(|^\s*impo
 /** Returns the imports of an extension that lead out of its folder. files: {path in the folder: text}. */
 function waysOut(files) {
   return Object.entries(files).flatMap(([file,text]) => {
-    // The half for hc runs in Node.js as a module. It can load a package that it installed itself, by its address.
+    // The half for hc runs in Node.js as a module. It can load a package that it installed itself, by its address,
+    // and circus.cjs, which the page brings with it.
     if (file.endsWith('.ts')) return [...text.matchAll(/\bfrom "(.*?)"|\bimport\(\s*(.*?)\)/g)].map(([,name,late]) => name ?? late)
-      .filter(name => !/^node:|^pathToFileURL\(/.test(name) && !(name.startsWith('./') && name.slice(2) in files)).map(name => `${file}: ${name}`);
+      .filter(name => !/^node:|^pathToFileURL\(/.test(name) && !(name.startsWith('./') && name.slice(2) in files) && name !== './circus.cjs').map(name => `${file}: ${name}`);
     const asked = [...text.matchAll(REQUIRE)].map(([,,name]) => name).filter(name => {
       const path = posix.join(posix.dirname(file),name);
       return !/^\.\.?\//.test(name) || !(path in files || path + '.js' in files);
@@ -110,6 +111,9 @@ test('the page brings the half for hc with all its files, and does not run it',(
   assert.deepEqual(Object.keys(files).filter(file => !file.endsWith('.ts')),['package.json']);
   assert.ok(circus.core.slice(2) in files);
   assert.ok(!source.includes('core.ts\":function'));
+  const shared = bundleBuiltIn(read).find(({name}) => name === 'questions'),both = JSON.parse(shared.files['package.json']).circus.shared;
+  assert.deepEqual(Object.keys(shared.files).filter(file => /\.c?js$/.test(file)).sort(),[...both,'circus.cjs'].sort());
+  assert.ok(both.every(file => shared.source.includes(JSON.stringify(file) + ':function')));
   assert.deepEqual(waysOut({'core.ts':'import x from "./other.ts";\nimport y from "../real/host.mjs";'}),['core.ts: ./other.ts','core.ts: ../real/host.mjs']);
 });
 
