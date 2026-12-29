@@ -12,15 +12,15 @@ mock.timers.enable({apis:['setTimeout']});
 
 /** kept: what an earlier window left in the storage. */
 function setup(kept = new Map()) {
-  const made = [],states = [];
-  let hear;
+  const made = [],states = [],marks = {};
+  let hear,changedOutside;
   const speaker = createSpeaker({
     chats:{
       onEntry(type, run) { hear = run; },
       async addEntry(chat, type, {state}) { states.push([chat,state]); },
-      isShown:() => true,mark() {}
+      isShown:() => true,mark(chat, mark) { marks[chat] = mark?.word; }
     },
-    storage:{get:key => kept.get(key),set:(key, value) => kept.set(key,value)},
+    storage:{get:key => kept.get(key),set:(key, value) => kept.set(key,value),watch(run) {changedOutside = run}},
     speech:{
       state:() => ({isOn:true,chats:'all',speed:1}),problem:() => '',read:async () => {},
       async make(text, {who}) {
@@ -34,7 +34,12 @@ function setup(kept = new Map()) {
   });
   let count = 0;
   return {
-    speaker,kept,made,states,
+    speaker,kept,made,states,marks,
+    /** The other app of this computer changed what both share. */
+    change(key, value) {
+      kept.set(key,value);
+      changedOutside(key);
+    },
     /** The agent of this chat says it, and the speaker decides as far as it can now. */
     async send(chat, text = chat) {
       hear({chat,time:NOW,data:{id:`${chat}-${++count}`,text}});
@@ -90,6 +95,19 @@ test('a silent chat makes no sound, and it keeps its voice', {timeout:5000}, asy
   speaker.mute('shop',false);
   assert.equal(await say('shop'),'speaking');
   assert.deepEqual(made,[['shop',MARINA]]);
+});
+
+test('a chat that the user silences in the other app stops at once, and stays silent', {timeout:5000}, async () => {
+  const {speaker,say,change,states,marks} = setup(),key = JSON.stringify(['muted','shop']);
+  assert.equal(await say('shop','The build is ready.'),'speaking');
+  assert.equal(marks.shop,'Speaking');
+  change(key,true);
+  assert.equal(marks.shop,undefined);
+  assert.equal(await say('shop','The tests passed.'),'muted');
+  assert.equal(await say('news'),'speaking');
+  change(key,undefined);
+  assert.equal(speaker.isMuted('shop'),false);
+  assert.deepEqual(states.map(([,state]) => state),['speaking','muted','speaking']);
 });
 
 test('an answer does not begin while the user speaks, and new words of the user make it too early', {timeout:5000}, async () => {
