@@ -15,7 +15,7 @@ const QUIET_MS=800;
 let call=null;
 // What the next message tells the agent besides its words: how to talk, or that the talk is over.
 let wantsRules=false,isOver=false;
-// The texts of marks on their way. An agent that starts with one gets it much later.
+// The texts of marks on their way. A message can wait for its agent.
 const markTexts=new Set();
 
 // It needs both directions: the recordings reach the agent, and the agent can speak.
@@ -130,12 +130,9 @@ function deliverMarks(own){
   }
 }
 function sendMark(text){
-  if(disconnected)return addToMessage(text);
+  // A new chat shows nothing to mark, but its start can fail while the mark waits.
+  if(disconnected||home)return addToMessage(text);
   markTexts.add(text);
-  if(home){
-    const draft=draftEditor.snapshot(),pictures=[...text.matchAll(/\]\((attachment:[^)]+)\)/g)].map(([,key])=>key);
-    return launchWith(text,{...draft,attached:[...draft.attached,...pictures]});
-  }
   submit(false,{value:text,keepDraft:true});
 }
 /** The lines for the agent around a message: {before, after}. The user does not see them. */
