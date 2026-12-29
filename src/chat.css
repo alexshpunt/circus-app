@@ -164,14 +164,8 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 #main .compose-stack .options{padding-inline:16px 8px}
 #main .call .pending:first-child{color:transparent}
 
-#main .compose-stack #queued button{padding:0 8px;min-height:24px;border-radius:6.6px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
-#main .compose-stack #queued button:hover{background:var(--raised-hover)}
-#main .compose-stack #queued{font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;max-height:15vh;overflow:auto;padding:0 13.2px 4.4px;background:var(--bg)}
-#main .compose-stack #queued .delivery{min-height:28px;gap:6.6px}
-#main .compose-stack #queued bdi{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 #main .agent-stack{display:contents}
 
-#chat #queued .u-wrap{padding-top:6.6px}
 #main .delivery{display:flex;align-items:center;gap:4.4px;color:var(--muted);min-width:0}
 #chat .delivery{justify-content:flex-end;margin-top:6.6px}
 #main .delivery svg{width:13.2px;height:13.2px;flex:none}

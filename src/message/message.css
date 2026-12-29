@@ -7,8 +7,6 @@
 [data-theme=ink] #chat .bubble{background:var(--ink-user)}
 /* A light screenshot needs an edge on the white sheet. */
 #chat .bubble .history-shots img{box-shadow:0 0 0 1px var(--hairline)}
-/* A waiting message is not a sheet yet. */
-#chat #queued .bubble{color:var(--muted);background:transparent;border:1px dashed var(--hairline);box-shadow:none}
 @media(max-width:680px){#chat .bubble{max-width:88%}}
 /* The user edits this message: the field stands in its place. */
 #chat .edits>:is(.u-wrap,.acts){display:none}

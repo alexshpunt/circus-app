@@ -45,7 +45,8 @@ exports.css = `
 .tab :is(.ico,svg,img) {display:block;flex:none;width:16px;height:16px}
 .tab bdi {flex:0 1 auto;min-width:max-content;overflow:hidden;text-align:left;text-overflow:ellipsis}
 .tab bdi.long {min-width:0;max-width:150px}
-.tab:has(.long) {min-width:min(112px,100%)}
+/* Never wider than the name needs. The row does not count such a minimum in its own width, and would scroll next to free room. */
+.tab:has(.long) {min-width:calc-size(max-content,min(size,112px,100%))}
 /* The name keeps the width of its bold form, so that a choice moves nothing. */
 .tab bdi::after {content:attr(data-name);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .tab${chosen} bdi {font-weight:600}

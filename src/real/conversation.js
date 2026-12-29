@@ -5,7 +5,7 @@ const createReader = require('real/reader');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first','cursors'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first','cursors'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','quiet','starting'];
 // How a turn began.
@@ -119,6 +119,7 @@ module.exports = function createConversation(options) {
     isCopy = false;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
+    next.paused ||= current.paused;
     if (current.closing) next.close();
     current = next;
     drop();
@@ -140,6 +141,7 @@ module.exports = function createConversation(options) {
   // A message that the agent has not shown yet goes on to wait after the replay.
   function carry(entry, taken) {
     const {id,value,mode,at,local} = entry;
+    if (entry.isKept) return current.keepWaiting(entry);
     if (current.promptOf(id)) return;
     const place = local ? -1 : taken.indexOf(comparable(value));
     if (place >= 0) return taken.splice(place,1);
@@ -189,7 +191,10 @@ module.exports = function createConversation(options) {
       if (past.replays) return;
       if (past.whole) return arrive();
       drop();
-      held.push(...past.unanswered());
+      // The host has these also when no agent runs.
+      for (const entry of past.queue.filter(({isKept}) => isKept)) current.keepWaiting(entry);
+      current.paused = past.paused;
+      held.push(...past.unanswered().filter(({isKept}) => !isKept));
       current.exited = past.exited;
       current.folder = past.folder;
       if (past.options.length) current.options = past.options;
@@ -244,6 +249,7 @@ module.exports = function createConversation(options) {
     isLocal:id => !!current.promptOf(id)?.local,
     /** The turn that a message of the user started. Nothing while the message waits. */
     startedBy:id => current.promptOf(id)?.turn,
+    entryOf:id => current.promptOf(id),
     isQueued:id => current.queue.some(entry => entry.id === id),
     /** The messages that the agent host does not have yet. */
     unsent:() => current.unanswered().filter(({local}) => local),
@@ -252,7 +258,7 @@ module.exports = function createConversation(options) {
       for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
-  for (const name of ['terminals','outputOf','isBusy','showRequest','readWritten','commandsNow','reject','giveBack','interrupt','close','exit']) {
+  for (const name of ['terminals','outputOf','isBusy','showRequest','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
     conversation[name] = (...given) => current[name](...given);
   }
   for (const name of SHOWN) {

@@ -11,7 +11,7 @@ const TURBO = 'elevenlabs/eleven-v4-turbo';
 /** `hc voice` with one service that speaks. */
 function createVoice() {
   const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
-  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
+  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],credit:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
   const state = () => ({settings:{turns:voice.turns},...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
     here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
@@ -38,6 +38,7 @@ function createVoice() {
         };
       });
     }
+    if (action === 'credit') return {services:voice.isReady ? voice.credit : []};
     if (action === 'turns') {
       const [judge] = words;
       if (option('key') === 'wrong') return {error:'TypeSafe does not accept this key.'};
@@ -146,9 +147,19 @@ function createVoice() {
   await form.locator('[name=key]').fill('wrong');
   await form.getByRole('button',{name:'Save'}).click();
   await form.locator('[data-error=save]').filter({hasText:/\S/}).waitFor();
+  const openrouter = voicePage.locator('[data-list=services] li').filter({hasText:'OpenRouter'}),billing = {id:'openrouter',page:'https://example.com/credits'};
+  voice.credit = [{...billing,problem:'OpenRouter did not answer in time.',text:'OpenRouter did not answer in time.'}];
   await form.locator('[name=key]').fill('right');
   await form.getByRole('button',{name:'Save'}).click();
   await row('voice').waitFor();
+  // A service that does not answer costs only its own line.
+  await openrouter.getByText('OpenRouter did not answer in time.').waitFor();
+  await shot('settings-no-credit');
+  voice.credit = [{...billing,text:'$74.75 left. This key can spend $3.00 more of its limit of $10.00.'}];
+  await openrouter.getByRole('button',{name:'Edit'}).click();
+  await form.getByRole('button',{name:'Cancel'}).click();
+  await openrouter.getByText('$74.75 left. This key can spend $3.00 more').waitFor();
+  assert.equal(await openrouter.getByRole('link',{name:'Open billing'}).getAttribute('href'),billing.page);
   assert.equal(await isOn.isChecked(),true);
   assert.ok((await speechOfAgents()).some(line => line.includes('hc voice say')));
   await shot('settings');

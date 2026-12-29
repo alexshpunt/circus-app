@@ -5,6 +5,8 @@ import { findLasting,isEnd } from './lasting.mjs';
 /** All lines together, in characters of JSON. Twenty busy chats write about 150 million in an hour. */
 const LIMIT = 128 * 1024 * 1024;
 const DELIVERY = 'app.circus/delivery';
+const OUTBOX = 'app.circus/outbox';
+const WITHDRAW = 'app.circus/withdraw';
 const AUDIO = 'app.circus/audio';
 
 const sessionKey = (agent, session) => agent + '\n' + session;
@@ -130,6 +132,8 @@ export class JournalIndex {
     if (result?.availableCommands) this.#knowCommands(agent,result.availableCommands);
     const {_meta,session} = result?.capabilities ?? {};
     if (_meta?.[DELIVERY] || session?._meta?.[DELIVERY]) this.#know(agent,{delivers:true});
+    // An older agent host keeps no messages. Codex and Claude Code do not give one back that they have already.
+    if (session?._meta?.[OUTBOX]) this.#know(agent,{delivers:true,keeps:true,givesBack:!!session._meta[WITHDRAW]});
     // What a session tells counts more than what stands for all of them.
     this.#knowAudio(agent,result?._meta?.[AUDIO] ?? (session?.prompt?.audio ? true : undefined));
   }

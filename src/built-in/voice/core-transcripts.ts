@@ -5,6 +5,7 @@ import { basename, resolve } from "node:path";
 import { createFindKey } from "./core-keys.ts";
 import { cancel, download, list, remove } from "./core-downloads.ts";
 import { MODELS, transcribe as transcribeHere } from "./core-models.ts";
+import addCredit from "./core-credit.ts";
 import { check, SERVICES, transcribe as transcribeThere } from "./core-services.ts";
 import type { Service } from "./core-services.ts";
 import { FILE, NOBODY, change, read } from "./core-settings.ts";
@@ -174,6 +175,7 @@ export default function addTranscripts(core: Core) {
     description: "Delete a downloaded model, or the key of a service",
     run: forget,
   });
+  addCredit(core, findKey);
   core.addCommand("voice transcribe <file>", {
     description: "Print the text of a WAV recording. A service gets paid for it",
     options: {

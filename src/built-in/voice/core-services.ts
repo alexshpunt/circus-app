@@ -71,7 +71,8 @@ export async function ask({ id, name }: Pick<Service, "id" | "name">, url: strin
   }
   if (answer.ok) return answer;
   if (answer.status === 401 || answer.status === 403) {
-    throw refusal("service_failed", key ? `${name} does not accept this key.` : `${name} needs a key.`);
+    const refused = refusal("service_failed", key ? `${name} does not accept this key.` : `${name} needs a key.`);
+    throw Object.assign(refused, { status: answer.status });
   }
   if (answer.status === 402) throw refusal("service_failed", `${name} has no credit left.`);
   if (answer.status === 429) throw refusal("service_failed", `${name} has reached a limit. Look at its account.`);
