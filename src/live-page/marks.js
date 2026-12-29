@@ -1,7 +1,8 @@
 // Comments and drawings on a web page that runs apart from Circus: a site of the Windows app or the frame of an HTML
 // file. The page finds what the user marks (inside.js), the comments themselves are the same as in every document.
-const createSheet = require('live-page/sheet');
+const createSheet = require('live-page/sheet'),{register} = require('panel-find/parts');
 const LOOKS = {hover:'review-hover',saved:'review-target',draft:'review-target',current:'review-current'};
+const ANSWER_MS = 3000;
 const OUTLINE = ['outline','outline-offset','border-radius'];
 
 let isStyled = false;
@@ -20,6 +21,21 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
   addStyles();
   let doc = null,ready = false,pending = null,serial = 0;
   const tell = message => {if (ready) page.tell(message)};
+  // The search of the side panel asks the page. A page that hangs or runs no script has no answer.
+  const asked = new Map();
+  let questions = 0;
+  const ask = question => new Promise((resolve, reject) => {
+    const number = ++questions;
+    if (!ready) return void reject(new Error('The page does not answer'));
+    asked.set(number,resolve);
+    page.tell({find:{...question,number}});
+    setTimeout(() => {if (asked.delete(number)) reject(new Error('The page does not answer'))},ANSWER_MS);
+  });
+  register(place,{
+    read:async () => (await ask({read:true})).lines.map(String),
+    look:pattern => ask({pattern:pattern.source}).then(({count}) => Number(count) || 0,() => 0),
+    show:(index, stays) => tell({find:{show:index,stays}}),rest:() => tell({find:{show:-1}}),clear:() => tell({find:{clear:true}})
+  });
   const sheet = createSheet({place,tell,picture:page.picture,focus:page.focus,lost:() => drawing().stop(),givesWay});
 
   // The marks look as in the documents of the app, also in its other theme.
@@ -83,6 +99,10 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
     notes().show(note,true);
   }
   const answers = {
+    searched(answer) {
+      asked.get(answer.number)?.(answer);
+      asked.delete(answer.number);
+    },
     hello(_,{view:first}) {
       ready = true;
       sheet.setView(first);

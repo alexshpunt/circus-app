@@ -103,6 +103,9 @@
   "find-field": [
     "../../find-field.js"
   ],
+  "find-places": [
+    "../../find-places.js"
+  ],
   "chat-find": [
     "../../chat-find.js"
   ],
@@ -604,6 +607,21 @@
   "workspace/tile-styles": [
     "../../workspace/tile-styles.js"
   ],
+  "panel-find/parts": [
+    "../../panel-find/parts.js"
+  ],
+  "panel-find/bar": [
+    "../../panel-find/bar.js"
+  ],
+  "panel-find/list": [
+    "../../panel-find/list.js"
+  ],
+  "panel-find/styles": [
+    "../../panel-find/styles.js"
+  ],
+  "panel-find/index": [
+    "../../panel-find/index.js"
+  ],
   "panels/tiles": [
     "../../panels/tiles.js"
   ],
@@ -687,6 +705,9 @@
   ],
   "live-page/sheet": [
     "../../live-page/sheet.js"
+  ],
+  "live-page/find": [
+    "../../live-page/find.js"
   ],
   "live-page/inside": [
     "../../live-page/inside.js"

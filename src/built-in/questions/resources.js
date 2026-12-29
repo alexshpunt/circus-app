@@ -23,13 +23,13 @@ module.exports = function createResources(circus, {getStore,openFile,goToQuestio
     tab.open();
     paint();
     readOlder();
-  }}),{box} = tab;
+  },contents:searched}),{box} = tab;
   const list = create('div',{className:'ask-list'}),end = create('div',{className:'ask-older'});
   const empty = create('small',{textContent:'Nothing yet. Pictures, files, links and questions of this chat come here.'});
   // The rows that stand in the list: {id: {state, element}}.
   let rows = new Map();
   // The part of the chat that is not loaded: its texts, and where the next part ends.
-  const older = {answers:[],before:undefined,isWhole:false};
+  const older = {answers:[],before:undefined,isWhole:false,isAsked:false};
   // The way back after Clear, until the list has a newly answered question.
   let undo,isPlanned = false;
 
@@ -147,7 +147,7 @@ module.exports = function createResources(circus, {getStore,openFile,goToQuestio
   async function readParts() {
     older.fault = false;
     try {
-      while (tab.isOpen() && !older.isWhole) {
+      while ((tab.isOpen() || older.isAsked) && !older.isWhole) {
         const part = await chat.readOlderAnswers(older.before);
         older.answers.unshift(...part.answers);
         older.before = part.before;
@@ -159,6 +159,20 @@ module.exports = function createResources(circus, {getStore,openFile,goToQuestio
     }
     older.reading = undefined;
     paint();
+  }
+  /** For the search of the side panel: all of the chat, also while the tab is closed. */
+  async function searched() {
+    older.isAsked = true;
+    await readOlder();
+    older.isAsked = false;
+    if (older.fault) throw new Error('The earlier part of the chat did not come');
+    return things().map(thing => {
+      const {name} = KINDS.find(({kind}) => kind === thing.kind),group = {name,icon:ICONS[thing.kind]};
+      if (thing.kind === 'question') return {group,name:plain(thing.question.prompt),note:thing.state === 'closed' ? toRow(thing.answer) : 'Open',open:() => goToQuestion(thing.question.key)};
+      if (thing.kind === 'link') return {group,name:thing.title,note:thing.url,href:thing.url};
+      const {path,line} = thing;
+      return {group,name:fileName(path),note:thing.kind === 'quote' ? `${linesOf(thing)} · ${path}` : path.split('/').slice(0,-1).join('/'),open:() => openFile(path,{line})};
+    });
   }
   // An agent that writes changes its answer many times each second.
   circus.on('answers',() => {

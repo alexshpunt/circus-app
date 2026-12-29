@@ -29,7 +29,7 @@ module.exports = ({pages,zoom}) => ({
         place.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));
       },
       key({key,shift,alt}) {
-        place.dispatchEvent(new KeyboardEvent('keydown',{key,ctrlKey:true,shiftKey:shift,altKey:alt,bubbles:true,cancelable:true}));
+        place.dispatchEvent(new KeyboardEvent('keydown',{key,...(key === 'f' && {code:'KeyF'}),ctrlKey:true,shiftKey:shift,altKey:alt,bubbles:true,cancelable:true}));
       }
     };
     const page = pages.connect((event,data) => events[event]?.(data),opened);

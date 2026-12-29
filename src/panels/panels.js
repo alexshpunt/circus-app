@@ -11,7 +11,7 @@ function createPanels(){
   let panelWidth,docSerial=0;
   const currentPane=()=>workspace.dataset.pane;
   $('addPane').innerHTML=composerIcon('plus');
-  let expanded=false,tiles;
+  let expanded=false,tiles,search;
   function expand(value){
     expanded=value;
     workspace.classList.toggle('expanded',expanded);
@@ -198,6 +198,7 @@ function createPanels(){
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
     resizePanel(panelWidth);
     tiles.paint(!!key);
+    search?.shows(key,shown);
     if(compaction)renderProgress(compaction.turn);
   }
   function openPane(key,place){
@@ -332,7 +333,7 @@ function createPanels(){
     grip.onlostpointercapture=()=>{grip.classList.remove('drag');grip.onpointermove=null};
   };
   const outer=()=>workspace.classList.contains('compact-pane')?workspace.clientWidth:workspace.clientWidth-361;
-  tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('expandPanel'),zoom:paneZoom,
+  tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('findPanel'),zoom:paneZoom,
     // The window stores the new places soon.
     changed:()=>host.remember?.(),
     tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
@@ -351,13 +352,32 @@ function createPanels(){
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
   saved.returns('context',toggleContext);
   saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
+  // Views that tell the search of the panel what they have, also while no tab shows it.
+  const sources=new Set();
+  /**
+   * owns(key): the tabs that the search does not read by itself. read() gives the things, or a promise of them, see
+   * panel-find/list.js. Returns a function that takes it back.
+   */
+  function addToSearch(source){
+    sources.add(source);
+    return ()=>sources.delete(source);
+  }
+  search=require('panel-find/index')({area:workspace,layer:tiles.layer,button:$('findPanel'),holds,sources,esc,current:currentPane,room:tiles.room,
+    tabs:()=>[...panelTabs].filter(([key])=>!['docNew','draft'].includes(key)).map(([key,{label,icon,view}])=>({key,name:label,icon,view})),
+    openTab:key=>openPane(key),searchAll:text=>window.demo.projects?.searchAll(text),
+    focusTab(){
+      const view=panelTabs.get(currentPane())?.view;
+      if(!view)return;
+      view.focus({preventScroll:true});
+      if(!view.contains(document.activeElement))panelTabs.get(currentPane()).button.focus({preventScroll:true});
+    }});
   function closeIfCompact(){
     // The chat can come to the screen just now.
     resizePanel(panelWidth);
     if(currentPane()&&workspace.classList.contains('compact-pane'))closePane();
   }
   return {
-    tabs,holds,closed:{at:closed.at,reopen:reopenTab},
+    tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),

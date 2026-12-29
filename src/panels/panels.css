@@ -77,7 +77,8 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
   .greets #main .options .place {flex-basis:100%}
 }
 .greets:not(.editing) #main .dockwrap {top:0;justify-content:center;padding-bottom:12vh;gap:20px}
-#expandPanel {margin-left:auto}
+#findPanel {margin-left:auto}
+#findPanel + #expandPanel {margin-left:-4px}
 .compact-pane #expandPanel {display:none}
 #divider {display:block;position:relative;grid-area:1/2/-1/3;background:var(--rule);touch-action:none;cursor:col-resize;z-index:8;user-select:none}
 /* Above the bars, the drawing tools and the file tree of the panel, so that none of them takes the pointer here. */
@@ -101,7 +102,7 @@ body:not(.home) #main.expanded:not(.compact-pane) {grid-template-columns:fit-con
 body:not(.side-edit) #main.split.compact-pane .dockwrap,body.side-edit #main.compact-pane #jump {display:none}
 body.side-edit #main.split.compact-pane .dockwrap {grid-column:1}
 /* The panel takes the place of the chat, so its button stays where it was pressed: at the right. */
-#main.split.compact-pane #closePane {order:1;margin-left:auto}
+#main.split.compact-pane #closePane {order:1;margin-left:-4px}
 /* In a group the tabs stay in the first row, and the panel takes the place of the chat below them. */
 .grouped #main.split.compact-pane {grid-template-rows:auto auto minmax(0,1fr)}
 .grouped #main.split.compact-pane::before {grid-area:2/1/-1/-1}

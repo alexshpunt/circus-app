@@ -1,7 +1,7 @@
 // Runs the text of an HTML page in a frame. Its scripts work, but the frame has an origin of its own, so they reach
 // neither Circus nor its storage. The Windows app refuses all requests to the web from there.
 const source = require('live-page/source');
-// The tab keys of the app (src/tabs/keys.js) work in the page too, as in a site.
+// The tab keys of the app (src/tabs/keys.js) and Ctrl+F work in the page too, as in a site.
 const TAB_KEY = /^(t|w|Tab|PageUp|PageDown|F4|[1-9])$/i;
 // A script of the page can read all that stands in it. A WebSocket does not come to the Windows app, so the page itself has
 // to refuse the web. No rule covers calls to other computers, so connect() takes them away.
@@ -18,9 +18,9 @@ function connect(startInside,TAB_KEY,secret) {
   const {take,begin} = startInside({send});
   addEventListener('message',event => {if (event.source === app && event.data?.circus) take(event.data.circus)});
   addEventListener('keydown',event => {
-    if (!event.isTrusted || event.defaultPrevented || !event.ctrlKey || event.altKey || !TAB_KEY.test(event.key)) return;
+    if (!event.isTrusted || event.defaultPrevented || !event.ctrlKey || event.altKey || !TAB_KEY.test(event.key) && event.code !== 'KeyF') return;
     event.preventDefault();
-    send({shortcut:{key:event.key,shift:event.shiftKey}});
+    send({shortcut:{key:event.key,code:event.code,shift:event.shiftKey}});
   });
   // The app shows where the link under the pointer or with the focus leads, and opens no other one.
   let pointed,focused,told = '';
