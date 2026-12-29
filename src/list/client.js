@@ -26,10 +26,11 @@ function inOrder(rows) {
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Core is not there.
  * copy: see copy.js. pairs: those of the last start, see ids.js. keepPairs(pairs) stores them. newId(): a new ID.
+ * collect(): the window calls change() for all that it did not tell yet. It runs right before show().
  * show({changes, parts}): what the window has to change now. changes: as in rows.js. parts: [{row, key, value}].
  * merge({row, key, own, other}): both windows changed a part. Returns the value with both. fault(text, error) logs.
  */
-module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,show,merge,fault}) {
+module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,collect,show,merge,fault}) {
   const ids = createIds({pairs,newId}),shown = createRows();
   // The value of each part in the window as JSON, and the number of the value in Core that it began from.
   const shownParts = new Map(),began = new Map();
@@ -55,7 +56,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,show,
       rows.apply(changes);
       for (const part of changes) if (part.op === 'part') parts.set(partKey(part),part);
     }
-    const before = ids.pairs().length,all = rows.all().map(({id,parent,...row}) => ({...row,id:ids.ownOf(id),parent:parent && ids.ownOf(parent)}));
+    const before = ids.pairs().length,all = rows.all().map(ids.forWindow);
     if (ids.pairs().length !== before) keepPairs(ids.pairs());
     return {rows:all,parts:[...parts.values()].filter(({row}) => rows.has(row)).map(({row,key,value}) => ({row:ids.ownOf(row),key,value}))};
   }
@@ -80,6 +81,8 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,show,
     return {changes,parts:news};
   }
   function tell() {
+    // A change of the window that comes only after the news would be newer in the list and older in the window.
+    collect?.();
     const news = difference();
     if (news.changes.length || news.parts.length) show(news);
   }

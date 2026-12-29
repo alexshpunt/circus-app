@@ -122,6 +122,7 @@ module.exports = function createRows() {
 
   return {
     compare,
+    get:id => rows.get(id) && structuredClone(rows.get(id)),
     has:id => rows.has(id),
     apply(changes) {
       for (const change of changes) steps[change.op]?.(change);

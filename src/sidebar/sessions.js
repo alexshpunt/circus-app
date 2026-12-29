@@ -174,7 +174,13 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       }
       if (item.type !== 'topic') continue;
       // The first chat was deleted, and its place has an empty chat since this start.
-      if (item.gone && !initial.real && !initial.history) Object.assign(item,{gone:false,parked:false,name:'New chat'});
+      if (item.gone && !initial.real && !initial.history) {
+        // The list never takes the ID of a deleted row again.
+        Object.assign(item,{gone:false,parked:false,name:'New chat',...(shell.agents && {id:newId()})});
+        delete item.listed;
+      }
+      // Before the list was shared, a window kept only whether the last result was new to the user.
+      if (item.done && !item.unread) item.read ??= item.done;
       // Older snapshots also stored the launcher selection on unstarted rows.
       const saved = restore.sessions?.[initial.id+':'+item.id]?.session
         ?? (item.main && (initial.real || initial.history) ? initial : undefined);
@@ -263,6 +269,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     onOperation(take) {
       takeOperation = take;
     },
+    endOperations,changeFromOutside,
     start(reviewSample) {
       startOperations();
       const current = reviewSample

@@ -227,7 +227,7 @@ const createFrame=runner.open;
 // A chat knows its sidebar, edits its own icon and color, and zooms together with the window.
 function connectChat(frame){
   const {owner,topic}=frame,demo=api(frame);
-  demo.projects={...owner.projects,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
+  demo.projects={...owner.projects,id:()=>topic.id,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
     isWithUser:()=>!!topic.withUser,giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
   demo.onZoom=percent=>{
     owner.projects.zoom(percent);
@@ -314,10 +314,23 @@ function enableProjects(owner,initial){
       // Codex gives a fork its default model, so the new chat sets the options again.
       return {state:{...state},real:{session:sessionId,choice:{model:state.model,level:state.level}}};
     },
-    // The chat leaves the window for good. The files of its agent stay.
+    // The user deleted the chat. The files of its agent stay.
     remove(item){
-      const frame=chatFrame(item.id),{terminals}=sessionOf(item)??{};
+      const {terminals}=sessionOf(item)??{};
       if(terminals)runner.agents?.endShells(terminals);
+      shell.drop(item);
+    },
+    // Another window gave the chat a new session. Its page opens again with it and keeps the draft.
+    replace(item,stored){
+      const frame=chatFrame(item.id),id=initial.id+':'+item.id;
+      const draft=(frame&&api(frame)?.projects?api(frame).draft():owner.savedChats[id]?.draft);
+      shell.drop(item);
+      item.stored=stored;
+      if(draft)owner.savedChats[id]={session:{id,synthetic:true,history:item.history,...stored},draft};
+    },
+    // The chat leaves the window. Its agent and its terminals go on.
+    drop(item){
+      const frame=chatFrame(item.id);
       delete owner.savedChats[initial.id+':'+item.id];
       if(frame===owner){historyList.delete(initial.id);return sync()}
       if(!frame)return;

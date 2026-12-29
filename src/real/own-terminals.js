@@ -5,7 +5,8 @@ const attachTo = require('real/screens');
 /**
  * links: the connections of the page to the agent hosts. place(): the machine and the folder of the chat now.
  * kept: {get(), set(value)}, saved with the chat: {chat, machines}. chat: the name that the core has for this chat, because
- * a new chat has no session yet. machines: where it started terminals, '' for this computer.
+ * a new chat has no session yet. machines: where it started terminals, '' for this computer. kept.name(): the ID of its row, so that
+ * all windows give the chat the same name.
  * changed(): the list is another one. The other functions: see `terminals` in extensions/api.js.
  */
 module.exports = function createOwnTerminals({links,place,kept,toClock,changed}) {
@@ -41,7 +42,7 @@ module.exports = function createOwnTerminals({links,place,kept,toClock,changed})
     /** The caller chooses the ID. A second start with the same ID starts nothing. */
     async start(id) {
       const {folder,machine:name} = place(),machine = links.machineOf(name) ?? '';
-      const {chat = crypto.randomUUID()} = kept.get() ?? {};
+      const {chat = kept.name?.() ?? crypto.randomUUID()} = kept.get() ?? {};
       if (!machines().includes(machine)) kept.set({chat,machines:[...machines(),machine]});
       await links.on(machine).startShell(id,chat,folder);
     },

@@ -702,6 +702,7 @@
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
     "../../sidebar/operations.js",
+    "../../sidebar/outside.js",
     "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",

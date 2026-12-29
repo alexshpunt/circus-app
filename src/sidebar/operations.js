@@ -34,6 +34,8 @@ function removed(...items) {
 // The list as it is at the start of the window, so that only what comes after it is a change.
 const startOperations = () => guarded(() => {shared.compare(sharedRows())});
 function endOperation() {
+  // It ended early, before a change from outside.
+  if (!pending) return;
   const {name,removed} = pending;
   pending = null;
   collect(name,removed);
@@ -49,11 +51,19 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   const gone = removed.filter(shared.has).map(id => ({op:'remove',id}));
   shared.apply(gone);
   changes.push(...gone);
-  if (changes.length) takeOperation?.({name,changes});
+  if (!changes.length || !takeOperation) return;
+  // From now on the list has the row. Without it, the row was deleted.
+  for (const {op,id} of changes) if (op === 'add') get(id).listed = true;
+  takeOperation({name,changes});
 });
+/** All that changed until now becomes an operation at once. */
+function endOperations() {
+  endOperation();
+  endLater();
+}
 /** A copy of the rows as they are now. No change is still on its way. */
 function currentRows() {
-  endLater();
+  endOperations();
   return structuredClone(sharedRows());
 }
 
@@ -66,7 +76,14 @@ function sharedRows(place = state.root) {
 const projectRow = ({name,path,appearance,parked,closedWith,hidden,lastLaunch}) =>
   ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,lastLaunch}});
 function chatRow(item) {
-  const {name,harness,appearance,parked,closedWith,hidden,awake,unread,done} = item,session = shell.sessionOf(item);
+  const {name,harness,appearance,parked,closedWith,hidden,awake,read} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),
-    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,unread,done,...shell.placeOf(item)}};
+    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,...(harness && placeOf(item))}};
+}
+// Until its first message a chat follows the last launch of its window. After it, the page can clear a model or a level that its
+// agent does not offer here. Another window can have it, so the list keeps it for this session.
+function placeOf(item) {
+  const place = shell.placeOf(item),known = shared.get(item.id)?.fields;
+  if (!known || known.harness !== item.harness || known.session !== place.session) return place;
+  return {...place,model:place.model ?? known.model,level:place.level ?? known.level};
 }

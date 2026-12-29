@@ -215,16 +215,25 @@ function showDone(done, machine) {
     const time = doneTime(item);
     if (item.done === time) continue;
     item.done = time;
-    item.unread = !!time && !item.parked;
+    item.unread = isUnread(item);
   }
   readChat();
+}
+// read: the time of the last result that the user read, in any window. It never goes back.
+const isUnread = item => !!item.done && !item.parked && !(item.read >= item.done);
+function readUntil(item, time) {
+  if (!time || item.read >= time) return;
+  item.read = time;
+  if (item.done) item.unread = isUnread(item);
 }
 // A chat can be done before its last words come, so the user reads it only when the agent rests.
 function markRead(item) {
   if ((item.agent?.state ?? 'idle') !== 'idle') return;
   item.unread = false;
   // A chat that comes from the search was done long ago.
-  if (doneTimes(item)) item.done = doneTime(item);
+  if (!doneTimes(item)) return;
+  item.done = doneTime(item);
+  readUntil(item,item.done);
 }
 // The user reads the chats on the screen only while the window is in front.
 const isRead = item => !away && workspace.shown(item.id);

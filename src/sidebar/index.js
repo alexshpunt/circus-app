@@ -26,8 +26,10 @@ root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-style
 const $ = query => root.querySelector(query);
 const esc = s => String(s).replaceAll('&', '&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let serial = 0;
+// The rows of all windows are in one list, so their IDs never meet. The samples keep their numbers, because the page knows some of them.
+const newId = () => shell?.agents ? crypto.randomUUID() : 'n' + (++serial);
 function node(type, name, children = [], extra = {}) {
-  const item = {id: 'n' + (++serial), type, name, children, expanded: true, ...extra};
+  const item = {id: extra.id ?? newId(), type, name, children, expanded: true, ...extra};
   for (const child of children) child.parent = item;
   return item;
 }
