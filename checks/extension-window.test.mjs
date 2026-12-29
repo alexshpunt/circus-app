@@ -5,6 +5,7 @@ import {once} from 'node:events';
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
 import {setTimeout as pause} from 'node:timers/promises';
+import {load} from './load-modules.mjs';
 
 const source = readFileSync(new URL('../src/extensions/window.js',import.meta.url),'utf8');
 
@@ -12,7 +13,7 @@ const source = readFileSync(new URL('../src/extensions/window.js',import.meta.ur
 function openWindow(script, agents = {}, fetch = async () => {}) {
   const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [],lists = new Set(),opened = [];
   let isOn = true,tell;
-  new Function('module','window','console','fetch',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}},fetch);
+  new Function('module','window','console','fetch','require',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}},fetch,load);
   const halves = module.exports({
     builtIn:[{name:'notes',source:'chat',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
     switches:{isOn:() => isOn,watch(run) {tell = run}},
@@ -167,4 +168,21 @@ test('the extension gets the address of a server only when the page can reach it
   server.listen(port,'127.0.0.1');
   for (let i = 0; i < 100 && !seen.length; i++) await pause(50);
   assert.deepEqual(seen,[address]);
+});
+
+test('an extension hears of data that another window changed, until it goes off',context => {
+  const kept = {};
+  Object.assign(globalThis,{localStorage:{getItem:key => kept[key] ?? null,setItem(key, value) {kept[key] = value},removeItem(key) {delete kept[key]}}});
+  context.after(() => {delete globalThis.localStorage});
+  const {calls,turn} = openWindow(`circus.storage.set('own',1);
+    circus.storage.watch(key => circus.chats.callUser([key,circus.storage.get(key)]));`),stored = load('extensions/stored');
+  assert.deepEqual(kept,{'circus.extension.notes/own':'1'});
+  calls.length = 0;
+  stored.take('notes','["cleared","a"]',['q1']);
+  stored.take('others','["cleared","a"]',['q2']);
+  assert.equal(calls.length,1);
+  turn(false);
+  calls.length = 0;
+  stored.take('notes','["cleared","a"]',undefined);
+  assert.deepEqual(calls.filter(([key]) => key),[]);
 });

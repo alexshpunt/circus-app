@@ -181,6 +181,24 @@ const scenarios = {
     assert.equal(await unread(other),0);
   },
 
+  async 'a second window of one app shows the same, also after both start again'(circus) {
+    await startChat(circus,'Mugs');
+    const other = await circus.openWindow();
+    await rowOf(other,'Mugs').waitFor();
+    await addProject(other,'Shop');
+    await projectRow(projects(circus.page),'Shop').waitFor();
+    await select(other,'Mugs');
+    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    await other.app.locator('#input').fill('From the second window');
+    await becomes(() => typed(circus),'From the second window','the draft');
+    const names = await stateOf(circus,other);
+    await Promise.all([circus.reload(),other.reload()]);
+    assert.deepEqual(await stateOf(circus,other),names);
+    await chooseIn(projectRow(projects(circus.page),'Shop'),'Delete');
+    await projectRow(projects(other.page),'Shop').waitFor({state:'detached'});
+    await isSame(circus,other);
+  },
+
   async 'an app that starts later has the draft of one that closed'(circus) {
     await startChat(circus,'Mugs');
     const other = await circus.openApp();

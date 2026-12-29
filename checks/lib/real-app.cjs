@@ -86,11 +86,12 @@ function startWatcher({home,env}, take) {
 }
 
 /**
- * Opens the window of an installed app: a watcher and a profile of its own. storage: that of an earlier start.
+ * Opens the window of an installed app: a watcher and a profile of its own. storage: that of an earlier start. window: the number
+ * of a further window, and beside: the first one of the same app.
  * Returns {page, app, storage(), reload(), close()}.
  */
-async function openApp(browser, {home,env,storage}) {
-  const context = await browser.newContext({viewport:{width:1500,height:950},storageState:storage}),page = await context.newPage();
+async function openApp(browser, {home,env,storage,beside,window = 55}) {
+  const context = beside?.page.context() ?? await browser.newContext({viewport:{width:1500,height:950},storageState:storage}),page = await context.newPage();
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
   let isReady = false,sent = Promise.resolve();
@@ -106,13 +107,13 @@ async function openApp(browser, {home,env,storage}) {
     if (type === 'agents') watcher.send(message);
   });
   async function close() {
-    await context.close();
+    await (beside ? page : context).close();
     await watcher.close();
   }
   const app = appOf(page);
   try {
     // With `kept` the window stores its list, as in the app.
-    await openNative(page,{agents:true,kept:[55]},() => watcher.page);
+    await openNative(page,{agents:true,id:window,kept:[55,56]},() => watcher.page);
     // A draft of several lines has another field.
     await app.locator('#composer:visible').waitFor();
   } catch (error) {
@@ -139,7 +140,7 @@ async function startApp(browser, settings) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings),others = [];
   let first;
   async function close() {
-    for (const each of [first,...others]) await each?.close();
+    for (const each of [...others,first]) await each?.close();
     await run(hc,['server','stop'],{env}).catch(() => {});
     for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
     model.close();
@@ -158,6 +159,12 @@ async function startApp(browser, settings) {
     async openApp(storage) {
       const other = await openApp(browser,{home,env,storage});
       others.push(other);
+      return other;
+    },
+    /** A second window of this app. */
+    async openWindow() {
+      const other = await openApp(browser,{home,env,beside:first,window:56});
+      others.unshift(other);
       return other;
     },
     /** Runs a command of Circus Core outside of the chats and returns its JSON. */
