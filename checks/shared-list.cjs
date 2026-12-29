@@ -132,7 +132,7 @@ const scenarios = {
     // The profile from before the list was shared.
     const old = await circus.storage();
     for (const {localStorage:kept} of old.origins) for (const entry of kept) {
-      if (entry.name !== 'circus.window') continue;
+      if (!entry.name.startsWith('circus.window')) continue;
       const state = JSON.parse(entry.value),forget = item => {
         delete item.listed;
         item.children.forEach(forget);

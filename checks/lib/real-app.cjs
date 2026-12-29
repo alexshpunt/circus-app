@@ -113,7 +113,8 @@ async function openApp(browser, {home,env,storage}) {
   try {
     // With `kept` the window stores its list, as in the app.
     await openNative(page,{agents:true,kept:[55]},() => watcher.page);
-    await app.locator('#input:visible').waitFor();
+    // A draft of several lines has another field.
+    await app.locator('#composer:visible').waitFor();
   } catch (error) {
     await close();
     throw error;
@@ -128,7 +129,7 @@ async function openApp(browser, {home,env,storage}) {
     async reload() {
       isReady = false;
       await reloadNative(page);
-      await app.locator('#input:visible').waitFor();
+      await app.locator('#composer:visible').waitFor();
     }
   };
 }
