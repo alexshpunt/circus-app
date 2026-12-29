@@ -149,6 +149,15 @@ let failed = () => {};
   await row('One.txt').waitFor();
   await app.getByText('What are we working on?').waitFor();
   await shot('new');
+  // The window is wide and the chat is not: the buttons under the field do not cover each other.
+  const chips = await app.locator('#main .options .chip:visible').evaluateAll(all => all.map(one => {
+    const {left,right,top,bottom} = one.getBoundingClientRect();
+    return {id:one.id,left,right,top,bottom};
+  }));
+  const covers = (one,other) => one !== other && one.left < other.right - 1 && other.left < one.right - 1 && one.top < other.bottom - 1 && other.top < one.bottom - 1;
+  assert.deepEqual(chips.filter(one => chips.some(other => covers(one,other))).map(({id}) => id),[],'buttons under the field cover each other');
+  const folder = chips.find(({id}) => id === 'folder');
+  assert.ok(folder.right - folder.left > 50,'nobody can read the folder');
   await browser.close();
   console.log('PASS page of an extension');
 })().catch(async error => {
