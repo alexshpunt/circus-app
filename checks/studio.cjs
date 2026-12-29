@@ -39,9 +39,13 @@ async function findStudio(home) {
 
 let circus;
 (async () => {
-  // WebView2 lets the page of the app reach this computer, and the browser of the check asks first.
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
-    args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=LocalNetworkAccessChecks']});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:[
+    // Chrome on Linux draws on the processor: with less than these flags a viewer stays empty without an error.
+    '--enable-unsafe-swiftshader','--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=vulkan',
+    // A viewer draws less for a program than for a person.
+    '--disable-blink-features=AutomationControlled',
+    // WebView2 lets the page of the app reach this computer, and this browser asks first.
+    '--disable-features=LocalNetworkAccessChecks']});
   circus = await startApp(browser);
   const {page,app,model,chat} = circus,eye = await browser.newPage();
   page.setDefaultTimeout(12000);
