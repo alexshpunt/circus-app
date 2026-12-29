@@ -152,6 +152,7 @@ let failed;
 
   // The question stands in the chat that asked it, with the side panel of that chat. The user stays in theirs.
   const chosen = page.locator('#projects #tree .row.current .name'),tree = find('#docFiles .file-tree'),fileNamed = name => tree.locator('.tree-row').getByText(name,{exact:true});
+  await page.waitForFunction(() => messages.some(({message}) => message?.message?.method === 'session/resume' && message.message.params.sessionId === 'site'));
   assert.deepEqual(await resumed(),['shop','site'],'the chat that asks opens');
   await openView(app,'Files');
   await fileNamed('log.md').waitFor({state:'attached'});

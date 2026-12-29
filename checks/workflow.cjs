@@ -105,7 +105,7 @@ function playHost(profiles) {
   const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[model]}],home:'/home/user',folders:['~'],settings});
   window.savedSettings = [];
   window.playApp = message => {
-    if (message.op === 'join') ready();
+    if (message.op === 'join') return ready();
     if (message.op !== 'change_settings') return;
     if (window.refuses) return send({op:'error',id:message.id,message:'The disk is full'});
     savedSettings.push(settings = message.settings);
@@ -117,7 +117,8 @@ function playHost(profiles) {
     postMessage(message);
     if (message.type === 'agents') setTimeout(playApp,0,message.message);
   };
-  playApp({op:'join'});
+  // Settings has the page only when the host has answered.
+  return playApp({op:'join'});
 }
 async function checkHost(browser) {
   const page = await openPage(browser,560);
