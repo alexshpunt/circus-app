@@ -46,6 +46,7 @@ function start(t,{mode = 'on'} = {}) {
     process.stdout.write(fs.readFileSync(folder + '/' + name, 'utf8'));`);
   program('hc',`
     const started = fs.existsSync(folder + '/agents') ? JSON.parse(fs.readFileSync(folder + '/agents', 'utf8')) : [];
+    if (args[0] === 'send' && fs.existsSync(folder + '/isBlocked') && args.includes('${OPEN}')) throw new Error('The program is blocked');
     if (args[0] === 'ls') console.log(JSON.stringify({terminals: args[1] !== '--label' ? started : args[2] === 'circus=open' ? [{address: '${OPEN}'}] : []}));
     else fs.appendFileSync(folder + '/messages', JSON.stringify(args) + '\\n');
     if (args[0] !== 'agents') return;
@@ -116,6 +117,8 @@ function start(t,{mode = 'on'} = {}) {
     setAway: isAway => isAway ? writeFileSync(at('isAway'),'') : rmSync(at('isAway')),
     /** From now on a start of an agent gives an error, but the agent can be there. */
     breakStarts: () => writeFileSync(at('isBroken'),''),
+    /** The open chat waits for the answer of its user. */
+    block: () => writeFileSync(at('isBlocked'),''),
     /** The last agent ends its turn. */
     rest: () => writeFileSync(at('agents'),JSON.stringify(JSON.parse(lines('agents')[0]).map(agent => ({...agent,status:'done'})))),
     messages: () => lines('messages').map(line => JSON.parse(line)),
@@ -332,6 +335,47 @@ test('a red Windows check blames nobody, and after three runs the last commit th
   }
   goesTo(messages()[0],OPEN,last.slice(0,7),'windows.yml is unstable','is not blamed');
 });
+test('a green run of one workflow says nothing about an unstable check of the other',t => {
+  for (const [red,green] of [['windows','ci'],['ci','windows']]) {
+    const {commit,push,look,messages} = start(t),fail = {workflow:red,failed:['chat']};
+    push({workflow:'windows'});
+    for (let count = 0; count < 3; count++) push(fail);
+    look();
+    for (let count = 0; count < 3; count++) {
+      commit({chat:'other'});
+      push({workflow:green});
+      look();
+    }
+    push(fail);
+    look();
+    assert.equal(messages().length,1,red);
+  }
+});
+test('a chat that takes no message does not stop the message to another one',t => {
+  const {commit,push,look,messages,block} = start(t);
+  block();
+  commit({breaks:['chat']});
+  commit({breaks:['files'],chat:'closed'});
+  push({failed:['chat','files']});
+  look({status:1});
+  assert.deepEqual(messages().map(([command]) => command),['agents']);
+  assert.ok(messages()[0].at(-1).includes('files sees no button'));
+});
+test('the agent of an unstable check keeps its place until the check is steady',t => {
+  const {commit,push,look,messages,rest} = start(t);
+  commit({files:{'checks/chat.cjs':'1'},chat:'closed'});
+  for (let count = 0; count < 3; count++) push({failed:['chat']});
+  look();
+  rest();
+  const cause = commit({breaks:['files'],chat:'closed'});
+  push({failed:['files']});
+  look();
+  assert.deepEqual(messages().map(([command]) => command),['agents','send']);
+  goesTo(messages()[1],MANAGER,cause.slice(0,7));
+  for (let count = 0; count < 2; count++) push({failed:['files']});
+  look();
+  assert.deepEqual(messages().map(([command]) => command),['agents','send','agents']);
+});
 test('one new agent works at a time, and the manager hears one time about a fault that waits',t => {
   const {commit,push,look,messages,rest} = start(t);
   const breakNext = (name,failed) => {
@@ -405,6 +449,11 @@ test('a keeper that only tries sends nothing and moves nothing',t => {
   look();
   assert.equal(messages().length,1,'What it only printed was told to nobody.');
   assert.equal(main(),green);
+  for (const mode of ['try','on']) {
+    look({mode});
+    look();
+  }
+  assert.equal(messages().length,1,'A try does not lose what was told.');
 });
 test('one command turns the keeper off and on',t => {
   const {first,commit,push,look,messages,alone,main} = start(t),green = commit();

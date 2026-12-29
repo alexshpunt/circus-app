@@ -42,13 +42,14 @@ export function openChatOf(commit) {
 
 export const send = (address,text) => hc('send','--from',SENDER,address,text);
 
-/** One agent works at a time. It has its place until its fault is repaired, also while it waits for CI. */
-export function hasPlace({agents,faults}) {
+/** One agent works at a time. It has its place until its fault is repaired or its check is steady, also while it waits for CI. */
+export function hasPlace({agents,faults,unstable}) {
   if (agents.filter(({startedAt}) => Date.now() - startedAt < DAY).length >= AGENTS_IN_A_DAY) return false;
   const {terminals} = JSON.parse(hc('ls','--json'));
+  const open = [...faults,...Object.values(unstable)];
   return !agents.some(({address}) => {
     const terminal = terminals.find(one => one.address === address);
-    return terminal && (['working','blocked'].includes(terminal.status) || faults.some(({told}) => told === address));
+    return terminal && (['working','blocked'].includes(terminal.status) || open.some(({told}) => told === address));
   });
 }
 

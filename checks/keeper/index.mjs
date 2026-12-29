@@ -2,7 +2,7 @@
 // Keeps develop repaired and main green, see "The keeper of develop" in docs/development.md.
 //   node checks/keeper/index.mjs <folder>              looks once at the runs of CI and does what they ask for
 //   node checks/keeper/index.mjs <folder> on|off|try   turns it on or off. try: it only prints what it would do
-// The folder has config.json and gets state.json:
+// The folder has config.json, and gets state.json and, for the mode try, tried.json:
 //   mode     on, off or try
 //   run      the program that runs a check: it gets a commit and a script for the shell
 //   folder   the checkout where a new agent starts
@@ -27,7 +27,7 @@ const ROW = 3;
 const FAILED_LOOKS = 3;
 
 const [folderName = '',wanted] = process.argv.slice(2),folder = path.resolve(folderName);
-const configFile = path.join(folder,'config.json'),stateFile = path.join(folder,'state.json');
+const configFile = path.join(folder,'config.json');
 const readJson = file => JSON.parse(readFileSync(file,'utf8'));
 function writeJson(file,value) {
   writeFileSync(file + '.new',JSON.stringify(value,null,2) + '\n');
@@ -44,14 +44,14 @@ if (config.mode === 'off') process.exit();
 process.chdir(new URL('../../',import.meta.url).pathname);
 
 const isOn = config.mode === 'on';
+// What the keeper only printed was told to nobody. And a try must not lose what was told, or the count of the agents.
+const stateFile = path.join(folder,isOn ? 'state.json' : 'tried.json');
 // faults: check, error, url, and the commit if it is proven. firstError is there if the check failed in another way on the commit.
 // unstable: check -> the IDs of its red runs. After a row of them also the urls, and the commit that changed the check last.
 // Both have told, the address that got the message, and waits, if no agent could start for it.
 // results: of the search that is not at its end, so a restart goes on with it. agents: address and time of each start.
-const EMPTY = {mode:config.mode,faults:[],unstable:{},results:{},examined:{},agents:[],failedLooks:0};
-const saved = existsSync(stateFile) && readJson(stateFile);
-// What the keeper only printed was told to nobody.
-const state = saved?.mode === config.mode ? saved : EMPTY;
+const EMPTY = {faults:[],unstable:{},results:{},examined:{},agents:[],failedLooks:0};
+const state = existsSync(stateFile) ? readJson(stateFile) : EMPTY;
 const save = () => writeJson(stateFile,state);
 const say = text => console.log(text);
 const keyOf = run => `${run.id}/${run.attempt}`;
@@ -107,10 +107,14 @@ function countUnstable(check,run,runs) {
   entry.urls = row.map(({url}) => url);
 }
 
-/** A message that nobody got yet is out of date after one green run. After a sent one, the check must show that it is steady. */
-function forgetSteady(run,runs) {
-  for (const [check,entry] of Object.entries(state.unstable)) {
-    if (entry.commit && isGreen(run,check) && (!entry.told || isWholeRow(rowFrom(run,runs),one => isGreen(one,check)))) state.unstable[check] = {runs:entry.runs};
+/**
+ * A message that nobody got yet is out of date after one green run. After a sent one, the check must show that it is steady.
+ * @param {string[]} checks Those of this workflow: its runs tell nothing about the others.
+ */
+function forgetSteady(checks,run,runs) {
+  for (const check of checks) {
+    const entry = state.unstable[check];
+    if (entry?.commit && isGreen(run,check) && (!entry.told || isWholeRow(rowFrom(run,runs),one => isGreen(one,check)))) state.unstable[check] = {runs:entry.runs};
   }
 }
 
@@ -139,7 +143,7 @@ async function findProven(check,run,runs) {
 async function examine(run,runs) {
   const {ok,failed,unnamed} = checksOf(run),all = checksIn(run.commit);
   close(({check}) => ok.includes(check) || !all.includes(check));
-  forgetSteady(run,runs);
+  forgetSteady(all,run,runs);
   for (const job of unnamed) say(`The job ${job} failed outside of the checks`);
   for (const check of failed) {
     let fault = state.faults.find(one => one.check === check);
@@ -162,7 +166,7 @@ async function examine(run,runs) {
 
 /** This check needs Windows, so nothing can prove which commit broke it. A rerun on GitHub can need the approval of a person. */
 function examineWindows(run,runs) {
-  forgetSteady(run,runs);
+  forgetSteady([WINDOWS],run,runs);
   if (!run.passed) countUnstable(WINDOWS,run,runs);
 }
 
@@ -212,40 +216,39 @@ async function closeRepaired(faults) {
   return faults.filter(fault => !repaired.has(fault));
 }
 
-async function tellAll() {
-  for (const {commit,items,isProven,textOf} of messagesToSend()) {
-    const chat = isOn ? openChatOf(commit) : undefined;
-    const mustWait = isOn && !chat && !hasPlace(state);
-    if (mustWait && items.some(({waits}) => waits)) continue;
-    const left = isProven ? await closeRepaired(items) : items;
+async function tell({commit,items,isProven,textOf}) {
+  const chat = isOn ? openChatOf(commit) : undefined;
+  const mustWait = isOn && !chat && !hasPlace(state);
+  if (mustWait && items.some(({waits}) => waits)) return;
+  const left = isProven ? await closeRepaired(items) : items;
+  save();
+  if (!left.length) return;
+  stopIfChanged();
+  const text = textOf(left);
+  if (mustWait) {
+    send(config.manager,waitingText(text));
+    for (const item of left) item.waits = true;
     save();
-    if (!left.length) continue;
-    stopIfChanged();
-    const text = textOf(left);
-    if (mustWait) {
-      send(config.manager,waitingText(text));
-      for (const item of left) item.waits = true;
-      save();
-      continue;
-    }
-    let reader = chat ?? 'nobody, because the keeper only tries,';
-    if (chat) send(chat,text);
-    else if (isOn) {
-      // It counts before the start: a start that gives an error can have made an agent, and the next look tries again.
-      const agent = {startedAt:Date.now()};
-      state.agents.push(agent);
-      save();
-      reader = agent.address = startAgent(config,text);
-    }
-    for (const item of left) item.told = reader;
-    save();
-    say(`${reader} got this message:\n${text}`);
+    return;
   }
+  let reader = chat ?? 'nobody, because the keeper only tries,';
+  if (chat) send(chat,text);
+  else if (isOn) {
+    // It counts before the start: a start that gives an error can have made an agent, and the next look tries again.
+    const agent = {startedAt:Date.now()};
+    state.agents.push(agent);
+    save();
+    reader = agent.address = startAgent(config,text);
+  }
+  for (const item of left) item.told = reader;
+  save();
+  say(`${reader} got this message:\n${text}`);
 }
 
-// A step that fails, such as one without a network, does not stop the others. The next look tries it again.
+// A step that fails, such as one without a network or a message to a chat that waits for its user, does not stop the others.
+// The next look tries it again.
 const errors = [];
-for (const step of [moveMain,() => examineNewest(WINDOWS,examineWindows),() => examineNewest(CHECKS,examine),tellAll]) {
+async function attempt(step) {
   try {
     await step();
   } catch (error) {
@@ -254,6 +257,10 @@ for (const step of [moveMain,() => examineNewest(WINDOWS,examineWindows),() => e
     process.exitCode = 1;
   }
 }
+await attempt(moveMain);
+await attempt(() => examineNewest(WINDOWS,examineWindows));
+await attempt(() => examineNewest(CHECKS,examine));
+for (const message of messagesToSend()) await attempt(() => tell(message));
 state.failedLooks = errors.length ? state.failedLooks + 1 : 0;
 if (!errors.length) state.hasComplained = false;
 save();
