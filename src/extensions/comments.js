@@ -48,7 +48,8 @@ module.exports = function createComments({viewers,contents,panels}) {
         createTarget(options) {
           const target = createTarget({...guardAll(options),format:contents.format}),stop = contents.collect(target);
           forget.push(stop);
-          return {...target,close:stop};
+          // The same object, because contents finds the field of a target by it.
+          return Object.assign(target,{close:stop});
         },
         /** Goes to a comment of a target. Returns false when no open view shows it, such as one on a file. */
         reveal:contents.reveal,
