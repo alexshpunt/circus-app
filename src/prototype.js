@@ -560,7 +560,8 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
   },
   chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
   draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
-  isOffline:()=>disconnected||connecting,isCalling:()=>!!speechMode,
+  isOffline:()=>disconnected||connecting,isRecording:()=>speechMode==='dictate',
+  conversation:{isOn:()=>speechMode==='voice',point:()=>pointInCall()},
   composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
   reviewPicture,pictureToolbar,markedPicture
 });
@@ -610,7 +611,7 @@ chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'},
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording',isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });

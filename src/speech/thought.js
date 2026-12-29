@@ -14,7 +14,8 @@ function join(pieces) {
 }
 /**
  * transcribe(samples): resolves with the words. isFinished(words): resolves with true for a complete thought.
- * send(samples, words): words is a promise, which gives undefined when nobody could read a piece. clock: {after, cancel}.
+ * send(samples, words, goesOn): words is a promise, which gives undefined when nobody could read a piece. goesOn: a mark of
+ * the user parts the thought here. clock: {after, cancel}.
  */
 module.exports = function createThought({transcribe,isFinished,send,clock}) {
   let pieces = [],timer,turn = 0;
@@ -25,12 +26,12 @@ module.exports = function createThought({transcribe,isFinished,send,clock}) {
   function add(samples) {
     pieces.push({samples,words:transcribe(samples).catch(error => {console.warn('A piece has no words:',error)})});
   }
-  function sendAll() {
+  function sendAll(goesOn = false) {
     clock.cancel(timer);
     turn++;
     const given = pieces;
     pieces = [];
-    if (given.length) send(join(given),wordsOf(given));
+    if (given.length) send(join(given),wordsOf(given),goesOn);
   }
   async function consider() {
     const own = ++turn,words = await wordsOf(pieces);
@@ -42,7 +43,7 @@ module.exports = function createThought({transcribe,isFinished,send,clock}) {
       let wait = WITHOUT_JUDGE_MS;
       try { wait = await isFinished(words) ? 0 : MOST_MS; } catch (error) { console.warn('Nobody told whether the thought is complete:',error); }
       if (own !== turn) return;
-      if (wait) timer = clock.after(sendAll,wait); else sendAll();
+      if (wait) timer = clock.after(() => sendAll(),wait); else sendAll();
     }
   }
   return {
@@ -55,6 +56,11 @@ module.exports = function createThought({transcribe,isFinished,send,clock}) {
       clock.cancel(timer);
       add(samples);
       consider();
+    },
+    /** What the user said before a mark goes at once. samples: the words that nobody added yet, if there are some. */
+    part(samples) {
+      if (samples) add(samples);
+      sendAll(true);
     },
     /** The conversation ends. rest: the samples of a sentence without its pause, if there are some. */
     finish(rest) {

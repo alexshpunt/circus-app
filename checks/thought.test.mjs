@@ -102,3 +102,17 @@ test('nothing is lost when a service fails or the conversation ends',async t => 
   await settled();
   assert.deepEqual([ended.sent,ended.timers.size],[[[3,'Look at the']],0]);
 });
+
+test('a mark sends the words before it at once, without the judge, and tells that more comes',async () => {
+  const goesOn = [],thought = createThought({transcribe:async () => 'Look at',isFinished:async () => false,clock:{after:() => 1,cancel() {}},
+    send:(samples, words, more) => goesOn.push([samples.length,more])});
+  thought.began();
+  thought.ended(new Float32Array(3));
+  await settled();
+  assert.deepEqual(goesOn,[]);
+  thought.part();
+  thought.part();
+  thought.part(new Float32Array(2));
+  assert.deepEqual(goesOn,[[3,true],[2,true]]);
+  assert.equal(thought.isOpen(),false);
+});

@@ -5,7 +5,9 @@ const WRITTEN = /!\[Voice message\]\((?:<[^>]*>|[^)]*)\)/g;
 // Tells the agent that the user listens and talks. The user does not see it. A piece can end in the middle of a thought.
 const IN_CONVERSATION = '<voice-conversation answer-with="hc voice say"/>';
 const PIECE_OF_CONVERSATION = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
-const MARKS = /<voice-conversation answer-with="hc voice say"[^<>]*\/>/g;
+// How to talk, and the end of the talk. They stand after the words, because the first words of a chat can become its name.
+const rules = require('speech/talk-rules');
+const MARKS = /<voice-conversation answer-with="hc voice say"[^<>]*\/>|<voice-conversation-(rules|ended)>[^]*?<\/voice-conversation-\1>/g;
 
 const withoutAddress = text => text.replace(WRITTEN,`![${NAME}]()`);
 
@@ -13,9 +15,20 @@ module.exports = {
   NAME,
   IN_CONVERSATION,
   PIECE_OF_CONVERSATION,
+  RULES:`<voice-conversation-rules>\n${rules.RULES}\n</voice-conversation-rules>`,
+  ENDED:`<voice-conversation-ended>${rules.ENDED}</voice-conversation-ended>`,
+  /** The content of a prompt with lines for the agent around it, see linesOfTalk() in talk.js. */
+  wrap(content,{before,after}) {
+    const [first] = content,last = content.at(-1);
+    if (before && first?.type === 'text') first.text = before + '\n\n' + first.text;
+    else if (before) content.unshift({type:'text',text:before});
+    if (after && last?.type === 'text') last.text += '\n\n' + after;
+    else if (after) content.push({type:'text',text:after});
+    return content;
+  },
   /** The words of the user can go on after this message. */
   isPiece:text => text.includes(PIECE_OF_CONVERSATION),
-  withoutConversation:text => text.replace(MARKS,'').trimStart(),
+  withoutConversation:text => text.replace(MARKS,'').trim(),
   write:address => `![${NAME}](${address.startsWith('attachment:') ? address : `<${address}>`})`,
   /** Where the recordings of a text are. */
   addresses:text => [...text.matchAll(WRITTEN)].map(([written]) => written.slice(written.indexOf('](') + 2,-1).replace(/^<|>$/g,'')),

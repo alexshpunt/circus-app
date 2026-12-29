@@ -20,8 +20,8 @@ const COLLECTOR = `registerProcessor('frames',class extends AudioWorkletProcesso
 });`;
 
 /**
- * began() runs when the user starts to speak, ended(samples) after a pause, and lost() when the microphone is
- * gone. inPieces: see turns.js. Fails without a microphone. Returns {level(), close()}.
+ * began() runs when the user starts to speak, ended(samples, isCut) after a pause, and lost() when the microphone is
+ * gone. inPieces, isCut: see turns.js. Fails without a microphone. Returns {level(), cut(done), close()}.
  */
 module.exports = async function openEar({began,ended,lost,inPieces}) {
   const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -48,6 +48,7 @@ module.exports = async function openEar({began,ended,lost,inPieces}) {
   return {
     /** How loud it is now, from 0 to 1. */
     level:() => level,
+    cut:hear.cut,
     /** Gives the samples of a sentence without its pause, if the user speaks now. */
     close() {
       close();
