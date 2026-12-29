@@ -203,7 +203,7 @@ const scenarios = {
       await app.locator('#call').evaluate(async row => {while (!(Number(row.style.getPropertyValue('--voice')) > .3)) await new Promise(requestAnimationFrame)});
       await page.waitForTimeout(1000);
       await app.locator('.feedback-popup:visible [data-act="👍"]').click();
-      await app.locator('#chat .bubble',{hasText:'There are twelve mugs.'}).last().waitFor();
+      await app.locator('#chat .bubble:visible',{hasText:'There are twelve mugs.'}).last().waitFor();
     };
     try {
       model.answer('How many mugs?','There are twelve mugs.');
