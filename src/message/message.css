@@ -10,6 +10,12 @@
 /* A waiting message is not a sheet yet. */
 #chat #queued .bubble{color:var(--muted);background:transparent;border:1px dashed var(--hairline);box-shadow:none}
 @media(max-width:680px){#chat .bubble{max-width:88%}}
+/* The user edits this message: the field stands in its place. */
+#chat .edits>:is(.u-wrap,.acts){display:none}
+.message-edit{display:grid;gap:8.8px}
+.message-edit small{flex:1 1 240px;color:var(--muted);font-size:12px;line-height:17px;overflow-wrap:anywhere}
+.message-edit small.failed{color:var(--err)}
+.message-edit[inert]{opacity:.65}
 /* What the user said, below the player of a voice message. */
 .joined-sound audio {display:block;width:min(100%,420px)}
 .joined-sound:not(:empty) {width:420px;max-width:100%}

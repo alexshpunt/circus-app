@@ -1,14 +1,8 @@
 // A new chat goes on from an earlier answer of another chat. Run: node --test checks/fork-chat.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { load } from './load-modules.mjs';
+import { answer, cursor, openChat, user } from './lib/chat-host.mjs';
 
-const createRealChat = load('real/chat');
-
-const text = value => ({type:'text',text:value});
-const user = (messageId, value) => ({sessionUpdate:'user_message',messageId,content:[text(value)]});
-const answer = (messageId, value) => ({sessionUpdate:'agent_message',messageId,content:[text(value)]});
-const cursor = (cursorId, position, messageId) => ({sessionUpdate:'cursor_update',cursorId,anchor:{type:'message',messageId,position},capabilities:{fork:{}}});
 const SOURCE = [user('u1','How many mugs?'),answer('a1','Twelve.'),cursor('c1','after','a1'),
   user('u2','And plates?'),cursor('c2','before','u2'),answer('a2','Nine.'),
   user('u3','And spoons?'),answer('a3','Thirty.')];
@@ -16,46 +10,7 @@ const CUT = SOURCE.slice(0,3);
 // Claude Code gives the messages of a copy new IDs.
 const COPY = [user('n1','How many mugs?'),answer('m1','Twelve.'),cursor('n9','after','m1')];
 
-// A host with the history of the source. `s1` is a chat with that session, and `fork` one that goes on from a place in it.
-function open(real) {
-  const asked = [],failures = [],problems = [],state = {harness:'claude',folder:'~',model:'',level:''},agent = {id:'claude',options:[]};
-  let take;
-  const say = (direction, message) => take({time:new Date().toISOString(),direction,message});
-  const answers = {
-    'session/fork':() => ({sessionId:'s2'}),
-    'session/resume'() {
-      const id = 'r1';
-      say('to_agent',{id,method:'session/resume',params:{replayFrom:{type:'start'}}});
-      for (const update of COPY) say('from_agent',{method:'session/update',params:{update}});
-      say('from_agent',{id,result:{}});
-      say('from_agent',{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle'}}});
-      return {};
-    },
-    'session/prompt':() => ({})
-  };
-  const link = {
-    on:() => link,agents:() => [agent],home() {},onRestart() {},
-    follow(harness, session, listen) {
-      take = listen;
-      return () => {};
-    },
-    async page(harness, session, before) {
-      asked.push(['page',session,before]);
-      return {updates:before === 'cursorId/c1' ? CUT : before ? [] : SOURCE};
-    },
-    history:async () => ({lines:[],since:new Date().toISOString()}),
-    async request(harness, method, params) {
-      await undefined;
-      asked.push([method,params.sessionId,...(params.cursorId ? [params.cursorId] : [])]);
-      return answers[method]();
-    }
-  };
-  const chat = createRealChat({links:link,saved:real.session,fork:real.fork,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
-    pictures:{toContent:async value => [text(value)]},
-    ui:{changed() {},stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message)}});
-  const texts = () => chat.conversation.turns.flatMap(turn => [turn.user,...turn.responses.map(response => response.text)]);
-  return {chat,asked,failures,problems,answers,texts};
-}
+const open = real => openChat(real,{replay:COPY,page:before => ({updates:before === 'cursorId/c1' ? CUT : before ? [] : SOURCE})});
 const PLACE = {session:'s1',cursor:'c1',before:'cursorId/c1'};
 const settled = () => new Promise(resolve => setTimeout(resolve,100));
 
@@ -74,7 +29,7 @@ test('without a mark after the answer, the one before the next message serves',a
   const {chat} = open({session:'s1'});
   await chat.restore({asleep:true});
   const {turns,cursors} = chat.conversation;
-  cursors.delete('after a1');
+  cursors.take({cursorId:'c1',capabilities:null});
   assert.deepEqual(chat.forkPlace(turns[0],'a1',true),{session:'s1',cursor:'c2',before:'messageId/u2'});
 });
 

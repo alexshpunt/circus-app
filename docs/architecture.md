@@ -41,6 +41,12 @@ The agent marks the places where it can fork a session, with a cursor of ACP v2 
 
 The chat keeps `{session, cursor, before}` of its source until the first message. Then it asks for `session/fork` with the cursor and for a replay of the new session, which takes the place of the turns of the source. The IDs in a copy can be others, so the chat joins both from their end. An agent with ACP v1 has no cursors and forks only the whole session. A session of an agent that started before Circus took cursors has no marks until the agent tells it again.
 
+### An edit takes the session back
+
+[An edit of a sent message](./chat-menu.md#edit-a-sent-message) uses `session/rewind` of ACP v2 with the cursor before the message. Only a cursor that has the capability `rewind` can do it. The agent tells `session_rewound` before its answer. The chat then removes the turns after the place, the host removes them from its history, and both drop what extensions stored there. The new text goes out as a normal message after that, so a failure of one step never loses the text.
+
+Pi has no such request, so the host moves it with a command of its bridge. Its file keeps the old branch, but nothing in Circus shows it. An agent with ACP v1, such as OpenCode, cannot go back. Claude Code does not go back to before its newest compaction.
+
 ### Any machine
 
 Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.

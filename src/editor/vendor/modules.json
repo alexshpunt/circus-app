@@ -365,8 +365,14 @@
   "real/session-list": [
     "../../real/session-list.js"
   ],
+  "message/edit": [
+    "../../message/edit.js"
+  ],
   "message/fork": [
     "../../message/fork.js"
+  ],
+  "real/cursors": [
+    "../../real/cursors.js"
   ],
   "real/fork-place": [
     "../../real/fork-place.js"

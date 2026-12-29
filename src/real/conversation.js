@@ -115,7 +115,7 @@ module.exports = function createConversation(options) {
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
     next.audio ??= current.audio;
-    if (!isCopy) next.keepCursors(current.cursors);
+    if (!isCopy) next.cursors.keep(current.cursors);
     isCopy = false;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);

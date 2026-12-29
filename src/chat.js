@@ -128,6 +128,7 @@ $('main').addEventListener('click',event=>{
   if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
   if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
   if(b.matches('[data-copy-message],[data-open-sender]')){event.preventDefault();return agentMessages.press(b)}
+  if(b.hasAttribute('data-edit'))return editButton.press(b.closest('.turn'));
   if(b.hasAttribute('data-fork'))return forkButton.press(b,b.closest('.turn').turn);
   if(b.hasAttribute('data-comment-call')){event.preventDefault();return contents.commentStep(b.closest('.call,.thought'))}
   const call=b.closest('.call');
