@@ -4,13 +4,12 @@
 let renaming;
 
 function projectMenu(project) {
-  const look = projectAppearance(project),color = colorValue(look.color);
-  // Each icon shows what is set now.
+  const look = projectAppearance(project);
   return [
-    {head:project.name,icon:projectIcon(look),color},
+    {head:project.name,icon:projectIcon(look),color:colorValue(look.color)},
     {name:'Rename',key:'F2',icon:actionIcon('rename'),run:() => renameProject(project)},
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
-    {name:'Change Color',icon:color ? `<span class="color-dot" style="background:${color}"></span>` : '<span class="look-none"></span>',run:() => changeProjectColor(project)},
+    {name:'Change Color',icon:actionIcon('palette'),run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
     ...visibilityRow(project),
     {},
