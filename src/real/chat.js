@@ -116,8 +116,11 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     const offered = !models.length || models.some(({key}) => key === wanted.model);
     const model = (offered ? wanted.model : undefined) ?? known.model ?? '';
     // The agent tells only the levels of its current model.
-    const levels = model !== known.model && model === usual.model && usual.levels || known.levels;
-    const level = [wanted.level,known.level].find(value => levels.includes(value)) ?? '';
+    const isOther = model !== known.model,usualLevels = isOther && model === usual.model && usual.levels;
+    const levels = usualLevels || known.levels;
+    // Nobody told the levels of another model yet, so the wanted one stays until the session tells them.
+    const takesAny = isOther && !usualLevels;
+    const level = [wanted.level,known.level].find(value => levels.includes(value) || takesAny && value) ?? '';
     return {models,model,levels,level};
   }
   function showOptions() {
@@ -201,9 +204,10 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       await ask('session/resume',{...setup,...(!conversation.whole && {replayFrom:{type:'start'}})});
       await meet();
     } else {
-      // The session starts with what the user sees, also when the agent has another default by now.
-      wanted.model ??= state.model;
-      wanted.level ??= state.level;
+      // The session starts with what the user sees, also when the agent has another default by now or does not offer the
+      // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
+      wanted.model = state.model || wanted.model;
+      wanted.level = state.level || wanted.level;
       const result = await link().request(harness,'session/new',setup);
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
@@ -248,7 +252,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     await link().learned;
     // The user chose another agent meanwhile.
     if (own !== lastLearn) return;
-    showOptions();
+    // The composer has to show what the session starts with.
+    changed();
     if (!options().length && !opening) await learnOptions(link(),state.harness,state.folder,changed);
   }
   // The levels depend on the model, so the model goes first.
