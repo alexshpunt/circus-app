@@ -14,7 +14,7 @@ function createCore() {
   let chosen,asked = 0;
   const used = () => keys.has(chosen) ? chosen : [...keys.keys()][0] ?? null;
   return {keys,used,asked:() => asked,async run([group,action,id,,key]) {
-    assert.equal(group,'search-services');
+    if (group !== 'search-services') return {error:'Another extension asks this.'};
     if (action === 'credit') {
       asked++;
       return {services:services.filter(({id}) => keys.has(id)).map(({id,name}) => ({id,name,page:'https://billing.example/',text:id === 'serper' ? '1,200 credits left.' : 'The balance is only on its website.'}))};
