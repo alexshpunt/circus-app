@@ -225,6 +225,7 @@ async function checkAttachments(page) {
   await editor.pressSequentially('Second');
   assert.equal(await shelf.isVisible(),false,'the shelf goes away');
   assert.deepEqual(await blocks(),['one.png two.png','First','Second'],'the caret stays in its place');
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/draft-attachments.png'});
   assert.ok((await pictures.first().boundingBox()).height <= 64,'a picture in the low field is as small as on the shelf');
 
   // Undo takes the words back and never a file.
@@ -239,12 +240,15 @@ async function checkAttachments(page) {
   assert.match((await blocks()).at(-1),/three\.png/);
 
   // An empty draft starts with the shelf again, and Undo brings the files back.
+  const full = await blocks();
+  // The editor joins changes within half a second into one step of Undo.
+  await page.waitForTimeout(700);
   await editor.press('Control+a');
   await editor.press('Backspace');
   await input.waitFor();
   await input.press('Control+z');
   await editor.waitFor();
-  assert.equal(await pictures.count(),3);
+  assert.deepEqual(await blocks(),full);
   await editor.press('Control+a');
   await editor.press('Backspace');
   await input.waitFor();
