@@ -132,18 +132,66 @@ const {openView} = require('./lib/panel.cjs');
   }
   await page.setViewportSize({width:1920,height:900});
 
-  // A width that the user set stays, and a double click brings the automatic one back.
-  const grip = at('#divider'),automatic = (await pane()).panel;
-  await grip.press('ArrowRight');
-  await grip.press('ArrowRight');
-  assert.equal((await pane()).panel,automatic - 32);
+  // A width that the user set stays: after the panel was closed, in another window size and after a visit to another chat.
+  const grip = at('#divider'),size = async () => (await pane()).panel,automatic = await size();
+  const drag = async by => {
+    const {x,width,y,height} = await grip.boundingBox();
+    await page.mouse.move(x + width/2,y + height/2);
+    await page.mouse.down();
+    if (by) await page.mouse.move(x + width/2 + by,y + height/2,{steps:4});
+    await page.mouse.up();
+  };
+  await drag(100);
+  assert.equal(await size(),automatic - 100);
   await at('#closePane').click();
   await at('#actToggle').click();
+  assert.equal(await size(),automatic - 100);
+  await page.setViewportSize({width:2200,height:900});
+  assert.equal(await size(),automatic - 100,'the panel does not grow with the window');
+  await page.setViewportSize({width:1920,height:900});
+  // The width of the text for a chat alone has nothing to do with the panel.
+  await at('#closePane').click();
   await choose('Medium');
-  assert.equal((await pane()).panel,automatic - 32);
+  await choose('Wide');
+  await at('#actToggle').click();
+  assert.equal(await size(),automatic - 100);
+  // A size in the menu is a later choice, so the panel follows the text again. This is so for the same size too.
   await choose('Narrow');
+  assert.equal(await size(),automatic,'the same size resets the panel');
+  await page.setViewportSize({width:2200,height:900});
+  assert.equal(await size(),automatic + 280,'the panel grows with the window');
+  await page.setViewportSize({width:1920,height:900});
+  await drag(100);
+  await choose('Medium');
+  assert.equal(await size(),automatic - (LINES.Medium - LINES.Narrow));
+  await choose('Narrow');
+  assert.equal(await size(),automatic);
+  await grip.press('ArrowRight');
+  await grip.press('ArrowRight');
+  assert.equal(await size(),automatic - 32);
   await grip.dblclick();
-  assert.equal((await pane()).panel,automatic);
+  assert.equal(await size(),automatic);
+  // A press on the edge without a move sets no width.
+  await drag(0);
+  await page.setViewportSize({width:2200,height:900});
+  assert.equal(await size(),automatic + 280);
+  await page.setViewportSize({width:1920,height:900});
+
+  // The choice in one chat leaves the width that the user set in another one.
+  await drag(60);
+  await open('Website');
+  if (!await at('#main.split').count()) await page.keyboard.press('Control+j');
+  await choose('Medium');
+  await choose('Narrow');
+  assert.equal(await size(),automatic);
+  await open('Product name');
+  assert.equal(await size(),automatic - 60);
+  await reloadNative(page);
+  await open('Product name');
+  await at('#main.split').waitFor();
+  assert.equal(await size(),automatic - 60,'the width is there after a start of the app');
+  await grip.dblclick();
+  assert.equal(await size(),automatic);
 
   // The dots stay in the header of the chat. An expanded panel hides the text and its button.
   await at('#expandPanel').click();
