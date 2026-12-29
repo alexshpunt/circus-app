@@ -1,5 +1,5 @@
-const {tools:selectionTools}=selectionToolbar(composerIcon,{},false,false);
-const {tools:commentTools}=selectionToolbar(composerIcon,{reaction:'👍'},true,false);
+const {tools:selectionTools}=selectionToolbar(composerIcon,{},false,false,true,'off');
+const {tools:commentTools}=selectionToolbar(composerIcon,{reaction:'👍'},true,false,true,'off');
 section('overlays','Overlays','Everything else that opens over the content. Lists of actions are in Menus. Each one has a shadow, closes on Escape and returns the focus.',[
   {id:'model-menu',name:'Model menu',note:'Providers on the left, models on the right. The search covers both. The chosen row is pushed in, and the line below tells about the marked model.',html:()=>button('Open models'),
     setup:root=>viewBlock(root,sampleModels)},
@@ -8,7 +8,7 @@ section('overlays','Overlays','Everything else that opens over the content. List
   {id:'level-scale',name:'Level scale',note:'The ring marks the default of the model. Hover over a stop to see its name. The scale stays open while you try levels.',html:()=>button('Open levels'),
     setup:root=>viewBlock(root,()=>product.levelPicker({levels:product.sharedLevels,normal:'medium',level:'high',set(){}}))},
   {id:'selection-toolbar',name:'Toolbar over a selection',note:'Shows after the user selects text in a reply.',html:()=>'<div class="format-menu format-bar feedback-popup" style="position:static;width:max-content;max-width:100%">'+selectionTools+'</div>'},
-  {id:'comment-popup',name:'Comment popup',note:'Opens from the toolbar, over the chat and over a file in Files. Comment is pushed in while the field is open. The reactions share one plate.',html:()=>'<div class="format-menu feedback-popup wide" style="position:static;max-width:100%">'+commentTools+'<textarea rows="2" aria-label="Comment or question" placeholder="Comment or ask a question…"></textarea><div class="edit-actions"><button class="minibtn">Ask agent</button><button class="minibtn">Add to draft</button><button class="mainbtn">Send now</button></div></div>'},
+  {id:'comment-popup',name:'Comment popup',note:'Opens from the toolbar, over the chat and over a file in Files. Comment is pushed in while the field is open. The microphone is pushed in during a recording, and is there only when the message field has one. The reactions share one plate.',html:()=>'<div class="format-menu feedback-popup wide" style="position:static;max-width:100%">'+commentTools+'<textarea rows="2" aria-label="Comment or question" placeholder="Comment or ask a question…"></textarea><div class="edit-actions"><button class="minibtn">Ask agent</button><button class="minibtn">Add to draft</button><button class="mainbtn">Send now</button></div></div>'},
   {id:'attachments',name:'Attachments',note:'The same shelf in the composer and in a comment, above the text. A click on a picture opens the preview, the cross removes it. Arrows show when the files do not fit.',html:()=>'<div class="format-menu feedback-popup wide" style="position:static;max-width:100%"></div>',
     setup:root=>{
       const assets=new Map(['#4a6fe3','#208579','#b37317','#ba5076'].map((color,i)=>['file-'+i,{name:'Picture '+(i+1),color}]));

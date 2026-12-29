@@ -19,6 +19,7 @@ function stopAgent(item) {
     return true;
   },() => {
     // An agent that still runs must be in sight.
+    operation('Agent did not stop');
     stopping.delete(item);
     Object.assign(item,{awake:true,parked:false});
     reopenAround(item);
@@ -53,6 +54,7 @@ function neighbor(item, closing) {
   return rows[at+1] ?? rows[at-1] ?? topics(state.root).find(stays);
 }
 function putAway(item, closing) {
+  operation('Archive');
   const near = neighbor(item,closing);
   forgetMove();
   const next = closing.map(({id}) => workspace.drop(id)).findLast(id => id && !closing.includes(get(id)));
@@ -77,6 +79,7 @@ function archiveChat(item) {
 const workersOf = chat => helpersOf(chat).flatMap(helper => [helper,...workersOf(helper)]);
 // The agents sleep until a message wakes them.
 function undoArchive(chats, selected) {
+  operation('Undo archive');
   for (const chat of chats) chat.parked = false;
   if (chats.includes(selected)) return selectTopic(selected);
   render(chats[0]);
@@ -135,6 +138,7 @@ async function leave(item, close) {
 // The chat leaves the window with the helpers under it. Those that stay move to the project. A helper that works on
 // stays, and the archived ones go with their owner.
 function removeChat(item, stays = helper => !helper.parked) {
+  operation('Delete');
   for (const helper of item.children.filter(stays)) {
     item.children.splice(item.children.indexOf(helper),1);
     attach(projectOf(item),helper);
@@ -144,12 +148,14 @@ function removeChat(item, stays = helper => !helper.parked) {
     shell.remove(chat);
     forgetOpening(chat);
   }
+  removed(item);
   // The first chat holds the sidebar of the window, so it only goes out of sight until the next start.
   if (item.main) Object.assign(item,{children:[],gone:true});
   else item.parent.children.splice(item.parent.children.indexOf(item),1);
 }
 // An agent closed these helpers for good, and their agents ended already. The focus stays where the user put it.
 function takeAway(chats) {
+  operation('Close helpers');
   const seen = chats.includes(state.selected) && state.selected;
   const stays = chat => chat.type === 'topic' && !chat.parked && !chat.gone && !chats.includes(chat);
   // Who reads a closed helper goes on with the next tab, or with the chat that asked for the helper.

@@ -1,6 +1,6 @@
 // The comments of one review: the popup, the list, the count and the highlights in the text.
 // All views of the side panel use the same ones, so a comment looks and works the same in each.
-const {uses,composerIcon}=require('./core');
+const {uses,composerIcon}=require('./core'),sendBlock=require('./send-block');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();
@@ -63,7 +63,8 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   }
   function close(){
     if(!active)return;
-    if(active.text?.trim()&&!annotations.includes(active))annotations.push(active);
+    // A recording ends with the window and stays in its comment.
+    if((active.text?.trim()||active.attachments?.length||thread.holds()&&!active.erased)&&!annotations.includes(active))annotations.push(active);
     if(active.range&&active.doc.page.contains(getSelection().anchorNode))getSelection().removeAllRanges();
     active=null;
     thread.hide();
@@ -72,6 +73,9 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   // `prepare` brings the document of the note into the panel. It returns false for a note without a popup.
   function show(a,jump=false){
     if(active!==a)close();
+    // Selected words are not a mark yet: the user can select them to copy or to read. The user can point at one thing again.
+    const isMark=a.pin||!a.range&&(!a.place||a.place.element);
+    if(!jump&&isMark&&(!uses(a)||a.mark?.sent)&&documents.isLive?.()&&!sendBlock())return thread.point(a);
     if(prepare(a)===false)return;
     active=a;
     if(jump)bring(a);
@@ -104,7 +108,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   const listening=new AbortController(),{signal}=listening;
   document.addEventListener('pointerdown',e=>{
     dismissed=thread.isOpen();
-    if(e.target.closest('.review-thread')||isCovered()||stays(e,active))return;
+    if(e.target.closest('.review-thread')||thread.holds()||isCovered()||stays(e,active))return;
     close();
   },{capture:true,signal});
   document.addEventListener('keydown',e=>{

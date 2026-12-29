@@ -86,11 +86,17 @@ The browser takes the voice of the agent out of the microphone, so the user need
 
 [The pieces of a thought](../src/speech/thought.js) become text while the user speaks. The computer of the user asks the judge with `hc voice finished`, so its key stays there. When nobody can make the text of a piece, the whole recording goes the usual way, which shows the reason and **Try again**. When the judge does not answer, a pause of 1.2 seconds sends.
 
+A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It takes its place between the recordings at once, and its text can come later, such as after the last line of a drawing. The comments ask only `conversation.isOn()` and `conversation.point()`, so they know nothing of the microphone. What the agent reads about the conversation is in [talk-rules.js](../src/speech/talk-rules.js). The page adds it when it posts the message, and takes it out of what the user sees.
+
 ### Voice messages as text
 
 [The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `hc voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.
 
 An agent that does not hear gets the words as the text of its message, and its own history knows nothing of a recording. So the transcript has `instead`, and the page draws the player in the place of the same words. After the first time it also has the ID of the message, so the same words from the keyboard stay words.
+
+### Each change of the list is one named operation
+
+The functions of the sidebar change its tree in place. The list of projects and chats is the same for all windows, so each change of it must become an operation such as "move this row". One comparison of the tree with the rows before it makes these operations. A function that changes the tree only gives the operation its name, with `operation()` in [operations.js](../src/sidebar/operations.js). So a new function cannot forget a change. What comes with each key and each line of an answer uses `operationLater()`, which compares once a second at most, because each comparison reads the whole list. The comparison never removes a row: only the code that deletes a chat or a project does it, with `removed()`. Then a fault in the comparison cannot delete a chat.
 
 ### Only the chats on the screen draw
 

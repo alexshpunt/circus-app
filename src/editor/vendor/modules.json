@@ -317,6 +317,12 @@
   "speech/ear": [
     "../../speech/ear.js"
   ],
+  "speech/voice-note": [
+    "../../speech/voice-note.js"
+  ],
+  "speech/sample-recorder": [
+    "../../speech/sample-recorder.js"
+  ],
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
@@ -343,6 +349,9 @@
   ],
   "speech/turns": [
     "../../speech/turns.js"
+  ],
+  "speech/talk-rules": [
+    "../../speech/talk-rules.js"
   ],
   "speech/voice-text": [
     "../../speech/voice-text.js"
@@ -585,6 +594,9 @@
   "back-icon": [
     "../../back-icon.js"
   ],
+  "list/rows": [
+    "../../list/rows.js"
+  ],
   "sidebar/back": [
     "../../sidebar/back.js"
   ],
@@ -686,6 +698,7 @@
     "../../sidebar/empty-archive.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
+    "../../sidebar/operations.js",
     "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",

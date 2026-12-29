@@ -495,8 +495,25 @@ document.addEventListener('keydown',e=>{
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
+const voiceNotes=require('speech/voice-note')({
+  assets:host.images,save:saveRecording,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
+  isDeaf:()=>!!real&&!real.takesAudio(),prepare:src=>real.prepareRecording(src),
+  drawSound,clock,reasonOf,changed:()=>extensions.emit('recording')
+});
+// During a conversation the user marks things too, so Escape first closes the window of a comment or stops the tool.
+function givesEscape(e){
+  if(document.querySelector('.feedback-popup:popover-open,.inspect[aria-pressed=true]'))return true;
+  const pen=[...document.querySelectorAll('.drawing')].find(surface=>surface.checkVisibility());
+  // The pen hears only the keys of its own view.
+  if(pen&&!pen.contains(e.target)){
+    e.preventDefault();e.stopImmediatePropagation();
+    pen.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  }
+  return !!pen;
+}
 document.addEventListener('keydown',e=>{
   if(speechMode&&e.key==='Escape'&&!Pop.isOpen()&&!document.querySelector('dialog[open]')){
+    if(speechMode==='voice'&&givesEscape(e))return;
     e.preventDefault();e.stopImmediatePropagation();leaveSpeech()
   }
 },true);
@@ -560,9 +577,10 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
   },
   chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
   draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
-  isOffline:()=>disconnected||connecting,isCalling:()=>!!speechMode,
+  isOffline:()=>disconnected||connecting,isRecording:()=>speechMode==='dictate',
+  conversation:{isOn:()=>speechMode==='voice',point:()=>pointInCall()},
   composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
-  reviewPicture,pictureToolbar,markedPicture
+  reviewPicture,pictureToolbar,markedPicture,voice:voiceNotes
 });
 contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
@@ -605,12 +623,11 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...menuRows.chat].flatMap(draw=>draw()??[])});
-const textWidth=panels&&require('text-width')({chat:$('chat'),choose:width=>window.demo.chooseTextWidth(width),fit(){fitDraftToColumns();followColumns()}});
 chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'},
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });

@@ -52,7 +52,7 @@ function showTranscripts(){
 function drawTranscripts(row){
   const bubble=row.querySelector('.bubble');
   // The words of a joined piece stand in the row of the first one.
-  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc);
+  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc,!!row.thought);
 }
 // The turns whose messages stand in this row, see speech/pieces.js.
 function messagesOf(row){return row.thought??[row.turn]}
@@ -98,6 +98,7 @@ function connectChat(){
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
+    linesAround:linesOfTalk,
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
   }});

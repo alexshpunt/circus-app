@@ -5,6 +5,7 @@
  * Returns {element, update()}.
  */
 module.exports = function createShelf({composerIcon,chevron,marks,jump,remove,status = () => ''}) {
+  const {voice} = require('./core');
   const element = document.createElement('section');
   element.className = 'annotations';
   element.setAttribute('aria-label','Annotations for agent');
@@ -19,8 +20,9 @@ module.exports = function createShelf({composerIcon,chevron,marks,jump,remove,st
     if (mark.reaction) sign.textContent = mark.reaction;
     else sign.innerHTML = composerIcon('comment');
     quote.textContent = `“${mark.passage || mark.quote}”`;
-    const count = mark.attachments?.length;
-    comment.textContent = [mark.comment,count && (count === 1 ? '1 attachment' : count + ' attachments')].filter(Boolean).join(' · ');
+    const all = mark.attachments ?? [],voices = all.filter(voice.isVoice).length,files = all.length - voices;
+    comment.textContent = [mark.comment,voices && (voices === 1 ? 'Voice message' : voices + ' voice messages'),
+      files && (files === 1 ? '1 attachment' : files + ' attachments')].filter(Boolean).join(' · ');
     go.onclick = () => jump(mark);
     away.onclick = () => remove(mark);
     return row;

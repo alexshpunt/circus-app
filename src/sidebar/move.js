@@ -26,6 +26,7 @@ function offerUndo(undo, text) {
 }
 function undoMove() {
   const {restore, item, parent, before, hidden} = state.undo;
+  operation('Undo');
   forgetMove();
   if (restore) return restore();
   moveItem(item,parent,before,false);
@@ -35,6 +36,7 @@ function undoMove() {
 }
 function moveItem(item,parent,before,remember = true) {
   if (!accepts(parent,item)) return;
+  operation('Move');
   const from = item.parent;
   const index = from.children.indexOf(item);
   const next = from.children[index+1];

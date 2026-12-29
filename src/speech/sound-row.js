@@ -10,12 +10,26 @@ function openSoundRow(row,mode){
   composer.classList.toggle('blank',!$('input').value&&!draftEditor.active());
   for(const id of lockedInCall)$(id).inert=true;
   row.hidden=false;reserveDraftSpace();extensions.emit('recording');
+  if(mode==='voice')extensions.emit('conversation');
 }
 function closeSoundRow(row){
+  const wasCall=speechMode==='voice';
   speechMode='';
   row.hidden=true;$('composer').classList.remove('recording','blank');
   for(const id of lockedInCall)$(id).inert=false;
   draftEditor.focus();renderComposer();reserveDraftSpace();extensions.emit('recording');
+  if(wasCall)extensions.emit('conversation');
+}
+// Why there is no recording, in words for the user.
+function reasonOf(error){
+  if(error.name==='NotAllowedError')return 'Windows does not let Circus use the microphone. Look in its privacy settings.';
+  if(error.name==='NotFoundError')return 'There is no microphone.';
+  return error.message;
+}
+function saveRecording(file,more){
+  const key=draftEditor.attachmentId();
+  host.saveAsset(key,{file,name:require('speech/voice-text').NAME,type:file.type,size:file.size,isNew:true,...more});
+  return key;
 }
 // Draws the sound until clock.cancel(), and the time if the row shows it. The timer is slow in a hidden window, so it does not measure the time. sound(n) returns a level and, for the agent, its class.
 function drawSound(row,sound){

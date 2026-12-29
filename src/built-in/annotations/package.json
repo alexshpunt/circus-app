@@ -16,6 +16,7 @@
     "chat.js",
     "collection.js",
     "comment-attachments.js",
+    "comment-voice.js",
     "context.js",
     "core.js",
     "draft-quotes.js",

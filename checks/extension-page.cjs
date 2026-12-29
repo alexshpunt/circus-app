@@ -132,7 +132,8 @@ let failed = () => {};
   await app.locator('#chatOptions').click();
   await app.getByText('Leave the desk').click();
   await rows.waitFor({state:'hidden'});
-  assert.ok((await app.locator('#chat').boundingBox()).width > 600,'the panel did not get its width back');
+  // Narrow text and its insets need 586px.
+  assert.ok((await app.locator('#chat').boundingBox()).width >= 586,'the panel did not get its width back');
 
   // The menu of a chat in the sidebar opens it too.
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});

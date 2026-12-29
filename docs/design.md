@@ -68,6 +68,12 @@ Send becomes a wave while the message field is empty and the agent does not work
 - **The end stops the voice and not the work.** What the user said until then still goes to the agent, because nobody wants to say a long thought again.
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
 - What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
+- **Everything that the user marks goes to the agent at once**, without a word and without a button, because the user talks about it at the same moment. This is the same for an answer, a file, a web page and the tab of an extension. The agent gets the words before the mark, the mark, and the words after it, so it knows what "this one" is.
+  - The mark parts the recording in the last pause between two words, or in the next one within 3 seconds. No word is cut, and each transcriber can read both parts.
+  - A line of a drawing waits 1.2 seconds for the next line, so an arrow and its circle are one drawing. What the user takes back in this time does not go.
+  - Selected words alone send nothing, because people also select what they only read. A reaction or Enter sends them.
+  - Escape first closes the window of the comment, or stops the pen or the choice of an element. The next Escape ends the conversation.
+- **The rules for speech come with the first message of each conversation**, not with the instructions of the session. Other instructions would lose the cache of the whole history. The first message after the conversation tells the agent that the user reads again. An agent that still works hears it at once, and the chat shows this as a message between agents. Outside of a conversation the agent can still say its short messages.
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
@@ -244,7 +250,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
-- Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
+- Each chat has a side panel of its own. It takes [the room that the text leaves](./text-width.md#width-of-the-side-panel), until the user drags its edge. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
 - **A list in the sidebar leads to the chats, and the window stays the same.** The Inbox takes only the place of the tree on the left. A press on a question opens its chat at this place, as a press on the chat does, and the list stays for the next one. The chat already has the context: the messages, the files and the results of this agent. A second screen for the same question looked like a chat but was none, and the user did not understand where they were. Only Settings takes the whole window.
 - **A text of an agent has one renderer.** Wherever Circus shows it, it is drawn by [one module](../src/embeds/answer.js) with the look of the chat.
 
@@ -305,6 +311,13 @@ Circus deletes its own chat and never the session files of the agent.
 The user can comment on everything that the side panel or [an answer](#files-and-pages-in-an-answer) shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+
+**A comment can be a recording.** The microphone stands next to **Comment**, in the menu over a selection and in the window. It is there when the message field has one, except in a conversation, where the user talks already.
+
+- A recording is a file of the comment, so it takes the same keys and buttons: **Send** sends it at once, **Save** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
+- The agent gets it as a voice message, right after the words or the place that it is about. An agent that does not hear gets the text there. If nobody can make the text, nothing goes, and the window has the reason with **Try again**.
+- A press elsewhere does not close the window during a recording, so the user can scroll and look while speaking. When the chat leaves the screen, the recording ends and stays in its comment.
+- Several recordings in one message have their own text each, below its player, because each one is about another place.
 
 What was sent stays in its place, pale and read-only. Only [a drawing on a live view](#drawings-on-a-live-view) leaves it. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
 

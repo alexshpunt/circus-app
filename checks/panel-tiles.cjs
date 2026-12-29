@@ -51,7 +51,9 @@ const {openView} = require('./lib/panel.cjs');
   assert(upper.height > 200 && upper.y + upper.height < lower.y,'Files stands over the terminal');
 
   // A pane at the side makes the panel wide enough, and the chat stays next to it.
+  await at('#divider').press('End');
   const before = (await box('.panel-tiles')).width;
+  assert.equal(before,320);
   await drag('Files',...await side('#docFiles',.95,.5));
   assert.deepEqual(await rows(),['Changes*','Files**','Terminals*']);
   assert((await box('.panel-tiles')).width > before);

@@ -12,7 +12,7 @@ function callState(label,speaker,silent=false){
   Object.assign(call,{speaker,silent});
 }
 function startCall(){
-  if(connecting||disconnected||speechMode)return;
+  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(callRow,'voice');
   // Nobody else speaks into the sample.
   call={round:0,isHeld:true};
@@ -49,6 +49,10 @@ function answerCall(question,answer){
     };
     say(1);
   },850);
+}
+/** What the user points at, see talk.js. The sample speaks on. */
+function pointInCall(){
+  return value=>value&&submit(false,{value,keepDraft:true});
 }
 function endCall(){
   clock.cancel(call.timer);clock.cancel(call.wave);call=null;

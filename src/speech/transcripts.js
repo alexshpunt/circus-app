@@ -4,7 +4,15 @@
 const voiceText = require('speech/voice-text');
 const transcript = require('speech/transcript');
 const CHOOSE = 'Choose who turns your words into text: in Settings > Voice messages, or only for this chat under its three dots.';
+// A recording in a message: of this window, or the file that the host kept.
+const PLAYERS = `.resource>audio[aria-label="${voiceText.NAME}"],.reply-embed[data-words="${voiceText.NAME}"]`;
 const DEAF = 'This agent does not hear. ' + CHOOSE;
+
+/** The part of the message that holds the player. */
+function blockOf(player, bubble) {
+  while (player.parentNode !== bubble) player = player.parentNode;
+  return player;
+}
 
 /**
  * source: see speech/source.js, or null. assets: the attachments of the page by their reference. keepFile(asset): brings a
@@ -117,15 +125,28 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       const one = known.get(assets.get(address)?.recording ?? address);
       return one?.state === 'done' ? shown.replace(voiceText.write(address),() => one.text) : shown;
     },text),
-    /** Shows the transcripts of a message below it. Several recordings in one message have one text. The players above stay as they are. */
-    draw(bubble, text, escape) {
-      const all = recordingsIn(text).map(path => known.get(path)).filter(Boolean),done = all.filter(({state}) => state === 'done');
-      const words = done.length > 1 ? transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape) : '';
-      const html = words + all.filter(one => !words || one.state !== 'done').map(({recording,state,text,error}) => `<div data-recording="${escape(recording)}">${transcript.markup({state,text:text ?? error},escape)}</div>`).join('');
-      let box = bubble.querySelector(':scope>.transcripts');
-      if (!html) return box?.remove();
-      if (!box) bubble.append(box = Object.assign(document.createElement('div'),{className:'transcripts'}));
-      if (box.shown !== html) box.innerHTML = box.shown = html;
+    /**
+     * Shows the transcripts of a message. The pieces of one thought have one text below them. Other recordings, such as two
+     * comments, have their own, each below its player. The players stay as they are.
+     */
+    draw(bubble, text, escape, isThought) {
+      const paths = recordingsIn(text),all = paths.map(path => known.get(path)).filter(Boolean),done = all.filter(({state}) => state === 'done');
+      const markup = ({recording,state,text,error}) => `<div data-recording="${escape(recording)}">${transcript.markup({state,text:text ?? error},escape)}</div>`;
+      const isJoined = isThought && done.length > 1;
+      const thought = isJoined ? transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape) : '';
+      const players = isThought || paths.length < 2 ? [] : [...bubble.querySelectorAll(PLAYERS)];
+      const parts = players.length === paths.length && players.length ?
+        paths.map((path,at) => ({html:known.has(path) ? markup(known.get(path)) : '',after:blockOf(players[at],bubble)})) :
+        [{html:thought + all.filter(({state}) => !isJoined || state !== 'done').map(markup).join('')}];
+      const wanted = parts.filter(({html}) => html),old = [...bubble.querySelectorAll(':scope>.transcripts')];
+      if (old.length === wanted.length && wanted.every(({html},at) => old[at].shown === html)) return;
+      for (const box of old) box.remove();
+      // From the last one, so that two recordings of one paragraph keep their order.
+      for (const {html,after} of wanted.reverse()) {
+        const box = Object.assign(document.createElement('div'),{className:'transcripts',innerHTML:html,shown:html});
+        if (after) after.after(box);
+        else bubble.append(box);
+      }
     },
     /** Only the transcript. The message does not go to the agent again. */
     async retry(recording) {

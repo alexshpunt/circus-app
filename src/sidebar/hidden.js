@@ -16,6 +16,7 @@ function keepsInSight(item) {
     ?? (helpersOf(item).length ? 'Has helpers' : runsTerminal(item) ? 'Runs a terminal' : '');
 }
 function hide(item) {
+  operation('Hide');
   withoutRow(item,() => {
     forgetMove();
     item.hidden = true;
@@ -23,6 +24,7 @@ function hide(item) {
 }
 // A project comes back with all in it, also with what the user hid there before.
 function show(item) {
+  operation('Show');
   forgetMove();
   bringOut(item);
   unmarkInside(item);

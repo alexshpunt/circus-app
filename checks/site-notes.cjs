@@ -89,7 +89,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   const stage = await shown('.site-stage').boundingBox(),menu = await thread.boundingBox();
   assert.ok(Math.abs(menu.y - (stage.y + lead.y)) < 120,`The menu is away from the text: ${menu.y}`);
   await shot('menu',site);
-  await thread.getByRole('button',{name:'Comment'}).click();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Say how it is tested');
   await thread.getByRole('button',{name:'Add to draft'}).click();
   await thread.waitFor({state:'hidden'});
@@ -120,7 +120,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await shot('pick',site);
   await site.mouse.click(image.x + 50,image.y + 50);
   await thread.waitFor();
-  await thread.getByRole('button',{name:'Comment'}).click();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Show it lit');
   await thread.getByRole('button',{name:'Add to draft'}).click();
   await thread.waitFor({state:'hidden'});
@@ -142,7 +142,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await page.mouse.up();
   await thread.waitFor();
   await shot('drawn');
-  await thread.getByRole('button',{name:'Comment'}).click();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Move this up');
   await thread.getByRole('button',{name:'Add to draft'}).click();
   await thread.waitFor({state:'hidden'});
@@ -220,7 +220,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await page.mouse.move(stage.x + 260,stage.y + 300,{steps:6});
   await page.mouse.up();
   await thread.waitFor();
-  await thread.getByRole('button',{name:'Comment'}).click();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Drop this step');
   await thread.getByRole('button',{name:'Add to draft'}).click();
   await thread.waitFor({state:'hidden'});

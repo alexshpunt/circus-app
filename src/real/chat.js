@@ -8,6 +8,7 @@ const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const readAgentMessages = require('real/agent-message');
+const {wrap} = require('speech/voice-text');
 const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
@@ -457,6 +458,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     await connected();
     // The user stopped before the agent was there.
     if (!conversation.isLocal(id)) return {};
+    // After a restart of the host the same message goes again.
+    if (!told) wrap(prompt,choice.lines ??= ui.linesAround?.(text) ?? {});
     if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
     const isChoice = (told || conversation.isQueued(id)) && canQueue();
     const _meta = (isChoice || told) && {...(isChoice && {[DELIVERY]:mode !== 'follow-up' ? 'steer' : facts().keeps ? 'queue' : 'follow_up',...(before && {[BEFORE]:before})}),...(told && {[FROM_CORE]:true})};

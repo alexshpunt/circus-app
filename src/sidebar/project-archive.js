@@ -29,6 +29,7 @@ async function archiveProject(project) {
 }
 // The agents sleep until a message wakes them.
 function reopen(project) {
+  operation('Restore');
   project.parked = false;
   for (const item of descendants(project)) {
     if (item.closedWith !== project.id) continue;
@@ -64,6 +65,8 @@ async function deleteProject(project) {
   });
 }
 function removeProject(project) {
+  operation('Delete');
+  removed(project);
   const chats = descendants(project).filter(item => item.type === 'topic'),main = chats.find(chat => chat.main);
   for (const chat of chats) {
     // An empty first chat has nothing to delete.

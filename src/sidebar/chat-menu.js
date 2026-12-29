@@ -70,6 +70,7 @@ function renameChat(item) {
   box.querySelector('input').select();
 }
 function setChatName(item, name) {
+  operation('Rename');
   if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.rename(name);
   else shell.edit(item,chat => require('chat-name').rename(chat,name));
   // The saved data takes the name from before out of the row.
@@ -94,6 +95,7 @@ function changeChatIcon(item) {
 
 // The fork belongs to the user, so it is no helper, also when its chat is one.
 function addFork(item, more) {
+  operation('Fork');
   const {path,harness,appearance} = item,parent = projectOf(item);
   const row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
   const fork = topic('Fork: '+item.name,path,{harness,...more,...(appearance && {appearance:{...appearance}})});

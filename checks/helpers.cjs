@@ -5,6 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
+const {followOperations,checkAllOperations} = require('./lib/operations.cjs');
 
 const errors = [];
 async function newPage(browser) {
@@ -430,6 +431,8 @@ async function doneByItsWord(page) {
   try {
     const page = await newPage(browser);
     await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(frame => frame.openStored));
+    await followOperations(page);
     await foldAndOpen(page);
     await pressBeside(page);
     await stackOfCards(page);
@@ -438,6 +441,7 @@ async function doneByItsWord(page) {
     await closedMeanwhile(await newPage(browser));
     await fromAnyDepth(await newPage(browser));
     await doneByItsWord(await newPage(browser));
+    await checkAllOperations(browser);
     assert.deepEqual(errors,[]);
     console.log('A helper stands under its owner, goes to the archive with it, comes back, and leaves when its owner closes it. A folded chat tells what happens at any depth. A chat is green when its agent says that it is done.');
   } finally {
