@@ -28,7 +28,8 @@ function faultsOf({sent,inside,parts,rows,copy,find}) {
 
 /**
  * host: {list(request), watchList(watcher)}, see real/link.js. storage: that of the browser.
- * own: {window, pairs}: the ID of the stored window, which never changes, and its pairs of IDs. The window stores it with its list, and
+ * own: {window, pairs, brings}: the ID of the stored window, which never changes, its pairs of IDs, and the IDs of the rows whose
+ * import is not finished. The window stores it with its list, and
  * keep() stores both at once.
  * tree: {rows(), parts(), edited(), isListed(id), list(ids), onOperation(take), collect(), show(news), merge(part)}. edited(): changes of
  * parts that this window did not tell before it ended, with the value before as `was`. isListed: the row was in
@@ -45,9 +46,12 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
 
   /** Sends rows that Core never had. Returns the operations that are still missing there, or nothing if the import went wrong. */
   async function bring(sent, parts) {
+    const before = new Set(copy.rows().map(({id}) => id)),inside = new Set(sent.map(({id}) => id));
+    // A second try finds them in Core, like the chats that another window brought.
+    const taken = new Set(copy.rows().map(({identity}) => identity).filter(Boolean));
+    own.brings = [...new Set([...(own.brings ?? []),...sent.filter(({identity}) => !taken.has(identity)).map(({id}) => id)])];
     // A second try after the end of the window must have the same ID.
     keep();
-    const before = new Set(copy.rows().map(({id}) => id)),inside = new Set(sent.map(({id}) => id));
     const {ids,conflicts} = await client.request('POST','/list/imports',{id:own.window,rows:sent,parts});
     for (const [old,core] of Object.entries(ids)) if (old !== core) client.pair(old,core);
     keep();
@@ -56,7 +60,11 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
     // Core has another value, from another window or from a try before this one.
     const isJoined = ({row,key,value}) => conflicts.some(one => one.row === find(row) && one.key === key)
       || !isNew(row) && !same(copy.part(find(row),key)?.value,value);
-    const faults = faultsOf({inside,sent:sent.filter(({id}) => isNew(id)),parts:parts.filter(part => isNew(part.row) && !isJoined(part)),rows:copy.rows(),copy,find});
+    const rows = new Map(copy.rows().map(row => [row.id,row]));
+    // An earlier try brought a row, and another window deleted it since then.
+    const isMissing = ({id}) => !rows.has(find(id)),gone = new Set(sent.some(isMissing) ? (await client.request('GET','/list?after=0')).removed : []);
+    const isToCheck = id => isNew(id) && !gone.has(find(id));
+    const faults = faultsOf({inside,sent:sent.filter(({id}) => isToCheck(id)),parts:parts.filter(part => isToCheck(part.row) && !isJoined(part)),rows:copy.rows(),copy,find});
     if (faults.length) {
       fault('Circus Core did not take the list as it is, so this window keeps its own:',new Error(faults.join(', ')));
       isRefused = true;
@@ -64,13 +72,14 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
       return;
     }
     const changes = [];
-    for (const {id,parent,fields:{archivedWith}} of sent.filter(({id}) => isNew(id))) {
+    for (const {id,parent,fields:{archivedWith}} of sent.filter(({id}) => own.brings.includes(id))) {
+      const row = rows.get(find(id));
       // The project around it was in the shared list before, and an import knows only its own rows.
-      if (parent && !inside.has(parent)) changes.push({op:'move',id,parent,before:null});
-      if (archivedWith) changes.push({op:'set',id,fields:{archivedWith}});
+      if (row && parent && !inside.has(parent) && !row.parent) changes.push({op:'move',id,parent,before:null});
+      if (archivedWith && row?.fields.archivedWith === archivedWith) changes.push({op:'set',id,fields:{archivedWith}});
     }
     // The chat has a draft in another window too. The client joins them.
-    changes.push(...parts.filter(isJoined).map(part => ({op:'part',...part,was:null})));
+    changes.push(...parts.filter(part => rows.has(find(part.row)) && isJoined(part)).map(part => ({op:'part',...part,was:null})));
     return changes.length ? [{name:'Import',changes}] : [];
   }
   function begin() {
@@ -92,6 +101,7 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
     try {
       let missing = [];
       if (news.size || !copy.about()) {
+        // Also at a second try, because other windows can have changed what the first one brought.
         const isWhole = !copy.about(),removed = new Set((await client.read()).removed),known = new Set(copy.rows().map(({id}) => id));
         // Without a copy the window cannot tell a deleted row from a list that Core lost.
         if (isWhole) for (const {id} of all) if (![known,removed].some(ids => ids.has(client.coreOf(id)))) news.add(id);
@@ -108,6 +118,7 @@ module.exports = function shareList({host,storage,own,keep,tree,fault}) {
       tree.list(operations.flatMap(({changes}) => changes).filter(({op}) => op === 'add').map(({id}) => id));
       const done = client.open({rows:all,parts,operations:[...missing,...(edited.length ? [{name:'Update',changes:edited}] : []),...operations]});
       begun = undefined;
+      delete own.brings;
       keep();
       return done;
     } catch (error) {

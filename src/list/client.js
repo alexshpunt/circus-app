@@ -123,13 +123,14 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       const taken = op === 'set' && identity && rows.get(id)?.identity;
       if (!taken || taken === identity || taken === was) continue;
       const own = ids.ownOf(id),core = newId(),row = shown.all().find(row => row.id === own);
-      // The chat was deleted here meanwhile.
-      if (!row) continue;
       pair(own,core);
-      changes ??= [...operation.changes];
-      changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
+      // What the window did with its chat after that must not change the other one.
+      rename(id,core);
+      changes ??= [...copy.queue()[0].changes];
+      // If the chat was deleted here meanwhile, Core has no row with the new ID and skips all of it.
+      if (row) changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
     }
-    return changes ? {...operation,changes} : operation;
+    return changes ? {...copy.queue()[0],changes} : operation;
   }
   /** Core took the operation, and its news are in the copy. */
   function settle(operation, {rev,results}) {
@@ -217,6 +218,23 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   }
 
   const queue = ({name,changes}) => copy.add({id:newId(),name,changes});
+  /** Other windows ended before Core got their changes. If this window changed the same part, both values go into one now:
+   * the user sees only the last one of the queue, and would go on from there. */
+  function takeOver() {
+    const partsIn = operations => new Map(operations.flatMap(({changes}) => changes).filter(({op}) => op === 'part').map(part => [partKey(part),part]));
+    let own = partsIn(copy.queue());
+    for (const operations of copy.takeOver()) {
+      for (const [key,{row,key:name,value,keep_days}] of partsIn(operations)) {
+        const mine = own.get(key);
+        if (!mine || JSON.stringify(mine.value) === JSON.stringify(value)) continue;
+        const {was = null} = operations.flatMap(({changes}) => changes).find(change => isSamePart(change,mine));
+        const joined = merge({row:ids.ownOf(row),key:name,own:mine.value,other:value,base:was});
+        // It stands behind both, so it gets its number from them. See goOn().
+        queue({name:'Update',changes:[{op:'part',row,key:name,value:joined,from:0,was:value,...(keep_days && {keep_days})}]});
+      }
+      own = partsIn(copy.queue());
+    }
+  }
 
   return {
     request,read,pair,refresh,coreOf:ids.coreOf,
@@ -226,7 +244,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       shown.compare(rows);
       for (const part of parts) shownParts.set(partKey(part),JSON.stringify(part.value));
       operations.forEach(this.change);
-      copy.takeOver();
+      takeOver();
       isOpen = true;
       tell();
       return refresh();

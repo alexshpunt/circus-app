@@ -25,3 +25,8 @@ test('Of two changed lists, what each window added stays, and what one took out 
   assert.deepEqual(mergeLists({own:['a'],other:null,base:null}),['a']);
   assert.equal(mergeLists({own:null,other:['a'],base:['a']}),null);
 });
+test('A draft that only one window changed is not doubled', () => {
+  assert.equal(merge('fix this text','fxi this text','fxi this text'),'fix this text');
+  assert.equal(merge('short','short and long','short and long'),'short');
+  assert.equal(merge('short and long','short','short and long'),'short');
+});

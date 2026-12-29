@@ -263,3 +263,44 @@ test('A draft that changed while the window did not share is a change of this wi
   await next.connect();
   assert.match(next.texts.get('n4'),/by an earlier version/);
 });
+/** The window ends after Core took its import and before it heard of it. */
+async function broken(core, one) {
+  one.ask = async request => {
+    const answer = await core.ask(request);
+    if (request.path === '/list/imports') one.ask = async () => {throw new Error('The connection broke')};
+    if (request.path === '/list/imports') throw new Error('The connection broke');
+    return answer;
+  };
+  await one.connect();
+}
+test('What others change between two tries of an import is no fault of it', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  for (const isSamePage of [true,false]) {
+    const core = createListCore(),one = createWindow(core,{rows:shop});
+    await broken(core,one);
+    const other = createWindow(core);
+    await other.connect();
+    await other.do({op:'remove',id:'n3'});
+    await other.do({op:'set',id:'n4',fields:{name:'Renamed'}},{op:'move',id:'n4',parent:'p1',before:'n2'});
+    const next = isSamePage ? one : one.again();
+    next.ask = core.ask;
+    await next.connect();
+    assert.deepEqual(next.faults,[]);
+    assert.deepEqual(next.names(),['p1','  Renamed','  n2']);
+  }
+});
+test('A second try of an import puts a new chat into its shared project', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  for (const isSamePage of [true,false]) {
+    const core = createListCore(),first = createWindow(core,{rows:shop});
+    await first.connect();
+    const one = first.again({rows:[...shop,row('n9','p1')]});
+    await broken(core,one);
+    const next = isSamePage ? one : one.again();
+    next.ask = core.ask;
+    await next.connect();
+    await first.news();
+    for (const window of [next,first]) assert.deepEqual(window.names(),['p1','  n2','  n3','  n9','n4']);
+    assert.equal(next.kept.own.brings,undefined);
+  }
+});

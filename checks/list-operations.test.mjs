@@ -14,8 +14,9 @@ function sidebar() {
   const state = {root:{children:[chat]}},drafts = new Map(),comments = [],stored = {};
   const shell = {agents:{},sessionOf() {},placeOf:() => place,draftOf:({id}) => drafts.get(id),takeDraft:({id},draft) => drafts.set(id,draft),
     commentsOf:() => comments,takeComment(_, id, comment) {comments.splice(0,Infinity,...comments.filter(one => one.id !== id),...comment ? [comment] : [])}};
-  const data = {all:() => Object.keys(stored).map(name => ({extension:'questions',name})),get:(_, name) => stored[name],onSet(run) {data.tell = run},
-    take(_, name, value) {value === undefined ? delete stored[name] : stored[name] = value}};
+  const data = {all:() => Object.keys(stored).map(name => ({extension:'questions',name})),get:(_, name) => stored[name],onSet(run) {data.wrote = run},
+    take(_, name, value) {value === undefined ? delete stored[name] : stored[name] = value;(data.taken ??= []).push(name)},
+    tell(_, name) {(data.heard ??= []).push(name)}};
   const parts = Function('require','state','shell','console',source + `
     const get = id => state.root.children.find(item => item.id === id);
     startOperations();
@@ -140,16 +141,29 @@ test('Data of an extension with the ID of a chat in its name follows the chat', 
   one.follow(operation => (one.own ??= []).push(operation));
   one.stored['["cleared","a"]'] = ['q1'];
   one.stored['["cleared","none"]'] = ['q2'];
-  one.data.tell('questions','["cleared","a"]');
+  one.data.wrote('questions','["cleared","a"]');
   one.stored.width = 3;
-  one.data.tell('questions','width');
+  one.data.wrote('questions','width');
   await sent(one);
   two.takeParts(partsFor('b',one));
   assert.deepEqual(two.stored,{'["cleared","b"]':['q1']});
   delete one.stored['["cleared","a"]'];
   one.own = [];
-  one.data.tell('questions','["cleared","a"]');
+  one.data.wrote('questions','["cleared","a"]');
   await sent(one);
   two.takeParts(partsFor('b',one));
   assert.deepEqual(two.stored,{});
+});
+test('News that are older than the stored data of an extension do not go over it', () => {
+  const one = sidebar(),name = '["cleared","a"]',part = value => [{row:'a',key:'extension/questions/["cleared",null]',value}];
+  one.stored[name] = ['q1'];
+  one.currentParts();
+  // Another window of this app writes to the same storage.
+  one.stored[name] = ['q1','q2','q3'];
+  one.takeParts(part(['q1','q2']));
+  assert.deepEqual(one.stored[name],['q1','q2','q3']);
+  assert.deepEqual(one.data.heard,[name]);
+  one.takeParts(part(['q1','q2','q3']));
+  one.takeParts(part(['q4']));
+  assert.deepEqual(one.stored[name],['q4']);
 });

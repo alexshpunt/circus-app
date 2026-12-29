@@ -362,7 +362,7 @@ test('A full storage gives the place of the copy to the changes', async context 
   assert.deepEqual(one.faults,[]);
 });
 
-test('A chat that was deleted before its first message went out does not stop the window', async context => {
+test('A chat that was deleted before its first message went out does not take that of the other window along', async context => {
   context.mock.timers.enable({apis:['setTimeout']});
   const {core,one,other} = await two();
   one.link.off = true;
@@ -372,7 +372,50 @@ test('A chat that was deleted before its first message went out does not stop th
   await other.do('Rename',{op:'set',id:'b',fields:{name:'seen'}});
   one.link.off = false;
   await one.client.refresh();
-  assert.deepEqual(one.names(),['seen','c']);
+  assert.deepEqual(one.names(),['a','seen','c']);
+  assert.deepEqual(other.names(),['a','seen','c']);
   assert.deepEqual(one.copy.queue(),[]);
   assert.equal(core.about.rev,one.copy.about().rev);
+});
+test('A window that takes over the draft of a closed one keeps its own', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  for (const types of [false,true]) {
+    const {core,one,other} = await two();
+    one.link.off = other.link.off = true;
+    await one.do('Update',draft('a','text of A'));
+    await other.do('Update',draft('a','text of B'));
+    // Both are windows of one app.
+    for (let at = 0;at < one.storage.length;at++) {
+      const key = one.storage.key(at);
+      if (key.startsWith('circus.list/queue/')) other.storage.setItem(key,one.storage.getItem(key));
+    }
+    const again = createWindow(core,{storage:other.storage,name:other.name,rows:other.tree.all(),parts:[{row:'a',key:'draft',value:'text of B'}]});
+    again.link.off = true;
+    await again.open();
+    const seen = again.texts.get('a draft');
+    assert.match(seen,/text of A/);
+    assert.match(seen,/text of B/);
+    if (types) await again.do('Update',draft('a',seen + '!'));
+    again.link.off = false;
+    await again.client.refresh();
+    const kept = core.keep().parts.get(JSON.stringify(['a','draft'])).value;
+    assert.match(kept,/text of A/);
+    assert.match(kept,/text of B/);
+    assert.equal(kept.endsWith('!'),types);
+    assert.deepEqual(again.copy.queue(),[]);
+  }
+});
+test('After two first messages each window goes on with its own chat', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {one,other} = await two(),message = session => ({op:'set',id:'a',fields:{session,name:session},identity:identityOf(session)});
+  other.link.off = true;
+  await other.do('Update',message('second'));
+  await other.do('Rename',{op:'set',id:'a',fields:{name:'renamed'}},draft('a','of the second'));
+  await one.do('Update',message('first'),draft('a','of the first'));
+  other.link.off = false;
+  await other.client.refresh();
+  await one.client.refresh();
+  for (const window of [one,other]) assert.deepEqual(window.names().sort(),['b','c','first','renamed']);
+  assert.equal(one.texts.get('a draft'),'of the first');
+  assert.equal(other.texts.get('a draft'),'of the second');
 });

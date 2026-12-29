@@ -99,13 +99,15 @@ module.exports = function createCopy({storage,window,fault}) {
       else storage.removeItem(queue.splice(at,1)[0].key);
     },
     /** Takes those of windows that ended before Core confirmed them into this queue. A window that is still open sends its own
-     * too: Core does nothing the second time. */
+     * too: Core does nothing the second time. Returns the operations of each window. */
     takeOver() {
-      for (const key of keysOf(QUEUE).filter(key => !key.startsWith(QUEUE + window + '/')).sort()) {
+      const keys = keysOf(QUEUE).filter(key => !key.startsWith(QUEUE + window + '/')).sort();
+      return [...Map.groupBy(keys,key => key.slice(0,-DIGITS)).values()].map(keys => keys.map(key => {
         const operation = read(key);
         storage.removeItem(key);
         this.add(operation);
-      }
+        return operation;
+      }));
     }
   };
 };

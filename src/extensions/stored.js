@@ -19,8 +19,13 @@ const addTo = set => run => {
   return () => set.delete(run);
 };
 
+/** Another window changed data. */
+function tell(extension, name) {
+  for (const run of [...watchers]) run(extension,name);
+}
+
 module.exports = {
-  get,
+  get,tell,
   /** For the extension itself. */
   set(extension, name, value) {
     write(extension,name,value);
@@ -29,14 +34,14 @@ module.exports = {
   /** Data that another window changed. */
   take(extension, name, value) {
     write(extension,name,value);
-    for (const run of [...watchers]) run(extension,name);
+    tell(extension,name);
   },
   /** All data: [{extension, name}]. */
   all:() => Object.keys(localStorage).filter(key => key.startsWith(PREFIX) && key.includes('/')).map(key => {
     const at = key.indexOf('/');
     return {extension:key.slice(PREFIX.length,at),name:key.slice(at + 1)};
   }),
-  /** run(extension, name) after take(). */
+  /** run(extension, name) after take() and tell(). */
   onTake:addTo(watchers),
   /** run(extension, name) after set(). */
   onSet:addTo(writers)

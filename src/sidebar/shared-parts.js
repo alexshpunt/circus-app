@@ -51,8 +51,8 @@ function currentParts() {
 function toldParts() {
   const all = {};
   for (const {id,kind} of shared.all()) {
-    const item = kind === 'chat' && get(id),draft = item && sharedDraft(item)?.text,comments = item ? shell.commentsOf(item).map(({id}) => id) : [];
-    if (draft || comments.length) all[id] = {draft,comments};
+    const item = kind === 'chat' && get(id),draft = item && sharedDraft(item),comments = item ? shell.commentsOf(item).map(({id}) => id) : [];
+    if (draft || comments.length) all[id] = {draft:draft && {text:draft.text,quoted:draft.quoted},comments};
   }
   return all;
 }
@@ -60,10 +60,10 @@ function toldParts() {
 function editedParts(told) {
   const changes = [];
   if (told) for (const {id,kind} of shared.all()) {
-    const item = kind === 'chat' && get(id),{draft = '',comments = []} = told[id] ?? {};
+    const item = kind === 'chat' && get(id),{draft,comments = []} = told[id] ?? {};
     if (item) for (const [key,value] of chatParts(item)) {
-      const isDraft = key === 'draft' && value.text && value.text !== draft;
-      if (isDraft) changes.push({op:'part',row:id,key,value,was:draft ? {text:draft} : null});
+      const isDraft = key === 'draft' && value.text && value.text !== draft?.text;
+      if (isDraft) changes.push({op:'part',row:id,key,value,was:draft ?? null});
       if (key.startsWith('comment/') && !comments.includes(key.slice('comment/'.length))) changes.push({op:'part',row:id,key,value,was:null});
     }
   }
@@ -85,14 +85,15 @@ function takeParts(news) {
       const isNews = keys.has(key) || key.startsWith('comment/') && keys.has(value?.anchor?.shot?.picture);
       // Another window of this app already wrote the data of an extension into the storage, but the extension here has the old one.
       const shows = key.startsWith('extension/') ? before.get(row + key) : now.get(key);
-      if (isNews && !isSamePart(key,shows,value)) takePart(item,key,value);
+      if (isNews && !isSamePart(key,shows,value)) takePart(item,key,value,isSamePart(key,shows,now.get(key)));
     }
     ownKeys.set(row,[...chatParts(item).keys()]);
     // Another window can take out a picture that a new comment of this window has.
     editParts(item);
   }
 }
-function takePart(item, key, value) {
+/** isAsBefore: nobody changed the stored data of the extension since this window told it. */
+function takePart(item, key, value, isAsBefore) {
   if (key === 'draft') shell.takeDraft(item,value);
   else if (key.startsWith('comment/')) {
     const comment = value && commentWith(value,partsOf(item.id));
@@ -100,7 +101,9 @@ function takePart(item, key, value) {
   } else if (key.startsWith('extension/')) {
     const place = dataOf(item.id,key);
     noteData(place);
-    extensionData.take(place.extension,place.name,value ?? undefined);
+    // Otherwise another window of this app has a newer change on its way, and the news after it have both.
+    if (isAsBefore) extensionData.take(place.extension,place.name,value ?? undefined);
+    else extensionData.tell(place.extension,place.name);
   }
 }
 /** What stays when two windows changed one part. */
