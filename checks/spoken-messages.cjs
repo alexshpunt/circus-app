@@ -154,7 +154,8 @@ function createVoice() {
   await shot('settings');
   await row('speed').locator('.settings-pick').click();
   await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
-  await row('voice').getByRole('button',{name:'Stop'}).waitFor();
+  await row('voice').getByRole('button',{name:'Stop'}).click();
+  await row('voice').getByRole('button',{name:'Listen'}).waitFor();
   assert.equal(voice.speed,1.75);
   // The conversation: who finds the end of a thought, and the sound. A service needs its key first.
   const talkRow = name => at(`[data-talk=${name}]`),choose = async (name, text) => {
@@ -179,8 +180,6 @@ function createVoice() {
   assert.equal(voice.turns.chime,false);
   await shot('conversation-settings');
   await choose('judge','At once, in pieces');
-  await row('voice').getByRole('button',{name:'Stop'}).click();
-  await row('voice').getByRole('button',{name:'Listen'}).waitFor();
   await page.keyboard.press('Escape');
 
   // The open chat speaks in the player of its message, and its card shows that. The button on the card stops it.

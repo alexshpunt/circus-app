@@ -192,10 +192,11 @@ const SPOKEN_SECONDS = 40;
   assert.deepEqual((await prompts()).slice(5).map(([{text}]) => text),['Look at','the errors'].map(words => PIECE + '\n\n' + words));
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
   assert.equal(core.judged.length,2,'the words went to a judge that the user did not choose');
-  // The chat shows them as one message, with one text and one player.
+  // The second piece waits in a row of its own until the agent takes it. Then the chat shows them as one message, with one
+  // text and one player.
+  await became('the pieces stand apart',async () => await visible() === before + 1);
   const thought = at('#chat .bubble:visible',{hasText:'Look at the errors'}).last(),joined = thought.locator('.joined-sound audio');
   await thought.locator('.transcript').getByText('Look at the errors',{exact:true}).waitFor();
-  assert.equal(await visible(),before + 1,'the pieces stand apart');
   assert.equal(await thought.locator('audio:visible').count(),1);
   const length = () => joined.evaluate(audio => audio.duration);
   await became('the pieces have no common sound',async () => await length() > 1);
