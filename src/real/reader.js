@@ -2,6 +2,7 @@
 // the lines of the journal, so a live session and one from the history go the same way. A replay of the
 // conversation gets a reader of its own, see real/conversation.
 const createSteps = require('real/steps');
+const createCursors = require('real/cursors');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
@@ -37,6 +38,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let replaying = false,dated = true;
   // The agent wrote its reply or stopped, so the next message begins something new.
   let replied = false;
+  // The agent began to work while messages wait for it. Either one of them starts a turn, or the last turn goes on.
+  let begins = false;
   const stamp = () => dated ? clockText(now) : '';
   const steps = createSteps({folder:() => folder,toClock,stamp});
   const session = {turns:[],queue:[],returned:[],options:[],commands:[],title:'',
@@ -47,8 +50,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     request:undefined,
     // The steps that got a line and are not drawn with it yet.
     lined:[],
-    // Where the agent can fork the session: the IDs of its cursors by their side of a message, such as `after <ID>`.
-    cursors:new Map(),
+    // Where the agent can fork the session or take it back.
+    cursors:createCursors(),
     // The chat has a replay of the conversation or all of it.
     whole:false,
     // The agent has not answered the request for the replay yet.
@@ -83,6 +86,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     return turn;
   }
   function work(turn) {
+    begins = false;
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
@@ -100,10 +104,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     delete turn.fault;
     turn.notice = 'The agent exited unexpectedly.';
   }
-  const isBusy = () => !!last() && (last().working || !!last().waits) || !!session.compaction;
+  const isBusy = () => begins || !!last() && (last().working || !!last().waits) || !!session.compaction;
   function finish(notice) {
     const cancelled = cancelling;
-    cancelling = false;
+    cancelling = begins = false;
     questions.clear();
     session.request = undefined;
     steps.end(now,cancelled);
@@ -229,6 +233,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const text = textOf(content);
     entry.item.text = whole ? text : entry.item.text + text;
     // A last part can come after the end of the work.
+    if (begins && entry.turn === last()) work(last());
     if (whole || entry.turn !== last() || !entry.turn.working) return;
     entry.turn.streaming = kind === 'responses';
     entry.turn.thinking = kind === 'thoughts';
@@ -249,6 +254,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (last()) last().streaming = last().thinking = false;
     if (!call) return;
     if (!last()) startTurn('');
+    if (begins) work(last());
     last().tools.push(call.step);
     replied = false;
     callTurns.set(call.id,last());
@@ -257,7 +263,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     steps.background.setListed(background);
     // The work ended with the close.
     if (session.closing) return;
-    if (state === 'running' && last() && !sent.length && !session.compaction) work(last());
+    if (state === 'running' && last() && !session.compaction) {
+      if (sent.length) begins = !last().working;
+      else work(last());
+    }
     if (state === 'idle') {
       replied = true;
       if (stopReason === 'cancelled') cancelling = true;
@@ -281,11 +290,23 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       : status === 'cancelled' ? {cancelled:true} : {error:error?.message ?? 'The compaction failed'};
     if (last()) (last().compactions ??= []).push({...outcome,reason:'manual',at:now,time:stamp()});
   }
-  function takeCursor({cursorId,anchor,capabilities}) {
-    if (!anchor?.messageId) return;
-    const side = `${anchor.position} ${anchor.messageId}`;
-    if (capabilities?.fork) session.cursors.set(side,cursorId);
-    else if (session.cursors.get(side) === cursorId) session.cursors.delete(side);
+  // The agent went back to this place and forgot what came after it. It ended its work for that.
+  function rewind({cursorId}) {
+    const {position,messageId} = session.cursors.placeOf(cursorId) ?? {},place = texts.get(messageId) ?? others.get(messageId);
+    const at = turns.indexOf(place?.turn);
+    if (at < 0) return;
+    const gone = new Set(turns.splice(position === 'before' && !place.item ? at : at + 1));
+    for (const known of [texts,others]) for (const [id,{turn}] of known) {
+      if (!gone.has(turn)) continue;
+      known.delete(id);
+      session.cursors.forget(id);
+    }
+    for (const [id,turn] of callTurns) if (gone.has(turn)) callTurns.delete(id);
+    for (const entry of sent.filter(({turn}) => gone.has(turn))) forget(entry);
+    cancelling = false;
+    session.compaction = undefined;
+    replied = true;
+    finish();
   }
   function addSummary({compactionId,content}) {
     const known = compactions.get(compactionId);
@@ -314,7 +335,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     older.take({time,message:{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle'}}}});
     older.readWritten();
     for (const [id,known] of older.items()) others.set(id,known);
-    keepCursors(older.cursors);
+    session.cursors.keep(older.cursors);
     turns.unshift(...older.turns);
     session.first -= older.turns.length;
     session.before = before ?? undefined;
@@ -329,10 +350,6 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   function keep(known) {
     const own = new Set([...items()].map(([id]) => id));
     for (const [id,item] of known) if (!own.has(id)) others.set(id,item);
-  }
-  // Those of an older part or of the reader before. What this reader heard itself is newer.
-  function keepCursors(known) {
-    for (const [side,id] of known) if (!session.cursors.has(side)) session.cursors.set(side,id);
   }
   // The chat keeps the turns that it already shows. kept: the turn of the chat for a turn of this reader.
   function adopt(shown, kept) {
@@ -363,7 +380,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     terminal_output_chunk:steps.addOutput,
     state_update:takeState,
     replay_complete:endReplay,
-    cursor_update:takeCursor,
+    cursor_update:session.cursors.take,
+    session_rewound:rewind,
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
     usage_update({used,size}) { if (size) session.usage = {used:used ?? 0,size}; },
@@ -490,7 +508,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,keepCursors,
+    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     // The messages of the user that the agent has not shown yet.
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) && !entry.told || entry.command && entry.local),

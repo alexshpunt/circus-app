@@ -1,0 +1,53 @@
+// The code of a real chat with a host that answers from a list, for the tests without a browser.
+import { load } from '../load-modules.mjs';
+
+const createRealChat = load('real/chat');
+
+export const text = value => ({type:'text',text:value});
+export const user = (messageId, value) => ({sessionUpdate:'user_message',messageId,content:[text(value)]});
+export const answer = (messageId, value) => ({sessionUpdate:'agent_message',messageId,content:[text(value)]});
+export const cursor = (cursorId, position, messageId, ability = 'fork') => ({sessionUpdate:'cursor_update',cursorId,anchor:{type:'message',messageId,position},capabilities:{[ability]:{}}});
+/**
+ * real: what the chat saved, {session, fork, unsent}. page(before): the updates of a part of the history. replay: what the
+ * agent tells again. more: answers to other requests. Returns {say(direction, message)} and what the chat did.
+ */
+export function openChat(real, {page,replay,more = {}}) {
+  const asked = [],failures = [],problems = [],state = {harness:'claude',folder:'~',model:'',level:''},agent = {id:'claude',options:[]};
+  let take;
+  const say = (direction, message) => take({time:new Date().toISOString(),direction,message});
+  const answers = {
+    'session/fork':() => ({sessionId:'s2'}),
+    'session/resume'() {
+      const id = 'r1';
+      say('to_agent',{id,method:'session/resume',params:{replayFrom:{type:'start'}}});
+      for (const update of replay) say('from_agent',{method:'session/update',params:{update}});
+      say('from_agent',{id,result:{}});
+      say('from_agent',{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle'}}});
+      return {};
+    },
+    'session/prompt':() => ({}),
+    ...more
+  };
+  const link = {
+    on:() => link,agents:() => [agent],home() {},onRestart() {},
+    follow(harness, session, listen) {
+      take = listen;
+      return () => {};
+    },
+    async page(harness, session, before) {
+      asked.push(['page',session,before]);
+      return page(before);
+    },
+    history:async () => ({lines:[],since:new Date().toISOString()}),
+    async request(harness, method, params) {
+      await undefined;
+      asked.push([method,params.sessionId,...(params.cursorId ? [params.cursorId] : [])]);
+      return answers[method](params,say);
+    }
+  };
+  const chat = createRealChat({links:link,saved:real.session,fork:real.fork,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
+    pictures:{toContent:async value => [text(value)]},
+    ui:{changed() {},stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message)}});
+  const texts = () => chat.conversation.turns.flatMap(turn => [turn.user,...turn.responses.map(response => response.text)]);
+  return {chat,asked,failures,problems,answers,texts,say};
+}

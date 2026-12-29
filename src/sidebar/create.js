@@ -41,7 +41,7 @@ function createProject(parent) {
   // The dialog is modal, so the menu stands in it. A press on a row is no press on a button of the dialog.
   const place = $('.folder-place'),pickFolder = createFolderMenu({root:place,page:shell.page,folders}),button = $('#folder');
   place.onclick = event => event.stopPropagation();
-  button.onclick = () => pickFolder({at:button,button,machine:machineOf(draft),automatic:true,current:path,choose(chosen) {
+  button.onclick = () => pickFolder({at:button,button,machine:machineOf(draft),automatic:true,current:path,start:folderAround(draft),choose(chosen) {
     path = chosen;
     $('#folder-name').textContent = path || 'Automatic';
   }});

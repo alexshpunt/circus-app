@@ -23,7 +23,7 @@ const LOOK_MS = 200;
 const MOST_LETTERS = 1000;
 const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 
-type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "failed"; reason?: string };
+type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "early" | "failed"; reason?: string };
 type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; chats?: string };
 
 const NOBODY = `get a model with \`hc voice download ${SPEAKERS[0].id}\`, or set up a service with \`hc voice connect\``;
@@ -35,6 +35,7 @@ const RESULTS: Record<State["state"], (state: State) => string> = {
   off: () => `Not spoken: the user turned off speech. ${IN_CHAT}`,
   muted: () => `Not spoken: the user turned off speech for this chat. ${IN_CHAT}`,
   closed: () => "In the chat with a player. The user hears only the chat that is open.",
+  early: () => "Not spoken: the user spoke on before the first word, so this answer came too early. It is not in the chat either. The next words of the user come to you now. Answer everything together, when the thought is complete.",
   failed: ({ reason }) => `Not spoken: ${reason} ${IN_CHAT}`,
 };
 

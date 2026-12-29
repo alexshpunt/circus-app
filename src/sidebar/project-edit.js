@@ -91,7 +91,7 @@ function changeProjectColor(project) {
 let pickProjectFolder;
 function changeFolder(project) {
   pickProjectFolder ??= createFolderMenu({root:workspace.body,page:shell.page,folders});
-  pickProjectFolder({at:tree.querySelector(`.row[data-id="${project.id}"]`),machine:machineOf(project),automatic:true,current:project.path,
+  pickProjectFolder({at:tree.querySelector(`.row[data-id="${project.id}"]`),machine:machineOf(project),automatic:true,current:project.path,start:folderAround(project),
     choose(path) {
       changeDefaultFolder(project,path);
       patchAgents();

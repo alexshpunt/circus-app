@@ -7,7 +7,7 @@ const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
-const findForkPlace = require('real/fork-place');
+const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
 // The user did not write this message.
@@ -54,7 +54,18 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     for (const entry of entries) stored.set(entry.id,entry);
     ui.stored();
   }
-  const keepLine = ({message}) => message?.method === ENTRIES && keepEntries(message.params.entries);
+  function keepLine({message}) {
+    if (message?.method === ENTRIES) keepEntries(message.params.entries);
+    else if (message?.params?.update?.sessionUpdate === 'session_rewound') return readEntries();
+  }
+  // The host deleted what extensions stored after the place where the session went back.
+  async function readEntries() {
+    const page = await loadPart().catch(() => {});
+    if (!page) return;
+    stored.clear();
+    for (const entry of page.entries ?? []) stored.set(entry.id,entry);
+    ui.stored();
+  }
 
   // The host tells others about the agent too, such as its state for the terminal. Several of these come in a second.
   const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_');
@@ -120,7 +131,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     watchHost();
     unfollow?.();
     unfollow = link().follow(state.harness,session,line => {
-      if (line.message?.method === ENTRIES) return keepLine(line);
+      keepLine(line);
+      if (line.message?.method === ENTRIES) return;
       if (isNotice(line)) return;
       const {lost} = conversation;
       conversation.take(line);
@@ -187,13 +199,30 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       const result = await link().request(harness,'session/new',setup);
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
-      session = result.sessionId;
-      stored.clear();
-      ui.stored();
-      follow();
+      await enter(result.sessionId);
+      return;
     }
     conversation.exited = false;
     await setOptions();
+  }
+  // The chat goes on in a session that has nothing yet.
+  async function enter(id) {
+    session = id;
+    stored.clear();
+    ui.stored();
+    follow();
+    conversation.exited = false;
+    await setOptions();
+  }
+  // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
+  async function beginAgain() {
+    const {harness,folder,model,level} = state,old = session;
+    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
+    link().request(harness,'session/close',{sessionId:old}).catch(() => {});
+    Object.assign(wanted,{model,level});
+    conversation.beginAgain();
+    // The old conversation is gone from here on. After a failure the message goes back to the composer.
+    connect(() => enter(sessionId)).catch(() => {});
   }
   // The agent copies the session of the source up to the place. It works on there meanwhile.
   async function makeFork(setup) {
@@ -341,6 +370,29 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       changed();
     }
   }
+  // Takes the session back to before the message of this turn and sends another one. Resolves when the session went back.
+  // Until then nothing changes, so the user can try again after a failure.
+  async function edit(turn, text) {
+    const {cursor,problem} = editPlace(turn);
+    if (problem) throw new Error(problem);
+    if (cursor) {
+      await connected();
+      await ask('session/rewind',{cursorId:cursor});
+    } else await beginAgain();
+    send(text);
+  }
+  /**
+   * The place before the message of a turn as {cursor}, or {problem}: why the chat cannot go back there. Without both it
+   * is the start of the session, and no agent needs to mark that.
+   */
+  function editPlace(turn) {
+    if (!session) return {problem:'Edit is possible after the first message of this chat'};
+    if (!turn.messageId) return {problem:'Edit is possible when the agent has the message'};
+    const cursor = findRewindPlace(conversation,turn);
+    if (cursor) return {cursor};
+    const isFirst = conversation.turns[0] === turn && !conversation.before;
+    return isFirst ? {} : {problem:'The agent cannot go back to this message'};
+  }
   // A reload of the page breaks off a message that waits for its agent. The next page sends it.
   async function sendUnsent() {
     if (!unsent.length) return;
@@ -411,7 +463,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   }
 
   return {
-    conversation,open,send,
+    conversation,open,send,edit,editPlace,
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
      */

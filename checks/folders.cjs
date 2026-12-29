@@ -136,6 +136,33 @@ const {openNative} = require('./lib/native.cjs');
     await shot(page,'narrow-menu');
     await key('Escape');
 
+    // Without a folder of its own, a project starts the dialog in the folder of the nearest project around it.
+    await page.setViewportSize({width:1000,height:640});
+    const create = async (parent,name,start) => {
+      await projectRow(tree,parent).hover();
+      await tree.getByTitle('New project in '+parent,{exact:true}).click();
+      await tree.locator('#new-name').fill(name);
+      await tree.locator('#folder').click();
+      await fresh.menu.getByText('Choose Folder…').click();
+      assert.equal(await fresh.field.inputValue(),start,'the wrong start for a project in '+parent);
+      await key('Escape');
+      await fresh.dialog.waitFor({state:'hidden'});
+      assert.equal(await tree.locator('#folder-name').innerText(),'Automatic','the start became the folder');
+      await tree.getByRole('button',{name:'Create'}).click();
+      await projectRow(tree,name).waitFor();
+    };
+    await create('Product launch','No folder above','~/');
+    await create('Folders','Nested','/work/api/');
+    await create('Nested','Deeper','/work/api/');
+    await projectRow(tree,'Deeper').click({button:'right'});
+    await page.locator('.sidebar-menu.show').getByText('Set Default Folder').click();
+    assert.equal(await project.menu.locator('[aria-checked=true] .name').innerText(),'Automatic');
+    await project.menu.getByText('Choose Folder…').click();
+    assert.equal(await project.field.inputValue(),'/work/api/');
+    await key('Escape');
+    await project.dialog.waitFor({state:'hidden'});
+    await page.setViewportSize({width:420,height:640});
+
     // A machine that does not answer.
     await app.locator('#machine').click();
     await app.locator('.pop.show').getByText('vps',{exact:true}).click();

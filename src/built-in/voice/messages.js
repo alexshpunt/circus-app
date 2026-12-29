@@ -5,13 +5,15 @@ const createSoundLevel = require('./sound-level');
 const MESSAGE = 'speech',STATE = 'speech-state';
 // The sound is there before the user scrolls to its message.
 const NEAR = '300px';
+// Such a message has no state yet when the speaker still decides about it.
+const NEW_MS = 60_000;
 
 /** Returns {meet(speaker, speech)}: both come from the half in the window. */
 module.exports = function addSpokenMessages(circus) {
   const {chat,kit} = circus,{esc} = kit;
   // The players outlive a redraw of the chat, which would stop them.
   const players = new Map(),levelOf = createSoundLevel();
-  let speaker;
+  let speaker,page;
 
   function lastStates() {
     const states = new Map();
@@ -67,13 +69,17 @@ module.exports = function addSpokenMessages(circus) {
     const press = box.querySelector('button');
     if (press) press.onclick = () => speaker.play({id,chat:chat.id,text,hasFailed});
     if (hadFocus) (press ?? player)?.focus();
-  });
+  },{shows({time,data:{id}}) {
+    // An answer that came too early would part the pieces of a thought, and the agent answers again.
+    const state = speaker?.message(id)?.state ?? lastStates().get(id)?.state;
+    return state ? state !== 'early' : !page?.isYielding() || Date.now() - time > NEW_MS;
+  }});
   circus.on('entries',view.update);
 
   return {
     meet(given, speech) {
       speaker = given;
-      const page = speaker.join(() => chat.id,{changed:view.update,player(id) {
+      page = speaker.join(() => chat.id,{changed:view.update,player(id) {
         const player = playerOf(speaker.message(id));
         view.update();
         return player?.isConnected ? player : undefined;
@@ -81,7 +87,7 @@ module.exports = function addSpokenMessages(circus) {
       circus.on('commands',() => page.write(chat.commands()));
       circus.on('recording',() => page.record(circus.message.isRecording()));
       window.addEventListener('pagehide',page.leave);
-      const voice = circus.addSpeaker({isOn:() => !!speech.state()?.isOn,talk:page.talk,drop:page.stop,level() {
+      const voice = circus.addSpeaker({isOn:() => !!speech.state()?.isOn,talk:page.talk,yield:page.yield,overtake:page.overtake,drop:page.stop,level() {
         const player = page.sounding();
         return player && levelOf(player);
       }});
@@ -91,6 +97,7 @@ module.exports = function addSpokenMessages(circus) {
         stopWatching();
         voice.remove();
         page.leave();
+        page = undefined;
       };
     }
   };
