@@ -172,9 +172,9 @@ npm ci --prefix tools/architecture
 node tools/architecture/cli.mjs serve
 ```
 
-- **Move**: drag the background and turn the wheel. The key `0` shows everything.
+- **Move**: drag the background and turn the wheel. The key `0` shows everything. **Force field** pushes the blocks apart, so that you can follow single lines.
 - **Open**: press the chevron of a block, or press the block two times. **Open to** opens all blocks to one level.
-- **Select** a block to see what it uses and what uses it, or a line to see its single links. The arches show them: solid blue for what the block uses, dashed purple for what uses it. **Only neighbours** hides all other blocks.
+- **Select** a block to see what it uses and what uses it, or a line to see its single links. Each link is an arch of its own. For a selected block, solid blue shows what it uses and dashed purple shows what uses it. **Only neighbours** hides all other blocks.
 - **Checks** lists the faults. Press one to see it in the graph.
 - **Copy for an agent** copies the blocks on the screen as a Mermaid diagram.
 
