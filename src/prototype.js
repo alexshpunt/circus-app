@@ -133,7 +133,11 @@ function showConnection(){
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside();
-function markHome(){document.body.classList.toggle('home',isHome())}
+function markHome(){
+  const {classList}=document.body;
+  classList.toggle('home',isHome());
+  classList.toggle('greets',home&&windowPages.keepsChat());
+}
 function context(){
   showConnection();
   markHome();

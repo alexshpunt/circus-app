@@ -144,6 +144,7 @@ let failed = () => {};
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});
   await page.getByRole('menuitem',{name:'New chat at the desk'}).click();
   await row('One.txt').waitFor();
+  await app.getByText('What are we working on?').waitFor();
   await shot('new');
   await browser.close();
   console.log('PASS page of an extension');

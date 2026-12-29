@@ -69,6 +69,9 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 :is(#findChat + #textWidth,#textWidth + #actToggle) {margin-left:-4px}
 #main.split:not(.compact-pane) #chatHeader {padding-right:calc(var(--edge-gap) - 2px)}
 .home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
+/* A new chat next to its side panel, see markHome(): the greeting stands in the column of the chat. */
+.greets #main :is(#chat,#jump,#sessionInfo,#findChat) {display:none}
+.greets:not(.editing) #main .dockwrap {top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 #expandPanel {margin-left:auto}
 .compact-pane #expandPanel {display:none}
 #divider {display:block;position:relative;grid-area:1/2/-1/3;background:var(--rule);touch-action:none;cursor:col-resize;z-index:8;user-select:none}
