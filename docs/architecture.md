@@ -94,6 +94,8 @@ An agent that does not hear gets the words as the text of its message, and its o
 
 ### Only the chats on the screen draw
 
+The functions of the sidebar change its tree in place. The list of projects and chats is the same for all windows, so each change of it must become an operation such as "move this row". One comparison of the tree with the rows before it makes these operations. A function that changes the tree only gives the operation its name, with `operation()` in [operations.js](../src/sidebar/operations.js). So a new function cannot forget a change. The comparison never removes a row: only the code that deletes a chat or a project does it, with `removed()`. Then a fault in the comparison cannot delete a chat.
+
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
 
 An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.

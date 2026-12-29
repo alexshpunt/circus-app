@@ -39,6 +39,7 @@ function finishRename(keep, focus) {
   if (!renaming) return;
   const {project,input} = renaming;
   renaming = null;
+  if (keep) operation('Rename');
   if (keep) project.name = input.value.trim() || project.name;
   render(focus);
 }
@@ -61,12 +62,14 @@ function keepRename(draw) {
 
 // The project itself shows each choice at once, so the cards need no preview and no Save.
 function setAppearance(project, change) {
+  operation('Change look');
   project.appearance = {...projectAppearance(project),custom:true,...change};
   render();
 }
 function putBack(project) {
   const before = project.appearance;
   return () => {
+    operation('Change look');
     project.appearance = before;
     render();
   };
@@ -80,6 +83,7 @@ function changeProjectIcon(project) {
 function changeProjectColor(project) {
   const choice = projectColorChoice({color:projectAppearance(project).color,toggled:() => placeAtRow(box,project),
     choose(color) {
+      operation('Change look');
       project.appearance = {...projectAppearance(project),custom:true,color};
       // The color changes with each move in the picker. To draw the whole list each time would be slow.
       const card = tree.querySelector(`.row[data-id="${project.id}"]`)?.closest('.project');

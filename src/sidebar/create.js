@@ -35,6 +35,7 @@ function createProject(parent) {
     project.appearance = chosenLook();
     dialog.close();
     project.path = path;
+    operation('New project');
     render(attach(parent,project));
   });
   const chosenLook = previewAppearance(draft);
