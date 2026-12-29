@@ -44,7 +44,7 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
 // The session starts before the constants of this page are there.
-var transcription,transcripts,messageFooters,answerEntries,pieces;
+var transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
 // A message can be far above the last one.
 function showTranscripts(){
   for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
@@ -123,19 +123,31 @@ function showMachines(){
 }
 // start: the choices that the chat opened with.
 async function meetHost(start){
-  const {machine}=st,link=host.agents.on(machine);
-  window.addEventListener('pagehide',link.watch(()=>{if(machine===st.machine)showRealAgents()}));
-  try{
-    await link.opened;
-    // Meanwhile the user chose another machine.
-    if(machine===st.machine)await openReal(start);
-  }catch(error){
+  const {machine}=st,link=host.agents.on(machine),own=meeting={},isHere=machine===MACHINES[0].id;
+  const showUpdate=require('real/core-notice')({agents:host.agents,line:$('status'),status,isShown:()=>own===meeting&&isHere});
+  window.addEventListener('pagehide',link.watch(()=>{
     if(machine!==st.machine)return;
+    showRealAgents();showUpdate();
+  }));
+  const again=()=>meetHost(start);
+  function fail(error,retry){
+    if(own!==meeting)return;
     host.opened(window);
-    // The connection to this computer comes with the page.
-    const isFar=machine!==MACHINES[0].id;
-    status(error.message,isFar?[['Try again',()=>{status('');meetHost(start)}]]:[]);
+    status(error.message,[['Try again',()=>{status('');retry()}]]);
   }
+  for(let isOpen=false;!isOpen;){
+    try{await link.opened;isOpen=true}
+    catch(error){
+      // The page connects to this computer for all chats, and tries again by itself.
+      fail(error,isHere?host.agents.connect:again);
+      if(!isHere)return;
+    }
+    // Meanwhile the user chose another machine.
+    if(own!==meeting)return;
+  }
+  status('');
+  try{await openReal(start)}catch(error){fail(error,again)}
+  showUpdate();
 }
 function chooseMachine({id}){
   Object.assign(st,{machine:id,folder:'~',from:'user'});

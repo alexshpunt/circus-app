@@ -47,7 +47,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 - Try each changed flow with the mouse and the keyboard, in a narrow and in a wide window. Include delays, a failure, a cancellation and a retry.
 - Extend a check in `checks/` instead of writing a script for one use. Take the browser of the checks from [browser.cjs](./checks/lib/browser.cjs).
 - [insets](./checks/insets.cjs) measures the gaps and the icons. Add each new bar or card with buttons to its views.
-- The checks and the prototype at `/` never reach a real model. Only [real-agents](./checks/real-agents.cjs) starts a real agent, and its model has fixed answers.
+- The checks and the prototype at `/` never reach a real model. Only [real-agents](./checks/real-agents.cjs) and [core-update](./checks/core-update.cjs) start a real agent, and its model has fixed answers.
 - Never commit a recording of a real session, a real screenshot or another private file. Keep them in `.local/`.
 
 ## Documentation

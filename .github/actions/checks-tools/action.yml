@@ -58,7 +58,7 @@ runs:
       shell: bash
       env:
         CHECKS_TOOLS: /home/runner/checks-agents
-      run: node -e "require('./checks/lib/real-tools.cjs').getTools().catch(error => {console.error(error);process.exit(1)})"
+      run: node -e "const {getTools,OLDER_CORE} = require('./checks/lib/real-tools.cjs');getTools().then(() => getTools(OLDER_CORE)).catch(error => {console.error(error);process.exit(1)})"
     # They go into the cache before the checks run, because a failed check would keep them out of it.
     - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       if: steps.tools.outputs.cache-hit != 'true'

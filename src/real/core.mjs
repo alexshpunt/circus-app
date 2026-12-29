@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as pause } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
@@ -17,6 +18,12 @@ export const VERSION = '0.1.23-fork.850.2630';
 const FEATURE = 'agents';
 /** The label of a terminal with the session of the agent in it: {session}. The other agents have none. */
 const SESSION_LABELS = {pi:'herdr.pi'};
+/** Circus opens with the core that is there when the update takes longer. The update goes on. */
+const PATIENCE_MS = 10000;
+/** An older core has no limit for a download that hangs. */
+const LIMIT_MS = 10 * 60 * 1000;
+/** The pause before the next try of a failed update. Each one is twice as long as the one before, up to the last one. */
+const REPEAT_MS = 60 * 1000,LAST_REPEAT_MS = 30 * 60 * 1000;
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */
 const WINDOW_BYTES = 16 * 1024 * 1024;
 
@@ -26,11 +33,39 @@ export class Core {
   #program;
   #version;
   #ready;
+  #patience;
+  #repeat;
+  /** The update that runs. */
+  #updating;
+  /** Why the last update failed. */
+  #problem;
+  #watchers = new Set();
+  /** Ends the pause before the next try. */
+  #wake = () => {};
 
-  /** program: the command hc. Without it, the one of the user. version: older ones get an update. */
-  constructor({program,version = VERSION} = {}) {
+  /**
+   * program: the command hc. Without it, the one of the user. version: older ones get an update.
+   * patience: how long the start waits for the update, in ms. repeat: the pause after the first failed one.
+   */
+  constructor({program,version = VERSION,patience = PATIENCE_MS,repeat = REPEAT_MS} = {}) {
     this.#program = program;
     this.#version = version;
+    this.#patience = patience;
+    this.#repeat = repeat;
+  }
+
+  /** Why the core is older than Circus wants, or undefined. */
+  get updateProblem() {
+    return this.#problem;
+  }
+  /** watcher gets each change of the problem. */
+  watchUpdate(watcher) {
+    this.#watchers.add(watcher);
+  }
+  /** Starts the failed update now and not after the pause. */
+  retryUpdate() {
+    this.#tellProblem(undefined);
+    this.#wake();
   }
 
   /** Returns [{name, problem}]: the machines that the user added to Circus Core. */
@@ -80,18 +115,56 @@ export class Core {
   }
 
   #prepare() {
-    this.#ready ??= this.#update().catch(error => {
+    this.#ready ??= this.#start().catch(error => {
       this.#ready = undefined;
       throw error;
     });
     return this.#ready;
   }
-  /** The terminals and agents work on during an update. */
-  async #update() {
+  /** Without an update the core that is there is enough, if it has the agent host. */
+  async #start() {
     const program = this.#program ?? await findProgram();
-    if (this.#version) await run(program,['update','--version',this.#version]).catch(error => { throw new Error(reasonOf(error.stderr) || error.message); });
+    if (!this.#version) return program;
+    const update = this.#update(program);
+    const isLate = await Promise.race([update.then(() => false),pause(this.#patience,true,{ref:false})]);
+    if (!isLate && !await update) return program;
+    if (!await hasAgents(program)) {
+      const problem = await update;
+      if (problem) throw new Error(problem);
+      return program;
+    }
+    this.#finishUpdate(program,update);
     return program;
   }
+  /** Returns why the update failed, or undefined. The terminals and agents work on meanwhile. */
+  #update(program) {
+    this.#updating ??= run(program,['update','--version',this.#version],{timeout:LIMIT_MS}).then(() => {},error =>
+      error.killed ? 'The download did not end in time' : reasonOf(error.stderr) || error.message
+    ).finally(() => {this.#updating = undefined;});
+    return this.#updating;
+  }
+  /** Tries until the update works. update: the first try. */
+  async #finishUpdate(program, update) {
+    for (let wait = this.#repeat;; wait = Math.min(wait * 2,LAST_REPEAT_MS),update = this.#update(program)) {
+      const problem = await update;
+      this.#tellProblem(problem);
+      if (!problem) return;
+      const {promise,resolve} = Promise.withResolvers(),timer = setTimeout(resolve,wait).unref();
+      this.#wake = resolve;
+      await promise;
+      clearTimeout(timer);
+    }
+  }
+  #tellProblem(problem) {
+    if (problem === this.#problem) return;
+    this.#problem = problem;
+    for (const watcher of this.#watchers) watcher(problem);
+  }
+}
+
+/** A core from before the agent host does not know this command. */
+function hasAgents(program) {
+  return run(program,['agents','connect','--help']).then(() => true,() => false);
 }
 
 /** The Windows app starts this without the profile of the user. The profile can print a greeting first. */

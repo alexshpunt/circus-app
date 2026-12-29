@@ -29,16 +29,11 @@ async function sendExtension(req, res) {
   const text = await agents.readExtension(req.url);
   res.writeHead(text === undefined ? 404 : 200,{'Content-Type':'text/javascript; charset=utf-8'}).end(text);
 }
-async function sendLines(_, res) {
+function sendLines(_, res) {
   res.writeHead(200,{'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
   pages.add(res);
   res.on('close',() => pages.delete(res));
-  try {
-    const leave = await agents.join(writeTo(res));
-    res.on('close',leave);
-  } catch (error) {
-    writeTo(res)({op:'unavailable',message:error.message});
-  }
+  res.on('close',agents.open(writeTo(res)));
 }
 // Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
 async function takeMessage(req, res) {

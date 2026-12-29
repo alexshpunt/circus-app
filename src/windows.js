@@ -11,8 +11,11 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   };
   // The app of a computer without WSL still opens and tells what is missing.
   const noAgents={
-    post(){},
-    listen(take){queueMicrotask(()=>take({op:'unavailable',message:'Circus runs the agents in WSL and did not find it. Install WSL and start Circus again.'}))}
+    post({op}){if(op==='connect')this.tell()},
+    listen(take){
+      this.tell=()=>queueMicrotask(()=>take({op:'unavailable',message:'Circus runs the agents in WSL and did not find it. Install WSL and start Circus again.'}));
+      this.tell();
+    }
   };
   // The real web pages lie above this one. Each browser tab talks to its page through a number.
   function connectPages(){

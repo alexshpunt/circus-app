@@ -2,7 +2,7 @@
 // window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
 const {execFile,execFileSync,spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const {copyFileSync,cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {promisify} = require('node:util');
@@ -14,11 +14,14 @@ const {startModel} = require('./scripted-model.cjs');
 const run = promisify(execFile);
 
 /** Makes the home of a user with Circus Core, Pi and one project. The path is short, because it has sockets. */
-async function createHome(model, own) {
-  const {hc,pi} = await getTools();
+async function createHome(model, own, {core,variables} = {}) {
+  const {hc:program,pi} = await getTools(core);
   const home = mkdtempSync('/tmp/circus-real-'),bin = path.join(home,'bin'),settings = path.join(home,'.pi/agent'),folder = path.join(home,'shop');
   for (const each of [bin,settings,folder,path.join(home,'run')]) mkdirSync(each,{recursive:true,mode:0o700});
-  symlinkSync(hc,path.join(bin,'hc'));
+  const hc = path.join(bin,'hc');
+  // An update replaces the program, and the one of the cache must stay.
+  if (core) copyFileSync(program,hc);
+  else symlinkSync(program,hc);
   symlinkSync(pi,path.join(bin,'pi'));
   // The watcher and the core find the programs as on the computer of a user: through the login shell.
   writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
@@ -29,7 +32,8 @@ async function createHome(model, own) {
     HOME:home,SHELL:'/bin/bash',LANG:'C.UTF-8',PATH:`${path.dirname(process.execPath)}:/usr/local/bin:/usr/bin:/bin`,PI_OFFLINE:'1',
     // A core with other folders wants a name of its own.
     HC_SESSION:'check',
-    XDG_RUNTIME_DIR:path.join(home,'run'),XDG_STATE_HOME:path.join(home,'state'),XDG_CONFIG_HOME:path.join(home,'config')
+    XDG_RUNTIME_DIR:path.join(home,'run'),XDG_STATE_HOME:path.join(home,'state'),XDG_CONFIG_HOME:path.join(home,'config'),
+    ...variables
   };
   return {home,folder,hc,env};
 }
@@ -83,9 +87,9 @@ function startWatcher({home,env}, take) {
   };
 }
 
-/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
-async function startApp(browser, settings) {
-  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings);
+/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. other: {core, variables}, another version of Circus Core and more variables of the user. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
+async function startApp(browser, settings, other) {
+  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings,other);
   const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
