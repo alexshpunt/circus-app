@@ -82,7 +82,12 @@ function createSample() {
 }
 
 // The app asks Circus Core, see core-source.js. It must not show the sample.
-module.exports = host => {
+function sourceOf(host) {
   if (host.agents) return require('speech/core-source')(host.agents);
   return host.native ? null : host.sampleTranscription ??= createSample();
+}
+/** chat(): the ID of the chat. forChat: who makes the text there, see chat-source.js. */
+module.exports = (host, chat) => {
+  const source = sourceOf(host);
+  return source && {...source,forChat:require('speech/chat-source')({source,chat})};
 };

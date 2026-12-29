@@ -21,10 +21,12 @@ function createVoice() {
     if (action === 'speak') {
       const text = words.at(-1),id = option('id'),isKept = voice.kept.has(id);
       if (words.includes('--kept') && !isKept) return {error:'this computer has no sound of this message'};
-      if (!isKept) voice.made.push(text);
+      const parts = words.includes('--parts') ? option('parts').split(',') : [];
+      if (parts.some(part => !voice.kept.has(part))) return {error:'a sentence has no sound'};
+      if (!isKept && !parts.length) voice.made.push(text);
       if (voice.problem) return {error:voice.problem};
       voice.kept.add(id);
-      return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...!isKept && text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
+      return {data:wav(voice.seconds * (parts.length || 1)).toString('base64'),mimeType:'audio/wav',...!isKept && text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
     }
     if (action === 'download') {
       local.loaded = 100;
@@ -282,6 +284,106 @@ function createVoice() {
   await became('shop',id,['speaking']);
   await stop('Shop').press('Enter');
   await plays('The build is ready.',false);
+  // The voice begins while the agent still writes the command, and nothing sounds or costs twice.
+  await stop('Shop').waitFor({state:'detached'});
+  await page.evaluate(() => {window.played = []});
+  for (const frame of page.frames()) await frame.evaluate(() => {
+    const {play} = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function () {
+      top.played.push({isInChat:this.isConnected,from:this.currentTime,at:Date.now()});
+      return play.call(this);
+    };
+  });
+  let calls = 0;
+  const writes = async command => {
+    const toolCallId = `c${++calls}`,call = update => page.evaluate(update => tell('shop',{sessionUpdate:'tool_call_update',...update}),{toolCallId,...update});
+    await call({name:'bash',title:'bash',kind:'execute',status:'pending'});
+    const adds = text => call({_meta:{'app.circus/inputChunk':text}});
+    await adds('{"command":"' + JSON.stringify(command).slice(1,-1));
+    return {adds,runs:whole => call({kind:'execute',status:'in_progress',rawInput:{command:whole}}),ends:status => call({status})};
+  };
+  const played = () => page.evaluate(() => window.played),paidNow = () => voice.made.slice(voice.before);
+  const playedTimes = async (wanted, problem) => {
+    for (let tries = 0; tries < 60; tries++) {
+      if ((await played()).length === wanted) return;
+      await page.waitForTimeout(100);
+    }
+    assert.fail(`${problem}: ${JSON.stringify(await played())}`);
+  };
+  voice.before = voice.made.length;
+  let command = await writes('hc voice say "I found the error. The sum');
+  await playedTimes(1,'the first sentence waits for the end of the command');
+  assert.deepEqual(paidNow(),['I found the error.']);
+  await stop('Shop').waitFor();
+  await command.adds(' is wrong. I fix it now.\\""}');
+  const report = 'I found the error. The sum is wrong. I fix it now.';
+  await command.runs(`hc voice say "${report}"`);
+  id = await say('shop',report);
+  await spoken(report).scrollIntoViewIfNeeded();
+  await became('shop',id,['speaking']);
+  await command.ends('completed');
+  await playedTimes(2,'the player does not take over');
+  const [,rest] = await played();
+  assert.ok(rest.isInChat && Math.abs(rest.from - 2) < .2,`the player goes on at ${rest.from} s`);
+  await shot('early');
+  await stop('Shop').waitFor({state:'detached'});
+  await page.waitForTimeout(800);
+  assert.equal((await played()).length,2,'a sentence speaks twice');
+  assert.deepEqual(paidNow(),['I found the error.','The sum is wrong.','I fix it now.']);
+
+  // After real work the sound is ready, but it waits for the message.
+  voice.before = voice.made.length;
+  command = await writes('npm test && hc voice say "The tests passed again."');
+  await command.adds('"}');
+  await command.runs('npm test && hc voice say "The tests passed again."');
+  await page.waitForTimeout(700);
+  assert.deepEqual([paidNow(),(await played()).length],[['The tests passed again.'],2]);
+  id = await say('shop','The tests passed again.');
+  await became('shop',id,['speaking']);
+  await command.ends('completed');
+  await stop('Shop').waitFor({state:'detached'});
+  assert.deepEqual([paidNow(),(await played()).length],[['The tests passed again.'],3]);
+
+  // The user stops the agent in the middle of the command. The same words speak again later.
+  command = await writes('hc voice say "This stops here. And');
+  await playedTimes(4,'the sentence is silent');
+  await command.ends('cancelled');
+  await stop('Shop').waitFor({state:'detached'});
+  id = await say('shop','This stops here.');
+  await became('shop',id,['speaking']);
+  await stop('Shop').waitFor({state:'detached'});
+  // A stop of the user during the first sentence ends the whole message.
+  voice.before = voice.made.length;
+  command = await writes('hc voice say "Nobody wants this. And');
+  await playedTimes(6,'the sentence is silent');
+  await stop('Shop').click();
+  await command.runs('hc voice say "Nobody wants this. And not this."');
+  id = await say('shop','Nobody wants this. And not this.');
+  await became('shop',id,['speaking']);
+  await page.waitForTimeout(1200);
+  assert.equal((await played()).length,6,'the message speaks after a stop');
+  await spoken('Nobody wants this.').scrollIntoViewIfNeeded();
+  await ready('Nobody wants this.');
+  // An agent that gives only complete commands begins with the first sentence too.
+  voice.before = voice.made.length;
+  id = await say('shop','It came at once. In two parts.');
+  await spoken('It came at once.').scrollIntoViewIfNeeded();
+  await became('shop',id,['speaking']);
+  await stop('Shop').waitFor({state:'detached'});
+  assert.deepEqual([paidNow(),(await played()).length],[['It came at once.','In two parts.'],8]);
+  await ready('It came at once.');
+  // A service that fails in the middle tells it once.
+  voice.problem = 'OpenRouter has no credit left.';
+  command = await writes('hc voice say "It fails early. And');
+  await page.waitForTimeout(300);
+  await command.runs('hc voice say "It fails early. And late."');
+  id = await say('shop','It fails early. And late.');
+  await became('shop',id,['failed']);
+  voice.problem = '';
+  await spoken('It fails early.').getByRole('button',{name:'Try again'}).click();
+  await became('shop',id,['failed','speaking']);
+  await stop('Shop').click();
+
   for (const width of [1200,380]) {
     await page.setViewportSize({width,height:800});
     const box = await spoken('The tests passed.').boundingBox();

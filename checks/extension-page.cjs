@@ -110,8 +110,16 @@ let failed = () => {};
   // The page that keeps the chat: only its rows are in the sidebar, and the panel gets the room.
   await page.keyboard.press('Escape');
   await rows.waitFor({state:'hidden'});
-  await app.locator('#textWidth').click();
+  await app.locator('#chatOptions').click();
+  // The rows of the extension stand above the settings, and Tab leads to them first.
+  const card = app.locator('.chat-options');
+  assert.deepEqual(await card.locator('.pop-row').allInnerTexts(),['Begin another chat','Work at the desk']);
+  assert.ok(await card.locator('.pop-row').last().evaluate(node => node.getBoundingClientRect().bottom < node.closest('.chat-options').querySelector('h2').getBoundingClientRect().top));
+  await page.keyboard.press('Tab');
+  assert.equal(await card.locator('.pop-row').first().evaluate(node => node === node.getRootNode().activeElement),true);
+  await shot('card');
   await app.getByText('Work at the desk').click();
+  await card.waitFor({state:'hidden'});
   await row('One.txt').waitFor();
   await app.locator('#documents').getByText('View of one').waitFor();
   assert.ok(await app.locator('#input').isVisible(),'the page covers the chat');
@@ -121,7 +129,7 @@ let failed = () => {};
   // Esc in the search field leads to the chat, and the page stays.
   await page.getByPlaceholder('Filter files…').press('Escape');
   assert.ok(await row('One.txt').isVisible(),'Esc ended the page');
-  await app.locator('#textWidth').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Leave the desk').click();
   await rows.waitFor({state:'hidden'});
   assert.ok((await app.locator('#chat').boundingBox()).width > 600,'the panel did not get its width back');
@@ -132,7 +140,7 @@ let failed = () => {};
   await row('One.txt').waitFor();
 
   // The page goes with its chat, and comes back with it.
-  await app.locator('#textWidth').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Begin another chat').click();
   await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click();
@@ -141,7 +149,7 @@ let failed = () => {};
   await shot('back');
 
   // A new chat can begin on the page.
-  await app.locator('#textWidth').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Leave the desk').click();
   await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});
@@ -149,6 +157,15 @@ let failed = () => {};
   await row('One.txt').waitFor();
   await app.getByText('What are we working on?').waitFor();
   await shot('new');
+  // The window is wide and the chat is not: the buttons under the field do not cover each other.
+  const chips = await app.locator('#main .options .chip:visible').evaluateAll(all => all.map(one => {
+    const {left,right,top,bottom} = one.getBoundingClientRect();
+    return {id:one.id,left,right,top,bottom};
+  }));
+  const covers = (one,other) => one !== other && one.left < other.right - 1 && other.left < one.right - 1 && one.top < other.bottom - 1 && other.top < one.bottom - 1;
+  assert.deepEqual(chips.filter(one => chips.some(other => covers(one,other))).map(({id}) => id),[],'buttons under the field cover each other');
+  const [session,agent] = ['openSession','agent'].map(id => chips.find(chip => chip.id === id));
+  assert.ok(agent.top >= session.bottom,'the folder shares its line with the agent');
   await browser.close();
   console.log('PASS page of an extension');
 })().catch(async error => {

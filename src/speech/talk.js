@@ -14,9 +14,9 @@ let call=null;
 function canCall(){return canRecord()&&!!messageTools.speaker()?.isOn()}
 const AGENT='agent';
 // Another judge than the agent reads words, so somebody must make them.
-function findJudge(){const {used,judge}=transcription?.state()??{};return judge===AGENT||used?judge:undefined}
+function findJudge(){const {used,judge}=transcription?.forChat.state()??{};return judge===AGENT||used?judge:undefined}
 function openThought(own){
-  return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.transcribe(toWav(samples,RATE)),
+  return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
     send:(samples,words)=>deliverPart(own,samples,words)});
 }
 function startCall(){

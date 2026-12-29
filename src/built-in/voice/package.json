@@ -18,10 +18,14 @@
     "source-list.js",
     "spoken-page.js",
     "messages.js",
+    "chat-voice.js",
+    "sample.js",
     "sound-level.js",
     "window.js",
     "speech.js",
     "speaker.js",
+    "early-speech.js",
+    "written-speech.js",
     "samples.js",
     "styles.js",
     "core.ts",
@@ -42,6 +46,7 @@
     "core-speakers.ts",
     "core-supertonic.ts",
     "core-wav.ts",
+    "core-joined.ts",
     "core-types.ts"
   ]
 }

@@ -1,8 +1,8 @@
 // Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats.
 const createEditor = require('./editor');
 const createRows = require('./source-list'),{drawList} = createRows;
+const createSample = require('./sample');
 const HERE = 'Only the open chat',EVERYWHERE = 'All chats',SPEEDS = [1,1.25,1.5,1.75,2];
-const SAMPLE = 'Hello! The tests passed, and the update is ready. Привет! Тесты прошли, обновление готово.';
 const ABOUT = {
   openrouter:'Voices of ElevenLabs, Google, Qwen and others.',
   openai:'Sounds natural, but can say a text in other words. The chat shows then what it said.',
@@ -13,19 +13,19 @@ const speedName = speed => `${speed}×`;
 
 /** speech: see speech.js. It comes from the window half, so the page is there before it. */
 module.exports = function createSpokenPage({kit}) {
-  const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div'),player = new Audio();
+  const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div');
   box.className = 'voice';
   const pick = (what, name) => `<div class="settings-row" data-row="${what}"><span id="say-${what}">${name}</span><div>${what === 'voice' ? '<button class="minibtn" data-listen></button>' : ''}<button class="minibtn settings-pick" data-pick="${what}" aria-labelledby="say-${what}" title="${name}"></button></div></div>`;
   box.innerHTML = `<h2>Spoken messages</h2>
     <p>An agent can say a short message aloud, for example that the tests passed. The agent decides what to say. The message stays in the chat with its text.</p>
     <div class="voice-sources"><div data-place="on"></div>
       <p data-note></p><p class="settings-error" role="alert"></p>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}
-      <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>.</p>
+      <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>. Another voice for one chat is behind the three dots at its top.</p>
       <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
       <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
   const find = query => box.querySelector(query);
-  let speech,edited = null,sample;
+  let speech,edited = null;
   const choices = kit.examples({label:'A spoken message in the chat',place:'chat',options:[
     {value:true,name:'Agents can speak',html:`<div class="spoken"><audio controls></audio>${SAID}</div>`},
     {value:false,name:'Agents only write',html:`<div class="spoken"><button class="minibtn">Listen</button>${SAID}</div>`}
@@ -44,6 +44,11 @@ module.exports = function createSpokenPage({kit}) {
   /** A model of this computer has none. */
   const serviceOf = ({service}) => state().services.find(({id}) => id === service);
   const say = text => {find('.voice-sources .settings-error').textContent = text};
+  const sample = createSample({speech:() => speech,failed:say,changed:() => paint()});
+  const playSample = () => {
+    say('');
+    return sample.play('settings');
+  };
 
   function describe(chosen) {
     if (!chosen) return 'Agents only write. To let them speak, download a model or set up a service below.';
@@ -73,43 +78,16 @@ module.exports = function createSpokenPage({kit}) {
       show('speed',speedName(speed),SPEEDS.map(speedName));
       show('chats',chats === 'all' ? EVERYWHERE : HERE,[EVERYWHERE,HERE]);
       const listen = find('[data-listen]');
-      listen.textContent = sample ? 'Stop' : 'Listen';
-      listen.title = sample ? 'Stop the sample' : 'Hear a sample of this voice';
+      listen.textContent = sample.playing() ? 'Stop' : 'Listen';
+      listen.title = sample.playing() ? 'Stop the sample' : 'Hear a sample of this voice';
     }
     drawList(find('[data-list=here]'),here.map(drawModel).join(''));
     drawList(find('[data-list=services]'),services.map(drawService).join(''));
   }
 
-  function stopSample() {
-    sample = undefined;
-    player.pause();
-  }
-  /** Makes the sample and plays it. Another press meanwhile stops it. */
-  async function playSample() {
-    stopSample();
-    const own = sample = {};
-    say('');
-    paint();
-    try {
-      const {src} = await speech.make(SAMPLE);
-      if (sample !== own) return;
-      player.src = src;
-      player.defaultPlaybackRate = player.playbackRate = state().speed;
-      await player.play();
-    } catch (error) {
-      if (sample !== own) return;
-      sample = undefined;
-      say(error.message);
-      paint();
-    }
-  }
-  player.onended = () => {
-    sample = undefined;
-    paint();
-  };
   async function change(options, isHeard) {
     say('');
-    stopSample();
+    sample.stop();
     try {
       await speech.set(options);
       if (isHeard) return playSample();
@@ -118,7 +96,7 @@ module.exports = function createSpokenPage({kit}) {
   }
   async function run(action, id) {
     say('');
-    if (action === 'remove') stopSample();
+    if (action === 'remove') sample.stop();
     try { await speech[action](id); } catch (error) { say(error.message); }
   }
   const menus = {
@@ -133,13 +111,13 @@ module.exports = function createSpokenPage({kit}) {
     const {pick,setup,listen,...actions} = button.dataset,[[action,id] = []] = Object.entries(actions);
     if (pick) menu({anchor:button,width:pick === 'model' ? 300 : 220,items:menus[pick](),onPick:({options,isHeard}) => change(options,isHeard)});
     else if (setup) {
-      stopSample();
+      sample.stop();
       edited = state().services.find(({id}) => id === setup);
       paint();
       editor.open(edited);
     } else if (action) run(action,id);
-    else if (sample) {
-      stopSample();
+    else if (sample.playing()) {
+      sample.stop();
       paint();
     } else playSample();
   };

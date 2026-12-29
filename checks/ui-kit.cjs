@@ -28,7 +28,7 @@ async function check(browser,url,width) {
   assert.equal(await live.locator('.title').innerText(),'Backend');
   await page.keyboard.press('Escape');
   assert.equal(await live.count(),0);
-  const dropdown = page.locator('#menu-dropdown .open'),list = page.locator('#menu-dropdown .width-menu.show');
+  const dropdown = page.locator('#menu-dropdown .open'),list = page.locator('#menu-dropdown .sort-menu.show');
   await dropdown.click();
   await list.waitFor();
   await dropdown.click();

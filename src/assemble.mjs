@@ -76,7 +76,7 @@ function build(read, {samples, kitOf, validate}) {
       'document-review/review.js'].map(read).join('\n'),
   });
   const session = fill(read('frame.html'), {
-    KIT_CSS: ['kit.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),
+    KIT_CSS: ['kit.css', 'choice-menu.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),
     TITLE_BAR: read('titlebar/bar.html'),
     PANELS_HTML: read('panels/panels.html'),
     PANELS_CSS: ['panels/panels.css', 'document-review/review.css', 'document-review/pricing.css', 'document-review/picture.css', 'document-review/player.css'].map(read).join('\n'),
@@ -84,7 +84,7 @@ function build(read, {samples, kitOf, validate}) {
     FORMAT_CSS: read('editor/format.css') + read('editor/controls.css') + read('speech/sound-row.css'),
     CHAT_CSS: ['chat.css', 'message/message.css', 'message/from-agent.css', 'work-group/group.css', 'work-group/summaries.css', 'steps/steps.css', 'compaction/view.css', 'context/context.css'].map(read).join('\n'),
     VENDOR: editorRuntime(read),
-    KIT_JS: ['kit.js', 'models/catalog.js', 'models/picker.js', 'models/levels.js'].map(read).join('\n'),
+    KIT_JS: ['kit.js', 'choice-menu.js', 'models/catalog.js', 'models/picker.js', 'models/levels.js'].map(read).join('\n'),
     CLOCK: read('clock.js'),
     CHAT_JS: ['native-chat.js', 'call-hints.js', ...['highlight', 'format', 'diff', 'describe', 'results'].map(name => `steps/${name}.js`), 'compaction/view.js', 'context/sample-report.js', 'context/report.js', 'context/panel.js', 'context/gauge.js', 'work-group/group.js', 'work-group/summaries.js', 'work-group/history.js', 'message/text.js', 'chat.js'].map(read).join('\n'),
     PLAYBACK: ['compaction/operation.js', 'playback.js', 'review/agent.js'].map(read).join('\n'),

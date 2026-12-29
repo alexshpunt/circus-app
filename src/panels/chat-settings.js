@@ -31,8 +31,8 @@ module.exports=function createChatSettings({$,Pop,session}){
     paint();
   }
   function build(){
-    const {quick,groups,colors,draw}=look();
-    icons=createIconPicker({quick,groups,draw,own:'Agent icon',upload:true,toggled:open=>{if(open)showPicker(false)},
+    const {quick,library,colors,draw}=look();
+    icons=createIconPicker({quick,library,draw,own:'Agent icon',upload:true,toggled:open=>{if(open)showPicker(false)},
       choose(icon){look().set({...look().get(),icon:icon||undefined});update()}});
     $('chatIcons').replaceChildren(icons.element);
     $('chatColors').innerHTML=choice('chatColor','','No color','<span class="look-none"></span>')

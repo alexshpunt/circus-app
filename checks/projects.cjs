@@ -473,7 +473,15 @@ async function check(browser, native) {
     assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
     await tree.locator('#new-name').fill('Campaign');
     await tree.getByRole('button',{name:'More icons'}).click();
-    await tree.locator('.icon-library').getByRole('radio',{name:'Trophy',exact:true}).check();
+    // The keys of the search neither create the project nor close its window.
+    const search = tree.getByRole('textbox',{name:'Search icons'});
+    await search.press('Enter');
+    await search.fill('zzzz');
+    await search.press('Escape');
+    await search.fill('cup');
+    await search.press('Enter');
+    assert.ok(await tree.locator('#new-name').isVisible());
+    assert.ok(await tree.locator('.icon-library').getByRole('radio',{name:'Trophy',exact:true}).isChecked());
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
     assert.equal(await preview.innerText(),'Campaign');

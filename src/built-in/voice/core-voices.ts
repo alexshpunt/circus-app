@@ -15,8 +15,8 @@ const RATE = 24_000;
 export type Voice = { id: string; name: string };
 /** The service of the models that run here. */
 export const HERE = "here";
-/** `minute` is the price in dollars for a minute of speech. `isOpen`: the service knows more voices than these. */
-export type VoiceModel = { id: string; service: string; name: string; minute?: number; isOpen?: boolean; voices: Voice[] };
+/** `minute` is the price in dollars for a minute of speech. `about`: what the user must know. `isOpen`: the service knows more voices than these. */
+export type VoiceModel = { id: string; service: string; name: string; about?: string; minute?: number; isOpen?: boolean; voices: Voice[] };
 /** `said`: the words of the voice, if they are known and other than the text. */
 export type Sound = { bytes: Buffer; type: "mp3" | "wav"; said?: string };
 
@@ -45,6 +45,7 @@ const MODELS: VoiceModel[] = [
     id: "gpt-realtime-2.1-mini",
     service: "openai",
     name: "GPT Realtime 2.1 mini",
+    about: "Sounds natural, but can say a text in other words.",
     minute: 0.024,
     voices: named("Marin", "Coral", "Cedar", "Ash"),
   },
@@ -56,7 +57,7 @@ export async function listModels(settings: Settings): Promise<VoiceModel[]> {
   const own = speechModel && address && voices.length > 0;
   const ready = (await listSpeakers()).filter(({ isReady }) => isReady).map(({ id }) => id);
   return [
-    ...SPEAKERS.filter(({ id }) => ready.includes(id)).map(({ id, name, voices }) => ({ id, name, voices, service: HERE })),
+    ...SPEAKERS.filter(({ id }) => ready.includes(id)).map(({ id, name, about, voices }) => ({ id, name, about, voices, service: HERE })),
     ...MODELS.filter(({ service }) => settings[service]?.key),
     ...(own ? [{ id: speechModel, service: "server", name: speechModel, voices: voices.map((id) => ({ id, name: id })) }] : []),
   ];

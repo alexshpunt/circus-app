@@ -32,7 +32,7 @@ function lookChoices(label, name, options, chosen, draw) {
 const createIconPicker = require('icon-picker');
 const quickProjectIcons = ['Folder','Briefcase','Code block','Megaphone','Home','Star','Lightbulb'];
 function projectIconPicker({icon,choose,toggled}) {
-  const picker = createIconPicker({quick:quickProjectIcons,groups:iconGroups,choose,toggled,draw:icon => projectIcon({icon})});
+  const picker = createIconPicker({quick:quickProjectIcons,library:iconLibrary,choose,toggled});
   picker.show(icon);
   return picker;
 }

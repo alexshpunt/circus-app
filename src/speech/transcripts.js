@@ -3,7 +3,8 @@
 // message. Then `instead` is true, and the chat draws the recording in the place of these words.
 const voiceText = require('speech/voice-text');
 const transcript = require('speech/transcript');
-const DEAF = 'This agent does not hear. Choose in Settings > Voice messages who turns your words into text.';
+const CHOOSE = 'Choose who turns your words into text: in Settings > Voice messages, or only for this chat under its three dots.';
+const DEAF = 'This agent does not hear. ' + CHOOSE;
 
 /**
  * source: see speech/source.js, or null. assets: the attachments of the page by their reference. keepFile(asset): brings a
@@ -123,7 +124,7 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
     /** Only the transcript. The message does not go to the agent again. */
     async retry(recording) {
       const own = [...assets.values()].find(asset => asset.recording === recording);
-      if (!await isUsed()) return set({recording,state:'failed',error:'Choose in Settings > Voice messages who makes the text.'});
+      if (!await isUsed()) return set({recording,state:'failed',error:CHOOSE});
       await write(recording,() => own?.file ?? readKept(recording));
     }
   };

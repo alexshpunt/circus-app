@@ -290,6 +290,9 @@
   "speech/source": [
     "../../speech/source.js"
   ],
+  "speech/chat-source": [
+    "../../speech/chat-source.js"
+  ],
   "speech/transcript": [
     "../../speech/transcript.js"
   ],
@@ -555,6 +558,9 @@
   "text-width": [
     "../../text-width.js"
   ],
+  "chat-options": [
+    "../../chat-options.js"
+  ],
   "icon-picker": [
     "../../icon-picker.js"
   ],
@@ -604,6 +610,7 @@
     "../../sidebar/icons.js",
     "../../sidebar/appearance.js",
     "../../sidebar/chat-icons.js",
+    "../../sidebar/icon-words.js",
     "../../sidebar/icon-library.js",
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",

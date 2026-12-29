@@ -30,7 +30,7 @@ export function composeKit(read,frame) {
     SELECTION_TOOLS:fileOf(read,'annotations','toolbar.js'),
     ADDRESS_FIELD:fileOfBrowser(read,'address-field.js'),
     HISTORY_VIEW:fileOfBrowser(read,'history-view.js'),
-    KIT_JS:['kit.js','models/catalog.js','models/picker.js','models/levels.js'].map(read).join('\n'),
+    KIT_JS:['kit.js','choice-menu.js','models/catalog.js','models/picker.js','models/levels.js'].map(read).join('\n'),
     COMPOSER_ICONS:slice(frame,'function composerIcon(','function icons()'),
     DELIVERY_ICONS:slice(frame,'const deliveryIcons=','function receipt('),
     NATIVE_CHAT:read('native-chat.js'),
@@ -45,7 +45,7 @@ export function composeKit(read,frame) {
       "const {rowHtml:agentMessageHtml}=require('message/from-agent');",
       slice(read('compaction/view.js'),'const compactIcon=','function summaryOf('),
     ].join('\n'),
-    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
+    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-words.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
     PAGE_JS:own('page.js'),
     SECTIONS:JSON.parse(own('sections/order.json')).map(name => '{\n'+own('sections/'+name+'.js')+'\n}').join('\n'),
   };

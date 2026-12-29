@@ -166,6 +166,17 @@ const scenarios = {
       assert.ok(await kept.evaluate(audio => audio.paused),'an old message speaks again');
       assert.equal(speech.asked.filter(text => text === 'The mugs are packed.').length,1,'a kept sound costs again');
       await kept.evaluate(audio => audio.play());
+      // The voice begins before the agent has written the end of its command.
+      const end = Promise.withResolvers(),before = speech.asked.length;
+      model.answer('Look at the mugs',{run:['hc voice say "I look at them. ','One mug',end.promise]});
+      await chat.send('Look at the mugs');
+      await app.locator('#chat').getByText('I look at them.').first().waitFor();
+      for (let tries = 0; speech.asked.length === before && tries < 50; tries++) await page.waitForTimeout(100);
+      assert.deepEqual(speech.asked.slice(before),['I look at them.'],'the voice waits for the end of the command');
+      end.resolve(' is broken."');
+      await spoken('I look at them. One mug is broken.').locator('audio[src]').waitFor();
+      await chat.answered('Done');
+      assert.deepEqual(speech.asked.slice(before),['I look at them.','One mug is broken.']);
     } finally {
       speech.close();
     }

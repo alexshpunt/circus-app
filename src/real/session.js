@@ -61,14 +61,15 @@ function connectChat(){
   showMachines();
   const keepFile=asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset);
   // The settings use the same source.
-  transcription=require('speech/source')(host);
-  transcripts=require('speech/transcripts')({source:transcription,assets:host.images,keepFile,
+  transcription=require('speech/source')(host,chatId);
+  transcripts=require('speech/transcripts')({source:transcription?.forChat,assets:host.images,keepFile,
     readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
+    commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
     moved(){renderSessionInfo();gitBranch.look();save()},
@@ -122,7 +123,7 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 // A new chat comes into the sidebar with its first message.
-const chatId=()=>window.frameElement?.topic?.id;
+function chatId(){return window.frameElement?.topic?.id}
 // A chat without an agent keeps the data of extensions until it closes.
 const demoData=[],demoEntries={
   entries:type=>demoData.filter(entry=>entry.type===type).map(({data})=>data),
@@ -136,10 +137,10 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,readFile:async()=>null,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false,answers,readOlderAnswers:async()=>({answers:[]}),showAnswer}:{
+  chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,readFile:async()=>null,terminals:terminalSamples,commands:()=>[],showStep,showPlace,loadOlder:async()=>false,answers,readOlderAnswers:async()=>({answers:[]}),showAnswer}:{
     isDemo:false,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
-    addEntry:(type,data)=>real.addEntry(type,data),
+    addEntry:(type,data)=>real.addEntry(type,data),commands:()=>real?.commandsNow()??[],
     tell(from,text){agentTurn.wake();return real.tell(from,text)},
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
@@ -170,6 +171,15 @@ const extensions=require('extensions/index')({
       Pop.open(options);
       const {anchor}=options,isOpen=()=>Pop.isOpen()&&Pop.anchor===anchor;
       return {isOpen,place(){if(isOpen())Pop.position()},close(){if(isOpen())Pop.close()}};
+    },
+    /**
+     * Opens the menu for a choice from many, see choice-menu.js: {anchor, closed, ...}. closed(): the user left it without
+     * a choice. Returns {update(problem)}: another row sounds now, or none for this reason.
+     */
+    choose({anchor,closed,...options}){
+      const view=choiceMenu(options);
+      Pop.open({anchor,align:'right',view,onClose:closed});
+      return {update(problem){if(Pop.isOpen()&&Pop.view===view)view.update(problem)}};
     },
     /** A card that folds, or one with such cards on it, see cards.js. */
     card:require('cards').createCard,

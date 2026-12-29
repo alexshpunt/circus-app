@@ -3,16 +3,16 @@
 const createTabs = require('extensions/tabs');
 const connectPage = require('extensions/page-comments');
 
-const EVENTS = ['entries','draft','terminals','recording','answers'];
+const EVENTS = ['entries','draft','terminals','recording','answers','commands'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, answerEntries, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator, menuRows}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator, menuRows}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows} = parts;
+  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -135,6 +135,15 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       return {open:() => settings.open(id)};
     },
     /**
+     * Adds a section to the settings of this chat, under the three dots of the chat. It holds only what differs in this
+     * chat, so its first value is that of Settings. box: an element. paint() runs before the user sees it. Returns
+     * {place()}: the box has another height. A page without chats has no such settings.
+     */
+    addChatSettings({title,box,paint}) {
+      if (chatOptions) undo(chatOptions.add({title,scope:'this chat',box,paint:guard(paint)}));
+      return {place:() => chatOptions?.place()};
+    },
+    /**
      * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
      * takes only the place of the chat, and the side panel stays. openPage() of the window half opens it, and its
      * rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
@@ -171,7 +180,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /** Gives the side panel all the room that the chat can spare, and the width from before back. */
     stretchPanel:on => panel?.stretch(on),
-    /** Adds rows to the menu of the chat in its header. draw() returns [{name, run}] each time the menu opens. */
+    /** Adds rows to the top of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
     addMenuRows(draw) {
       const own = guard(draw);
       menuRows.chat.add(own);
@@ -291,7 +300,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * extension in a page can read what was filled in there. Null in an app without them.
      */
     passwords,
-    /** Who turns voice messages into text, see speech/source.js. Null when the app has no service for it. */
+    /** Who turns voice messages into text, see speech/source.js. forChat: only in this chat, see speech/chat-source.js. Null when the app has no service for it. */
     transcription,
     /**
      * The agents of this computer: list() returns [{id, name}], icon(id) the HTML of its icon. For modelName(agent, model)
@@ -378,6 +387,12 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
        * screen to the program, and not the hand of the user.
        */
       terminals:chat.terminals,
+      /**
+       * The shell commands that the agent writes or runs now, and that came letter by letter: [{id, time, command, isWhole}].
+       * time: when it began. isWhole: false while the agent still writes, so the command can end anywhere. The event
+       * "commands" tells of each change. An agent that gives only complete commands has none here.
+       */
+      commands:() => chat.commands().map(command => ({...command})),
       /** Goes to a step in the chat. Returns false when the chat has not loaded it. */
       showStep:chat.showStep,
       /** Goes to an element in the chat, such as a block: opens the work around it, puts it in the middle and lights it up. */
