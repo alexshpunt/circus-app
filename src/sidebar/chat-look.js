@@ -33,6 +33,7 @@ const lookOf = item => ({
   colors:projectColors,
   get:() => ({...item.appearance,icon:knownIcon(item.appearance?.icon)}),
   set({icon,color}) {
+    operation('Change look');
     const redraw = icon !== item.appearance?.icon;
     if (icon || color) item.appearance = {icon,color};
     else delete item.appearance;

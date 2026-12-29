@@ -92,6 +92,10 @@ The browser takes the voice of the agent out of the microphone, so the user need
 
 An agent that does not hear gets the words as the text of its message, and its own history knows nothing of a recording. So the transcript has `instead`, and the page draws the player in the place of the same words. After the first time it also has the ID of the message, so the same words from the keyboard stay words.
 
+### Each change of the list is one named operation
+
+The functions of the sidebar change its tree in place. The list of projects and chats is the same for all windows, so each change of it must become an operation such as "move this row". One comparison of the tree with the rows before it makes these operations. A function that changes the tree only gives the operation its name, with `operation()` in [operations.js](../src/sidebar/operations.js). So a new function cannot forget a change. What comes with each key and each line of an answer uses `operationLater()`, which compares once a second at most, because each comparison reads the whole list. The comparison never removes a row: only the code that deletes a chat or a project does it, with `removed()`. Then a fault in the comparison cannot delete a chat.
+
 ### Only the chats on the screen draw
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
