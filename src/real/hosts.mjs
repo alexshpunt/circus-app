@@ -1,7 +1,7 @@
 // Connects the pages to the agent hosts of this computer and of the machines that Circus Core knows. A message with a
 // machine belongs to the host there.
 import { Core } from './core.mjs';
-import { describeExtensions, findExtensions, findServer, readExtension } from './extensions.mjs';
+import { describeExtensions, findBuiltIn, findExtensions, findServer, readExtension } from './extensions.mjs';
 import { AgentHost } from './host.mjs';
 import { createPrograms } from './programs.mjs';
 import { createServers } from './servers.mjs';
@@ -12,6 +12,7 @@ export class AgentHosts {
   #far = new Map();
   #findExtensions;
   #extensions = [];
+  #builtIn = findBuiltIn();
   #servers;
 
   /** extensions: finds the extensions of the user. servers: runs those of extensions, see servers.mjs. */
@@ -50,11 +51,15 @@ export class AgentHosts {
   async #serve({op,id,extension,server,words,use}, send) {
     try {
       if (op === 'close_server') this.#servers.close(use);
-      const result = op === 'open_server' ? await this.#servers.open({...await findServer(this.#extensions,extension,server),words,use}) : undefined;
-      send({op:'done',id,result});
+      send({op:'done',id,result:op === 'open_server' ? await this.#openServer({extension,server,words,use}) : undefined});
     } catch (error) {
       send({op:'error',id,message:error.message});
     }
+  }
+
+  async #openServer({extension,server,words,use}) {
+    const {script,folder,packages} = await findServer([...this.#builtIn,...this.#extensions],extension,server);
+    return this.#servers.open({script,folder,words,use,packages:packages.length ? await this.#here.packagesOf(extension,packages) : undefined});
   }
 
   /** Returns the text of a file of an extension, or undefined. */

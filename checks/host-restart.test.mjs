@@ -61,6 +61,8 @@ class FakeHost {
   search;
   /** What each window brought: {version, extensions}. */
   brought = [];
+  /** The packages of the extensions: [{name, packages: {name: {folder, problem}}}]. A host from before them has none. */
+  extensions;
   /** What extensions stored. A host from before them has no place for it. */
   entries;
 
@@ -118,6 +120,7 @@ class FakeHost {
       if (!this.isEndless) response.write(': caught up\n\n');
       return;
     }
+    if (request.url === '/extensions') return this.extensions ? response.end(JSON.stringify(this.extensions)) : response.writeHead(404).end();
     if (request.url === '/settings' && request.method === 'GET') return response.end(JSON.stringify({settings:this.settings,defaultPrompt:'Name the work'}));
     let body = '';
     for await (const part of request.setEncoding('utf8')) body += part;
@@ -518,6 +521,35 @@ test('the next host learns the extensions and their version again',async () => {
   const next = await new FakeHost('inbox again','Hi').listen();
   await until(() => next.brought.length);
   assert.deepEqual(next.brought,[{version:'7',extensions}]);
+});
+
+test('a host that cannot download gets no extension with a package',async () => {
+  const old = await new FakeHost('inbox','Hi').listen(),{agents} = await openWindow(),notes = {name:'notes'},paint = {name:'paint',packages:{studio:{url:'https://example.com/studio.tar.gz'}}};
+  agents.bring([notes,paint]);
+  await until(() => old.brought.length);
+  assert.deepEqual(old.brought[0].extensions,[notes]);
+  await old.end();
+  const next = new FakeHost('inbox again','Hi');
+  next.extensions = [];
+  await next.listen();
+  await until(() => next.brought.length);
+  assert.deepEqual(next.brought[0].extensions,[notes,paint]);
+});
+
+test('a server of an extension waits for the package and hears why it does not come',async () => {
+  const host = new FakeHost('inbox','Hi'),show = studio => {host.extensions = [{name:'creative-studio',packages:{studio}}]};
+  show({folder:null,problem:null});
+  await host.listen();
+  const {agents} = await openWindow();
+  let address;
+  const opened = agents.openServer('creative-studio','assets',[],'window').then(given => {address = given});
+  await pause(300);
+  assert.equal(address,undefined,'the server started without the package');
+  show({folder,problem:null});
+  await opened;
+  assert.match(address,/^http:\/\/localhost:\d+/);
+  show({folder:null,problem:'The download failed'});
+  await assert.rejects(agents.openServer('creative-studio','viewer',[folder],'window'),/The download failed/);
 });
 
 test('the host of each machine learns the extensions of Circus and finds the blocks of its chats',async () => {

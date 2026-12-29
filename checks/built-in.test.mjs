@@ -22,6 +22,9 @@ function waysOut(files) {
     // and circus.cjs, which the page brings with it.
     if (file.endsWith('.ts')) return [...text.matchAll(/\bfrom "(.*?)"|\bimport\(\s*(.*?)\)/g)].map(([,name,late]) => name ?? late)
       .filter(name => !/^node:|^pathToFileURL\(/.test(name) && !(name.startsWith('./') && name.slice(2) in files) && name !== './circus.cjs').map(name => `${file}: ${name}`);
+    // The programs of circus.servers run in Node.js as modules.
+    if (file.startsWith('server/')) return [...text.matchAll(/\bfrom '(.*?)'|\bimport\(\s*(.*?)\)/g)].map(([,name,late]) => name ?? late)
+      .filter(name => !name.startsWith('node:') && !(/^\.\.?\//.test(name) && posix.join(posix.dirname(file),name) in files)).map(name => `${file}: ${name}`);
     const asked = [...text.matchAll(REQUIRE)].map(([,,name]) => name).filter(name => {
       const path = posix.join(posix.dirname(file),name);
       return !/^\.\.?\//.test(name) || !(path in files || path + '.js' in files);
@@ -115,6 +118,13 @@ test('the page brings the half for hc with all its files, and does not run it',(
   assert.deepEqual(Object.keys(shared.files).filter(file => /\.c?js$/.test(file)).sort(),[...both,'circus.cjs'].sort());
   assert.ok(both.every(file => shared.source.includes(JSON.stringify(file) + ':function')));
   assert.deepEqual(waysOut({'core.ts':'import x from "./other.ts";\nimport y from "../real/host.mjs";'}),['core.ts: ./other.ts','core.ts: ../real/host.mjs']);
+});
+
+test('the page does not get the programs of an extension',() => {
+  const {source,window,packages} = bundleBuiltIn(read).find(({name}) => name === 'creative-studio');
+  assert.ok(source.includes('"viewer.js":function') && !(source + window).includes('"server/'));
+  assert.match(packages.studio.sha256,/^[0-9a-f]{64}$/);
+  assert.deepEqual(waysOut({'server/a.mjs':"import {x} from './b.mjs';\nimport {y} from '../../real/host.mjs';",'server/b.mjs':''}),['server/a.mjs: ../../real/host.mjs']);
 });
 
 test('an import of the core fails when the extension starts',() => {

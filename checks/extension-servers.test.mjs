@@ -51,6 +51,14 @@ test('a user that comes back at once gets the same server',async t => {
   assert.equal(isAlive(pid),true);
 });
 
+test('a server knows the folders of the packages',async t => {
+  const {servers} = await prepare(t,SERVER),folder = await mkdtemp(join(tmpdir(),'circus-servers-')),script = join(folder,'server.mjs');
+  t.after(() => rm(folder,{recursive:true}));
+  await writeFile(script,SERVER.replace('String(process.pid)','process.env.CIRCUS_PACKAGES'));
+  const address = await servers.open({script,folder,use:'a',packages:{studio:'/packages/studio'}});
+  assert.deepEqual(await (await fetch(address)).json(),{studio:'/packages/studio'});
+});
+
 test('each list of words has a server of its own',async t => {
   const {servers,open} = await prepare(t,SERVER.replace('process.pid','process.argv.slice(2)'));
   const [one,two] = await Promise.all([open('a',['one','more']),open('b',['two'])]),read = async address => (await fetch(address)).text();

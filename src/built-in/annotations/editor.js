@@ -1,13 +1,13 @@
 module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat,targetAt,ownerOf,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
-  const createWindow=require('./window'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation}=require('./core');
+  const createWindow=require('./window'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation}=require('./core');
   // into: the target of the comment, such as an answer. Without one it goes with the message.
   let current,original,anchor,into;
   const drafts=()=>inChat().filter(m=>!m.sent);
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
     buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
       {id:'send',label:'Send',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
-    comment:()=>current,place,fill,press,
+    comment:()=>current,canPoint:()=>!into&&conversation.isOn(),place,fill,press,
     submit(ctrl){
       const own=into;
       if(valid()&&commitEdit(ctrl&&(!own||own.documents.sends))&&!own)draftEditor.focus();
@@ -100,6 +100,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     }
     if(id==='save'||id==='send')return commitEdit(id==='send');
     if(id==='remove')return removeEdit();
+    if(id===POINT&&!into&&conversation.isOn()){current.reaction=id;return commitEdit(true)}
     const large=popup.isExpanded();
     if(!large&&current.reaction===id&&!current.comment&&!current.attachments?.length)return removeEdit();
     current.reaction=current.reaction===id?'':id;

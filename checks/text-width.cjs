@@ -130,15 +130,15 @@ const {openView} = require('./lib/panel.cjs');
       await shot(`${size}-${name.toLowerCase()}`);
     }
   }
-  await page.setViewportSize({width:1920,height:900});
-
-  // A width that the user set stays: after the panel was closed, in another window size and after a visit to another chat.
-  const grip = at('#divider'),size = async () => (await pane()).panel,automatic = await size();
   // The page sees the new size of its window one frame later.
   const windowOf = async width => {
     await page.setViewportSize({width,height:900});
     await at('#main').evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
   };
+  await windowOf(1920);
+
+  // A width that the user set stays: after the panel was closed, in another window size and after a visit to another chat.
+  const grip = at('#divider'),size = async () => (await pane()).panel,automatic = await size();
   const drag = async by => {
     const {x,width,y,height} = await grip.boundingBox();
     await page.mouse.move(x + width/2,y + height/2);

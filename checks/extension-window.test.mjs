@@ -14,7 +14,7 @@ function openWindow(script, agents = {}, fetch = async () => {}) {
   let isOn = true,tell;
   new Function('module','window','console','fetch',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}},fetch);
   const halves = module.exports({
-    builtIn:[{name:'notes',source:'chat',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'plain'}],
+    builtIn:[{name:'notes',source:'chat',window:script,instructions:['Write notes']},{name:'smile',files:{'core.ts':'Commands'}},{name:'studio',packages:{kit:{url:'https://example.com/kit.tar.gz',sha256:'12'}}},{name:'plain'}],
     switches:{isOn:() => isOn,watch(run) {tell = run}},
     agents:{bring:extensions => brought.push(extensions),...agents},
     addButton(button) {
@@ -37,10 +37,11 @@ const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new
 circus.chats.watch(ids => button.update({count:ids.length}));
 circus.toChats({greeting:'Hi'});`;
 
-test('the host gets the extensions with instructions or commands for the agents',() => {
+test('the host gets the extensions with instructions, packages or commands for the agents',() => {
   assert.deepEqual(openWindow(SCRIPT).brought,[[
-    {name:'notes',instructions:['Write notes'],files:undefined},
-    {name:'smile',instructions:undefined,files:{'core.ts':'Commands'}}
+    {name:'notes',instructions:['Write notes'],packages:undefined,files:undefined},
+    {name:'smile',instructions:undefined,packages:undefined,files:{'core.ts':'Commands'}},
+    {name:'studio',instructions:undefined,packages:{kit:{url:'https://example.com/kit.tar.gz',sha256:'12'}},files:undefined}
   ]]);
 });
 

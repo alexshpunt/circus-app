@@ -3,8 +3,9 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const PI = join(homedir(),'.pi/agent');
+const PI = join(homedir(),'.pi/agent'),BUILT_IN = fileURLToPath(new URL('../built-in/',import.meta.url));
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 /** The script and the ones that it imports. */
 const READABLE = /\.m?js$/;
@@ -28,7 +29,15 @@ function readManifest(folder) {
   }
 }
 
-/** Returns [{name, title, scripts, window, servers, problem, folder}]: the packages with a half for the window. The first one with a name wins. */
+/** Returns [{name, servers, packages, folder}]: the built-in extensions with programs. The page has their scripts, and the app has the files of only these. */
+export function findBuiltIn() {
+  return JSON.parse(readFileSync(join(BUILT_IN,'index.json'),'utf8')).flatMap(entry => {
+    const folder = join(BUILT_IN,entry),{name,servers,packages} = readManifest(folder) ?? {};
+    return servers ? [{name,servers,packages,folder:realpathSync(folder)}] : [];
+  });
+}
+
+/** Returns [{name, title, scripts, window, servers, packages, problem, folder}]: the packages with a half for the window. The first one with a name wins. */
 export function findExtensions(pi = PI) {
   let packages;
   try { packages = JSON.parse(readFileSync(join(pi,'settings.json'),'utf8')).packages ?? []; } catch { return []; }
@@ -36,8 +45,8 @@ export function findExtensions(pi = PI) {
   for (const entry of packages) {
     const source = entry.source ?? entry,folder = folderOf(source,pi),manifest = readManifest(folder);
     if (!manifest || found.has(manifest.name)) continue;
-    const {name,title = name,extensions:scripts = [],window,servers = {}} = manifest;
-    found.set(name,{name,title,scripts,window,servers,problem:problemOf(manifest),folder:realpathSync(folder)});
+    const {name,title = name,extensions:scripts = [],window,servers = {},packages} = manifest;
+    found.set(name,{name,title,scripts,window,servers,packages,problem:problemOf(manifest),folder:realpathSync(folder)});
   }
   return [...found.values()];
 }
@@ -82,13 +91,13 @@ export function describeExtensions(extensions) {
   }));
 }
 
-/** Returns {script, folder} of a server that a package has under this name, for servers.mjs. */
+/** Returns {script, folder, packages} of a server that an extension has under this name. packages: the names of those that the extension needs. */
 export async function findServer(extensions, name, server) {
-  const {folder,servers = {}} = extensions.find(extension => extension.name === name) ?? {};
+  const {folder,servers = {},packages = {}} = extensions.find(extension => extension.name === name) ?? {};
   if (!folder || !Object.hasOwn(servers,server)) throw new Error(`The extension "${name}" has no server "${server}".`);
   const script = await realpath(join(folder,servers[server]));
   if (!script.startsWith(folder + sep)) throw new Error(`The server "${server}" is outside its package.`);
-  return {script,folder};
+  return {script,folder,packages:Object.keys(packages)};
 }
 
 /** Returns the text at an address from describeExtensions, or undefined. */

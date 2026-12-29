@@ -27,7 +27,7 @@ const talks = {
   page.setDefaultTimeout(15000);
   page.on('pageerror',error => errors.push(error.stack));
   const app = appOf(page),find = (selector, options) => app.locator(selector,options);
-  const inbox = page.locator('#projects .head-count');
+  const inbox = page.locator('#projects .head-count[title^=Inbox]');
   const cardOf = prompt => page.locator('#sections .row.section',{hasText:prompt});
 
   /** The question is a form in the middle of the chat, and it stays there. */

@@ -88,6 +88,8 @@ The browser takes the voice of the agent out of the microphone, so the user need
 
 A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It takes its place between the recordings at once, and its text can come later, such as after the last line of a drawing. The comments ask only `conversation.isOn()` and `conversation.point()`, so they know nothing of the microphone. What the agent reads about the conversation is in [talk-rules.js](../src/speech/talk-rules.js). The page adds it when it posts the message, and takes it out of what the user sees.
 
+For the agent, the pieces and the marks stay messages of their own, in this order. Only the chat joins them, in [pieces.js](../src/speech/pieces.js). It knows them by the line for the agent in each of them, so a chat that opens again shows the same.
+
 ### Voice messages as text
 
 [The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `hc voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.

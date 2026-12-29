@@ -1,3 +1,12 @@
+src/built-in/creative-studio/package.json
+src/built-in/creative-studio/server/assets.mjs
+src/built-in/creative-studio/server/parts/circus.css
+src/built-in/creative-studio/server/parts/frame-page.js
+src/built-in/creative-studio/server/parts/viewer.css
+src/built-in/creative-studio/server/serve.mjs
+src/built-in/creative-studio/server/viewer.mjs
+src/built-in/creative-studio/server/works.mjs
+src/built-in/index.json
 src/checkout.mjs
 src/committed.mjs
 src/live.mjs

@@ -1,6 +1,7 @@
 // The pieces of one thought. In a conversation without buttons each pause sends a piece at once, and the agent waits for the
-// end of the thought. Until the agent answers, the chat shows all pieces as one message: in the row of the first one, with
-// one player and one text. The rows of the others keep only the work of the agent.
+// end of the thought. What the user points at goes between them. Until the agent answers, the chat shows all of it as one
+// message: in the row of the first one, with one player and one text, and with each mark between the words around it. The
+// rows of the others keep only the work of the agent.
 const voiceText = require('speech/voice-text');
 const {joinWav} = require('speech/recorder');
 
@@ -14,21 +15,28 @@ const isOnlyRecording = text => voiceText.withoutAddress(text).trim() === `![${v
 module.exports = function createPieces({chat,assets,isAnswered,readKept,head}) {
   // {address: Blob}, so a new piece reads only its own recording.
   const sounds = new Map();
-  const isPiece = ({user,value = user,isPiece}) => isOnlyRecording(value) &&
-    (isPiece || assets.get(voiceText.addresses(value)[0])?.mark === voiceText.PIECE_OF_CONVERSATION);
+  /** What a message is in a conversation: a "piece" of speech, a "whole" thought or a "mark". */
+  function kindOf({user,value = user,talk}) {
+    const known = talk ?? voiceText.talkOf(assets.get(voiceText.addresses(value)[0])?.mark ?? '');
+    return known && !isOnlyRecording(value) ? 'mark' : known;
+  }
+  // After a whole thought new words begin a new one, but a mark still belongs to it.
+  const goesOn = (last, next) => next === 'mark' || !!next && last !== 'whole';
 
   /** Lists of turns that belong together, for each turn in one. */
   function findThoughts(turns) {
     const found = new Map();
-    let thought;
+    let thought,last;
     for (const turn of turns) {
-      if (!isPiece(turn)) {
+      const kind = kindOf(turn);
+      if (!kind) {
         thought = undefined;
         continue;
       }
-      if (!thought) thought = [];
+      if (!thought || !goesOn(last,kind)) thought = [];
       thought.push(turn);
       found.set(turn,thought);
+      last = kind;
       if (isAnswered(turn)) thought = undefined;
     }
     return found;
@@ -41,13 +49,16 @@ module.exports = function createPieces({chat,assets,isAnswered,readKept,head}) {
     return sounds.get(address);
   }
   // One player for all recordings. It speaks on while the next one comes, and gets the longer sound when it stops.
-  async function play(bubble, text) {
+  // hasMarks: the text below it has everything in its order, so the message itself does not show.
+  async function play(bubble, text, hasMarks = false) {
     const addresses = voiceText.addresses(text),key = addresses.join('\n');
     let place = bubble.querySelector(':scope>.joined-sound');
-    if (addresses.length < 2) return place?.remove();
+    if (addresses.length < 2 && !hasMarks) return place?.remove();
     if (!place) bubble.prepend(place = Object.assign(document.createElement('div'),{className:'joined-sound'}));
+    place.classList.toggle('with-marks',hasMarks);
     if (place.wanted === key) return;
     place.wanted = key;
+    if (!key) return place.replaceChildren();
     const player = place.firstChild ?? Object.assign(document.createElement('audio'),{controls:true,preload:'metadata',ariaLabel:voiceText.NAME});
     let sound;
     try { sound = await joinWav(await Promise.all(addresses.map(read))); } catch (error) {
@@ -76,13 +87,15 @@ module.exports = function createPieces({chat,assets,isAnswered,readKept,head}) {
     group(waiting) {
       const groups = [];
       for (const entry of waiting) {
-        const last = groups.at(-1);
-        if (last && isPiece(entry) && isPiece(last[0]) && last[0].mode === entry.mode) last.push(entry);
+        const last = groups.at(-1),kind = last && kindOf(last.at(-1));
+        if (kind && goesOn(kind,kindOf(entry)) && last[0].mode === entry.mode) last.push(entry);
         else groups.push([entry]);
       }
       return groups;
     },
     play,
+    isOnlySound:texts => texts.every(isOnlyRecording),
+    isMark:turn => kindOf(turn) === 'mark',
     /** Joins and parts the rows as the turns are now. */
     show(turns) {
       const thoughts = findThoughts(turns);

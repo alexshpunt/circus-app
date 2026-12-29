@@ -354,7 +354,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
-    conversation.prompt(id,text,{mode,turn,told});
+    conversation.prompt(id,text,{mode,turn,told,talk:told ? undefined : ui.talkOf?.(text)});
     const starts = conversation.exited || !opening,current = conversation.turns.at(-1);
     if (starts && current) current.starting = true;
     changed();
