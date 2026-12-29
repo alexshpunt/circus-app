@@ -119,7 +119,7 @@ function playAgent() {
   const closedBefore = JSON.parse(sessionStorage.getItem('closed') ?? '[]');
   window.tell = (helpers,closed = closedBefore) => {
     const runs = ({session}) => !closed.includes(session);
-    send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:helpers.filter(runs),closed:closed.map(place),...(window.done && {done:window.done})});
+    return send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:helpers.filter(runs),closed:closed.map(place),...(window.done && {done:window.done})});
   };
   window.closeHelpers = (...sessions) => tell(started,sessions);
   window.startHelpers = () => tell(started);
