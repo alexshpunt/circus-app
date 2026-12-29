@@ -4,6 +4,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {openView} = require('./lib/panel.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const uneven = require('./lib/gaps.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -205,7 +206,7 @@ let failed;
 
   // After a restart of Circus the tab has its terminal again.
   await page.waitForTimeout(STORED_MS);
-  await page.reload();
+  await reload(page);
   await find('#chat .reply').first().waitFor();
   await printed('ada@shop');
   await until(tabs,['Terminals 1',name]);

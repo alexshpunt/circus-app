@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop';
 const drawing = (width,height) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="100%" height="100%" fill="#4678c8"/></svg>`;
 const pageOf = name => `<h1>${name}</h1><button onclick="this.textContent=+this.textContent+1">0</button><div style="height:300px;background:#eee"></div>`;
@@ -140,7 +141,7 @@ const FIRST = `![Plan](docs/plan.svg)\n\n![Report](report.html)\n\n${live('First
   assert.deepEqual(end.starts,{},'the end of the work starts the pages again');
   if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/speed.png'});
   assert.equal(await inside.locator('button').textContent(),'2','the page started again');
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await show('open again');
   assert.equal(heights.length,1,'an answer that was open before has its full height at once');

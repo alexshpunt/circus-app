@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const uneven = require('./lib/gaps.cjs');
 const {remember,lost} = require('./lib/kept.cjs');
 
@@ -333,7 +334,7 @@ let failed;
   await page.keyboard.type('z');
   assert.deepEqual(await keys(),[]);
 
-  await page.reload();
+  await reload(page);
   await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
   await find('#chat .reply').first().waitFor();
   await print('tests','all green\r\n');

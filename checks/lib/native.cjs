@@ -19,15 +19,21 @@ async function openNative(page, start = {}, change = html => html) {
   await page.route(url,route => route.fulfill({body,contentType:'text/html; charset=utf-8'}));
   await page.addInitScript(({start,delay}) => {
     if (window !== top) return;
-    let receive;
+    let give;
+    // The page has the answer of the app to its `ready`.
+    const receive = event => {
+      give(event);
+      if (event.data.type === 'start') window.hasStarted = true;
+    };
+    const send = event => delay ? setTimeout(receive,delay,event) : receive(event);
     window.messages = [];
     window.chrome ??= {};
     window.chrome.webview = {
-      addEventListener(type, fn) {receive = delay ? event => setTimeout(fn,delay,event) : fn;window.fromApp = data => {receive({data})};},
+      addEventListener(type, fn) {give = fn;window.fromApp = data => {send({data})};},
       postMessage(message) {
         messages.push(structuredClone(message));
         window.toHost?.(message);
-        if (message.type === 'ready') queueMicrotask(() => receive({data:{
+        if (message.type === 'ready') queueMicrotask(() => send({data:{
           type:'start', id:55, restore:JSON.parse(sessionStorage.getItem('restore')), ...start,
           session:JSON.parse(sessionStorage.getItem('session')) ?? start.session
         }}));
@@ -35,7 +41,10 @@ async function openNative(page, start = {}, change = html => html) {
     };
   },{start,delay:DELAY});
   await page.goto(url);
+  await started(page);
 }
+/** Waits until the page has the first message of the app. Before that it has no chat. */
+const started = page => page.waitForFunction(() => window.hasStarted);
 async function reloadNative(page) {
   await page.evaluate(() => {
     sessionStorage.setItem('restore',JSON.stringify(captureSession()));
@@ -43,7 +52,12 @@ async function reloadNative(page) {
     const saved = messages.findLast(({type}) => type === 'save');
     if (saved) sessionStorage.setItem('session',JSON.stringify(saved.session));
   });
+  await reload(page);
+}
+/** Loads the page again without a saved state. */
+async function reload(page) {
   await page.reload();
+  await started(page);
 }
 
-module.exports = {appPage,openNative,reloadNative};
+module.exports = {appPage,openNative,reloadNative,reload};

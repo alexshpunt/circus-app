@@ -3,15 +3,19 @@
 // the chat and leave the side panel next to it.
 const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/,PANEL_KEY = 'Ctrl+J';
 
-/** panel(): the side panel, or nothing without one. shown(isOpen): tells the window that a page opened, has other rows or closed. */
-module.exports = function createWindowPages({backIcon,panel,shown,focusChat,closeMenus}) {
+/**
+ * panel(): the side panel, or nothing without one. shown(isOpen): tells the window that a page opened, has other rows or
+ * closed. It returns true when the window went back to another chat. moveTo(chat, open, keepFocus): see workspace/index.js.
+ */
+module.exports = function createWindowPages({backIcon,panel,shown,moveTo,focusChat,closeMenus}) {
   let current;
   const focus = () => {
     window.focus();
     current?.view.focus({preventScroll:true});
   };
-  function open(page) {
-    if (current !== page) leave();
+  function open(page, keepFocus) {
+    // The window hears only of the new page, or it would go back from the old one first.
+    if (current !== page) hide();
     closeMenus();
     current = page;
     page.view.hidden = false;
@@ -19,14 +23,16 @@ module.exports = function createWindowPages({backIcon,panel,shown,focusChat,clos
     if (page.isBeside) panel().hostPage(page.head);
     shown(true);
     showPage();
-    focus();
+    page.opened?.();
+    // opened() can close the page, or move it to another chat.
+    if (current === page && !keepFocus) focus();
   }
   /** The panel does not lie over the page that the user asks for. */
   function showPage() {
     if (current?.isBeside) panel().showChat();
   }
-  function leave() {
-    if (!current) return;
+  function hide() {
+    if (!current) return false;
     const {view,isBeside} = current;
     // A text that is still in the field is a change too.
     if (view.contains(document.activeElement)) document.activeElement.blur();
@@ -34,12 +40,12 @@ module.exports = function createWindowPages({backIcon,panel,shown,focusChat,clos
     current = undefined;
     document.body.classList.remove('page-open','page-beside');
     if (isBeside) panel().hostPage();
-    shown(false);
+    return true;
   }
+  /** Returns true when the window went back to another chat. */
+  const leave = () => hide() && shown(false);
   function close() {
-    if (!current) return;
-    leave();
-    focusChat();
+    if (current && !leave()) focusChat();
   }
   return {
     close,leave,focus,
@@ -65,8 +71,9 @@ module.exports = function createWindowPages({backIcon,panel,shown,focusChat,clos
      * buttonsOf(ids): the buttons of a group while the field shows only these rows of it.
      * besidePanel: the page takes only the place of the chat, and the user can work in the side panel next to it.
      * choose(id): the user chose a row. takeEscape(): returns true when the page used the key itself.
+     * opened(): the page came into view.
      */
-    add({id,title,rows,choose,takeEscape,besidePanel = false}) {
+    add({id,title,rows,choose,takeEscape,opened,besidePanel = false}) {
       const view = document.createElement('section'),head = document.createElement('header'),back = document.createElement('button');
       Object.assign(view,{id,className:'window-page',hidden:true,tabIndex:-1});
       view.setAttribute('aria-label',title);
@@ -77,10 +84,12 @@ module.exports = function createWindowPages({backIcon,panel,shown,focusChat,clos
       view.append(head);
       const isBeside = besidePanel && !!panel();
       (isBeside ? document.getElementById('main') : document.body).append(view);
-      const page = {view,head,title,rows,choose,takeEscape,isBeside},isOpen = () => current === page;
+      const page = {view,head,title,rows,choose,takeEscape,opened,isBeside},isOpen = () => current === page;
       return {
         view,head,isOpen,
-        open:() => open(page),
+        open:keepFocus => open(page,keepFocus),
+        /** Goes on in another chat, whose open() shows the same page. Returns whether this chat is already the one. */
+        moveTo:(chat, open, keepFocus) => moveTo(chat,open,keepFocus) ?? true,
         close() {if (isOpen()) close()},
         /** The rows changed. */
         update() {if (isOpen()) shown(true)},

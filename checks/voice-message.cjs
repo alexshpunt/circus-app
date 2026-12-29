@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me';
 const RECORDED_MS = 1200;
 
@@ -93,7 +94,7 @@ const RECORDED_MS = 1200;
   await mic.waitFor({state:'hidden'});
 
   // The first message of a chat can be a recording too. The agent told in a chat before that it hears.
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
     settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));

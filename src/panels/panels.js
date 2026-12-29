@@ -278,6 +278,8 @@ function createPanels(){
   function resizePanel(size){
     panelWidth=size;
     const space=workspace.clientWidth;
+    // A chat that is not on the screen has no width. It keeps its layout and comes back with it.
+    if(!space)return;
     const compact=space<681;
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
@@ -339,7 +341,11 @@ function createPanels(){
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
   saved.returns('context',toggleContext);
   saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
-  function closeIfCompact(){if(currentPane()&&workspace.classList.contains('compact-pane'))closePane()}
+  function closeIfCompact(){
+    // The chat can come to the screen just now.
+    resizePanel(panelWidth);
+    if(currentPane()&&workspace.classList.contains('compact-pane'))closePane();
+  }
   return {
     tabs,holds,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,

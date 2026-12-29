@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',WORDS = 'Look at the errors first';
 
 /** Half a second in the format of the recorder. */
@@ -168,7 +169,7 @@ function useVoice() {
 
   // The chat opens again: each player and each text once, and nobody pays again.
   const paid = await count();
-  await page.reload();
+  await reload(page);
   await page.evaluate(() => playApp({op:'join'}));
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   await at('#chat .turn').nth(4).waitFor();
