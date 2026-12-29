@@ -98,6 +98,21 @@ An agent that does not hear gets the words as the text of its message, and its o
 
 The functions of the sidebar change its tree in place. The list of projects and chats is the same for all windows, so each change of it must become an operation such as "move this row". One comparison of the tree with the rows before it makes these operations. A function that changes the tree only gives the operation its name, with `operation()` in [operations.js](../src/sidebar/operations.js). So a new function cannot forget a change. What comes with each key and each line of an answer uses `operationLater()`, which compares once a second at most, because each comparison reads the whole list. The comparison never removes a row: only the code that deletes a chat or a project does it, with `removed()`. Then a fault in the comparison cannot delete a chat.
 
+### All windows and apps of a computer have one list
+
+The agent host of Circus Core on the computer of the user keeps the projects, the chats and what the user began in them: drafts, comments on files and pages, and answers that are not sent. Two installed Circus apps with the same core show the same. Before, each window had a list of its own in WebView2, so a second app started empty. The selected chat, the open tabs, the folded rows and the size of the panels belong to the window, and stay there.
+
+- **The window works without the core.** It has a copy of the last list and a queue of the operations that the core did not confirm, both in [localStorage](../src/list/copy.js). What it shows is the copy with the queue on top. [The client](../src/list/client.js) sends the queue in its order, and an operation has an ID, so a retry has no second effect.
+- **A change names only its fields.** So an older app cannot take out a field that it does not know. A field never changes its meaning: a new meaning gets a new name, and what was sent under the old one stays readable.
+- **A change from another window only changes what this window shows.** [outside.js](../src/sidebar/outside.js) never stops an agent and never ends a terminal, because the window of the user did that.
+- **Text of the user is not lost.** When two windows changed one draft, both texts stay, one below the other. A sent text does not come back: the change of a draft knows the text that it began from, and [merge-drafts.js](../src/list/merge-drafts.js) keeps only what was added to it. Files in a draft are only in the page where the user added them, and so is what the user typed in the views of extensions.
+- **A window still writes its own list as before**, and starts from it. So an earlier version of the app finds its data. After the start [adopt.js](../src/list/adopt.js) gives the core the rows that it never had, reads them back and compares them. Only then the window shows the common list. If something differs, the core takes the copy back, and the window goes on alone.
+- **The core can lose its list.** It has backups, and the page sends its last copy when the core has another list or an older one. A chat that the user deleted a short time before can come back then, which is better than a loss.
+
+An ID of a row is random and stays the same in all windows. If two windows added the same chat, the core keeps the first row, and the second window keeps [pairs of IDs](../src/list/ids.js). So no open page must change its ID. The first chat of a window holds its sidebar, and is an ordinary row in the list.
+
+If the user sends the first message of one new chat in two apps within a second, the chat keeps one of the two sessions. The search still finds the other one.
+
 ### Only the chats on the screen draw
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
