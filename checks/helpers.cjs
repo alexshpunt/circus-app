@@ -301,7 +301,7 @@ async function doneByItsWord(page) {
   };
   const mark = (...sessions) => page.evaluate(sessions => {
     window.done = sessions.map(([session,time]) => ({agent:'pi',session,time}));
-    tell([]);
+    return tell([]);
   },sessions);
   assert.equal(await work('First','running'),'s-working');
   assert.equal(await work('First','idle'),undefined,'a stop alone says nothing');

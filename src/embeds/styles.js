@@ -5,6 +5,8 @@ module.exports = `
 .reply-block.reply-embed:empty {display:block;min-height:20px}
 /* The header and the content are one block. The box is a container, so the bar gets smaller with it. */
 .reply-embed.framed {container-type:inline-size;margin-bottom:.65em;border-radius:6.6px;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+/* As far from the next text as the empty place before it, so an old answer does not move when its files arrive. */
+.reply-block.reply-embed.framed {margin-bottom:12px}
 .reply-embed.framed:last-child {margin-bottom:0}
 /* The bar is the one of Files, and the words stand 12px from its edge, as the text below them. */
 .embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text)}
