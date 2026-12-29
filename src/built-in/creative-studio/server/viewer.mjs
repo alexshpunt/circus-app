@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {serve} from './serve.mjs';
 import {projectOf,real} from './works.mjs';
 
-const PARTS = {'/studio/viewer.css':['text/css','circus.css','viewer.css'],'/studio/frame-page.js':['text/javascript','frame-page.js']};
+const PARTS = {'/studio/viewer.css':['text/css','parts/circus.css','parts/viewer.css'],'/studio/frame-page.js':['text/javascript','parts/frame-page.js']};
 // Circus tells where the viewers are.
 const {studio} = JSON.parse(process.env.CIRCUS_PACKAGES);
 const folder = real(process.argv[2]),project = await projectOf(folder);
@@ -24,7 +24,7 @@ viewer.stdout.resume();
 const {address,announce} = await serve(async (request, response) => {
   const path = request.url.split('?')[0];
   if (!Object.hasOwn(PARTS,path)) return pass(request,response);
-  const [type,...files] = PARTS[path],texts = await Promise.all(files.map(file => readFile(join(import.meta.dirname,'parts',file),'utf8')));
+  const [type,...files] = PARTS[path],texts = await Promise.all(files.map(file => readFile(join(import.meta.dirname,file),'utf8')));
   response.writeHead(200,{'Content-Type':type}).end(texts.join(''));
 });
 announce();
