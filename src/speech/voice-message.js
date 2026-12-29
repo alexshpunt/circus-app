@@ -28,13 +28,8 @@ function failTake(reason){
   clock.cancel(take.timer);
   showTake('failed',reason);retryTake.focus();
 }
-function reasonOf(error){
-  if(error.name==='NotAllowedError')return 'Windows does not let Circus use the microphone. Look in its privacy settings.';
-  if(error.name==='NotFoundError')return 'There is no microphone.';
-  return error.message;
-}
 function startTake(){
-  if(connecting||disconnected||speechMode)return;
+  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(recorder,'dictate');showTake('recording');
   const own=take={opening:startRecorder()};
   own.timer=drawSound(recorder,()=>[own.recorder?.level()??0]);
@@ -44,11 +39,6 @@ function startTake(){
     own.recorder=started;
   },error=>{if(take===own)failTake(reasonOf(error))});
   sendTake.focus();
-}
-function saveRecording(file,more){
-  const key='attachment:'+crypto.randomUUID();
-  host.saveAsset(key,{file,name:voiceText.NAME,type:file.type,size:file.size,isNew:true,...more});
-  return key;
 }
 async function finishTake(){
   const own=take;

@@ -31,7 +31,7 @@ function openThought(own){
     send:(samples,words,goesOn)=>deliverPart(own,samples,words,goesOn)});
 }
 function startCall(){
-  if(connecting||disconnected||speechMode)return;
+  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(callRow,'voice');
   const own=call={isTalking:false,parts:0,marks:[],usedAt:clock.now()},change=run=>(...given)=>{if(call===own)run(...given)};
   wantsRules=true;isOver=false;

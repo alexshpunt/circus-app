@@ -20,7 +20,7 @@ module.exports=function createFormatter({chatPlaces,quoteMarkdown,feedbackText,a
     const pictures=new Set(),picture=require('./quoted-picture').keyOf;
     return inOrder(batch).map(mark=>{
       const parts=[quoteMarkdown(quoteRuns(mark)),mark.about,feedbackText(mark),
-        ...(mark.attachments||[]).map(src=>'![Attachment]('+src+')')];
+        ...(mark.attachments||[]).map(require('./core').voice.write)];
       if(mark.picture&&!pictures.has(picture(mark))){
         pictures.add(picture(mark));
         parts.unshift(attachPicture(batch.filter(item=>picture(item)===picture(mark))));

@@ -63,7 +63,8 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   }
   function close(){
     if(!active)return;
-    if(active.text?.trim()&&!annotations.includes(active))annotations.push(active);
+    // A recording ends with the window and stays in its comment.
+    if((active.text?.trim()||active.attachments?.length||thread.holds()&&!active.erased)&&!annotations.includes(active))annotations.push(active);
     if(active.range&&active.doc.page.contains(getSelection().anchorNode))getSelection().removeAllRanges();
     active=null;
     thread.hide();
@@ -107,7 +108,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   const listening=new AbortController(),{signal}=listening;
   document.addEventListener('pointerdown',e=>{
     dismissed=thread.isOpen();
-    if(e.target.closest('.review-thread')||isCovered()||stays(e,active))return;
+    if(e.target.closest('.review-thread')||thread.holds()||isCovered()||stays(e,active))return;
     close();
   },{capture:true,signal});
   document.addEventListener('keydown',e=>{

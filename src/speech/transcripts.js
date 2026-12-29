@@ -117,10 +117,10 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       const one = known.get(assets.get(address)?.recording ?? address);
       return one?.state === 'done' ? shown.replace(voiceText.write(address),() => one.text) : shown;
     },text),
-    /** Shows the transcripts of a message below it. Several recordings in one message have one text. The players above stay as they are. */
-    draw(bubble, text, escape) {
+    /** Shows the transcripts of a message below it. The pieces of one thought have one text. Other recordings, such as two comments, have their own. The players above stay as they are. */
+    draw(bubble, text, escape, isThought) {
       const all = recordingsIn(text).map(path => known.get(path)).filter(Boolean),done = all.filter(({state}) => state === 'done');
-      const words = done.length > 1 ? transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape) : '';
+      const words = done.length > 1 && isThought ? transcript.markup({state:'done',text:done.map(({text}) => text.trim()).join(' ')},escape) : '';
       const html = words + all.filter(one => !words || one.state !== 'done').map(({recording,state,text,error}) => `<div data-recording="${escape(recording)}">${transcript.markup({state,text:text ?? error},escape)}</div>`).join('');
       let box = bubble.querySelector(':scope>.transcripts');
       if (!html) return box?.remove();
