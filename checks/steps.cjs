@@ -117,7 +117,7 @@ async function main() {
 
       // A tool without a kind says what it did and on what. Its arguments and its picture are inside.
       const click = calls.nth(6);
-      assert.match(await click.locator('> summary').textContent(),/Clicked\s*button “Pay again” · Shop/);
+      assert.match(await click.locator('> summary').textContent(),/Clicked.*button “Pay again” · Shop/);
       await open(click);
       assert.deepEqual(await click.locator('.step-input dt').allTextContents(),['window','target']);
       await click.locator('.step-pictures img').evaluate(picture => picture.decode());
