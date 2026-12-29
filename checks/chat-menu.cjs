@@ -137,22 +137,23 @@ async function fork({page,tree,row,choose,current}) {
   assert.equal(names.indexOf('Fork: Payments'),names.indexOf('Payments') + 1);
 }
 
-// The button below an answer opens a chat that ends with this answer.
+// The button below an answer opens a chat that ends with this answer. The chat before has two messages of the user.
 async function forkFromAnswer({page,app,tree,row,current}) {
-  await row('Website').locator('.primary').click();
-  await app.locator('#paneTitle').filter({hasText:'Website'}).waitFor();
-  const buttons = app.getByRole('button',{name:'Fork from this answer'}),first = app.locator('#chat .turn').first();
-  assert.ok(await buttons.count() > 1);
+  const source = 'Fork: Payments',name = 'Fork: '+source;
+  assert.equal(await current(),source);
+  await app.locator('#paneTitle').filter({hasText:source}).waitFor();
+  const bubbles = app.locator('#chat .bubble'),first = app.locator('#chat .turn').first();
+  await bubbles.nth(1).waitFor();
   assert.equal(await app.locator('.turn>.acts [data-fork]').count(),0,'a message of the user has no Fork');
-  const words = await first.locator('.bubble').innerText();
-  await first.locator('[data-fork]').last().focus();
+  const words = await bubbles.first().innerText();
+  await first.getByRole('button',{name:'Fork from this answer'}).focus();
   await page.keyboard.press('Enter');
-  await row('Fork: Website').waitFor();
-  assert.equal(await current(),'Fork: Website');
+  await row(name).waitFor();
+  assert.equal(await current(),name);
   const names = await tree.locator('.row .name').allTextContents();
-  assert.equal(names.indexOf('Fork: Website'),names.indexOf('Website') + 1);
-  await app.locator('#paneTitle').filter({hasText:'Fork: Website'}).waitFor();
-  assert.deepEqual(await app.locator('#chat .bubble').allInnerTexts(),[words]);
+  assert.equal(names.indexOf(name),names.indexOf(source) + 1);
+  await app.locator('#paneTitle').filter({hasText:name}).waitFor();
+  assert.deepEqual(await bubbles.allInnerTexts(),[words]);
   assert.equal(await app.locator('#input').inputValue(),'');
   await shot(page,'fork-from-answer');
 }
