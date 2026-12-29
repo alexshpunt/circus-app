@@ -205,10 +205,11 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
 
   return {
     request,read,pair,refresh,
-    /** From now on the window shows the list of Core. rows, parts: what it shows already. */
-    async open({rows,parts}) {
+    /** From now on the window shows the list of Core. rows, parts: what it showed before. operations: what changed since then. */
+    open({rows,parts,operations = []}) {
       shown.compare(rows);
       for (const part of parts) shownParts.set(partKey(part),JSON.stringify(part.value));
+      operations.forEach(this.change);
       isOpen = true;
       tell();
       return refresh();

@@ -600,6 +600,9 @@
   "list/client": [
     "../../list/client.js"
   ],
+  "list/adopt": [
+    "../../list/adopt.js"
+  ],
   "sidebar/back": [
     "../../sidebar/back.js"
   ],

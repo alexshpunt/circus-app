@@ -51,10 +51,7 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   const gone = removed.filter(shared.has).map(id => ({op:'remove',id}));
   shared.apply(gone);
   changes.push(...gone);
-  if (!changes.length || !takeOperation) return;
-  // From now on the list has the row. Without it, the row was deleted.
-  for (const {op,id} of changes) if (op === 'add') get(id).listed = true;
-  takeOperation({name,changes});
+  if (changes.length) takeOperation?.({name,changes});
 });
 /** All that changed until now becomes an operation at once. */
 function endOperations() {
