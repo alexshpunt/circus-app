@@ -12,6 +12,7 @@ if (process.argv.includes('--check')) {
   if (/>\s*[×✕✖]\s*<|content:\s*["'][×✕✖]|m0-[89]-[89] [89]|M6 6l12 12/.test(html.replaceAll('M4 4l8 8m0-8-8 8', ''))) throw new Error('Take the cross from src/cross.js.');
 } else {
   writeFileSync(output, html);
-  // The Windows app shows this page until its watcher gives the current one.
+  // The two Windows apps show these pages until the watcher gives the current one, see windows/Edition.cs.
   writeFileSync(new URL('../windows/app.html', import.meta.url), assembleApp(read));
+  writeFileSync(new URL('../windows/app-development.html', import.meta.url), assembleApp(read, undefined, 0, {isDevelopment: true}));
 }

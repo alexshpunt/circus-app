@@ -27,7 +27,7 @@ internal sealed class Preview : IDisposable
 
     public Preview(StartOptions options)
     {
-        using var file = typeof(Preview).Assembly.GetManifestResourceStream("app.html")!;
+        using var file = typeof(Preview).Assembly.GetManifestResourceStream(Edition.Current.FirstPage)!;
         using var buffer = new MemoryStream();
         file.CopyTo(buffer);
         Page = buffer.ToArray();

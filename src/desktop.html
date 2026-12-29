@@ -30,7 +30,7 @@ function sync(){
   }
   reviewBar?.listWindows();
   $('restore').hidden=!!active||!frames.size;
-  document.title=active?.title||'Circus';
+  document.title=active?.title||require('edition').name;
   if(isolated)syncCatalog();
 }
 $('restore').onclick=()=>select(windowFrames().at(-1));
@@ -176,7 +176,7 @@ open(session={},simulate,owner){
   const frame=document.createElement('iframe');
   frame.hidden=!!owner;
   frame.projectLayout=!!owner||(!isolated&&!data.review&&(!reviewBar||runner.native||location.hash==='#projects'||reviewSample));
-  frame.title='Circus';
+  frame.title=require('edition').name;
   frames.set(frame,data);
   frame.addEventListener('load',()=>{
     if(isolated)connectReview(frame);

@@ -44,7 +44,7 @@ export const standIns = {
   'review/agent.js':'function recordedTurn(){}\nfunction reply(){}',
   'review/bar.js':'const reviewBar=null;',
   'review/samples.js':"const START_FOLDER='~',reviewSample=false;\nObject.assign(runner,{example:[],shots:[]});",
-  'review/states.js':"function preview(){}\nfunction aboutText(){\n  const version=updates.state()?.version;\n  return 'Circus'+(version?' '+version:'')+'\\nChats with the agents of your machines.';\n}",
+  'review/states.js':"function preview(){}\nfunction aboutText(){\n  const version=updates.state()?.version;\n  return require('edition').name+(version?' '+version:'')+'\\nChats with the agents of your machines.';\n}",
   'sandbox/desktop.js':'const isolated=false;',
   'sandbox/session.js':'startSession(parent.runner);',
 };

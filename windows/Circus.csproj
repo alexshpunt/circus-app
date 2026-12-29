@@ -14,8 +14,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <!-- node src/build.mjs writes this page. -->
+    <!-- node src/build.mjs writes these pages, one for each app. -->
     <EmbeddedResource Include="app.html" LogicalName="app.html" />
+    <EmbeddedResource Include="app-development.html" LogicalName="app-development.html" />
   </ItemGroup>
   <Target Name="RemoveUnusedWpf" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

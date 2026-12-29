@@ -1,6 +1,6 @@
 function renderCaption(){
   const session=!home&&!launch;
-  const topic=session?(cfg.title||unnamedSession()):'Circus';
+  const topic=session?(cfg.title||unnamedSession()):require('edition').name;
   // The window is Circus until the first message, but its empty chat already has a row in the sidebar.
   const chatName=session?topic:'New chat';
   const folder=st.folder.split(/[\\/]/).filter(Boolean).at(-1)||st.folder;
