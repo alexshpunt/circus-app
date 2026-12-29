@@ -140,7 +140,7 @@ function connectExtensions(switches) {
     chats:{
       list:() => topics(state.root).map(({id}) => id),
       projects:() => descendants(state.root).filter(({type,parked}) => type === 'group' && !parked)
-        .map(project => ({id:project.id,name:project.name,chats:topics(project).map(({id}) => id),place:project.path ? {machine:machineOf(project),folder:project.path} : undefined})),
+        .map(project => ({id:project.id,name:project.name,chats:topics(project).map(({id}) => id),place:project.path ? {machine:shell.agents?.machineOf(machineOf(project)),folder:project.path} : undefined})),
       startIn(id) {
         startChat(get(id) ?? state.root);
         return state.selected.id;
