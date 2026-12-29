@@ -131,6 +131,8 @@ const FILE = {
     chosen = null;
     await press('choose');
     await part('[role=status]').filter({hasText:/^$/}).waitFor({state:'attached'});
+    // The status goes at the start. The buttons come back with the answer.
+    await part('[data-do=choose]:enabled').waitFor();
 
     await savedRows.filter({hasText:'old'}).getByRole('button').click();
     await at('.pop.show .pop-row',{hasText:'Remove'}).click();

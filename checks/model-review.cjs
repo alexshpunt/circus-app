@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {openFile} = require('./lib/panel.cjs');
+const {openFile,modelDrawn} = require('./lib/panel.cjs');
 
 (async () => {
   const browser = await chromium.launch({args:['--enable-unsafe-swiftshader', '--use-angle=swiftshader']});
@@ -19,6 +19,7 @@ const {openFile} = require('./lib/panel.cjs');
       const canvas = at('.model-view canvas');
       const frame = async name => {
         await page.waitForTimeout(700);
+        await modelDrawn(app);
         const image = await canvas.screenshot();
         if (process.env.SHOTS && name) await page.screenshot({path:`${process.env.SHOTS}/model-${name}-${width}.png`});
         return image.toString('base64');

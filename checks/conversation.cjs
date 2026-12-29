@@ -128,6 +128,7 @@ const SPOKEN_SECONDS = 40;
   await row.locator('#endCall').click();
   await row.waitFor({state:'hidden'});
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+  await at('#chat .bubble audio').nth(2).waitFor();
   assert.equal(await at('#chat .bubble audio').count(),3);
 
   // What did not arrive stays in the row of the recording, with the reason, and Try again sends it.

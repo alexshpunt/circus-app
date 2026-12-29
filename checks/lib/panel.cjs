@@ -27,6 +27,8 @@ exports.openFile = async function openFile(app, name) {
   const tree = app.locator('#docFiles .file-tree');
   await drawn(app);
   if (!await tree.isVisible()) await app.locator('#docFiles .files-toggle').click();
-  await tree.locator('.tree-row').getByText(name,{exact:true}).click();
-  if (name.endsWith('.glb')) await exports.modelDrawn(app);
+  const isModel = name.endsWith('.glb');
+  // The first picture of a 3D file can begin before the click ends, and then the click waits for it too.
+  await tree.locator('.tree-row').getByText(name,{exact:true}).click(isModel ? {timeout:MODEL_MS} : {});
+  if (isModel) await exports.modelDrawn(app);
 };

@@ -123,6 +123,7 @@ const {openView} = require('./lib/panel.cjs');
   assert.ok(await wheel(-60) > 30,'The top stays under the tools');
   await draw('.term-pane:visible',[.05,.02],[.5,.03]);
   await done();
+  await layers.first().waitFor();
   assert.equal(await layers.count(),1);
   assert.equal(await wheel(60),0);
 
