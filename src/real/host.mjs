@@ -414,7 +414,10 @@ export class AgentHost {
     this.#isNewJournal = false;
     this.#endPast();
     // The host can tell about them in its past, which the windows do not follow.
-    if (isNew) this.#tellShells().catch(() => {});
+    if (isNew) {
+      this.#tellShells().catch(() => {});
+      this.#broadcast({op:'list_changed'});
+    }
     if (isNews) this.#broadcast(this.#introduction());
   }
   #endPast() {

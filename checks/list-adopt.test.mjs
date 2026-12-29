@@ -118,6 +118,18 @@ test('A Core that keeps something else loses the import, and the window goes on 
   }
 });
 
+test('Half of an emoji in a name or a draft does not hold the list', async () => {
+  const core = createListCore(),rows = [row('n1',null,{name:'Mugs \ud83d'})],one = createWindow(core,{rows,drafts:{n1:'\ude01 twelve'}});
+  one.ask = request => {
+    assert.ok(!/\\ud[89a-f]/i.test(JSON.stringify(request.body ?? null)),'Core cannot read this');
+    return core.ask(request);
+  };
+  await one.connect();
+  assert.deepEqual(one.faults,[]);
+  assert.equal(one.shares(),true);
+  await one.do({op:'set',id:'n1',fields:{name:'Plates \ud83d'}});
+  assert.equal((await core.ask({method:'GET',path:'/list?after=0'})).body.rows[0].fields.name,'Plates \ufffd');
+});
 test('An older Core changes nothing, and the next one gets the list', async () => {
   const core = createListCore(),one = createWindow(core,{rows:shop});
   one.ask = async () => ({status:404,body:{}});

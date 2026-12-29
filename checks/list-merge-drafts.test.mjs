@@ -18,6 +18,8 @@ test('A sent text does not come back, and what the other window added stays', ()
   assert.equal(merge('first hello',null,'hello'),'first');
   assert.equal(merge('something else',null,null),'something else');
   assert.equal(merge(null,'hello, and one more thing','hello,'),'and one more thing');
+  assert.equal(merge('😁',null,'😀'),'😁','a half of an emoji is no text');
+  assert.equal(merge('\u{1fa00}',null,'\u{1f600}'),'\u{1fa00}','both end with the same half');
 });
 test('Of two changed lists, what each window added stays, and what one took out is out', () => {
   assert.deepEqual(mergeLists({own:['a','b'],other:['a','c'],base:['a']}),['a','c','b']);

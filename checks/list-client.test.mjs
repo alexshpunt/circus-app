@@ -434,3 +434,22 @@ test('A draft that waits while its chat gets a row of its own stays whole', asyn
   assert.deepEqual([...core.keep().parts.values()].map(({value}) => value).sort(),['draft','draft of B']);
   assert.deepEqual(other.bases,[],'nothing to join');
 });
+test('The comments and pictures of a chat go along when it gets a row of its own', async context => {
+  context.mock.timers.enable({apis:['setTimeout']});
+  const {core,one,other} = await two(),message = session => ({op:'set',id:'a',fields:{session},identity:identityOf(session)});
+  await one.do('Update',{op:'part',row:'a',key:'comment/1',value:{text:'Which price?'}},draft('a','draft'));
+  await other.client.refresh();
+  other.link.off = true;
+  await other.do('Update',message('second'),draft('a',null));
+  await one.do('Update',message('first'));
+  other.link.off = false;
+  await other.client.refresh();
+  await one.client.refresh();
+  const {rows,parts} = (await core.ask({method:'GET',path:'/list?after=0'})).body;
+  const partsOf = session => Object.fromEntries(parts.filter(({row,value}) => value !== null && rows.find(({id}) => id === row).identity === identityOf(session)).map(({key,value}) => [key,value]));
+  assert.deepEqual(partsOf('first'),{'comment/1':{text:'Which price?'},draft:'draft'});
+  assert.deepEqual(partsOf('second'),{'comment/1':{text:'Which price?'}});
+  await other.do('Update',{op:'part',row:'a',key:'comment/1',value:{text:'Which price now?'}});
+  assert.deepEqual(other.bases,[],'the next change begins from the own comment');
+  assert.deepEqual(other.copy.queue(),[]);
+});

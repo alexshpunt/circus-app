@@ -79,7 +79,8 @@ const item = (name,run,key='',off=false)=>({name,run,key,off});
 // The first line with words names the chat. The text of a message has a reference in the place of an attachment.
 function nameFrom(message){
   const words=withoutFiles(nameRecordings(message)).replace(/!\[[^\]]*\]\(attachment:[^)]*\)/g,'').trim();
-  return words.split('\n')[0].slice(0,60)||'Attachment';
+  // Whole characters, because half of an emoji does not go through to Circus Core.
+  return [...words.split('\n')[0]].slice(0,60).join('')||'Attachment';
 }
 const chatName=require('chat-name');
 const unnamedSession=()=>{

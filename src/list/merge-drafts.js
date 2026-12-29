@@ -5,7 +5,10 @@ function addedTo(text, base) {
   const most = Math.min(text.length,base.length);
   let start = 0,end = 0;
   while (start < most && text[start] === base[start]) start++;
+  // Not from the middle of an emoji.
+  if (/[\udc00-\udfff]/.test(text[start] ?? '') && /[\ud800-\udbff]/.test(text[start - 1] ?? '')) start--;
   while (end < most - start && text.at(-1 - end) === base.at(-1 - end)) end++;
+  if (/[\udc00-\udfff]/.test(text.at(-end) ?? '') && end) end--;
   return text.slice(start,text.length - end).trim();
 }
 
@@ -13,7 +16,7 @@ const isSame = (draft, base) => draft.text === base?.text && same(draft.quoted,b
 
 /**
  * Two windows changed the same draft: {text, rich, quoted}, or null without one. base: the draft that both began from.
- * No text is lost. But where one window sent the draft or deleted it, only what the other one added stays.
+ * No text is lost. Quotes stay as text, because it has them too. But where one window sent the draft or deleted it, only what the other one added stays.
  */
 module.exports = function mergeDrafts({own,other,base}) {
   if (!own || !other) {

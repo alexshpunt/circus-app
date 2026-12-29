@@ -116,9 +116,11 @@ class FakeHost {
       response.writeHead(200,{'content-type':'text/event-stream','circus-journal':this.journal,...(this.first > 1 && {'circus-journal-first':this.first})});
       response.write(': open\n\n');
       this.#reader = response;
+      this.isRead = true;
       if (this.isEndless) this.#tellForever(response);
       const lastSeen = Number(request.headers['last-event-id']);
       this.#lines.filter(line => line.seq > lastSeen && (line.seq >= this.first || line.isLasting)).forEach(line => this.#show(line));
+      await this.pastEnds;
       if (!this.isEndless) response.write(': caught up\n\n');
       return;
     }
@@ -541,6 +543,23 @@ test('the window asks for the shared list, and learns when it changed or can hav
   here.changeList();
   await pause(100);
   assert.equal(told,2);
+});
+test('a change of the shared list while the window reads the past of the next host is not lost',async () => {
+  const first = await new FakeHost('list one','Hi').listen(),{agents} = await openWindow(),host = agents.on();
+  await host.list({method:'GET',path:'/list?after=0'});
+  await first.end();
+  const next = new FakeHost('list two','Hi'),past = Promise.withResolvers();
+  next.pastEnds = past.promise;
+  let told = 0,atChange;
+  await next.listen();
+  host.watchList(() => told++);
+  await until(() => next.isRead);
+  await pause(200);
+  next.changeList();
+  await pause(200);
+  atChange = told;
+  past.resolve();
+  await until(() => told > atChange);
 });
 
 test('the next host learns the extensions and their version again',async () => {

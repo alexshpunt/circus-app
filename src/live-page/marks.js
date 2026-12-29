@@ -1,5 +1,6 @@
 // Comments and drawings on a web page that runs apart from Circus: a site of the Windows app or the frame of an HTML
 // file. The page finds what the user marks (inside.js), the comments themselves are the same as in every document.
+const {same} = require('list/same');
 const createSheet = require('live-page/sheet'),{register} = require('panel-find/parts');
 const LOOKS = {hover:'review-hover',saved:'review-target',draft:'review-target',current:'review-current'};
 const ANSWER_MS = 3000;
@@ -87,7 +88,7 @@ module.exports = function createPageMarks({place,page,notes,drawing,isPicking,st
 
   function chosen({place,quote,scope,rects}) {
     if (!doc || !notes().isOn()) return;
-    const key = JSON.stringify(place),old = ownNotes().find(note => JSON.stringify(note.place) === key);
+    const old = ownNotes().find(note => same(note.place,place));
     notes().show(lay(old || placed({doc,quote,scope:scope || doc.title,messages:[],text:''},place),rects));
     // The next key belongs to the page again: Enter starts the comment, Ctrl+C copies the text.
   }

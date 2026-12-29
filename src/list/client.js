@@ -5,7 +5,7 @@
 // the window: a field that the window changed for itself, such as a model that its agent does not have, stays as it is.
 const createRows = require('list/rows');
 const createIds = require('list/ids');
-const {same,textOf} = require('list/same');
+const {same,textOf,forCore} = require('list/same');
 
 const RETRY_MS = 5000;
 const partKey = ({row,key}) => JSON.stringify([row,key]);
@@ -41,7 +41,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   let running,again = false,retry,isOpen = false;
 
   async function request(method, path, body) {
-    const answer = await ask({method,path,body}).catch(cause => {throw Object.assign(new Error('Circus Core is not there',{cause}),{isAway:true})});
+    const answer = await ask({method,path,body:forCore(body)}).catch(cause => {throw Object.assign(new Error('Circus Core is not there',{cause}),{isAway:true})});
     if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `The list answered ${answer.status}`),{status:answer.status});
     return answer.body;
   }
@@ -127,11 +127,18 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       pair(own,core);
       // What the window did with its chat after that must not change the other one.
       rename(id,core);
-      // The new row has no parts yet.
+      // The new row has no parts yet. What waits goes there by itself, and the rest comes with the row.
       eachQueued(change => change.op === 'part' && change.row === core ? {...change,from:0,was:null} : change);
+      const waits = new Set(copy.queue().flatMap(({changes}) => changes).filter(({op,row}) => op === 'part' && row === core).map(({key}) => key));
+      const parts = [...shownParts].map(([place,text]) => {
+        const [row,key] = JSON.parse(place);
+        return {op:'part',row,key,value:JSON.parse(text)};
+      }).filter(({row,key,value}) => row === own && value !== null && !waits.has(key));
       changes ??= [...copy.queue()[0].changes];
       // If the chat was deleted here meanwhile, Core has no row with the new ID and skips all of it.
-      if (row) changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
+      if (!row) continue;
+      changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
+      changes.push(...parts.map(part => ({...part,row:core,from:0,was:null})));
     }
     return changes ? {...copy.queue()[0],changes} : operation;
   }
