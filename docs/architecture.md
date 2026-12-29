@@ -47,6 +47,8 @@ The chat keeps `{session, cursor, before}` of its source until the first message
 
 Pi has no such request, so the host moves it with a command of its bridge. Its file keeps the old branch, but nothing in Circus shows it. An agent with ACP v1, such as OpenCode, cannot go back. Claude Code does not go back to before its newest compaction.
 
+Claude Code and Codex mark no place before the first message of a session. Nothing stands before it, so the chat goes on in a new session with the same model and folder, and the old session ends. This works with each agent.
+
 ### Any machine
 
 Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.

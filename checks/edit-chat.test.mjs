@@ -14,7 +14,7 @@ const settled = () => new Promise(resolve => setTimeout(resolve,50));
 async function open(rewind = ({cursorId}, say) => {say('from_agent',rewound(cursorId))}) {
   const all = [...FIRST,...SECOND,...LAST];
   const history = {updates:all,entries:[entry('old','2026-01-01T10:00:00Z'),entry('new','2026-01-01T11:00:00Z')]};
-  const opened = openChat({session:'s1'},{replay:all,page:() => history,more:{'session/rewind'(params, say) {
+  const opened = openChat({session:'s1'},{replay:all,page:() => history,more:{'session/new':() => ({sessionId:'s2'}),'session/close':() => ({}),'session/rewind'(params, say) {
     history.entries.length = 1;
     rewind(params,say);
     return {};
@@ -41,6 +41,19 @@ test('the first message can change too',async () => {
   await chat.edit(chat.conversation.turns[0],'How many cups?');
   await settled();
   assert.deepEqual(texts(),['How many cups?']);
+});
+
+test('without a place before the first message, the chat goes on in a new session',async () => {
+  const {chat,asked,texts,say} = await open();
+  chat.conversation.cursors.take({cursorId:'c1',capabilities:null});
+  const [turn] = chat.conversation.turns;
+  assert.deepEqual(chat.editPlace(turn),{});
+  await chat.edit(turn,'How many cups?');
+  await settled();
+  assert.deepEqual(texts(),['How many cups?']);
+  assert.deepEqual(asksOf(asked).filter(method => method !== 'session/resume'),['session/new','session/close','session/prompt']);
+  assert.deepEqual(asked.filter(([method]) => /close|prompt/.test(method)),[['session/close','s1'],['session/prompt','s2']]);
+  assert.deepEqual(chat.entries('notes'),[]);
 });
 
 test('a refused rewind changes nothing, and the next try works',async () => {

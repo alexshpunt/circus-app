@@ -204,6 +204,17 @@ module.exports = function createConversation(options) {
     },
     /** The session is a copy of the one that the chat shows. Its replay takes the place of all that is here. */
     becomeCopy() { isCopy = true; },
+    /** The next lines are of a new session that has nothing yet. */
+    beginAgain() {
+      const {options:choices,commands,audio,title,folder} = current;
+      turns.splice(0);
+      next = undefined;
+      held = [];
+      isCopy = false;
+      current = createReader(options);
+      Object.assign(current,{options:choices,commands,audio,title,folder});
+      current.adopt(turns,new Map());
+    },
     /** The turns of a part of our history that the chat does not show. */
     turnsOf(page) {
       const apart = createReader(options);
