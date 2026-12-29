@@ -26,7 +26,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
   <div class="changes-view">${beside}<div class="review-stage"></div></div>`;
 
   /**
-   * root: has the elements of markup(). into: where the comments go, by default into the message.
+   * root: has the elements of markup(). into: where the comments go, by default into the message, see contents/index.js.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
    * place: {machine, folder} of the files, by default those of this chat. openFile({path, line}): shows a file that a text
    * of addText() names, by default in this viewer. counted(): the comments changed. looked(): runs with each look at the disk.
@@ -259,7 +259,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
         comments.remove();
         viewers.splice(viewers.indexOf(viewer),1);
         // Comments for the message stay in the draft, and Files can show them.
-        if (!into) for (const {mark} of annotations) if (mark) home?.keep(mark);
+        if (!(typeof into === 'function' ? into() : into)) for (const {mark} of annotations) if (mark) home?.keep(mark);
       }
     };
     viewers.push(viewer);

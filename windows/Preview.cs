@@ -22,6 +22,8 @@ internal sealed class Preview : IDisposable
     readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> reading = new();
     int lastReading;
     bool disposed;
+    // The addresses of the running servers of extensions, from the watcher.
+    volatile string[] servers = [];
 
     public Preview(StartOptions options)
     {
@@ -82,6 +84,8 @@ internal sealed class Preview : IDisposable
                 {
                     var message = JsonSerializer.Deserialize<JsonElement>(line);
                     if (message[0].GetString() == "extension") TakeExtension(message[1]);
+                    // At once: the page can ask for the address with the next message.
+                    else if (message[0].GetString() == "servers") servers = message[1].Deserialize<string[]>()!;
                     else AppMessage?.Invoke(message[0].GetString()!, message[1]);
                 }
                 if (!line.StartsWith('"')) continue;
@@ -119,6 +123,10 @@ internal sealed class Preview : IDisposable
             reading.TryRemove(id, out _);
         }
     }
+
+    /// <summary>Whether a server of an extension runs at this address.</summary>
+    public bool IsServer(string address) =>
+        servers.Any(server => address.StartsWith(server + "/", StringComparison.Ordinal));
 
     void TakeExtension(JsonElement file)
     {

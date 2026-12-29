@@ -5,8 +5,11 @@
 // file, skill, prompt, newChat, machine, timer, reasoning, mic, history, window, changes, star, done, address, settings and browser come from Fluent System Icons,
 // 16 px color versions, browser and address are the 20 px ones. MIT License, Copyright (c) 2020 Microsoft Corporation, full text in
 // sidebar/chat-icons.js. The prompt is violet here: orange means that something waits for the user.
-// panel, folder, newProject, inbox, archive, trash, select, branch, find, side, bottom, key, terminal, rename, resetName, restart, stop, sleep, clear, show and hide are our own drawings in the same manner.
+// panel, resources, picture, export, folder, newProject, inbox, archive, trash, select, branch, find, side, bottom, key, terminal, rename, resetName, restart, stop, sleep, clear, show and hide are our own drawings in the same manner.
 const drawings = {
+  resources:'<defs><linearGradient id="ai-resources-a" x1="3" y1="1" x2="10" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#dbe9fd"/><stop offset="1" stop-color="#8fb6ee"/></linearGradient><linearGradient id="ai-resources-b" x1="6" y1="6" x2="14" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#4d97f3"/><stop offset="1" stop-color="#2b5fc4"/></linearGradient></defs><rect x="2" y="1" width="9" height="12" rx="1.75" fill="url(#ai-resources-a)"/><path stroke="#3a6fcb" stroke-width="1.2" stroke-linecap="round" d="M4.2 4h4.6"/><rect x="5" y="6" width="10" height="9" rx="1.75" fill="url(#ai-resources-b)"/><circle cx="8" cy="8.8" r="1.2" fill="#ffd76a"/><path fill="#fff" d="m6.4 13.4 2.5-2.6 1.4 1.4 1.9-2.2 1.9 3.4z"/>',
+  export:'<defs><linearGradient id="ai-export" x1="2" y1="7" x2="12" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#7fb4f5"/><stop offset="1" stop-color="#3a6fcb"/></linearGradient></defs><path fill="url(#ai-export)" d="M1.5 8.5A1.5 1.5 0 0 1 3 7h2v2.5h6V7h2a1.5 1.5 0 0 1 1.5 1.5v4A2 2 0 0 1 12.5 14.5h-9a2 2 0 0 1-2-2z"/><path fill="none" stroke="#2e9e6b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M8 10V2M5 4.7 8 1.7l3 3"/>',
+  picture:'<defs><linearGradient id="ai-picture" x1="2" y1="2" x2="13" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#4d97f3"/><stop offset="1" stop-color="#2b5fc4"/></linearGradient></defs><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="url(#ai-picture)"/><circle cx="5.2" cy="6" r="1.5" fill="#ffd76a"/><path fill="#fff" d="m3.2 11.7 3.4-3.6 1.9 1.9 2.5-2.9 2.3 4.6z"/>',
   show:'<defs><linearGradient id="ai-show" x1="2" y1="3" x2="13" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#7fb4f5"/><stop offset="1" stop-color="#3a6fcb"/></linearGradient></defs><path fill="url(#ai-show)" d="M8 3.5c3.4 0 5.7 2.1 6.8 4.5-1.1 2.4-3.4 4.5-6.8 4.5S2.3 10.4 1.2 8C2.3 5.6 4.6 3.5 8 3.5z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/><circle cx="8" cy="8" r="1.3" fill="#24447c"/>',
   hide:'<defs><linearGradient id="ai-hide" x1="2" y1="3" x2="13" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#a9b4c6"/><stop offset="1" stop-color="#66738c"/></linearGradient></defs><path fill="url(#ai-hide)" d="M8 3.5c3.4 0 5.7 2.1 6.8 4.5-1.1 2.4-3.4 4.5-6.8 4.5S2.3 10.4 1.2 8C2.3 5.6 4.6 3.5 8 3.5z"/><circle cx="8" cy="8" r="2.5" fill="#fff"/><path stroke="#fffdf9" stroke-width="3" stroke-linecap="round" d="m3 13.2 10-10.4"/><path stroke="#4d566b" stroke-width="1.5" stroke-linecap="round" d="m3 13.2 10-10.4"/>',
   panel:'<defs><linearGradient id="ai-panel-a" x1="2" y1="2" x2="13" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#dbe9fd"/><stop offset="1" stop-color="#a9c8f5"/></linearGradient><linearGradient id="ai-panel-b" x1="1" y1="2" x2="5" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#5aa2f7"/><stop offset="1" stop-color="#2b66cc"/></linearGradient></defs><rect x="1" y="2" width="14" height="12" rx="2.25" fill="url(#ai-panel-a)"/><path fill="url(#ai-panel-b)" d="M3.25 2H6v12H3.25A2.25 2.25 0 0 1 1 11.75v-7.5A2.25 2.25 0 0 1 3.25 2z"/><g stroke="#2354a8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path class="collapse" d="m11.5 6-2 2 2 2"/><path class="expand" d="m9.5 6 2 2-2 2"/></g>',
@@ -63,6 +66,7 @@ const drawings = {
 // The visible part of each drawing: x, y, width, height. The view box follows it, so that every icon
 // shows at the same size, 15 of 16 px on the longer side, like the agent and chat icons.
 const ink = {
+  resources:[2,1,13,14], picture:[1.5,2.5,13,11], export:[1.5,0.75,12,13.75],
   panel:[1,2,14,12], newChat:[2,2,12,12], newProject:[1.5,2.5,14,12.7], inbox:[0.75,2.75,14.5,11], archive:[1.25,2.25,13.5,11.25], trash:[2,1.05,12,13.95], select:[0.75,0.75,14.25,14.25], file:[3,1,10,14], skill:[3,1,10,14], prompt:[1,2,14,12.93], folder:[1.5,2.5,13,11],
   show:[1.2,1.2,13.6,13.6], hide:[1.2,1.2,13.6,13.6],
   machine:[2,4,12,9], branch:[2.05,1.4,11.9,13.2], timer:[2,2,12,12], reasoning:[3.5,2,9,12], mic:[3,2,10,13], find:[1.6,1.6,12.9,12.9], history:[2,2,11.95,12.02], side:[1.5,2.5,13,11], bottom:[1.5,2.5,13,11], window:[2,2,12,12],
@@ -75,5 +79,6 @@ function viewBox(name) {
   return [x + (width - side) / 2,y + (height - side) / 2,side,side].map(n => +n.toFixed(2)).join(' ');
 }
 // The group keeps the strokes and fills that a parent sets for plain icons away from the drawing.
-module.exports = name => drawings[name] &&
+// The package of an extension brings its own icon as an <svg> with the class color-icon.
+module.exports = name => name?.startsWith('<svg') ? name : drawings[name] &&
   '<svg class="color-icon" viewBox="'+viewBox(name)+'" aria-hidden="true"><g fill="none" stroke="none">'+drawings[name]+'</g></svg>';

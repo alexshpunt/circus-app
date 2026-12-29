@@ -3,7 +3,7 @@ const draftEditor=(()=>{
   const {Schema}=require('prosemirror-model');
   const replyQuote=require('editor/quote');
   const schema=new Schema({nodes:baseSchema.spec.nodes.addToEnd('reply_quote',replyQuote.spec),marks:baseSchema.spec.marks.addToEnd('strike',{parseDOM:[{tag:'s'},{tag:'del'}],toDOM:()=>['s',0]})});
-  const markdownEngine=(html=false)=>require('markdown-it')('commonmark',{html,breaks:true,linkify:true}).enable(['strikethrough','linkify']);
+  const markdownEngine=require('editor/engine');
   const parser=new MarkdownParser(schema,markdownEngine(),{...baseParser.tokens,s:{mark:'strike'},softbreak:{node:'hard_break'}});
   const serializer=new MarkdownSerializer({...baseSerializer.nodes,
     reply_quote:(state,node)=>baseSerializer.nodes.blockquote(state,replyQuote.block(schema,node.attrs.runs)),

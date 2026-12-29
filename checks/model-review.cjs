@@ -83,7 +83,7 @@ const {openFile,modelDrawn} = require('./lib/panel.cjs');
       await pins.and(page.locator('.behind')).waitFor({state:'attached'});
       // The list returns to the view of the comment.
       await at('.review-count').click();
-      await at('.review-list button').last().click();
+      await at('.review-list .jump-note').last().click();
       await page.waitForTimeout(800);
       // The open list takes some of the height.
       await page.keyboard.press('Escape');

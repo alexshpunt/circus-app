@@ -89,13 +89,13 @@ const STORED_MS = 1500;
   await window.until(window.rows,layout);
 
   await open(window,'Two');
-  await openView(window.app,'Questions');
+  await openView(window.app,'Resources');
   await openView(window.app,'Browser');
   await window.page.keyboard.type(SITE + 'two');
   await window.page.keyboard.press('Enter');
-  await window.tab('Questions').getByRole('tab').click();
+  await window.tab('Resources').getByRole('tab').click();
   const second = await window.rows();
-  assert.match(second.join(),/^Questions\*\* example\.com/);
+  assert.match(second.join(),/^Resources\*\* example\.com/);
   await window.close();
 
   // Each chat has its own one again.

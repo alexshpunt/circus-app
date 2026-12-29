@@ -19,7 +19,7 @@ const EMPTY = {
 };
 
 module.exports = function createContents() {
-  const contents = new Set(),followers = new Set(),targets = new Set(),shelves = new Set();
+  const contents = new Set(),followers = new Set(),targets = new Set(),shelves = new Set(),routes = new Set();
   let annotator;
 
   /**
@@ -41,7 +41,8 @@ module.exports = function createContents() {
    *   picked(value)     runs when the choice of an element starts and ends
    *   parts             a selector of more elements that the user can select
    *   isReady()         whether the content can take marks now, by default yes
-   *   into              where the comments go, see contents/target.js. By default into the message.
+   *   into              where the comments go, see contents/target.js. By default into the message. It can be a function that
+   *                     returns the target of now, or nothing. reroute() asks it again.
    *   quoting()         runs before a quote of a comment goes to the message field
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
@@ -58,9 +59,12 @@ module.exports = function createContents() {
     // The pages where the user can select text.
     const watched = new Map();
     const paint = () => content.root.classList.toggle('no-comments',!isOn());
+    let into;
+    const intoNow = () => typeof content.into === 'function' ? content.into() : content.into;
     const entry = {root:content.root,
       attach() {
-        now = annotator.annotate(content,annotations);
+        into = intoNow();
+        now = annotator.annotate({...content,into},annotations);
         paint();
         for (const [doc,page] of watched) if (doc.page === page && content.canPick?.(doc) !== false) now.passages.watch(doc);
       },
@@ -69,6 +73,14 @@ module.exports = function createContents() {
         now = EMPTY;
         annotations.length = 0;
         paint();
+      },
+      reroute() {
+        if (!annotator || intoNow() === into) return;
+        // What the user began to write belongs to the place that the window named.
+        entry.keepTyped();
+        entry.detach();
+        entry.attach();
+        entry.changed();
       },
       keepTyped:() => now.keepTyped?.(),
       changed:() => content.changed?.()
@@ -108,9 +120,32 @@ module.exports = function createContents() {
   }
   /** Keeps a place outside the message that has comments, see contents/target.js. Returns a function that forgets it. */
   function collect(target) {
+    const refresh = () => annotator?.refreshChat?.();
     targets.add(target);
-    return () => {targets.delete(target)};
+    target.documents.follow(refresh);
+    refresh();
+    return () => {
+      targets.delete(target);
+      refresh();
+    };
   }
+  /** Asks again where the comments go, for example after a question got its answer. */
+  function reroute() {
+    for (const entry of [...contents]) entry.reroute();
+  }
+  /**
+   * The comments on an answer in the chat go into a target while targetOf(element) returns one for a part of the answer.
+   * Returns a function that ends this.
+   */
+  function addRoute(targetOf) {
+    routes.add(targetOf);
+    reroute();
+    return () => {
+      routes.delete(targetOf);
+      reroute();
+    };
+  }
+  const targetAt = element => [...routes].map(targetOf => targetOf(element)).find(Boolean);
   /**
    * Takes the comments that the user did not send yet out of all such places. Returns their text for the agent. A comment that
    * is still in its window goes to its place first.
@@ -152,7 +187,9 @@ module.exports = function createContents() {
   /**
    * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
    * comments that the message has, next.format(marks) their text for the agent, and next.createShelf(options) the list of the
-   * comments in another place. next.commentStep(step) opens a comment on a step of the agent. The parts of a content can also
+   * comments in another place. next.commentStep(step) opens a comment on a step of the agent. next.refreshChat() runs when
+   * chatMarks() changed, and next.reveal(mark) goes to a comment and returns
+   * whether a view shows it. The parts of a content can also
    * have keepTyped(), which adds the text of open windows to the comments. Returns a function that takes the annotator away.
    */
   function provide(next) {
@@ -167,7 +204,11 @@ module.exports = function createContents() {
       tell();
     };
   }
-  return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,
+  return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,addRoute,reroute,targetAt,
+    /** The comments on the text of the chat that a target has, and the target of such a comment. */
+    chatMarks:() => [...targets].flatMap(({documents}) => documents.entries()).filter(({artifact}) => !artifact),
+    ownerOf:mark => [...targets].find(({documents}) => documents.entries().includes(mark)),
+    reveal:mark => !!annotator?.reveal?.(mark),
     commentStep:step => annotator?.commentStep(step),saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };
 module.exports.EMPTY = EMPTY;

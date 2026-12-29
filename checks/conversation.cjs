@@ -10,6 +10,7 @@ const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
+const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
 const SPOKEN_SECONDS = 40;
 
 (async () => {
@@ -23,6 +24,14 @@ const SPOKEN_SECONDS = 40;
   page.on('pageerror',error => {errors.push(error.message);console.error(error.stack)});
   const core = {isOn:false,used:'nobody',words:[],judged:[],transcribed:0};
   page.on('console',message => message.type() === 'error' && errors.push(message.text()));
+  // The page makes the signal itself, so the check counts its tones.
+  await page.addInitScript(() => {
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...given) {
+      top.tones = (top.tones ?? 0) + 1;
+      return start.apply(this,given);
+    };
+  });
   await page.exposeFunction('runCommand',([name,action,,words]) => {
     if (name !== 'voice') return {error:'Circus Core is too old for this.'};
     if (action === 'speak') return {data:wav(SPOKEN_SECONDS).toString('base64'),mimeType:'audio/wav'};
@@ -101,6 +110,7 @@ const SPOKEN_SECONDS = 40;
   assert.deepEqual([mark,recording.type,recording.mimeType,more],[{type:'text',text:MARK},'audio','audio/wav',[]]);
   const seconds = (Buffer.from(recording.data,'base64').length - 44) / 32000;
   assert.ok(seconds > 2.2 && seconds < 3.2,'the recording has ' + seconds + ' s');
+  await became('no sound tells that the message went',() => page.evaluate(() => window.tones === 2));
   await at('#chat .bubble audio').waitFor();
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
 
@@ -166,6 +176,17 @@ const SPOKEN_SECONDS = 40;
   assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
   await rests();
   await state('Listening');
+  await page.keyboard.press('Escape');
+  // With the agent as the judge each piece goes at once, and the mark tells that more can come.
+  await settings({judge:{judge:'agent'},words:[{text:'Look at'},{text:'the errors'}]});
+  await start.click();
+  await became('the first piece waited',async () => (await prompts()).length === 6);
+  await became('the second piece did not go',async () => (await prompts()).length === 7);
+  assert.deepEqual((await prompts()).slice(5).map(([{text}]) => text),['Look at','the errors'].map(words => PIECE + '\n\n' + words));
+  assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+  assert.equal(core.judged.length,2,'the words went to a judge that the user did not choose');
+  await shot('pieces');
+  await rests();
   await page.keyboard.press('Escape');
   await settings({judge:undefined,used:'nobody'});
   await hears(true);

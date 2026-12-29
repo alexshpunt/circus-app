@@ -253,3 +253,21 @@ test('what the user began comes back after a restart, and a chat in the archive 
   tell([]);
   assert.deepEqual(prompts(),[]);
 });
+
+test('an export has the questions, links and quotes as data and as a text',() => {
+  const {dataOf,markdownOf,jsonOf,nameIn,fits} = load('lists'),groups = [{kind:'question',name:'Questions'},{kind:'link',name:'Links'},{kind:'quote',name:'Quotes'}];
+  const asked = {prompt:'Which way?',options:[{label:'Ledger'},{label:'Webhook'}]};
+  const parts = dataOf(groups,[
+    {kind:'question',question:asked,answer:'Webhook\n\nIt is faster',state:'closed'},{kind:'question',question:{prompt:'Which color?',options:[]},answer:undefined,state:'answered'},
+    {kind:'link',title:'a [b]',url:'https://example.com/',said:'Read a [b].',id:'x',answer:'m1'}]);
+  assert.deepEqual(parts.map(({name}) => name),['Questions','Links'],'an empty kind goes');
+  assert.deepEqual(JSON.parse(jsonOf(parts,true)),{questions:[{question:'Which way?',answer:'Webhook\n\nIt is faster',options:['Ledger','Webhook']},{question:'Which color?',answer:null}],
+    links:[{title:'a [b]',url:'https://example.com/',said:'Read a [b].'}]});
+  assert.deepEqual(Object.keys(JSON.parse(jsonOf(parts.slice(1),true))),['links'],'the names stay when all has one kind');
+  assert.ok(Array.isArray(JSON.parse(jsonOf(parts.slice(1)))));
+  assert.equal(markdownOf(parts),'## Questions\n\n- **Which way?**\n\n  Webhook\n  \n  It is faster\n\n- **Which color?**\n\n  Open\n\n## Links\n\n- [a \\[b\\]](https://example.com/): Read a [b].\n');
+  assert.equal(markdownOf(dataOf(groups,[{kind:'quote',path:'a.js',line:3,last:3},{kind:'quote',path:'b.js',line:3,last:9}])),'- a.js:3\n- b.js:3-9\n');
+  assert.deepEqual(['./a/b.md','/home/ada/c.md','../d.md'].map(nameIn),['a/b.md','home/ada/c.md','d.md']);
+  const choice = {kind:'question',question:asked,answer:'It is faster'};
+  assert.deepEqual([['WHICH','ledger'],['faster'],['which','stripe'],[]].map(words => fits(choice,words)),[true,true,false,true]);
+});

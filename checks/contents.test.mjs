@@ -107,10 +107,31 @@ test('a view that is gone gets no annotator, and there is only one annotator',()
   assert.deepEqual(calls.filter(([name]) => name === 'stop'),[['stop','gone']]);
 });
 
+test('a view asks again where its comments go',() => {
+  const contents = createContents(),{annotate,calls} = createAnnotator(),targets = [],changes = [];
+  const answer = {name:'answer'};
+  let target;
+  contents.provide({annotate(content,annotations) {
+    targets.push(content.into);
+    return annotate(content,annotations);
+  }});
+  contents.add({name:'page',root:createRoot(),into:() => contents.targetAt('page'),changed:() => changes.push(targets.length)});
+  const end = contents.addRoute(element => element === 'page' ? target : undefined);
+  assert.deepEqual(targets,[undefined],'nothing changes while no answer takes the comments');
+  target = answer;
+  contents.reroute();
+  contents.reroute();
+  assert.deepEqual(targets,[undefined,answer]);
+  assert.deepEqual(changes,[2],'the view puts its comments back once');
+  end();
+  assert.deepEqual(targets,[undefined,answer,undefined]);
+  assert.equal(calls.filter(([name]) => name === 'stop').length,2);
+});
+
 test('unsent comments leave the places outside the message as text',() => {
   const contents = createContents();
   function createTarget(...marks) {
-    return {marks:() => [...marks],text:() => contents.format(marks),remove:mark => marks.splice(marks.indexOf(mark),1)};
+    return {marks:() => [...marks],text:() => contents.format(marks),documents:{follow() {}},remove:mark => marks.splice(marks.indexOf(mark),1)};
   }
   const answer = createTarget('one','two'),empty = createTarget(),closed = createTarget('three');
   contents.collect(answer);

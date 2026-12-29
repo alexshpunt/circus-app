@@ -265,6 +265,9 @@
       // data: a WAV recording in Base64. Resolves with {text, source}.
       transcribe:data=>ask({op:'transcribe',data}),
       keepTranscript:(agent,session,transcript)=>ask({op:'keep_transcript',agent,session,transcript}),
+      // A server of an extension on this computer. use: an ID of who needs it. Resolves with its address.
+      openServer:(extension,server,words,use)=>ask({op:'open_server',extension,server,words,use}),
+      closeServer:use=>ask({op:'close_server',use}),
       bring:extensions=>ask({op:'bring',extensions}),
       // What the journal has of a session: {lines, since}. From the time `since` on, no line is missing.
       history(agent,session){

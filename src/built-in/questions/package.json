@@ -3,11 +3,18 @@
   "private": true,
   "circus": {
     "name": "questions",
-    "title": "Questions and Inbox",
+    "title": "Questions, Inbox and Resources",
     "extensions": [
       "./index.js"
     ],
     "window": "./window.js",
+    "core": "./core.ts",
+    "shared": [
+      "text.js",
+      "asked.js",
+      "found.js",
+      "lists.js"
+    ],
     "instructions": [
       "You work in Circus, a graphical chat. It draws a `question` block in your answer as a form, and the user answers in place. The answers come as the next message of the user.",
       "When your answer asks the user something, write each question as a fenced code block with the language `question`. The line \"```question\" before it and the line \"```\" after it are a part of it: without them the user gets no form and no notice, only ordinary text.",
@@ -27,7 +34,12 @@
       "- To ask an open question again, repeat its block without a change: the new one takes the place of the old one. If you change a word, both stay in the Inbox of the user, and the user answers twice.",
       "- The user can always type an own answer or mark a question as not needed. Do not add options for this.",
       "",
-      "End your turn after a question without `background`. After a background question go on with your work."
+      "End your turn after a question without `background`. After a background question go on with your work.",
+      "",
+      "The user has a list of all pictures, files, code quotes, links and questions of your answers, the tab Resources. `hc resources` gives it to you, from the whole chat, also from the part that is not in your context any more.",
+      "",
+      "- `hc resources ls` lists them with their full paths and with the answers of the user. Words after it search, and `--kind` takes one kind, such as `hc resources ls lamp --kind picture`.",
+      "- `hc resources export <path>` saves them: `/tmp/shop.zip` gets the files and the lists in one archive, a path that ends with `/` gets the same as a folder, and `.md` or `.json` gets only the list. Words and `--kind` work here too, such as `hc resources export /tmp/links.md --kind link` or `hc resources export /tmp/out/ plan.md` for one file."
     ]
   },
   "files": [
@@ -37,11 +49,18 @@
     "store.js",
     "list.js",
     "text.js",
+    "asked.js",
     "dom.js",
     "form.js",
     "context.js",
     "blocks.js",
-    "tab.js",
-    "styles.js"
+    "found.js",
+    "resources.js",
+    "export.js",
+    "lists.js",
+    "styles.js",
+    "core.ts",
+    "core-resources.ts",
+    "core-types.ts"
   ]
 }

@@ -28,7 +28,7 @@ function readManifest(folder) {
   }
 }
 
-/** Returns [{name, title, scripts, problem, folder}]: the packages with a half for the window. The first one with a name wins. */
+/** Returns [{name, title, scripts, window, servers, problem, folder}]: the packages with a half for the window. The first one with a name wins. */
 export function findExtensions(pi = PI) {
   let packages;
   try { packages = JSON.parse(readFileSync(join(pi,'settings.json'),'utf8')).packages ?? []; } catch { return []; }
@@ -36,17 +36,19 @@ export function findExtensions(pi = PI) {
   for (const entry of packages) {
     const source = entry.source ?? entry,folder = folderOf(source,pi),manifest = readManifest(folder);
     if (!manifest || found.has(manifest.name)) continue;
-    const {name,title = name,extensions:scripts = []} = manifest;
-    found.set(name,{name,title,scripts,problem:problemOf(manifest),folder:realpathSync(folder)});
+    const {name,title = name,extensions:scripts = [],window,servers = {}} = manifest;
+    found.set(name,{name,title,scripts,window,servers,problem:problemOf(manifest),folder:realpathSync(folder)});
   }
   return [...found.values()];
 }
 
 /** What is wrong with the part circus of a package.json, for the user. */
-function problemOf({extensions = [],entries = [],instructions = []}) {
+function problemOf({extensions = [],entries = [],instructions = [],window = '',servers = {}}) {
   if (!isList(extensions)) return '"circus.extensions" in its package.json must be a list of paths.';
   if (!isList(entries)) return '"circus.entries" in its package.json must be a list of names.';
   if (!isList(instructions)) return '"circus.instructions" in its package.json must be a list of lines.';
+  if (typeof window !== 'string') return '"circus.window" in its package.json must be a path.';
+  if (Object(servers) !== servers || !isList(Object.values(servers))) return '"circus.servers" in its package.json must have a path for each name.';
 }
 
 /** The time of the last change of a file that the page can load. */
@@ -61,21 +63,32 @@ async function lastChange(folder) {
 }
 
 /**
- * Returns [{name, title, scripts}] for the page, where each script is an address. The version is in the path, so
+ * Returns [{name, title, scripts, window}] for the page, where each script is an address. window: the script of the half
+ * for the window, or nothing. The version is in the path, so
  * that an update also loads the files that the script imports. One that cannot run has {name, title, problem}, so
  * that it does not stop the others.
  */
 export function describeExtensions(extensions) {
-  return Promise.all(extensions.map(async ({name,title,scripts,problem,folder}) => {
+  return Promise.all(extensions.map(async ({name,title,scripts,window,problem,folder}) => {
     if (problem) return {name,title,problem};
     try {
       const version = Math.round(await lastChange(folder)).toString(36);
-      return {name,title,scripts:scripts.map(script => ['/extensions',name,version,relative('/',join('/',script))].join('/'))};
+      const addressOf = script => ['/extensions',name,version,relative('/',join('/',script))].join('/');
+      return {name,title,scripts:scripts.map(addressOf),...(window && {window:addressOf(window)})};
     } catch (error) {
       // The folder of a package is gone for a moment during its update.
       return {name,title,problem:error.message};
     }
   }));
+}
+
+/** Returns {script, folder} of a server that a package has under this name, for servers.mjs. */
+export async function findServer(extensions, name, server) {
+  const {folder,servers = {}} = extensions.find(extension => extension.name === name) ?? {};
+  if (!folder || !Object.hasOwn(servers,server)) throw new Error(`The extension "${name}" has no server "${server}".`);
+  const script = await realpath(join(folder,servers[server]));
+  if (!script.startsWith(folder + sep)) throw new Error(`The server "${server}" is outside its package.`);
+  return {script,folder};
 }
 
 /** Returns the text at an address from describeExtensions, or undefined. */

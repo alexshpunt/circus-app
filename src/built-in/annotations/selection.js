@@ -1,5 +1,5 @@
 // Shows the comments of the chat: the colored words, the tags after them and the jump to one.
-module.exports=function createSelection({chat,chatPlaces:places,marks,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
+module.exports=function createSelection({chat,chatPlaces:places,inChat,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
   const tags=new WeakMap();
   const isTag=node=>node.classList?.contains('quote-tag');
   const blocks=new MutationObserver(changes=>{
@@ -33,7 +33,7 @@ module.exports=function createSelection({chat,chatPlaces:places,marks,composerIc
   function lights(){
     clearFlash();
     for(const sent of [true,false]){
-      const ranges=marks.filter(m=>!!m.sent===sent).flatMap(places.rangesOf);
+      const ranges=inChat().filter(m=>!!m.sent===sent).flatMap(places.rangesOf);
       CSS.highlights.set(sent?'feedback-sent':'feedback-draft',new Highlight(...ranges));
     }
     const active=selected()&&places.rangeOf(selected());
@@ -42,7 +42,7 @@ module.exports=function createSelection({chat,chatPlaces:places,marks,composerIc
   function refresh(row){
     if(!row)return;
     for(const quote of places.sentQuotes(row))quote.classList.add('annotation-quote');
-    const local=marks.filter(m=>places.isIn(m,row));
+    const local=inChat().filter(m=>places.isIn(m,row));
     if(!local.length&&!(selected()&&places.isIn(selected(),row))&&!row.querySelector('.quote-tag'))return;
     const restore=keepSelection(row);
     row.querySelectorAll('.quote-tag').forEach(el=>el.remove());

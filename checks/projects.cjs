@@ -352,11 +352,11 @@ async function check(browser, native) {
     assert.equal(await scale(),1);
     if (native) {
       await at('.annotations header button').click();
-      await at('.jump-note').click();
+      await at('.annotations .jump-note').click();
       assert.equal(await at('.review-thread textarea').inputValue(),'Keep this note on the Studio button.');
       assert.ok(await at('.plans section:last-child button.review-current').isVisible());
       await key('Escape');
-      await at('.remove-note').click();
+      await at('.annotations .remove-note').click();
     }
     await named('New chat').click();
     await at('body.home').waitFor();

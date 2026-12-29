@@ -68,6 +68,12 @@ const nameOf = path => decodeURIComponent(path.replace(/%(?![\da-f]{2})/gi,'%25'
 const plain = text => text.replace(/!\[([^\]]*)\]\(<?([^)>]*)>?\)/g,(_,words,path) => words || nameOf(path))
   .replace(/<img\b[^>]*>/gi,tag => /\balt="([^"]+)"/i.exec(tag)?.[1] ?? nameOf(/\bsrc="([^"]+)"/i.exec(tag)?.[1] ?? '')).trim();
 
+/** A path as the project has it: without the folder of the chat. */
+function ownPath(path, folder = '') {
+  const own = path.replace(/^\.\//,'');
+  return own.startsWith(folder + '/') ? own.slice(folder.length + 1) : own;
+}
+
 const isAnswered = ({picked,text,files,comments,skip}) => skip || picked.length > 0 || text.trim() !== '' || files.length > 0 || comments.length > 0;
 
 /** The words of an answer, without its files and comments. */
@@ -114,4 +120,4 @@ function shorten(answer) {
 /** The same for a row, which shows no pictures. */
 const toRow = answer => shorten(answer.replace(/!\[[^\]]*\]\([^)]*\)/g,'').trim());
 
-module.exports = {LANGUAGE,findBlocks,keyOf,parseQuestion,plain,isAnswered,answerWords,buildMessage,findAnswer,shorten,toRow};
+module.exports = {LANGUAGE,findBlocks,keyOf,parseQuestion,plain,ownPath,isAnswered,answerWords,buildMessage,findAnswer,shorten,toRow};

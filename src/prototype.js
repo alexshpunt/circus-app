@@ -14,7 +14,9 @@ const folderSource=require('folders/source')({
 });
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,shown:isOpen=>chatLook.page?.(isOpen),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+// The rows of extensions in the menu of the chat and in that of a file.
+const menuRows={chat:new Set(),file:new Set()};
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},
@@ -129,9 +131,16 @@ function showConnection(){
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
   $('agent').textContent=HH().name;
 }
+// A page beside the side panel can stand over a new chat, which has no panel of its own.
+const isHome=()=>home&&!windowPages.isBeside();
+function markHome(){
+  const {classList}=document.body;
+  classList.toggle('home',isHome());
+  classList.toggle('greets',home&&windowPages.keepsChat());
+}
 function context(takesFocus=true){
   showConnection();
-  document.body.classList.toggle('home',home);
+  markHome();
   renderComposer(); if(takesFocus)draftEditor.focus();
 }
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
@@ -414,7 +423,7 @@ function sessionIdle(){
 function actions(){const busy=!sessionIdle();return {
   File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},...(real?[]:[item('Export Session…',exportSession,'',home),item('View Exports…',files,'',!host.files.size)]),item('Close Window',closeWindow,'Ctrl+Shift+W')],
   Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
-  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',home),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
+  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
   Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send or steer\nAlt+Enter: queue\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
 }}
@@ -524,6 +533,7 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
       if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
       review.reveal(mark);
     },
+    has:mark=>reviews().some(review=>review.has(mark)),
     sync:()=>reviews().forEach(review=>review.sync()),
     picture(marks){
       let picture;
@@ -566,7 +576,7 @@ function filesOf(place){
 const drawAnswer=require('embeds/answer')({render:draftEditor.renderAnswer,embeds,blocks:()=>draftEditor.blocks,toast,filesOf});
 if(panels&&(cfg.synthetic||real)){
   const projectFiles=require('files/example')(samplePicture());
-  const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system});
+  const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system,more:path=>[...menuRows.file].map(draw=>draw(path)).filter(Boolean)});
   const openWith=programs(()=>st.folder);
   // The examples know only the files of the sample project.
   const sampleFile=name=>projectFiles.find(({path})=>path===name||path.endsWith('/'+name));
@@ -592,7 +602,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>speechMode==='dictate'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk}=fileParts;

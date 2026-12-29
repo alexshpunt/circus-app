@@ -3,6 +3,7 @@
 // Everything with styles, scripts or fields goes into a frame of its own (page.js).
 const purify = require('dompurify');
 const {isClosed} = require('extensions/blocks');
+const readHtml = require('embeds/read-html');
 const lineOf = require('links/line');
 const {createCache} = require('embeds/memory');
 
@@ -56,6 +57,8 @@ function partsOf(tokens) {
 /** Gives this Markdown engine everything that an answer can have. */
 module.exports = function addTo(md) {
   const {escapeHtml:escape} = md.utils,{rules} = md.renderer,plain = {...rules};
+  /** The markup without ours. The engine has no rule for a tag that it draws as it is. */
+  const drawPlain = (type,[tokens,i,options,env,engine]) => plain[type]?.(tokens,i,options,env,engine) ?? engine.renderToken(tokens,i,options);
   // Our own markup waits outside while DOMPurify reads the text. A place in a paragraph is a span.
   function keep(env,html,tag = 'div') {
     if (!env.kept) return html;
@@ -70,12 +73,12 @@ module.exports = function addTo(md) {
   }
 
   function fromTag(env,text) {
-    const element = new DOMParser().parseFromString(text,'text/html').querySelector([...MEDIA].join());
-    const address = element?.getAttribute('src')?.trim(),words = element?.getAttribute('alt') || element?.title || '';
+    const {name,attributes = {}} = readHtml(text).elements.find(({name}) => MEDIA.has(name)) ?? {};
+    const address = attributes.src?.trim(),words = attributes.alt || attributes.title || '';
     if (!address) return '';
     // A picture without a frame is a part of the text, such as a GIF.
-    const frame = element.localName === 'img' && element.getAttribute('frame')?.trim().toLowerCase() === 'none' && 'none';
-    if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words,frame,width:parseInt(element.getAttribute('width')),height:parseInt(element.getAttribute('height'))},'span');
+    const frame = name === 'img' && attributes.frame?.trim().toLowerCase() === 'none' && 'none';
+    if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words,frame,width:parseInt(attributes.width),height:parseInt(attributes.height)},'span');
     return pictureOf(env,address,words,frame);
   }
   // A picture of the web stays a link, so an answer calls no server.
@@ -130,10 +133,10 @@ module.exports = function addTo(md) {
       return src ? embed(env,{embed:'file',path:src,height:parseInt(height)},'div') : pageOf(env,token.content,false,{height:parseInt(height)});
     },
     code_block:(tokens,i,options,env,engine) => keep(env,plain.code_block(tokens,i,options,env,engine)),
-    table_open:(...args) => holderOf(args[3],plain.table_open(...args)),
-    blockquote_open:(...args) => holderOf(args[3],plain.blockquote_open(...args)),
-    table_close:(...args) => buttonOf(args[3],plain.table_close(...args)),
-    blockquote_close:(...args) => buttonOf(args[3],plain.blockquote_close(...args))
+    table_open:(...args) => holderOf(args[3],drawPlain('table_open',args)),
+    blockquote_open:(...args) => holderOf(args[3],drawPlain('blockquote_open',args)),
+    table_close:(...args) => buttonOf(args[3],drawPlain('table_close',args)),
+    blockquote_close:(...args) => buttonOf(args[3],drawPlain('blockquote_close',args))
   });
   // The check of a long answer takes longer than all the rest, and most of the answer stays as it was with the last word.
   const checked = createCache({most:4_000_000,weigh:(clean,html) => clean.length + html.length});
@@ -152,3 +155,5 @@ module.exports = function addTo(md) {
   };
 };
 module.exports.placeOf = placeOf;
+/** The lines of a file, such as src/pay.js:12-20. */
+module.exports.RANGE = /^(.*\.\w+):(\d+)(?:-(\d+))?(?::\d+)?$/;

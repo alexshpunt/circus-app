@@ -14,6 +14,23 @@ async function loadOlderPart(){
   for(const until=Date.now()+3000;!isStartDrawn()&&Date.now()<until;)await new Promise(requestAnimationFrame);
   return true;
 }
+// The texts of the agent in these turns, in their order. A sample has no IDs.
+const answersIn=list=>list.flatMap((turn,at)=>(turn.responses??[]).map(({agentId,text,rt},index)=>({id:agentId??`sample-${at}-r${index}`,text,time:rt,turn})));
+const answers=()=>answersIn(turns);
+async function readOlderAnswers(before){
+  const part=await real.readOlder(before);
+  return {answers:answersIn(part.turns),before:part.before};
+}
+async function showAnswer(id,find){
+  const rowOf=()=>{
+    const turn=answers().find(answer=>answer.id===id)?.turn;
+    return turn&&[...$('chat').children].find(row=>row.turn===turn);
+  };
+  while(!rowOf()&&real&&await loadOlderPart());
+  const row=rowOf();
+  if(row)showPlace(find(row)??row);
+  return !!row;
+}
 // The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
 const senders=require('message/senders')({
   ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
@@ -119,7 +136,7 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
+  chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,readFile:async()=>null,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false,answers,readOlderAnswers:async()=>({answers:[]}),showAnswer}:{
     isDemo:false,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
     addEntry:(type,data)=>real.addEntry(type,data),
@@ -127,11 +144,15 @@ const extensions=require('extensions/index')({
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
+    async readFile(path){
+      const {disk}=fileParts,found=await disk.find(path);
+      return found&&!found.folder?disk.blob(found.path):null;
+    },
     terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
-    showStep,showPlace,loadOlder:loadOlderPart
+    showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,chevron,answerField,
+    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),chevron,answerField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
@@ -142,6 +163,8 @@ const extensions=require('extensions/index')({
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
     tabs:require('tabs/look'),
+    /** The address of a picture with the numbers of its comments: (picture, [{anchor:{number, x, y}}]), x and y as fractions. */
+    markedPicture,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);
@@ -164,14 +187,24 @@ const extensions=require('extensions/index')({
       embeds.paint(box);
       return box.firstElementChild;
     },
+    /** The files, quotes and links in a text of the agent, see embeds/named.js. */
+    named:require('embeds/named')(draftEditor.renderAnswer),
     fileName:file=>host.images?.get(file)?.name,
-    split:options=>require('panels/content-split')({...options,zoom:paneZoom})
+    copy,
+    /** save(name, blob): saves a file into the folder for downloads, see save-file.js. */
+    save:require('save-file'),
+    /** zip([{name, content}]): resolves with an archive, see zip.js. */
+    zip:require('zip'),
+    split:options=>require('panels/content-split')({...options,zoom:paneZoom}),
+    /** Views with tabs that the user can move and split, see workspace/panes.js. */
+    panes:options=>require('workspace/panes')({...options,zoom:paneZoom})
   },
   repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
   command:words=>host.agents.command(words),
   toMessage:addToMessage,changed:()=>host.changed(window),openSettings:()=>appSettings.open('extensions')
 });
 draftEditor.blocks=extensions.blocks;
+messageParts.add({has:()=>false,take(){},drawn(){extensions.emit('answers')}});
 messageFooters=extensions.footers;answerEntries=extensions.answerEntries;
 extensionSwitches.watch(extensions.sync);
 if(cfg.live)window.addEventListener('pagehide',host.agents.watch(extensions.sync));
@@ -193,6 +226,8 @@ async function openReal(start){
   if(!installed)st.harness=agents[0].id;
   if(!cfg.real){
     real.prepare(installed?start:undefined);
+    // A new chat has no session to wait for.
+    host.opened(window);
     return showRealAgents();
   }
   // Our history shows at once. The clown stands only for a session that it does not know.

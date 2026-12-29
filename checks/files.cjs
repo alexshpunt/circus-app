@@ -45,7 +45,7 @@ async function main() {
     await page.mouse.move(b.x + b.width - 1,b.y + b.height / 2,{steps:6});
     await page.mouse.up();
   };
-  const lastNote = () => files('.review-list button').last().evaluate(button => [button.children[0].textContent,button.children[1].textContent]);
+  const lastNote = () => files('.review-list .jump-note').last().evaluate(button => [button.children[0].textContent,button.children[1].textContent]);
 
   // Without a file the project fills the panel, with its folders folded.
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();

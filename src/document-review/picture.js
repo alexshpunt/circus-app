@@ -209,7 +209,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     }
     for(const {a,x,y,stroke,draft,reaction,text} of next.pins){
       if(!annotations.includes(a)){a.row=null;annotations.push(a)}
-      Object.assign(a,{x,y,stroke,text});put(a);
+      Object.assign(a,{x,y,stroke,text,erased:false});put(a);
       if(draft)save(a,{reaction,comment:text});
       else if(a.mark){
         documents.remove(a.mark);a.text=text;
@@ -224,14 +224,14 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
   // Several changes that are one step for Undo.
   function together(fn){quiet=true;fn();quiet=false;refresh()}
   // A drawing with a comment or a quote goes to the agent with it, all others go together.
-  // Without them, the drawing stays on the picture and joins the others again.
+  // Without them, the drawing stays on the picture and joins the others again. One that the user removed with its comment does not.
   function settle(){
     const kept=documents.entries(),has=a=>a.quoted||a.mark&&kept.includes(a.mark),old=plain();
     const freed=[...owners].filter(a=>a.moment===moment&&!has(a));
     for(const a of freed)owners.delete(a);
     for(const a of pins())if(a.stroke&&has(a))owners.add(a);
     const taken=[...owners].map(a=>a.stroke);
-    const next=[...new Set([...old,...freed.map(a=>a.stroke)])].filter(stroke=>!taken.includes(stroke));
+    const next=[...new Set([...old,...freed.filter(a=>!a.erased).map(a=>a.stroke)])].filter(stroke=>!taken.includes(stroke));
     if(next.length!==old.length||next.some((stroke,i)=>stroke!==old[i]))setLines(next);
   }
   const undo=()=>step(back,forward),redo=()=>step(forward,back);

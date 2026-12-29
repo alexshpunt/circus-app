@@ -5,15 +5,19 @@ import { createInterface } from 'node:readline';
 import { FEED } from './checkout.mjs';
 import { AgentHosts } from './real/hosts.mjs';
 import { createPublisher } from './publisher.mjs';
+import { createServers } from './real/servers.mjs';
 
 // A private pipe to the parent process, not a second preview server.
 // A line with a string is the page. A line with an object is a message between the chats and the agents.
 // A line with an array is a message to the app itself: its name and its value.
 createInterface({input:process.stdin}).on('line', receive).on('close', () => process.exit(0));
+process.on('exit', () => servers.end());
 process.stdout.on('error', () => process.exit(1));
 const sendToPages = message => process.stdout.write(JSON.stringify(message) + '\n');
 const sendToApp = (name, value) => process.stdout.write(JSON.stringify([name,value]) + '\n');
-const agents = new AgentHosts();
+// The app lets the page reach only these addresses, so it gets them first.
+const servers = createServers({tell:addresses => sendToApp('servers',addresses)});
+const agents = new AgentHosts({servers});
 sendToApp('started',true);
 const publisher = FEED && createPublisher({feed:FEED,tell:build => sendToApp('build',build)});
 

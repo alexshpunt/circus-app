@@ -14,7 +14,7 @@ module.exports = function createComments({viewers,contents,panels}) {
   const isOpen = ({root,isOpen:own}) => own ? own() : root.isConnected;
 
   /** name: the extension. guard, guardAll: take the errors of a function, and of all functions in options. Returns {comments, remove()}. */
-  function add({name,guard,guardAll},{open,knows} = {}) {
+  function add({name,guard,guardAll},{open,knows,picture} = {}) {
     if (!kept.has(name)) kept.set(name,[]);
     const tabs = kept.get(name);
     const holder = mark => tabs.find(tab => isOpen(tab) && tab.notes.has(mark));
@@ -24,7 +24,7 @@ module.exports = function createComments({viewers,contents,panels}) {
       has:guard(mark => isKnown(mark) || !!knows?.(mark)),
       reveal:guard(mark => (holder(mark) || open(mark.artifact))?.notes.reveal(mark)),
       sync:guard(() => {for (const {notes} of tabs) notes.sync()}),
-      picture() {}
+      picture:guard(marks => knows?.(marks[0]) && picture?.(marks))
     };
     reviews.push(review);
     const files = [],forget = [];
@@ -51,12 +51,23 @@ module.exports = function createComments({viewers,contents,panels}) {
           return {...target,close:stop};
         },
         /**
+         * The comments on an answer in the chat go into a target while targetOf(element) returns one for this part of the answer.
+         * Returns {changed()}: call it when targetOf() has another result than before.
+         */
+        addRoute(targetOf) {
+          forget.push(contents.addRoute(guard(targetOf)));
+          return {changed:contents.reroute};
+        },
+        /** Goes to a comment of a target. Returns false when no open view shows it, such as one on a file. */
+        reveal:contents.reveal,
+        /**
          * The list of the comments of a target, as over the message field. jump(mark): goes to a comment.
          * Returns {element, update()}.
          */
         createShelf:(target, {jump}) => contents.createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
         /**
-         * Shows files with comments in the box: {box, into, bring()}. bring() makes the box visible. The box has to be in
+         * Shows files with comments in the box: {box, into, bring()}. into: a target, or a function that returns the one of now
+         * or nothing, see changed() of addRoute(). bring() makes the box visible. The box has to be in
          * the page. place: of describe() in the window half, for the files of another chat. texts: [{name, text}] in
          * Markdown, which are in no file. They look as an answer in the chat. openFile({path, line}): shows a file that they
          * name, by default in this box. head: an element in place of the name of the file. shown(name) runs when another
@@ -68,6 +79,7 @@ module.exports = function createComments({viewers,contents,panels}) {
           root.className = 'review-frame file-view';
           root.innerHTML = markup('<b class="review-file"></b>');
           box.append(root);
+          const targetNow = () => typeof into === 'function' ? into() : into;
           const title = root.querySelector('.review-file');
           if (head) title.replaceWith(head);
           const viewer = create({root,into,place,openFile:openFile && guard(openFile),changed(file) {
@@ -77,7 +89,7 @@ module.exports = function createComments({viewers,contents,panels}) {
           files.push(viewer);
           for (const {name,text} of texts) viewer.addText(name,text);
           function restore() {
-            if (viewer.notes.isOn()) for (const mark of into?.documents.entries() ?? []) viewer.keep(mark);
+            if (viewer.notes.isOn()) for (const mark of targetNow()?.documents.entries() ?? []) viewer.keep(mark);
           }
           restore();
           function close() {
@@ -92,7 +104,7 @@ module.exports = function createComments({viewers,contents,panels}) {
               if (!file) throw new Error(`There is no file "${path}"`);
               viewer.open(file,options);
             },
-            reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(into?.documents.entries() ?? []),close
+            reveal:viewer.reveal,isBusy:viewer.isBusy,ready:() => viewer.loadPictures(targetNow()?.documents.entries() ?? []),close
           };
         },
         /**
