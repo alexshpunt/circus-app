@@ -72,7 +72,7 @@ let circus;
       await page.keyboard.press('Escape');
     }
   }
-  page.on('console',message => message.type() === 'error' && console.log('page:',message.text().slice(0,300)));
+  page.on('console',message => message.type() === 'error' && console.log('page:',message.text().slice(0,300),message.location().url.slice(0,200)));
   page.on('pageerror',error => console.log('page:',error.stack.slice(0,600)));
 
   const rows = page.locator('#sections'),row = name => rows.getByRole('button',{name,exact:true});
