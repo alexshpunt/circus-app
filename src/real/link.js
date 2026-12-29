@@ -115,7 +115,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,updateProblem;
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem;
     const past=Promise.withResolvers();
     function expectHost(){
       opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject});
@@ -154,6 +154,7 @@
         if(message.shells)shells=latest(shells,message.shells);
         done=message.done&&latest(done,message.done);
         isOpen=true;
+        failure=undefined;
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
@@ -179,8 +180,9 @@
       unavailable({message}){
         if(isOpen)return;
         const failed=fail;
+        failure=new Error(message);
         expectHost();
-        failed(new Error(message));
+        failed(failure);
       },
       core_update({problem}){
         updateProblem=problem;
@@ -196,6 +198,8 @@
     const api={
       // Fails with each try that fails. After it, this is the promise of the next try.
       get opened(){return opened},
+      // Why the last try failed, also for a chat that opens after it.
+      failure:()=>failure,
       // Does the work once, when the host is there. Resolves after it.
       async whenOpen(work){
         while(!isOpen)await opened.catch(()=>{});

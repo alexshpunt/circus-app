@@ -135,11 +135,13 @@ async function meetHost(start){
     host.opened(window);
     status(error.message,[['Try again',()=>{status('');retry()}]]);
   }
+  // The page connects to this computer for all chats, and tries again by itself. This chat can open after a try that failed.
+  const tryAgain=isHere?host.agents.connect:again;
+  if(link.failure())fail(link.failure(),tryAgain);
   for(let isOpen=false;!isOpen;){
     try{await link.opened;isOpen=true}
     catch(error){
-      // The page connects to this computer for all chats, and tries again by itself.
-      fail(error,isHere?host.agents.connect:again);
+      fail(error,tryAgain);
       if(!isHere)return;
     }
     // Meanwhile the user chose another machine.

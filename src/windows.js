@@ -10,12 +10,10 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     listen(take){takeAgentMessage=take;post('agents',{message:{op:'join'}})}
   };
   // The app of a computer without WSL still opens and tells what is missing.
+  const tellMissing=()=>queueMicrotask(()=>takeAgentMessage({op:'unavailable',message:'Circus runs the agents in WSL and did not find it. Install WSL and start Circus again.'}));
   const noAgents={
-    post({op}){if(op==='connect')this.tell()},
-    listen(take){
-      this.tell=()=>queueMicrotask(()=>take({op:'unavailable',message:'Circus runs the agents in WSL and did not find it. Install WSL and start Circus again.'}));
-      this.tell();
-    }
+    post({op}){if(op==='connect')tellMissing()},
+    listen(take){takeAgentMessage=take;tellMissing()}
   };
   // The real web pages lie above this one. Each browser tab talks to its page through a number.
   function connectPages(){

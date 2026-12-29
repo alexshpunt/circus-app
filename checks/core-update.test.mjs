@@ -108,8 +108,11 @@ test('the page opens by itself when the host of this computer comes later',async
   agents.whenOpen(() => brought.push(agents.home()));
   await assert.rejects(agents.opened,/No host on here/);
   await assert.rejects(agents.opened,/No host on here/);
+  // A chat that opens now tells it too.
+  assert.match(agents.failure().message,/No host on here/);
   await startHost();
   await agents.opened;
+  assert.equal(agents.failure(),undefined);
   assert.equal(agents.agents()[0].name,'Pi');
   await until(() => brought.length);
   assert.deepEqual(brought,['/home/user']);

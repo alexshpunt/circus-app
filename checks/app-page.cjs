@@ -46,7 +46,13 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   // A computer without WSL: the app opens and tells what is missing.
   const bare = await start({agents:false});
   await bare.app.locator('body').getByText('did not find it').first().waitFor();
+  await bare.app.getByRole('button',{name:'Try again'}).click();
+  await bare.app.locator('body').getByText('did not find it').first().waitFor();
   await shot(bare.page,'no-wsl');
+  // A chat that opens after the failure tells it too.
+  await bare.page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder:'~'}}));
+  await bare.app.locator('#input:visible').waitFor();
+  await bare.app.locator('#status:visible').getByText('did not find it').waitFor();
   // The panel of a chat offers only what works.
   const context = await browser.newContext({viewport:{width:1600,height:900}}),chat = await context.newPage();
   chat.on('pageerror',error => errors.push(error.message));
