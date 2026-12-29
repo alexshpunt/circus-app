@@ -502,7 +502,7 @@ function renderComposer() {
   $("levelChip").hidden = !st.level;
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
   renderPrimary({
-    hasVoice: messageTools.hasVoice(),
+    canCall: messageTools.hasVoice() && canCall(),
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
     activeRun: st.running || replayIndex >= 0,
     launching: launch && launch.phase !== 'failed',

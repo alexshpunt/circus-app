@@ -32,6 +32,17 @@ What the user said stands in italics below the player, because it is a reading o
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
+### A conversation without buttons
+
+Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
+
+- **A pause of 1.2 seconds sends** what the user said, as a voice message. Nothing else does: a long story stays one message. [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
+- **The user can speak against the agent.** The voice stops at the first words. When the message goes, the older answers do not come back. A sound without words changes nothing, and the voice goes on.
+- **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line.
+- **The end stops the voice and not the work.** A sentence that the user did not finish goes away with it.
+- **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
+- What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
+
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
 ## Minimal intervention

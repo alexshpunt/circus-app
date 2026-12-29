@@ -1,14 +1,16 @@
 // The spoken messages in the answers: the player with the text below it. The speaker of the window plays them there, so
 // the user can stop and repeat a message in place. The player is there at once, and its sound comes when the user sees it.
+const createSoundLevel = require('./sound-level');
+
 const MESSAGE = 'speech',STATE = 'speech-state';
 // The sound is there before the user scrolls to its message.
 const NEAR = '300px';
 
-/** Returns {meet(speaker)}: the speaker comes from the half in the window. */
+/** Returns {meet(speaker, speech)}: both come from the half in the window. */
 module.exports = function addSpokenMessages(circus) {
   const {chat,kit} = circus,{esc} = kit;
   // The players outlive a redraw of the chat, which would stop them.
-  const players = new Map();
+  const players = new Map(),levelOf = createSoundLevel();
   let speaker;
 
   function lastStates() {
@@ -69,17 +71,26 @@ module.exports = function addSpokenMessages(circus) {
   circus.on('entries',view.update);
 
   return {
-    meet(given) {
+    meet(given, speech) {
       speaker = given;
-      const page = speaker.join(chat.id,{changed:view.update,player(id) {
+      const page = speaker.join(() => chat.id,{changed:view.update,player(id) {
         const player = playerOf(speaker.message(id));
         view.update();
         return player?.isConnected ? player : undefined;
       }});
       circus.on('recording',() => page.record(circus.message.isRecording()));
       window.addEventListener('pagehide',page.leave);
+      const voice = circus.addSpeaker({isOn:() => !!speech.state()?.isOn,talk:page.talk,drop:page.stop,level() {
+        const player = page.sounding();
+        return player && levelOf(player);
+      }});
+      const stopWatching = speech.watch(voice.update);
       view.update();
-      return page.leave;
+      return () => {
+        stopWatching();
+        voice.remove();
+        page.leave();
+      };
     }
   };
 };

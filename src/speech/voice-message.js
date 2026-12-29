@@ -41,6 +41,11 @@ function startTake(){
   },error=>{if(take===own)failTake(reasonOf(error))});
   sendTake.focus();
 }
+function saveRecording(file,more){
+  const key='attachment:'+crypto.randomUUID();
+  host.saveAsset(key,{file,name:voiceText.NAME,type:file.type,size:file.size,isNew:true,...more});
+  return key;
+}
 async function finishTake(){
   const own=take;
   clock.cancel(own.timer);
@@ -48,9 +53,7 @@ async function finishTake(){
   try{
     const file=await (await own.opening).stop();
     if(take!==own)return;
-    const key='attachment:'+crypto.randomUUID();
-    host.saveAsset(key,{file,name:voiceText.NAME,type:file.type,size:file.size,isNew:true});
-    own.key=key;
+    own.key=saveRecording(file);
     await prepareTake(own);
   }catch(error){if(take===own)failTake(reasonOf(error))}
 }
@@ -75,11 +78,17 @@ async function sendRecording(key){
   agentTurn.wake();followLatest($('chat'));
   try{await real.send(text,{later:!!compaction,returns:false})}
   catch(error){
+    if(speechMode==='voice')endCall();
     // Another recording has the row now.
     if(speechMode||connecting||disconnected)return addToMessage(text);
-    openSoundRow(recorder,'dictate');
-    take={key};failTake(error.message);
+    keepFailed(error.message,{key});
   }
+}
+// A recording that did not reach the agent waits in the row. key: absent if there is none yet. again(): what Try again
+// does then.
+function keepFailed(reason,{key,again}){
+  openSoundRow(recorder,'dictate');
+  take={key,again};failTake(reason);
 }
 function closeDictation(){
   clock.cancel(take.timer);take.recorder?.cancel();take=null;
@@ -92,5 +101,5 @@ retryTake.onclick=()=>{
   const own=take;
   if(own.key)return prepareTake(own).catch(error=>{if(take===own)failTake(reasonOf(error))});
   closeDictation();
-  startTake();
+  (own.again??startTake)();
 };

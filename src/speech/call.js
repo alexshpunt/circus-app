@@ -1,31 +1,22 @@
-// A spoken conversation with the agent. It runs by itself: both sides appear in the chat, and the user can only end it.
-// The prototype plays three samples and then listens in silence.
+// The conversation of the prototype. It plays three samples and then listens in silence.
 const sampleTalk=[
   ['How does the chat work?', 'Your message starts a turn. You can steer it while the answer arrives, or queue the next message.'],
   ['Where do I see the tools?', 'Open Activity to see each tool call. Select a row to inspect the result.'],
   ['How do I stop a reply?', 'Press Escape or click Stop in the composer. The partial answer stays in your chat.']
 ];
-const callRow=$('call');
 let call=null;
-$('endCall').innerHTML=textIcon('stop');
 
-// The color of the wave tells whose turn it is: the agent has the color of the chat. Its dots mean that it works.
+function canCall(){return true}
 function callState(label,speaker,silent=false){
-  callRow.querySelector('.note').textContent=label;
-  callRow.dataset.speaker=speaker;
+  showCall(label,speaker);
   Object.assign(call,{speaker,silent});
 }
 function startCall(){
   if(connecting||disconnected||speechMode)return;
   openSoundRow(callRow,'voice');
-  call={round:0,swell:0};
-  call.wave=drawSound(callRow,n=>{
-    const level=call.silent?0:sampleLevel(n);
-    // Out at once and back slowly, so that the glow follows the voice without a flicker.
-    call.swell=Math.max(level,call.swell*.82);
-    callRow.style.setProperty('--voice',call.swell.toFixed(2));
-    return [level||.06,call.speaker];
-  });
+  // Nobody else speaks into the sample.
+  call={round:0,isHeld:true};
+  call.wave=drawCall(n=>[call.silent?0:sampleLevel(n),call.speaker]);
   listen();
   callRow.focus();
 }

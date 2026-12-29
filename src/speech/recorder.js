@@ -5,6 +5,12 @@ const RATE = 16000;
 const QUIET_DB = -60,LOUD_DB = -10;
 const HEADER_BYTES = 44;
 
+/** How loud these samples sound, from 0 to 1. */
+function loudness(samples) {
+  const power = samples.reduce((sum,sample) => sum + sample * sample,0) / samples.length;
+  return Math.max(0,Math.min(1,(10 * Math.log10(power) - QUIET_DB) / (LOUD_DB - QUIET_DB)));
+}
+
 /** samples: numbers from -1 to 1, for one channel. */
 function toWav(samples, rate) {
   const view = new DataView(new ArrayBuffer(HEADER_BYTES + samples.length * 2));
@@ -45,8 +51,7 @@ async function startRecorder() {
     /** How loud it is now, from 0 to 1. */
     level() {
       analyser.getFloatTimeDomainData(now);
-      const power = now.reduce((sum,sample) => sum + sample * sample,0) / now.length;
-      return Math.max(0,Math.min(1,(10 * Math.log10(power) - QUIET_DB) / (LOUD_DB - QUIET_DB)));
+      return loudness(now);
     },
     async stop() {
       end();
@@ -61,4 +66,4 @@ async function startRecorder() {
   };
 }
 
-module.exports = {startRecorder,toWav};
+module.exports = {startRecorder,toWav,loudness,RATE};

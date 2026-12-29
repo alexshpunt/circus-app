@@ -30,7 +30,8 @@ const isCommand = text => /^\/compact\b/.test(text);
 // showPicture gives the text that stands for a picture or a recording in a message of the user, and showFile the one for a
 // file on the machine of the agent. placeWords(text, id) puts recordings in the place of their words, and
 // recordingKept(reference, path) hears where the host keeps one, see speech/transcripts.js.
-module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]',showFile = attachedFile.place,placeWords = text => text,recordingKept = () => {}} = {}) {
+module.exports = function createReader({folder:startFolder = '~',toClock = at => at,showPicture = () => '[image]',showFile = attachedFile.place,placeWords:placeRecordings = text => text,recordingKept = () => {}} = {}) {
+  const placeWords = (text, id) => placeRecordings(voiceText.withoutConversation(text),id);
   let folder = startFolder,now,cancelling = false;
   // A replay comes at once, long after the conversation, and only some agents tell its times.
   let replaying = false,dated = true;
@@ -283,7 +284,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     showRequest();
   }
   function addOlder({updates,before}) {
-    const older = createReader({folder,toClock,showPicture,showFile,placeWords,recordingKept}),time = new Date(now ?? Date.now()).toISOString();
+    const older = createReader({folder,toClock,showPicture,showFile,placeWords:placeRecordings,recordingKept}),time = new Date(now ?? Date.now()).toISOString();
     const id = 0,replay = {method:'session/resume',params:{replayFrom:{type:'start'}}};
     older.take({time,direction:'to_agent',message:{id,...replay}});
     for (const update of updates) older.take({time,message:{method:'session/update',params:{update}}});

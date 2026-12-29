@@ -2,10 +2,13 @@
 // the agent, so only this one sees a fault between the parts.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
+const {mkdtempSync,rmSync,writeFileSync} = require('node:fs');
+const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
+const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
 
@@ -150,6 +153,39 @@ const scenarios = {
     }
   },
 
+  async 'the user talks with an agent without buttons'({page,app,chat,model,hc,hcIn,reload}) {
+    const said = 'Let me finish what I was saying',speech = await startSpeech(said);
+    try {
+      model.answer('How many mugs?','There are twelve mugs.');
+      model.answer(said,'Go on.');
+      await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
+      await hc('voice','use','server');
+      await hc('voice','speech','--on');
+      await chat.open();
+      await chat.send('How many mugs?');
+      await chat.answered('There are twelve mugs.');
+      await page.context().grantPermissions(['microphone']);
+      await app.locator('#send[data-action=wave]').click();
+      await chat.answered('Go on.');
+      assert.ok(model.asked.some(prompt => prompt.includes('<voice-conversation') && prompt.includes(said)),'the agent does not know that the user listens');
+      const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+      assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
+      await app.locator('#call .note').getByText('Speaking').waitFor({state:'attached'});
+      const looks = async () => {
+        await app.locator('#chat .bubble audio').waitFor();
+        assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+        assert.equal(await page.getByText('voice-conversation').count(),0,'the name of the chat has the line for the agent');
+      };
+      await looks();
+      await app.locator('#endCall').click();
+      await reload();
+      await chat.answered('Go on.');
+      await looks();
+    } finally {
+      speech.close();
+    }
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
@@ -170,7 +206,10 @@ const scenarios = {
 };
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
+  const folder = mkdtempSync(path.join(tmpdir(),'microphone-')),sound = path.join(folder,'microphone.wav');
+  writeFileSync(sound,microphone(silence(2),phrase(),silence(60)));
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
+    '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   const [only] = process.argv.slice(2);
   for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
     const errors = [],start = Date.now();
@@ -189,4 +228,5 @@ const scenarios = {
     }
   }
   await browser.close();
+  rmSync(folder,{recursive:true});
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

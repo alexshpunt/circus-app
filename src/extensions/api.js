@@ -224,11 +224,21 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       insert:messageTools.insert,
       /** Puts files of any type on the shelf, as a drop of them does. */
       attach:messageTools.attach,
-      /** Whether the user records or talks with the agent. */
+      /** Whether the user records, or talks in a conversation and does not want to hear anybody now. */
       isRecording:messageTools.isRecording
     },
     /** Shows the microphone in the message field, for an agent that hears recordings. */
     addVoiceMessages() { undo(messageTools.addVoice()); },
+    /**
+     * Speaks for the agent in a conversation without buttons, which the user can start only while isOn(). level(): how loud
+     * the agent sounds now, from 0 to 1, or undefined while it is silent. talk(isTalking): a conversation began or ended.
+     * drop(): the user answered, so nobody wants to hear the rest. Returns {update(), remove()}: isOn() changed.
+     */
+    addSpeaker(speaker) {
+      const remove = messageTools.addSpeaker(guardAll(speaker));
+      undo(remove);
+      return {update:messageTools.update,remove};
+    },
     /**
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.
      * draw(box, {path, blob}) draws the content, and again after a change of the file. The user can select its text and

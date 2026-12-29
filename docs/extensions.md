@@ -102,7 +102,8 @@ The reactions added these on 2026-12-28:
 The spoken messages added these on 2026-12-28:
 
 - `addToAnswers` draws the entries of one type in the answers, each at the time when it came. The extension draws into its place, and a redraw of the chat does not touch it. So a sound in it plays on.
-- `message.isRecording` and the event `recording` tell when the user records a voice message.
+- `message.isRecording` and the event `recording` tell when the user records a voice message, or speaks in a conversation.
+- `addSpeaker` gives the conversation without buttons a voice: whether somebody can speak, how loud it is now, and how to stop it.
 - The function in `fromWindow` can return another one that takes its work back.
 - The half in the window hears of new entries in all chats with `chats.onEntry`, stores some with `chats.addEntry`, and knows with `chats.isShown` whether the user sees a chat.
 - `chats.mark` shows a word on the card of a chat with a button that stops the work, and `chats.addMenuRow` adds a row to the menu of each chat.
@@ -169,6 +170,7 @@ An agent says a short message aloud with `hc voice say`. **Settings → Spoken m
 - **The computer of the user makes the sound and plays it**, also for an agent on another machine. The command only stores the text in the history of the chat, and the window finds it there. So a key never goes to another machine.
 - **The command answers within seconds** with what became of the message: spoken, waits, silent with the reason, or failed. The window stores this next to the message. The command does not wait for the end of the sound, so the agent works on.
 - **One message at a time**, in all windows of the computer. While the user records a voice message, the agents wait. Only the open chat speaks, unless the user chooses all chats.
+- **In a conversation the agent answers each message aloud**, also in a chat whose speech the user turned off. See [the design](./design.md#a-conversation-without-buttons).
 - **The text always stays in the chat.** Its player is there at once, also when nobody heard it, and the sound comes as soon as the user sees the message. A button in place of the player looked like a message that was not there yet. The computer keeps the last 1000 sounds in `~/.circus/speech`, so the user pays once, and nothing for a chat that nobody opens. Only a message from the time when speech was off, or one without a sound, has the button **Listen**: its text must not go to a service without a press.
 - **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
 - **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
