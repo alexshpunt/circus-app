@@ -13,7 +13,7 @@ function playAgents({names,own}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   const send = message => fromApp({type:'agents',message});
-  const LEVELS = {small:['low','medium'],large:['low','medium','high'],huge:['medium','high','max']};
+  const LEVELS = {small:['low','medium'],large:['low','medium','high','max'],huge:['medium','high','max']};
   const select = (id, category, currentValue, values) => ({id,configId:id,category,type:'select',currentValue,options:values.map(value => ({value,name:value}))});
   const optionsOf = ({model,level}) => [select('model','model',model,Object.keys(LEVELS)),select('effort','thought_level',level,LEVELS[model])];
   window.sessions = {};
@@ -31,7 +31,8 @@ function playAgents({names,own}) {
     const now = sessions[session];
     if (method === 'session/set_config_option' && !window.refuses) {
       if (params.configId === 'effort') now.level = params.value;
-      else Object.assign(now,{model:params.value,level:LEVELS[params.value].includes(now.level) ? now.level : LEVELS[params.value][0]});
+      // Each model starts with a level of its own, so the agent has to get the level too.
+      else Object.assign(now,{model:params.value,level:LEVELS[params.value].at(-1)});
     }
     if (method === 'session/prompt') prompted[session] = {...now};
     line('from_agent',{id:message.id,result:{sessionId:session,configOptions:optionsOf(now)}});
@@ -109,15 +110,11 @@ function playAgents({names,own}) {
       await chat.shows(USUAL);
       if (name !== 'Pi') await chat.pick('#agent',name);
       await chat.pick('#modelChip','huge');
-      await chat.pickLevel('Home');
+      await chat.pickLevel('ArrowLeft');
       const chosen = {model:await chat.at('#modelChip').innerText(),level:await chat.at('#levelChip').innerText()};
-      assert.equal(chosen.model,'huge');
-      assert.notEqual(chosen.level,USUAL.level,'the check did not change the level');
-      const got = await chat.launch();
-      // This model has no level low, so the agent takes one of its own.
-      assert.equal(got.model,'huge',`${name} started with another model`);
-      if (chosen.level !== 'low') assert.deepEqual(got,chosen,`${name} started with another level`);
-      await chat.shows(got,`the chat hides the real options of ${name}`);
+      assert.deepEqual(chosen,{model:'huge',level:'medium'},`the chat does not show what the user chose for ${name}`);
+      assert.deepEqual(await chat.launch(),chosen,`${name} started with other options than the chat showed`);
+      await chat.shows(chosen,`the chat of ${name} changed its options after the start`);
       await chat.close();
     }
     {

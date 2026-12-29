@@ -7,7 +7,7 @@ This page has the principles of the interface and the reasons for them. The [UI 
 - **A window for agents.** Circus is to a coding agent what a terminal is to a command line program. One chat runs one process of one agent with one session.
 - **The agent works as it is.** Models, tools, commands, extensions and session files belong to the agent. Circus shows them and sends the input back. It adds no logic of its own to the agent.
 - **No orchestration.** An agent can start [helpers](./helpers.md) through Circus Core. Each helper is one more chat, and the window only shows whose it is.
-- **The first message starts the agent.** A new chat has a message field and the choice of a machine, a folder, an agent, a model and a level. There is no separate step to connect.
+- **The first message starts the agent.** A new chat has a message field and the choice of a machine, a folder, an agent, a model and a level. There is no separate step to connect. The agent gets the model and the level that the chat shows, also when nobody chose them, because they decide the price and the quality of the work. If the agent keeps others, the chat shows those.
 - **One interface for all agents.** The window offers only what the agent can do. For example, it shows the choice of a reasoning level only for a model that has levels.
 - **The interface belongs to the user.** [Extensions](./extensions.md) can change everything in the window.
 - **Facts, no guesses.** Circus shows what the agent reports. It does not say that an agent hangs, because a long build looks the same. It says how long nothing came.
