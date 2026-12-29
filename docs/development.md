@@ -59,6 +59,7 @@ What it does in the special cases:
 | A merge breaks a check that passes on both sides | The chat that merged gets the message, because it had both sides. The message says so |
 | The commit adds a check that fails at once | This commit is the cause. The message says that the check itself can be wrong |
 | A commit of a branch lacks a repair of `develop` | It gets no blame for the old fault: the search goes over the pushes first, then over the commits of one push |
+| The page does not start, so `build` or `live` fails in all parts of a run | Only these are examined. The other browser checks fail with them and tell nothing |
 | The check failed in another way on the commit that broke it | The message has both errors, because the first can hide the second |
 | The check fails also on the commit where CI passed it | No commit is proven to be the cause, such as when a service in the network changed. The check counts as unstable |
 | A job of CI fails outside of the checks | The keeper only prints it. The next push starts a new run |

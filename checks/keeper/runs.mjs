@@ -1,6 +1,6 @@
 // What the runs of CI on develop tell: which checks passed and which failed.
 import {execFileSync} from 'node:child_process';
-import {BUILD_CHECK} from './alone.mjs';
+import {BUILD,BUILD_CHECK,isUnit} from './alone.mjs';
 
 const gh = (...args) => execFileSync('gh',args,{encoding:'utf8',maxBuffer:Infinity,stdio:['ignore','pipe','pipe']});
 const api = path => gh('api','repos/{owner}/{repo}/actions/'+path);
@@ -27,7 +27,7 @@ export function readLog(log) {
 
 /**
  * The checks of a run of ci.yml: {ok, failed, unnamed}. `unnamed` has the jobs that failed outside of the checks, such as
- * in the installation of the browser.
+ * in the installation of the browser. A check that is in no list gave no result that counts.
  * @param {string[]} all The checks that this commit has.
  */
 export function readChecks(run,all) {
@@ -49,6 +49,9 @@ export function readChecks(run,all) {
     if (!names.length && job.conclusion !== 'success') unnamed.push(job.name);
     failed.push(...names);
   }
-  // Each part of the checks builds the page and runs the first check, so these can have both results.
-  return {ok:ok.filter(name => !failed.includes(name)),failed:[...new Set(failed)],unnamed};
+  // Each part of the checks builds the page and runs the first check, so these can have both results. If one of them passed
+  // in no part, the page does not start, and the failures of the other browser checks tell nothing.
+  const isPageBroken = [BUILD,FIRST_CHECK].some(name => failed.includes(name) && !ok.includes(name));
+  const isCause = name => !isPageBroken || isUnit(name) || [BUILD,BUILD_CHECK,FIRST_CHECK].includes(name);
+  return {ok:ok.filter(name => !failed.includes(name)),failed:[...new Set(failed)].filter(isCause),unnamed};
 }

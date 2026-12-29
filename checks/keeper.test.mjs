@@ -91,13 +91,17 @@ function start(t,{mode = 'on'} = {}) {
 
   const runs = {ci:[],windows:[]};
   const save = workflow => writeFileSync(at(`workflows_${workflow}.yml_runs`),JSON.stringify({workflow_runs:runs[workflow]}));
-  /** Pushes, and CI runs. Without names of failed checks the run is green. */
-  const push = ({workflow = 'ci',failed = [],conclusion = failed.length ? 'failure' : 'success',attempt = 1} = {}) => {
+  /** Pushes, and CI runs. Without names of failed checks the run is green. In a good part, the first check passes. */
+  const push = ({workflow = 'ci',failed = [],conclusion = failed.length ? 'failure' : 'success',attempt = 1,hasGoodPart = false} = {}) => {
     git('push','-q','origin','HEAD:develop');
     const id = runs.ci.length + runs.windows.length + 1,names = ['live','chat','files'];
     runs[workflow].unshift({id,run_attempt:attempt,head_sha:git('rev-parse','HEAD'),status:conclusion ? 'completed' : 'pending',conclusion,html_url:'https://example.com/' + id});
     const jobs = [{id:id * 10,name:'unit',conclusion:'success',steps:[{name:'Run node src/build.mjs --check',conclusion:'success'},{name:'Run node --test checks/*.test.mjs',conclusion:'success'}]},
       {id:id * 10 + 1,name:'browser (0)',conclusion,steps:[{name:'Run this part of the checks',conclusion}]}];
+    if (hasGoodPart) {
+      jobs.push({id:id * 10 + 2,name:'browser (1)',conclusion:'success',steps:[]});
+      writeFileSync(at(`jobs_${id * 10 + 2}_logs`),'ok   build 0.1s\nok   live 0.7s\n');
+    }
     writeFileSync(at(`runs_${id}_jobs`),JSON.stringify({jobs}));
     writeFileSync(at(`jobs_${id * 10}_logs`),'');
     writeFileSync(at(`jobs_${id * 10 + 1}_logs`),names.map(name => `2026-12-29T09:37:44.9776998Z ${failed.includes(name) ? 'FAIL' : 'ok  '} ${name} 0.7s\n`).join(''));
@@ -218,6 +222,33 @@ test('all checks that one commit broke are in one message',t => {
   look();
   assert.equal(messages().length,1);
   goesTo(messages()[0],OPEN,'chat sees no button','files sees no button');
+});
+test('if the page does not start, the other browser checks are not examined',t => {
+  const {commit,push,look,messages} = start(t);
+  commit({breaks:['live','chat','files']});
+  push({failed:['live','chat','files']});
+  look();
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],OPEN,'broke a check on develop: live.');
+});
+test('if the first check fails only in one part, the other checks count',t => {
+  const {commit,push,look,messages} = start(t);
+  commit({breaks:['chat']});
+  push({failed:['live','chat'],hasGoodPart:true});
+  look();
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],OPEN,'broke a check on develop: chat.');
+});
+test('a message that is too long for a command goes out without its end',t => {
+  for (const chat of ['open','closed']) {
+    const {commit,push,look,messages} = start(t),long = (name + '€'.repeat(490) + '\n').repeat(24);
+    commit({files:{'broken/chat':long,'broken/files':long},chat});
+    commit({files:{'broken/chat':'other ' + long,'broken/files':'other ' + long},chat:'other'});
+    push({failed:['chat','files']});
+    look();
+    assert.equal(messages().length,1);
+    assert.ok(messages()[0].at(-1).includes('develop: chat, files') && messages()[0].at(-1).includes('The rest is cut'));
+  }
 });
 test('a commit without an open chat gets a new agent',t => {
   for (const chat of ['closed','']) {

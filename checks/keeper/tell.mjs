@@ -6,6 +6,9 @@ import {git,parentsOf} from './search.mjs';
 const SENDER = 'Checks of develop';
 // A new agent costs money.
 const AGENTS_IN_A_DAY = 3,DAY = 24 * 60 * 60 * 1000;
+// The system takes at most 128 KB in one argument of a command, and a character can have several bytes. The names come first.
+const LONGEST = 30000;
+const cut = text => text.length > LONGEST ? text.slice(0,LONGEST) + '\n\nThe rest is cut, because the message is too long. The logs of the runs have it.' : text;
 const hc = (...args) => execFileSync('hc',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']});
 const nameOf = commit => git('log','-1','--format=%h "%s"',commit);
 
@@ -40,7 +43,7 @@ export function openChatOf(commit) {
   return chat === 'closed' ? undefined : chat;
 }
 
-export const send = (address,text) => hc('send','--from',SENDER,address,text);
+export const send = (address,text) => hc('send','--from',SENDER,address,cut(text));
 
 /** One agent works at a time. It has its place until its fault is repaired or its check is steady, also while it waits for CI. */
 export function hasPlace({agents,faults,unstable}) {
@@ -56,5 +59,5 @@ export function hasPlace({agents,faults,unstable}) {
 /** @returns {string} The address of the new agent. */
 export function startAgent({folder,agent},text) {
   const task = `The chat that made the commit below in Circus is closed, so the work is yours. Work in a worktree of your own.\n\n${text}`;
-  return JSON.parse(hc('agents','start','--json',...agent,'--cwd',folder,task)).terminal;
+  return JSON.parse(hc('agents','start','--json',...agent,'--cwd',folder,cut(task))).terminal;
 }
