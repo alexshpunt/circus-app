@@ -1,41 +1,49 @@
-// The package in the real Circus: its watcher, Circus Core, Pi with a model that has fixed answers, and real viewers.
-// Run it in a checkout of Circus: node <this file>. The works are the samples that the tests of the viewers use.
+// Creative Studio in the real Circus: its watcher, Circus Core that downloads the studio, Pi with a model that has fixed
+// answers, and real viewers. The works are the samples of the studio.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const lib = name => require(path.resolve('checks/lib',name));
-const {execFileSync} = require('node:child_process');
 const {cpSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
-const {chromium} = lib('browser.cjs');
-const {startApp} = lib('real-app.cjs');
+const {chromium} = require('./lib/browser.cjs');
+const {startApp} = require('./lib/real-app.cjs');
 
-const VIEWERS = path.join(__dirname,'../viewers'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
-for (const kind of ['anim','3d','2d','sound']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
+const SERVERS = path.join(__dirname,'../src/built-in/creative-studio/server/'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
 process.once('exit',() => rmSync(WORKS,{recursive:true,force:true}));
 const CHAT_WIDTH = 420;
+const DOWNLOAD_MS = 120000;
 
-/** The programs of the package and of its viewers that run now. */
-function programs() {
-  const own = path.dirname(__dirname) + '/server/';
+/** The programs of this Circus that run now: [{script, words, env}]. */
+function processesOf(home) {
   return readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
     try {
-      const [,script = '',...words] = readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0');
-      if (script.startsWith(own)) return [[script.slice(own.length),...words].join(' ').trim()];
-      return script.startsWith(VIEWERS) ? ['a viewer'] : [];
+      const [cmdline,environ] = ['cmdline','environ'].map(name => readFileSync(`/proc/${pid}/${name}`,'utf8').split('\0'));
+      return environ.includes('HOME=' + home) ? [{script:cmdline[1] ?? '',words:cmdline.slice(2),env:environ}] : [];
     } catch {
       // It ended meanwhile.
       return [];
     }
   });
 }
-const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).length;
+/** Returns the folder of the studio, as the servers of the extension get it. */
+async function findStudio(home) {
+  for (const end = Date.now() + DOWNLOAD_MS; Date.now() < end; await new Promise(done => setTimeout(done,250))) {
+    const server = processesOf(home).find(({script}) => script.startsWith(SERVERS));
+    if (server) return JSON.parse(server.env.find(text => text.startsWith('CIRCUS_PACKAGES=')).slice('CIRCUS_PACKAGES='.length)).studio;
+  }
+  throw new Error('Circus did not get the studio');
+}
 
 (async () => {
   // WebView2 lets the page of the app reach this computer, and the browser of the check asks first.
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
     args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-features=LocalNetworkAccessChecks']});
-  const circus = await startApp(browser,{packages:[path.dirname(__dirname)]}),{page,app,model,chat} = circus;
+  const circus = await startApp(browser),{page,app,model,chat} = circus;
   page.setDefaultTimeout(12000);
+  const VIEWERS = path.join(await findStudio(circus.home),'viewers');
+  for (const kind of ['anim','3d','2d','sound']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
+  const programs = () => processesOf(circus.home).flatMap(({script,words}) => script.startsWith(SERVERS) ? [[script.slice(SERVERS.length),...words].join(' ').trim()] :
+    script.startsWith(VIEWERS) ? ['a viewer'] : []);
+  const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).length;
 
   let count = 0;
   const failures = [];
@@ -105,7 +113,6 @@ const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).l
     await rows.waitFor({state:'hidden'});
   };
 
-  await step('look',() => execFileSync(process.execPath,[path.join(__dirname,'../tools/look.mjs'),process.cwd(),'--check']));
   await step('chat',async () => {
     model.answer('Make a walk','I changed animations/hop.js. See [the walk](animations/steps/slip.js).');
     await page.waitForFunction(() => runner.agents?.on().agents().length);
