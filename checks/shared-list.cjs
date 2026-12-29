@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
+const {projectRow,chooseIn} = require('./lib/projects.cjs');
 
 const LIMIT_MS = 15000;
 const rowsIn = page => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows()
@@ -28,6 +29,33 @@ const isSame = async (one, other) => {
 };
 const select = (window, name) => projects(window.page).locator('.topic .primary',{hasText:name}).first().click();
 const typed = window => window.app.locator('#input').inputValue();
+const rowOf = (window, name) => projects(window.page).locator('.row.topic').filter({has:window.page.locator('.name').getByText(name,{exact:true})});
+async function addProject(window, name) {
+  const tree = projects(window.page);
+  await tree.getByRole('button',{name:'New project',exact:true}).click();
+  await tree.locator('#new-name').fill(name);
+  await tree.locator('#new-name').press('Enter');
+  await projectRow(tree,name).waitFor();
+}
+async function rename(window, row, name) {
+  await chooseIn(row,'Rename');
+  await window.page.keyboard.press('Control+a');
+  await window.page.keyboard.type(name);
+  await window.page.keyboard.press('Enter');
+}
+const namesOf = rows => rows.map(({name,inside,archived}) => (inside ? '  ' : '') + name + (archived ? ' (archived)' : ''));
+const stateOf = async (one, other) => namesOf(await isSame(one,other));
+/** Starts a chat, and gives it a name of the user. */
+async function startChat({chat,model,page,app}, name) {
+  model.answer(name,'About ' + name);
+  await chat.open();
+  await chat.send(name);
+  await chat.answered('About ' + name);
+  const row = projects(page).locator('.row.topic.current');
+  await rename({page,app},row,name);
+  await rowOf({page},name).waitFor();
+}
+const agents = async ({hc}) => JSON.stringify(await hc('--json','agents','ls')).match(/"status"|"state"/g)?.length;
 
 const scenarios = {
   async 'chats and drafts of one app come to the other'(circus) {
@@ -55,13 +83,109 @@ const scenarios = {
     await becomes(() => typed(other),'','the sent draft stays');
     await page.waitForTimeout(1500);
     assert.deepEqual([await typed(circus),await typed(other)],['','']);
-    assert.equal(model.asked.filter(text => JSON.stringify(text).includes('And the plates?')).length,1,'the message went out two times');
+    assert.equal(model.asked.filter(text => text.includes('And the plates?')).length,1,'the message went out two times');
+  },
+
+  async 'each action in the sidebar shows in the other app'(circus) {
+    await startChat(circus,'Mugs');
+    const other = await circus.openApp();
+    await rowOf(other,'Mugs').waitFor();
+    for (const [here,there,prefix] of [[circus,other,'A'],[other,circus,'B']]) {
+      const [first,second] = [prefix + ' shop',prefix + ' garden'],tree = projects(here.page);
+      await addProject(here,first);
+      await addProject(here,second);
+      await projectRow(projects(there.page),second).waitFor();
+      await rowOf(here,'Mugs').dragTo(projectRow(tree,first));
+      await becomes(async () => (await stateOf(here,there)).slice(-3).includes('  Mugs'),true,'the move');
+      await rename(here,projectRow(tree,first),prefix + ' store');
+      await projectRow(projects(there.page),prefix + ' store').waitFor();
+      await rename(here,rowOf(here,'Mugs'),prefix + ' mugs');
+      await rowOf(there,prefix + ' mugs').waitFor();
+      await rename(here,rowOf(here,prefix + ' mugs'),'Mugs');
+      await rowOf(there,'Mugs').waitFor();
+      await chooseIn(projectRow(tree,second),'Delete');
+      await tree.locator('dialog,.confirm').getByRole('button',{name:'Delete'}).click({timeout:1500}).catch(() => {});
+      await projectRow(projects(there.page),second).waitFor({state:'detached'});
+      await isSame(here,there);
+    }
+    await chooseIn(rowOf(circus,'Mugs'),'Archive');
+    await becomes(async () => (await stateOf(circus,other)).includes('  Mugs (archived)'),true,'the archive');
+  },
+
+  async 'an app that starts later has the draft of one that closed'(circus) {
+    await startChat(circus,'Mugs');
+    const other = await circus.openApp();
+    await select(other,'Mugs');
+    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    await other.app.locator('#input').fill('Two lines\nof a draft');
+    await other.page.waitForTimeout(1500);
+    const profile = await other.storage();
+    await other.close();
+    await becomes(() => typed(circus),'Two lines\nof a draft','the draft of the closed app');
+    const next = await circus.openApp(profile);
+    assert.deepEqual(namesOf(await isSame(circus,next)).filter(name => name.includes('Mugs')),[ 'Mugs' ].map(name => namesOf([{name}])[0]),'the chat is there once');
+    await select(next,'Mugs');
+    await becomes(() => typed(next),'Two lines\nof a draft','the draft after the start');
+  },
+
+  async 'two apps with lists of their own get both, once'(circus) {
+    await startChat(circus,'Mugs');
+    // The profile from before the list was shared.
+    const old = await circus.storage();
+    for (const {localStorage:kept} of old.origins) for (const entry of kept) {
+      if (entry.name !== 'circus.window') continue;
+      const state = JSON.parse(entry.value),forget = item => {
+        delete item.listed;
+        item.children.forEach(forget);
+      };
+      delete state.projects.root.shared;
+      forget(state.projects.root);
+      state.projects.root.children.push({id:'n7',type:'group',name:'Old project',path:'/tmp',children:[],expanded:true});
+      entry.value = JSON.stringify(state);
+    }
+    for (const origin of old.origins) origin.localStorage = origin.localStorage.filter(({name}) => !name.startsWith('circus.list/'));
+    const other = await circus.openApp(old);
+    await projectRow(projects(circus.page),'Old project').waitFor();
+    const names = await stateOf(circus,other);
+    assert.equal(names.filter(name => name.trim() === 'Mugs').length,1,names.join());
+    await other.reload();
+    assert.deepEqual(await stateOf(circus,other),names);
+  },
+
+  async 'a restart of the host shows each answer once, and nobody loses a change'(circus) {
+    await startChat(circus,'Mugs');
+    const other = await circus.openApp();
+    await select(other,'Mugs');
+    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    circus.killHost();
+    await addProject(other,'Later');
+    await projectRow(projects(circus.page),'Later').waitFor();
+    circus.model.answer('And spoons?','There are thirty spoons.');
+    await circus.chat.send('And spoons?');
+    for (const {app} of [circus,other]) {
+      await app.locator('#chat .reply',{hasText:'There are thirty spoons.'}).waitFor();
+      assert.equal(await app.locator('#chat .reply').count(),2);
+    }
+    await isSame(circus,other);
+  },
+
+  async 'the archive in one app stops the agent once, and the other app stops nothing'(circus) {
+    await startChat(circus,'Mugs');
+    const other = await circus.openApp();
+    await rowOf(other,'Mugs').waitFor();
+    const asked = await other.page.evaluate(() => messages.filter(({type}) => type === 'agents').length);
+    await chooseIn(rowOf(circus,'Mugs'),'Archive');
+    await becomes(async () => (await rowsIn(other.page)).some(({name,archived}) => name === 'Mugs' && archived),true,'the archive');
+    await other.page.waitForTimeout(1500);
+    const sent = await other.page.evaluate(from => messages.filter(({type}) => type === 'agents').slice(from).map(({message}) => message.message?.method ?? message.op),asked);
+    assert.deepEqual(sent.filter(name => /close|end_shell|cancel/.test(name)),[]);
   }
 };
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const [only] = process.argv.slice(2);
+  let failed = 0;
   for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
     const errors = [],start = Date.now(),circus = await startApp(browser);
     const listen = page => {
@@ -74,11 +198,12 @@ const scenarios = {
       assert.deepEqual(errors,[]);
       console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
     } catch (error) {
-      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked).slice(0,2000)}`);
-      throw error;
+      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked).slice(0,2000)}\n${error.stack.slice(0,1500)}`);
+      failed++;
     } finally {
       await circus.close();
     }
   }
   await browser.close();
+  assert.equal(failed,0,failed + ' scenarios failed');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});
