@@ -166,6 +166,21 @@ const scenarios = {
     await isSame(circus,other);
   },
 
+  async 'a result that the user read in one app is read in the other'(circus) {
+    await startChat(circus,'Mugs');
+    circus.model.answer('Count them',{run:['sleep 4; hc agents done']});
+    const other = await circus.openApp();
+    await select(other,'Mugs');
+    await circus.chat.send('Count them');
+    // Nobody looks at the chat when the agent finishes.
+    for (const window of [circus,other]) await projects(window.page).getByRole('button',{name:'New chat',exact:true}).first().click();
+    const unread = window => projects(window.page).locator('.row.topic.unread').count();
+    for (const window of [circus,other]) await becomes(() => unread(window),1,'the result');
+    await select(other,'Mugs');
+    await becomes(() => unread(circus),0,'the read result');
+    assert.equal(await unread(other),0);
+  },
+
   async 'an app that starts later has the draft of one that closed'(circus) {
     await startChat(circus,'Mugs');
     const other = await circus.openApp();
