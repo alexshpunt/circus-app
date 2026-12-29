@@ -69,6 +69,55 @@ const question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
 const LOCAL = /^http:\/\/localhost:\d+\//;
 const isProbe = message => LOCAL.test(message.location().url) || LOCAL.test(message.text().match(/^Access to fetch at '([^']+)'/)?.[1]);
 
+async function getAnotherSession(circus, isFirst) {
+  const {chat,model,folder} = circus;
+  writeFileSync(path.join(folder,'plan.md'),'# Plan\n\n**Mugs** cost 12 euros.\n');
+  model.answer('Show the plan',`![Plan](${path.join(folder,'plan.md')})`);
+  if (!isFirst) await chat.open();
+  await chat.send('Show the plan');
+  const plan = ({app}) => app.locator('#chat .reply-embed[data-path$="plan.md"]'),count = window => plan(window).locator('.review-count').innerText();
+  await plan(circus).locator('strong').waitFor();
+  // The page of the first chat of a window also holds the sidebar, so it takes another way.
+  const other = await circus.openApp();
+  await select(other,'Show the plan');
+  await plan(other).locator('strong').waitFor();
+  await plan(circus).locator('strong').dblclick({position:{x:8,y:8}});
+  const popup = circus.app.locator('.feedback-popup:visible');
+  await popup.locator('[data-act=comment]').click();
+  await popup.locator('textarea').fill('Which price?');
+  await popup.locator('textarea').press('Enter');
+  await becomes(() => count(other),'1','the comment');
+  await other.app.locator('#input').fill('A draft');
+  await becomes(() => typed(circus),'A draft','the draft');
+
+  // An agent without a way back to before the first message begins a new session when this message changes.
+  const change = await other.page.evaluate(async folder => {
+    const agents = runner.agents.on(),{id,fields} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session);
+    const {sessionId:session} = await agents.request('pi','session/new',{cwd:folder,mcpServers:[]});
+    const identity = JSON.stringify(['',fields.harness,session]);
+    const answer = await agents.list({method:'POST',path:'/list/changes',body:{id:crypto.randomUUID(),window:'check',name:'Again',changes:[{op:'set',id,identity,fields:{session}}]}});
+    return {session,answer};
+  },folder);
+  assert.equal(change.answer.status,200,JSON.stringify(change));
+  const sessionIn = ({page}) => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session).fields.session);
+  for (const window of [circus,other]) await becomes(() => sessionIn(window),change.session,'the new session');
+  await circus.page.waitForTimeout(4000);
+  const kept = await circus.page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body.parts.map(({key,value}) => [key.split('/')[0],value?.text ?? value?.note ?? !!value]).sort());
+  assert.deepEqual(kept.map(([kind]) => kind),['comment','draft'],JSON.stringify(kept));
+  assert.ok(kept.every(([,value]) => value),'a part is empty: ' + JSON.stringify(kept));
+  for (const window of [circus,other]) {
+    assert.equal(await typed(window),'A draft');
+    assert.equal(await window.app.locator('.annotations:visible').count(),1,'the comment is gone');
+  }
+  const rows = await isSame(circus,other);
+  // The page that held the first chat still holds the sidebar.
+  await circus.page.evaluate(() => {runner.keep()});
+  await circus.reload();
+  await select(circus,'Show the plan');
+  await becomes(() => typed(circus),'A draft','the draft after a reload');
+  assert.deepEqual(await isSame(circus,other),rows);
+}
+
 const scenarios = {
   async 'chats and drafts of one app come to the other'(circus) {
     const {chat,model,app,page} = circus;
@@ -194,48 +243,8 @@ const scenarios = {
     assert.equal(await typed(circus),'');
   },
 
-  async 'comments and drafts stay when a chat gets another session'(circus) {
-    const {chat,model,folder} = circus;
-    writeFileSync(path.join(folder,'plan.md'),'# Plan\n\n**Mugs** cost 12 euros.\n');
-    model.answer('Show the plan','![Plan](plan.md)');
-    await chat.open();
-    await chat.send('Show the plan');
-    const plan = ({app}) => app.locator('#chat .reply-embed[data-path="plan.md"]'),count = window => plan(window).locator('.review-count').innerText();
-    await plan(circus).locator('strong').waitFor();
-    // The page of the first chat of a window also holds the sidebar, so it takes another way.
-    const other = await circus.openApp();
-    await select(other,'Show the plan');
-    await plan(other).locator('strong').waitFor();
-    await plan(circus).locator('strong').dblclick({position:{x:8,y:8}});
-    const popup = circus.app.locator('.feedback-popup:visible');
-    await popup.locator('[data-act=comment]').click();
-    await popup.locator('textarea').fill('Which price?');
-    await popup.locator('textarea').press('Enter');
-    await becomes(() => count(other),'1','the comment');
-    await other.app.locator('#input').fill('A draft');
-    await becomes(() => typed(circus),'A draft','the draft');
-
-    // An agent without a way back to before the first message begins a new session when this message changes.
-    const change = await other.page.evaluate(async folder => {
-      const agents = runner.agents.on(),{id,fields} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session);
-      const {sessionId:session} = await agents.request('pi','session/new',{cwd:folder,mcpServers:[]});
-      const identity = JSON.stringify(['',fields.harness,session]);
-      const answer = await agents.list({method:'POST',path:'/list/changes',body:{id:crypto.randomUUID(),window:'check',name:'Again',changes:[{op:'set',id,identity,fields:{session}}]}});
-      return {session,answer};
-    },folder);
-    assert.equal(change.answer.status,200,JSON.stringify(change));
-    const sessionIn = ({page}) => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session).fields.session);
-    for (const window of [circus,other]) await becomes(() => sessionIn(window),change.session,'the new session');
-    await circus.page.waitForTimeout(4000);
-    const kept = await circus.page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body.parts.map(({key,value}) => [key.split('/')[0],value?.text ?? value?.note ?? !!value]).sort());
-    assert.deepEqual(kept.map(([kind]) => kind),['comment','draft'],JSON.stringify(kept));
-    assert.ok(kept.every(([,value]) => value),'a part is empty: ' + JSON.stringify(kept));
-    for (const window of [circus,other]) {
-      assert.equal(await typed(window),'A draft');
-      assert.equal(await window.app.locator('.annotations:visible').count(),1,'the comment is gone');
-    }
-    await isSame(circus,other);
-  },
+  'comments and drafts stay when a chat gets another session':circus => getAnotherSession(circus,false),
+  'comments and drafts stay when the first chat of a window gets another session':circus => getAnotherSession(circus,true),
 
   async 'two windows of one app show the same answer to a question'(circus) {
     const {chat,model} = circus;
