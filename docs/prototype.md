@@ -12,7 +12,7 @@ Open [the launcher](http://localhost:41783/), [autoplay](http://localhost:41783/
 
 Select text in an agent reply. **Quote** inserts the selection in bold with the same context as a comment or reaction. Type on the new line below the quote. To remove the whole block, press Backspace at the start of that line or click the block and press Delete. Ctrl+Z restores it.
 
-**Comment** and reactions collect feedback without sending it. Expand the count above the draft to edit or remove annotations. Press Enter in the composer to send them with or without a message. Try [Long reply · Annotations](http://localhost:41783/#annotations) in **Review** for nine examples. Choose **More… → Fail next feedback** to test retry.
+**Comment** and reactions collect feedback without sending it. In the window of a comment, **Save** (Enter) keeps it for the next message, and **Send** (Ctrl+Enter) sends only this one at once. Expand the count above the draft to edit or remove annotations. Press Enter in the composer to send them with or without a message. Try [Long reply · Annotations](http://localhost:41783/#annotations) in **Review** for nine examples. Choose **More… → Fail next feedback** to test retry.
 
 In the browser without the test sidebar, the title bar centers the session name or **Session N**. Hover over the name to see **Topic — folder · agent**. Windows uses this full title in Alt+Tab. Open the main menu (☰ or F10) and choose **Session → Rename Session…**. Double-click the title to restore or maximize the simulated window. Use the window selector in **Review** to return to a minimized window. Compare the classic layout with **Review → More… → Menu bar**.
 

@@ -18,6 +18,7 @@
     "context.js",
     "core.js",
     "draft-quotes.js",
+    "send-block.js",
     "drawing-styles.js",
     "drawing.js",
     "editor.js",

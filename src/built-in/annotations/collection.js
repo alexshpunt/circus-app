@@ -34,7 +34,8 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
     marks.splice(marks.indexOf(m),1);
     changed(m);
   }
-  function commitDocument(mark){
+  /** Keeps a comment for the next message. One with `sent` goes at once, and the draft stays. */
+  function commit(mark){
     if(!marks.includes(mark))marks.push(mark);
     changed(mark);
     if(mark.sent)submit(false,{value:formatBatch([mark]),marks:[mark],keepDraft:true});
@@ -86,9 +87,9 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
     documents:{
       name:'draft',hint:'Include with your next message (Enter)',sends:true,
       entries:()=>marks.filter(m=>m.artifact),
-      commit:commitDocument,quote:quoteDocument,unquote:quotes.remove,countQuotes:quotes.count,sendQuotes:quotes.send,keep,remove
+      commit,quote:quoteDocument,unquote:quotes.remove,countQuotes:quotes.count,sendQuotes:quotes.send,keep,remove
     },
-    format:formatBatch,shelf,changed,remove,updateShelf,quoteRuns,hold,take,cancelPending,pending:()=>!!pending,
+    format:formatBatch,shelf,commit,remove,updateShelf,quoteRuns,hold,take,cancelPending,pending:()=>!!pending,
     failNext(){failNext=true;toast('Next feedback send will fail')}
   };
 }

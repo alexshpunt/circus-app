@@ -1,7 +1,6 @@
 // The window of a comment on a content.
-const createWindow=require('./window'),menuPlace=require('./menu-place');
-const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,isCalling,answer}=require('./core');
-// A comment that goes at once needs the network. The message itself does not: the agent can run on this machine.
+const createWindow=require('./window'),menuPlace=require('./menu-place'),sendBlock=require('./send-block');
+const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,answer}=require('./core');
 const cannotReach=()=>isOffline()||!navigator.onLine;
 
 /** documents: where the comments go: the message (collection.js) or another place of an extension. */
@@ -10,8 +9,8 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   const popup=createWindow({parent:stage,draftEditor,composerIcon,quotes:!!documents.quote,
     label:'Comment or question',placeholder:'Comment or ask a question…',
     buttons:[{id:'ask',label:'Ask agent',title:'Ask here (Ctrl+Enter)'},{id:'save',title:documents.hint},
-      {id:'send',label:'Send now',title:'Send only this comment to chat',main:true}],
-    comment:()=>current,isBusy:()=>!!current.job,place,fill,press,submit:ctrl=>send(ctrl&&canAsk(current)?'ask':'save'),
+      {id:'send',label:'Send now',main:true}],
+    comment:()=>current,isBusy:()=>!!current.job,place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
     typed(text){current.text=text;forgive()},filesChanged:forgive});
   const {box,body,status,input,actions,focus}=popup;
   box.classList.add('review-thread');
@@ -83,6 +82,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     input.hidden=actions.hidden=!!a.job;
     // A chat with a real agent has no separate answers next to a document.
     popup.button('ask').hidden=!canAsk(a);
+    popup.button('send').title='Send only this comment to chat'+(canAsk(a)?'':' (Ctrl+Enter)');
     input.placeholder=a.messages.length?'Follow up or leave feedback…':'Comment or ask a question…';
     if(a.job){
       line('You',a.question);
@@ -145,8 +145,9 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       a.error='Enter a comment or question.';a.retry=null;draw(a);focus();return;
     }
     if(mode==='ask')return askHere(a,false);
-    if(mode==='send'&&(cannotReach()||isCalling())){
-      a.error=isCalling()?'End the voice call to send.':'No connection. Comment not sent.';
+    const block=mode==='send'&&sendBlock();
+    if(block){
+      a.error=block;
       draw(a);return;
     }
     const mark=write(a,mode==='send');

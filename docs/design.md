@@ -230,7 +230,7 @@ Circus deletes its own chat and never the session files of the agent.
 
 The user can comment on everything that the side panel shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
-A comment goes to the agent with the next message. It names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
 What was sent stays in its place, pale and read-only.
 
