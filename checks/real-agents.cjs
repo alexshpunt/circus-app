@@ -5,6 +5,7 @@ const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
+const {startSpeech} = require('./lib/speech-server.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
 
@@ -117,6 +118,37 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
+  async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {
+    const speech = await startSpeech();
+    try {
+      model.answer('How many mugs?','There are twelve mugs.');
+      await chat.open();
+      await chat.send('How many mugs?');
+      await chat.answered('There are twelve mugs.');
+      const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+      const say = async text => (await hcIn(address,'voice','say','--',text)).state;
+      const spoken = text => app.locator('#chat .spoken',{hasText:text});
+      assert.equal(await say('Nobody asked me.'),'off');
+      assert.deepEqual(speech.asked,[],'a text left the computer without a choice of the user');
+      await hc('voice','connect','server','--address',speech.address,'--speech-model','tts','--voices','ada');
+      await hc('voice','speech','--on','--speed','1.75');
+      // The window looks for changed settings with each message.
+      assert.equal(await say('The mugs are packed.'),'speaking');
+      assert.deepEqual(speech.asked,['The mugs are packed.']);
+      assert.equal(await spoken('The mugs are packed.').locator('audio').evaluate(audio => audio.playbackRate),1.75);
+      assert.equal(await say('-1 mug is left.'),'waits');
+      await reload();
+      await chat.answered('There are twelve mugs.');
+      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).waitFor();
+      await page.waitForTimeout(1500);
+      assert.equal(await app.locator('#chat .spoken audio').count(),0,'an old message speaks again');
+      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).click();
+      await spoken('The mugs are packed.').locator('audio').waitFor();
+    } finally {
+      speech.close();
+    }
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
@@ -137,7 +169,7 @@ const scenarios = {
 };
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
   const [only] = process.argv.slice(2);
   for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
     const errors = [],start = Date.now();

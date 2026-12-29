@@ -15,6 +15,8 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 - **Archive** stops the agent and moves the chat with its helpers to the [archive](./design.md#archive). It asks first only while one of them works. The row is not there when the archive is off. The row of the chat has no × for it, because a press by mistake would stop an agent.
 - **Delete** always asks. The user can turn the question off, but [not for an agent that works](./design.md#archive). The agent stops first. If it does not stop, the chat comes back, because an agent that runs must be in sight. The session files of the agent stay, as with the [trash of the archive](./design.md#archive).
 
+**Turn Off Speech** stands below these while agents can [speak](./extensions.md#spoken-messages). It makes this chat silent at once and later, and **Turn On Speech** stands there then. An extension adds such a row.
+
 The questions of Restart, Sleep and Delete have **Don't ask again** and a switch in **Settings → Questions**.
 
 ## A menu for something else

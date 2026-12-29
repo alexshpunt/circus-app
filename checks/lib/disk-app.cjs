@@ -115,7 +115,7 @@ function playApp({reply,extensions,talks:first,part}) {
   const allEntries = () => JSON.parse(sessionStorage.getItem('entries')) ?? {};
   const entriesOf = session => allEntries()[session] ?? [];
   window.addEntry = (session, customType, data) => {
-    const own = entriesOf(session),entry = {id:'e' + own.length,customType,data};
+    const own = entriesOf(session),entry = {id:'e' + own.length,timestamp:new Date().toISOString(),customType,data};
     sessionStorage.setItem('entries',JSON.stringify({...allEntries(),[session]:[...own,entry]}));
     fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
       message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});

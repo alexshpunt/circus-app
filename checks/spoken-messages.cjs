@@ -1,0 +1,279 @@
+// The messages that agents speak: who speaks and when, the player in the chat, the card of the chat and the settings.
+const assert = require('node:assert/strict');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {wav} = require('./lib/wav.cjs');
+const FOLDER = '/home/ada/shop';
+const TURBO = 'elevenlabs/eleven-v4-turbo';
+
+/** `hc voice` with one service that speaks. */
+function createVoice() {
+  const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
+  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],connected:[],seconds:3};
+  const state = () => ({...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
+    here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
+    services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
+  voice.run = argv => {
+    const [,action,...words] = argv,option = name => words[words.indexOf('--' + name) + 1];
+    if (voice.isBroken) return {error:'voice.json is not valid JSON.'};
+    if (action === 'speak') {
+      const text = words.at(-1);
+      voice.made.push(text);
+      if (voice.problem) return {error:voice.problem};
+      return {data:wav(voice.seconds).toString('base64'),mimeType:'audio/wav',...text.includes('ten minutes') && {said:'I fix it in a couple of minutes.'}};
+    }
+    if (action === 'download') {
+      local.loaded = 100;
+      return new Promise(resolve => {
+        voice.finish = isReady => {
+          delete local.loaded;
+          local.isReady = isReady;
+          resolve(state());
+        };
+      });
+    }
+    if (action === 'cancel') voice.finish(false);
+    if (action === 'forget') local.isReady = false;
+    if (action === 'connect') {
+      voice.connected.push(words);
+      if (option('key') === 'wrong') return {error:'OpenRouter does not accept this key.'};
+      voice.isReady = true;
+    }
+    if (words.includes('--on')) voice.isOn = true;
+    if (words.includes('--off')) voice.isOn = false;
+    for (const name of ['model','voice','chats']) if (words.includes('--' + name)) voice[name] = option(name);
+    if (words.includes('--speed')) voice.speed = Number(option('speed'));
+    return state();
+  };
+  return voice;
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+  const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [],voice = createVoice();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',error => errors.push(error.message));
+  await page.exposeFunction('runCommand',voice.run);
+  const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/spoken-${name}.png`})};
+  const said = (from_user,text) => ({from_user,text,time:'2026-12-28T10:00:00Z'});
+  const talk = [said(true,'Build it'),said(false,'It is ready.')];
+  await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{shop:talk,news:talk}});
+  await openChat(page,{title:'News',session:'news',folder:FOLDER});
+  await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
+  // The app gives each new page an empty press, see LetSpeak in windows/SessionWindow.cs.
+  const letSpeak = async () => (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
+  await letSpeak();
+  const app = appOf(page),at = (selector, options) => app.locator(selector,options),side = page.locator('#projects');
+  const card = name => side.locator('.row.topic').filter({hasText:name}),stop = name => card(name).getByRole('button',{name:'Stop speaking'});
+  const spoken = text => at('.spoken').filter({hasText:text}),player = text => spoken(text).locator('audio');
+  let count = 0;
+  const say = async (session, text) => {
+    const id = `m${++count}`;
+    await page.evaluate(([session,data]) => window.addEntry(session,'speech',data),[session,{id,text}]);
+    return id;
+  };
+  const statesOf = (session, id) => page.evaluate(([session,id]) => (JSON.parse(sessionStorage.getItem('entries'))?.[session] ?? [])
+    .filter(({customType,type,data}) => [customType,type].includes('speech-state') && data.id === id).map(({data}) => data.state),[session,id]);
+  const became = async (session, id, states) => {
+    for (let tries = 0; tries < 60; tries++) {
+      if (JSON.stringify(await statesOf(session,id)) === JSON.stringify(states)) return;
+      await page.waitForTimeout(100);
+    }
+    assert.deepEqual(await statesOf(session,id),states);
+  };
+  const plays = async (text, isPlaying) => {
+    for (let tries = 0; tries < 60; tries++) {
+      if (await player(text).count() && await player(text).evaluate(audio => !audio.paused) === isPlaying) return;
+      await page.waitForTimeout(100);
+    }
+    assert.fail(`${text}: ${isPlaying ? 'is silent' : 'still speaks'}`);
+  };
+  const speechOfAgents = () => page.evaluate(() => window.brought.find(({name}) => name === 'voice')?.instructions);
+
+  // Without a choice of the user nobody speaks, no text leaves the computer, and the agents do not hear of speech.
+  await at('#chat').getByText('It is ready.').waitFor();
+  let id = await say('shop','Nobody hears this.');
+  await became('shop',id,['off']);
+  await spoken('Nobody hears this.').getByRole('button',{name:'Listen'}).waitFor();
+  assert.deepEqual(voice.made,[]);
+  assert.equal(await speechOfAgents(),undefined);
+
+  // Settings: the first service turns speech on.
+  await page.locator('#foot').getByRole('button',{name:'Settings'}).click();
+  await at('#sections').getByRole('button',{name:'Spoken messages'}).click();
+  const voicePage = at('#settings .voice').filter({hasText:'Agents can speak'}),form = voicePage.locator('form');
+  const isOn = voicePage.locator('[data-on]'),row = name => voicePage.locator(`[data-row=${name}]`);
+  assert.equal(await isOn.isDisabled(),true,'speech has a switch without anybody who speaks');
+  assert.equal(await row('voice').isVisible(),false);
+  await shot('settings-new');
+  // A model of this computer: a cancelled download, then one that turns speech on, and its end.
+  const local = voicePage.locator('[data-list=here] li');
+  await local.getByRole('button',{name:'Download'}).click();
+  await local.getByText('100 MB of 515 MB').waitFor();
+  await shot('download');
+  await local.getByRole('button',{name:'Cancel'}).click();
+  await local.getByRole('button',{name:'Download'}).click();
+  await local.locator('progress').waitFor();
+  Object.assign(voice,{model:'supertonic-3',voice:'M1'});
+  voice.finish(true);
+  await row('voice').waitFor();
+  assert.match(await row('voice').locator('.settings-pick').innerText(),/Male 1/);
+  assert.equal(await isOn.isChecked(),true);
+  await shot('settings-local');
+  await local.getByRole('button',{name:'Remove'}).click();
+  await row('voice').waitFor({state:'hidden'});
+  Object.assign(voice,{isOn:false,model:TURBO,voice:'nikolay'});
+  await voicePage.locator('[data-setup=openrouter]').click();
+  await form.locator('[name=key]').fill('wrong');
+  await form.getByRole('button',{name:'Save'}).click();
+  await form.locator('[data-error=save]').filter({hasText:/\S/}).waitFor();
+  await form.locator('[name=key]').fill('right');
+  await form.getByRole('button',{name:'Save'}).click();
+  await row('voice').waitFor();
+  assert.equal(await isOn.isChecked(),true);
+  assert.ok((await speechOfAgents()).some(line => line.includes('hc voice say')));
+  await shot('settings');
+  await row('speed').locator('.settings-pick').click();
+  await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
+  await row('voice').getByRole('button',{name:'Stop'}).waitFor();
+  assert.equal(voice.speed,1.75);
+  await row('voice').getByRole('button',{name:'Stop'}).click();
+  await row('voice').getByRole('button',{name:'Listen'}).waitFor();
+  await page.keyboard.press('Escape');
+
+  // The open chat speaks in the player of its message, and its card shows that. The button on the card stops it.
+  id = await say('shop','The tests passed.');
+  await plays('The tests passed.',true);
+  await became('shop',id,['speaking']);
+  assert.equal(await player('The tests passed.').evaluate(audio => audio.playbackRate),1.75);
+  await card('Shop').getByText('Speaking').waitFor();
+  await page.waitForTimeout(500);
+  await shot('speaking');
+  await stop('Shop').click();
+  await plays('The tests passed.',false);
+  await stop('Shop').waitFor({state:'detached'});
+
+  // One after the other. A chat that is not open stays silent.
+  voice.seconds = 2;
+  const [first,second,far] = [await say('shop','First one.'),await say('shop','Second one.'),await say('news','Nobody looks here.')];
+  await became('news',far,['closed']);
+  await plays('First one.',true);
+  await plays('Second one.',true);
+  await plays('First one.',false);
+  await became('shop',first,['speaking']);
+  await became('shop',second,['waits','speaking']);
+
+  // Another window of the computer speaks.
+  await stop('Shop').click();
+  await stop('Shop').waitFor({state:'detached'});
+  await page.evaluate(() => {navigator.locks.request('circus.speech',() => new Promise(resolve => {window.endTurn = resolve}))});
+  id = await say('shop','After the other window.');
+  await became('shop',id,['waits']);
+  await page.evaluate(() => endTurn());
+  await became('shop',id,['waits','speaking']);
+  await stop('Shop').click();
+  // A mistake in the file of the settings is not a choice of the user.
+  voice.isBroken = true;
+  id = await say('shop','Who reads the settings?');
+  await became('shop',id,['failed']);
+  await spoken('Who reads the settings?').getByText('not valid JSON').waitFor();
+  voice.isBroken = false;
+
+  // The user records: the agent stops and goes on after that.
+  voice.seconds = 6;
+  await say('shop','A long report.');
+  await plays('A long report.',true);
+  await page.evaluate(() => tell('shop',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':true}}));
+  await at('#dictate').click();
+  await plays('A long report.',false);
+  await stop('Shop').waitFor();
+  const next = await say('shop','After the recording.');
+  await became('shop',next,['waits']);
+  await at('#dropTake').click();
+  await plays('A long report.',true);
+  // A press of the user on the player gives the turn to the next one.
+  await player('A long report.').evaluate(audio => audio.pause());
+  await plays('After the recording.',true);
+  // An old message takes the turn.
+  await player('A long report.').evaluate(audio => audio.play());
+  await plays('After the recording.',false);
+  await stop('Shop').click();
+
+  // A message that waits and that the user plays does not come a second time.
+  await stop('Shop').waitFor({state:'detached'});
+  await say('shop','A longer report.');
+  await plays('A longer report.',true);
+  await say('shop','Played by hand.');
+  await player('Played by hand.').evaluate(audio => audio.play());
+  await plays('A longer report.',false);
+  await player('Played by hand.').evaluate(audio => audio.pause());
+  await stop('Shop').waitFor({state:'detached'});
+  await page.waitForTimeout(1000);
+  assert.ok(await player('Played by hand.').evaluate(audio => audio.paused),'a message that the user played speaks again');
+
+  // Other words than the text, and a failure with its reason.
+  voice.seconds = 1;
+  await say('shop','I fix it in ten minutes.');
+  await spoken('I fix it in ten minutes.').getByText('a couple of minutes').waitFor();
+  await stop('Shop').waitFor({state:'detached'});
+  voice.problem = 'OpenRouter has no credit left.';
+  id = await say('shop','This one fails.');
+  await became('shop',id,['failed']);
+  await spoken('This one fails.').getByRole('alert').getByText(voice.problem).waitFor();
+  await shot('failed');
+  voice.problem = '';
+  await spoken('This one fails.').getByRole('button',{name:'Try again'}).click();
+  await became('shop',id,['failed','speaking']);
+  assert.equal(await spoken('This one fails.').getByRole('alert').count(),0);
+  await stop('Shop').waitFor({state:'detached'});
+
+  // The menu of the chat makes it silent, at once and later.
+  voice.seconds = 6;
+  await say('shop','Too long for me.');
+  await plays('Too long for me.',true);
+  await card('Shop').click({button:'right'});
+  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Turn Off Speech'}).click();
+  await plays('Too long for me.',false);
+  const made = voice.made.length;
+  id = await say('shop','Muted.');
+  await became('shop',id,['muted']);
+  assert.equal(voice.made.length,made);
+  // The user can still hear it.
+  await spoken('Muted.').getByRole('button',{name:'Listen'}).click();
+  await plays('Muted.',true);
+  await became('shop',id,['muted']);
+  await stop('Shop').click();
+  // Other words that come with a silent message stay in the history.
+  id = await say('shop','I look at it for ten minutes.');
+  await became('shop',id,['muted']);
+  await spoken('I look at it').getByRole('button',{name:'Listen'}).click();
+  await became('shop',id,['muted','speaking']);
+
+  // After a new start the messages are there, and nothing speaks by itself.
+  await page.reload();
+  await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
+  await spoken('The tests passed.').getByRole('button',{name:'Listen'}).waitFor();
+  assert.equal(await at('.spoken audio').count(),0);
+  await spoken('I look at it').getByText('a couple of minutes').waitFor();
+  // Nobody pressed anything in this page, and the agent still speaks.
+  await letSpeak();
+  voice.seconds = 2;
+  id = await say('shop','The build is ready.');
+  await plays('The build is ready.',true);
+  await became('shop',id,['speaking']);
+  await stop('Shop').press('Enter');
+  await plays('The build is ready.',false);
+  for (const width of [1200,380]) {
+    await page.setViewportSize({width,height:800});
+    const box = await spoken('The tests passed.').boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width,`a spoken message leaves the window at ${width}px`);
+    await shot('reopened-' + width);
+  }
+  assert.deepEqual(errors,[]);
+  await browser.close();
+  console.log('Spoken messages work');
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

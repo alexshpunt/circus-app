@@ -99,6 +99,15 @@ The reactions added these on 2026-12-28:
 - `command` runs a command that the extension added to `hc`.
 - `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions.
 
+The spoken messages added these on 2026-12-28:
+
+- `addToAnswers` draws the entries of one type in the answers, each at the time when it came. The extension draws into its place, and a redraw of the chat does not touch it. So a sound in it plays on.
+- `message.isRecording` and the event `recording` tell when the user records a voice message.
+- The function in `fromWindow` can return another one that takes its work back.
+- The half in the window hears of new entries in all chats with `chats.onEntry`, stores some with `chats.addEntry`, and knows with `chats.isShown` whether the user sees a chat.
+- `chats.mark` shows a word on the card of a chat with a button that stops the work, and `chats.addMenuRow` adds a row to the menu of each chat.
+- `instruct` changes what the agents of new sessions read about the extension. So they do not hear of a function that is off.
+
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
 ## Built-in extensions
@@ -149,6 +158,20 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **The agent searches and downloads GIFs** with `hc gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path.
 - **The prototype has samples** and no network.
 
+### Spoken messages
+
+An agent says a short message aloud with `hc voice say`. **Settings → Spoken messages** has the switch, the voice and where agents speak.
+
+- **Nobody speaks before the user turns it on**, and until then no text leaves the computer and no agent hears of the command. The first model or service that the user sets up on the page turns it on.
+- **The agent decides what to say.** Its instructions, in [window.js](../src/built-in/voice/window.js), name the cases: the work is done, something failed, or it needs an answer. A summary of each answer would talk all day.
+- **The computer of the user makes the sound and plays it**, also for an agent on another machine. The command only stores the text in the history of the chat, and the window finds it there. So a key never goes to another machine.
+- **The command answers within seconds** with what became of the message: spoken, waits, silent with the reason, or failed. The window stores this next to the message. The command does not wait for the end of the sound, so the agent works on.
+- **One message at a time**, in all windows of the computer. While the user records a voice message, the agents wait. Only the open chat speaks, unless the user chooses all chats.
+- **The text always stays in the chat.** A message that nobody heard, or one from before a restart, has the button **Listen**. The computer keeps the last 1000 sounds in `~/.circus/speech`, and makes only a missing one. So the user pays once, and only for what sounds.
+- **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
+- **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
+- **OpenAI speaks with a realtime model**, because its models for speech stop on 2027-01-06. Such a model can use other words than the text. The chat shows them then.
+
 ## Extensions of the core
 
 An extension can also have a half that works without a window, for all agents. **It can add commands to `hc`**, and a new command needs no new build of Circus Core. [The guide in Circus Core](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md) tells how to write one. The page **Core extensions** of [the map](./architecture/map/core-extensions.drawio) shows how it works and what is still open.
@@ -174,6 +197,8 @@ There are two places, so that nothing is written twice:
 Without the guide the chat still draws everything, but agents do not know it.
 
 Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode cannot take instructions.
+
+The lines of an extension with a half in the window can also come from there, with `instruct`. The spoken messages do so, because they have a switch of their own.
 
 The watcher and the host look for the extensions again with each new page. So an extension that the user installed or updated works in the next page, without a restart of the host or of an agent.
 

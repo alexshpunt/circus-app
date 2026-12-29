@@ -7,7 +7,7 @@ const source = readFileSync(new URL('../src/extensions/window.js',import.meta.ur
 
 /** Starts the window halves with one extension. Returns what the window got and the switch. */
 function openWindow(script) {
-  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),calls = [];
+  const module = {exports:{}},listeners = {},brought = [],buttons = new Set(),watchers = new Set(),marks = new Map(),calls = [];
   let isOn = true,tell;
   new Function('module','window','console',source)(module,{addEventListener:(name, run) => {listeners[name] = run}},{error() {}});
   const halves = module.exports({
@@ -19,12 +19,12 @@ function openWindow(script) {
       return {update(facts) {Object.assign(button,facts)},remove:() => buttons.delete(button)};
     },
     openPage() {},
-    chats:{callUser:ids => calls.push(ids),watch(run) {
+    chats:{mark(chat, activity) {if (activity) marks.set(chat,activity); else marks.delete(chat)},callUser:ids => calls.push(ids),watch(run) {
       watchers.add(run);
       return () => watchers.delete(run);
     }}
   });
-  return {halves,brought,buttons,watchers,listeners,calls,turn(on) {isOn = on;tell()}};
+  return {halves,brought,buttons,watchers,marks,listeners,calls,turn(on) {isOn = on;tell()}};
 }
 const SCRIPT = `const button = circus.addButton({name:'Notes',press() {throw new Error('No page')}});
 circus.chats.watch(ids => button.update({count:ids.length}));
@@ -35,6 +35,24 @@ test('the host gets the extensions with instructions or commands for the agents'
     {name:'notes',instructions:['Write notes'],files:undefined},
     {name:'smile',instructions:undefined,files:{'core.ts':'Commands'}}
   ]]);
+});
+
+test('the window half changes what the agents read, and off brings back the lines of the package',() => {
+  const {brought,turn} = openWindow(`circus.instruct(['Speak']);circus.instruct(['Speak']);`),lines = () => brought.at(-1)[0].instructions;
+  assert.deepEqual(lines(),['Speak']);
+  assert.equal(brought.length,2,'the same lines went to the host again');
+  turn(false);
+  assert.deepEqual(lines(),['Write notes']);
+});
+
+test('the card of a chat shows what the extension does, until it ends or goes off',() => {
+  const {marks,turn} = openWindow(`const stop = {title:'Stop',run() {circus.chats.mark('n1')}};
+    for (const chat of ['n1','n2']) circus.chats.mark(chat,{word:'Speaking',stop});`);
+  assert.deepEqual([...marks.keys()],['n1','n2']);
+  marks.get('n1').stop.run();
+  assert.deepEqual([...marks.keys()],['n2']);
+  turn(false);
+  assert.equal(marks.size,0);
 });
 
 test('off takes back all that the window half added, and on starts it again',() => {

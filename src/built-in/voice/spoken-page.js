@@ -1,0 +1,154 @@
+// Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats.
+const createEditor = require('./editor');
+const createRows = require('./source-list'),{drawList} = createRows;
+const HERE = 'Only the open chat',EVERYWHERE = 'All chats',SPEEDS = [1,1.25,1.5,1.75,2];
+const SAMPLE = 'Hello! The tests passed, and the update is ready. Привет! Тесты прошли, обновление готово.';
+const ABOUT = {
+  openrouter:'Voices of ElevenLabs, Google, Qwen and others.',
+  openai:'Sounds natural, but can say a text in other words. The chat shows then what it said.',
+  server:'Your gateway or your model on another computer.'
+};
+const speedName = speed => `${speed}×`;
+
+/** speech: see speech.js. It comes from the window half, so the page is there before it. */
+module.exports = function createSpokenPage({kit}) {
+  const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div'),player = new Audio();
+  box.className = 'voice';
+  const pick = (what, name) => `<div class="settings-row" data-row="${what}"><span id="say-${what}">${name}</span><div>${what === 'voice' ? '<button class="minibtn" data-listen></button>' : ''}<button class="minibtn settings-pick" data-pick="${what}" aria-labelledby="say-${what}" title="${name}"></button></div></div>`;
+  box.innerHTML = `<h2>Spoken messages</h2>
+    <p>An agent can say a short message aloud, for example that the tests passed. The agent decides what to say. The message stays in the chat with its text.</p>
+    <div class="voice-sources"><label class="settings-switch"><input type="checkbox" data-on disabled>Agents can speak</label>
+      <p data-note></p><p class="settings-error" role="alert"></p>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}
+      <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>.</p>
+      <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
+      <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
+    </div>`;
+  const find = query => box.querySelector(query);
+  let speech,edited = null,sample;
+  const editor = createEditor({save:options => speech.connect(options),kit,speaks:true},{leave() {
+    const {id} = edited;
+    edited = null;
+    paint();
+    find(`[data-setup="${id}"]`).focus();
+  }});
+  box.append(editor.form);
+
+  const state = () => speech?.state();
+  const model = () => state().models.find(({id}) => id === state().model);
+  /** A model of this computer has none. */
+  const serviceOf = ({service}) => state().services.find(({id}) => id === service);
+  const say = text => {find('.voice-sources .settings-error').textContent = text};
+
+  function describe(chosen) {
+    if (!chosen) return 'Agents only write. To let them speak, download a model or set up a service below.';
+    if (!state().isOn) return 'Agents only write.';
+    const service = serviceOf(chosen);
+    if (!service) return 'The sound is made on this computer.';
+    const {name,address} = service;
+    return `Each spoken text goes to ${address ?? name}.${chosen.minute ? ` A minute of speech costs about $${chosen.minute}.` : ''}`;
+  }
+  function drawService(service) {
+    const [label,hint] = service.isReady ? ['Edit','Change'] : ['Set up','Set up'];
+    return row(service,button('setup',service,label,hint),`<p>${ABOUT[service.id] ?? ''}</p>`);
+  }
+  function paint() {
+    find('.voice-sources').hidden = !!edited;
+    editor.form.hidden = !edited;
+    if (!state()) return say(speech?.problem() ?? '');
+    const {isOn,models,voice,speed,chats,here,services} = state(),chosen = model(),speaks = isOn && !!chosen;
+    find('[data-on]').checked = speaks;
+    find('[data-on]').disabled = !chosen;
+    find('[data-note]').textContent = describe(chosen);
+    for (const place of [...box.querySelectorAll('[data-row]'),find('[data-quiet]')]) place.hidden = !speaks;
+    if (chosen) {
+      const {name = voice} = chosen.voices.find(({id}) => id === voice) ?? {};
+      const show = (what, value, values) => {find(`[data-pick=${what}]`).innerHTML = pickValue(esc(value),values.map(esc))};
+      show('model',chosen.name,models.map(({name}) => name));
+      show('voice',name,chosen.voices.map(({name}) => name));
+      show('speed',speedName(speed),SPEEDS.map(speedName));
+      show('chats',chats === 'all' ? EVERYWHERE : HERE,[EVERYWHERE,HERE]);
+      const listen = find('[data-listen]');
+      listen.textContent = sample ? 'Stop' : 'Listen';
+      listen.title = sample ? 'Stop the sample' : 'Hear a sample of this voice';
+    }
+    drawList(find('[data-list=here]'),here.map(drawModel).join(''));
+    drawList(find('[data-list=services]'),services.map(drawService).join(''));
+  }
+
+  function stopSample() {
+    sample = undefined;
+    player.pause();
+  }
+  /** Makes the sample and plays it. Another press meanwhile stops it. */
+  async function playSample() {
+    stopSample();
+    const own = sample = {};
+    say('');
+    paint();
+    try {
+      const {src} = await speech.make(SAMPLE);
+      if (sample !== own) return;
+      player.src = src;
+      player.defaultPlaybackRate = player.playbackRate = state().speed;
+      await player.play();
+    } catch (error) {
+      if (sample !== own) return;
+      sample = undefined;
+      say(error.message);
+      paint();
+    }
+  }
+  player.onended = () => {
+    sample = undefined;
+    paint();
+  };
+  async function change(options, isHeard) {
+    say('');
+    stopSample();
+    try {
+      await speech.set(options);
+      if (isHeard) return playSample();
+    } catch (error) { say(error.message); }
+    paint();
+  }
+  async function run(action, id) {
+    say('');
+    if (action === 'remove') stopSample();
+    try { await speech[action](id); } catch (error) { say(error.message); }
+  }
+  const menus = {
+    model:() => state().models.map(one => ({name:one.name,lead:icon(serviceOf(one) ? 'browser' : 'machine'),value:serviceOf(one)?.name,current:one.id === state().model,options:{model:one.id}})),
+    voice:() => model().voices.map(({id,name}) => ({name,current:id === state().voice,options:{voice:id},isHeard:true})),
+    speed:() => SPEEDS.map(speed => ({name:speedName(speed),current:speed === state().speed,options:{speed},isHeard:true})),
+    chats:() => [[HERE,'open'],[EVERYWHERE,'all']].map(([name,chats]) => ({name,current:chats === state().chats,options:{chats}}))
+  };
+  find('[data-on]').onchange = ({target}) => change({[target.checked ? 'on' : 'off']:true});
+  box.onclick = ({target}) => {
+    const button = target.closest('.voice-sources button');
+    if (!button) return;
+    const {pick,setup,listen,...actions} = button.dataset,[[action,id] = []] = Object.entries(actions);
+    if (pick) menu({anchor:button,width:pick === 'model' ? 300 : 220,items:menus[pick](),onPick:({options,isHeard}) => change(options,isHeard)});
+    else if (setup) {
+      stopSample();
+      edited = state().services.find(({id}) => id === setup);
+      paint();
+      editor.open(edited);
+    } else if (action) run(action,id);
+    else if (sample) {
+      stopSample();
+      paint();
+    } else playSample();
+  };
+  return {
+    page:{name:'Spoken messages',icon:'Megaphone',box,paint() {
+      paint();
+      speech?.read();
+    }},
+    /** Returns the way back. */
+    meet(given) {
+      speech = given;
+      paint();
+      return speech.watch(paint);
+    }
+  };
+};

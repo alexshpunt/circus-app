@@ -1,0 +1,188 @@
+// `hc voice say`: an agent says a short message aloud. The message is an entry in the history of its chat, and an open
+// window of Circus speaks it and answers with a second entry, see speaker.js. So an agent on another machine is heard
+// where the user sits. `hc voice speech` has the settings, and with `hc voice speak` the window gets the sound.
+import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { createFindKey } from "./core-keys.ts";
+import { SERVICES } from "./core-services.ts";
+import { FASTEST, FILE, SLOWEST, change, isSpeed, read } from "./core-settings.ts";
+import type { Settings, Speech } from "./core-settings.ts";
+import * as sounds from "./core-sounds.ts";
+import { SPEAKERS, listSpeakers } from "./core-speakers.ts";
+import { refusal } from "./core-types.ts";
+import type { Context, Core } from "./core-types.ts";
+import { listModels, makeSound } from "./core-voices.ts";
+import type { VoiceModel } from "./core-voices.ts";
+
+const MESSAGE = "speech";
+const STATE = "speech-state";
+/** Most texts sound after two seconds. An agent does not wait longer than this. */
+const WAIT_MS = 6000;
+const LOOK_MS = 200;
+const MOST_LETTERS = 1000;
+const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
+
+type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "failed"; reason?: string };
+type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; chats?: string };
+
+const NOBODY = `get a model with \`hc voice download ${SPEAKERS[0].id}\`, or set up a service with \`hc voice connect\``;
+const IN_CHAT = "The text is in the chat.";
+/** What the agent reads. It decides from this whether the user knows the message now. */
+const RESULTS: Record<State["state"], (state: State) => string> = {
+  speaking: () => "Spoken.",
+  waits: () => "Waits: another agent speaks, or the user records.",
+  off: () => `Not spoken: the user turned off speech. ${IN_CHAT}`,
+  muted: () => `Not spoken: the user turned off speech for this chat. ${IN_CHAT}`,
+  closed: () => "In the chat with a player. The user hears only the chat that is open.",
+  failed: ({ reason }) => `Not spoken: ${reason} ${IN_CHAT}`,
+};
+
+function readText(text: string) {
+  const words = text.trim();
+  if (!words) throw refusal("usage", "there is nothing to say", 'write the text, such as hc voice say "The tests passed."');
+  if (words.length > MOST_LETTERS) {
+    throw refusal("usage", `the text has ${words.length} letters, and ${MOST_LETTERS} is the most`, "say the result in one or two sentences, and write the rest");
+  }
+  return words;
+}
+
+/** What the user chose, as far as it is there. Another model never speaks in place of the chosen one, it is only offered. */
+async function speechOf(settings: Settings) {
+  const { isOn = false, model: wanted, voice, speed = 1, chats = "open" } = settings.speech ?? {};
+  const models = await listModels(settings);
+  const chosen = models.find(({ id }) => id === wanted);
+  const model = chosen ?? models[0];
+  const isKnown = model && voice && (model.isOpen || model.voices.some(({ id }) => id === voice));
+  return { isOn: Boolean(isOn && chosen), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, chats, models };
+}
+
+function findModel(models: VoiceModel[], id: string) {
+  const model = models.find((model) => model.id === id);
+  if (model) return model;
+  const hint = models.length ? `choose one of ${models.map(({ id }) => id).join(", ")}` : NOBODY;
+  throw refusal("not_found", `there is no voice model ${id}`, hint);
+}
+
+function checkVoice({ name, voices, isOpen }: VoiceModel, voice: string) {
+  if (isOpen || voices.some(({ id }) => id === voice)) return voice;
+  throw refusal("not_found", `${name} has no voice ${voice}`, `choose one of ${voices.map(({ id }) => id).join(", ")}`);
+}
+
+async function readChanges({ on, off, model: wanted, voice, speed, chats }: Changes, settings: Settings): Promise<Partial<Speech>> {
+  const known = await speechOf(settings);
+  if (on && off) throw refusal("usage", "--on and --off exclude each other");
+  if (chats && chats !== "open" && chats !== "all") throw refusal("usage", "--chats is open or all");
+  if (speed && !isSpeed(Number(speed))) {
+    throw refusal("usage", `--speed is a number from ${SLOWEST} to ${FASTEST}`);
+  }
+  if (on && !known.models.length) throw refusal("not_ready", "nobody can speak yet", NOBODY);
+  const id = wanted ?? known.model;
+  const model = id || voice ? findModel(known.models, id ?? "") : undefined;
+  return {
+    ...settings.speech,
+    isOn: known.isOn,
+    ...(model && { model: model.id, voice: voice ? checkVoice(model, voice) : model.id === known.model ? known.voice : model.voices[0].id }),
+    ...((on || off) && { isOn: Boolean(on) }),
+    ...(speed && { speed: Number(speed) }),
+    ...(chats && { chats: chats as Speech["chats"] }),
+  };
+}
+
+async function show() {
+  const settings = await read();
+  const { models, ...speech } = await speechOf(settings);
+  const services = SERVICES.map(({ id, name, keyPage }) => ({
+    id,
+    name,
+    keyPage,
+    address: settings[id]?.address,
+    speechModel: settings[id]?.speechModel,
+    voices: settings[id]?.voices,
+    isReady: models.some(({ service }) => service === id),
+  }));
+  const rows = models.flatMap(({ id, voices }) => [
+    `  ${id === speech.model ? "*" : " "} ${id}`,
+    ...voices.map((voice) => `      ${id === speech.model && voice.id === speech.voice ? "*" : " "} ${voice.id}${voice.id === voice.name ? "" : ` (${voice.name})`}`),
+  ]);
+  const text = [
+    `Agents ${speech.isOn ? "can speak" : "only write"}.`,
+    `Speed: ${speech.speed}. Chats: ${speech.chats === "open" ? "only the open one" : "all"}.`,
+    rows.length ? `\nModels and voices:\n${rows.join("\n")}` : `\nNobody can speak yet: ${NOBODY}.`,
+    `\nSettings: ${FILE}`,
+  ].join("\n");
+  return { text, json: { ...speech, file: FILE, models, here: await listSpeakers(), services } };
+}
+
+export default function addSpeech(core: Core) {
+  const findKey = createFindKey(core.keys);
+
+  async function say({ text: given }: { text: string }, context: Context) {
+    const text = readText(given);
+    const chat = await core.ownChat(context);
+    if (!chat) throw refusal("not_found", "only the agent of a chat in Circus can speak", "run it as that agent");
+    const id = randomUUID();
+    await core.host("POST", "/entries", { ...chat, type: MESSAGE, data: { id, text } });
+    const path = `/entries?${new URLSearchParams({ ...chat, type: STATE })}`;
+    const end = Date.now() + WAIT_MS;
+    let state: State | undefined;
+    while (!state && Date.now() < end) {
+      await sleep(LOOK_MS);
+      const entries: { data: State }[] = await core.host("GET", path);
+      state = entries.findLast(({ data }) => data.id === id)?.data;
+    }
+    const told = state ? RESULTS[state.state](state) : `Not heard yet. ${IN_CHAT}`;
+    return { text: told, json: { id, state: state?.state ?? null, text: told } };
+  }
+
+  async function speak({ text: given, id, model: wanted, voice }: { text: string; id?: string; model?: string; voice?: string }) {
+    const text = readText(given);
+    if (id && !/^[\w-]{1,80}$/.test(id)) throw refusal("usage", "--id has only letters, digits, - and _");
+    let sound = id && (await sounds.find(id));
+    if (!sound) {
+      const settings = await read();
+      const speech = await speechOf(settings);
+      const model = findModel(speech.models, wanted ?? speech.model ?? "");
+      const chosen = voice ?? (model.id === speech.model ? speech.voice! : model.voices[0].id);
+      sound = await makeSound(model, checkVoice(model, chosen), text, settings, findKey);
+      if (id) await sounds.keep(id, sound);
+    }
+    const { said } = sound;
+    const kilobytes = Math.round(sound.bytes.length / 1000);
+    return {
+      text: `${kilobytes} KB of sound.${said ? ` The voice used other words: ${said}` : ""}`,
+      json: { data: sound.bytes.toString("base64"), mimeType: TYPES[sound.type], ...(said && { said }) },
+    };
+  }
+
+  core.addCommand("voice say <text>", {
+    description: "Say one or two sentences aloud to the user of this chat, such as that the work is done, failed or needs an answer. The text stays in the chat",
+    run: say,
+  });
+  core.addCommand("voice speech", {
+    description: "Show or change whether and how agents speak on this computer",
+    options: {
+      on: { description: "Let agents speak" },
+      off: { description: "Let agents only write" },
+      model: { value: "MODEL", description: "The model that speaks" },
+      voice: { value: "VOICE", description: "One of its voices" },
+      speed: { value: "NUMBER", description: "1 is the usual speed" },
+      chats: { value: "WHICH", description: "`open` for the chat that the user looks at, or `all`" },
+    },
+    async run(changes: Changes) {
+      if (Object.values(changes).some((value) => value !== undefined && value !== false)) {
+        await change(async (settings) => ({ ...settings, speech: await readChanges(changes, settings) }));
+      }
+      return show();
+    },
+  });
+  core.addCommand("voice speak <text>", {
+    description: "Make the sound of a text for the window of Circus. A service gets paid for it, and a model of this computer is free",
+    options: {
+      id: { value: "ID", description: "Keep the sound under this name, and give a kept one again" },
+      model: { value: "MODEL", description: "Another model than the chosen one" },
+      voice: { value: "VOICE", description: "Another voice than the chosen one" },
+    },
+    run: speak,
+  });
+}

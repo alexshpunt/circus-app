@@ -3,14 +3,14 @@
 const createTabs = require('extensions/tabs');
 const connectPage = require('extensions/page-comments');
 
-const EVENTS = ['entries','draft','terminals'];
+const EVENTS = ['entries','draft','terminals','recording'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
- * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, draft, followWindow(own, run): from the same place.
+ * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, answerEntries, draft, followWindow(own, run): from the same place.
  * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
  */
-module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,draft,followWindow}) {
+module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
   const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
@@ -72,6 +72,19 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     addMessageFooter(draw) {
       const {update,remove} = footers.add(own,draw);
       undo(remove);
+      return {update};
+    },
+    /**
+     * Draws each entry of this type in the text of the answer, at the time when it came. draw(box, {id, time, data}) runs
+     * once for a place, and again after update() of the result. The box is empty at first and keeps what is in it.
+     */
+    addToAnswers(type, draw) {
+      const {update,remove} = answerEntries.add(own,type,draw);
+      undo(() => {
+        remove();
+        repaint();
+      });
+      repaint();
       return {update};
     },
     /**
@@ -144,8 +157,23 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       };
       return own.page;
     },
-    /** Calls run(value) with the value that the half in the window gave with toChats(), now or when it comes. */
-    fromWindow:run => followWindow(own,guard(run)),
+    /**
+     * Calls run(value) with the value that the half in the window gave with toChats(), now or when it comes. run can
+     * return a function that takes its work back: it runs before the next value and when the extension goes off.
+     */
+    fromWindow(run) {
+      let back;
+      const takeBack = () => {
+        const last = back;
+        back = undefined;
+        if (typeof last === 'function') last();
+      };
+      undo(takeBack);
+      followWindow(own,guard(value => {
+        takeBack();
+        back = run(value);
+      }));
+    },
     /** Adds CSS to the chat. */
     addStyles(text) {
       const style = Object.assign(document.createElement('style'),{textContent:text});
@@ -195,7 +223,9 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       /** Puts a text at the cursor. */
       insert:messageTools.insert,
       /** Puts files of any type on the shelf, as a drop of them does. */
-      attach:messageTools.attach
+      attach:messageTools.attach,
+      /** Whether the user records or talks with the agent. */
+      isRecording:messageTools.isRecording
     },
     /** Shows the microphone in the message field, for an agent that hears recordings. */
     addVoiceMessages() { undo(messageTools.addVoice()); },
@@ -273,7 +303,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       document.addEventListener('keydown',take);
       undo(() => document.removeEventListener('keydown',take));
     },
-    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. */
+    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. "recording": the microphone went on or off, see message.isRecording(). */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});

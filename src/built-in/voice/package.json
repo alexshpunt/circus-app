@@ -3,15 +3,42 @@
   "private": true,
   "circus": {
     "name": "voice",
-    "title": "Voice messages",
+    "title": "Voice messages and speech",
     "extensions": [
       "./index.js"
-    ]
+    ],
+    "core": "./core.ts",
+    "window": "./window.js"
   },
   "files": [
     "index.js",
     "page.js",
     "editor.js",
-    "styles.js"
+    "source-list.js",
+    "spoken-page.js",
+    "messages.js",
+    "window.js",
+    "speech.js",
+    "speaker.js",
+    "samples.js",
+    "styles.js",
+    "core.ts",
+    "core-transcripts.ts",
+    "core-speech.ts",
+    "core-settings.ts",
+    "core-keys.ts",
+    "core-json.ts",
+    "core-services.ts",
+    "core-voices.ts",
+    "core-realtime.ts",
+    "core-same-words.ts",
+    "core-sounds.ts",
+    "core-downloads.ts",
+    "core-models.ts",
+    "core-local.ts",
+    "core-speakers.ts",
+    "core-supertonic.ts",
+    "core-wav.ts",
+    "core-types.ts"
   ]
 }

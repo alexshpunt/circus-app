@@ -18,6 +18,8 @@ module.exports = `
   .row:has(.word):not(:hover,:has(:focus-visible)) .icon-button {display:none}
 }
 .row:has(.icon-button):is(:hover,:has(:focus-visible)) .word {display:none}
+/* The button that ends what an extension does stays in sight, next to its word. */
+:is(#tree,#sections) .row.does .icon-button[data-action=hush] {display:grid;opacity:1;pointer-events:auto;position:relative;inset:auto}
 .s-needs:not(.current) .light {background:color-mix(in srgb,var(--call) 34%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--call) 60%,transparent)}
 .s-failed:not(.current) .light {background:color-mix(in srgb,var(--fault) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fault) 32%,transparent)}
 .s-done:not(.current) .light {background:color-mix(in srgb,var(--fresh) 16%,transparent)}

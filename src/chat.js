@@ -74,11 +74,18 @@ function workRows(turn){
   return rows.sort((a,b)=>rowTime(a)-rowTime(b));
 }
 function turnTime(turn,t){return Date.parse(`${turn.date||'2000-01-01'}T${t}Z`)}
+// What extensions draw at this time of the chat. What came before the first message stands in the first turn, unless the
+// chat has older turns that are not here yet.
+function drawnRows(turn){
+  const next=turns[turns.indexOf(turn)+1],began=({at,...own})=>at??turnTime(own,own.t);
+  const isFirst=turn===turns[0]&&!real?.conversation.before;
+  return answerEntries?.rows(isFirst?-Infinity:began(turn),next?began(next):Infinity)??[];
+}
 function agentGroups(turn,work){
-  const live=!!(turn.working||turn.tools.some(c=>c.live));
-  if(!work.length&&!turn.responses?.length&&turn.reply===undefined&&!live&&!compactRows(turn).length)return [];
+  const live=!!(turn.working||turn.tools.some(c=>c.live)),drawn=drawnRows(turn);
+  if(!work.length&&!drawn.length&&!turn.responses?.length&&turn.reply===undefined&&!live&&!compactRows(turn).length)return [];
   const ms=t=>turnTime(turn,t);
-  const rows=work.concat(compactRows(turn));
+  const rows=work.concat(compactRows(turn),drawn);
   for(const [j,response] of (turn.responses||[]).entries())rows.push({kind:'assistant',id:'r'+j,timestamp:response.at??ms(response.rt),html:draftEditor.renderAnswer(response.text)});
   if(turn.responses)rows.sort((a,b)=>rowTime(a)-rowTime(b));
   if(turn.reply!==undefined)rows.push({kind:'assistant',id:'reply',timestamp:ms(turn.t)+1000*turn.seconds,html:turn.reply});
