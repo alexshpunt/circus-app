@@ -70,6 +70,8 @@ In a conversation the page itself finds where the user speaks, so no sound leave
 
 The browser takes the voice of the agent out of the microphone, so the user needs no headphones.
 
+[The pieces of a thought](../src/speech/thought.js) become text while the user speaks. The computer of the user asks the judge with `hc voice finished`, so its key stays there. When nobody can make the text of a piece, the whole recording goes the usual way, which shows the reason and **Try again**. When the judge does not answer, a pause of 1.2 seconds sends.
+
 ### Voice messages as text
 
 [The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `hc voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.

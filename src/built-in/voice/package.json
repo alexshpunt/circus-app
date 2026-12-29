@@ -27,6 +27,7 @@
     "core.ts",
     "core-transcripts.ts",
     "core-speech.ts",
+    "core-turns.ts",
     "core-settings.ts",
     "core-keys.ts",
     "core-json.ts",

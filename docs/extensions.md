@@ -103,7 +103,7 @@ The reactions added these on 2026-12-28:
 The spoken messages added these on 2026-12-28:
 
 - `addToAnswers` draws the entries of one type in the answers, each at the time when it came. The extension draws into its place, and a redraw of the chat does not touch it. So a sound in it plays on.
-- `message.isRecording` and the event `recording` tell when the user records a voice message, or speaks in a conversation.
+- `message.isRecording` and the event `recording` tell when the user records a voice message.
 - `addSpeaker` gives the conversation without buttons a voice: whether somebody can speak, how loud it is now, and how to stop it.
 - The function in `fromWindow` can return another one that takes its work back.
 - The half in the window hears of new entries in all chats with `chats.onEntry`, stores some with `chats.addEntry`, and knows with `chats.isShown` whether the user sees a chat.

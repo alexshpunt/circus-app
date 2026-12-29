@@ -61,6 +61,11 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       const asset = assets.get(reference);
       if (!asset?.isNew || known.has(recording)) return;
       asset.isNew = false;
+      if (asset.words) {
+        const one = {recording,state:'done',text:asset.words};
+        set(one);
+        return save(one);
+      }
       if (await isUsed()) await write(recording,() => asset.file);
     },
     /** Makes the text for an agent that does not hear. Fails with a reason for the user, and with isEmpty for no words. */

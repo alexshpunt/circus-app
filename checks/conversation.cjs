@@ -1,5 +1,5 @@
-// A conversation without buttons: a pause sends what the user said, the agent answers aloud, and the user can speak
-// against it. Chromium plays a recorded microphone, and Circus Core is a fake.
+// A conversation without buttons: a pause or a judge sends what the user said, the agent answers aloud, and nobody
+// interrupts the other. Chromium plays a recorded microphone, and Circus Core is a fake.
 const assert = require('node:assert/strict');
 const {writeFileSync,mkdtempSync,rmSync} = require('node:fs');
 const {tmpdir} = require('node:os');
@@ -13,20 +13,24 @@ const SPOKEN_SECONDS = 40;
 
 (async () => {
   const folder = mkdtempSync(join(tmpdir(),'conversation-')),sound = join(folder,'microphone.wav');
-  // The user breathes, speaks at 5 s, and speaks again at 14 s, against the agent.
-  writeFileSync(sound,microphone(silence(1),breath(.6),silence(.6),breath(.6),silence(2.2),phrase(),silence(6.8),phrase(),silence(120)));
+  // The user breathes, speaks at 5 s, and speaks again 5 s later, while the agent speaks.
+  writeFileSync(sound,microphone(silence(1),breath(.6),silence(.6),breath(.6),silence(2.2),phrase(),silence(5),phrase(),silence(120)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
     `--use-file-for-fake-audio-capture=${sound}%noloop`]});
   const page = await (await browser.newContext({viewport:{width:1200,height:800},permissions:['microphone']})).newPage(),errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror',error => {errors.push(error.message);console.error(error.stack)});
-  const core = {isOn:false,used:'nobody',words:[],transcribed:0};
+  const core = {isOn:false,used:'nobody',words:[],judged:[],transcribed:0};
   page.on('console',message => message.type() === 'error' && errors.push(message.text()));
-  await page.exposeFunction('runCommand',([name,action]) => {
+  await page.exposeFunction('runCommand',([name,action,,words]) => {
     if (name !== 'voice') return {error:'Circus Core is too old for this.'};
     if (action === 'speak') return {data:wav(SPOKEN_SECONDS).toString('base64'),mimeType:'audio/wav'};
+    if (action === 'finished') {
+      core.judged.push(words);
+      return {isFinished:words.endsWith('errors')};
+    }
     if (action === 'speech') return {isOn:core.isOn,speed:1,chats:'open',model:'m',voice:'v',here:[],services:[],models:[{id:'m',service:'openai',name:'Model',voices:[{id:'v',name:'Voice'}]}]};
-    return {used:core.used,models:[],services:[{id:'openai',name:'OpenAI',models:[{id:'t',name:'T'}],isReady:true,model:'t'}]};
+    return {used:core.used,settings:{turns:core.judge},models:[],services:[{id:'openai',name:'OpenAI',models:[{id:'t',name:'T'}],isReady:true,model:'t'}]};
   });
   await page.exposeFunction('transcribe',() => {
     core.transcribed++;
@@ -86,26 +90,24 @@ const SPOKEN_SECONDS = 40;
   await at('#chat .bubble audio').waitFor();
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
 
-  // The agent answers aloud, and the row shows it. The words of the user stop it at once, and its old words do not come back.
+  // The agent answers aloud, and the row shows it. It speaks on while the user speaks and after the message.
   await say('The first answer.');
   await say('An old thought.');
   await became('the agent does not speak',() => plays('The first answer.'));
   await state('Speaking');
   await shot('speaking');
-  await became('the agent speaks against the user',async () => !await plays('The first answer.'));
-  assert.equal((await prompts()).length,1,'the agent stopped only with the message');
-  await shot('interrupted');
+  await state('Listening');
+  assert.equal(await plays('The first answer.'),true,'the user interrupted the agent');
+  await shot('both');
   await became('the second message did not go',async () => (await prompts()).length === 2);
   await page.waitForTimeout(1200);
-  assert.deepEqual([await plays('The first answer.'),await plays('An old thought.')],[false,false],'old words came back');
-  await say('The second answer.');
-  await became('the agent does not answer again',() => plays('The second answer.'));
+  assert.equal(await plays('The first answer.'),true,'the message interrupted the agent');
 
   // The end of the conversation stops the voice.
   await rests();
   await page.keyboard.press('Escape');
   await row.waitFor({state:'hidden'});
-  await became('the agent speaks after the end',async () => !await plays('The second answer.'));
+  await became('the agent speaks after the end',async () => !await plays('The first answer.') && !await plays('An old thought.'));
   await start.waitFor();
 
   // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
@@ -116,12 +118,11 @@ const SPOKEN_SECONDS = 40;
   await say('A long story.');
   await became('the agent does not speak in the second conversation',() => plays('A long story.'));
   await became('nobody read the sound',() => core.transcribed === 1);
-  await became('the agent stays silent after a sound without words',() => plays('A long story.'));
+  assert.equal(await plays('A long story.'),true,'a sound interrupted the agent');
   assert.equal((await prompts()).length,2,'a sound without words went to the agent');
   await became('the words did not go',async () => (await prompts()).length === 3);
   assert.deepEqual((await prompts())[2],[{type:'text',text:MARK + '\n\nLook at the errors'}]);
   await rests();
-  await state('Listening');
   await row.locator('#endCall').click();
   await row.waitFor({state:'hidden'});
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
@@ -137,6 +138,20 @@ const SPOKEN_SECONDS = 40;
   await became('Try again did not send the words',async () => (await prompts()).length === 4);
   assert.equal((await prompts())[3][0].text,MARK + '\n\nAgain');
   await rests();
+
+  // With a judge a pause for thought sends nothing. The complete thought goes in one message with both pieces.
+  await settings({judge:{judge:'typesafe'},words:[{text:'Look at'},{text:'the errors'}]});
+  await start.click();
+  await became('nobody asked the judge',() => core.judged.length === 1);
+  await page.waitForTimeout(1500);
+  assert.equal((await prompts()).length,4,'a pause for thought sent a message');
+  await became('the complete thought did not go',async () => (await prompts()).length === 5);
+  assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
+  await rests();
+  await state('Listening');
+  await page.keyboard.press('Escape');
+  await settings({judge:undefined,used:'nobody'});
+  await hears(true);
 
   // Without a microphone the row tells it, and the next try starts a conversation.
   const microphoneIs = isThere => at('#input').evaluate((_,isThere) => {
@@ -165,11 +180,10 @@ const SPOKEN_SECONDS = 40;
   assert.equal(await row.isVisible(),true,'the conversation ended with the start of the agent');
   await page.evaluate(() => window.addEntry('empty','speech',{id:'new',text:'Here I am.'}));
   await state('Speaking');
-  await became('the agent of a new chat speaks against the user',async () => await row.locator('.note').innerText() !== 'Speaking');
   await became('the conversation stopped after the first message',async () => (await prompts()).length === 2);
   await shot('new-chat');
   assert.deepEqual(errors,[]);
   await browser.close();
   rmSync(folder,{recursive:true});
-  console.log('A pause sends the message, the agent answers aloud, and the user can speak against it.');
+  console.log('A pause or a complete thought sends the message, the agent answers aloud, and nobody interrupts the other.');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

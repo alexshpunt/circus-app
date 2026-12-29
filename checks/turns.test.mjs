@@ -11,9 +11,9 @@ const seconds = samples => samples.length / HEARD;
 function framesOf(sound) {
   return Array.from({length:Math.floor(sound.length / FRAME)},(_,i) => sound.slice(i * FRAME,(i + 1) * FRAME));
 }
-function listen() {
-  const events = [],push = createTurns({began:() => events.push('began'),ended:samples => events.push(samples)});
-  return {events,hear:(...parts) => framesOf(joined(parts)).forEach(push)};
+function listen(inPieces) {
+  const events = [],{push,rest} = createTurns({inPieces,began:() => events.push('began'),ended:samples => events.push(samples)});
+  return {events,rest,hear:(...parts) => framesOf(joined(parts)).forEach(push)};
 }
 
 test('the model gives the numbers of the library',() => {
@@ -47,4 +47,14 @@ test('a short pause stays inside a turn, and a long one ends it with the whole s
   assert.ok(seconds(events[1]) > spoken - .3 && seconds(events[1]) < spoken + .8,'the turn has ' + seconds(events[1]) + ' s');
   hear(phrase(),silence(2));
   assert.equal(events.length,4);
+});
+
+test('in pieces a short pause ends one already, and the rest has the sentence without its pause',() => {
+  const {events,hear,rest} = listen(true);
+  hear(silence(1),phrase(),silence(.7),phrase());
+  assert.equal(events.filter(event => event === 'began').length,2);
+  assert.equal(rest().length > 0,true);
+  assert.equal(rest(),undefined);
+  hear(silence(2));
+  assert.equal(events.length,3);
 });
