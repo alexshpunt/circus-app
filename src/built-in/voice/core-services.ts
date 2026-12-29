@@ -50,7 +50,7 @@ const CHECKS: Record<string, string> = { openrouter: "/key" };
 
 export const addressOf = (id: string, choice: Choice) => ADDRESSES[id] ?? choice.address;
 
-export async function ask({ id, name }: Service, url: string, key: string | undefined, wait: number, body?: BodyInit) {
+export async function ask({ id, name }: Pick<Service, "id" | "name">, url: string, key: string | undefined, wait: number, body?: BodyInit) {
   const headers: Record<string, string> = {};
   if (key) headers.authorization = `Bearer ${key}`;
   if (typeof body === "string") headers["content-type"] = "application/json";
