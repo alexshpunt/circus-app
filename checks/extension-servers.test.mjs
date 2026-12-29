@@ -25,7 +25,7 @@ const isAlive = pid => {
   try { return process.kill(pid,0); } catch { return false; }
 };
 async function waitForEnd(pid) {
-  for (let i = 0; i < 100 && isAlive(pid); i++) await pause(20);
+  for (let i = 0; i < 250 && isAlive(pid); i++) await pause(20);
   assert.equal(isAlive(pid),false,'the server still runs');
 }
 
@@ -62,7 +62,8 @@ test('each list of words has a server of its own',async t => {
 });
 
 test('a window that says nothing more does not keep the server',async t => {
-  const {open} = await prepare(t,SERVER,{leaseMs:300});
+  // The lease begins with the call, so the start of the program must fit into it, also on a busy computer.
+  const {open} = await prepare(t,SERVER,{leaseMs:2000});
   await waitForEnd(await askPid(await open('a')));
 });
 
