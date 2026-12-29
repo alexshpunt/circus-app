@@ -134,6 +134,11 @@ const {openView} = require('./lib/panel.cjs');
 
   // A width that the user set stays: after the panel was closed, in another window size and after a visit to another chat.
   const grip = at('#divider'),size = async () => (await pane()).panel,automatic = await size();
+  // The page sees the new size of its window one frame later.
+  const windowOf = async width => {
+    await page.setViewportSize({width,height:900});
+    await at('#main').evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+  };
   const drag = async by => {
     const {x,width,y,height} = await grip.boundingBox();
     await page.mouse.move(x + width/2,y + height/2);
@@ -146,9 +151,9 @@ const {openView} = require('./lib/panel.cjs');
   await at('#closePane').click();
   await at('#actToggle').click();
   assert.equal(await size(),automatic - 100);
-  await page.setViewportSize({width:2200,height:900});
+  await windowOf(2200);
   assert.equal(await size(),automatic - 100,'the panel does not grow with the window');
-  await page.setViewportSize({width:1920,height:900});
+  await windowOf(1920);
   // The width of the text for a chat alone has nothing to do with the panel.
   await at('#closePane').click();
   await choose('Medium');
@@ -158,9 +163,9 @@ const {openView} = require('./lib/panel.cjs');
   // A size in the menu is a later choice, so the panel follows the text again. This is so for the same size too.
   await choose('Narrow');
   assert.equal(await size(),automatic,'the same size resets the panel');
-  await page.setViewportSize({width:2200,height:900});
+  await windowOf(2200);
   assert.equal(await size(),automatic + 280,'the panel grows with the window');
-  await page.setViewportSize({width:1920,height:900});
+  await windowOf(1920);
   await drag(100);
   await choose('Medium');
   assert.equal(await size(),automatic - (LINES.Medium - LINES.Narrow));
@@ -173,9 +178,9 @@ const {openView} = require('./lib/panel.cjs');
   assert.equal(await size(),automatic);
   // A press on the edge without a move sets no width.
   await drag(0);
-  await page.setViewportSize({width:2200,height:900});
+  await windowOf(2200);
   assert.equal(await size(),automatic + 280);
-  await page.setViewportSize({width:1920,height:900});
+  await windowOf(1920);
 
   // The choice in one chat leaves the width that the user set in another one.
   await drag(60);
