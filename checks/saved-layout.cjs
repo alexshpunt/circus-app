@@ -112,6 +112,22 @@ const STORED_MS = 1500;
   await window.until(async () => (await window.sent('go')).map(({url}) => url),[SITE + 'two',SITE]);
   assert.ok(await window.at('#input').isVisible());
 
+  // A layout from the time before the automatic width has its width in another field. The panel starts with the automatic one.
+  await window.page.waitForTimeout(STORED_MS);
+  const older = await window.page.evaluate(() => {
+    const text = localStorage.getItem('circus.window');
+    localStorage.setItem('circus.window',text.replaceAll('userWidth','width'));
+    return text.includes('userWidth');
+  });
+  assert.ok(older,'the layout has the width of the user');
+  await window.page.close();
+  window = await start();
+  await window.until(window.rows,layout);
+  const automatic = await window.width();
+  assert.notEqual(automatic,width);
+  await window.at('#divider').dblclick();
+  assert.equal(await window.width(),automatic);
+
   // A closed panel stays closed and keeps its tabs. A closed tab does not come back.
   await window.tab('Terminals').hover();
   await window.tab('Terminals').locator('.dismiss').click();

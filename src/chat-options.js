@@ -5,10 +5,12 @@
 /**
  * button: opens the card. isMenu(node): whether the node is in a menu that a section opened, which lies outside the card.
  * closeMenus(): closes them. rows(): [{name, run}], the rows of extensions, each time the card opens. Returns {add(section), place()}. A section is {title, scope, box, paint}. scope: which
- * chats it changes. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
+ * chats it changes, or a function that tells it. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
  */
 module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   const card = document.createElement('section'),actions = document.createElement('div'),sections = new Map();
+  // The right edge of the open card.
+  let end;
   card.className = 'chat-options';
   card.hidden = true;
   card.tabIndex = -1;
@@ -18,11 +20,16 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   document.body.append(card);
   button.innerHTML = require('more-icon');
 
-  /** Ends with its button, so it stays over the chat. A real web page in the side panel would cover it. */
+  /**
+   * Ends with its button, so it stays over the chat. A real web page in the side panel would cover it. A width of the text
+   * can move the button to the right. The card stays then, because the user tries the widths one after the other.
+   */
   function place() {
     if (card.hidden) return;
-    const {right,bottom} = button.getBoundingClientRect();
-    require('at-pointer')(card,{x:right - card.getBoundingClientRect().width,y:bottom});
+    for (const {name} of sections.values()) name();
+    const {right,bottom} = button.getBoundingClientRect(),{width} = card.getBoundingClientRect();
+    end = Math.min(end,right);
+    require('at-pointer')(card,{x:end - width,y:bottom});
   }
   function paintActions() {
     actions.replaceChildren(...rows().map(({name,run}) => {
@@ -40,6 +47,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
     paintActions();
     for (const {paint} of sections.values()) paint?.();
     card.hidden = false;
+    end = Infinity;
     button.setAttribute('aria-expanded','true');
     place();
     card.focus({preventScroll:true});
@@ -70,11 +78,13 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   return {
     add({title,scope,box,paint}) {
       const part = document.createElement('div');
+      const chats = document.createElement('span'),name = () => {chats.textContent = ` · ${typeof scope === 'function' ? scope() : scope}`};
       part.innerHTML = '<h2></h2>';
-      part.firstChild.append(title,Object.assign(document.createElement('span'),{textContent:` · ${scope}`}));
+      part.firstChild.append(title,chats);
+      name();
       part.append(box);
       actions.after(part);
-      sections.set(part,{paint});
+      sections.set(part,{paint,name});
       return () => {
         sections.delete(part);
         part.remove();

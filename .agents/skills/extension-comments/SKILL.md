@@ -43,6 +43,7 @@ These facts are easy to miss:
 - The agent gets the name of the tab and of the thing from `shows`, the scope and the quote, and nothing else. For a part of the content, set `data-scope` on the element around the words, or put a heading `h1` or `h2` above them. Without all of these the agent reads only "Start".
 - The `id` in `shows` must stay the same after a restart, because a comment can wait in the draft. Two things can have the same name, but not the same `id`.
 - An option, a card name or another text inside a button takes no comment.
+- During a voice conversation each mark goes to the agent at once, without a window. The extension does nothing for this. If it wants to know of the conversation, it uses the event `conversation` and `message.isTalking()`.
 
 ## Check it
 

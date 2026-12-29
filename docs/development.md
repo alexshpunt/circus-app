@@ -188,6 +188,8 @@ The page does not change by itself. When the code changed, it shows a button tha
 | `check --since origin/develop` | Only the faults that this commit of the app did not have. It fails on errors and warnings |
 | `build` | The page, a JSON file and the Markdown files in `.local/architecture` |
 
+For a question that no command answers, write a small script with the tools in [kit](../tools/architecture/kit). The skill [circus-architecture](../.agents/skills/circus-architecture/SKILL.md) has the tools, and tells how to add one that is missing. This is how an agent and you discuss a change of the architecture before anybody writes it.
+
 The rules of the check and the reason for each one are in [rules.mjs](../tools/architecture/rules.mjs). The tool looks for Circus Core in `../core`. To read a different folder or a commit, or packages of extensions too, write `.local/architecture/settings.json`:
 
 ```json

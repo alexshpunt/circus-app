@@ -8,7 +8,7 @@ function createPanels(){
   $('main').dataset.pane='';
   const workspace=$('main'),grip=$('divider');
   const panelTabs=new Map();
-  let panelWidth,docSerial=0;
+  let docSerial=0;
   const currentPane=()=>workspace.dataset.pane;
   $('addPane').innerHTML=composerIcon('plus');
   let expanded=false,tiles,search;
@@ -183,7 +183,8 @@ function createPanels(){
   const holds=target=>!!target.closest('#documents,#activity,#panelHeader,.panel-tiles')||
     tiles.shown().includes('draft')&&!!target.closest('.dockwrap');
   followRow($('paneTabs'));
-  function paintPane(key){
+  function paintPane(key){textWidth.besidePanel(!!key,()=>showPane(key))}
+  function showPane(key){
     const shown=key?tiles.shown():[];
     workspace.classList.toggle('split',!!key);
     workspace.classList.toggle('noact',!shown.includes('history'));
@@ -196,7 +197,7 @@ function createPanels(){
     $('contextChip').classList.toggle('open',key==='docContext');
     $('contextChip').setAttribute('aria-expanded',String(key==='docContext'));
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
-    resizePanel(panelWidth);
+    fitPanel();
     tiles.paint(!!key);
     search?.shows(key,shown);
     if(compaction)renderProgress(compaction.turn);
@@ -278,8 +279,11 @@ function createPanels(){
   }
   // The field of the message still has its text in one line.
   const STRETCH_CHAT=420; // px
-  function resizePanel(size){
-    panelWidth=size;
+  // userWidth: what the user set for this chat. It stays until the user resets it. Without it the panel takes what the text
+  // of the chat and the line between them leave. widened: the least width that a view needs at the moment.
+  // stretched: a page of an extension gives the panel all the room that the chat can spare, or the width that the user sets then.
+  let userWidth,widened,stretched;
+  function fitPanel(){
     const space=workspace.clientWidth;
     // A chat that is not on the screen has no width. It keeps its layout and comes back with it.
     if(!space)return;
@@ -287,33 +291,46 @@ function createPanels(){
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
     const max=space-361;
-    const width=Math.round(Math.min(max,Math.max(320,size===Infinity?space-STRETCH_CHAT:size??space*.4)));
+    const own=stretched?stretched.width??space-STRETCH_CHAT:userWidth??space-1-textWidth.column();
+    const width=Math.round(Math.min(max,Math.max(320,own,widened??0)));
     workspace.style.setProperty('--right-size',width+'px');
     grip.setAttribute('aria-valuemin',320);
     grip.setAttribute('aria-valuemax',max);
     grip.setAttribute('aria-valuenow',width);
     grip.setAttribute('aria-valuetext',width+' pixels');
   }
+  // The choice of the user, or nothing for the automatic width. Under a stretching page it lasts as long as the page.
+  function setWidth(width){
+    widened=undefined;
+    if(stretched)stretched.width=width;
+    else userWidth=width;
+  }
+  function resizePanel(width){
+    setWidth(width);
+    fitPanel();
+  }
+  // Another width of the text is a new choice for the panel too. The text fits the panel after it.
+  function resetWidth(){
+    setWidth();
+    userWidth=undefined;
+  }
   // A view that needs more room gets it, and gives it back unless the user changed the width meanwhile.
-  let widened;
   function widen(least){
     if(workspace.classList.contains('compact-pane')||Number(grip.getAttribute('aria-valuenow'))>=least)return;
-    widened={before:panelWidth,to:least};
-    resizePanel(least);
+    widened=least;
+    fitPanel();
   }
   function narrow(){
-    if(widened&&panelWidth===widened.to)resizePanel(widened.before);
-    widened=null;
+    widened=undefined;
+    fitPanel();
   }
-  // The panel takes all the room that the chat can give, also after a change of the window. Later the width from before is back.
-  let beforeStretch;
+  // Later the width from before is back.
   function stretch(on){
-    if(on===!!beforeStretch)return;
-    const {width}=beforeStretch??{width:Infinity};
-    beforeStretch=on?{width:panelWidth}:undefined;
-    resizePanel(width);
+    if(on===!!stretched)return;
+    stretched=on?{}:undefined;
+    fitPanel();
   }
-  new ResizeObserver(()=>resizePanel(panelWidth)).observe(workspace);
+  new ResizeObserver(fitPanel).observe(workspace);
   grip.ondblclick=()=>resizePanel();
   grip.onkeydown=e=>{
     const width=Number(grip.getAttribute('aria-valuenow'));
@@ -327,9 +344,14 @@ function createPanels(){
     if(e.button!==0)return;
     const start=e.clientX;
     const width=Number(grip.getAttribute('aria-valuenow'));
+    let moved=false;
     grip.setPointerCapture(e.pointerId);
     grip.classList.add('drag');
-    grip.onpointermove=ev=>resizePanel(width+(start-ev.clientX)/paneZoom());
+    grip.onpointermove=ev=>{
+      // A press alone sets no width.
+      moved||=ev.clientX!==start;
+      if(moved)resizePanel(width+(start-ev.clientX)/paneZoom());
+    };
     grip.onlostpointercapture=()=>{grip.classList.remove('drag');grip.onpointermove=null};
   };
   const outer=()=>workspace.classList.contains('compact-pane')?workspace.clientWidth:workspace.clientWidth-361;
@@ -339,9 +361,10 @@ function createPanels(){
     tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
     composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
   const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,
-    look:()=>({open:!!currentPane(),expanded,width:panelWidth}),
-    show({open,expanded,width}){
-      panelWidth=width;
+    // An older layout has the field `width`, from the time before the automatic width. The user wanted a fresh start, so nothing reads it.
+    look:()=>({open:!!currentPane(),expanded,userWidth}),
+    show({open,expanded,userWidth:width}){
+      userWidth=width;
       expand(expanded);
       paintPane(open?tiles.active():'');
       const editing=open&&tiles.shown().includes('draft');
@@ -373,13 +396,13 @@ function createPanels(){
     }});
   function closeIfCompact(){
     // The chat can come to the screen just now.
-    resizePanel(panelWidth);
+    fitPanel();
     if(currentPane()&&workspace.classList.contains('compact-pane'))closePane();
   }
   return {
     tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),

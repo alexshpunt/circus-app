@@ -1,6 +1,6 @@
 module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat,targetAt,ownerOf,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
-  const createWindow=require('./window'),sendBlock=require('./send-block'),{isAt,isSelecting}=require('./core');
+  const createWindow=require('./window'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation}=require('./core');
   // into: the target of the comment, such as an answer. Without one it goes with the message.
   let current,original,anchor,into;
   const drafts=()=>inChat().filter(m=>!m.sent);
@@ -57,10 +57,11 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     lights();
   }
   function valid(){return current.reaction||current.comment?.trim()||current.attachments?.length}
-  /** now: the annotation goes to the agent at once, alone. Returns false if the window stays open. */
+  /** now: the annotation goes to the agent at once, alone, as each one in a conversation. Returns false if the window stays open. */
   function commitEdit(now=false){
     if(current.sent){closePanel();return true}
     if(!valid())return false;
+    now||=!into&&conversation.isOn();
     const block=now&&sendBlock();
     if(block){popup.status.textContent=block;popup.focus();return false}
     const m={...current,comment:current.comment?.trim()||'',sent:now};

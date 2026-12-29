@@ -10,12 +10,15 @@ function openSoundRow(row,mode){
   composer.classList.toggle('blank',!$('input').value&&!draftEditor.active());
   for(const id of lockedInCall)$(id).inert=true;
   row.hidden=false;reserveDraftSpace();extensions.emit('recording');
+  if(mode==='voice')extensions.emit('conversation');
 }
 function closeSoundRow(row){
+  const wasCall=speechMode==='voice';
   speechMode='';
   row.hidden=true;$('composer').classList.remove('recording','blank');
   for(const id of lockedInCall)$(id).inert=false;
   draftEditor.focus();renderComposer();reserveDraftSpace();extensions.emit('recording');
+  if(wasCall)extensions.emit('conversation');
 }
 // Draws the sound until clock.cancel(), and the time if the row shows it. The timer is slow in a hidden window, so it does not measure the time. sound(n) returns a level and, for the agent, its class.
 function drawSound(row,sound){

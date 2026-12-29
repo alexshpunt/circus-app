@@ -9,6 +9,7 @@ const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
 const watchVoiceAnswers = require('./lib/voice-answers.cjs');
+const readTalk = require('./lib/talk-lines.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
 const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
@@ -67,8 +68,14 @@ const SPOKEN_SECONDS = 40;
     await answered();
   };
   const hears = audio => page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),audio);
-  const rests = () => page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));
-  const prompts = () => page.evaluate(() => messages.map(({message}) => message?.message).filter(message => message?.method === 'session/prompt').map(({params}) => params.prompt));
+  // An agent that still works at the end of a conversation gets a message about it, so the page must know first that it rests.
+  const rests = async () => {
+    await page.evaluate(() => tell('talk',{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}));
+    await page.waitForTimeout(400);
+  };
+  const talked = async () => (await page.evaluate(() => messages.map(({message}) => message?.message).filter(message => message?.method === 'session/prompt').map(({params}) => params.prompt))).map(readTalk);
+  const prompts = async () => (await talked()).map(({prompt}) => prompt);
+  const linesFrom = async first => (await talked()).slice(first).map(({lines}) => lines.join());
   const became = async (what, test, limit = 12_000) => {
     for (const end = Date.now() + limit; Date.now() < end;) {
       if (await test()) return;
@@ -119,12 +126,15 @@ const SPOKEN_SECONDS = 40;
   await page.waitForTimeout(1200);
   assert.equal(await plays('The first answer.'),true,'the message interrupted the agent');
 
+  // The agent reads how to talk once. The user does not see it.
+  assert.deepEqual(await linesFrom(0),['rules','']);
+
   // The end of the conversation stops the voice.
   await rests();
   await page.keyboard.press('Escape');
   await row.waitFor({state:'hidden'});
   await became('the agent speaks after the end',async () => !await plays('The first answer.') && !await plays('An old thought.'));
-  await start.waitFor();
+  await start.waitFor().catch(async error => {await shot('failed');console.error(JSON.stringify((await talked()).slice(1)).slice(-900));throw error});
 
   // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
   await hears(false);
@@ -146,6 +156,7 @@ const SPOKEN_SECONDS = 40;
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
   await at('#chat .bubble audio').nth(2).waitFor();
   assert.equal(await at('#chat .bubble audio').count(),3);
+  assert.deepEqual(await linesFrom(2),['rules']);
 
   // What did not arrive stays in the row of the recording, with the reason, and Try again sends it.
   await settings({words:[{error:'The service is away'},{text:'Again'}]});
@@ -179,6 +190,7 @@ const SPOKEN_SECONDS = 40;
   await became('the complete thought did not go',async () => (await prompts()).length === 5);
   assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
   assert.deepEqual(core.by,Array(2).fill({source:'openai',model:'t'}));
+  assert.deepEqual(await linesFrom(3),['rules','rules'],'the words that Try again sent and the next conversation');
   await rests();
   await state('Listening');
   await page.keyboard.press('Escape');
@@ -191,6 +203,7 @@ const SPOKEN_SECONDS = 40;
   await became('the second piece did not go',async () => (await prompts()).length === 7);
   assert.deepEqual((await prompts()).slice(5).map(([{text}]) => text),['Look at','the errors'].map(words => PIECE + '\n\n' + words));
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
+  assert.deepEqual(await linesFrom(5),['rules','']);
   assert.equal(core.judged.length,2,'the words went to a judge that the user did not choose');
   // The second piece waits in a row of its own until the agent takes it. Then the chat shows them as one message, with one
   // text and one player.

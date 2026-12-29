@@ -1,6 +1,10 @@
 module.exports=function createCollection({revealDocument,syncDocument,drafts,marks,composerIcon,chevron,meaning,closePanel,
-  chatPlaces,selection:{refresh,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isCalling,signal,submit,sendMessage,save,renderComposer,toast}){
-  const canSend=()=>!isOffline()&&!isCalling();
+  chatPlaces,selection:{refresh,reveal},attachPicture,quotePicture,draftEditor,clock,isOffline,isRecording,conversation,signal,submit,sendMessage,save,renderComposer,toast}){
+  const canSend=()=>!isOffline()&&!isRecording()&&!conversation.isOn();
+  // A drawing without words is complete when no line follows for this time.
+  const DRAWN_MS=1200;
+  // {give, timer} of the drawings that are not complete yet, see pointInCall() in speech/talk.js.
+  const drawings=new Map();
   const {formatBatch,quoteRuns}=require('./context')({chatPlaces,quoteMarkdown:draftEditor.quoteMarkdown,feedbackText,attachPicture});
   let failed=false,pending,failNext=false,previousAlt;
   const {element:shelf,update:drawShelf}=require('./shelf')({composerIcon,chevron,marks:drafts,remove,
@@ -31,14 +35,34 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   }
   function remove(m){
     closePanel();
+    clock.cancel(drawings.get(m)?.timer);
+    drawings.get(m)?.give();
+    drawings.delete(m);
     marks.splice(marks.indexOf(m),1);
     changed(m);
   }
-  /** Keeps a comment for the next message. One with `sent` goes at once, and the draft stays. */
+  /**
+   * Keeps a comment for the next message. One with `sent` goes at once, and the draft stays. In a conversation it goes between
+   * the words of the user, and a drawing goes without a press.
+   */
   function commit(mark){
     if(!marks.includes(mark))marks.push(mark);
     changed(mark);
-    if(mark.sent)submit(false,{value:formatBatch([mark]),marks:[mark],keepDraft:true});
+    const isTalking=conversation.isOn();
+    if(isTalking&&mark.sent)conversation.point()(formatBatch([mark]));
+    else if(mark.sent)submit(false,{value:formatBatch([mark]),marks:[mark],keepDraft:true});
+    else if((isTalking||drawings.has(mark))&&mark.anchor?.strokes&&!mark.comment&&!mark.reaction)drawnOn(mark);
+  }
+  function drawnOn(mark){
+    const drawing=drawings.get(mark)??{give:conversation.point()};
+    clock.cancel(drawing.timer);
+    drawing.timer=clock.after(()=>{
+      drawings.delete(mark);
+      mark.sent=true;
+      changed(mark);
+      drawing.give(formatBatch([mark]));
+    },DRAWN_MS);
+    drawings.set(mark,drawing);
   }
   // With `use`, the mark follows its quotes in the message (draft-quotes.js).
   function quoteDocument(mark,use){
@@ -86,6 +110,8 @@ module.exports=function createCollection({revealDocument,syncDocument,drafts,mar
   return {
     documents:{
       name:'draft',hint:'Include with your next message (Enter)',sends:true,
+      /** Marks go at once and need no words. */
+      isLive:conversation.isOn,
       entries:()=>marks.filter(m=>m.artifact),
       commit,quote:quoteDocument,unquote:quotes.remove,countQuotes:quotes.count,sendQuotes:quotes.send,keep,remove
     },

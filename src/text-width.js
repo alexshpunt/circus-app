@@ -1,20 +1,31 @@
 // How wide the text of the chats is: a section in the settings of a chat.
-// The widths are in chat.css. All chats have one width, and the window keeps it: workspace/text-width.js.
+// The widths are in chat.css. All chats have the same two: one for a chat alone and one for a chat with its side panel open.
+// The window keeps them: workspace/text-width.js.
 const NAMES = {wide:'Wide',medium:'Medium',narrow:'Narrow'};
 
 /**
- * chat: the column that scrolls. fit: puts the composer and the end of the chat in place after the change.
- * choose(width): tells the window what the user chose. Returns {section, set(width)}: the section for chat-options.js,
- * and the function that sets the width of this page.
+ * chat: the column that scrolls. fit: puts the side panel, the composer and the end of the chat in place after the change.
+ * choose(place, width): tells the window what the user chose. resetPanel(): forgets the width that the user gave the side
+ * panel of this chat, and `fit` draws it. Returns {section, set(widths), besidePanel(isOpen, change),
+ * column()}: the section for chat-options.js, the function that sets the widths of this page, the one that opens or closes
+ * the side panel with `change`, and the width that the chat needs for its text.
  */
-module.exports = function createTextWidth({chat,fit,choose}) {
-  const {dataset} = document.documentElement,now = () => dataset.textWidth ?? 'wide',box = document.createElement('div');
+module.exports = function createTextWidth({chat,fit,resetPanel,choose}) {
+  const {dataset} = document.documentElement,box = document.createElement('div');
+  let widths = {alone:'wide',beside:'narrow'},place = 'alone',scrollbar = 0;
+  const now = () => widths[place];
   box.className = 'button-plate';
   box.innerHTML = Object.entries(NAMES).map(([width,name]) => `<button type="button" data-width="${width}" title="${name} text">${name}</button>`).join('');
   const paint = () => {for (const button of box.children) button.setAttribute('aria-pressed',button.dataset.width === now())};
   box.onclick = ({target}) => {
     const {width} = target.closest('button')?.dataset ?? {};
-    if (width) choose(width);
+    if (!width) return;
+    if (place === 'alone') return choose(place,width);
+    // The last choice counts: it replaces a width that the user dragged, also when the text already has this width.
+    keepPlace(() => {
+      resetPanel();
+      choose(place,width);
+    });
   };
 
   // The lines break in other places, so the text above the reader gets another height. What they read stays there.
@@ -22,13 +33,34 @@ module.exports = function createTextWidth({chat,fit,choose}) {
     const {top} = chat.getBoundingClientRect();
     return [...chat.querySelectorAll('.bubble,.md>*,summary')].find(block => block.getBoundingClientRect().bottom > top);
   }
-  function set(width) {
-    if (now() === width) return;
+  function keepPlace(change) {
     const block = chat.follow === false && reading(),before = block && block.getBoundingClientRect().top;
-    dataset.textWidth = width;
-    if (block) chat.scrollTop += block.getBoundingClientRect().top - before;
+    change();
+    dataset.textWidth = now();
     fit();
+    if (block) chat.scrollTop += block.getBoundingClientRect().top - before;
     paint();
   }
-  return {section:{title:'Text width',scope:'all chats',box,paint},set};
+  function set(next) {
+    if (next.alone === widths.alone && next.beside === widths.beside) return;
+    keepPlace(() => {widths = next});
+  }
+  function besidePanel(isOpen,change) {
+    const next = isOpen ? 'beside' : 'alone';
+    if (next === place) return change();
+    keepPlace(() => {
+      place = next;
+      dataset.textWidth = now();
+      change();
+    });
+  }
+  function column() {
+    const style = getComputedStyle(chat),px = name => parseFloat(style.getPropertyValue(name));
+    const insets = 2*(px('--turn-inset') + px('--chat-inset'));
+    // The scrollbar has its own room. A chat without room, such as right after the window got smaller, does not show it.
+    if (chat.clientWidth > insets) scrollbar = chat.offsetWidth - chat.clientWidth;
+    return px('--line') + insets + scrollbar;
+  }
+  const scope = () => `all chats, side panel ${place === 'beside' ? 'open' : 'closed'}`;
+  return {section:{title:'Text width',scope,box,paint},set,besidePanel,column};
 };
