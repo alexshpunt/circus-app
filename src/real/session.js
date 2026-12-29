@@ -1,5 +1,5 @@
 // How a chat with a real agent uses the window: it starts here, and each change of the session comes here.
-const showOpening=cfg.live&&require('real/opening')($('main'));
+const showOpening=require('real/opening')($('main'));
 const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
   // The place of the reader is known only when the last part is drawn.
   if(isStartDrawn())real.loadOlder();
@@ -104,6 +104,7 @@ function writeToAgent(text){
   return real.send(text,{returns:false});
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
+// A new chat comes into the sidebar with its first message.
 // A page that waited for the next new chat gets its chat later.
 const chatId=()=>window.frameElement?.topic?.id;
 // A chat without an agent keeps the data of extensions until it closes.
@@ -136,6 +137,8 @@ const extensions=require('extensions/index')({
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
     pickValue:require('settings/pick'),
+    /** Examples of the values of a setting, see settings/examples.js. */
+    examples:require('settings/examples').createExamples,
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
@@ -212,6 +215,13 @@ async function openReal(start){
   delete cfg.real.updatedAt;delete cfg.real.choice;
   context();
   showRealAgents();showReal();
+}
+// The host has the whole conversation of this earlier session by now, see open-session/index.
+async function continueReal({id,title}){
+  cfg.real={session:id};cfg.title=title;
+  // The line below the chat says why.
+  try{await real.adopt(id)}catch{}
+  context();showRealAgents();showReal();save();
 }
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);

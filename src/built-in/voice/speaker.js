@@ -14,12 +14,13 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isHeard, isAsked, isMissing, hasFailed}}. All that came,
   // sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the user wants to
   // hear it. isMissing: load() got no sound. toldSaid: the other words that are in the history.
-  const messages = new Map(),pages = new Map(),recording = new Set(),watchers = new Set(),queue = [];
+  const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
 
   const muted = () => storage.get(MUTED) ?? [];
-  const tell = id => {for (const {chat,run} of [...watchers]) if (chat === messages.get(id).chat) run(id)};
+  const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
+  const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
     Object.assign(message,{state,reason:undefined,...more});
     tell(message.id);
@@ -33,7 +34,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   /** Why the user does not hear this message, or nothing. */
   function silence({chat}) {
     const {isOn,chats:where} = speech.state() ?? {};
-    return !isOn ? 'off' : muted().includes(chat) ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
+    return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
   async function takeSound(message, isKept) {
     const {src,said} = await speech.make(message.text,message.id,isKept);
@@ -97,7 +98,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     try {
       await makeSound(message);
       if (now !== turn) return;
-      const page = pages.get(message.chat),player = page?.player(message.id);
+      const page = pageOf(message.chat),player = page?.player(message.id);
       if (player) turn.page = page;
       await play(turn,player ?? createPlayer(message.src));
       sounds(turn);
@@ -142,7 +143,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   }
   function stop(chat) {
     for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
-    if (now?.message.chat === chat) leave(now.message);
+    if (now && now.message.chat === chat) leave(now.message);
   }
   function record(page, isRecording) {
     if (isRecording) recording.add(page); else recording.delete(page);
@@ -162,18 +163,21 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     /** What the speaker knows of a message, or undefined for one from before the window opened. */
     message:id => messages.get(id),
     /**
-     * A chat with a page: player(id) gives the audio element of a message there. Returns {record(isRecording), leave()}.
-     * changed(id) runs after each change of a message in this chat.
+     * A chat with a page. chat(): its ID, which a new chat gets later. player(id) gives the audio element of a message
+     * there. changed(id) runs after each change of a message in this chat. Returns {record(isRecording), talk(isTalking),
+     * stop(), sounding(), leave()}. During a talk the user hears also a muted chat. stop() drops all that waits, and
+     * sounding() gives the player that the user hears now.
      */
     join(chat, {player,changed}) {
-      const page = {player},watcher = {chat,run:changed};
-      pages.set(chat,page);
-      watchers.add(watcher);
+      const page = {chat,player,changed};
+      pages.add(page);
       return {
         record:isRecording => record(page,isRecording),
+        talk(isTalking) { page.isTalking = isTalking; },
+        stop:() => stop(chat()),
+        sounding:() => now && now.message.chat === chat() && !now.isHeld && now.player && !now.player.paused ? now.player : undefined,
         leave() {
-          watchers.delete(watcher);
-          if (pages.get(chat) === page) pages.delete(chat);
+          pages.delete(page);
           record(page,false);
           // The player goes with the page.
           if (now?.page === page) leave(now.message);
@@ -228,7 +232,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       const message = messages.get(id);
       unqueue(message);
       if (now) leave(now.message);
-      const turn = now = {message,page:pages.get(message.chat),...Promise.withResolvers()};
+      const turn = now = {message,page:pageOf(message.chat),...Promise.withResolvers()};
       locks.request(TURN,() => turn.promise);
       play(turn,player).catch(error => cannotPlay(turn,error));
     },

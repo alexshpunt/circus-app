@@ -32,7 +32,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   /** The question that the keys belong to: the shown one, or the one on the card with the focus. */
   const question = () => current === ALL ? questions().find(one => one === cardIn()?.question) : shownOne();
   const open = () => questions().filter(one => !isAnswered(getStore().answerOf(one)) && !getStore().isSending(one.group));
-  const context = () => shownOne() && contexts.hasContext(shownOne()) ? contexts.viewOf(shownOne(),'tab') : undefined;
+  const context = () => shownOne() && contexts.hasContext(shownOne()) ? contexts.viewOf(shownOne()) : undefined;
 
   const all = button('','All',() => show(current === ALL ? open()[0]?.key : ALL));
   const steps = create('div',{className:'ask-steps'}),body = create('div',{className:'ask-body'}),list = create('div',{className:'ask-list'});
@@ -160,7 +160,7 @@ module.exports = function createTab(circus, {getStore,contexts,reveal}) {
   function drawQuestion(own) {
     form = createForm(own,{kit,openLink:target => contexts.openFile(own,target),store:getStore(),actions:[main],shelf:contexts.shelfOf(own,mark => context().reveal(mark))});
     const answer = create('div',{className:'ask-answer'},form.box,end);
-    body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,'tab',answer,size) : answer);
+    body.replaceChildren(contexts.hasContext(own) ? contexts.split(own,answer,size) : answer);
     if (context()) context().show();
   }
   function paint() {

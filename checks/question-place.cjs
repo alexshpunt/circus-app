@@ -27,7 +27,7 @@ const talks = {
   page.setDefaultTimeout(15000);
   page.on('pageerror',error => errors.push(error.stack));
   const app = appOf(page),find = (selector, options) => app.locator(selector,options);
-  const inbox = page.locator('#projects .head-count'),view = find('.ask-inbox');
+  const inbox = page.locator('#projects .head-count');
   const cardOf = prompt => page.locator('#sections .row.section',{hasText:prompt});
 
   /** The question is a form in the middle of the chat, and it stays there. */
@@ -47,10 +47,9 @@ const talks = {
     }
   }
   async function goFrom(prompt) {
-    await inbox.click();
-    await cardOf(prompt).hover();
-    await cardOf(prompt).getByRole('button',{name:'Go to the chat'}).click();
-    await view.waitFor({state:'hidden'});
+    // The list stays open after the first choice.
+    if (await inbox.isVisible()) await inbox.click();
+    await cardOf(prompt).locator('.primary').click();
   }
 
   await openWithDisks(page,{disks:{'':createDisk(SHOP,{'plan.md':'# Plan'})},talks,part:10});
@@ -76,11 +75,9 @@ const talks = {
   // The chat is open and stands at another place.
   await goFrom(MIDDLE);
   await isAt(MIDDLE);
-  // The question is some parts back, and the button of the opened question goes there too.
+  // The question is some parts back.
   assert.equal(await find('#chat .ask',{hasText:OLD}).count(),0);
-  await inbox.click();
-  await cardOf(OLD).locator('.primary').click();
-  await view.getByRole('button',{name:'Go to the chat'}).click();
+  await goFrom(OLD);
   await isAt(OLD);
   // The user goes on from there.
   await find('#chat .ask',{hasText:OLD}).getByText('Blue',{exact:true}).click();

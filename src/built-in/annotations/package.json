@@ -10,6 +10,7 @@
   },
   "files": [
     "index.js",
+    "example.js",
     "annotator.js",
     "bar-buttons.js",
     "chat.js",

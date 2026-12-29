@@ -32,6 +32,17 @@ What the user said stands in italics below the player, because it is a reading o
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
+### A conversation without buttons
+
+Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
+
+- **A pause of 1.2 seconds sends** what the user said, as a voice message. Nothing else does: a long story stays one message. [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
+- **The user can speak against the agent.** The voice stops at the first words. When the message goes, the older answers do not come back. A sound without words changes nothing, and the voice goes on.
+- **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line.
+- **The end stops the voice and not the work.** A sentence that the user did not finish goes away with it.
+- **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
+- What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
+
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the shelf and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
 ## Minimal intervention
@@ -102,6 +113,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
+- Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
@@ -179,13 +191,12 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
-- **A closed tab stops no agent.** × on a tab closes the view. Only the menu of a chat or a project in the sidebar stops the agent and moves the chat to the [archive](#archive) or deletes it.
+- **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
-- **There is one side panel.** A page of the sidebar, such as the Inbox, changes the list on the left and the middle, and the panel stays. Only Settings takes the whole window. A page without the panel would need its own place for files.
-- **The panel belongs to what stands next to it.** A question in the Inbox opens in the chat that asked it, so the files, the history and the terminals are those of this agent. The panel of another chat next to a question would disorient the user, who looks there for the answer. The way back leads to the chat where the user was.
+- **A list in the sidebar leads to the chats, and the window stays the same.** The Inbox takes only the place of the tree on the left. A press on a question opens its chat at this place, as a press on the chat does, and the list stays for the next one. The chat already has the context: the messages, the files and the results of this agent. A second screen for the same question looked like a chat but was none, and the user did not understand where they were. Only Settings takes the whole window.
 - **A text of an agent has one renderer.** Wherever Circus shows it, it is drawn by [one module](../src/embeds/answer.js) with the look of the chat.
 
 ## Search
@@ -198,21 +209,30 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out.
 
+**A setting shows its result.** When a setting changes anything in sight, its page shows how it looks before and after. The user compares with one look, and does not leave the settings for each value.
+
+- **A few fixed results stand next to each other,** such as the two looks of a folded chat. A press on an example chooses it, and a blue-gray edge marks the one in use. The examples take the place of a menu or a checkbox, so that one thing has one control. If another control has the choice, as in **Voice messages**, the examples say **In use now**.
+- **A result with many values has a live sample,** such as the font, the size and the themes of the terminals. It follows each choice at once.
+- **A list of switches has an example at each switch,** as in **Questions** and **Extensions**. It fades when the switch is off. A built-in extension draws its own in `example.js`.
+- **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
+- **What nobody sees has no example:** passwords, the key for GIFs, the profiles of Workflow and the updates. A voice has **Listen**.
+
 ## Archive
 
-**Archive** in the menu of a chat closes it. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
+**Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
 
 **Archive** in the menu of a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
 
-- **A row in use has no button that closes it.** An × stood next to each name, and a press by mistake stopped an agent or a whole project. So **Archive** and **Delete** are only in the menu of the right button. Only the rows in the archive have a trash, because their agents have stopped.
+- **Only a chat that rests has ×.** It shows on hover and closes the chat with its helpers in one press, so the user can clear finished chats fast. An × stood next to each name before, and a press by mistake stopped an agent or a whole project. So there is no × while the chat or one of its helpers works, runs a terminal, waits for the user, speaks, starts, stops or is not connected yet. It comes and goes with this state. If work starts at the moment of the press, the question about the work comes.
+- **A project in use has no ×,** because it holds many chats. It closes only from the menu of the right button. The rows in the archive have a trash.
 - **An agent that works never stops without a question.** Archive and Delete of a chat or a project ask each time, and this question has no **Don’t ask again** and no switch in the settings. An agent works while it has a turn, waits for the user or runs a terminal, and also while Circus is not connected to it yet, because then nobody knows. The helpers of a chat count too. If another agent starts to work while the question is open, the question comes again.
 - **What has stopped goes in one step** to the archive, because it comes back as it was.
 
 The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
-**Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
+**Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**, and × deletes too. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
 
-- Delete stops the agents and removes the chat or the project from Circus, without Undo. It asks, and the user can turn the question off for chats and projects without work in progress.
+- Delete and × stop the agents and remove the chat or the project from Circus, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
 - An agent that does not stop still brings its chat back.
 - The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash.

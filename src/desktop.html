@@ -65,7 +65,7 @@ function select(f,keepFocus){
 const byWindow=w=>[...frames.keys()].find(f=>f.contentWindow===w);
 const update=()=>reviewBar?.update(),key=event=>reviewBar?.key(event);
 window.addEventListener('keydown',e=>{
-  if(e.ctrlKey&&!e.shiftKey&&e.key==='r'&&api()){
+  if(e.ctrlKey&&!e.shiftKey&&e.code==='KeyR'&&api()){
     e.preventDefault();api().searchSessions();
   }else if(e.ctrlKey&&api()?.zoom)api().zoom.keydown(e);
   else key(e);
@@ -316,12 +316,10 @@ function enableProjects(owner,initial){
       if(active===frame)active=owner;
       removeFrame(frame);
     },
-    // A guest has only its page in front. The chat of the user stays the selected one.
-    activate(id,pressed,isGuest){
+    activate(id,pressed){
       const frame=chatFrame(id),front=box(active)===owner.box;
       if(frame!==owner.current)api(owner.current).zoom.hide();
       owner.current=frame;
-      if(isGuest)return front&&select(frame,true);
       const stay=owner.projects.show(frame.contentWindow,frame.topic,pressed);
       if(front)select(frame,stay);
     }

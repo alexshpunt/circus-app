@@ -20,6 +20,7 @@ function openNext() {
 function sessionOpened(item) {
   const {id} = item;
   chatOpened(item);
+  patchRest(item);
   if (opening.delete(id)) openNext();
 }
 // A chat that left the window never tells that it opened.

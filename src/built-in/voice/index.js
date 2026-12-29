@@ -12,7 +12,7 @@ module.exports = function startVoice(circus) {
   const spoken = createSpokenPage(circus),messages = addSpokenMessages(circus);
   circus.addSettings(spoken.page);
   circus.fromWindow(({speech,speaker}) => {
-    const leave = [spoken.meet(speech),messages.meet(speaker)];
+    const leave = [spoken.meet(speech),messages.meet(speaker,speech)];
     return () => {for (const run of leave) run()};
   });
 };

@@ -9,9 +9,10 @@ const storageKey = (extension, name) => `circus.extension.${extension}/${name}`;
 /**
  * builtIn: [{name, title, source, window, instructions}], see bundle.mjs. packages(): those of the machine, where window is
  * the address of a script, see real/extensions.mjs. switches: see switches.js. agents: the link to
- * the agent hosts, or nothing. addButton, openPage(name, id), chats: what the sidebar gives, see sidebar/extensions.js.
+ * the agent hosts, or nothing. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
+ * sidebar/extensions.js.
  */
-module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,addButton,openPage,chats}) {
+module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,addButton,addList,openPage,chats}) {
   const running = new Map(),followers = new Set();
   const halves = () => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))].filter(({window}) => window);
   // The scripts of a package come from its folder, and the ones of a built-in extension are in the page.
@@ -51,6 +52,17 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
         const button = addButton({name,icon,press:guard(press)});
         own.undo.push(button.remove);
         return {update:button.update};
+      },
+      /**
+       * Adds a list that stands in the sidebar in place of the chats. The rest of the window stays as it is, and a row leads
+       * to a chat. rows(): see add() in window-pages/index.js, but without chosen: the row that the user chose last is marked
+       * while its chat is the selected one. choose(id): the user chose a row. Returns {open(), close(), isOpen(), update()}.
+       * update() draws the rows again.
+       */
+      addList({title,rows,choose}) {
+        const list = addList({title,rows:guard(rows),choose:guard(choose)});
+        own.undo.push(list.close);
+        return list;
       },
       /** Opens the page of the extension in the chat in use, see addPage() in api.js. id: goes to its choose(). */
       openPage:id => openPage(name,id),

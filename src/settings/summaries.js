@@ -1,18 +1,22 @@
 // Settings → Work summaries: one switch, the size of a part of long work, the prompt for all agents, and for
 // each agent the model that writes.
+const {createExamples} = require('settings/examples');
 const DEFAULT_LEVEL = 'low';
-const PART_SIZES = [10,20,50];
+const PART_SIZES = [10,20,50],SAMPLE_CALLS = 100;
+// Lines of invented work with SAMPLE_CALLS calls: one for each 10 of them.
+const LINES = ['Read the code','Found the cause','Wrote a test','Changed prices','Fixed rounding','Ran the tests','Built the page','Checked the page','Updated the docs','Made the commit'];
+const partLines = size => Array.from({length:Math.ceil(SAMPLE_CALLS / size)},(_,at) => LINES[Math.min(LINES.length,Math.ceil((at + 1) * size / 10)) - 1]);
 
 const textField = (label, name) => `<label class="settings-field"><span>${label}</span><textarea data-field="${name}" rows="3" spellcheck="false"></textarea></label>`;
 
-/** agents: see agent-menus.js. */
-module.exports = function createSummarySettings({source,agents,Pop,harnessIcon,chevron,esc,toast}) {
+/** agents: see agent-menus.js. groupHtml, partHtml: see work-group/group.js. */
+module.exports = function createSummarySettings({source,agents,groupHtml,partHtml,harnessIcon,chevron,esc,toast}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Work summaries</h2>
     <p>A small model writes one line about each finished block of work. The chat and History show the line as the heading of the steps.</p>
-    <label class="settings-switch"><input type="checkbox" data-field="enabled">Summarize finished work</label>
+    <div data-place="enabled"></div>
     <p>Work without a line gets one when its part of the chat opens, the newest first. The work goes to the model of the same agent and costs tokens. Off hides the lines and keeps them.</p>
-    <div class="settings-parts"><div class="settings-agent"><span class="who">Split long work</span><button class="minibtn" data-do="part"><span></span>${chevron()}</button></div>
+    <div class="settings-parts"><div data-place="parts"></div>
       <p>Work with more calls gets a line for each part of this size, also while the agent works. Parts with a line keep their size.</p></div>
     <h3>Prompt</h3>
     ${textField('For all agents','prompt')}
@@ -89,24 +93,37 @@ module.exports = function createSummarySettings({source,agents,Pop,harnessIcon,c
   const pickModel = (id, anchor) => pick(agents.pickModel,id,anchor,({model,level}) => changeAgent(id,{model,...(level && {effort:level})}));
   const pickLevel = (id, anchor) => pick(agents.pickLevel,id,anchor,effort => changeAgent(id,{effort}));
 
-  const partName = size => `Every ${size} calls`;
-  find('[data-do=part]').onclick = ({currentTarget:anchor}) => {
-    const size = summaries().part_size;
-    Pop.open({anchor,width:160,align:'right',items:PART_SIZES.map(value => ({name:partName(value),current:value === size,check:value === size,value})),
-      onPick:({value}) => change(settings => { settings.part_size = value; })});
-  };
-  find('[data-field=enabled]').onchange = event => change(settings => { settings.enabled = event.target.checked; });
+  const workOf = (text, duration, parts = '') => groupHtml({summary:text,duration,rows:parts,open:!!parts});
+  const enabled = createExamples({label:'Finished work in the chat',place:'chat',options:() => [
+    {value:true,name:'With a summary',html:workOf('Built the pricing page and fixed the yearly total','6m 12s')},
+    {value:false,name:'Without a summary',html:groupHtml({heading:'Worked for 6m 12s',rows:''})}
+  ],choose:value => change(settings => { settings.enabled = value; })});
+  find('[data-place=enabled]').replaceWith(enabled.box);
+  // The size can be one that the menu of an earlier version had.
+  let parts,sizes = '';
+  function drawParts(size) {
+    const all = [...new Set([...PART_SIZES,size])].sort((one,other) => one - other);
+    if (sizes !== all.join()) {
+      sizes = all.join();
+      const next = createExamples({label:`Long work with ${SAMPLE_CALLS} calls`,place:'chat',width:180,
+        options:all.map(value => ({value,name:`Every ${value} calls`,
+          html:workOf('Fixed the prices','',partLines(value).map(line => partHtml({line,duration:'',rows:''})).join(''))})),
+        choose:value => change(settings => { settings.part_size = value; })});
+      (parts?.box ?? find('[data-place=parts]')).replaceWith(next.box);
+      parts = next;
+    }
+    parts.show(size);
+  }
   find('[data-do=default]').onclick = () => change(settings => { settings.prompt = null; });
   keepText(find('[data-field=prompt]'),text => change(settings => {
     settings.prompt = text && text !== source.defaultPrompt() ? text : null;
   }));
   function paint() {
-    const {enabled,prompt,part_size:size} = summaries();
-    find('[data-field=enabled]').checked = enabled;
+    const {enabled:isOn,prompt,part_size:size} = summaries();
+    enabled.show(isOn);
     // An older agent host has no parts.
     find('.settings-parts').hidden = !size;
-    find('[data-do=part] span').textContent = partName(size);
-    find('[data-do=part]').title = 'The size of a part';
+    if (size) drawParts(size);
     showText(find('[data-field=prompt]'),commonPrompt());
     find('[data-do=default]').disabled = prompt === null;
     agents.list().forEach(paintRow);

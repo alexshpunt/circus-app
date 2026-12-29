@@ -1,4 +1,4 @@
-// An own server for speech with the interface of OpenAI. It gives silence, so a check costs nothing.
+// An own server for speech with the interface of OpenAI. It gives silence and fixed words, so a check costs nothing.
 const {createServer} = require('node:http');
 const {once} = require('node:events');
 const {json} = require('node:stream/consumers');
@@ -6,11 +6,16 @@ const {wav} = require('./wav.cjs');
 
 const SECONDS = 4;
 
-/** Returns {address, asked, close}. asked: the texts to speak. */
-async function startSpeech() {
+/** heard: the words in each recording. Returns {address, asked, close}. asked: the texts to speak. */
+async function startSpeech(heard = '') {
   const asked = [];
   const server = createServer(async (request, response) => {
     if (request.method === 'GET') return response.setHeader('content-type','application/json').end('{"object":"list","data":[{"id":"tts"}]}');
+    if (request.url.endsWith('/transcriptions')) {
+      request.resume();
+      await once(request,'end');
+      return response.setHeader('content-type','application/json').end(JSON.stringify({text:heard}));
+    }
     asked.push((await json(request)).input);
     response.setHeader('content-type','audio/wav').end(wav(SECONDS));
   }).listen(0,'127.0.0.1');

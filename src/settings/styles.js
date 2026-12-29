@@ -1,5 +1,5 @@
 // The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
-module.exports = `
+module.exports = `${require('settings/examples').css}
 /* The sidebar of the window has the sections. */
 .sections-outside #settings nav {display:none}
 .sections-outside .settings-body.settings-body {grid-template:minmax(0,1fr)/minmax(0,1fr)}
@@ -16,6 +16,14 @@ module.exports = `
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
+/* Many switches, each with an example of what it takes away. */
+.settings-with-examples {display:grid;gap:12px}
+.settings-with-examples>label {display:grid;grid-template-columns:16px minmax(0,1fr) minmax(0,300px)}
+.settings-with-examples .example {transition:opacity .15s}
+.settings-with-examples .in-sidebar {overflow:visible;box-shadow:none;background:none}
+.settings-parts {display:grid;gap:8px}
+.settings-parts[hidden] {display:none}
+.settings-with-examples label:has(input:not(:checked))>.example {opacity:.35}
 /* A name and its control. All controls of a page begin at one line. */
 .settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:baseline;gap:8px 16px;min-height:32px}
 /* The label, the value and the note beside it differ in size, so they share a baseline and not a middle. */
@@ -60,5 +68,7 @@ module.exports = `
 @container (max-width:480px) {
   .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}
   .settings-agent .who {flex-basis:100%}
+  .settings-with-examples>label {grid-template-columns:16px minmax(0,1fr)}
+  .settings-with-examples .example {grid-column:2}
 }
 `;

@@ -234,7 +234,7 @@ async function checkRealChat(browser) {
 
   const summarize = async on => {
     await page.keyboard.press('Control+,');
-    await app.locator('[data-field=enabled]').setChecked(on);
+    await app.locator('#settings').getByRole('radio',{name:on ? 'With a summary' : 'Without a summary'}).check();
     await page.keyboard.press('Escape');
   };
   await summarize(false);
@@ -247,6 +247,37 @@ async function checkRealChat(browser) {
   await checkParts(page,app,summarize);
   await page.close();
 }
+// A setting that changes something in sight shows all its results, and a press on one of them chooses it.
+async function checkExamples({page,app}) {
+  const EXAMPLES = {'Work summaries':5,Extensions:6,Questions:5,Archive:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
+  await openFromRow({page,app});
+  for (const [name,count] of Object.entries(EXAMPLES)) {
+    const section = app.locator('#sections button').filter({hasText:new RegExp(`^\\s*${name}\\s*$`)});
+    await section.click();
+    const shown = app.locator('.settings-page .example');
+    assert.equal(await shown.count(),count,name);
+    const sizes = await shown.evaluateAll(boxes => boxes.map(box =>
+      ({height:box.offsetHeight,wide:box.scrollWidth > box.clientWidth + 1})));
+    assert.ok(sizes.every(({height,wide}) => height > 20 && !wide),`${name}: ${JSON.stringify(sizes)}`);
+    if (process.env.SHOTS) for (const width of [1280,420]) {
+      await page.setViewportSize({width,height:1000});
+      await page.waitForTimeout(150);
+      await page.screenshot({path:`${process.env.SHOTS}/examples-${name.replaceAll(' ','-').toLowerCase()}-${width}.png`});
+    }
+    await page.setViewportSize({width:1280,height:800});
+  }
+  // The arrow keys go from one example to the next, and the choice applies at once.
+  await app.locator('#sections button',{hasText:'Archive'}).click();
+  const [keep,remove] = ['Keep closed chats and projects','Delete them at once'].map(name => app.getByRole('radio',{name}));
+  await keep.focus();
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual([await keep.isChecked(),await remove.isChecked()],[false,true]);
+  await app.locator('.example-choice').first().click({position:{x:40,y:40}});
+  assert.equal(await keep.isChecked(),true);
+  await app.locator('#sections button',{hasText:'Work summaries'}).click();
+  await page.keyboard.press('Escape');
+}
+
 // Long work gets a line for each part while the agent works.
 async function checkParts(page, app, summarize) {
   await page.evaluate(() => workLong());
@@ -280,10 +311,10 @@ async function checkParts(page, app, summarize) {
   assert.equal(await parts.count(),2);
 
   await page.keyboard.press('Control+,');
-  await app.locator('[data-do=part]').click();
-  await app.getByText('Every 20 calls').click();
+  const parts20 = app.getByRole('radio',{name:'Every 20 calls'});
+  await app.locator('#settings .example-choice',{has:parts20}).click({position:{x:40,y:40}});
   await page.waitForFunction(() => savedSettings.at(-1).summaries.part_size === 20);
-  assert.equal(await app.locator('[data-do=part]').innerText(),'Every 20 calls');
+  assert.equal(await parts20.isChecked(),true);
   await page.keyboard.press('Escape');
 }
 
@@ -291,6 +322,7 @@ async function checkParts(page, app, summarize) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const wide = await openSample(browser);
+    await checkExamples(wide);
     await openFromRow(wide);
     await checkSettings(wide);
     await checkSidebar(wide);

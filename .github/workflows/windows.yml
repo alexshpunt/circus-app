@@ -3,7 +3,7 @@ name: windows
 # The Windows program needs a runner of its own kind, so it is checked only when one of its files changes.
 on:
   push:
-    branches: [main]
+    branches: [develop]
     paths: &paths
       - windows/**
       - checks/windows-start/**

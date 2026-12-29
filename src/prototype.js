@@ -16,7 +16,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},
@@ -26,8 +26,8 @@ const agentMenus=require('settings/agent-menus')({
 });
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,Pop,chevron,esc,toast,harnessIcon}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/helpers')({sidebar:()=>demo.projects,Pop})]:[]),require('updates/settings')({updates})]
+  sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -198,10 +198,26 @@ const messageTools=require('editor/message-tools')({
   row:$('messageTools'),drawing:textIcon,insertText:text=>draftEditor.insertText(text),attachFiles:files=>draftEditor.insertFiles(files),
   canWrite:()=>!connecting&&!disconnected&&!speechMode,changed:()=>renderComposer(),
 });
+const sessionSamples=!real&&require('open-session/samples')({clock,projects:()=>window.demo.projects});
+const openSession=require('open-session/index')({
+  Pop,item,button:$('openSession'),status,wait:(...shown)=>showOpening(...shown),focusDraft:()=>draftEditor.focus(),
+  place:()=>({machine:st.machine,agent:st.harness,folder:st.folder,name:HH().name}),
+  source:sessionSamples||require('real/earlier-sessions')({links:host.agents,projects:()=>window.demo.projects}),
+  leaveNew(){home=false;context();busy(true)},
+  backToNew(){home=true;busy(false);context();render()},
+  async begin(session){
+    busy(false);
+    if(real)await continueReal(session);
+    else{turns=sessionSamples.turns();cfg.title=session.title;context();render();save()}
+    host.changed(window);
+  }
+});
+$('openSession').innerHTML=textIcon('history')+'Open Session…';
 const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
 /*EDITOR*/
 function status(label,buttons=[]){$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
-function busy(value){if(value&&speechMode)leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();$('input').focus()}}
+// A conversation goes on while its first message starts the agent.
+function busy(value){if(value&&speechMode&&!(launch&&speechMode==='voice'))leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();$('input').focus()}}
 let launch=null, hintTimer;
 function clearLaunchTimers(){clock.cancel(hintTimer);clock.cancel(timer)}
 function restoreLauncher(){
@@ -348,11 +364,15 @@ function recentMenu(){
   return [
     ...(recent.length ? recent : [item('No recent sessions',null,'',true)]),
     {sep:true},
-    item('More…',searchSessions,'Ctrl+R'),
+    item('More…',searchAllSessions,home?'':'Ctrl+R'),
     item('Clear Recently Opened',()=>host.clear(),'',!recent.length)
   ];
 }
+// A new chat continues a session of its own choices. A running one looks through the sessions of all agents.
 function searchSessions(){
+  if(home&&!launch&&!connecting)openSession.show();else searchAllSessions();
+}
+function searchAllSessions(){
   if(real)return searchStored();
   Pop.open({anchor:$('titlebar'),align:'center',width:440,items:host.list().map(sessionItem),
     filter:true,placeholder:'Search sessions…',onClose:draftEditor.focus,
@@ -441,7 +461,7 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySel
     return;
   }
   if(Pop.isOpen()){
-    if(e.ctrlKey&&!e.shiftKey&&e.key==='r'){
+    if(e.ctrlKey&&!e.shiftKey&&e.code==='KeyR'){
       e.preventDefault();
       if(Pop.desktop)searchSessions();
     }
@@ -452,7 +472,9 @@ document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySel
     if(!e.repeat)window.demo.projects.toggle();
     return;
   }
-  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key);if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
+  // The place of a letter counts, so a shortcut also works with a Russian layout.
+  const letter=e.ctrlKey&&/^[^\x00-\x7f]$/.test(e.key)&&/^Key([A-Z])$/.exec(e.code)?.[1];
+  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(letter||(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key));if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
 document.addEventListener('keydown',e=>{
   if(!Pop.isOpen()||!Pop.el.classList.contains('desktop')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const buttons=[...$('menubar').children],index=buttons.indexOf(Pop.anchor);
@@ -573,7 +595,7 @@ if(panels&&(cfg.synthetic||real)){
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>!!speechMode},
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>speechMode==='dictate'||!!call?.isHeld},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });

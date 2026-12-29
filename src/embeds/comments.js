@@ -127,7 +127,8 @@ module.exports = function createComments({contents,chat,room,commentIcon,nameOf,
   /** The button that puts the viewer of Files into the place of a picture, a film or a sound. */
   function offer(box,{kind,name,moves,before}) {
     const body = box.querySelector(':scope > .embed-body'),[media] = body.children;
-    const button = create('button',{type:'button',className:'embed-comment',title:'Comment or draw here',innerHTML:commentIcon + 'Comment'});
+    const button = create('button',{type:'button',className:'embed-comment',title:'Comment or draw here',innerHTML:commentIcon + '<span class="embed-comment-name">Comment</span>'});
+    button.setAttribute('aria-label','Comment');
     let viewer;
     function close() {
       viewer.close();

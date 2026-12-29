@@ -1,19 +1,42 @@
 # Development
 
-Enable the hook of the repository once in each checkout: `git config --local core.hooksPath .githooks`. The hook refuses a commit with a file of more than 1,000 lines, except lock files and the generated `prototype.html`.
+Enable the hooks of the repository once in each clone, if `git config core.hooksPath` prints nothing: `git config --local core.hooksPath .githooks`. A path that is already there belongs to hooks of the machine, which run these too. The first hook refuses a commit with a file of more than 1,000 lines, except lock files.
 
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
 ```sh
 node src/build.mjs          # writes prototype.html and windows/app.html
-node src/build.mjs --check  # refuses old pages and a second version of shared elements
+node src/build.mjs --check  # refuses a second version of shared elements
 ```
 
-Commit `prototype.html` together with the change of its sources. `windows/app.html` is the page that the Windows build embeds.
+Neither page is in Git. `windows/app.html` is the page that the Windows build embeds. [The command of the checks](#checks) builds both first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
 
 The Windows app shows the last commit of its checkout, not the files on disk. So an edit that is not complete cannot break the open window.
+
+## Branches
+
+Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: it only moves forward to a commit of `develop` that passed all checks.
+
+- **Do not wait and do not test again because others pushed.** If `develop` moved, merge `origin/develop` and push. A run of your branch stays valid when others push after it. Test again only the files where the merge had a conflict.
+- **A failure that was there before your commit is not your work.** Compare with the last run of `develop` without your commit. The chat that broke it repairs it, and [the commit names this chat](#chat-of-a-commit).
+- **A failure of your commit is your work**, also after the push. Repair it with the next commit. Revert first only if it stops the work of the user.
+- **Test a dangerous change before the push**, such as one that can lose chats, files or passwords.
+
+An open branch from the time when `prototype.html` was in Git has a conflict in it at the next merge. Take the file out: `git rm prototype.html`.
+
+## Chat of a commit
+
+All agents commit with the same author. So the hook [commit-msg](../.githooks/commit-msg) adds a trailer with the session of the chat that makes the commit, such as `Chat: 01a2c0c8-b218-773c-8937-8bc12ea02a4e`. It has no title of the chat, because the repository is public. This command finds the chat, so that you can ask it with `hc send`:
+
+```sh
+node .githooks/chat.mjs <commit>   # its address, such as t7, or: closed
+```
+
+- The hook goes from the terminal of the command up to the first terminal with a session. `$HC_TERMINAL_ID` alone can be the terminal of one command.
+- If a chat amends the commit of another chat, the commit names both, and the command gives the last one.
+- A commit of a person names no chat.
 
 ## Checks
 
@@ -44,7 +67,7 @@ Each check has a browser of its own, so they can run at the same time. Each run 
 
 ### Checks of a change
 
-`changed` takes the commits since your branch left `origin/main`, the edits on disk and the new files. It names these files, the checks that it selects and the reason for each. In a checkout of `main` that has no own commits, name the start: `changed --since HEAD~1`.
+`changed` takes the commits since your branch left `origin/develop`, the edits on disk and the new files. It names these files, the checks that it selects and the reason for each. In a checkout of `develop` that has no own commits, name the start: `changed --since HEAD~1`.
 
 A copy of a commit without the Git history, such as a job on another machine, cannot select. Select in your checkout, which needs no browser, and give the names to the job:
 
@@ -76,7 +99,7 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 - The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
 - Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
 
-CI runs all of them on GitHub for each push to `main`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
+CI runs all of them on GitHub for each push to `develop`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
 ### The Windows program
 

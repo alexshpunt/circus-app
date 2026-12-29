@@ -70,11 +70,13 @@ function groupState(item) {
   // The row already shows the name.
   return {classes,word,title:(item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
-// A row in use has no button that closes it: next to the name a press by mistake would stop an agent. The menu has it.
+// A chat has × only while it rests, so a press by mistake stops no work. A project in use closes only from its menu.
 function rowAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
-  return item.parked && isReady ? action('delete','Delete '+item.name) : '';
+  if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
+  if (item.type === 'group' || !rests(item)) return '';
+  return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {
@@ -122,12 +124,19 @@ function patchHush(row, item) {
   if (focused) row.querySelector('.primary').focus();
 }
 function patchAction(row, item) {
-  const next = rowAction(item),button = row.querySelector('[data-action=delete],[data-action=show]');
+  const next = rowAction(item),button = row.querySelector('[data-action=park],[data-action=delete],[data-action=show]');
   if (button?.dataset.action === /data-action="(\w+)"/.exec(next)?.[1]) return;
   const focused = button && root.activeElement === button;
   button?.remove();
   row.insertAdjacentHTML('beforeend',next);
   if (focused) row.querySelector('.primary').focus();
+}
+// A chat can come to rest without a new state of its agent, such as when a terminal ends. Its owners rest only with it.
+function patchRest(item) {
+  for (const chat of [item,...ancestors(item).filter(place => place.type === 'topic')]) {
+    const row = tree.querySelector(`.row[data-id="${chat.id}"]`);
+    if (row) patchAction(row,chat);
+  }
 }
 // The mark in the last line of a chat that is on the screen.
 const workMark = id => workspace.shown(id)
@@ -176,6 +185,7 @@ function updateAgent(session, item) {
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
     // A background terminal does not change the state of its agent.
     if (canShow(item) && keepsInSight(item)) render();
+    else patchRest(item);
     return;
   }
   item.agent = next;

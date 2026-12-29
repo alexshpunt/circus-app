@@ -12,8 +12,6 @@ const used = [];
 const typeAhead = require('workspace/type-ahead')();
 // The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
-// The page that opens in another chat as soon as that chat is loaded: {id, run}.
-let moving;
 let update, textWidth;
 
 function build() {
@@ -119,22 +117,14 @@ function show(id) {
 // The old space stays on the screen until the new chat can replace it.
 let pressed = false;
 function commit() {
-  const over = covered,wasGuest = isGuest();
   space = wanted;
-  wanted = moving = null;
-  if (over && (wasGuest || over !== space.active)) {
-    covered = undefined;
-    chats.page();
-    shell.frame(over).contentWindow.demo.leave();
-  }
+  wanted = null;
+  if (covered && covered !== space.active) shell.frame(covered).contentWindow.demo.leave();
   place();
   shell.activate(space.active,pressed);
   resumePage();
   typeAhead.finish(shell.current().document);
 }
-// The page of a chat can take the place of the chats of the user. That chat is a guest: the spaces, the tabs and the
-// selected chat stay as they are, and the window goes back to them with the page.
-const isGuest = () => !!covered && covered !== space.active;
 /** A page that keeps the chat comes back with its chat. */
 function resumePage() {
   if (covered !== space.active) shell.current().demo.pages.comeToFront();
@@ -142,43 +132,20 @@ function resumePage() {
 // The page has only its rows in the sidebar, and the user works in the chat. All else is as with another page.
 const keepsChat = () => !!covered && !!shell.frame(covered)?.contentWindow.demo?.pages.keepsChat();
 const isHidden = () => !!covered && !keepsChat();
-/**
- * Goes on with the open page in this chat. open(demo, keepFocus) opens it there. The page stays where it is until the chat
- * is loaded. keepFocus: the focus stays in the sidebar if it is there. Returns whether the page is there already.
- */
-function movePage(id, open, keepFocus) {
-  if (moving?.id === id) return false;
-  moving = null;
-  if (id === covered) return true;
-  shell.open(id);
-  const run = () => open(shell.frame(id).contentWindow.demo,keepFocus && !!root.activeElement);
-  if (shell.ready(id)) run();
-  else moving = {id,run};
-  return false;
-}
-/** The page is gone. Returns true when the chat of the user came back in place of a guest. */
-function uncover() {
-  const wasGuest = isGuest();
-  covered = moving = undefined;
-  chats.page();
-  place();
-  if (!wasGuest) return false;
-  shell.activate(space.active);
-  resumePage();
-  shell.current().demo.focusDraft();
-  return true;
-}
 function loaded(id) {
   const frame = shell.frame(id),chat = frame.contentWindow,doc = chat.document;
   // A chat that loads again starts without its page.
-  if (covered === id) uncover();
+  if (covered === id) {
+    covered = undefined;
+    chats.page();
+  }
   typeAhead.listen(doc);
   doc.addEventListener('keydown',findKey,true);
   doc.body.classList.add('tabbed');
   doc.getElementById('titlebar').classList.add('with-sidebar');
   // A press or the focus in a chat makes its pane the active one. Neither may move the focus.
   const use = () => {
-    if (!space || space.active === id || covered === id || frame.hidden) return;
+    if (!space || space.active === id || frame.hidden) return;
     pressed = true;
     chats.select(id,true);
     pressed = false;
@@ -191,33 +158,25 @@ function loaded(id) {
   doc.addEventListener('focusin',use);
   chat.demo.look.shown = open => tabOf(id)?.classList.toggle('open',open);
   chat.demo.look.page = open => {
-    if (!open) return covered === id && uncover();
-    const isNew = covered !== id;
-    covered = id;
-    chats.page(chat.demo.pages.rows());
-    // The chat that had the page before leaves the screen, and closes it there.
+    if (!open && covered !== id) return;
+    const isNew = !open || covered !== id;
+    covered = open ? id : undefined;
+    chats.page(open && chat.demo.pages.rows());
     if (isNew) place();
-    if (shell.current() !== chat) shell.activate(id,true,true);
   };
-  chat.demo.look.isFront = () => (covered ?? space?.active) === id;
-  chat.demo.look.movePage = movePage;
+  chat.demo.look.isFront = () => space?.active === id;
   chat.demo.look.searchPage = () => chats.search('',true);
   chat.demo.chooseTextWidth = textWidth.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));
   if (wanted?.active === id) commit();
   else if (space) place();
-  if (moving?.id !== id) return;
-  const {run} = moving;
-  moving = null;
-  run();
 }
 const share = value => value*100+'%';
 function boxes() {
   const {panes,sashes:lines} = layout.boxes(space);
-  if (!covered) return {panes,lines};
-  const {pane} = panes.find(({pane}) => pane.active === covered) ?? {pane:{id:'guest',active:covered,tabs:keepsChat() ? [covered] : []}};
-  return {panes:[{pane,x:0,y:0,w:1,h:1}],lines:[]};
+  const one = covered && panes.find(({pane}) => pane.active === covered);
+  return one ? {panes:[{...one,x:0,y:0,w:1,h:1}],lines:[]} : {panes,lines};
 }
 function place() {
   const {panes,lines} = boxes();
@@ -271,8 +230,6 @@ function close(id) {
 }
 // The chat leaves the tree. Answer which chat of the same space takes its place.
 function dropChat(id) {
-  if (moving?.id === id) moving = null;
-  if (covered === id && isGuest()) shell.frame(id).contentWindow.demo.leave();
   const from = leave(id);
   if (!from || from !== space || !layout.chats(space).length) return;
   place();

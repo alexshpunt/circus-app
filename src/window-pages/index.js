@@ -1,14 +1,13 @@
 // Pages that take the place of all chats of the window: Settings, and those of extensions. One is open at a time, and
 // its rows are in the sidebar. The chat stays below as it was, and its agent works on. A page can also take only the place of
-// the chat and leave the side panel next to it.
+// the chat and leave the side panel next to it, or keep the chat and bring only its rows.
 const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/,PANEL_KEY = 'Ctrl+J';
 
 /**
  * panel(): the side panel, or nothing without one. shown(isOpen): tells the window that a page opened, has other rows or
- * closed. It returns true when the window went back to another chat. moveTo(chat, open, keepFocus): see workspace/index.js.
- * search(): puts the cursor into the field of the sidebar. isFront(): the window shows this chat.
+ * closed. search(): puts the cursor into the field of the sidebar. isFront(): the window shows this chat.
  */
-module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,focusChat,closeMenus,isFront}) {
+module.exports = function createWindowPages({backIcon,panel,shown,search,focusChat,closeMenus,isFront}) {
   // waiting: a page that keeps the chat, while the window shows another chat or another page.
   let current,waiting;
   const focus = () => {
@@ -16,7 +15,6 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
     current?.view.focus({preventScroll:true});
   };
   function open(page, keepFocus) {
-    // The window hears only of the new page, or it would go back from the old one first.
     if (current !== page) hide(true);
     if (page.keepsChat && !isFront()) {
       waiting = page;
@@ -31,7 +29,7 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
     shown(true);
     showPage();
     page.opened?.();
-    // opened() can close the page, or move it to another chat.
+    // opened() can close the page.
     if (current === page && !keepFocus) page.keepsChat ? focusChat() : focus();
   }
   /** The panel does not lie over the page that the user asks for. */
@@ -52,8 +50,9 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
     closed?.(returns);
     return true;
   }
-  /** Returns true when the window went back to another chat. */
-  const end = () => hide() && shown(false);
+  function end() {
+    if (hide()) shown(false);
+  }
   /** The page that waited comes back. */
   function resume() {
     if (current || !waiting) return false;
@@ -61,14 +60,17 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
     return !!current;
   }
   function close() {
-    if (!current || end()) return;
+    if (!current) return;
+    end();
     resume();
     focusChat();
   }
   return {
     close,focus,
-    /** The chat leaves the screen. Returns true when the window went back to another chat. */
-    leave:() => hide(true) && shown(false),
+    /** The chat leaves the screen. */
+    leave() {
+      if (hide(true)) shown(false);
+    },
     /** The window shows the chat. */
     comeToFront() {
       if (!current?.keepsChat) return resume();
@@ -121,8 +123,6 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
       return {
         view,head,isOpen,
         open:keepFocus => open(page,keepFocus),
-        /** Goes on in another chat, whose open() shows the same page. Returns whether this chat is already the one. */
-        moveTo:(chat, open, keepFocus) => moveTo(chat,open,keepFocus) ?? true,
         /**
          * The next open() shows only the rows of the page in the sidebar, and the chat stays with its side panel. The
          * keys go to the chat then.

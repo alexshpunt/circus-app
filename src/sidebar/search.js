@@ -9,10 +9,10 @@ const FROM = {user:'You',agent:'Agent',step:'Step',circus:'Circus'},SHOWN_SESSIO
 const wanted = {...DEFAULT};
 // more: the chats and blocks that show all hits. shownHits: the drawn hits by the chat.
 let more = new Set(),jump = 0,shownHits = new Map();
-// The page over the tree and the words for the chats, while the field belongs to the page.
-let openPage,kept = '';
+// What stands over the tree, see sections.js, and the words for the chats, while the field belongs to the page.
+let shownRows,kept = '';
 
-const pageHasField = () => !!openPage?.searches;
+const pageHasField = () => !!shownRows?.searches;
 const chatText = () => pageHasField() ? kept : query.value;
 const chatWords = () => wordsOf(chatText());
 const searched = () => [...topics(state.root),...wanted.archive ? topics(state.root,true) : []];
@@ -145,9 +145,9 @@ settings.onkeydown = event => {
 
 // A page of the window came, has other rows or is gone. A page with a field starts with an empty one.
 function takeField(page) {
-  const had = pageHasField(),isNew = page?.title !== openPage?.title;
+  const had = pageHasField(),isNew = page?.title !== shownRows?.title;
   if (!had) kept = query.value;
-  openPage = page;
+  shownRows = page;
   nav.classList.toggle('searches',pageHasField());
   if (pageHasField() && isNew) query.value = '';
   if (had && !pageHasField()) query.value = kept;
@@ -171,7 +171,7 @@ function filterRows(page) {
 query.oninput = () => {
   if (pageHasField()) {
     finder.dataset.text = query.value ? 'yes' : 'no';
-    return showSections(openPage);
+    return showSections(shownRows);
   }
   found.scrollTop = 0;
   search();
@@ -185,7 +185,7 @@ function clearSearch() {
 /** words: what to search, or nothing for the words before. inPage: a page without a field stays. */
 function openSearch(words, inPage) {
   if (inPage && !pageHasField()) return;
-  if (onPage() && !pageHasField()) chat().demo.pages.close();
+  if (onPage() && !pageHasField()) closeSections();
   if (mount.hidden) showPanel(true);
   if (words) {
     query.value = words;
@@ -204,7 +204,7 @@ nav.addEventListener('keydown',event => {
   if (event.key === 'Escape') {
     if (at >= 0) query.focus();
     else if (query.value) clearSearch();
-    else if (onPage()) chat().demo.pages.close();
+    else if (onPage()) closeSections();
     else leaveSearch();
   } else if (event.key === 'Enter' && isField) (onPage() ? sections.querySelector('[data-section]') : rows.find(({dataset}) => dataset.hit || dataset.stored))?.click();
   else if (event.key === 'ArrowDown' && rows.length) rows[Math.min(at+1,rows.length-1)].focus();

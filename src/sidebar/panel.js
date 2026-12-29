@@ -24,7 +24,7 @@ function togglePanel() {
   if (!overlayMode()) collapsed = !opening;
   showPanel(opening);
   if (opening) return onPage() ? focusSection() : focusItem(state.selected);
-  if (onPage()) chat().demo.pages.focus();
+  if (pageRows) chat().demo.pages.focus();
   else chat().demo.focusDraft();
 }
 

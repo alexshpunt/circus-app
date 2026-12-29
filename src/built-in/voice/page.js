@@ -3,6 +3,7 @@
 const createEditor = require('./editor');
 const createRows = require('./source-list'),{drawList} = createRows;
 const NOBODY = 'Nobody';
+const messageOf = text => `<div class="u-wrap"><div class="bubble md"><audio controls></audio>${text}</div></div>`;
 
 module.exports = function createPage({transcription,kit}) {
   const {menu,pickValue,esc,icon} = kit,{button,row,drawModel} = createRows(kit),box = document.createElement('div');
@@ -11,11 +12,16 @@ module.exports = function createPage({transcription,kit}) {
     <p>Circus can turn each new voice message into text. You read it below the recording. An agent that cannot hear gets the text in place of the recording.</p>
     <div class="voice-sources">
       <div class="settings-row"><span id="voiceBy">Transcribed by</span><div><button class="minibtn settings-pick" data-do="choose" aria-labelledby="voiceBy" title="Who writes the transcripts"></button></div></div>
-      <p data-note></p><p class="settings-error" role="alert"></p>
+      <p data-note></p><p class="settings-error" role="alert"></p><div data-place="examples"></div>
       <h3>On this computer</h3><p>Free. The recordings stay here.</p><ul class="settings-agents" data-list="models"></ul>
       <h3>Services</h3><p>With your own key. Each new recording goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
   const find = query => box.querySelector(query),chooser = find('[data-do=choose]');
+  const examples = kit.examples({label:'Your voice message in the chat',place:'chat',options:[
+    {value:false,name:NOBODY,html:messageOf('')},
+    {value:true,name:'With a transcript',html:messageOf('<p class="transcript"><em>Show the yearly price first.</em></p>')}
+  ]});
+  find('[data-place=examples]').replaceWith(examples.box);
   // The service in the form.
   let edited = null;
   const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
@@ -46,6 +52,7 @@ module.exports = function createPage({transcription,kit}) {
     editor.form.hidden = !edited;
     chooser.innerHTML = pickValue(esc(source?.name ?? NOBODY),names);
     chooser.disabled = !ready().length;
+    examples.show(!!source);
     find('[data-note]').textContent = describeUse(source);
     say(state().problem ?? '');
     drawList(find('[data-list=models]'),state().models.map(drawModel).join(''));

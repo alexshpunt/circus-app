@@ -12,11 +12,13 @@
   },
   "files": [
     "index.js",
+    "example.js",
     "page.js",
     "editor.js",
     "source-list.js",
     "spoken-page.js",
     "messages.js",
+    "sound-level.js",
     "window.js",
     "speech.js",
     "speaker.js",

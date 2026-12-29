@@ -42,6 +42,7 @@ const sheets={
   sidebar:[withStates(require('sidebar/styles')+require('agents/row-styles')+require('sidebar/helper-styles')+require('sidebar/search-styles')),withStates(baseCss.replace(':host {display:block;',':host {display:block;background:transparent;'))]
 };
 
+require('settings/examples').takeStyles(sharedCss);
 // Menus open outside the blocks. Give the page the variables and the popup styles, not the rest.
 {
   const page=new CSSStyleSheet();

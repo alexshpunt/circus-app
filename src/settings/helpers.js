@@ -1,29 +1,21 @@
 // Settings → Helpers: how a folded chat in the sidebar shows the helpers that its agent started.
-const pickValue = require('settings/pick');
-const LOOKS = {
-  line:{name:'Second line',about:'The icons of the helpers stand under the name of the chat. A press on an icon opens its helper.'},
-  stack:{name:'Stack of cards',about:'The helpers lie under the card of the chat. The edge of one that needs you is lit, and a press on an edge shows all of them.'}
-};
+const {createExamples} = require('settings/examples');
+const {tree,lined,stacked,calls} = require('sidebar/samples');
+const helpers = [['codex','working'],['pi','needs'],['claude','']],call = calls('needs','1 needs you');
 
 /** sidebar: gives the sidebar of the window, which has the choice for all windows. */
-module.exports = function createHelperSettings({sidebar,Pop}) {
+module.exports = function createHelperSettings(sidebar) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Helpers</h2>
-    <div class="settings-row"><span id="helperLook">Folded chat</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="helperLook" title="How a folded chat shows its helpers"></button></div></div>
-    <p></p>`;
-  const button = box.querySelector('button');
-  function paint() {
-    const {name,about} = LOOKS[sidebar().helperLook()];
-    button.innerHTML = pickValue(name,Object.values(LOOKS).map(look => look.name));
-    box.querySelector('p').textContent = about;
-  }
-  button.onclick = () => {
-    const now = sidebar().helperLook();
-    Pop.open({anchor:button,width:180,items:Object.entries(LOOKS).map(([value,{name}]) => ({name,value,current:value === now,check:value === now})),
-      onPick({value}) {
-        sidebar().setHelperLook(value);
-        paint();
-      }});
-  };
+    <p>The helpers that an agent started stand under its chat. Second line: a press on an icon opens this helper. Stack of cards: a press on an edge shows all helpers.</p>`;
+  const looks = createExamples({label:'A folded chat with three helpers',place:'sidebar',options:() => [
+    {value:'line',name:'Second line',html:tree(lined('Backend','claude',helpers,{word:call}))},
+    {value:'stack',name:'Stack of cards',html:tree(stacked('Backend','claude',3,['needs','working'],call))}
+  ],choose(value) {
+    sidebar().setHelperLook(value);
+    paint();
+  }});
+  box.append(looks.box);
+  const paint = () => looks.show(sidebar().helperLook());
   return {id:'helpers',group:'Sidebar',name:'Helpers',icon:'Agents',box,paint};
 };

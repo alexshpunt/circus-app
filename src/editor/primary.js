@@ -1,11 +1,11 @@
-// The button keeps its position and focus when its action changes. startCall: absent where no call is possible.
+// The button keeps its position and focus when its action changes.
 module.exports = function primaryAction(button, icon, startCall, begin) {
   button.onclick = () => {
     if (button.dataset.action === 'wave') startCall();
     else begin();
   };
-  return function renderPrimary({hasVoice, hasDraft, activeRun, launching, unavailable, sendLabel}) {
-    const action = launching || (activeRun && !hasDraft) ? 'stop' : hasDraft || !startCall || !hasVoice ? 'send' : 'wave';
+  return function renderPrimary({canCall, hasDraft, activeRun, launching, unavailable, sendLabel}) {
+    const action = launching || (activeRun && !hasDraft) ? 'stop' : hasDraft || !canCall ? 'send' : 'wave';
     if (button.dataset.action !== action) {
       button.dataset.action = action;
       button.innerHTML = icon(action);

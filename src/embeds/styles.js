@@ -34,6 +34,9 @@ a.embed-name:not(:hover) {text-decoration:none}
 @container (max-width:620px) {
   .embed-head .inspect-name {display:none}
 }
+@container (max-width:420px) {
+  .embed-head .embed-comment-name {display:none}
+}
 .embed-body:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .embed-text.md {padding:6px 12px}
 :is(#main,.window-page) .embed-text.code-rows {background:none}

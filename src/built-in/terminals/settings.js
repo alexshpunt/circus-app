@@ -3,10 +3,11 @@ const themes = require('./colors');
 const installed = require('./installed');
 
 const SIDES = {light:'Light',dark:'Dark'};
-const TYPING = {
-  free:{name:'At any time',desc:'Press the terminal and type'},
-  take:{name:'After Take over',desc:'A stray key never reaches the program'}
-};
+const FOOT = action => `<footer class="term-foot"><span>shop · 12s</span>${action}</footer>`;
+const TYPING = [
+  {value:'free',name:'At any time',html:FOOT('')},
+  {value:'take',name:'After Take over',html:FOOT('<button class="minibtn">Take over</button>')}
+];
 const MIN = 8,MAX = 32;
 
 module.exports = function createSettings({look,kit}) {
@@ -26,9 +27,12 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
     <div class="term-pair">${side('light')}${side('dark')}</div>
     <h3>Text</h3>${row('Font',pick('font','Font'))}
     <div class="settings-row"><span>Size</span><div class="term-size"></div></div>
-    <h3>Typing</h3>${row('You can type',pick('typing','You can type'))}`;
+    <h3>Typing</h3><div data-place="typing"></div><p>After <b>Take over</b>, a stray key never reaches the program.</p>`;
   const find = query => box.querySelector(query),button = name => find(`[data-pick=${name}]`);
   const follow = find('[data-follow]');
+
+  const typing = kit.examples({label:'You can type in the terminal of an agent',place:'chat',options:TYPING,choose:value => look.set({typing:value})});
+  find('[data-place=typing]').replaceWith(typing.box);
 
   const size = kit.numberField({label:'Size of the text',min:MIN,max:MAX,unit:'px',change:value => look.set({size:value})});
   const back = Object.assign(document.createElement('button'),{type:'button',className:'icon-button',title:'Take the size of the chat again',innerHTML:kit.textIcon('undo')});
@@ -54,7 +58,6 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
   // Each menu: its rows, and what the chosen row changes.
   const menus = {
     always:() => ({items:Object.entries(SIDES).map(([id,name]) => ({name,current:look.get().always === id,change:{always:id}}))}),
-    typing:() => ({items:Object.entries(TYPING).map(([id,texts]) => ({...texts,current:look.get().typing === id,change:{typing:id}}))}),
     light:() => themeMenu('light'),
     dark:() => themeMenu('dark'),
     font:fontMenu
@@ -116,7 +119,7 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SID
       show(id,`${swatch(now[id])}<span>${esc(nameOf(now[id]))}</span>`);
     }
     show('font',now.font === 'chat' ? AS_CHAT : inFont(now.font),[AS_CHAT,...fontNames().map(inFont)]);
-    show('typing',TYPING[now.typing].name,Object.values(TYPING).map(({name}) => name));
+    typing.show(now.typing);
     box.style.setProperty('--term-sample-font',`${letters}/${line} ${family}`);
     size.show(now.size === 'chat' ? parseFloat(getComputedStyle(find('.term-sample pre')).fontSize) || 11.5 : now.size);
     back.hidden = now.size === 'chat';

@@ -136,26 +136,20 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /**
      * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
-     * takes only the place of the chat, and the side panel stays. open() of the window half opens it, and its
+     * takes only the place of the chat, and the side panel stays. openPage() of the window half opens it, and its
      * rows are in the sidebar. rows(), choose(id), takeEscape(): see window-pages/index.js.
-     * Returns {view, head, open(id), moveTo(chat, keepFocus), close(), isOpen(), update(), search()}. update() draws the
+     * Returns {view, head, open(id), close(), isOpen(), update(), search()}. update() draws the
      * rows again, and search() puts the cursor into the field over them.
-     * moveTo() opens the page in another chat, with the side panel of that chat, and the way back stays the same. It
-     * returns true when the page is there already. Until the other chat is loaded, this page stays. keepFocus: the
-     * focus stays in the sidebar if it is there.
      */
     addPage({title,rows,choose,takeEscape,opened,closed,besidePanel,landing}) {
       const show = guard(choose);
-      const {remove,open,moveTo,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),opened:guard(opened ?? (() => {})),closed:guard(closed ?? (() => {})),besidePanel,landing});
+      const {remove,open,...page} = pages.add({id:'page-' + name,title,rows:guard(rows),choose:show,takeEscape:guard(takeEscape),opened:guard(opened ?? (() => {})),closed:guard(closed ?? (() => {})),besidePanel,landing});
       undo(remove);
-      own.page = {...page,
-        open(id, keepFocus) {
-          show(id);
-          // An error in choose() took the page away.
-          if (!own.error) open(keepFocus);
-        },
-        moveTo:(chat, keepFocus) => moveTo(chat,(demo, stays) => demo.openPage(name,undefined,stays),keepFocus)
-      };
+      own.page = {...page,open(id) {
+        show(id);
+        // An error in choose() took the page away.
+        if (!own.error) open();
+      }};
       return own.page;
     },
     /**
@@ -239,11 +233,21 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       insert:messageTools.insert,
       /** Puts files of any type on the shelf, as a drop of them does. */
       attach:messageTools.attach,
-      /** Whether the user records or talks with the agent. */
+      /** Whether the user records, or talks in a conversation and does not want to hear anybody now. */
       isRecording:messageTools.isRecording
     },
     /** Shows the microphone in the message field, for an agent that hears recordings. */
     addVoiceMessages() { undo(messageTools.addVoice()); },
+    /**
+     * Speaks for the agent in a conversation without buttons, which the user can start only while isOn(). level(): how loud
+     * the agent sounds now, from 0 to 1, or undefined while it is silent. talk(isTalking): a conversation began or ended.
+     * drop(): the user answered, so nobody wants to hear the rest. Returns {update(), remove()}: isOn() changed.
+     */
+    addSpeaker(speaker) {
+      const remove = messageTools.addSpeaker(guardAll(speaker));
+      undo(remove);
+      return {update:messageTools.update,remove};
+    },
     /**
      * Adds a view for a kind of file, in Files and in each view that shows files. matches(path) says which files it takes.
      * draw(box, {path, blob}) draws the content, and again after a change of the file. The user can select its text and
