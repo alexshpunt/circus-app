@@ -125,6 +125,45 @@ Add the ID of a page to open it directly, such as http://localhost:41785/#extens
 
 Edits in the browser save to the file, and changes of the file show in the browser. The editor itself loads from `embed.diagrams.net`, so it needs a network connection. The map stays in the browser and in the file.
 
+## Architecture from the code
+
+[tools/architecture](../tools/architecture/cli.mjs) reads the real structure out of the code of the app and of Circus Core: parts, modules, files and declarations, and which of them uses which. No model takes part, so the same code always gives the same result. Install its packages one time, and then show the page at http://localhost:41786/:
+
+```sh
+npm ci --prefix tools/architecture
+node tools/architecture/cli.mjs serve
+```
+
+- **Move**: drag the background and turn the wheel. The key `0` shows everything.
+- **Open**: press the chevron of a block, or press the block two times. **Open to** opens all blocks to one level.
+- **Select** a block to see what it uses and what uses it, or a line to see its single links. **Only neighbours** hides all other blocks.
+- **Checks** lists the faults. Press one to see it in the graph.
+- **Copy for an agent** copies the blocks on the screen as a Mermaid diagram.
+
+The page does not change by itself. When the code changed, it shows a button that reads the code again.
+
+| Command | Result |
+| --- | --- |
+| `show src/chat.js` | What a file, a folder or a declaration uses, and what uses it. Write a declaration as `src/chat.js#name` |
+| `map` | The whole architecture as Markdown with Mermaid. `map interface` gives one part |
+| `check` | All faults. The command fails if one of them is an error |
+| `check --since origin/develop` | Only the faults that this commit of the app did not have. It fails on errors and warnings |
+| `build` | The page, a JSON file and the Markdown files in `.local/architecture` |
+
+The rules of the check and the reason for each one are in [rules.mjs](../tools/architecture/rules.mjs). The tool looks for Circus Core in `../core`. To read a different folder or a commit, or packages of extensions too, write `.local/architecture/settings.json`:
+
+```json
+{"core": "../core", "coreRef": "origin/develop", "packages": ["../my-extension"]}
+```
+
+The tool runs only the assembly of the page and reads all other code, so it does not see these links:
+
+- a method that Rust or C# calls through a value, because it does not know the types
+- a name that the code puts together while it runs
+- the inside of shell and Python scripts: it sees only the files that they name
+
+After a change of the tool, run `node --test tools/architecture/test/*.test.mjs`.
+
 ## UI kit
 
 The UI kit is one page with the typical elements of the product, their states and ready combinations. It takes the styles, icons and menus from `src/`, so a change there shows in the kit too. Elements that the product does not have yet are marked as proposals. Their styles are in [proposals.css](../kit/proposals.css).
