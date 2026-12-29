@@ -50,7 +50,15 @@ function useVoice() {
   const inChat = at('.feedback-popup:not(.review-thread)'),inFile = at('#docFiles .review-thread');
   const row = popup => popup.locator('.sound-row'),mic = popup => popup.locator('[data-act=voice]');
   async function selectWord() {
-    await words.scrollIntoViewIfNeeded();
+    // The user scrolls up, or else the chat goes on to its last message while the players load.
+    const chat = await at('#chat').boundingBox();
+    await page.mouse.move(chat.x + 20,chat.y + chat.height / 2);
+    await page.mouse.wheel(0,-3000);
+    await page.waitForFunction(place => {
+      const top = place.getBoundingClientRect().top,isStill = window.lastTop === top;
+      window.lastTop = top;
+      return top > 0 && isStill;
+    },await words.elementHandle(),{polling:150});
     const box = await words.boundingBox();
     await page.mouse.dblclick(box.x + 15,box.y + 12);
     await inChat.waitFor();
