@@ -193,6 +193,16 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **The agent searches and downloads GIFs** with `hc gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `hc gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design.md#files-and-pages-in-an-answer).
 - **The prototype has samples** and no network.
 
+### Web search
+
+**Settings → Web search** chooses the service that searches the web for the agents, and takes the keys. The agents search with `hc websearch`.
+
+- **The core does the work.** The page runs `hc search-services`, a [built-in extension of Circus Core](https://github.com/alexshpunt/circus-core/blob/develop/crates/agent-host/src/extensions/commands/built-in/websearch/core.ts). So the list of the services is there, and an agent without the window has the same choice.
+- **One service searches, and the others wait.** The second key does not change the choice. A service without pictures leaves them to another one with a key, and the page tells it.
+- **The core tries a key before it saves it.** The form empties its field and the page never gets the key back.
+- **The page shows what is left**, as those of the voice do. Not each service tells it. Then the row has only the link to its website.
+- **The prototype has samples** and no network.
+
 ### Spoken messages
 
 An agent says a short message aloud with `hc voice say`. **Settings → Spoken messages** has the switch, the voice and where agents speak.

@@ -271,7 +271,7 @@ The buttons inside a search field are flat, because the field is a recess and a 
 - **A result with many values has a live sample,** such as the font, the size and the themes of the terminals. It follows each choice at once.
 - **A list of switches has an example at each switch,** as in **Questions** and **Extensions**. It fades when the switch is off. A built-in extension draws its own in `example.js`.
 - **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
-- **What nobody sees has no example:** passwords, the key for GIFs, the profiles of Workflow and the updates. A voice has **Listen**.
+- **What nobody sees has no example:** passwords, the keys for GIFs and for the web search, the profiles of Workflow and the updates. A voice has **Listen**.
 
 ## Archive
 

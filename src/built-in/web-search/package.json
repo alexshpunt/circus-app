@@ -1,0 +1,19 @@
+{
+  "name": "web-search",
+  "private": true,
+  "circus": {
+    "name": "web-search",
+    "title": "Web search",
+    "extensions": [
+      "./index.js"
+    ]
+  },
+  "files": [
+    "index.js",
+    "page.js",
+    "key-form.js",
+    "credit.js",
+    "samples.js",
+    "styles.js"
+  ]
+}
