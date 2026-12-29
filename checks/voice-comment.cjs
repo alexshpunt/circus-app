@@ -114,6 +114,7 @@ function useVoice() {
   await row(inChat).waitFor({state:'hidden'});
   await inChat.locator('.attachment-shelf .thumbnail').waitFor();
   assert.equal(await field.isVisible(),false);
+  await inChat.locator('.attachment-shelf .thumbnail').hover();
   await shot('only-voice');
   const [popupBox,wordsBox,areaBox] = await Promise.all([inChat,words,at('#chat')].map(place => place.boundingBox()));
   assert.ok(popupBox.y >= areaBox.y,'the window lies under the title bar');

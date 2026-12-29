@@ -93,8 +93,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   const focus = () => (hasField() ? input : box).focus(inFront);
   function paintField() {
     const isShown = hasField(),{activeElement} = document;
-    if (edit.classList.contains('spoken') !== isShown) return;
-    edit.classList.toggle('spoken',!isShown);
+    if (edit.classList.contains('without-field') !== isShown) return;
+    edit.classList.toggle('without-field',!isShown);
     if (activeElement === input || activeElement === box) focus();
   }
   function resize() {
