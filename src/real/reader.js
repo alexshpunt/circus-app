@@ -47,6 +47,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     request:undefined,
     // The steps that got a line and are not drawn with it yet.
     lined:[],
+    // Where the agent can fork the session: the IDs of its cursors by their side of a message, such as `after <ID>`.
+    cursors:new Map(),
     // The chat has a replay of the conversation or all of it.
     whole:false,
     // The agent has not answered the request for the replay yet.
@@ -279,6 +281,12 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       : status === 'cancelled' ? {cancelled:true} : {error:error?.message ?? 'The compaction failed'};
     if (last()) (last().compactions ??= []).push({...outcome,reason:'manual',at:now,time:stamp()});
   }
+  function takeCursor({cursorId,anchor,capabilities}) {
+    if (!anchor?.messageId) return;
+    const side = `${anchor.position} ${anchor.messageId}`;
+    if (capabilities?.fork) session.cursors.set(side,cursorId);
+    else if (session.cursors.get(side) === cursorId) session.cursors.delete(side);
+  }
   function addSummary({compactionId,content}) {
     const known = compactions.get(compactionId);
     if (known) known.summary += textOf(content);
@@ -306,6 +314,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     older.take({time,message:{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle'}}}});
     older.readWritten();
     for (const [id,known] of older.items()) others.set(id,known);
+    keepCursors(older.cursors);
     turns.unshift(...older.turns);
     session.first -= older.turns.length;
     session.before = before ?? undefined;
@@ -320,6 +329,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   function keep(known) {
     const own = new Set([...items()].map(([id]) => id));
     for (const [id,item] of known) if (!own.has(id)) others.set(id,item);
+  }
+  // Those of an older part or of the reader before. What this reader heard itself is newer.
+  function keepCursors(known) {
+    for (const [side,id] of known) if (!session.cursors.has(side)) session.cursors.set(side,id);
   }
   // The chat keeps the turns that it already shows. kept: the turn of the chat for a turn of this reader.
   function adopt(shown, kept) {
@@ -350,6 +363,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     terminal_output_chunk:steps.addOutput,
     state_update:takeState,
     replay_complete:endReplay,
+    cursor_update:takeCursor,
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
     usage_update({used,size}) { if (size) session.usage = {used:used ?? 0,size}; },
@@ -476,7 +490,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
+    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,keepCursors,
     promptOf:id => prompts.get(id),
     // The messages of the user that the agent has not shown yet.
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) && !entry.told || entry.command && entry.local),

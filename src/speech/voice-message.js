@@ -19,7 +19,11 @@ function showTake(phase,note=''){
   recorder.dataset.phase=phase;
   recorder.querySelector('.note').textContent=note;
   sendTake.disabled=phase!=='recording';
+  extensions.emit('recording');
 }
+// After Send the recording is a message on its way, so it stays when its chat leaves the screen. One that did not arrive
+// waits there for another try.
+function keepsTake(){return recorder.dataset.phase==='working'||!!take?.key}
 function failTake(reason){
   clock.cancel(take.timer);
   showTake('failed',reason);retryTake.focus();
@@ -93,7 +97,7 @@ function keepFailed(reason,{key,again}){
   take={key,again};failTake(reason);
 }
 function closeDictation(){
-  clock.cancel(take.timer);take.recorder?.cancel();take=null;
+  clock.cancel(take.timer);take.recorder?.cancel();take=null;recorder.dataset.phase='';
   closeSoundRow(recorder);
 }
 $('dictate').onclick=startTake;

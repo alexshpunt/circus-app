@@ -7,6 +7,7 @@ const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
+const findForkPlace = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
 // The user did not write this message.
@@ -27,13 +28,14 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
 /**
  * links: the connections of the page to the agent hosts.
  * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
+ * fork: the place in the session of another chat where this chat goes on, see forkPlace(). The first message makes the session.
  * state: the choices of the chat, shared with the composer.
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
+module.exports = function createRealChat({links,saved,fork,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
@@ -41,7 +43,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
-  let session = saved,place = saved && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch;
+  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
 
@@ -61,6 +63,8 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   const facts = () => link().agents().find(({id}) => id === state.harness);
   const options = () => conversation.options.length ? conversation.options : facts()?.options ?? [];
   const commands = () => conversation.commands.length ? conversation.commands : facts()?.commands ?? [];
+  // Until the session of a fork is there, the chat shows the one of its source.
+  const shownSession = () => session ?? fork?.session;
   const ask = (method, params) => link().request(state.harness,method,{sessionId:session,...params});
 
   function changed() {
@@ -166,12 +170,13 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     }
   }
   async function start() {
-    const target = placeOf(state),isKnown = session && place === target;
+    const target = placeOf(state),isKnown = (session || fork) && place === target;
     place = target;
     // A process that still stops would lose the message.
     await closing?.catch(() => {});
     const {harness,folder} = state,setup = {cwd:folder,mcpServers:[]};
     if (isKnown) {
+      if (fork) await makeFork(setup);
       // Without the start of the conversation the agent tells all of it.
       await ask('session/resume',{...setup,...(!conversation.whole && {replayFrom:{type:'start'}})});
       await meet();
@@ -189,6 +194,15 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     }
     conversation.exited = false;
     await setOptions();
+  }
+  // The agent copies the session of the source up to the place. It works on there meanwhile.
+  async function makeFork(setup) {
+    const params = {...setup,sessionId:fork.session,cursorId:fork.cursor};
+    const result = await link().request(state.harness,'session/fork',params);
+    session = result.sessionId;
+    fork = undefined;
+    conversation.becomeCopy();
+    follow();
   }
   // An agent tells its options with a session. The host knows them from the sessions before.
   async function learn() {
@@ -253,7 +267,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   }
 
   // It comes without the agent, so the next host has it at once.
-  const loadPart = before => link().page(state.harness,session,before).catch(error => {
+  const loadPart = before => link().page(state.harness,shownSession(),before).catch(error => {
     if (!error.isRestart) throw error;
     return loadPart(before);
   });
@@ -280,7 +294,8 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   async function countOlder(text, where) {
     const {before} = conversation;
     if (!before) return 0;
-    const [found] = await link().search({field:'chat '+session,words:[text],...where,limit:1,sessions:[{agent:state.harness,session,before}]});
+    const id = shownSession();
+    const [found] = await link().search({field:'chat '+id,words:[text],...where,limit:1,sessions:[{agent:state.harness,session:id,before}]});
     return found?.places ?? 0;
   }
 
@@ -312,23 +327,25 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       }
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
       const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
-      const goesBack = session && conversation.isLocal(id) && (hasOthers || !returns);
+      const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error.message);
-      // The line below the chat tells why an agent did not come.
+      // The line below the chat tells why an agent did not come. A chat without a session has no agent that could come.
       if (goesBack && !returns) {
         conversation.returned.pop();
         changed();
         throw error;
       }
-      if (goesBack && !error.isUnconnected || text.startsWith('/')) ui.failed(error.message);
+      if (goesBack && fork) ui.failed(`The chat did not fork: ${error.message}`);
+      else if (goesBack && !error.isUnconnected || text.startsWith('/')) ui.failed(error.message);
       changed();
     }
   }
   // A reload of the page breaks off a message that waits for its agent. The next page sends it.
   async function sendUnsent() {
     if (!unsent.length) return;
-    const {lines,since} = await link().history(state.harness,session);
+    // Nobody could get a message of a fork without a session.
+    const {lines,since} = session ? await link().history(state.harness,session) : {lines:[],since:new Date(0)};
     const arrived = new Set(lines.map(({direction,message}) => direction === 'to_agent' && message?.id));
     const left = unsent.filter(({id}) => !arrived.has(id));
     unsent = [];
@@ -379,8 +396,31 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     return {answer};
   }
 
+  // The history of the source up to the place. No agent has to run for it.
+  async function showSource() {
+    wanted.model = state.model;
+    wanted.level = state.level;
+    // Only the end of the whole conversation comes with its transcripts and the data of extensions.
+    const [page,end] = await Promise.all([loadPart(fork.before),loadPart()]);
+    if (!page.updates.length) throw new Error('The conversation of the source is not on this machine any more');
+    transcripts.take(end.transcripts);
+    conversation.takePage(page);
+    keepEntries(end.entries);
+    conversation.exited = true;
+    showOptions();
+  }
+
   return {
     conversation,open,send,
+    /**
+     * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
+     */
+    forkPlace(turn, answer, isEnd) {
+      if (isEnd && (turn.working || turn.waits)) return {problem:'Fork is possible when the answer is complete'};
+      const place = shownSession() && findForkPlace(conversation,turn,answer,isEnd);
+      if (place) return {session:shownSession(),...place};
+      return {problem:isEnd ? 'The agent gave no place for a fork here' : 'Fork is possible only at the end of the work'};
+    },
     /** Tells the agent something that the user did not write. It stands in the chat as a message of another agent does. */
     tell(from, text) {
       const message = `<hc from="${from}">${text}</hc>`;
@@ -418,7 +458,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
-    save:() => session && {session,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
+    save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -460,7 +500,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     stop() {
       const {request} = conversation;
       if (request) link().answer(state.harness,request.id,request.cancelled);
-      if (session && connecting) conversation.giveBackLocal();
+      if (shownSession() && connecting) conversation.giveBackLocal();
       if (session) link().notify(state.harness,'session/cancel',{sessionId:session});
       changed();
     },
@@ -481,6 +521,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       changed();
     },
     async restart() {
+      if (fork) return;
       conversation.interrupt();
       if (session) await ask('session/close');
       conversation.exited = true;
@@ -491,6 +532,14 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     // updatedAt: the last change of the session as its agent tells it, for a session from Open Session.
     // choice: the model and the level that the session must get.
     restore({updatedAt,asleep = false,choice,shown} = {}) {
+      if (fork) return showSource().then(() => {
+        ui.connected();
+        shown?.(true);
+        return sendUnsent();
+      },error => {
+        ui.connected(error);
+        throw error;
+      });
       Object.assign(wanted,choice);
       return connect(async () => {
         // Without our history the agent tells the conversation.

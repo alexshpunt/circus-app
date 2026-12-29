@@ -66,10 +66,14 @@ async function rename({page,row,choose,card,isFocused,current}) {
   const before = await current(),field = card.getByRole('textbox',{name:'Name'});
   await choose('Backend','Rename');
   assert.equal(await field.inputValue(),'Backend');
-  assert.equal(await card.innerText(),'','the card does not repeat what the user chose');
+  assert.deepEqual((await card.innerText()).match(/\w+/g),['Cancel','Apply'],'the card does not repeat what the user chose');
   await shot(page,'rename');
   await page.keyboard.type('Discarded');
   await page.keyboard.press('Escape');
+  assert.equal(await card.count(),0);
+  await choose('Backend','Rename');
+  await page.keyboard.type('Discarded');
+  await card.getByRole('button',{name:'Cancel'}).click();
   assert.equal(await card.count(),0);
   await row('Backend').locator('.primary').press('F2');
   await page.keyboard.type('Payments');
@@ -122,7 +126,7 @@ async function changeIcon({page,tree,row,choose}) {
     await page.keyboard.press('Escape');
     assert.equal(await mark(name),before,'Escape brings the old icon back');
     await open();
-    await page.keyboard.press('Enter');
+    await piece.getByRole('button',{name:'Apply'}).click();
     assert.equal(await piece.count(),0);
     assert.notEqual(await mark(name),before);
   }
@@ -135,6 +139,27 @@ async function fork({page,tree,row,choose,current}) {
   assert.equal(await current(),'Fork: Payments');
   const names = await tree.locator('.row .name').allTextContents();
   assert.equal(names.indexOf('Fork: Payments'),names.indexOf('Payments') + 1);
+}
+
+// The button below an answer opens a chat that ends with this answer. The chat before has two messages of the user.
+async function forkFromAnswer({page,app,tree,row,current}) {
+  const source = 'Fork: Payments',name = 'Fork: '+source;
+  assert.equal(await current(),source);
+  await app.locator('#paneTitle').filter({hasText:source}).waitFor();
+  const bubbles = app.locator('#chat .bubble'),first = app.locator('#chat .turn').first();
+  await bubbles.nth(1).waitFor();
+  assert.equal(await app.locator('.turn>.acts [data-fork]').count(),0,'a message of the user has no Fork');
+  const words = await bubbles.first().innerText();
+  await first.getByRole('button',{name:'Fork from this answer'}).focus();
+  await page.keyboard.press('Enter');
+  await row(name).waitFor();
+  assert.equal(await current(),name);
+  const names = await tree.locator('.row .name').allTextContents();
+  assert.equal(names.indexOf(name),names.indexOf(source) + 1);
+  await app.locator('#paneTitle').filter({hasText:name}).waitFor();
+  assert.deepEqual(await bubbles.allInnerTexts(),[words]);
+  assert.equal(await app.locator('#input').inputValue(),'');
+  await shot(page,'fork-from-answer');
 }
 
 async function stopAndRestart({page,row,choice,choose,question,menu}) {
@@ -226,6 +251,7 @@ async function remove({page,row,choose,question,current}) {
     await resetName(view);
     await changeIcon(view);
     await fork(view);
+    await forkFromAnswer(view);
     await stopAndRestart(view);
     await remove(view);
     await clown(view);

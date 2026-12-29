@@ -5,9 +5,9 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 - **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. The menu opens no chat: the one on the screen stays there.
 - **Restart** ends the agent and starts it again with the same session. It asks first only while the agent works or waits for an answer. A sleeping agent has no process to restart, so the row is off.
 - **Fork** copies the whole conversation into a new chat right below, named "Fork: …", with the same model and level. Its row shows at once, because an agent needs some seconds for the copy. The new chat opens when it is ready, unless the user went to another chat meanwhile. If the agent refuses, the row goes and a message says why. The row is off while the agent works.
-- **Rename** opens a small card below the row with the name in it, the same [card](../src/sidebar/piece.js) as for a [project](./project-menu.md). Enter or a press elsewhere keeps the new name, Escape and an empty field keep the old one. A name from the user stays, also when the agent has another title for the session.
+- **Rename** opens a small card below the row with the name in it, the same [card](../src/sidebar/piece.js) as for a [project](./project-menu.md). **Apply**, Enter or a press elsewhere keeps the new name. **Cancel**, Escape and an empty field keep the old one. A name from the user stays, also when the agent has another title for the session.
 - **Reset to Default Name** takes the name from the user back. The chat shows the title from the agent again and follows its later titles. Circus keeps the last title from the agent while another name hides it, so a chat that sleeps gets its name back too. Until the agent gives a title, the first message is the default name. The row is off when the user chose no name. The same button stands next to the name in the panel that opens from the title of the chat, where Escape takes the reset back.
-- **Change Icon** opens [the choice of an icon](../src/icon-picker.js) below the row, the same as in the panel that opens from the title of the chat. **Agent icon** is the mark of the agent. **More icons** opens about 120 icons in groups with [a search](./design.md#two-sets-of-icons) and takes an image of the user. The row shows each choice at once. Enter or a press elsewhere keeps it, Escape brings the old icon back.
+- **Change Icon** opens [the choice of an icon](../src/icon-picker.js) below the row, the same as in the panel that opens from the title of the chat. **Agent icon** is the mark of the agent. **More icons** opens about 120 icons in groups with [a search](./design.md#two-sets-of-icons) and takes an image of the user. The row shows each choice at once. **Apply**, Enter or a press elsewhere keeps it, **Cancel** or Escape brings the old icon back.
 - **Copy Address** copies the address of the agent in Circus Core, such as `t7`, or `vps/t7` on another machine. The user gives it to another agent, which can then write to this one or read it. The message after the press names the address, and [the search](./search.md) finds the chat by it. An agent that starts again after **Sleep** has a new address, so the row is off without a process.
 - **Stop** ends the current turn, as Esc in the chat does. The agent stays ready.
 - **Sleep** ends the process of the agent, and the chat stays in its place with a gray icon and name. The next message wakes the agent with the same session. It asks first only while the agent works or waits for an answer. The helpers of the chat work on. If the agent does not stop, the chat is awake again and a message says so. **Archive** also ends the process, but moves the chat out of its place.
@@ -18,6 +18,16 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 **Turn Off Speech** stands below these while agents can [speak](./extensions.md#spoken-messages). It makes this chat silent at once and later, and **Turn On Speech** stands there then. This is the same choice as **Nobody speaks** in [the settings of the chat](./extensions.md#the-voice-of-one-chat), so both always agree. **Turn On Speech** brings back the voice that the chat had. An extension adds such a row.
 
 The questions of Restart, Sleep and Delete have **Don't ask again** and a switch in **Settings → Questions**.
+
+## Fork from an answer
+
+The button **Fork** below an answer opens a new chat with the conversation up to this answer. It stands right below its source and has an empty message field. The menu of the chat copies the whole conversation at once instead.
+
+- **The first message makes the session.** Before that the new chat only shows the history of its source, so no agent starts, and the user can still change the model. The agent then knows nothing of what came after the answer. A draft like this survives a restart of Circus.
+- **If the agent refuses,** the text goes back to the message field, and a message says why. The next Send tries again.
+- **The source does not change,** and its agent can work meanwhile. The files of the project stay as they are: a fork copies only the conversation.
+- **When it is off.** The title of the button says why: the answer is not complete, the agent works on after this text, or the agent gave [no place](./architecture.md#a-fork-goes-on-from-a-place-of-the-agent) for a fork here.
+- **Not below a message of the user.** The user decided it on 2026-12-29. To change a message, one edits it in the same chat.
 
 ## A menu for something else
 

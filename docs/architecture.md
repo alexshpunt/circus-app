@@ -35,6 +35,12 @@ Each chat has an agent process of its own. A crash, a restart or an update of on
 
 The agent keeps its session for the model. The host saves each message for the screen as it arrives, and it never reads the session files of an agent. A chat opens from this history at once, also while its agent sleeps. When the agent starts, the host adds what is missing. If the two differ, the agent wins. Messages that the agent forgot stay in the chat. [The search](./search.md) reads this history too, on each machine for itself.
 
+### A fork goes on from a place of the agent
+
+The agent marks the places where it can fork a session, with a cursor of ACP v2 before or after a message. The host keeps these marks in the history. So a chat that shows only the history knows its places too, and [a fork from an answer](./chat-menu.md#fork-from-an-answer) loads the part before its place without an agent. The mark after the last text of an answer comes first, and the mark before the next message of the user stands in for it, because some agents mark only those when they tell an earlier session again.
+
+The chat keeps `{session, cursor, before}` of its source until the first message. Then it asks for `session/fork` with the cursor and for a replay of the new session, which takes the place of the turns of the source. The IDs in a copy can be others, so the chat joins both from their end. An agent with ACP v1 has no cursors and forks only the whole session. A session of an agent that started before Circus took cursors has no marks until the agent tells it again.
+
 ### Any machine
 
 Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.

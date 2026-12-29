@@ -226,7 +226,7 @@ const createFrame=runner.open;
 function connectChat(frame){
   const {owner,topic}=frame,demo=api(frame);
   demo.projects={...owner.projects,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
-    isWithUser:()=>!!topic.withUser,giveBack:()=>owner.projects.giveBack(topic)};
+    isWithUser:()=>!!topic.withUser,giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
   demo.onZoom=percent=>{
     owner.projects.zoom(percent);
     for(const f of frames.keys())if(f.owner===owner&&api(f)?.projects&&api(f).zoom.percent!==percent)api(f).zoom.restore(percent);
@@ -270,15 +270,16 @@ function enableProjects(owner,initial){
     // An agent works on also when its chat is not open in this window.
     async sleep(item){
       const {real,state}=sessionOf(item)??{};
-      if(real&&runner.agents)await runner.agents.on(state.machine).request(state.harness,'session/close',{sessionId:real.session});
+      if(real?.session&&runner.agents)await runner.agents.on(state.machine).request(state.harness,'session/close',{sessionId:real.session});
     },
-    isReal:item=>!!sessionOf(item)?.real,
+    // A fork from an answer has no session before its first message.
+    isReal:item=>!!sessionOf(item)?.real?.session,
     // The turns of a chat of the samples.
     historyOf:item=>sessionOf(item)?.history??item.history,
     // Where the agent of a chat keeps its session.
     sessionOf(item){
       const {real,state}=sessionOf(item)??{};
-      return real&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
+      return real?.session&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
     // The address of the agent of a chat in Circus Core, as other agents use it: t7, or vps/t7 on another machine.
     async addressOf(item){
@@ -300,6 +301,7 @@ function enableProjects(owner,initial){
     async fork(item){
       const {real,state,history=item.history}=sessionOf(item)??{};
       if(!real)return {state:{folder:item.path||'~',...state,harness:item.harness},history:structuredClone(history??[])};
+      if(real.fork)return {state:{...state},real:{fork:real.fork}};
       const params={sessionId:real.session,cwd:state.folder,mcpServers:[]};
       const {sessionId}=await runner.agents.on(state.machine).request(state.harness,'session/fork',params);
       // Codex gives a fork its default model, so the new chat sets the options again.

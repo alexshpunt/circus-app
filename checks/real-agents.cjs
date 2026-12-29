@@ -221,6 +221,38 @@ const scenarios = {
     }
   },
 
+  async 'a fork from an earlier answer knows nothing of what came after it'({page,app,chat,model,reload}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
+    model.answer('And cups?','There are six cups.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    await app.locator('[data-fork]:enabled').waitFor();
+    await chat.send('And plates?');
+    await chat.answered('I count');
+    assert.ok(await app.locator('[data-fork]').last().isDisabled(),'the answer goes on');
+    // The source works on meanwhile.
+    await app.locator('[data-fork]').first().click();
+    await app.locator('#paneTitle').filter({hasText:'Fork: '}).waitFor();
+    const start = ['How many mugs?','There are twelve mugs.'];
+    assert.deepEqual(await chat.texts(),start);
+    await reload();
+    await chat.answered('There are twelve mugs.');
+    assert.deepEqual(await chat.texts(),start,'the fork survives a reload');
+    await chat.send('And cups?');
+    await chat.answered('There are six cups.');
+    assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
+    assert.deepEqual(model.known.at(-1),[...start,'And cups?']);
+    rest.resolve();
+    await reload();
+    await chat.answered('There are six cups.');
+    assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
+    await app.locator('#projects .row:not(.group)').filter({hasNotText:'Fork: '}).filter({hasText:'mugs'}).locator('.primary').click();
+    await chat.answered('I count nine plates.');
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
