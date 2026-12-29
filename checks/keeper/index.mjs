@@ -8,7 +8,7 @@
 import {execFileSync} from 'node:child_process';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {runAlone} from './alone.mjs';
+import {headlineOf,runAlone} from './alone.mjs';
 import {readChecks,readRuns} from './runs.mjs';
 import {checksIn,findCause,git,isInside} from './search.mjs';
 import {messageFor,tell} from './tell.mjs';
@@ -22,7 +22,7 @@ const config = JSON.parse(readFileSync(path.join(folder,'config.json'),'utf8'));
 process.chdir(new URL('../../',import.meta.url).pathname);
 
 const stateFile = path.join(folder,'state.json');
-// faults: open ones, {check, error, url, commit, told}. unstable: check -> the runs where it failed only once.
+// faults: open ones, {check, error, firstError, url, commit, told}. firstError is there if the check failed in another way on the commit. unstable: check -> the runs where it failed only once.
 // results: of the search that is not at its end, so a restart goes on with it.
 const state = existsSync(stateFile) ? JSON.parse(readFileSync(stateFile,'utf8')) : {faults:[],unstable:{},results:{},examined:{}};
 function save() {
@@ -78,7 +78,9 @@ async function examine(run,runs) {
     const pushes = pushesSince(check,run,runs);
     const commit = pushes.length ? await findCause(pushes,async one => one === run.commit ? false : (await resultOf(one,check,TRIES)).passed) : undefined;
     say(commit ? `${check} fails since ${short(commit)}` : `${check} fails, but no commit is the cause: it fails also where CI passed it, or it passed in none of the last runs`);
-    state.faults.push({check,error:(commit && commit !== run.commit && state.results[`${commit} ${check} ${TRIES}`]?.error) || error,url:run.url,commit});
+    // An earlier error can hide the one of the red run, so the message needs both when they differ.
+    const first = state.results[`${commit} ${check} ${TRIES}`]?.error;
+    state.faults.push({check,error,firstError:first && headlineOf(first) !== headlineOf(error) ? first : undefined,url:run.url,commit});
     save();
   }
   state.results = {};

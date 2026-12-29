@@ -56,6 +56,7 @@ What it does in the special cases:
 | A merge breaks a check that passes on both sides | The chat that merged gets the message, because it had both sides. The message says so |
 | The commit adds a check that fails at once | This commit is the cause. The message says that the check itself can be wrong |
 | A commit of a branch lacks a repair of `develop` | It gets no blame for the old fault: the search goes over the pushes first, then over the commits of one push |
+| The check failed in another way on the commit that broke it | The message has both errors, because the first can hide the second |
 | The check fails also on the commit where CI passed it | No commit is the cause, such as when a service in the network changed. The keeper prints it and tells nobody |
 | A job of CI fails outside of the checks | It counts as unstable. The next push starts a new run |
 | The Windows check is red | It cannot run here, and the keeper starts no rerun on GitHub, because this can need the approval of a person. The last commit that changed its files gets the message, with the names of the others. The message says that the check ran only one time |

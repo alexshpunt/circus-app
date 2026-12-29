@@ -37,6 +37,9 @@ export function errorIn(output,check) {
   return (end < 0 ? own.slice(-LINES_OF_ERROR) : own.slice(0,LINES_OF_ERROR)).join('\n');
 }
 
+/** The line that names the error, without its numbers: line numbers and times change from commit to commit. */
+export const headlineOf = error => (error.split('\n').find(line => /error/i.test(line)) ?? error).replace(/\d+/g,'');
+
 /**
  * @param {string[]} program Gets the commit and the script, and runs the script in a checkout of this commit.
  * @returns {Promise<{passed: boolean, error?: string}>} A check that the commit does not have cannot fail there, so it passes.

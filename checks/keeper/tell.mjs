@@ -16,7 +16,8 @@ function reasonFor({commit,candidates}) {
 }
 
 export function messageFor(commit,faults) {
-  const errors = faults.map(({check,error,url}) => `${check}, ${url}\n${error ?? 'The error is in the log of this run.'}`);
+  const errors = faults.map(({check,error,firstError,url}) => `${check}, ${url}\n${error ?? 'The error is in the log of this run.'}`
+    + (firstError ? `\n\nOn commit ${nameOf(commit)} itself, ${check} failed in another way. So that error hid the one above, or a later commit brought the one above:\n${firstError}` : ''));
   return `Commit ${nameOf(commit)} broke ${faults.length > 1 ? 'these checks' : 'a check'} on develop: ${faults.map(({check}) => check).join(', ')}.
 ${reasonFor(faults[0])}
 Repair it with the next commit on develop. Revert the commit first only if it stops the work of the user. If develop has the repair already, there is nothing to do. You get no second message about this fault.

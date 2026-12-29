@@ -11,13 +11,13 @@ import {fileURLToPath} from 'node:url';
 import {readLog} from './keeper/runs.mjs';
 
 const ROOT = fileURLToPath(new URL('../',import.meta.url)),OPEN = 't7';
-// Each check of the played repository fails when its file in broken/ is there. "once" fails in CI and passes alone.
-const CHECK_RUNNER = `import {existsSync} from 'node:fs';
+// Each check of the played repository fails when its file in broken/ is there. The file can have the words of the error.
+const CHECK_RUNNER = `import {existsSync,readFileSync} from 'node:fs';
 let status = 0;
 console.log('ok   build 0.1s');
 for (const name of ['live',...process.argv.slice(2)]) {
   const isBroken = existsSync('broken/' + name);
-  if (isBroken) { console.log('Error: ' + name + ' sees no button'); status = 1; }
+  if (isBroken) { console.log('Error: ' + (existsSync('broken/' + name) && readFileSync('broken/' + name,'utf8') || name + ' sees no button')); status = 1; }
   console.log((isBroken ? 'FAIL ' : 'ok   ') + name + ' 0.1s');
 }
 process.exitCode = status;`;
@@ -158,6 +158,14 @@ test('a fault in the middle of five commits goes to the chat of its commit, one 
   look();
   assert.equal(messages().length,1);
   assert.equal(alone().length,searched,'A known fault starts no second search.');
+});
+test('the message has the error of the red run, also when another error hid it on the commit',t => {
+  const {commit,push,look,messages} = start(t);
+  const cause = commit({files:{'broken/chat':'the page is empty'}});
+  commit({files:{'broken/chat':'two buttons'},chat:'other'});
+  push({failed:['chat']});
+  look();
+  goesTo(messages()[0],OPEN,cause.slice(0,7),'two buttons','the page is empty');
 });
 test('a fault that comes back after its repair is a new one',t => {
   const {commit,push,look,messages} = start(t);
