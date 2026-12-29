@@ -10,20 +10,21 @@ const NO_PURIFIER = ['dompurify','module.exports={sanitize:html=>html}'];
 const kitOf = read => `// The parts of Circus that need no page.\nmodule.exports=${joinModules([...readModules(read,OF_KIT),NO_PURIFIER])}(${JSON.stringify(ENTRY)});\n`;
 
 /**
- * read: reads a file of src. Returns [{name, title, source, window, example, instructions, files}]. source is the body of a function
+ * read: reads a file of src. Returns [{name, title, source, window, example, instructions, packages, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. example: one
  * that shows in the settings what the extension adds, or undefined if the user sees nothing of it. instructions: lines for the agents, or
- * undefined. files: {path: text} of the half for hc, or undefined: the files in TypeScript, those in `shared`,
+ * undefined. packages: what the agent host downloads, or undefined. files: {path: text} of the half for hc, or undefined: the files in TypeScript, those in `shared`,
  * which both halves use, and circus.cjs if a file imports it. The require() of a script
  * knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
-    const {circus: {name, title, extensions, window, instructions, core, shared = []}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
+    const {circus: {name, title, extensions, window, instructions, packages, core, shared = []}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
     const isOfCore = file => file.endsWith('.ts');
     const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore),...shared].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
     if (core && Object.values(forCore).some(text => text.includes(`"./${KIT}"`))) forCore[KIT] = kitOf(read);
-    const factories = files.filter(file => !isOfCore(file)).map(file =>
+    // The watcher runs the programs in this folder, see circus.servers.
+    const factories = files.filter(file => !isOfCore(file) && !file.startsWith('server/')).map(file =>
       JSON.stringify(file) + ':function(module,exports,require){\n' + read(`${FOLDER}${folder}/${file}`) + '\n}');
     const sourceOf = scripts => `const files={${factories.join(',')}},loaded={};
 function load(file,from){
@@ -37,6 +38,6 @@ function load(file,from){
 }
 for(const script of ${JSON.stringify(scripts)})load(script,'')(circus);`;
     return {name, title, source: sourceOf(extensions), window: window && sourceOf([window]),
-      example: files.includes('example.js') ? sourceOf(['./example.js']) : undefined, instructions, files: forCore};
+      example: files.includes('example.js') ? sourceOf(['./example.js']) : undefined, instructions, packages, files: forCore};
   });
 }

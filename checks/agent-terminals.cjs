@@ -215,7 +215,7 @@ let failed;
   await page.mouse.down();
   await page.mouse.move(space.x + space.width / 2,space.y + space.height * .8,{steps:4});
   await page.mouse.move(space.x + space.width / 2,space.y + space.height * .92,{steps:3});
-  await find('.drop-preview').waitFor();
+  await find('.drop-preview:visible').waitFor();
   await page.mouse.up();
   await find('.pane-tab',{hasText:'npm test'}).waitFor();
   await page.waitForTimeout(300);
