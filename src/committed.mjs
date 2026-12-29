@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, watch } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, watch } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -15,6 +15,8 @@ export const git = (...args) => execFileSync('git', ['-C', CHECKOUT, ...args], {
  * like the version of the app, and a commit that leaves the page as it is does not change it.
  */
 export function versionOf(commit = 'HEAD') {
+  // A copy of the files, such as the one of a check on another machine.
+  if (!existsSync(join(CHECKOUT, '.git'))) return 0;
   return Number(git('rev-list', '--count', git('rev-list', '-1', commit, '--', ...SOURCES)));
 }
 
