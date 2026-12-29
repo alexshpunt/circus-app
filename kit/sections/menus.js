@@ -6,7 +6,7 @@ const projectRows=(look,name)=>[
   {head:name,icon:projectIcon(look),color:projectColors[look.color]},
   {name:'Rename',key:'F2',icon:actionIcon('rename'),run:nothing},
   {name:'Change Icon',icon:projectIcon(look),run:nothing},
-  {name:'Change Color',icon:'<span class="color-dot" style="background:'+projectColors[look.color]+'"></span>',run:nothing},
+  {name:'Change Color',icon:actionIcon('palette'),run:nothing},
   {name:'Set Default Folder',value:'website',icon:actionIcon('folder'),run:nothing}];
 const chatRows=(name,agent,{color,note}={})=>[
   {head:name,icon:harness(agent),color,note},

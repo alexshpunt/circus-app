@@ -32,6 +32,7 @@ module.exports = function createTerminalSamples({title,clock,changed}) {
     };
     const program = run(io);
     all.push(Object.assign(one,{
+      text:() => past,
       attach(screen) {
         Object.assign(io,{cols:screen.cols,rows:screen.rows});
         if (past) screen.show(past);
@@ -98,7 +99,7 @@ module.exports = function createTerminalSamples({title,clock,changed}) {
       return own.filter(({isRunning}) => isRunning).concat(own.filter(({isRunning}) => !isRunning));
     },
     attach:(id, options) => find(id).attach(options),
-    output:async() => '',
+    output:async id => find(id).text(),
     async stop(id) {
       await new Promise(done => setTimeout(done,600));
       if (scene === 'fault') throw new Error('The agent did not answer in 10 s.');

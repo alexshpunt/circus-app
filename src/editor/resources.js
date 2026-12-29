@@ -121,7 +121,7 @@
       const hit=view.posAtCoords({left:e.clientX,top:e.clientY});
       if(hit)view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(hit.pos))));
     }
-    insert(e.dataTransfer.files,inline);
+    insert(e.dataTransfer.files);
   },true);
 
   const preview=require('editor/image-viewer')({opening:()=>hide()});

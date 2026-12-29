@@ -151,7 +151,7 @@ async function check(browser, native) {
     const now = await iconOf(projectRow(tree,'Product launch'));
     assert.equal(await iconOf(look.locator('.menu-head')),now);
     assert.equal(await iconOf(look.getByRole('menuitem',{name:'Change Icon'})),now);
-    assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(121, 89, 185)');
+    if (process.env.SHOTS) {await page.waitForTimeout(400); await page.screenshot({path:process.env.SHOTS+'/project-menu.png'})}
     await key('Escape');
     assert.equal(await at('.sidebar-menu').locator('*').count(),0,'a closed menu is empty');
     // A press on the icon opens the project, as on its name. It never edits.
@@ -192,7 +192,40 @@ async function check(browser, native) {
     await change('Development','Change Color');
     assert.ok(await pick('No color').isChecked());
     assert.ok((await piece.locator('legend').boundingBox()).width <= 1,'the card does not repeat what the user chose');
+    assert.ok(await piece.locator('.color-picker').isHidden());
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-color.png'});
+    // The rainbow at the end of the row opens the picker for any other color.
+    const custom = piece.getByRole('button',{name:'Custom color'}),value = piece.getByLabel('Color value'),format = piece.locator('.color-format');
+    const devCard = settings.locator('../..');
+    await custom.press('Enter');
+    assert.equal(await custom.getAttribute('aria-expanded'),'true','Enter opens the picker and keeps the card');
+    await value.fill('rgb(192, 38, 211)');
+    const magenta = await surface(devCard);
+    assert.notEqual(magenta,neutral,'the project shows the color at once');
+    assert.equal(await format.innerText(),'RGB');
+    await format.click();
+    const still = async name => {await page.waitForTimeout(400); await page.screenshot({path:`${process.env.SHOTS}/${name}.png`})};
+    if (process.env.SHOTS) await still('project-color-formats');
+    await piece.getByRole('menuitemradio',{name:'HEX'}).click();
+    assert.equal(await value.inputValue(),'#c026d3');
+    // A press elsewhere in the card closes only the menu.
+    await format.click();
+    await piece.locator('.color-hue').click();
+    assert.equal(await piece.getByRole('menuitemradio').count(),0);
+    await value.fill('#c026d3');
+    if (process.env.SHOTS) await still('project-custom-color');
+    const [colorBox,sidebarBox] = await Promise.all([piece,tree.locator('nav')].map(place => place.boundingBox()));
+    assert.ok(colorBox.y >= sidebarBox.y && colorBox.y + colorBox.height <= sidebarBox.y + sidebarBox.height,'the open card stays in the sidebar');
+    await key('Escape');
+    assert.equal(await piece.count(),0);
+    assert.equal(await surface(devCard),neutral,'Escape brings the old color back');
+    await change('Development','Change Color');
+    await custom.click();
+    await value.fill('#c026d3');
+    await key('Enter');
+    assert.equal(await surface(devCard),magenta);
+    await change('Development','Change Color');
+    assert.ok(await custom.evaluate(el => el.classList.contains('chosen')));
     await pick('Coral').check();
     assert.equal(await pathOf(),star,'the color is only for the card');
     await input.click();
@@ -540,7 +573,12 @@ async function check(browser, native) {
     assert.equal(await at('#folder .path').innerText(),'Automatic');
     await named('New project').click();
     await tree.locator('#new-name').fill('Personal');
-    await key('Enter');
+    const dialogColors = tree.locator('dialog .color-choices');
+    await dialogColors.getByRole('button',{name:'Custom color'}).click();
+    await dialogColors.getByLabel('Color value').fill('#c026d3');
+    if (process.env.SHOTS) await still('new-project-color');
+    await tree.locator('#new-name').press('Enter');
+    assert.notEqual(await surface(card('Personal')),neutral,'a new project gets its custom color');
     await projectRow(tree,'Personal').press('ArrowLeft');
     await key('ArrowLeft');
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');

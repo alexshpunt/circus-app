@@ -9,13 +9,15 @@ const createTyped = require('./typed');
 const {nameOf} = require('./text');
 
 const TICK = 1000;
+// The colors and other signs of the program in its output.
+const CODES = /\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[\d;?]*[ -/]*[@-~]|[ -/]*[0-~])/g;
 
 /** Returns {paint(), show(), drawEntry(box), entryKey()}. */
 module.exports = function createTab(circus, look) {
   const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen});
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen,contents});
   // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
   const act = {
@@ -158,6 +160,16 @@ module.exports = function createTab(circus, look) {
   function goTo(id) {
     if (own.has(id)) own.open(id);
     else if (work.find(id)) choose(id);
+  }
+  /** For the search of the side panel. */
+  function contents() {
+    return work.known().map(terminal => ({name:nameOf(terminal),note:terminal.command === nameOf(terminal) ? '' : terminal.command,icon:'terminal',
+      lines:async () => (await chat.terminals.output(terminal.id)).replace(CODES,'').split(/\r?\n/).filter(line => line.trim()),
+      open() {
+        if (own.has(terminal.id)) return void own.open(terminal.id);
+        openHere();
+        choose(terminal.id,true);
+      }}));
   }
   function show() {
     // A tab that the user just closed gives its terminal back first.

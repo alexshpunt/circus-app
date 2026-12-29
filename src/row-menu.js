@@ -54,9 +54,10 @@ module.exports = function createRowMenu({root,name}) {
     // The gradients of an icon have fixed names. In a hidden menu they would take the color from the same icon elsewhere.
     menu.replaceChildren();
   }
+  // The focus goes back first. If its row went away with the focus, a card around the menu would close too.
   function leave() {
-    close();
     before?.focus?.({preventScroll:true});
+    close();
   }
   menu.addEventListener('click',event => {
     const row = event.target.closest('button:enabled');
@@ -67,7 +68,7 @@ module.exports = function createRowMenu({root,name}) {
   root.addEventListener('pointerdown',event => {
     // The button can be in a tree of its own, where target is only the host.
     const path = event.composedPath();
-    if (!path.includes(button) && !path.includes(menu)) close();
+    if (isOpen && !path.includes(button) && !path.includes(menu)) leave();
   });
   // A press in a chat, which is a page of its own.
   menu.addEventListener('focusout',({relatedTarget}) => {
@@ -86,7 +87,7 @@ module.exports = function createRowMenu({root,name}) {
   return {draw,open,close,isOpen:() => isOpen};
 };
 // The first rules are those of the popups in kit.css. The sidebar has a tree of its own without them.
-module.exports.css = `${require('no-color')}
+module.exports.css = `
 .row-menu {position:fixed;z-index:50;display:none;box-sizing:border-box;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
 .row-menu.show {display:block}
 .row-menu .pop-row {display:flex;align-items:center;gap:10px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:6px;background:none;cursor:pointer}
@@ -120,8 +121,6 @@ module.exports.css = `${require('no-color')}
 /* An icon can come from any set. It always has the box of 16px. */
 .row-menu .mark {display:grid;place-items:center;flex:none;width:16px;height:16px}
 .row-menu :is(svg,.harness,.project-icon) {flex:none;width:16px;height:16px}
-.row-menu .look-none {width:14px;height:14px}
-.row-menu .color-dot {width:14px;height:14px;border-radius:50%;box-shadow:var(--raised-edge)}
 /* It also opens over the preview of a picture. */
 .row-menu.picture-menu {z-index:200;min-width:150px}
 .picture-menu:not([hidden]) {display:block}

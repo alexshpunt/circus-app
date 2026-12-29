@@ -10,21 +10,17 @@ function chatIcon({appearance,harness}) {
 // Lay the color over the card and the chat header, so every state keeps its own background.
 function chatTint(color) {
   if (!color) return '';
-  const tint = `color-mix(in srgb,${projectColors[color] ?? color} 12%,transparent)`;
+  const tint = `color-mix(in srgb,${colorValue(color)} 12%,transparent)`;
   return `linear-gradient(${tint},${tint})`;
 }
 // The top of the chat is the white of the paper with 2% of the color of the chat.
 // Computed from a pure white, every color looked bluish next to the cream around it.
 function chatPaper(color) {
   if (!color) return '';
-  const hex = (projectColors[color] ?? color).match(/#\w{6}/)[0]; // The first one is for Paper.
+  const hex = colorValue(color).match(/#\w{6}/)[0]; // The first one is for Paper.
   const channels = [1,3,5].map(i => parseInt(hex.slice(i,i+2),16));
   const top = Math.max(...channels), range = top - Math.min(...channels) || 1;
   return `rgb(${[255,253,249].map((white,i) => Math.round(white*(1 - .02*(top - channels[i])/range))).join(' ')})`;
-}
-// The main button of the composer sets its own lightness.
-function chatAccent(color) {
-  return color ? projectColors[color] ?? color : '';
 }
 function chatFill({appearance}) {
   return appearance?.color ? `background-image:${chatTint(appearance.color)}` : '';
@@ -48,6 +44,7 @@ const lookOf = item => ({
   },
   tint:chatTint,
   paper:chatPaper,
-  accent:chatAccent,
+  // The main button of the composer sets its own lightness.
+  accent:colorValue,
   draw:icon => chatIcon({appearance:{icon},harness:item.harness})
 });

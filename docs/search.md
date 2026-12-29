@@ -1,6 +1,6 @@
 # Search
 
-**Ctrl+Shift+F** searches all chats, and **Ctrl+F** searches the open chat. The place of the key counts, so both also work with a Russian layout. In a terminal Ctrl+F belongs to the program.
+**Ctrl+Shift+F** searches all chats, and **Ctrl+F** searches the open chat. With the focus in the side panel they search [this panel](#the-side-panel): all its tabs, or the open one. The place of the key counts, so both also work with a Russian layout. In a terminal Ctrl+F belongs to the program.
 
 ## All chats
 
@@ -27,6 +27,21 @@ The bar opens under the header, on one line with the field of the sidebar, and t
 - A selected text is the first search. Otherwise the last one comes again.
 - Without a result the bar offers the steps, with the number of places in them, and the search over all chats. An empty new chat has nothing to search, so Ctrl+F goes to all chats there.
 - Escape closes the bar and returns to the message field.
+
+## The side panel
+
+The user looks for a word that was on the screen some minutes ago, and does not remember in which tab. So one field searches everything that the panel can show, and not only the tab **Resources**.
+
+- **How it opens.** The magnifier in the row of tabs, or Ctrl+Shift+F with the focus in the panel. The list lies over the current tab and all panes. It is not a tab of its own, so Escape leads back to the same place.
+- **What it finds.** The open tabs and all terminals, also those that no tab shows now. Then the questions, pictures, files, quotes and links of the whole chat, also from the part that is not loaded. All words have to be in the name or in one line.
+- **What it does not find.** The text of a closed tab or of a file that no tab shows, and words in a picture or a film. A web page in the browser is read only while it runs.
+- **A row shows its line** with the words marked. A press opens the tab with the bar of Ctrl+F, at this line. A thing of the chat opens as in Resources.
+- **Nothing hides a gap.** A tab or a terminal that did not answer has its name in the list, with **Try again**. Without a result the list offers the search over all chats.
+- **Keys** are those of the search over all chats: the arrows, Enter for the first result, and Escape to the field, to an empty field and back to the tab.
+
+Ctrl+F opens a bar over the tab, and the view makes room for it. It looks for the text as the user typed it, from the top down. When the words stand apart, it finds each of them and begins in the first line that has all. Enter or F3 goes to the next place, and with Shift to the one before. The bar closes with its tab.
+
+The search reads the elements of a view. A page in a frame and a web page of the browser search their own text and light it up themselves ([find.js](../src/live-page/find.js)). A terminal draws only the lines near the screen, so its engine gives all of them. In a terminal Ctrl+F belongs to the program, and only Ctrl+Shift+F leads to its lines.
 
 ## A page over the chats
 

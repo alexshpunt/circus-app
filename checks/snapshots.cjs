@@ -105,7 +105,7 @@ const {openView} = require('./lib/panel.cjs');
   await draw('.browser .review-page',[.88,.045]);
   assert.match(await at('.browser .address').inputValue(),/checkout$/);
   await menu.locator('[data-act=quote]').click();
-  await at('.composer img, #composer img, .attachments img').first().waitFor();
+  await at('#composer .ProseMirror img:not(.ProseMirror-separator)').first().waitFor();
   await shot('quote');
 
   // A sheet and a terminal work the same.

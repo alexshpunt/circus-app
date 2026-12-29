@@ -1,4 +1,4 @@
-module.exports=`${require('look-choices')}${require('icon-picker').css}
+module.exports=`${require('look-choices')}${require('icon-picker').css}${require('color-choice').css}
 #chatHeader {position:relative}
 #paneTitle {
   display:flex;align-items:center;gap:8px;min-width:0;min-height:var(--action-hit);
@@ -30,12 +30,6 @@ module.exports=`${require('look-choices')}${require('icon-picker').css}
 #chatLook #chatName {
   width:100%;height:32px;margin-top:4px;padding:0 8px;border:0;border-radius:6px;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit;outline:none;
-}
-#customColor span {background:var(--rainbow)}
-#customColor.chosen {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-#customColor.chosen span {
-  background:radial-gradient(circle,var(--custom) 4px,var(--composer) 4.5px 5.5px,transparent 6px),
-    var(--rainbow);
 }
 #exportChat {justify-self:start;height:32px;padding:0 12px;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge);cursor:pointer}
 #exportChat:hover {background:var(--raised-hover)}

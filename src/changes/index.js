@@ -91,6 +91,13 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     for (const note of annotations) if (!note.doc.shot) place(note);
   }
 
+  panels.addToSearch({name:'Changes',owns:key => key === root.id,read:() => !document.getElementById('tab-' + root.id) ? [] : docs.map(doc => ({
+    name:fileName(doc.name),note:'Changes',icon:'changes',lines:() => diffText(doc.changes).split('\n'),
+    open() {
+      openPanel();
+      if (only) showOnly(null);
+      doc.element.open = true;
+    }}))});
   // The page holds the view only after it opens, so a chat that never shows its changes pays nothing for them.
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);

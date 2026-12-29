@@ -103,6 +103,9 @@
   "find-field": [
     "../../find-field.js"
   ],
+  "find-places": [
+    "../../find-places.js"
+  ],
   "chat-find": [
     "../../chat-find.js"
   ],
@@ -117,6 +120,12 @@
   ],
   "editor/attachment-shelf": [
     "../attachment-shelf.js"
+  ],
+  "editor/remove-cross": [
+    "../remove-cross.js"
+  ],
+  "editor/inline-file": [
+    "../inline-file.js"
   ],
   "document-review/sound": [
     "../../document-review/sound.js"
@@ -174,6 +183,12 @@
   ],
   "color-picker/styles": [
     "../../panels/color-picker-styles.js"
+  ],
+  "color-formats": [
+    "../../panels/color-formats.js"
+  ],
+  "color-choice": [
+    "../../color-choice.js"
   ],
   "color-picker": [
     "../../panels/color-picker.js"
@@ -598,6 +613,21 @@
   "workspace/tile-styles": [
     "../../workspace/tile-styles.js"
   ],
+  "panel-find/parts": [
+    "../../panel-find/parts.js"
+  ],
+  "panel-find/bar": [
+    "../../panel-find/bar.js"
+  ],
+  "panel-find/list": [
+    "../../panel-find/list.js"
+  ],
+  "panel-find/styles": [
+    "../../panel-find/styles.js"
+  ],
+  "panel-find/index": [
+    "../../panel-find/index.js"
+  ],
   "panels/tiles": [
     "../../panels/tiles.js"
   ],
@@ -681,6 +711,9 @@
   ],
   "live-page/sheet": [
     "../../live-page/sheet.js"
+  ],
+  "live-page/find": [
+    "../../live-page/find.js"
   ],
   "live-page/inside": [
     "../../live-page/inside.js"

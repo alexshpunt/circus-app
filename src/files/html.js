@@ -113,7 +113,7 @@ function showPage(entry,{follow,lost,told = () => {},...view}) {
     onLeave:() => marks.lose(),
     onMessage({link,shortcut,loaded,...message}) {
       if (link) follow(link.href,link.outside);
-      if (shortcut) page.dispatchEvent(new KeyboardEvent('keydown',{key:shortcut.key,shiftKey:shortcut.shift,ctrlKey:true,bubbles:true,cancelable:true}));
+      if (shortcut) page.dispatchEvent(new KeyboardEvent('keydown',{key:shortcut.key,code:shortcut.code,shiftKey:shortcut.shift,ctrlKey:true,bubbles:true,cancelable:true}));
       marks.take(message);
       told(message);
       if (message.places) placed?.();
