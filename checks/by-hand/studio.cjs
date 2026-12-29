@@ -2,7 +2,7 @@
 // answers, and real viewers. The works are the samples of the studio. Neither CI nor run.mjs runs it, see "Creative Studio" in docs/extensions.md.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {chromium} = require('../lib/browser.cjs');
 const {startApp} = require('../lib/real-app.cjs');
@@ -51,6 +51,7 @@ let circus;
   page.setDefaultTimeout(12000);
   const VIEWERS = path.join(await findStudio(circus.home),'viewers');
   for (const kind of ['anim','3d','2d','sound']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
+  mkdirSync(project('game'));
   const programs = () => processesOf(circus.home).flatMap(({script,words}) => script.startsWith(SERVERS) ? [[script.slice(SERVERS.length),...words].join(' ').trim()] :
     script.startsWith(VIEWERS) ? ['a viewer'] : []);
   const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).length;
@@ -149,7 +150,7 @@ let circus;
       const state = captureSession();
       state.projects.root.children.push(...projects.map(([name,path], at) => ({type:'group',id:'n9' + at,name,path,expanded:true,children:[]})));
       window.captureSession = () => state;
-    },[['Animations','anim'],['Models','3d'],['Pictures','2d'],['Sounds','sound']].map(([name,kind]) => [name,project(kind)]));
+    },[['Animations','anim'],['Models','3d'],['Pictures','2d'],['Sounds','sound'],['Game','game']].map(([name,kind]) => [name,project(kind)]));
     await circus.reload();
     await page.getByText('Models',{exact:true}).first().waitFor();
     await shot('projects');
@@ -380,6 +381,42 @@ let circus;
     await filter.fill('');
     await drawn(app.locator('.studio-tab .studio-view:visible').filter({has:page.locator('iframe[title=bow]')}));
     await shot('in-panel');
+    await goBack();
+  });
+  await step('projects in subfolders',async () => {
+    for (const [folder,name] of [['parts/deep/audio','coin'],['other','gong']]) {
+      const home = path.join(project('game'),folder);
+      cpSync(path.join(VIEWERS,'sound/tests/project'),home,{recursive:true});
+      renameSync(path.join(home,'sounds/effects/bell.js'),path.join(home,`sounds/effects/${name}.js`));
+    }
+    await page.getByRole('button',{name:'Creative Studio'}).first().click();
+    await rows.getByText('Game/parts/deep/audio').waitFor({timeout:60000});
+    const coin = app.locator('.studio-view:visible').filter({has:page.locator('iframe[title=coin]')});
+    await find('coin');
+    await drawn(coin);
+    await shot('subfolder');
+    // No chat is in the project, so the project of the sidebar around it gets the new one.
+    await app.getByRole('button',{name:'Work in a chat'}).click();
+    await app.locator('.pop.show').getByText('New chat in Game').click();
+    await app.getByText('What are we working on?').waitFor();
+    model.answer('Make it brighter','It is brighter.');
+    await chat.send('Make it brighter');
+    await chat.answered('It is brighter.');
+    await drawn(coin);
+    // The folder of this chat has two projects.
+    await circus.reload();
+    restarted = Date.now();
+    await rows.getByText('coin').first().waitFor({state:'attached',timeout:60000});
+    await drawn(coin);
+    assert.equal(await rows.getByText('gong').count(),0,'the chat came back with another project');
+    await shot('subfolder-restart');
+    await goBack();
+    await page.getByRole('button',{name:'Creative Studio'}).first().click();
+    await find('gong');
+    await app.getByRole('button',{name:'Work in a chat'}).click();
+    await app.locator('.pop.show').getByText('Make it brighter').waitFor();
+    await shot('subfolder-chats');
+    await page.keyboard.press('Escape');
     await goBack();
   });
   await step('off',async () => {

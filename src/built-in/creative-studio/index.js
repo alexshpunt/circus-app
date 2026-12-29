@@ -134,7 +134,10 @@ module.exports = function showStudio(circus) {
     if (target) page.work(target.path,target.comments);
     // First Circus brings back the tabs from before the restart, so the chat shows what the user saw last.
     else setTimeout(() => {
-      if (!page.works() && store.mode.get(circus.chat.id) && project()) page.work();
+      if (page.works() || !store.mode.get(circus.chat.id)) return;
+      // The folder of the chat can have several projects: then the open file tells which one.
+      if (project()) page.work();
+      else if (panel.current()) page.work(panel.current());
     });
   });
 

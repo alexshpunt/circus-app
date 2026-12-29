@@ -151,10 +151,10 @@ module.exports = function createPage(circus,{getStore,fileOf,viewOf,sweep,panel,
     pickChat(fileOf(path).folder,workButton,chat => go(chat,path));
   }
   function pickChat(folder,anchor,done) {
-    const store = getStore(),here = circus.chat.id,start = store.starterOf(folder);
+    const store = getStore(),here = circus.chat.id,starter = store.starterOf(folder);
     const chats = store.chatsIn(folder).sort((a,b) => (b.id === here) - (a.id === here));
-    const items = [...chats.map(({id,name,icon}) => ({id,name,lead:icon})),...start ? [{id:'new',name:`New chat in ${store.nameOf(folder)}`,lead:kit.icon('newChat')}] : []];
-    kit.menu({anchor,items,align:'end',onPick:({id}) => done(id === 'new' ? start() : id)});
+    const items = [...chats.map(({id,name,icon}) => ({id,name,lead:icon})),...starter ? [{id:'new',name:`New chat in ${starter.name}`,lead:kit.icon('newChat')}] : []];
+    kit.menu({anchor,items,align:'end',onPick:({id}) => done(id === 'new' ? starter.start() : id)});
   }
   /** The chat goes on with the file in the studio, and takes the comments that wait. */
   function go(chat,path) {

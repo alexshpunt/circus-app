@@ -24,7 +24,7 @@
       "- A 3D model or a 3D scene: `{studio}/skills/model-3d/SKILL.md`",
       "- A drawn or painted picture, an illustration or a background: `{studio}/skills/paint-2d/SKILL.md`",
       "- Music or a sound effect: `{studio}/skills/make-sound/SKILL.md`",
-      "If this chat runs in the folder of the project with the work, Circus starts the viewer itself, and the user finds the work on the page Creative Studio. Then do not start it. In another folder start it as the skill says."
+      "If the project with the work is in the folder of this chat or in a subfolder of it, Circus starts the viewer itself, and the user finds the work on the page Creative Studio. Then do not start it. In another folder start it as the skill says."
     ]
   },
   "files": [

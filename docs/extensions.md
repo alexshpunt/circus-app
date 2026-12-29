@@ -232,7 +232,8 @@ Agents make animations, 3D models, pictures and sounds as scripts, and the page 
 - **Run this check by hand also after a change of the extension.** CI does not run it: it downloads the studio and draws for minutes without a graphics card.
 - **The instructions only name the skill for each kind of work.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
 - **A viewer gets the look of Circus from [a program in between](../src/built-in/creative-studio/server/viewer.mjs)**, which also adds the comments. After a change of the buttons, menus or colors of Circus run `node tools/studio-look.mjs`. A test fails when you forget it.
-- **Circus shows the works of a project in the sidebar and of a chat in such a project.** The folder must be the one of the project of the studio or a folder in it. An agent in another folder starts the viewer itself, as the skill tells it.
+- **Circus finds the works in the folder of each project in the sidebar and of each chat, at any depth.** It passes over `node_modules`, hidden folders, the build output of Cargo and other file systems. The search of 40,000 folders takes one to two seconds, so it runs again after a rest of 19 times its length, and at least 10 seconds. The works that it knows are read each second.
+- **A project in a subfolder can have no chat of its own.** Then its comments go to a chat of the nearest folder above, and a new chat starts in the nearest project of the sidebar.
 - **The viewers and [the list of works](../src/built-in/creative-studio/server/assets.mjs) run on the computer with the window.** Works on another machine are not on the page yet.
 
 ## Extensions of the core
