@@ -101,6 +101,8 @@ module.exports = function commentVoice({composerIcon,comment,changed}) {
 
   return {
     row,start,keep,settle,cancel,
+    /** There is a recording, or the user makes one. */
+    isUsed:() => !!phase || (comment()?.attachments ?? []).some(voice.isVoice),
     isRecording:() => phase === 'recording',
     isWorking:() => phase === 'working',
     /** The state of the button: nothing without a microphone. */
