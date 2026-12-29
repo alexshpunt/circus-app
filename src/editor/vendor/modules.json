@@ -401,6 +401,9 @@
   "extensions/fields": [
     "../../extensions/fields.js"
   ],
+  "extensions/core-kit": [
+    "../../extensions/core-kit.js"
+  ],
   "extensions/blocks": [
     "../../extensions/blocks.js"
   ],
@@ -573,6 +576,9 @@
   ],
   "workspace/drop": [
     "../../workspace/drop.js"
+  ],
+  "workspace/panes": [
+    "../../workspace/panes.js"
   ],
   "workspace/sashes": [
     "../../workspace/sashes.js"
@@ -813,6 +819,9 @@
   "embeds/kinds": [
     "../../embeds/kinds.js"
   ],
+  "editor/engine": [
+    "../../editor/engine.js"
+  ],
   "embeds/markup": [
     "../../embeds/markup.js"
   ],
@@ -827,6 +836,9 @@
   ],
   "message/file-label": [
     "../../message/file-label.js"
+  ],
+  "embeds/read-html": [
+    "../../embeds/read-html.js"
   ],
   "embeds/named": [
     "../../embeds/named.js"

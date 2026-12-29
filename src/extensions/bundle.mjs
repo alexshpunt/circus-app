@@ -1,18 +1,28 @@
 // Joins the files of a built-in extension into one script for the page.
+const {search} = new URL(import.meta.url);
+const {joinModules,readModules} = await import('../modules.mjs' + search);
 const FOLDER = 'built-in/';
+/** The parts of Circus that the half for hc can import, see core-kit.js. */
+const KIT = 'circus.cjs',ENTRY = 'extensions/core-kit';
+const OF_KIT = [ENTRY,'editor/engine','embeds/markup','embeds/memory','embeds/named','embeds/read-html','extensions/blocks','files/formats','links/line','markdown-it','zip'];
+// It protects the page from the HTML of an agent, and it needs a page. In Node.js nothing shows this HTML.
+const NO_PURIFIER = ['dompurify','module.exports={sanitize:html=>html}'];
+const kitOf = read => `// The parts of Circus that need no page.\nmodule.exports=${joinModules([...readModules(read,OF_KIT),NO_PURIFIER])}(${JSON.stringify(ENTRY)});\n`;
 
 /**
  * read: reads a file of src. Returns [{name, title, source, window, example, instructions, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. example: one
  * that shows in the settings what the extension adds, or undefined if the user sees nothing of it. instructions: lines for the agents, or
- * undefined. files: {path: text} of the half for hc, which is in TypeScript, or undefined. The require() of a script
+ * undefined. files: {path: text} of the half for hc, or undefined: the files in TypeScript, those in `shared`,
+ * which both halves use, and circus.cjs if a file imports it. The require() of a script
  * knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
-    const {circus: {name, title, extensions, window, instructions, core}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
+    const {circus: {name, title, extensions, window, instructions, core, shared = []}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
     const isOfCore = file => file.endsWith('.ts');
-    const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore)].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
+    const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore),...shared].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
+    if (core && Object.values(forCore).some(text => text.includes(`"./${KIT}"`))) forCore[KIT] = kitOf(read);
     const factories = files.filter(file => !isOfCore(file)).map(file =>
       JSON.stringify(file) + ':function(module,exports,require){\n' + read(`${FOLDER}${folder}/${file}`) + '\n}');
     const sourceOf = scripts => `const files={${factories.join(',')}},loaded={};

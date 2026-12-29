@@ -81,7 +81,7 @@ async function writeToChat(id, text) {
   await shell.frame(id).contentWindow.demo.write(text);
 }
 
-/** icon: a name from action-icons.js. */
+/** icon: see action-icons.js. */
 function addHeadButton({name,icon,press}) {
   const button = document.createElement('button');
   Object.assign(button,{type:'button',className:'icon-button head-count',title:name,onclick:press});
@@ -107,7 +107,7 @@ function addHeadButton({name,icon,press}) {
 const entryWatchers = new Set(),menuRows = new Set();
 // The rows of extensions in the menu of a chat.
 const extensionRows = item => [...menuRows].map(draw => draw(item.id)).filter(Boolean)
-  .map(({name,icon,run}) => ({name,icon:`<img alt="" src="${libraryIcons.get(icon)}">`,run}));
+  .map(({name,icon,run}) => ({name,icon:libraryIcons.has(icon) ? `<img alt="" src="${libraryIcons.get(icon)}">` : actionIcon(icon),run}));
 const samePlace = (item, place) => {
   const own = shell.sessionOf(item);
   return own && placeKey(own) === placeKey(place);
@@ -135,10 +135,16 @@ function connectExtensions(switches) {
     changedPlaces.add(placeKey(place));
     tellSoon();
   });
-  return require('extensions/window')({builtIn:require('extensions/built-in'),switches,agents:shell.agents,addButton:addHeadButton,
+  return require('extensions/window')({builtIn:require('extensions/built-in'),packages:() => shell.agents?.extensions() ?? [],switches,agents:shell.agents,addButton:addHeadButton,
     openPage:(name, id) => chat().demo.openPage(name,id),addList:createList,
     chats:{
       list:() => topics(state.root).map(({id}) => id),
+      projects:() => descendants(state.root).filter(({type,parked}) => type === 'group' && !parked)
+        .map(project => ({id:project.id,name:project.name,chats:topics(project).map(({id}) => id),place:project.path ? {machine:shell.agents?.machineOf(machineOf(project)),folder:project.path} : undefined})),
+      startIn(id) {
+        startChat(get(id) ?? state.root);
+        return state.selected.id;
+      },
       describe(id) {
         const item = get(id),{machine,folder} = item && shell.sessionOf(item) || {};
         return item && {name:item.name,icon:chatIcon(item),place:folder && {machine,folder}};

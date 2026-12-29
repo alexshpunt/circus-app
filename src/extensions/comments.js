@@ -14,7 +14,7 @@ module.exports = function createComments({viewers,contents,panels}) {
   const isOpen = ({root,isOpen:own}) => own ? own() : root.isConnected;
 
   /** name: the extension. guard, guardAll: take the errors of a function, and of all functions in options. Returns {comments, remove()}. */
-  function add({name,guard,guardAll},{open,knows} = {}) {
+  function add({name,guard,guardAll},{open,knows,picture} = {}) {
     if (!kept.has(name)) kept.set(name,[]);
     const tabs = kept.get(name);
     const holder = mark => tabs.find(tab => isOpen(tab) && tab.notes.has(mark));
@@ -24,7 +24,7 @@ module.exports = function createComments({viewers,contents,panels}) {
       has:guard(mark => isKnown(mark) || !!knows?.(mark)),
       reveal:guard(mark => (holder(mark) || open(mark.artifact))?.notes.reveal(mark)),
       sync:guard(() => {for (const {notes} of tabs) notes.sync()}),
-      picture() {}
+      picture:guard(marks => knows?.(marks[0]) && picture?.(marks))
     };
     reviews.push(review);
     const files = [],forget = [];

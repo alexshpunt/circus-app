@@ -50,10 +50,10 @@ For files and comments there are these calls:
 
 The questions of all chats in one Inbox added these on 2026-12-27:
 
-- `circus.window` in `package.json` names a second script. It runs once in each window, next to the sidebar, and gets [its own `circus`](../src/extensions/window.js). It can add a button with a number next to the name Circus, find the messages with a code block in all chats of the sidebar, keep plain data on this computer, and send a message to a chat that is not open. Only built-in extensions have it until a package needs it.
+- `circus.window` in `package.json` names a second script. It runs once in each window, next to the sidebar, and gets [its own `circus`](../src/extensions/window.js). It can add a button with a number next to the name Circus, find the messages with a code block in all chats of the sidebar, keep plain data on this computer, and send a message to a chat that is not open. A package gives its path, and the script exports a function, as the ones in `extensions` do.
+- An `icon` is a name from [the icons of Circus](../src/action-icons.js), or an `<svg>` with the class `color-icon` from the package.
 - `fromWindow` gives the chat the value that this script made with `toChats`. So all chats of a window share one state. An error in the window script turns the extension off in all chats.
 - `addList` of the window half puts a list into the sidebar in place of the chats, and the rest of the window stays. A row and a group can have buttons. The Inbox is such a list.
-- `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. `openPage` of the window half opens it. [The same module](../src/window-pages/index.js) shows Settings.
 - `addBlock` also gets the words after the name of the block, such as `background`, and `chat.id` is the ID of the chat in the window.
 - `addFiles` takes files of another chat with `place`, and texts that are no files, such as a message of the agent. Such a text looks exactly as in the chat, because the same module draws both. `openFile` shows a file that the text names somewhere else. An extension can put its own buttons in the bar of the view.
 - `createShelf` shows the comments of a `createTarget` above a field, as they stand above the message field.
@@ -102,11 +102,13 @@ The tab Resources and the comments on a question in the chat added these on 2026
 
 - `chat.answers` has the texts of the agent that the chat has loaded, and the event `answers` tells that one changed. `chat.readOlderAnswers` reads the earlier ones part by part. The chat does not show them, so it does not grow under the user.
 - `chat.showAnswer` goes to a text of the agent, or to an element in it, also in a part that is not loaded.
-- `kit.named(text)` lists the pictures, files, quotes and links in a text of the agent. It reads the same HTML that the chat draws, so both find the same things.
+- `kit.named(text)` lists the pictures, files, quotes and links in a text of the agent. It reads the same HTML that the chat draws, so both find the same things. It works without a page.
 - `addComments().addRoute` sends the comments on a part of the chat to a place of the extension, such as an answer. `reveal` goes to a comment.
 - `chat.readFile` gives a file of the project, `kit.zip` makes an archive, and `kit.save` and `kit.copy` give the result to the user.
 - `into` of `addFiles` can be a function, for a file whose comments change their place while it is open.
 - `command` runs a command that the extension added to `hc`.
+- `circus.shared` in `package.json` names the scripts of the extension that both halves use, so the window and `hc` cannot differ. They cannot use the page.
+- `circus.cjs` gives the half for `hc` the parts of `kit` that need no page: `named` and `zip`. The page builds this file and brings it to the core when a file of the extension imports it. See [core-kit.js](../src/extensions/core-kit.js).
 - `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions.
 
 The spoken messages added these on 2026-12-28:
@@ -119,6 +121,18 @@ The spoken messages added these on 2026-12-28:
 - The half in the window hears of new entries in all chats with `chats.onEntry`, stores some with `chats.addEntry`, and knows with `chats.isShown` whether the user sees a chat.
 - `chats.mark` shows a word on the card of a chat with a button that stops the work, and `chats.addMenuRow` adds a row to the menu of each chat.
 - `instruct` changes what the agents of new sessions read about the extension. So they do not hear of a function that is off.
+
+The Creative Studio, an extension in a package of its own, added these on 2026-12-29. It shows the animations, models, pictures and sounds that scripts make:
+
+- `openServer` of the window script starts a program of the package on this computer. `circus.servers` in `package.json` has a path for each name, such as `{"viewer": "./server.mjs"}`. The program listens on a free port of `127.0.0.1` and writes its address as the first line, such as `http://localhost:4000`. A frame in the page can show this address. The Windows app refuses all other addresses. The program gets the words of the call after its name, such as a folder, and each list of words has a program of its own. [The watcher](../src/real/servers.mjs) starts the program for the first window that needs it, and ends it after the last one, with all programs that it started. When Circus ends without a word, the input of the program ends.
+- `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. `openPage` of the window half opens it. With `besidePanel` it takes only the place of the chat, and the side panel stays. A row and a group can have buttons. [The same module](../src/window-pages/index.js) shows Settings.
+- A row of a page with `rows` is a folder. With `keepChat(true)` the page has only these rows: the chat and its side panel stay in place. `stretchPanel` gives the side panel the room that the chat can spare. Such a page belongs to its chat: it goes with the chat, and comes back when the window shows the chat again. A new chat has its greeting there too. Only Back or `close()` ends it, and Esc in the search field leads to the message. After a restart of Circus nothing is open, so the extension stores in `circus.storage` which chats work in this way.
+- `kit.panes` shows views with tabs that the user can move and split, as [the chats of the window](../src/workspace/panes.js). `landing` of `addPage` takes a row of the sidebar by a drag, and `landing` of `addTabs` is the side panel as such a place.
+- `addMenuRows` and `addFileMenuRow` add rows to the "⋯" menu of the chat and to the menu of a file. `chats.projects` and `chats.startIn` of the window script know the projects of the sidebar.
+- `chats.open` of the window script also opens a new chat, and `chats.describe` gives the name, the icon and the folder of a chat. `chats.write` sends a message to a chat that is not open.
+- `createTarget` keeps comments that wait for a chat. `sent(marks)` takes only these from the list, and `wait(marks)` puts them back when the message did not arrive.
+- `addFileKind` with `picks: false` is for a view that sets marks of its own, as a picture does. Its marks are comments of the file, so the list and the count of Files have them. Circus adds no button to select an element.
+- `picture` of `addComments` gives the agent a picture of the commented place. `kit.markedPicture` draws the numbers on it.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
 
@@ -289,7 +303,8 @@ The built-in extension [Questions, Inbox and Resources](../src/built-in/question
 - **The user can take any question out of the Inbox without an answer.** The cross on its row closes it, and the broom on a group clears the whole group. **Undo** stands below for a few seconds. The agent hears nothing, also one that waits: only "Not needed" wakes it. The card of its chat does not say **Needs you** any more, and **Answer** in the chat opens the question again. The rows have no menu of the right button, because it would only repeat the two buttons.
 - **The tab Resources has all that the agent showed, named and asked in this chat:** questions, pictures, files, quotes and links, on a card for each kind. Each thing is there once, at the place where the agent named it last, and the newest is the first. A press opens it, and the arrow goes to its place in the chat. The questions go to their form in the chat. A decoration (`frame="none"`) and a page without a file are not in the list. The list also reads the part of a long chat that is not loaded.
 - **Clear takes the answered questions off the list,** with **Undo** in its place. They stay in the chat.
-- **Everything in Resources can leave Circus.** The button on a card takes this kind, and the one above the cards takes all: as Markdown for a text, as JSON for a script, or the files in an archive. A link goes with the sentence of the agent around it, because an address alone does not say why it is there. The archive of all has both lists too. An export first reads the whole chat, so it never misses the older part silently.
+- **Everything in Resources can leave Circus.** The button on a card takes this kind, and the one above the cards takes all: as Markdown for a text or as JSON for a script, each to the clipboard or to a file, or the files in an archive. A link goes with the sentence of the agent around it, because an address alone does not say why it is there. The archive of all has both lists too. An export first reads the whole chat, so it never misses the older part silently.
+- **The agents have the same list, with `hc resources`.** After a compaction an agent does not know its earlier links and files, and the user often asks for them. `ls` lists and searches them, and `export` saves an archive, a folder or a list. The command reads the history from the agent host, so no window has to be open. It never replaces a file, because an agent can name a path of the project by mistake. The list has the answers of the user, but not what waits in the form.
 - **The row above the message field goes to the next question.** It counts the questions whose answer did not go yet, and goes away when there are none.
 - **A question is answered only in the chat.** Until 2026-12-29 a tab Questions repeated the form next to the message and its files. The chat has the same message, and the user had two places for one answer.
 - **A comment on the message of an open question goes to the answer:** on its text, on a file or page in it, and on a file that opens from it. The button says **Add to answer**. If the message has several open questions, the first one takes it. The comments stand above the answer field. When the question is over, new comments go with the next message again.

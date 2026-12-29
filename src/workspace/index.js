@@ -72,14 +72,14 @@ function findKey(event) {
   // A dialog is over everything, so nothing behind it opens.
   if (isIn('dialog')) return;
   const {demo} = shell.current();
-  if (event.shiftKey || covered || demo.home()) chats.search('',covered && !event.shiftKey);
+  if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
   else demo.find?.open();
 }
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.
 function forwardKey(event) {
   if (event.target.closest?.('dialog')) return;
-  if (covered && event.key === 'Escape') return shell.current().demo.pages.close();
-  const command = !covered && tabCommand(event);
+  if (isHidden() && event.key === 'Escape') return shell.current().demo.pages.close();
+  const command = !isHidden() && tabCommand(event);
   if (command && !event.defaultPrevented) {
     event.preventDefault();
     event.stopPropagation();
@@ -122,8 +122,16 @@ function commit() {
   if (covered && covered !== space.active) shell.frame(covered).contentWindow.demo.leave();
   place();
   shell.activate(space.active,pressed);
+  resumePage();
   typeAhead.finish(shell.current().document);
 }
+/** A page that keeps the chat comes back with its chat. */
+function resumePage() {
+  if (covered !== space.active) shell.current().demo.pages.comeToFront();
+}
+// The page has only its rows in the sidebar, and the user works in the chat. All else is as with another page.
+const keepsChat = () => !!covered && !!shell.frame(covered)?.contentWindow.demo?.pages.keepsChat();
+const isHidden = () => !!covered && !keepsChat();
 function loaded(id) {
   const frame = shell.frame(id),chat = frame.contentWindow,doc = chat.document;
   // A chat that loads again starts without its page.
@@ -156,6 +164,8 @@ function loaded(id) {
     chats.page(open && chat.demo.pages.rows());
     if (isNew) place();
   };
+  chat.demo.look.isFront = () => space?.active === id;
+  chat.demo.look.searchPage = () => chats.search('',true);
   chat.demo.chooseTextWidth = textWidth.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));

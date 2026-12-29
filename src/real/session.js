@@ -145,7 +145,10 @@ const extensions=require('extensions/index')({
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
-    readFile:path=>fileParts.disk.blob(path),
+    async readFile(path){
+      const {disk}=fileParts,found=await disk.find(path);
+      return found&&!found.folder?disk.blob(found.path):null;
+    },
     terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
     showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
@@ -161,6 +164,8 @@ const extensions=require('extensions/index')({
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */
     tabs:require('tabs/look'),
+    /** The address of a picture with the numbers of its comments: (picture, [{anchor:{number, x, y}}]), x and y as fractions. */
+    markedPicture,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);
@@ -191,7 +196,9 @@ const extensions=require('extensions/index')({
     save:require('save-file'),
     /** zip([{name, content}]): resolves with an archive, see zip.js. */
     zip:require('zip'),
-    split:options=>require('panels/content-split')({...options,zoom:paneZoom})
+    split:options=>require('panels/content-split')({...options,zoom:paneZoom}),
+    /** Views with tabs that the user can move and split, see workspace/panes.js. */
+    panes:options=>require('workspace/panes')({...options,zoom:paneZoom})
   },
   repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
   command:words=>host.agents.command(words),
@@ -220,6 +227,8 @@ async function openReal(start){
   if(!installed)st.harness=agents[0].id;
   if(!cfg.real){
     real.prepare(installed?start:undefined);
+    // A new chat has no session to wait for.
+    host.opened(window);
     return showRealAgents();
   }
   // Our history shows at once. The clown stands only for a session that it does not know.

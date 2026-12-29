@@ -20,7 +20,7 @@ export async function appPreview(validate, root = dir) {
 async function assembler(root) {
   const src = new URL('src/', root);
   const read = file => readFileSync(new URL(file, src), 'utf8');
-  const buildFiles = ['assemble.mjs', 'extensions/bundle.mjs', 'app/stand-ins.mjs', '../kit/compose.mjs'].map(file => new URL(file, src));
+  const buildFiles = ['assemble.mjs', 'modules.mjs', 'extensions/bundle.mjs', 'app/stand-ins.mjs', '../kit/compose.mjs'].map(file => new URL(file, src));
   // Node keeps a module until the process ends. The version in the address loads an edited one, so
   // that a change of the build itself also reaches a running preview.
   const version = Math.max(...buildFiles.map(file => statSync(file).mtimeMs));

@@ -3,14 +3,14 @@ const {createServer} = require('node:http');
 const {once} = require('node:events');
 const {json} = require('node:stream/consumers');
 
-const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? '').join('');
+const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? (part.image_url ? '[picture]' : '')).join('');
 
 /**
  * Returns {address, answer, asked, close}.
  * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
  * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
  * parts, which can be promises too. After the command the model says "Done". An answer to an unknown message is "Unknown".
- * asked: the messages of the user that the model got, the last one of each request.
+ * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
  */
 async function startModel() {
   const answers = [],asked = [];

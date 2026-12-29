@@ -1,17 +1,22 @@
 // Runs the half of an extension that a window has once, next to the sidebar. It knows all chats, also those that are not
 // open. `circus.window` in package.json names its script. The other half runs in each chat, see index.js.
 const FOLDER = '/extension-windows/';
+// A server of an extension ends some minutes after the last word of its window, see real/servers.mjs.
+const RENEW_MS = 60000;
 // What an extension keeps on this computer, by its own names.
 const storageKey = (extension, name) => `circus.extension.${extension}/${name}`;
 
 /**
- * builtIn: [{name, title, source, window, instructions}], see bundle.mjs. switches: see switches.js. agents: the link to
+ * builtIn: [{name, title, source, window, instructions}], see bundle.mjs. packages(): those of the machine, where window is
+ * the address of a script, see real/extensions.mjs. switches: see switches.js. agents: the link to
  * the agent hosts, or nothing. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
  * sidebar/extensions.js.
  */
-module.exports = function createWindowHalves({builtIn,switches,agents,addButton,addList,openPage,chats}) {
+module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,addButton,addList,openPage,chats}) {
   const running = new Map(),followers = new Set();
-  const halves = builtIn.filter(({window}) => window);
+  const halves = () => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))].filter(({window}) => window);
+  // The scripts of a package come from its folder, and the ones of a built-in extension are in the page.
+  const folderOf = ({name,source}) => `${source ? FOLDER : '/extensions/'}${name}/`;
 
   const tellCalls = () => chats.callUser([...running.values()].flatMap(({calls = []}) => calls));
   // What the window halves tell the agents on top of the package: {name: lines}.
@@ -40,7 +45,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
     };
     const circus = {
       /**
-       * Adds a button next to the name Circus. icon: an SVG path of 16 × 16. Returns {update({count, title, tone, hidden})}.
+       * Adds a button next to the name Circus. icon: a name from action-icons.js, or an SVG. Returns {update({count, title, tone, hidden})}.
        * tone: "calls" or "urgent". hidden: true while the button has nothing to show.
        */
       addButton({name,icon,press}) {
@@ -83,6 +88,13 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
       /** Runs a command that the core half added to hc, on this computer. Null in a window without agents. See api.js. */
       command:agents ? words => agents.command(words) : null,
       /**
+       * Starts a server from circus.servers of package.json, on this computer, and keeps it until close() or until the
+       * extension goes off. The page of the app can show its address in a frame. run(address) runs again when the server
+       * started again, and run(undefined, error) when it failed. words: what the program gets after its name, such as the folder that
+       * it shows. Each list of words has a server of its own. Returns {close()}. Null in a window without agents.
+       */
+      openServer:agents?.openServer ? (server, run, words = []) => openServer(own,server,words,guard(run)) : null,
+      /**
        * Changes what the agents of new sessions read about the extension: lines as in circus.instructions of
        * package.json, or nothing. It holds until the extension goes off.
        */
@@ -119,7 +131,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
         addEntry:chats.addEntry,
         /** Whether the user sees the chat in this window. */
         isShown:chats.isShown,
-        /** Adds a row to the menu of each chat. draw(chat) returns {name, icon, run}, or nothing for no row. icon: a name from the icons for chats. */
+        /** Adds a row to the menu of each chat. draw(chat) returns {name, icon, run}, or nothing for no row. icon: a name from the icons for chats or as in addButton(). */
         addMenuRow(draw) {own.undo.push(chats.addMenuRow(guard(draw)))},
         /** Shows on the card of a chat what the extension does there: {word, stop: {title, run}}. Nothing takes it away. */
         mark(chat, activity) {
@@ -143,16 +155,55 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
           own.calls = ids;
           tellCalls();
         },
+        /**
+         * The projects of the sidebar: [{id, name, chats, place}]. chats: the IDs, also of those in projects inside it.
+         * place: {machine, folder} of its new chats, as in describe(), or nothing while each chat chooses its folder.
+         */
+        projects:chats.projects,
+        /** Starts a new chat in this project, or beside the projects without an ID. Returns the ID of the chat. */
+        startIn:chats.startIn,
         /** Shows the chat to the user. Resolves when its history is there. */
         open:chats.open,
         /** Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not arrive. */
         write:chats.write
       }
     };
-    guard(() => new Function('circus',`${extension.window}\n//# sourceURL=${FOLDER}${name}/index.js`)(circus))();
+    if (extension.source) return guard(() => new Function('circus',`${extension.window}\n//# sourceURL=${FOLDER}${name}/index.js`)(circus))();
+    load(own,circus).catch(error => fail(own,error));
+  }
+  async function load(own, circus) {
+    const {default:run} = await import(new URL(own.extension.window,document.baseURI).href);
+    // The user turned it off meanwhile.
+    if (running.get(own.extension.name) === own) await run(circus);
+  }
+  function openServer(own, server, words, run) {
+    const use = crypto.randomUUID(),{name} = own.extension;
+    let known,isOpen = true;
+    async function renew() {
+      try {
+        const address = await agents.openServer(name,server,words,use);
+        if (!isOpen || address === known) return;
+        known = address;
+        run(address);
+      } catch (error) {
+        if (!isOpen) return;
+        known = undefined;
+        run(undefined,error);
+      }
+    }
+    const timer = setInterval(renew,RENEW_MS);
+    function close() {
+      if (!isOpen) return;
+      isOpen = false;
+      clearInterval(timer);
+      agents.closeServer(use).catch(() => {});
+    }
+    own.undo.push(close);
+    renew();
+    return {close};
   }
   function sync() {
-    for (const extension of halves) {
+    for (const extension of halves()) {
       const own = running.get(extension.name),on = switches.isOn(extension.name);
       if (on && !own) start(extension);
       if (!on && own) {
@@ -164,13 +215,15 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
   // An error in a button or in work that goes on later reaches nobody else.
   function watchErrors({filename,error = filename,reason = error}) {
     const text = filename || reason?.stack || '';
-    for (const own of [...running.values()]) if (text.includes(`${FOLDER}${own.extension.name}/`)) fail(own,reason);
+    for (const own of [...running.values()]) if (text.includes(folderOf(own.extension))) fail(own,reason);
   }
   window.addEventListener('error',watchErrors);
   window.addEventListener('unhandledrejection',watchErrors);
 
   bring();
   switches.watch(sync);
+  // The packages of the machine come with the first answer of its host.
+  agents?.watch?.(sync);
   sync();
   return {
     /** Calls run(value) for each value that the window half gives, and failed(error) when it stops. Returns the way back. */

@@ -74,6 +74,11 @@ module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,op
         return panel.currentPane();
       }});
     },
+    /** A place for a drag of another view: {hint(x, y), clearHint(), join(part, target)}. open(part) as in takeOut(). */
+    landing:give => panel?.landing(part => {
+      guard(give)(part);
+      return panel.currentPane();
+    }),
     remove() {
       takeOffer?.();
       takeReturn?.();
