@@ -298,6 +298,13 @@ let failed;
   assert.deepEqual(await keys(),[]);
   await say('one more\n');
   await printed(screen,'one more');
+  // With free room next to them all names show in full, also one that is only a little longer than a short one.
+  await tell(terminal('final','node listen.mjs',{name:'listen-final'}),terminal('lantern','node listen.mjs',{name:'listen-lantern9'}),runs('running','tests','final','lantern'));
+  await names.getByRole('tab',{name:'listen-lantern9'}).click();
+  await names.getByRole('tab',{name:'listen-lantern9',selected:true}).waitFor();
+  assert.deepEqual(await textsOf(names.getByRole('tab')),['npm test','listen-final','listen-lantern9']);
+  assert.equal(await names.evaluate(row => row.scrollWidth - row.clientWidth),0,'the row scrolls next to free room');
+  await shot('names');
   await tell(runs('running','tests'));
 
   // The settings are those of all chats and stay after a restart.
