@@ -215,23 +215,27 @@ async function closeRepaired(faults) {
 async function tellAll() {
   for (const {commit,items,isProven,textOf} of messagesToSend()) {
     const chat = isOn ? openChatOf(commit) : undefined;
-    if (isOn && !chat && !hasPlace(state)) {
-      if (items.some(({waits}) => waits)) continue;
-      send(config.manager,waitingText(textOf(items)));
-      for (const item of items) item.waits = true;
-      save();
-      continue;
-    }
+    const mustWait = isOn && !chat && !hasPlace(state);
+    if (mustWait && items.some(({waits}) => waits)) continue;
     const left = isProven ? await closeRepaired(items) : items;
     save();
     if (!left.length) continue;
     stopIfChanged();
     const text = textOf(left);
+    if (mustWait) {
+      send(config.manager,waitingText(text));
+      for (const item of left) item.waits = true;
+      save();
+      continue;
+    }
     let reader = chat ?? 'nobody, because the keeper only tries,';
     if (chat) send(chat,text);
     else if (isOn) {
-      reader = startAgent(config,text);
-      state.agents.push({address:reader,startedAt:Date.now()});
+      // It counts before the start: a start that gives an error can have made an agent, and the next look tries again.
+      const agent = {startedAt:Date.now()};
+      state.agents.push(agent);
+      save();
+      reader = agent.address = startAgent(config,text);
     }
     for (const item of left) item.told = reader;
     save();

@@ -23,7 +23,7 @@ ${errors.join('\n\n')}`;
 }
 
 export function unstableText(check,{commit,urls},isWindows) {
-  return `The check ${check} is unstable: it failed in the last ${urls.length} runs of CI on develop, but ${isWindows ? 'it cannot run alone here, so no commit is proven to be the cause' : 'it does not fail each time when it runs alone, so no commit is proven to be the cause'}.
+  return `The check ${check} is unstable: it failed in the last ${urls.length} runs of CI on develop, but ${isWindows ? 'it cannot run alone here, so no commit is proven to be the cause' : 'its results alone do not prove that a commit is the cause'}.
 Your commit ${nameOf(commit)} is not blamed. You get this message because it is the last one that changed the files of this check, so you know them best.
 main does not move while the check is red. Find out why it fails in CI, and repair the check or the app on develop. If develop has the repair already, there is nothing to do. You get no second message until the check was green in ${urls.length} runs in a row.
 

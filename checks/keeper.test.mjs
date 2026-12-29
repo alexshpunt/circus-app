@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {delimiter,join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
+import {errorIn} from './keeper/alone.mjs';
 import {readLog} from './keeper/runs.mjs';
 
 const ROOT = fileURLToPath(new URL('../',import.meta.url)),OPEN = 't7',MANAGER = 't1';
@@ -48,6 +49,7 @@ function start(t,{mode = 'on'} = {}) {
     if (args[0] === 'ls') console.log(JSON.stringify({terminals: args[1] !== '--label' ? started : args[2] === 'circus=open' ? [{address: '${OPEN}'}] : []}));
     else fs.appendFileSync(folder + '/messages', JSON.stringify(args) + '\\n');
     if (args[0] !== 'agents') return;
+    if (fs.existsSync(folder + '/isBroken')) throw new Error('No answer from the core');
     started.push({address: 'agent' + (started.length + 1), status: 'working'});
     fs.writeFileSync(folder + '/agents', JSON.stringify(started));
     console.log(JSON.stringify({terminal: started.at(-1).address}));`);
@@ -112,6 +114,8 @@ function start(t,{mode = 'on'} = {}) {
       return stdout;
     },
     setAway: isAway => isAway ? writeFileSync(at('isAway'),'') : rmSync(at('isAway')),
+    /** From now on a start of an agent gives an error, but the agent can be there. */
+    breakStarts: () => writeFileSync(at('isBroken'),''),
     /** The last agent ends its turn. */
     rest: () => writeFileSync(at('agents'),JSON.stringify(JSON.parse(lines('agents')[0]).map(agent => ({...agent,status:'done'})))),
     messages: () => lines('messages').map(line => JSON.parse(line)),
@@ -361,6 +365,32 @@ test('three new agents start in a day',t => {
     look();
   }
   assert.deepEqual(messages().map(([command]) => command),['agents','agents','agents','send']);
+});
+test('a start that gives an error counts too, so agents do not start without an end',t => {
+  const {commit,push,look,messages,breakStarts} = start(t);
+  breakStarts();
+  commit({breaks:['chat'],chat:'closed'});
+  push({failed:['chat']});
+  for (let count = 0; count < 3; count++) look({status:1});
+  look();
+  look();
+  assert.equal(messages().filter(([command]) => command === 'agents').length,3);
+  goesTo(messages().at(-1),MANAGER,'chat sees no button');
+});
+test('the manager does not hear about a fault that waits for an agent and is repaired already',t => {
+  const {commit,push,look,messages} = start(t);
+  commit({breaks:['chat'],chat:'closed'});
+  push({failed:['chat']});
+  look();
+  commit({breaks:['files'],chat:'closed'});
+  push({failed:['chat','files']});
+  commit({repairs:['files'],chat:'other'});
+  push({conclusion:null});
+  look();
+  assert.deepEqual(messages().map(([command]) => command),['agents']);
+});
+test('an error with a very long line is cut',() => {
+  assert.ok(errorIn('Error: ' + 'x'.repeat(200000) + '\nFAIL chat 0.1s\nkeeper: fail\n','chat').length < 1000);
 });
 test('a keeper that only tries sends nothing and moves nothing',t => {
   const {first,commit,push,look,messages,main} = start(t,{mode:'try'}),green = commit();

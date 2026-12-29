@@ -7,6 +7,8 @@ export const BUILD = 'build',BUILD_CHECK = 'build --check';
 
 const RESULT = /^keeper: (pass|fail)$/m;
 const LINES_OF_ERROR = 25;
+// A line can hold a whole page, and a message that is too long for a command would never go out.
+const LENGTH_OF_LINE = 500;
 // The queue of the machine can be long, but a machine that went away must not stop the keeper for good.
 const PATIENCE = 2 * 60 * 60 * 1000;
 
@@ -40,7 +42,7 @@ export function errorIn(output,check) {
   const end = lines.findIndex(line => line.startsWith(`FAIL ${check} `));
   const own = end < 0 ? lines : lines.slice(lines.slice(0,end).findLastIndex(line => /^(ok  |FAIL) /.test(line)) + 1,end);
   // A browser check starts with its error. Node has a summary with the error at the end.
-  return (end < 0 ? own.slice(-LINES_OF_ERROR) : own.slice(0,LINES_OF_ERROR)).join('\n');
+  return (end < 0 ? own.slice(-LINES_OF_ERROR) : own.slice(0,LINES_OF_ERROR)).map(line => line.slice(0,LENGTH_OF_LINE)).join('\n');
 }
 
 /** The line that names the error, without its numbers: line numbers and times change from commit to commit. */
