@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',WORDS = 'Look at the errors first',DRAFT = 'Keep me';
 const REPLY = 'Yearly costs are in [the payment](src/pay.js:3).';
 
@@ -31,6 +32,8 @@ function useVoice() {
   await page.addInitScript(useVoice);
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/voice-comment-${name}.png`})};
   const disk = createDisk(FOLDER,{'src/pay.js':'let a;\nlet b;\nlet price;\nlet d;\n'});
+  // The host answers with this file in place of each recording.
+  disk.write('/home/ada/recordings/a (1).wav',wav(1));
   const talk = [{from_user:true,text:'Hello'},{from_user:false,text:REPLY}];
   await openWithDisks(page,{disks:{'':disk},talks:{talk,other:[...talk]}});
   await openChat(page,{title:'Other',session:'other',folder:FOLDER});
