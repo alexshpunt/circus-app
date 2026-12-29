@@ -250,7 +250,7 @@ const scenarios = {
     // As the menu of the chat does it. The menu itself needs a model that speaks, see speaker.test.mjs.
     const change = ({page}, value) => page.evaluate(value => {
       const list = [...frames.keys()].find(frame => frame.projects),{id} = list.projects.rows().find(({fields}) => fields.name === 'Mugs');
-      list.eval('require')('extensions/stored').set('voice',JSON.stringify(['muted',id]),value);
+      list.contentWindow.eval('require')('extensions/stored').set('voice',JSON.stringify(['muted',id]),value);
     },value);
     const isSilent = ({page}) => page.evaluate(() => {
       const {id} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.name === 'Mugs');
