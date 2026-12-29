@@ -188,7 +188,7 @@ module.exports = function createContents() {
    * next.annotate(content, annotations) puts comments over a content and returns the parts of EMPTY. next.saved() gives the
    * comments that the message has, next.format(marks) their text for the agent, and next.createShelf(options) the list of the
    * comments in another place. next.commentStep(step) opens a comment on a step of the agent. next.refreshChat() runs when
-   * chatMarks() changed, and next.reveal(mark) goes to a comment and returns
+   * chatMarks() changed, next.refresh() when another window changed the comments, and next.reveal(mark) goes to a comment and returns
    * whether a view shows it. The parts of a content can also
    * have keepTyped(), which adds the text of open windows to the comments. Returns a function that takes the annotator away.
    */
@@ -209,6 +209,7 @@ module.exports = function createContents() {
     chatMarks:() => [...targets].flatMap(({documents}) => documents.entries()).filter(({artifact}) => !artifact),
     ownerOf:mark => [...targets].find(({documents}) => documents.entries().includes(mark)),
     reveal:mark => !!annotator?.reveal?.(mark),
+    refresh:() => annotator?.refresh?.(),
     commentStep:step => annotator?.commentStep(step),saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };
 module.exports.EMPTY = EMPTY;

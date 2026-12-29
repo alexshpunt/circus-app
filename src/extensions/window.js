@@ -6,8 +6,7 @@ const RENEW_MS = 60000;
 // How long a server that listens can stay out of reach of the page.
 const REACH_MS = 15000;
 const PROBE_MS = 100;
-// What an extension keeps on this computer, by its own names.
-const storageKey = (extension, name) => `circus.extension.${extension}/${name}`;
+const stored = require('extensions/stored');
 
 /**
  * builtIn: [{name, title, source, window, instructions}], see bundle.mjs. packages(): those of the machine, where window is
@@ -69,16 +68,17 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
       },
       /** Opens the page of the extension in the chat in use, see addPage() in api.js. id: goes to its choose(). */
       openPage:id => openPage(name,id),
-      /** Plain data on this computer, by a name. It outlives a restart. Undefined removes it. */
+      /**
+       * Plain data on this computer, by a name. It outlives a restart. Undefined removes it. If the name is a list as JSON
+       * with the ID of a chat in it, such as JSON.stringify(['cleared',chat]), all windows and apps of this computer share the
+       * value, and watch(run) calls run(key) after another window changed it. When two windows change one list, both changes stay.
+       */
       storage:{
-        get(key) {
-          try { return JSON.parse(localStorage.getItem(storageKey(name,key))) ?? undefined; } catch { return undefined; }
-        },
-        set(key, value) {
-          try {
-            if (value === undefined) localStorage.removeItem(storageKey(name,key));
-            else localStorage.setItem(storageKey(name,key),JSON.stringify(value));
-          } catch {}
+        get:key => stored.get(name,key),
+        set:(key, value) => stored.set(name,key,value),
+        watch(run) {
+          const tell = guard(run);
+          own.undo.push(stored.onTake((extension, key) => {if (extension === name) tell(key)}));
         }
       },
       /** Gives a value to the half in each chat, also to those that open later. See fromWindow() in api.js. */

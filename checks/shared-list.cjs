@@ -1,5 +1,7 @@
 // Two apps on one computer with the real Circus Core: they show the same projects, chats and drafts, and do nothing two times.
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const {writeFileSync} = require('node:fs');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
@@ -109,6 +111,57 @@ const scenarios = {
     }
     await chooseIn(rowOf(circus,'Mugs'),'Archive');
     await becomes(async () => (await stateOf(circus,other)).includes('  Mugs (archived)'),true,'the archive');
+  },
+
+  async 'comments, their pictures and questions show in the other app'(circus) {
+    const {chat,model,page} = circus,question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
+    writeFileSync(path.join(circus.folder,'plan.md'),'# The plan\n\nEvery lamp gets a **price tag** today.\n');
+    model.answer('Show the plan',['Here it is.','![Plan](plan.md)',question('Which color?')].join('\n\n'));
+    await chat.open();
+    await chat.send('Show the plan');
+    const plan = ({app}) => app.locator('#chat .reply-embed[data-path="plan.md"]'),count = window => plan(window).locator('.review-count').innerText();
+    await plan(circus).locator('strong').waitFor();
+    const other = await circus.openApp();
+    await select(other,'Show the plan');
+    await plan(other).locator('strong').waitFor();
+    const comment = async (window, text) => {
+      const popup = window.app.locator('.feedback-popup:visible');
+      await popup.locator('[data-act=comment]').click();
+      await popup.locator('textarea').fill(text);
+      await popup.locator('textarea').press('Enter');
+      await popup.waitFor({state:'hidden'});
+    };
+    await plan(circus).locator('strong').dblclick({position:{x:8,y:8}});
+    await comment(circus,'Which price?');
+    await becomes(() => count(other),'1','the comment');
+    await plan(other).getByTitle('Draw on the view').click();
+    const {x,y,width,height} = await plan(other).locator('p').first().boundingBox();
+    await other.page.mouse.move(x + width * .2,y + height * .5);
+    await other.page.mouse.down();
+    await other.page.mouse.move(x + width * .6,y + height * .6,{steps:6});
+    await other.page.mouse.up();
+    await comment(other,'This one');
+    await becomes(() => count(circus),'2','the drawing');
+    const pictures = ({page}) => page.evaluate(() => [...frames.values()].flatMap(({session = {}, annotations = session.annotations}) => annotations ?? []).map(({anchor}) => anchor?.shot?.url?.length > 1000));
+    await becomes(async () => (await pictures(circus)).filter(Boolean).length,1,'the picture');
+
+    // An answer that is not sent yet, and the end of a question.
+    const inbox = window => projects(window.page).locator('.head-count'),red = ({app}) => app.locator('#chat').getByRole('radio',{name:/Red/});
+    for (const window of [circus,other]) await inbox(window).filter({hasText:'1'}).waitFor();
+    await red(circus).click();
+    await becomes(() => red(other).isChecked(),true,'the answer');
+    await inbox(other).click();
+    await projects(other.page).getByRole('button',{name:/^Close. The question/}).first().click();
+    await inbox(circus).waitFor({state:'hidden'});
+
+    // The message takes the comments with it in both apps.
+    model.answer('Look at these','I looked.');
+    await chat.send('Look at these');
+    await chat.answered('I looked.');
+    await becomes(() => other.app.locator('.annotations:visible').count(),0,'the sent comments');
+    await page.waitForTimeout(1500);
+    assert.equal(await circus.app.locator('.annotations:visible').count(),0);
+    await isSame(circus,other);
   },
 
   async 'an app that starts later has the draft of one that closed'(circus) {

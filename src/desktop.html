@@ -306,6 +306,20 @@ function enableProjects(owner,initial){
     },
     // What the user typed and did not send.
     draftOf:item=>shell.ready(item.id)?api(chatFrame(item.id)).draft():owner.savedChats[initial.id+':'+item.id]?.draft,
+    // The comments on files and pages. Each one has an ID for all windows.
+    commentsOf(item){
+      const comments=(sessionOf(item)?.annotations??[]).filter(mark=>mark.artifact);
+      for(const mark of comments)mark.id??=crypto.randomUUID();
+      return comments;
+    },
+    // comment: from another window, or null when it is gone there.
+    takeComment(item,id,comment){
+      if(shell.ready(item.id))return api(chatFrame(item.id)).takeComment(id,comment);
+      shell.edit(item,session=>{
+        const others=(session.annotations??[]).filter(mark=>mark.id!==id);
+        session.annotations=comment?[...others,comment]:others;
+      });
+    },
     // draft: {text, rich, quoted} from another window, or null.
     takeDraft(item,draft){
       if(shell.ready(item.id))return api(chatFrame(item.id)).takeDraft(draft);

@@ -600,6 +600,12 @@
   "list/client": [
     "../../list/client.js"
   ],
+  "list/merge-lists": [
+    "../../list/merge-lists.js"
+  ],
+  "extensions/stored": [
+    "../../extensions/stored.js"
+  ],
   "list/merge-drafts": [
     "../../list/merge-drafts.js"
   ],
@@ -709,6 +715,7 @@
     "../../sidebar/rows.js",
     "../../sidebar/operations.js",
     "../../sidebar/outside.js",
+    "../../sidebar/chat-parts.js",
     "../../sidebar/shared-parts.js",
     "../../sidebar/sharing.js",
     "../../sidebar/foot.js",

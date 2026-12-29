@@ -1,7 +1,6 @@
 // Connects the tree of this window with the list in Circus Core, which all windows and apps of this computer share.
 
 const shareList = require('list/adopt');
-const mergeDrafts = require('list/merge-drafts');
 
 function startSharing() {
   // Stored with the tree. An earlier version keeps it, so the window is the same one when this version comes back.
@@ -17,7 +16,7 @@ function startSharing() {
       if (changes.length) changeFromOutside(changes);
       takeParts(parts);
     },
-    merge:({key,...values}) => key === 'draft' ? mergeDrafts(values) : values.own
+    merge:mergeParts
   }});
   // The page of the first chat gets its draft back only after this turn.
   setTimeout(connect);

@@ -72,8 +72,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
-  editedChats.add(item);
-  operationLater();
+  editParts(item);
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
   // A new row is selected before its chat document finishes loading.

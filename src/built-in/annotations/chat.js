@@ -40,7 +40,7 @@ module.exports=function startComments(){
   }
   return {
     annotate:require('./annotator')({...core,feedback:{documents},snapshots:drawings}),
-    format,refreshChat,reveal,saved:documents.entries,commentStep:editor.openStep,
+    format,refreshChat,reveal,refresh(){collection.updateShelf();renderComposer()},saved:documents.entries,commentStep:editor.openStep,
     createShelf:options=>require('./shelf')({composerIcon,chevron,...options}),
     /** For message-parts.js in the core. */
     part:{

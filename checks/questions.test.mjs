@@ -24,8 +24,8 @@ const agent = (text, time = '09:00') => ({from_user:false,text,time}),user = (te
  * later: gets the answers of the machine as functions, for a slow one.
  */
 function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later} = {}) {
-  let tell;
-  const store = createStore({changed,storage:{get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
+  let tell,changedOutside;
+  const store = createStore({changed,storage:{watch(run) {changedOutside = run},get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
     chats:{list:() => Object.keys(chats),watch(run) {tell = run},write,
       describe:id => ({name:id}),
       findBlocks(_, run, ids) {
@@ -34,7 +34,7 @@ function openStore(chats, {write = async () => {},kept = new Map(),changed = () 
         else run(found);
       }}});
   store.read();
-  return {store,kept,tell:ids => tell(ids),prompts:() => store.groups().map(({questions}) => questions.map(({prompt}) => prompt))};
+  return {store,kept,changedOutside:key => changedOutside(key),tell:ids => tell(ids),prompts:() => store.groups().map(({questions}) => questions.map(({prompt}) => prompt))};
 }
 
 test('a question is a block with an end, outside of other blocks',() => {
@@ -270,4 +270,18 @@ test('an export has the questions, links and quotes as data and as a text',() =>
   assert.deepEqual(['./a/b.md','/home/ada/c.md','../d.md'].map(nameIn),['a/b.md','home/ada/c.md','d.md']);
   const choice = {kind:'question',question:asked,answer:'It is faster'};
   assert.deepEqual([['WHICH','ledger'],['faster'],['which','stripe'],[]].map(words => fits(choice,words)),[true,true,false,true]);
+});
+
+test('an answer and a clear of another window show at once',() => {
+  const {store,kept,changedOutside,prompts} = openStore({a:[agent(block(['Which one?','- Red','- Blue']))]}),[group] = store.groups(),[question] = group.questions;
+  store.skip(question);
+  kept.set(question.key,{picked:['Blue'],text:'',skip:false});
+  changedOutside(question.key);
+  assert.deepEqual([store.answerOf(question).picked,store.answerOf(question).skip],[['Blue'],false]);
+  kept.delete(question.key);
+  changedOutside(question.key);
+  assert.equal(store.missing(group),1);
+  kept.set(JSON.stringify(['cleared','a']),[question.id]);
+  changedOutside(JSON.stringify(['cleared','a']));
+  assert.deepEqual(prompts(),[]);
 });

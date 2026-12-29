@@ -66,6 +66,7 @@ window.demo={
   // With what the user typed in the views of extensions.
   draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
   restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,takeDraft:draftEditor.take,
+  takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);
 if(cfg.replay){

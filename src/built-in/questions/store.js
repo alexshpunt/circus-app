@@ -105,6 +105,17 @@ module.exports = function createStore({chats,storage,changed}) {
     if (ids.length) read(ids);
   });
 
+  // The user answered or cleared a question in another window.
+  storage.watch(key => {
+    const [kind,chat] = JSON.parse(key);
+    if (key !== clearedKey(chat)) {
+      const value = storage.get(key),files = answers.get(key)?.files ?? [];
+      if (value) answers.set(key,{...emptyAnswer(),...value,files});
+      else answers.delete(key);
+    } else if (heard.has(chat)) known.set(chat,readChat(chat));
+    collect();
+  });
+
   return {
     levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,
     groups:() => groups,
