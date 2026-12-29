@@ -73,9 +73,15 @@ const {chooseIn} = require('./lib/projects.cjs');
     assert.ok(box.height < 120,'the tooltip is ' + box.height + ' px high');
     assert.match(await part('state').innerText(),/^(Reading|Running a command|Searching|Editing|Thinking|Writing)/);
     await shot('tip-working');
+    // The open tooltip follows the work, up to the command at the end of it.
+    await part('state').filter({hasText:/^Running a command/}).waitFor({timeout:20000});
+    await page.locator('#play').click();
+    assert.match(await at('#chat .now .doing').innerText(),/npm run docs:check/);
+    assert.doesNotMatch(await row('Release notes').locator('.primary').getAttribute('title'),/npm/);
     await open('Website');
     assert.ok(await tree.locator('dialog').isHidden());
     await page.locator('#rate').selectOption('5');
+    await page.locator('#play').click();
     await tree.locator('.row.s-done').filter({hasText:'Release notes'}).waitFor({timeout:15000});
     await open('Release notes');
     assert.doesNotMatch(await row('Release notes').getAttribute('class'),/s-done|unread/);
