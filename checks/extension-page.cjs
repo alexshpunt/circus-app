@@ -10,6 +10,11 @@ const FILES = {
     addButton({name:'Desk',icon:'${ICON}',press:() => openPage()});
     const start = () => chats.startIn();
     chats.addMenuRow(chat => ({name:'Work at the desk',icon:'${ICON}',run:() => toChats({start,work:chat})}));
+    chats.addMenuRow(() => ({name:'New chat at the desk',icon:'${ICON}',async run() {
+      const work = chats.startIn();
+      await chats.open(work);
+      toChats({start,work});
+    }}));
     toChats({start});
   }`,
   'index.js':`export default function (circus) {
@@ -127,17 +132,19 @@ let failed = () => {};
   await app.locator('#textWidth').click();
   await app.getByText('Begin another chat').click();
   await row('One.txt').waitFor({state:'hidden'});
-  await page.locator('.row.topic, .row[data-id]').filter({hasText:'New chat'}).first().click({button:'right'});
-  await page.getByRole('menuitem',{name:'Work at the desk'}).click();
-  await row('One.txt').waitFor();
-  await shot('new');
-  await app.locator('#textWidth').click();
-  await app.getByText('Leave the desk').click();
-  await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click();
   await row('One.txt').waitFor();
   assert.ok(Math.abs((await app.locator('#chat').boundingBox()).width - 420) < 3,'the panel is narrow after the way back');
   await shot('back');
+
+  // A new chat can begin on the page.
+  await app.locator('#textWidth').click();
+  await app.getByText('Leave the desk').click();
+  await row('One.txt').waitFor({state:'hidden'});
+  await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});
+  await page.getByRole('menuitem',{name:'New chat at the desk'}).click();
+  await row('One.txt').waitFor();
+  await shot('new');
   await browser.close();
   console.log('PASS page of an extension');
 })().catch(async error => {
