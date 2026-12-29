@@ -252,7 +252,6 @@ const scenarios = {
       assert.deepEqual(errors,[]);
       console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
     } catch (error) {
-      for (const context of browser.contexts()) for (const page of context.pages()) console.error('DEBUG',await page.evaluate(() => JSON.stringify([[...frames.values()].map(one => [one.id,one.annotations?.map(({id,sent,artifact}) => [id,sent,artifact])]),Object.keys(localStorage).filter(key => /comment|picture|extension/.test(key))])).catch(String));
       console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked).slice(0,2000)}\n${error.stack.slice(0,1500)}`);
       failed++;
     } finally {
