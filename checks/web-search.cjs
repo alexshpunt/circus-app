@@ -42,7 +42,7 @@ function createCore() {
   const app = appOf(page),at = app.locator('#settings .web-search'),chooser = at.locator('.search-services .settings-pick'),key = at.getByLabel('Key');
   const press = name => at.getByRole('button',{name,exact:true}).click();
   const row = name => at.locator('li').filter({hasText:name});
-  await page.keyboard.press('Control+,');
+  await page.locator('#foot').getByRole('button',{name:'Settings'}).click();
   await app.locator('#sections').getByRole('button',{name:'Web search',exact:true}).click();
 
   // Without a key nobody searches. A wrong key is not saved.
