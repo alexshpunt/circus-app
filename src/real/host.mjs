@@ -57,6 +57,8 @@ export class AgentHost {
   #isReading = true;
   /** How often another host took the place of the one before. */
   #restarts = 0;
+  /** By session, the last message on its way to the host. */
+  #sending = new Map();
   // The searches that run: by the page, then by its field.
   #searches = new WeakMap();
 
@@ -261,9 +263,24 @@ export class AgentHost {
     }
   }
 
-  /** The answer comes through the journal, so the journal has to be there first. */
+  /**
+   * The host takes requests side by side, so a short message can pass a long one. Each message of a session waits until
+   * the host has the one before it.
+   */
   async #send(agent, message) {
-    const restarts = this.#restarts;
+    const session = message.params?.sessionId;
+    if (!session) return this.#pass(agent,message,this.#restarts);
+    const restarts = this.#restarts,before = this.#sending.get(session) ?? Promise.resolve();
+    const passed = before.catch(() => {}).then(() => this.#pass(agent,message,restarts));
+    this.#sending.set(session,passed);
+    try {
+      await passed;
+    } finally {
+      if (this.#sending.get(session) === passed) this.#sending.delete(session);
+    }
+  }
+  /** The answer comes through the journal, so the journal has to be there first. */
+  async #pass(agent, message, restarts) {
     await this.#past.promise;
     // The pages know that this message got lost, and the next host does not know its session yet.
     if (restarts !== this.#restarts) return;
