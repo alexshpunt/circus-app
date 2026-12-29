@@ -10,7 +10,7 @@ const MOTION = /^\x1b\[<(?:3[2-9]|[4-9]\d|\d{3,});/;
 const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
 
 /** attach(screen): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
-module.exports = function createScreen({terminal,attach,look,typed,refused}) {
+module.exports = function createScreen({terminal,attach,look,typed,refused,searchable}) {
   const box = document.createElement('div'),stage = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
   const command = document.createElement('div');
   // Takes the text that the user types before the engine is there.
@@ -100,7 +100,8 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     host.addEventListener('focusin',() => engine.fit());
     if (isEnded) engine.write(HIDE_CURSOR);
     isReady = true;
-    if (wantsFocus) engine.focus();
+    // The user can be in another place by now, such as the field of a search.
+    if (wantsFocus && (document.activeElement === document.body || box.contains(document.activeElement))) engine.focus();
     takeEarly();
   }
   function takeEarly() {
@@ -111,6 +112,31 @@ module.exports = function createScreen({terminal,attach,look,typed,refused}) {
     line.write(text);
     typed();
   }
+  // The engine keeps all lines and draws those near the screen. The scrolled ones count from the newest.
+  function lines() {
+    if (!isReady) return [];
+    const {bridge} = engine,past = bridge.getScrollbackCount(),texts = [];
+    const read = (length, cell) => Array.from({length},(_, at) => cell(at)).map(({char,width}) => width === 0 ? '' : String.fromCodePoint(char || 32)).join('').trimEnd();
+    for (let row = past - 1; row >= 0; row--) texts.push(read(bridge.getScrollbackLineLen(row),at => bridge.getScrollbackCell(row,at)));
+    for (let row = 0; row < engine.rows; row++) texts.push(read(engine.cols,at => bridge.getCell(row,at)));
+    return texts;
+  }
+  async function showLine(line, stays) {
+    const height = parseFloat(getComputedStyle(host.querySelector('.term-row')).height),top = line * height;
+    if (!stays) {
+      follows = false;
+      if (top < host.scrollTop || top + height > host.scrollTop + host.clientHeight) host.scrollTop = Math.max(0,top - host.clientHeight / 2);
+      latest.hidden = isAtEnd();
+    }
+    // The engine draws the new part with the next frame.
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const at = host.getBoundingClientRect().top - host.scrollTop + top + height / 2;
+    return [...host.querySelectorAll('.term-row')].find(row => {
+      const box = row.getBoundingClientRect();
+      return box.top <= at && box.bottom > at;
+    });
+  }
+  searchable(stage,{lines,show:showLine});
   dress(look.get());
   start();
   return {

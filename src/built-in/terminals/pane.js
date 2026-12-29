@@ -11,7 +11,7 @@ module.exports = function createPane({terminal,attach,typed,look,kit,act}) {
   words.setAttribute('role','status');
   const tools = createTools({kit,act});
   let run;
-  const screen = createScreen({terminal,attach,look,
+  const screen = createScreen({terminal,attach,look,searchable:kit.searchable,
     typed() {
       // The agent does not hear of the terminals of the user.
       if (terminal.isOwn || typed.has(terminal.id)) return;

@@ -60,7 +60,7 @@ function stripAt(x, y) {
   });
   return box && {pane:box.pane,strip:strips.get(box.pane.id)};
 }
-// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. The place of the key counts, so they also work with a
+// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. In a side panel they search its tab and all its tabs. The place of the key counts, so they also work with a
 // Russian layout.
 function findKey(event) {
   if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
@@ -71,7 +71,8 @@ function findKey(event) {
   event.stopPropagation();
   // A dialog is over everything, so nothing behind it opens.
   if (isIn('dialog')) return;
-  const {demo} = shell.current();
+  const {demo} = shell.current(),{panelFind} = demo;
+  if (!isHidden() && panelFind?.holds(event.target)) return event.shiftKey ? panelFind.openAll() : panelFind.openTab();
   if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
   else demo.find?.open();
 }

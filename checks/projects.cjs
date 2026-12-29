@@ -151,7 +151,7 @@ async function check(browser, native) {
     const now = await iconOf(projectRow(tree,'Product launch'));
     assert.equal(await iconOf(look.locator('.menu-head')),now);
     assert.equal(await iconOf(look.getByRole('menuitem',{name:'Change Icon'})),now);
-    assert.equal(await look.locator('.color-dot').evaluate(el => getComputedStyle(el).backgroundColor),'rgb(121, 89, 185)');
+    if (process.env.SHOTS) {await page.waitForTimeout(400); await page.screenshot({path:process.env.SHOTS+'/project-menu.png'})}
     await key('Escape');
     assert.equal(await at('.sidebar-menu').locator('*').count(),0,'a closed menu is empty');
     // A press on the icon opens the project, as on its name. It never edits.

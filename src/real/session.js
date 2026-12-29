@@ -209,6 +209,12 @@ const extensions=require('extensions/index')({
     },
     /** A card that folds, or one with such cards on it, see cards.js. */
     card:require('cards').createCard,
+    /**
+     * For an element that draws only a part of its lines, such as a terminal: how the search in its tab reads them.
+     * lines() gives all of them. show(line, stays) brings the one with this number, or with `stays` only finds it, and
+     * resolves with its element.
+     */
+    searchable:require('panel-find/parts').registerLines,
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,

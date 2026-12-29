@@ -239,7 +239,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 ## Search
 
-[Search](./search.md) has the rules of both searches: over all chats in the sidebar, and in the open chat.
+[Search](./search.md) has the rules of all searches: over all chats in the sidebar, in the open chat, and in the side panel.
 
 The buttons inside a search field are flat, because the field is a recess and a raised plate in it would be a second layer. Their plate comes with the pointer. They keep 4px to each edge of the field, as the buttons of a card do.
 
