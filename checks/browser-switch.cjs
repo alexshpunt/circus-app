@@ -68,7 +68,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   await site.mouse.down();
   await site.mouse.move(lead.x + 160,lead.y + 12,{steps:5});
   await site.mouse.up();
-  await thread.getByRole('button',{name:'Comment'}).click();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Say how it is tested');
   await thread.getByRole('button',{name:'Add to draft'}).click();
   await openChat('Website');

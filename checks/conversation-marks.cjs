@@ -136,8 +136,8 @@ let failed;
       return lines[0] === spoken[0] && lines.at(-1) === spoken[1] && lines.slice(1,-1).join().includes('Rent a van');
     });
     assert.equal(await chat.locator('.bubble:visible').count(),shown + 1,`${name}: the parts are messages of their own`);
-    assert.equal(await joined.locator('audio:visible').count(),1);
     await until(`${name}: the player does not have both recordings`,() => joined.locator('.joined-sound audio').evaluate(audio => audio.duration > 6));
+    assert.equal(await joined.locator('audio:visible').count(),1);
     await shot('joined-' + name.replaceAll(' ','-'));
     if (name === 'the agent') {
       await joined.hover();
