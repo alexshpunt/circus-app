@@ -487,9 +487,10 @@ const embeds=require('embeds/index')({
     addToMessage(values.map(([name,value])=>`- ${name}: ${value}`).join('\n'));
     draftEditor.focus();
   },
-  changed(work){work();followColumns()}
+  changed(work){work();followColumns()},
+  contents,chat:$('chat'),room:$('main'),commentIcon:composerIcon('comment')
 });
-const reviews=()=>[changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),largePicture].filter(Boolean);
+const reviews=()=>[embeds.review,changesReview,filesReview,...(fileViewers?.reviews()||[]),...extensions.reviews(),largePicture].filter(Boolean);
 require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
 const savedMarks=require('contents/kept')(cfg.annotations,turns);
@@ -498,8 +499,9 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
   // The views with places of comments.
   views:{
     reveal(mark){
-      // Files can show the comment of a view that is gone.
-      const review=reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
+      // Files can show the comment of a view that is gone. While it is open, it comes before an answer with the same file.
+      const isInFiles=panels?.currentPane()==='docFiles'&&filesReview?.has(mark);
+      const review=isInFiles?filesReview:reviews().find(review=>review.has(mark))||(filesReview?.canTake(mark)&&filesReview);
       if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
       review.reveal(mark);
     },
@@ -564,7 +566,7 @@ if(panels&&(cfg.synthetic||real)){
     openWith:openReal||openWith,openLink:require('links/index').open});
   const openWithOf=({machine,folder})=>programs(()=>folder,systemOn(()=>machine));
   fileParts={projectFiles,openWith,openReal,system,disk,diskOf,openWithOf,sampleFile};
-  embeds.connect({disk,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
+  embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,

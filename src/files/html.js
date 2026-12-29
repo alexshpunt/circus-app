@@ -104,9 +104,9 @@ async function wholePage(name,blob,{pathOf,read,stampOf}) {
 
 /**
  * Shows the page of an entry in its own frame. follow(href, outside) opens a link. lost(note): the words of a comment
- * are gone or back. The rest: see live-page/marks.js.
+ * are gone or back. told(message): what else the page tells, such as its height. The rest: see live-page/marks.js.
  */
-function showPage(entry,{follow,lost,...view}) {
+function showPage(entry,{follow,lost,told = () => {},...view}) {
   const {page} = entry;
   let started,placed,scroll = null;
   const frame = createFrame({name:entry.name,
@@ -115,6 +115,7 @@ function showPage(entry,{follow,lost,...view}) {
       if (link) follow(link.href,link.outside);
       if (shortcut) page.dispatchEvent(new KeyboardEvent('keydown',{key:shortcut.key,shiftKey:shortcut.shift,ctrlKey:true,bubbles:true,cancelable:true}));
       marks.take(message);
+      told(message);
       if (message.places) placed?.();
       if (!loaded) return;
       if (scroll) frame.tell({scrollTo:scroll});

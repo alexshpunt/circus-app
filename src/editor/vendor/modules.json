@@ -757,6 +757,9 @@
   "embeds/index": [
     "../../embeds/index.js"
   ],
+  "embeds/comments": [
+    "../../embeds/comments.js"
+  ],
   "embeds/insert": [
     "../../embeds/insert.js"
   ],

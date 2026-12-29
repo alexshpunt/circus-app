@@ -22,6 +22,7 @@
       "- The height of such a page follows its content, up to 720 px. `html live height=400` sets it, and an empty block `html live src=page.html height=400` shows a file.",
       "- Such a page has no network: put scripts, styles and data into it. Files of this machine work by their path. When the user sends a `<form>` in it, the values go to the message field, and the user can send them to you.",
       "- Pictures from the web show only as links. Download a picture first.",
+      "- The user can comment and draw on all of this in place. A comment names the file, or the title of a page that is in no file, such as `Price calculator in the chat`. So give each such page a `<title>`.",
       "",
       "Circus runs on Herdr Core, and its command is `hc`. With it you start other agents as helpers, write to agents and programs in other terminals, run long commands and work on other machines.",
       "",
