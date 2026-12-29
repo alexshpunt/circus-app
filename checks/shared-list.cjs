@@ -45,6 +45,11 @@ async function rename(window, row, name) {
   await window.page.keyboard.type(name);
   await window.page.keyboard.press('Enter');
 }
+async function remove(window, name) {
+  const tree = projects(window.page);
+  await chooseIn(projectRow(tree,name),'Delete');
+  await tree.locator('.confirm').getByRole('button',{name:'Delete'}).click();
+}
 const namesOf = rows => rows.map(({name,inside,archived}) => (inside ? '  ' : '') + name + (archived ? ' (archived)' : ''));
 const stateOf = async (one, other) => namesOf(await isSame(one,other));
 /** Starts a chat, and gives it a name of the user. */
@@ -104,8 +109,7 @@ const scenarios = {
       await rowOf(there,prefix + ' mugs').waitFor();
       await rename(here,rowOf(here,prefix + ' mugs'),'Mugs');
       await rowOf(there,'Mugs').waitFor();
-      await chooseIn(projectRow(tree,second),'Delete');
-      await tree.locator('dialog,.confirm').getByRole('button',{name:'Delete'}).click({timeout:1500}).catch(() => {});
+      await remove(here,second);
       await projectRow(projects(there.page),second).waitFor({state:'detached'});
       await isSame(here,there);
     }
@@ -194,7 +198,7 @@ const scenarios = {
     const names = await stateOf(circus,other);
     await Promise.all([circus.reload(),other.reload()]);
     assert.deepEqual(await stateOf(circus,other),names);
-    await chooseIn(projectRow(projects(circus.page),'Shop'),'Delete');
+    await remove(circus,'Shop');
     await projectRow(projects(other.page),'Shop').waitFor({state:'detached'});
     await isSame(circus,other);
   },
