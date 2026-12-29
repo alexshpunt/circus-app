@@ -55,7 +55,7 @@ class FakeHost {
   givenBack = [];
   /** Answers a search. A host from before the search has none. */
   search;
-  /** The extensions of each window that came. */
+  /** What each window brought: {version, extensions}. */
   brought = [];
   /** What extensions stored. A host from before them has no place for it. */
   entries;
@@ -118,8 +118,8 @@ class FakeHost {
     let body = '';
     for await (const part of request.setEncoding('utf8')) body += part;
     if (request.url === '/settings') return this.#changeSettings(JSON.parse(body),response);
-    if (request.url === '/extensions') {
-      this.brought.push(JSON.parse(body));
+    if (request.url.startsWith('/extensions?')) {
+      this.brought.push({version:new URL(request.url,'http://agents').searchParams.get('version'),extensions:JSON.parse(body)});
       return response.writeHead(204).end();
     }
     if (request.url === '/entries') {
@@ -242,7 +242,7 @@ function connectPage(extensions = () => []) {
   const hosts = new AgentHosts({core:new Core({program:join(folder,'hc'),version:''}),extensions});
   let take;
   const send = message => take(message);
-  const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)});
+  const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)},7);
   return {agents,join:() => hosts.join(send)};
 }
 async function openAgents() {
@@ -483,6 +483,16 @@ test('the window learns which agents finished their task, and an older host tell
   assert.equal(agents.on('far').done(),undefined);
 });
 
+test('the next host learns the extensions and their version again',async () => {
+  const first = await new FakeHost('inbox','Hi').listen(),{agents} = await openWindow(),extensions = [{name:'notes'}];
+  agents.bring(extensions);
+  await until(() => first.brought.length);
+  await first.end();
+  const next = await new FakeHost('inbox again','Hi').listen();
+  await until(() => next.brought.length);
+  assert.deepEqual(next.brought,[{version:'7',extensions}]);
+});
+
 test('the host of each machine learns the extensions of Circus and finds the blocks of its chats',async () => {
   const here = await new FakeHost('inbox','Hi').listen(),far = await new FakeHost('far inbox','Hi').listen('far');
   const agents = await openAgents(),extensions = [{name:'notes',instructions:['Write notes']}],heard = [];
@@ -490,7 +500,8 @@ test('the host of each machine learns the extensions of Circus and finds the blo
   agents.bring(extensions);
   await agents.on('far').opened;
   await until(() => here.brought.length && far.brought.length);
-  assert.deepEqual([here.brought,far.brought],[[extensions],[extensions]]);
+  const expected = {version:'7',extensions};
+  assert.deepEqual([here.brought,far.brought],[[expected],[expected]]);
 
   const place = {agent:'pi',session:SESSION},messages = [{from_user:false,id:'a1',text:'notes'}];
   assert.deepEqual(await agents.on('far').blocks('notes',[place]),[{...place,messages}]);

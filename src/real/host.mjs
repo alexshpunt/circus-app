@@ -45,6 +45,8 @@ export class AgentHost {
   /** The chats whose agents finished the task of their user. An older host does not know them. */
   #done;
   #settings;
+  /** The extensions of the last page, with its version. */
+  #brought;
   #journal;
   #lastSeq = 0;
   /** The pages asked for nothing in this journal yet, so its past is only for the index. */
@@ -97,7 +99,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,argv,data,by,transcript,entry,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,terminal,search,chat,folder,argv,data,by,transcript,entry,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -120,7 +122,8 @@ export class AgentHost {
       else if (op === 'address') reply({op:'done',id,result:await this.#addressOf(session)});
       else if (op === 'open_sessions') reply({op:'done',id,result:await this.#core.openSessions(agent,this.#machine)});
       else if (op === 'bring') {
-        await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
+        this.#brought = {extensions,version};
+        await this.#askAgain(() => this.#bring());
         reply({op:'done',id});
       }
       else if (op === 'entry') {
@@ -175,6 +178,22 @@ export class AgentHost {
     await this.#readHelpers();
     await this.#readShells();
     await this.#readDone();
+    await this.#bringAgain();
+  }
+  /** The host keeps those of the newest app that is connected. */
+  async #bring() {
+    const {extensions,version = 0} = this.#brought;
+    await this.#post(`/extensions?version=${version}`,extensions,'PUT');
+  }
+  /** The host knows only from this connection that the app is open. Meanwhile an older one can have brought its own. */
+  async #bringAgain() {
+    if (!this.#brought) return;
+    try {
+      await this.#bring();
+    } catch (error) {
+      if (error instanceof LostConnection) throw error;
+      // The page heard of the refusal when it brought them.
+    }
   }
   async #readDone() {
     this.#done = await this.#askForList('/chats/done',null);

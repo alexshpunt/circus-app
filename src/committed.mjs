@@ -5,15 +5,29 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { CHECKOUT } from './checkout.mjs';
 
+/** The folders from which the page is built. */
+const SOURCES = ['src', 'kit'];
+
 export const git = (...args) => execFileSync('git', ['-C', CHECKOUT, ...args], {encoding: 'utf8'}).trim();
 
-/** Gives the sources of the last commit to a function, as the URL of a folder that exists only during the call. */
+/**
+ * Returns the version of the page of a commit: the number of commits up to the last one that changed the page. It grows
+ * like the version of the app, and a commit that leaves the page as it is does not change it.
+ */
+export function versionOf(commit = 'HEAD') {
+  return Number(git('rev-list', '--count', git('rev-list', '-1', commit, '--', ...SOURCES)));
+}
+
+/**
+ * Gives the sources of the last commit and the version of their page to a function. The sources are the URL of a folder
+ * that exists only during the call.
+ */
 export async function withCommit(use) {
-  const folder = mkdtempSync(join(tmpdir(), 'circus-commit-'));
+  const commit = git('rev-parse', 'HEAD'), folder = mkdtempSync(join(tmpdir(), 'circus-commit-'));
   try {
-    const archive = execFileSync('git', ['-C', CHECKOUT, 'archive', 'HEAD', 'src', 'kit'], {maxBuffer: Infinity});
+    const archive = execFileSync('git', ['-C', CHECKOUT, 'archive', commit, ...SOURCES], {maxBuffer: Infinity});
     execFileSync('tar', ['-x', '-C', folder], {input: archive});
-    return await use(pathToFileURL(folder + '/'));
+    return await use(pathToFileURL(folder + '/'), versionOf(commit));
   } finally {
     rmSync(folder, {recursive: true});
   }
