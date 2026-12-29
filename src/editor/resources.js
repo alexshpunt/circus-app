@@ -126,5 +126,5 @@
 
   const preview=require('editor/image-viewer')({opening:()=>hide()});
   document.addEventListener('click',e=>{
-    if(e.target.matches('#rich img[src],.bubble img[src],.reply-embed:not(.ask-row *) img[src]:not(.review-stage *,.site-picture)')){e.preventDefault();e.stopPropagation();preview.open(e.target)}
+    if(e.target.matches('#rich img[src],.bubble img[src],.reply-embed:not(.ask-row *,[data-frame=none]) img[src]:not(.review-stage *,.site-picture)')){e.preventDefault();e.stopPropagation();preview.open(e.target)}
   },true);

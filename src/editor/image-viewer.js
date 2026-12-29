@@ -67,7 +67,7 @@ module.exports = function createImageViewer({opening}) {
     follow:follower => followers.push(follower),
     /** Shows the picture of an element, with the others of its message, draft or comment. */
     open(target) {
-      const group = target.closest('.attachments,#rich,.bubble,.reply') ?? target.closest('.reply-embed'),images = [...group.querySelectorAll(target.closest('.reply-embed') ? '.reply-embed img[src]:not(.review-stage *,.site-picture)' : 'img[src]')];
+      const group = target.closest('.attachments,#rich,.bubble,.reply') ?? target.closest('.reply-embed'),images = [...group.querySelectorAll(target.closest('.reply-embed') ? '.reply-embed:not([data-frame=none]) img[src]:not(.review-stage *,.site-picture)' : 'img[src]')];
       // A picture that belongs to a comment has no comments itself.
       const canComment = !target.closest('.feedback-popup');
       show(images.map(image => ({url:image.src,name:image.alt,canComment})),images.indexOf(target));
