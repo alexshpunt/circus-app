@@ -11,6 +11,10 @@ const HERE = [
 const STEP_MS = 100,STEPS = 20;
 const names = {openrouter:'OpenRouter',openai:'OpenAI',server:'Own server'};
 const ready = {};
+const CREDIT = [
+  {id:'openrouter',text:'$12.40 left.',page:'https://openrouter.ai/settings/credits'},
+  {id:'openai',text:'OpenAI shows the balance only on its website.',page:'https://platform.openai.com/settings/organization/billing'}
+];
 const settings = {isOn:false,speed:1,chats:'open',file:'~/.circus/voice.json'};
 
 function state() {
@@ -48,6 +52,7 @@ function hum() {
 
 module.exports = async function sampleCommand([,action,id,...words]) {
   if (action === 'speak') return {data:hum(),mimeType:'audio/wav'};
+  if (action === 'credit') return {services:CREDIT.filter(({id}) => ready[id])};
   const model = HERE.find(model => model.id === id);
   if (action === 'download') await download(model);
   if (action === 'cancel') delete model.loaded;

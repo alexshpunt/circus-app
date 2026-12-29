@@ -78,6 +78,8 @@ module.exports = function createSpeech({command,changed}) {
       const {data,mimeType,said} = await command(['voice','speak',...wordsOf({id,kept:isKept || undefined,parts:parts?.join(','),...who}),'--',text]);
       return {src:`data:${mimeType};base64,${data}`,said};
     },
+    /** What is left at each service with a key, see core-credit.ts. */
+    credit:() => command(['voice','credit']),
     /** Returns the way back. */
     watch(run) {
       watchers.add(run);
