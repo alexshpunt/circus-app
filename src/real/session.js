@@ -256,10 +256,15 @@ function addToMessage(text){
   $('input').value+=added;
   draftEditor.changed();draftEditor.reconcile();
 }
-// No agent has this message. Its text and its files go back to the message field, after what the user wrote since then.
-function takeBack({value}){
+// The files at the start of a message and its text.
+function splitFiles(value){
   const files=[];
   const text=value.replace(/^(?:!\[[^\]]*\]\(attachment:[^)]+\)\s*)+/,shelf=>{files.push(...shelf.match(/attachment:[^)]+/g));return ''});
+  return {text,files};
+}
+// No agent has this message. Its text and its files go back to the message field, after what the user wrote since then.
+function takeBack({value}){
+  const {text,files}=splitFiles(value);
   if(files.length)draftEditor.attach(files);
   if(text)addToMessage(text);
 }
@@ -312,6 +317,32 @@ function openFork({turns:count,...place}){
 const forkPlace=(turn,...answer)=>real?real.forkPlace(turn,...answer)
   :turn.working||turn.waits?{problem:'Fork is possible when the answer is complete'}:{turns:turns.indexOf(turn)+1};
 const forkButton=require('message/fork')({icon:textIcon('branch'),esc,find:forkPlace,open:openFork});
+// The agent goes back to before a message of the user and gets another one in its place.
+async function editMessage(turn,value){
+  if(real){
+    await real.edit(turn,value);
+    return followLatest($('chat'));
+  }
+  cancelRun();heldRun=undefined;st.queue=[];
+  turns.splice(turns.indexOf(turn));
+  send(value);
+}
+// A message that the agent told again names its files on the machine. They go back to the shelf of the field.
+async function readMessage(row){
+  const {isPlace}=require('message/attached-file');
+  let {text,files}=splitFiles(wordsOf(row)),match;
+  while((match=/^!\[([^\]\n]*)\]\(<([^>\n]*)>\)\s*/.exec(text))&&isPlace(match[2])){
+    const [line,name,path]=match,blob=await fileParts.disk.load(path).then(file=>file.blob,()=>{});
+    // The file is away. Its line stays in the text, and the agent gets it as before.
+    if(!blob)break;
+    files=[...files,draftEditor.attachFile(new File([blob],name,{type:blob.type}))];
+    text=text.slice(line.length);
+  }
+  return {text,files};
+}
+const editButton=require('message/edit')({icon:textIcon('draw-pen'),createField:answerField,
+  find:row=>real?real.editPlace(messagesOf(row)[0]):{},read:readMessage,
+  send:editMessage,shown:element=>require('reveal').reveal(element,element,{hold:true})});
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);
 }

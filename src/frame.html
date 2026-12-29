@@ -428,7 +428,7 @@ function renderQueue(){
     if(queued.parentNode!==stack)stack.prepend(queued);
     patchContent(queued,st.queue.map(({value},i)=>`<div class="delivery follow-up">
       ${deliveryIcons['rpc-follow-up']}<span>${compaction?'Waits':'Queued'}</span><bdi>${esc(nameRecordings(value))}</bdi>
-      ${!i&&!compaction&&!disconnected?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
+      ${!i&&!compaction&&!disconnected&&!real?'<button data-resume-queue>Send now</button>':''}</div>`).join(''));
     return;
   }
   const owner=$('chat').lastElementChild;
@@ -462,7 +462,7 @@ function renderTurn(x,i){
     main.style.cssText=side.style.cssText=turnStyle(number);
     main.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
-      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button><span class="message-footer"></span></div><div class="agent-stack"></div>`;
+      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);
   }
@@ -475,6 +475,7 @@ function renderTurn(x,i){
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
   patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
   main.classList.toggle('no-steps',!side.childElementCount);
+  editButton.paint(main);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
   drawFooters(main);answerEntries?.paint(main);

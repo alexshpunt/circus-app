@@ -661,3 +661,21 @@ test('models keep their provider from a group or from the name',() => {
   assert.deepEqual(readOptions(option([{groupId:'o',name:'OpenAI',options:[{value:'o/x',name:'X'}]}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
   assert.deepEqual(readOptions(option([{value:'o/x',name:'OpenAI / X'}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
 });
+
+test('work that the agent begins by itself shows while a message still waits',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Start the build');
+  update('user_message',{messageId:'u1',content:[text('Start the build')]});
+  prompt('p2','Then this');
+  update('state_update',{state:'idle',stopReason:'end_turn'});
+  assert.equal(conversation.isBusy(),false);
+
+  update('state_update',{state:'running'});
+  assert.equal(conversation.isBusy(),true);
+  update('tool_call_update',{toolCallId:'c1',title:'npm test',kind:'execute',status:'in_progress'});
+  assert.deepEqual([conversation.turns.length,conversation.turns[0].working],[1,true]);
+  assert.deepEqual(conversation.queue.map(({value}) => value),['Then this']);
+
+  update('user_message',{messageId:'u2',content:[text('Then this')]});
+  assert.deepEqual(conversation.turns.map(({user,working}) => [user,working]),[['Start the build',false],['Then this',true]]);
+});

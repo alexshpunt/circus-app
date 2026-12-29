@@ -54,14 +54,16 @@ async function offCenter(page, plate) {
     await popup.waitFor({state:'hidden'});
   };
 
-  // The button stands next to Copy and in line with it. The popup has no GIFs and stays in the window.
+  // The button stands after Copy and Fork and in line with them. The popup has no GIFs and stays in the window.
   await react.waitFor();
   assert.equal(await question.getByRole('button',{name:'React',exact:true}).count(),0,'the user can react to an own message');
   for (const width of [1200,560,380]) {
     await page.setViewportSize({width,height:width < 500 ? 560 : 800});
-    const [copy,button] = await Promise.all([answer.getByRole('button',{name:'Copy'}),react].map(one => one.boundingBox()));
+    const [copy,fork,button] = await Promise.all([answer.getByRole('button',{name:'Copy'}),answer.locator('[data-fork]'),react].map(one => one.boundingBox()));
     assert.deepEqual([button.width,button.height],[copy.width,copy.height],`another size than Copy at ${width}px`);
-    assert.ok(Math.abs(button.y - copy.y) < 1 && Math.abs(button.x - copy.x - copy.width) < 6,`not next to Copy at ${width}px`);
+    for (const [left,right] of [[copy,fork],[fork,button]]) {
+      assert.ok(Math.abs(right.y - left.y) < 1 && Math.abs(right.x - left.x - left.width) < 6,`not in line with Copy and Fork at ${width}px`);
+    }
     await react.click();
     const box = await popup.boundingBox(),{height} = page.viewportSize();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height,`the popup leaves the window at ${width}px: ${JSON.stringify(box)}`);

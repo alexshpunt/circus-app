@@ -253,6 +253,39 @@ const scenarios = {
     await chat.answered('I count nine plates.');
   },
 
+  async 'an edited message takes the agent back to before it, also during its work'({app,chat,model,reload}) {
+    const rest = Promise.withResolvers();
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
+    model.answer('And cups?','There are six cups.');
+    model.answer('And bowls?','There are two bowls.');
+    const change = async (n, text) => {
+      await app.locator('.turn>.acts [data-edit]:enabled').nth(n).click();
+      const field = app.locator('.message-edit textarea');
+      await field.fill(text);
+      await field.press('Enter');
+    };
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    await chat.send('And plates?');
+    await chat.answered('I count');
+    await change(1,'And cups?');
+    await chat.answered('There are six cups.');
+    rest.resolve();
+    const start = ['How many mugs?','There are twelve mugs.'];
+    assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
+    assert.deepEqual(model.known.at(-1),[...start,'And cups?']);
+    await reload();
+    await chat.answered('There are six cups.');
+    assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
+    // The first message of the session, and an agent that starts again for it.
+    await change(0,'And bowls?');
+    await chat.answered('There are two bowls.');
+    assert.deepEqual(await chat.texts(),['And bowls?','There are two bowls.']);
+    assert.deepEqual(model.known.at(-1),['And bowls?']);
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');

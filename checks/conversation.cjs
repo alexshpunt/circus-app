@@ -238,6 +238,27 @@ const SPOKEN_SECONDS = 40;
   await shot('parted');
   await rests();
   await page.keyboard.press('Escape');
+  // An answer that comes while the user speaks waits. The words of the user make it too early: it does not sound, it does not
+  // part the message, and the agent hears of it.
+  await settings({words:[{text:'And now the mugs.'},{text:'Also the plates.'}]});
+  const sent = (await prompts()).length,shown = await visible();
+  await start.click();
+  await state('Listening');
+  // The breath comes before.
+  await page.waitForTimeout(4200);
+  await became('the user does not speak',() => row.evaluate(row => Number(row.style.getPropertyValue('--voice')) > .3));
+  await page.waitForTimeout(300);
+  await say('I look at the mugs.');
+  await became('the words did not go',async () => (await prompts()).length > sent);
+  const stateOf = id => page.evaluate(id => JSON.parse(sessionStorage.getItem('entries')).talk.filter(({customType,data}) => customType === 'speech-state' && data.id === id).map(({data}) => data.state),id);
+  await became('the agent does not know that it was too early',async () => (await stateOf('m' + count)).join() === 'early');
+  assert.equal(await at('.spoken',{hasText:'I look at the mugs.'}).count(),0,'an answer that nobody heard stands in the chat');
+  await say('The mugs are fine.');
+  await became('the agent does not speak after the pause',() => plays('The mugs are fine.'));
+  assert.equal(await visible(),shown,'the early answer parts the message');
+  await shot('early');
+  await rests();
+  await page.keyboard.press('Escape');
   await transcribedBy('As in Settings');
   await settings({judge:{judge:'nobody'},used:'nobody'});
   await hears(true);
