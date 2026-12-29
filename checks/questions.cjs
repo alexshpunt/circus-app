@@ -310,7 +310,7 @@ let failed;
   await inbox.click();
   assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook\n\n**${PLANS}** Start, Pair`);
   await go(NAME);
-  assert.equal(await inbox.textContent(),'1');
+  await inbox.filter({hasText:/^1$/}).waitFor({state:'attached'});
 
   // "Not needed" goes to the agent. Another agent asks meanwhile, and the user stays in this chat.
   await page.evaluate(([words]) => say('site',words,'far'),['Done.\n\n' + block('','Shall I tell the team?','Context: notes.md')]);
