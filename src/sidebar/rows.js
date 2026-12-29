@@ -19,13 +19,12 @@ function rowLabel(item) {
   const marker = item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
   return marker + text('name',item.name);
 }
-function topicRow(item,{fold = '',room} = {}) {
+function topicRow(item,{fold = ''} = {}) {
   const current = item === state.selected;
-  const {classes,word,title} = topicState(item);
-  const space = room ? `;padding-right:${room}px` : '';
-  return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}${space}">
+  const {classes,word,title} = rowState(item);
+  return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}">
     ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}${hushButton(item)}
-    ${room ? '' : rowAction(item)}
+    ${rowAction(item)}
   </div>`;
 }
 function groupRow(item,appearance) {
@@ -72,9 +71,10 @@ function focusItem(item, action='open') {
     const folded = ancestors(item).find(x => x.type !== 'topic' && !x.expanded);
     item = folded ?? (item.parked && !project.archiveOpen ? archiveRow(project) : item);
   }
-  const button = nav.querySelector(`.row[data-id="${item?.id}"] [data-action="${action}"],.dot[data-id="${item?.id}"],.sidebar-head[data-id="${item?.id}"] [data-action="${action}"]`)
-    // A folded chat shows only a few of its helpers.
-    ?? (item?.type === 'topic' && ownerOf(item) && nav.querySelector(`.row[data-id="${ownerOf(item).id}"] .primary`));
+  const find = (id, kind) => nav.querySelector(`.row[data-id="${id}"] [data-action="${kind}"],.dot[data-id="${id}"],.sidebar-head[data-id="${id}"] [data-action="${kind}"]`);
+  let button = find(item?.id,action);
+  // A folded chat shows only the next level of its helpers, and only those that fit.
+  for (let chat = item; !button && chat?.type === 'topic' && (chat = ownerOf(chat));) button = find(chat.id,'open');
   if (!button) return;
   button.focus({preventScroll:true});
   button.scrollIntoView({block:'nearest'});
@@ -88,6 +88,7 @@ function render(focus, action) {
     list.innerHTML = visibleChildren(state.root).map(entry).join('') + archiveSection(state.root);
     drawShelf();
   });
+  patchFolded();
   list.scrollTop = scroll;
   list.scrollLeft = left;
   if (focus) focusItem(focus,action);

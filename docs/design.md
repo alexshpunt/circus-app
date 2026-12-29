@@ -140,7 +140,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - While an agent [speaks](./extensions.md#spoken-messages), its card says **Speaking** and has a button that stops it. The button stays in sight, because the sound comes without a press and must end with one.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
 - A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.
-- A folded project shows the most urgent state inside.
+- A folded project shows the most urgent state inside. So does each helper of [a folded chat](./helpers.md), for all helpers below it.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
 ## The chat and History

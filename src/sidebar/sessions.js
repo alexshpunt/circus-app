@@ -243,7 +243,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
     withSession,
-    asks,setAsks,keepsClosed,setKeepsClosed,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.
