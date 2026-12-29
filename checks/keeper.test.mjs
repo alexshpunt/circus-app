@@ -31,7 +31,7 @@ function start(t,{isOn = true} = {}) {
     chmodSync(at('bin',name),0o755);
   };
   program('gh',`
-    if (args[0] === 'run') { fs.appendFileSync(folder + '/repeated', args[2] + '\\n'); process.exit(); }
+    if (args[0] !== 'api' || args.length > 2) throw new Error('The keeper only reads from GitHub: ' + args);
     const name = args[1].split('/actions/')[1].replace(/\\?.*/, '').replaceAll('/', '_');
     process.stdout.write(fs.readFileSync(folder + '/' + name, 'utf8'));`);
   program('hc',`
@@ -98,7 +98,6 @@ function start(t,{isOn = true} = {}) {
     },
     messages: () => lines('messages').map(line => JSON.parse(line)),
     alone: () => lines('alone'),
-    repeated: () => lines('repeated'),
     main: () => git('ls-remote','origin','refs/heads/main').split('\t')[0],
     unstable: () => JSON.parse(readFileSync(at('keeper/state.json'),'utf8')).unstable,
   };
@@ -231,16 +230,12 @@ test('a check that fails also where CI passed it has no commit as its cause',t =
   look();
   assert.deepEqual(messages(),[]);
 });
-test('a red Windows check runs again, and then goes to the last commit that changed its files',t => {
-  const {commit,push,look,messages,repeated} = start(t);
+test('a red Windows check goes to the last commit that changed its files',t => {
+  const {commit,push,look,messages} = start(t);
   push({workflow:'windows'});
   const cause = commit({files:{'windows/Program.cs':'1'}});
   commit({chat:'other'});
   push({workflow:'windows',conclusion:'failure'});
-  look();
-  assert.equal(repeated().length,1);
-  assert.deepEqual(messages(),[]);
-  push({workflow:'windows',conclusion:'failure',attempt:2});
   look();
   goesTo(messages()[0],OPEN,cause.slice(0,7));
 });

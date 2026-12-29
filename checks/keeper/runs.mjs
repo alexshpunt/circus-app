@@ -17,8 +17,6 @@ export function readRuns(workflow) {
   }));
 }
 
-export const repeatFailedJobs = run => gh('run','rerun',String(run.id),'--failed');
-
 /** The names of the checks in the log of a job. The runner of the checks and the one of Node print them in different forms. */
 export function readLog(log) {
   const lines = log.split('\n').map(line => line.replace(/^\S+Z /,'').trimEnd());

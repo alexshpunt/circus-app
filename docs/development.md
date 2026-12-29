@@ -17,10 +17,10 @@ The Windows app shows the last commit of its checkout, not the files on disk. So
 
 ## Branches
 
-Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: it only moves forward to a commit of `develop` that passed all checks.
+Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: [the keeper](#the-keeper-of-develop) moves it forward to a commit of `develop` that passed all checks.
 
 - **Do not wait and do not test again because others pushed.** If `develop` moved, merge `origin/develop` and push. A run of your branch stays valid when others push after it. Test again only the files where the merge had a conflict.
-- **A failure that was there before your commit is not your work.** Compare with the last run of `develop` without your commit. The chat that broke it repairs it, and [the commit names this chat](#chat-of-a-commit).
+- **A failure that was there before your commit is not your work.** Compare with the last run of `develop` without your commit. The chat that broke it repairs it, and [the keeper](#the-keeper-of-develop) tells it.
 - **A failure of your commit is your work**, also after the push. Repair it with the next commit. Revert first only if it stops the work of the user.
 - **Test a dangerous change before the push**, such as one that can lose chats, files or passwords.
 
@@ -37,6 +37,34 @@ node .githooks/chat.mjs <commit>   # its address, such as t7, or: closed
 - The hook goes from the terminal of the command up to the first terminal with a session. `$HC_TERMINAL_ID` alone can be the terminal of one command.
 - If a chat amends the commit of another chat, the commit names both, and the command gives the last one.
 - A commit of a person names no chat.
+
+## The keeper of develop
+
+[The keeper](../checks/keeper/index.mjs) reads the runs of CI on `develop`, so that nobody has to look for the owner of a red run. It is a script without a model. It runs on the machine of the chats, because GitHub cannot reach them.
+
+- **After a green run** it moves `main` to this commit. The Windows check runs only for some commits, so the last one before the commit must be green too.
+- **After a red run** it runs each failed check again, alone and on the same commit. A check that passes then is unstable: the keeper counts it and tells nobody. `main` still waits for a green run.
+- **If the check fails again**, the keeper searches the commit that broke it, and the chat of this commit gets the name of the check and its error. If the chat is closed, or the commit names none, a new agent gets the work.
+- **One fault gives one message.** The checks that the same commit broke are in one message, and later red runs are silent until the check passes again.
+
+The keeper never reverts a commit.
+
+What it does in the special cases:
+
+| Case | Behavior |
+| --- | --- |
+| A merge breaks a check that passes on both sides | The chat that merged gets the message, because it had both sides. The message says so |
+| The commit adds a check that fails at once | This commit is the cause. The message says that the check itself can be wrong |
+| A commit of a branch lacks a repair of `develop` | It gets no blame for the old fault: the search goes over the pushes first, then over the commits of one push |
+| The check fails also on the commit where CI passed it | No commit is the cause, such as when a service in the network changed. The keeper prints it and tells nobody |
+| A job of CI fails outside of the checks | It counts as unstable. The next push starts a new run |
+| The Windows check is red | It cannot run here, and the keeper starts no rerun on GitHub, because this can need the approval of a person. The last commit that changed its files gets the message, with the names of the others. The message says that the check ran only one time |
+
+```sh
+node checks/keeper/index.mjs <folder>   # looks once. A timer starts it again and again
+```
+
+The folder has `config.json`. [The start of the program](../checks/keeper/index.mjs) describes its fields. Without `isOn` the keeper only prints what it would send and where it would move `main`. Delete `state.json` when you turn it on, because the faults in it count as told. In `state.json` you also find the open faults and the runs of each unstable check. A search that was interrupted goes on from there.
 
 ## Checks
 

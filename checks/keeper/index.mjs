@@ -9,7 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {runAlone} from './alone.mjs';
-import {readChecks,readRuns,repeatFailedJobs} from './runs.mjs';
+import {readChecks,readRuns} from './runs.mjs';
 import {checksIn,findCause,git,isInside} from './search.mjs';
 import {messageFor,tell} from './tell.mjs';
 
@@ -84,15 +84,10 @@ async function examine(run,runs) {
   state.results = {};
 }
 
-/** This check needs Windows, so it does not run alone on older commits. GitHub repeats it, and the files that start it tell who changed them. */
+/** This check needs Windows, so it does not run alone on older commits. It is not repeated: a rerun on GitHub can need the approval of a person. The files that start it tell who changed them. */
 function examineWindows(run,runs) {
   if (run.passed) return close(({check}) => check === WINDOWS);
   if (state.faults.some(({check}) => check === WINDOWS)) return;
-  if (run.attempt === 1) {
-    say(`The Windows check of ${short(run.commit)} failed, GitHub ${config.isOn ? 'repeats' : 'would repeat'} it`);
-    if (config.isOn) repeatFailedJobs(run);
-    return;
-  }
   const good = runs.slice(runs.indexOf(run)).find(({passed}) => passed);
   const paths = readFileSync('.github/workflows/' + WINDOWS,'utf8').match(/paths: &paths\n((?: +[-#].*\n)+)/)[1]
     .split('\n').map(line => line.match(/^ +- (.+)$/)?.[1]).filter(Boolean).map(glob => `:(glob)${glob}`);

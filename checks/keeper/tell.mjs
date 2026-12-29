@@ -9,8 +9,8 @@ const nameOf = commit => git('log','-1','--format=%h "%s"',commit);
 
 /** How sure it is that this commit is the cause, in the words of the message. */
 function reasonFor({commit,candidates}) {
-  if (candidates?.length > 1) return `The search cannot run this check on single commits. Yours is the last of ${candidates.length} commits that changed its files since it passed:\n${candidates.map(one => '- ' + nameOf(one)).join('\n')}`;
-  if (candidates) return 'Yours is the only commit that changed the files of this check since it passed.';
+  if (candidates?.length > 1) return `The check ran only one time, so it can be unstable. The search cannot run this check on single commits. Yours is the last of ${candidates.length} commits that changed its files since it passed:\n${candidates.map(one => '- ' + nameOf(one)).join('\n')}`;
+  if (candidates) return 'The check ran only one time, so it can be unstable. Yours is the only commit that changed the files of this check since it passed.';
   if (parentsOf(commit).length > 1) return 'It is a merge: the check passes on each side alone and fails with both together. So look for two changes that do not fit, or for a new check that found a fault of the other side.';
   return 'The check passes on the commit before it and fails on this one. If this commit added or changed the check, the check itself can be wrong.';
 }
