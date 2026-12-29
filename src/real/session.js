@@ -52,15 +52,18 @@ function showTranscripts(){
 function drawTranscripts(row){
   const bubble=row.querySelector('.bubble');
   // The words of a joined piece stand in the row of the first one.
-  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc,!!row.thought);
+  if(bubble)transcripts?.draw(bubble,row.classList.contains('joined')?'':pieceText(messagesOf(row)),esc,row.thought?.map(partOf));
 }
 // The turns whose messages stand in this row, see speech/pieces.js.
 function messagesOf(row){return row.thought??[row.turn]}
+function partOf(turn){
+  return pieces.isMark(turn)?{html:draftEditor.render(messageText(turn))+historyShots(turn)}:{text:turn.user};
+}
 function pieceText(own){return own.map(({user})=>user).join('\n\n')}
 // What Copy gives: the words of a recording, if somebody wrote them down.
 function wordsOf(row){
-  const words=messagesOf(row).map(({user})=>transcripts?.withWords(user)??user);
-  return words.join(row.thought?' ':'\n\n');
+  const own=messagesOf(row),isSpoken=turn=>row.thought&&!pieces.isMark(turn);
+  return own.map((turn,i)=>(!i?'':isSpoken(turn)&&isSpoken(own[i-1])?' ':'\n\n')+(transcripts?.withWords(turn.user)??turn.user)).join('');
 }
 function drawFooters(row){
   const own=messagesOf(row);
@@ -69,7 +72,7 @@ function drawFooters(row){
 function drawHead(row){
   const own=messagesOf(row),bubble=row.querySelector('.bubble');
   drawTranscripts(row);
-  pieces.play(bubble,own.length>1?pieceText(own):'');
+  pieces.play(bubble,own.length>1?pieceText(own):'',own.length>1&&own.some(pieces.isMark));
   row.querySelector(':scope>.delivery')?.remove();
   row.querySelector(':scope>.u-wrap').insertAdjacentHTML('afterend',receipt(own.at(-1)));
   drawFooters(row);
@@ -98,7 +101,7 @@ function connectChat(){
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
-    linesAround:linesOfTalk,
+    linesAround:linesOfTalk,talkOf,
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
   }});
@@ -348,7 +351,8 @@ function createQueueList(){
     wordsOf:text=>nameRecordings(text),
     draw(place,texts){
       place.innerHTML=draftEditor.render(texts.join('\n\n'));
-      pieces?.play(place,texts.length>1?texts.join('\n\n'):'');
+      // With a mark between them, each recording keeps its own player.
+      pieces?.play(place,texts.length>1&&pieces.isOnlySound(texts)?texts.join('\n\n'):'');
     },
     state:()=>({entries:pieces?.group(st.queue)??st.queue.map(entry=>[entry]),removed:actions.removed(),
       isPaused:!!st.paused&&!st.running,isCompacting:!!compaction,isWorking:st.running}),

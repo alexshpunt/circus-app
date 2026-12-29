@@ -16,21 +16,38 @@ module.exports = function createContexts(circus, comments, getStore) {
   function targetOf({key,group}) {
     if (targets.has(key)) return targets.get(key);
     const store = getStore(),save = () => store.find(key) && store.change(store.find(key),{comments:target.marks()});
-    // With other questions in the form the answers go only together.
-    const send = group.questions.length === 1 && (mark => {
+    let count = store.answerOf({key}).comments.length;
+    // The form can stand far from the commented words, so the user would not see where a new comment went.
+    function changed() {
+      save();
+      const now = target.marks().length,question = store.find(key);
+      if (now > count && question) kit.toast(`Added to your answer: ${plain(question.prompt)}`);
+      count = now;
+    }
+    // With other questions in the form the answers go only together, so the comment goes alone and the questions stay open.
+    const send = group.questions.length === 1 ? mark => {
       mark.sent = false;
       save();
       sendAnswers(store.find(key).group);
-    });
-    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed:save,...send && {send}});
+    } : mark => sendAlone(target,mark);
+    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed,send});
     targets.set(key,target);
     return target;
   }
-  /** The pictures of the comments are made here, just before the answers go. */
-  async function wordsOf(question) {
-    const target = targetOf(question),words = () => [question.key,target.text()];
+  /** The comment waits in the answer again if it does not arrive. */
+  async function sendAlone(target, mark) {
+    try {
+      await chat.write(await textOf(target,[mark]));
+    } catch (error) {
+      target.wait([mark]);
+      kit.toast(`The comment was not sent and is in your answer: ${error.message}`);
+    }
+  }
+  /** These comments as Markdown. Their pictures are made here, just before they go. */
+  async function textOf(target, marks) {
+    const words = () => target.text(marks);
     // The user can have written the comments in another chat of the window, or before a restart.
-    if (!target.marks().some(({picture}) => picture)) return words();
+    if (!marks.some(({picture}) => picture)) return words();
     // Files load only in the page.
     const box = create('div',{className:'ask-context'});
     document.body.append(box);
@@ -45,7 +62,10 @@ module.exports = function createContexts(circus, comments, getStore) {
     }
   }
   const sendAnswers = group => getStore().send(group,async () =>
-    Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(wordsOf))));
+    Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(async question => {
+      const target = targetOf(question);
+      return [question.key,await textOf(target,target.marks())];
+    }))));
 
   function filesOf(question) {
     const inProject = path => ownPath(path,chat.folder);

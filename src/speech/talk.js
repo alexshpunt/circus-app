@@ -135,6 +135,10 @@ function sendMark(text){
   markTexts.add(text);
   submit(false,{value:text,keepDraft:true});
 }
+/** What the message is in the conversation, see talkOf() in voice-text.js. */
+function talkOf(text){
+  return markTexts.has(text)?'piece':voiceText.talkOf(host.images.get(voiceText.addresses(text)[0])?.mark??'');
+}
 /** The lines for the agent around a message: {before, after}. The user does not see them. */
 function linesOfTalk(text){
   const isMark=markTexts.delete(text),isPart=isMark||voiceText.addresses(text).some(key=>host.images.get(key)?.mark);

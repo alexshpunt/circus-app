@@ -1,5 +1,5 @@
 // Shows the comments of the chat: the colored words, the tags after them and the jump to one.
-module.exports=function createSelection({chat,chatPlaces:places,inChat,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump}){
+module.exports=function createSelection({chat,chatPlaces:places,inChat,composerIcon,meaning,keepSelection,selected,openEditor,prepareJump,updateJump,voice}){
   const tags=new WeakMap();
   const isTag=node=>node.classList?.contains('quote-tag');
   const blocks=new MutationObserver(changes=>{
@@ -54,8 +54,9 @@ module.exports=function createSelection({chat,chatPlaces:places,inChat,composerI
       tag.className='quote-tag';
       tag.dataset.emoji=m.reaction||'';
       tag.classList.toggle('sent',!!m.sent);
-      if(m.comment)tag.innerHTML=composerIcon('comment');
-      tag.title=[m.sent?'Sent':'Edit annotation',meaning(m.reaction),m.comment].filter(Boolean).join(' · ');
+      // A recording or a file alone is a comment too.
+      if(m.comment||m.attachments?.length)tag.innerHTML=composerIcon('comment');
+      tag.title=[m.sent?'Sent':'Edit annotation',meaning(m.reaction),m.comment,m.attachments?.some(voice.isVoice)&&'Voice message'].filter(Boolean).join(' · ');
       tag.setAttribute('aria-label',tag.title+' — '+m.quote);
       tag.onclick=e=>{e.preventDefault();e.stopPropagation();openEditor(m,tag)};
       places.putTag(tag,range);

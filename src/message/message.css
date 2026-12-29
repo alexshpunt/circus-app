@@ -17,7 +17,10 @@
 /* What the user said, below the player of a voice message. */
 .joined-sound audio {display:block;width:min(100%,420px)}
 .joined-sound:not(:empty) {width:420px;max-width:100%}
-.joined-sound:not(:empty)~:not(.transcripts) {display:none}
+.joined-sound:is(:not(:empty),.with-marks)~:not(.transcripts) {display:none}
+/* What the user pointed at while speaking, between the words around it. */
+.thought-mark:not(:first-child) {margin-top:10px}
+.joined-sound:empty~.transcripts>:first-child .transcript {margin-top:0}
 .bubble>.transcripts:not(:last-child) {margin-bottom:.65em}
 .bubble .transcript {margin:8px 0 0;max-width:420px;white-space:pre-line;overflow-wrap:anywhere}
 .bubble .transcript.note {color:var(--muted)}
