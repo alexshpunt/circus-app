@@ -271,14 +271,15 @@ test('a commit gets the blame only if the check fails on it each time',t => {
   assert.equal(unstable().chat.length,1);
 });
 test('a commit gets no blame if the check does not pass each time on the commit before it',t => {
-  const {commit,push,look,messages} = start(t);
+  const {commit,push,look,messages,unstable} = start(t);
   // The first try repeats the red run. On the commit before it, the check passes and then fails.
-  commit({files:{'broken/chat':'fail pass fail fail'},chat:'other'});
+  commit({files:{'broken/chat':'fail pass fail fail fail'},chat:'other'});
   push();
   commit();
   push({failed:['chat']});
   look();
   assert.deepEqual(messages(),[]);
+  assert.equal(unstable().chat.length,1);
 });
 test('a fault that is repaired before the message goes out is told to nobody',t => {
   const {commit,push,look,messages} = start(t);
