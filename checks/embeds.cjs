@@ -10,6 +10,8 @@ const REPLY = `![Round icon](docs/round.png)
 
 <img src="${FOLDER}/docs/round.png" alt="Tag" width="40">
 
+<img src="${FOLDER}/docs/round.png" alt="It &quot;works&quot;" frame="none">
+
 ![The payment](src/pay.js:3-4)
 
 ![](docs/plan.md)
@@ -183,6 +185,17 @@ Context: docs/round.png
     await shoot('narrow-question',ask);
     await page.setViewportSize({width:1400,height:900});
   }
+
+  // A picture without a frame is a part of the text. Only the menu of the right button works on it.
+  const plain = await see(reply.locator('[data-frame=none] img'));
+  assert.deepEqual(await plain.evaluate(image => ({title:image.title,width:image.offsetWidth,buttons:image.closest('.reply-embed').querySelectorAll('button,a').length,
+    framed:image.closest('.reply-embed').matches('.framed')})),{title:'It "works"',width:240,buttons:0,framed:false});
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/embeds-plain.png'});
+  await plain.click();
+  assert.ok(!await app.locator('#imageViewer').isVisible(),'a press on a picture without a frame opens it');
+  await plain.click({button:'right'});
+  await app.locator('.picture-menu').getByText('Copy',{exact:true}).waitFor();
+  await page.keyboard.press('Escape');
 
   await see(picture);
   await picture.click();

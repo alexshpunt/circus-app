@@ -42,6 +42,11 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed .embed-media :is(img,video) {display:block;width:auto;height:auto;max-width:100%;max-height:480px;margin:0;border-radius:6.6px}
 .reply-embed.is-open .embed-media :is(img,video) {max-height:none}
 .reply-embed .embed-media img {box-shadow:0 0 0 1px var(--hairline);cursor:zoom-in}
+/* A picture without a frame is a part of the text, so a press does nothing. */
+.reply-embed[data-frame=none] {margin-bottom:.65em}
+.reply-embed[data-frame=none]:last-child {margin-bottom:0}
+.reply-embed[data-frame=none] .embed-media {width:fit-content;max-width:100%}
+.reply-embed[data-frame=none] .embed-media img {box-shadow:none;cursor:auto}
 .reply-embed audio {display:block;width:min(100%,420px)}
 /* A bubble is as wide as its content, so a part of its width would be nothing. */
 .bubble .embed-sound {width:420px;margin:0}

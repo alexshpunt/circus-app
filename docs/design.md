@@ -165,6 +165,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A question, a folder, an unknown file, a small picture without the header and a chat that is only to read take no comments of their own.
 - A new kind of content goes into [kinds.js](../src/embeds/kinds.js), and says only what it shows and what Copy gives. [The check](../checks/embeds-kinds.cjs) takes the kinds from there and fails without both actions.
 - Without the header: an option of a question, because the whole row is one button, and a picture in a link, in a cell of a table or with a width under 160 px, because the bar has no room. The menu of the right button copies such a picture.
+- **A decoration has no frame.** With `<img frame="none">` the agent puts a picture into the text as a part of it: no header, no buttons, and a press does not enlarge it. The words of the agent show under the pointer. It is for a GIF, which in a frame looked like an attached file. A picture that the user must examine keeps its frame, because without it there is no Open, Copy or comment.
 - A quote in the text has only Copy next to it, as a table.
 - **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
 - An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.

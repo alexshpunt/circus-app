@@ -13,6 +13,7 @@
       "- `![words](src/pay.js:12-20)` quotes these lines of the file. The user can press its name to open the file there. Use it in place of a copy of the code. A quote shows at most 400 lines.",
       "- `[words](src/pay.js:12)` is a link that opens the file at this line.",
       "- In HTML, `<img src=\"path\" width=\"400\">`, `<video src=\"path\">`, `<audio src=\"path\">`, `<embed src=\"path\">` and `<iframe src=\"page.html\">` do the same as `![words](path)`. Plain tags such as `<details>`, `<kbd>`, `<mark>` and `<table>` work in the text.",
+      "- `<img src=\"path\" alt=\"words\" frame=\"none\">` shows a picture as a part of the text: no frame, no name, no buttons, and a press does not enlarge it. Use it only for decoration, such as a GIF. A picture that the user must examine, such as a screenshot, a mockup or a chart, always keeps its frame.",
       "- A code block with the language `html live` runs as a page in the answer, with its styles and scripts. Use it for an interactive drawing, a chart, a mockup or a form. An ordinary `html` block shows the source.",
       "",
       "```html live",

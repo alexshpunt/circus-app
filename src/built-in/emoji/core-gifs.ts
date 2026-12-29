@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { refusal } from "./core-types.ts";
 import type { Core } from "./core-types.ts";
 
+const SIGNS: Record<string, string> = { "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" };
+const inAttribute = (text: string) => text.replace(/[&"<>]/g, (sign) => SIGNS[sign]);
+
 const SERVICE = "klipy";
 const ADDRESS = "https://api.klipy.com/api/v1/";
 const PAGE = 24;
@@ -88,7 +91,8 @@ export default function addGifs(core: Core) {
       const path = join(folder, `${gif.id.replace(/[^\w-]/g, "_")}.gif`);
       await mkdir(folder, { recursive: true });
       await writeFile(path, Buffer.from(await answer.arrayBuffer()));
-      const line = `![${gif.title.replace(/[[\]\\\n]/g, " ").trim()}](<${path}>)`;
+      // Without a frame, a GIF is a part of the answer and does not look like an attached file.
+      const line = `<img src="${inAttribute(path)}" alt="${inAttribute(gif.title.replace(/\s+/g, " ").trim())}" frame="none">`;
       return { text: line, json: { line, path } };
     },
   });

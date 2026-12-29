@@ -22,8 +22,10 @@ const KINDS = {
   folder:({found}) => ({copies:'Copy the path',copy:() => found.path}),
   unknown:({found,size}) => ({range:sizeText(size),copies:'Copy the path',copy:() => found.path}),
 
-  picture({url,words,name,width,picture}) {
+  picture({url,words,name,frame,width,picture}) {
     picture.alt = words || name.split('/').at(-1);
+    // Without a header, only the tooltip has the words of the agent.
+    if (frame === 'none' && words) picture.title = words;
     if (width) picture.style.width = width + 'px';
     return {url,range:picture.naturalWidth ? `${picture.naturalWidth} × ${picture.naturalHeight}` : '',copies:'Copy the picture',copy:() => picture,view() {
       // The browser keeps the picture while something shows it, so the next one is there at once.

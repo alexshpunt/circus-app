@@ -78,8 +78,9 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     });
     sizes.observe(box);
   }
-  /** An option of a question is a button, and a cell or a link has no room for buttons. A voice message has no file for the user. */
-  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'sound' && !!box.closest('.bubble') || kind === 'picture' && (!!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
+  /** An option of a question is a button, and a cell or a link has no room for buttons. A voice message has no file for the user.
+   * The agent can also ask for a picture without a frame, see markup.js. */
+  const isBare = (box,kind) => !!box.closest('.ask-row') || kind === 'sound' && !!box.closest('.bubble') || kind === 'picture' && (box.dataset.frame === 'none' || !!box.closest('a,td,th') || Number(box.dataset.width) < LEAST_WIDTH);
 
   /** kind: one of KINDS. facts: what it draws, see kinds.js. */
   function drawingOf(kind,facts,used) {
@@ -107,7 +108,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   }
 
   /** Reads what a place shows: {draw(box), used, weight}. used: the files behind it with their stamps. */
-  async function readFile({path:named,words,width,height,attached},place,disk) {
+  async function readFile({path:named,words,frame,width,height,attached},place,disk) {
     const name = named.replace(/^\.\//,''),{project} = place;
     const only = text => ({draw:box => put(box,note(text)),used:null});
     if (!disk) return only(`${words || name} is not in this sample`);
@@ -115,7 +116,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     let found = await disk.find(path);
     if (!found && first) [found,path,first] = [await disk.find(name),name];
     if (!found) return only(`No file ${name}`);
-    const facts = {name,path,words,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
+    const facts = {name,path,words,frame,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
     if (found.folder) return drawingOf('folder',facts,null);
     const format = formatOf(path),used = new Map([[found.path,await disk.stampOf(found.path)]]);
     if (attached) return readAttached(found,format?.kind,disk,used);
@@ -166,8 +167,8 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     return frame;
   }
   async function read(box) {
-    const {embed,html,path,words,height} = box.dataset,place = placeFor(box),disk = diskFor(place);
-    if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',place,picture:await readPicture(path)},new Map());
+    const {embed,html,path,words,frame,height} = box.dataset,place = placeFor(box),disk = diskFor(place);
+    if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',frame,place,picture:await readPicture(path)},new Map());
     if (embed === 'file') return readFile(box.dataset,place,disk);
     const page = await readPage({blob:new Blob(['<meta charset="utf-8">',html]),disk,project:place.project});
     return drawingOf('page',{page,height,place,source:() => html,startPage:(...args) => startPage(place,...args)},page.used);
