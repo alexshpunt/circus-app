@@ -1,6 +1,6 @@
 // Click the chat title to rename the chat or give it an icon and a color.
-// Changes show in the header and the sidebar at once. Escape restores them.
-const createIconPicker=require('icon-picker'),createColorChoice=require('color-choice');
+// Changes show in the header and the sidebar at once. Cancel restores them.
+const createIconPicker=require('icon-picker'),createColorChoice=require('color-choice'),createCardActions=require('card-actions');
 module.exports=function createChatSettings({$,Pop,session}){
   const style=document.createElement('style');
   style.textContent=require('chat-settings/styles');
@@ -84,15 +84,16 @@ module.exports=function createChatSettings({$,Pop,session}){
   name.oninput=typeName;
   resetName.innerHTML=session.resetIcon;
   resetName.onclick=reset;
+  const apply=()=>{close();session.focus()};
+  $('lookActions').replaceWith(createCardActions({cancel,apply}));
   $('exportChat').onclick=()=>{close();session.export()};
   panel.onkeydown=event=>{
     event.stopPropagation();
     if(event.isComposing||!['Enter','Escape'].includes(event.key))return;
     if(event.key==='Enter'&&event.target.closest('button'))return;
     event.preventDefault();
-    if(event.key==='Escape')return cancel();
-    close();
-    session.focus();
+    if(event.key==='Escape')cancel();
+    else apply();
   };
   document.addEventListener('pointerdown',event=>{
     if(!panel.contains(event.target)&&!button.contains(event.target))close();

@@ -66,10 +66,14 @@ async function rename({page,row,choose,card,isFocused,current}) {
   const before = await current(),field = card.getByRole('textbox',{name:'Name'});
   await choose('Backend','Rename');
   assert.equal(await field.inputValue(),'Backend');
-  assert.equal(await card.innerText(),'','the card does not repeat what the user chose');
+  assert.deepEqual((await card.innerText()).match(/\w+/g),['Cancel','Apply'],'the card does not repeat what the user chose');
   await shot(page,'rename');
   await page.keyboard.type('Discarded');
   await page.keyboard.press('Escape');
+  assert.equal(await card.count(),0);
+  await choose('Backend','Rename');
+  await page.keyboard.type('Discarded');
+  await card.getByRole('button',{name:'Cancel'}).click();
   assert.equal(await card.count(),0);
   await row('Backend').locator('.primary').press('F2');
   await page.keyboard.type('Payments');
@@ -122,7 +126,7 @@ async function changeIcon({page,tree,row,choose}) {
     await page.keyboard.press('Escape');
     assert.equal(await mark(name),before,'Escape brings the old icon back');
     await open();
-    await page.keyboard.press('Enter');
+    await piece.getByRole('button',{name:'Apply'}).click();
     assert.equal(await piece.count(),0);
     assert.notEqual(await mark(name),before);
   }

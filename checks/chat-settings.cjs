@@ -132,7 +132,7 @@ const {appOf} = require('./lib/app.cjs');
     assert.ok(!await custom.evaluate(el => el.classList.contains('chosen')));
     assert.equal(await fill('Payments'),teal);
     await pick('Planet').click();
-    await at('#chatName').press('Enter');
+    await panel.getByRole('button',{name:'Apply'}).click();
     assert.ok(await panel.isHidden());
     const chosen = await mark(row('Payments'));
     const chosenFill = await fill('Payments');

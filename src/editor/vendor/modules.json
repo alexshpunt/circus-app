@@ -70,6 +70,9 @@
   "editor/quote": [
     "../quote.js"
   ],
+  "card-actions": [
+    "../../card-actions.js"
+  ],
   "dialog-styles": [
     "../../dialog-styles.js"
   ],

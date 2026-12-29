@@ -219,10 +219,19 @@ async function check(browser, native) {
     await key('Escape');
     assert.equal(await piece.count(),0);
     assert.equal(await surface(devCard),neutral,'Escape brings the old color back');
+    // The same with the buttons of the card.
+    await change('Development','Change Color');
+    await pick('Teal').check();
+    assert.notEqual(await surface(devCard),neutral);
+    await piece.getByRole('button',{name:'Cancel'}).click();
+    assert.equal(await piece.count(),0);
+    assert.equal(await surface(devCard),neutral,'Cancel brings the old color back');
+    assert.ok(await settings.evaluate(el => el.getRootNode().activeElement === el));
     await change('Development','Change Color');
     await custom.click();
     await value.fill('#c026d3');
-    await key('Enter');
+    await piece.getByRole('button',{name:'Apply'}).click();
+    assert.equal(await piece.count(),0);
     assert.equal(await surface(devCard),magenta);
     await change('Development','Change Color');
     assert.ok(await custom.evaluate(el => el.classList.contains('chosen')));
