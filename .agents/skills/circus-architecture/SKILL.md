@@ -31,14 +31,16 @@ Each tool takes a graph and returns plain data or a new graph. So you can put th
 
 | Tool | Answer |
 | --- | --- |
-| `load({old})` | The map `{find, graph, model}`. It reads the code again after a change, which takes about 15 seconds. `old: true` keeps the last map, so all scripts of one discussion have the same numbers |
+| `load({old})` | The map `{find, graph, model}`. It reads the code again after a change, which takes about 15 seconds. `old: true` keeps the last map, so all scripts of one discussion have the same numbers. Run `load()` once at the start of the discussion, because the last map can be older than the code |
 | `find(address)` of the map | The node at `src/sidebar`, `src/chat.js`, `chat.js#start` or `interface`. An error lists the possible addresses |
 | `graph(address, {by, kinds, tests})` of the map | What is directly inside a part, a folder or a file, and the links between. Without an address: the parts. `by: 'file'` gives all files at any depth. `kinds: ['message', 'command']` gives other links than those of code. `tests: true` adds the tests |
 | `circles(graph)` | The groups of nodes that need each other, the largest first |
 | `reach(graph, id, {back})` | All that a node uses, also through others. `back: true`: all that uses it |
 | `path(graph, from, to)` | The links of the shortest way. From a node to itself: its smallest circle |
 | `inside(graph, id)` | The files of a module, with the modules that each one uses and that use it |
-| `without(graph, ...things)` | A copy without nodes, files or links `{from, to}` |
+| `without(graph, ...things)` | A copy without nodes, files or links `{from, to}`. The ends of a link can be modules, files or names: `{from: 'steps', to: 'chat.js#elapsed'}` |
+| `cuts(graph, {cost})` | The cheapest links that make the largest circle smaller, the best first: `[{links, cost, left}]`. `cost: link => Infinity` keeps a link |
+| `namesIn(link)` | How many different names a link needs. It is the cost in `cuts` |
 | `move(graph, thing, to)` | A copy with a file or a whole module in another module, or in a new one |
 | `split(graph, id)` | A copy in which each file of a module is a module of its own |
 
@@ -46,7 +48,7 @@ A graph is `{nodes, links, members, uses}`:
 
 - `nodes`: the IDs, such as `interface/sidebar/`. The files next to the folders of a part are together in one node, such as `interface/(files)/`.
 - `links`: `{from, to, count, uses}`. `from` uses `to`.
-- `uses`: the single uses, also those inside one node: `{user, used, from, to, kind, names, at}`. `user` and `used` are members, `from` and `to` are declarations, and `at` is the file with the line, if the map knows it.
+- `uses`: the single uses, also those inside one node: `{user, used, from, to, kind, names, at}`. `user` and `used` are members, `from` and `to` are declarations, and `at` is the file with the line, if the map knows it. The kind `shared` is a name of another file without an import, because the page joins both files into one script. Such a use is often harder to remove than an import.
 - `members`: `{file: node}`. In the graph of a file, the members are its declarations.
 
 All tools take an ID of the graph or the end of it, such as `sidebar` or `prototype.js`.
@@ -68,6 +70,9 @@ If the map itself does not have a link or gives a wrong one, correct the reader 
 
 - **A smaller number is not a better architecture.** `without` a module shows how much it holds together. It is not a plan, because the program needs the module.
 - **Separate all files of a mixed folder, not only the busy ones.** The rest stays one node and joins modules that have nothing to do with each other. In the interface, 10 separate files changed nothing in the circle, and `split` of the whole folder took 6 of 32 modules out of it.
+- **Look at the circle of the files too.** `circles(graph('interface', {by: 'file'}))` shows which files really need each other. If a move makes the circle of the modules smaller and that of the files stays, the code is only in better folders. Both can be right, but tell which one it is.
+- **The cheapest cut can point the wrong way.** `cuts` often proposes a link from a parent to its parts, such as `frame.html` to the title bar, because it has few names. The parent must keep it. Remove the link from the part to the parent.
+- **A new folder first makes the circle larger.** A module for the shared controls took 11 of 33 modules out of the circle only when `kit.js` no longer used the styles of the other modules. So judge a step with all its changes, not each change alone.
 
 ## What the map does not see
 
