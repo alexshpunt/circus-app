@@ -129,11 +129,16 @@ function commit() {
   }
   place();
   shell.activate(space.active,pressed);
+  resumePage();
   typeAhead.finish(shell.current().document);
 }
 // The page of a chat can take the place of the chats of the user. That chat is a guest: the spaces, the tabs and the
 // selected chat stay as they are, and the window goes back to them with the page.
 const isGuest = () => !!covered && covered !== space.active;
+/** A page that keeps the chat comes back with its chat. */
+function resumePage() {
+  if (covered !== space.active) shell.current().demo.pages.comeToFront();
+}
 // The page has only its rows in the sidebar, and the user works in the chat. All else is as with another page.
 const keepsChat = () => !!covered && !!shell.frame(covered)?.contentWindow.demo?.pages.keepsChat();
 const isHidden = () => !!covered && !keepsChat();
@@ -159,6 +164,7 @@ function uncover() {
   place();
   if (!wasGuest) return false;
   shell.activate(space.active);
+  resumePage();
   shell.current().demo.focusDraft();
   return true;
 }
@@ -193,6 +199,7 @@ function loaded(id) {
     if (isNew) place();
     if (shell.current() !== chat) shell.activate(id,true,true);
   };
+  chat.demo.look.isFront = () => (covered ?? space?.active) === id;
   chat.demo.look.movePage = movePage;
   chat.demo.look.searchPage = () => chats.search('',true);
   chat.demo.chooseTextWidth = textWidth.set;

@@ -8,8 +8,9 @@ const ICON = '<svg class="color-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" 
 const FILES = {
   'window.js':`export default function ({addButton,openPage,toChats,chats}) {
     addButton({name:'Desk',icon:'${ICON}',press:() => openPage()});
-    chats.addMenuRow(chat => ({name:'Work at the desk',icon:'${ICON}',run:() => toChats({work:chat})}));
-    toChats({projects:chats.projects()});
+    const start = () => chats.startIn();
+    chats.addMenuRow(chat => ({name:'Work at the desk',icon:'${ICON}',run:() => toChats({start,work:chat})}));
+    toChats({start});
   }`,
   'index.js':`export default function (circus) {
     const views = new Map(),names = {one:'One.txt',two:'Two.txt',deep:'Deep.txt'};
@@ -28,7 +29,13 @@ const FILES = {
     const side = tabs.landing(toPanel);
     let isWork = false;
     const page = circus.addPage({title:'Desk',besidePanel:true,choose:id => id && (isWork ? toPanel(id) : panes.show(id)),
-      closed() {circus.stretchPanel(false);isWork = false;page.keepChat(false)},
+      opened() {if (isWork) circus.stretchPanel(true)},
+      closed(returns) {
+        circus.stretchPanel(false);
+        if (returns) return;
+        isWork = false;
+        page.keepChat(false);
+      },
       landing:{describe,clearHint:() => panes.landing.clearHint(),join:(id, target) => panes.landing.join(id,target),hint:(...place) => panes.landing.hint(...place)},
       rows:() => ({searches:'Filter files…',empty:'Nothing here',groups:[{name:'Shelf',look:{icon:'Folder'},rows:[
         {id:'one',name:names.one},{id:'two',name:names.two,chosen:panes?.active() === 'two'},
@@ -41,10 +48,10 @@ const FILES = {
       page.keepChat(true);
       page.open();
       toPanel('one');
-      circus.stretchPanel(true);
     }
-    circus.addMenuRows(() => [isWork ? {name:'Leave the desk',run:page.close} : {name:'Work at the desk',run:work}]);
-    circus.fromWindow(value => {if (value.work === circus.chat.id) work()});
+    let start;
+    circus.addMenuRows(() => [{name:'Begin another chat',run:() => start()},isWork ? {name:'Leave the desk',run:page.close} : {name:'Work at the desk',run:work}]);
+    circus.fromWindow(value => {start = value.start;if (value.work === circus.chat.id) work()});
   }`
 };
 
@@ -112,6 +119,15 @@ const FILES = {
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});
   await page.getByRole('menuitem',{name:'Work at the desk'}).click();
   await row('One.txt').waitFor();
+
+  // The page goes with its chat, and comes back with it.
+  await app.locator('#textWidth').click();
+  await app.getByText('Begin another chat').click();
+  await row('One.txt').waitFor({state:'hidden'});
+  await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click();
+  await row('One.txt').waitFor();
+  assert.ok(Math.abs((await app.locator('#chat').boundingBox()).width - 420) < 3,'the panel is narrow after the way back');
+  await shot('back');
   await browser.close();
   console.log('PASS page of an extension');
 })().catch(error => {

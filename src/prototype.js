@@ -16,7 +16,7 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),search:()=>chatLook.searchPage?.(),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},

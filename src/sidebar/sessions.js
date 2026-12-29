@@ -1,7 +1,8 @@
 function requestTopic(item) {
   if (item.forking) return;
   if (state.selected === item) {
-    chat().demo.pages.close();
+    const {pages} = chat().demo;
+    if (!pages.keepsChat()) pages.close();
     // The search shows this chat, and the user takes it out of the archive.
     if (item.parked) {
       restoreChat(item.id);
