@@ -28,13 +28,16 @@ async function openNative(page, start = {}, change = html => html) {
     };
     // With a delay the answer is a promise, so page.evaluate(() => fromApp(…)) goes on when the message is there.
     const send = event => delay ? new Promise(done => setTimeout(() => {receive(event);done();},delay)) : receive(event);
+    // WebView2 gives an object with its keys in the order of the alphabet, in both directions.
+    const carried = value => Array.isArray(value) ? value.map(carried) : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map(key => [key,carried(value[key])])) : value;
     window.messages = [];
     window.chrome ??= {};
     window.chrome.webview = {
-      addEventListener(type, fn) {give = fn;window.fromApp = data => send({data});},
+      addEventListener(type, fn) {give = fn;window.fromApp = data => send({data:carried(data)});},
       postMessage(message) {
         messages.push(structuredClone(message));
-        window.toHost?.(message);
+        window.toHost?.(carried(message));
         if (message.type === 'ready') queueMicrotask(() => send({data:{
           type:'start', id:55, restore:JSON.parse(sessionStorage.getItem('restore')), ...start,
           session:JSON.parse(sessionStorage.getItem('session')) ?? start.session

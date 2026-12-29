@@ -37,7 +37,7 @@
     }
     // Who needs the host tells the user when it is not there.
     function bringTo({api:link}){
-      if(brought)link.brought=link.opened.then(()=>link.bring(brought,version).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
+      if(brought)link.brought=link.whenOpen(()=>link.bring(brought,version).catch(error=>console.warn('The host did not take the extensions:',error)));
     }
     watchListsOf(here);
     watchDoneOf(here);
@@ -65,6 +65,9 @@
       link?.receive(message);
     });
     const api={...here.api,on,
+      get opened(){return here.api.opened},
+      // Connects to this computer now. Without it the next try comes by itself after a pause.
+      connect:()=>post({op:'connect'}),
       // The machines of Circus Core: {name, problem}. problem: why no agent can run there.
       machines:()=>machines,
       // This computer has no name, also in chats that name it.
@@ -112,10 +115,14 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,ready,fail;
-    const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
-    // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
-    opened.catch(()=>{});
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem;
+    const past=Promise.withResolvers();
+    function expectHost(){
+      opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject});
+      // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
+      opened.catch(()=>{});
+    }
+    expectHost();
     const place=(agent,session)=>agent+'\n'+session;
     function deliver(key,line){
       const follower=followers.get(key);
@@ -146,6 +153,8 @@
         closed=latest(closed,message.closed);
         if(message.shells)shells=latest(shells,message.shells);
         done=message.done&&latest(done,message.done);
+        isOpen=true;
+        failure=undefined;
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
@@ -168,7 +177,18 @@
         for(const resume of resumers)resume();
       },
       list_changed(){for(const watcher of listWatchers)watcher()},
-      unavailable({message}){fail(new Error(message))},
+      // The host can come later.
+      unavailable({message}){
+        if(isOpen)return;
+        const failed=fail;
+        failure=new Error(message);
+        expectHost();
+        failed(failure);
+      },
+      core_update({problem}){
+        updateProblem=problem;
+        for(const watcher of watchers)watcher();
+      },
       done({id,result}){settle(id,undefined,result)},
       terminal({id,...news}){screens.get(id)?.(news)},
       error({id,message}){
@@ -177,7 +197,18 @@
       }
     };
     const api={
-      opened,
+      // Fails with each try that fails. After it, this is the promise of the next try.
+      get opened(){return opened},
+      // Why the last try failed, also for a chat that opens after it.
+      failure:()=>failure,
+      // Does the work once, when the host is there. Resolves after it.
+      async whenOpen(work){
+        while(!isOpen)await opened.catch(()=>{});
+        return work();
+      },
+      // Why Circus Core is older than Circus wants. Nothing while the update runs and after it.
+      updateProblem:()=>updateProblem,
+      updateCore:()=>post({op:'update_core'}),
       // The options of the agents are known, unless no agent told them yet.
       learned:past.promise,
       agents:()=>agents,

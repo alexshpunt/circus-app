@@ -86,11 +86,12 @@ export class AgentHost {
   /** Adds a page: `send` gets the messages for it. Returns what removes the page. */
   async join(send) {
     const isStarted = !!this.#ready;
-    this.#ready ??= this.#start();
+    const ready = this.#ready ??= this.#start();
     try {
-      await this.#ready;
+      await ready;
     } catch (error) {
-      this.#ready = undefined;
+      // The next page can have started another try.
+      if (this.#ready === ready) this.#ready = undefined;
       throw error;
     }
     // The user can install, update or remove an extension between two pages.
@@ -184,10 +185,16 @@ export class AgentHost {
   }
 
   async #start() {
-    await this.#connect();
-    // The answer also names the folders in the home. The page asks for those of any folder with /files.
-    const {home} = await this.#connection.ask('/folders?within=');
-    this.#home = home;
+    try {
+      await this.#connect();
+      // The answer also names the folders in the home. The page asks for those of any folder with /files.
+      const {home} = await this.#connection.ask('/folders?within=');
+      this.#home = home;
+    } catch (error) {
+      // The next try has a connection of its own.
+      this.#connection?.close();
+      throw error;
+    }
     this.#follow();
   }
   /** Circus Core starts the host when it does not run. */

@@ -8,6 +8,8 @@ const path = require('node:path');
 const {promisify} = require('node:util');
 
 const PI = '1.12.0';
+/** A release from before the version that the app asks for, for core-update.cjs. */
+const OLDER_CORE = '0.1.23-fork.823.2487';
 const CACHE = process.env.CHECKS_TOOLS ?? path.join(homedir(),'.cache/circus-checks');
 const RELEASES = 'https://github.com/alexshpunt/circus-core/releases/download';
 /** A download can hang for a long time. */
@@ -41,11 +43,11 @@ async function kept(name, fill) {
   return folder;
 }
 
-/** Returns the paths of the programs {hc, pi}. */
-async function getTools() {
-  const {VERSION} = await import('../../src/real/core.mjs');
-  const core = await kept('core-' + VERSION,async folder => {
-    const [,build] = VERSION.split('-fork.'),archive = path.join(folder,'core.tar.gz');
+/** Returns the paths of the programs {hc, pi}. version: that of Circus Core. */
+async function getTools(version) {
+  version ??= (await import('../../src/real/core.mjs')).VERSION;
+  const core = await kept('core-' + version,async folder => {
+    const [,build] = version.split('-fork.'),archive = path.join(folder,'core.tar.gz');
     await download('curl',['-fsSL','-o',archive,`${RELEASES}/fork-${build.replace('.','-')}/herdr-core-linux-x86_64.tar.gz`]);
     await run('tar',['-xzf',archive,'-C',folder]);
     await rm(archive);
@@ -55,4 +57,4 @@ async function getTools() {
   return {hc:path.join(core,'herdr-core'),pi:path.join(pi,'node_modules/.bin/pi')};
 }
 
-module.exports = {getTools};
+module.exports = {getTools,OLDER_CORE};
