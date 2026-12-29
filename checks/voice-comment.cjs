@@ -50,6 +50,7 @@ function useVoice() {
   const inChat = at('.feedback-popup:not(.review-thread)'),inFile = at('#docFiles .review-thread');
   const row = popup => popup.locator('.sound-row'),mic = popup => popup.locator('[data-act=voice]');
   async function selectWord() {
+    await words.scrollIntoViewIfNeeded();
     const box = await words.boundingBox();
     await page.mouse.dblclick(box.x + 15,box.y + 12);
     await inChat.waitFor();
@@ -122,7 +123,11 @@ function useVoice() {
   assert.deepEqual(prompt.map(({type}) => type),['text','audio','text','audio']);
   assert.match(prompt[0].text,/Keep me[^]*And this/);
   assert.match(prompt[2].text,/pay\.js/);
-  await at('#chat .turn').last().locator('.transcript em').nth(1).waitFor();
+  const both = at('#chat .turn').last();
+  await both.locator('.transcript em').nth(1).waitFor();
+  const parts = await both.locator('.bubble').evaluate(bubble => [...bubble.children].flatMap(part =>
+    part.matches('.transcripts') ? 'text' : part.querySelector('audio,.reply-embed') ? 'sound' : []));
+  assert.deepEqual(parts,['sound','text','sound','text'],'a text is not below its recording');
   await shot('both');
 
   // An agent that does not hear gets the words. Without them nothing goes, and the recording stays in the window.

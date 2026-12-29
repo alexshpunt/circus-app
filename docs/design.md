@@ -317,7 +317,7 @@ A comment goes to the agent with the next message. Enter in its window saves it 
 - A recording is a file of the comment, so it takes the same keys and buttons: **Send** sends it at once, **Save** keeps it for the next message, and the user can write next to it. A second press of the microphone only ends the recording. Escape discards it.
 - The agent gets it as a voice message, right after the words or the place that it is about. An agent that does not hear gets the text there. If nobody can make the text, nothing goes, and the window has the reason with **Try again**.
 - A press elsewhere does not close the window during a recording, so the user can scroll and look while speaking. When the chat leaves the screen, the recording ends and stays in its comment.
-- Several recordings in one message have their own text each, because each one is about another place.
+- Several recordings in one message have their own text each, below its player, because each one is about another place.
 
 What was sent stays in its place, pale and read-only. Only [a drawing on a live view](#drawings-on-a-live-view) leaves it. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
 
