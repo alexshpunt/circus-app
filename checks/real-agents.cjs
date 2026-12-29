@@ -179,6 +179,8 @@ const scenarios = {
       await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
       await hc('voice','use','server');
       await hc('voice','speech','--on');
+      // The window reads the settings at its start and when it gets the focus.
+      await reload();
       await chat.open();
       await chat.send('How many mugs?');
       await chat.answered('There are twelve mugs.');
@@ -186,7 +188,8 @@ const scenarios = {
       await app.locator('#send[data-action=wave]').click();
       await chat.answered('Go on.');
       assert.ok(model.asked.some(prompt => prompt.includes('<voice-conversation') && prompt.includes(said)),'the agent does not know that the user listens');
-      const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+      // The first Pi is of the new chat before the reload.
+      const {terminals} = await hc('ls'),{address} = terminals.findLast(({agent}) => agent === 'pi');
       assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
       await app.locator('#call .note').getByText('Speaking').waitFor({state:'attached'});
       const looks = async () => {
