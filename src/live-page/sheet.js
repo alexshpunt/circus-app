@@ -11,13 +11,10 @@ const ANSWER = 1500; // ms, a page that hangs does not hold the pen
 const LINGER = 200; // ms the picture stays until the real page is back above it
 const copy = (style,names) => names.map(name => name + ':' + style.getPropertyValue(name)).join(';');
 
-// A drawing as data for the layer inside the page (layer.js).
-function lineOf(element) {
-  if (element.localName === 'g') return {tag:'g',css:'opacity:' + getComputedStyle(element).opacity,children:linesOf(element)};
-  const attributes = Object.fromEntries(['d','stroke','stroke-width','stroke-dasharray'].map(name => [name,element.getAttribute(name)]));
-  return {tag:'path',css:'',attributes};
-}
-const linesOf = parent => [...parent.children].filter(element => !element.matches('.hit,.halo')).map(lineOf);
+// A drawing as data for the layer inside the page (layer.js). What was sent is only on its picture.
+const linesOf = parent => [...parent.children].filter(element => !element.matches('.hit,.halo,.sent')).map(element =>
+  ({tag:'path',css:'',attributes:Object.fromEntries(['d','stroke','stroke-width','stroke-dasharray'].map(name => [name,element.getAttribute(name)]))}));
+const pinsOf = layer => [...layer.querySelectorAll('.picture-pin:not(.sent)')];
 function pinOf(pin) {
   const badge = getComputedStyle(pin,'::after'),emoji = pin.dataset.emoji;
   return {tag:'button',text:pin.textContent,css:`position:absolute;left:${pin.style.left};top:${pin.style.top};${copy(getComputedStyle(pin),PIN)}`,
@@ -130,7 +127,7 @@ module.exports = function createSheet({place,tell,focus,picture,lost,givesWay = 
     const boxes = layers().map(layer => ({id:layer.dataset.shot,box:boxOf(layer)}));
     const drawings = shownLayers().map(layer => ({box:boxOf(layer),parts:[
       {tag:'svg',css:INK,attributes:{viewBox:layer.querySelector('.picture-frame>svg').getAttribute('viewBox')},children:linesOf(layer.querySelector('.picture-frame>svg'))},
-      ...[...layer.querySelectorAll('.picture-pin')].map(pinOf)]}));
+      ...pinsOf(layer).map(pinOf)]}));
     const text = JSON.stringify({boxes,drawings});
     if (text === doc.shown) return;
     doc.shown = text;
@@ -160,6 +157,9 @@ module.exports = function createSheet({place,tell,focus,picture,lost,givesWay = 
     },
     settled({number,...still}) {if (settled?.number === number) settled.resolve(still)},
     contents(list) {for (const [id,content] of Object.entries(list)) doc?.contents.set(id,content)},
-    pressNumber:({layer,at}) => shownLayers()[layer]?.querySelectorAll('.picture-pin')[at]?.click()
+    pressNumber({layer,at}) {
+      const shown = shownLayers()[layer];
+      if (shown) pinsOf(shown)[at]?.click();
+    }
   };
 };
