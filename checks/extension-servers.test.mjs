@@ -18,7 +18,7 @@ async function prepare(t, source, options) {
     servers.end();
     return rm(folder,{recursive:true});
   });
-  return {told,servers,open:use => servers.open({script,folder,use})};
+  return {told,servers,open:(use, words) => servers.open({script,folder,words,use})};
 }
 const askPid = async address => Number(await (await fetch(address)).text());
 const isAlive = pid => {
@@ -49,6 +49,16 @@ test('a user that comes back at once gets the same server',async t => {
   assert.equal(await askPid(await open('a')),pid);
   await pause(120);
   assert.equal(isAlive(pid),true);
+});
+
+test('each list of words has a server of its own',async t => {
+  const {servers,open} = await prepare(t,SERVER.replace('process.pid','process.argv.slice(2)'));
+  const [one,two] = await Promise.all([open('a',['one','more']),open('b',['two'])]),read = async address => (await fetch(address)).text();
+  assert.deepEqual([await read(one),await read(two)],['one,more','two']);
+  servers.close('a');
+  await pause(120);
+  await assert.rejects(read(one));
+  assert.equal(await read(two),'two');
 });
 
 test('a window that says nothing more does not keep the server',async t => {

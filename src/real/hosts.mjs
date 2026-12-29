@@ -47,10 +47,10 @@ export class AgentHosts {
   }
 
   /** A server of an extension runs on this computer, also for the files of a chat on another machine. */
-  async #serve({op,id,extension,server,use}, send) {
+  async #serve({op,id,extension,server,words,use}, send) {
     try {
       if (op === 'close_server') this.#servers.close(use);
-      const result = op === 'open_server' ? await this.#servers.open({...await findServer(this.#extensions,extension,server),use}) : undefined;
+      const result = op === 'open_server' ? await this.#servers.open({...await findServer(this.#extensions,extension,server),words,use}) : undefined;
       send({op:'done',id,result});
     } catch (error) {
       send({op:'error',id,message:error.message});

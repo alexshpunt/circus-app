@@ -16,7 +16,7 @@ const LAST_WORDS = 500;
  * Returns {open, close, end}.
  */
 export function createServers({tell = () => {},lingerMs = LINGER_MS,leaseMs = LEASE_MS,startMs = START_MS} = {}) {
-  /** By the path of the script: {child, address, uses: {the user: its timer}, linger}. */
+  /** By the path of the script and its words: {child, address, uses: {the user: its timer}, linger}. */
   const running = new Map();
   let told = [];
 
@@ -27,29 +27,29 @@ export function createServers({tell = () => {},lingerMs = LINGER_MS,leaseMs = LE
     told = addresses;
     tell(addresses);
   }
-  function stop(script, server) {
-    if (running.get(script) !== server) return;
-    running.delete(script);
+  function stop(key, server) {
+    if (running.get(key) !== server) return;
+    running.delete(key);
     clearTimeout(server.linger);
     for (const timer of server.uses.values()) clearTimeout(timer);
     // A server can have programs of its own.
     try { process.kill(-server.child.pid); } catch { /* It ended by itself. */ }
     tellAddresses();
   }
-  function start(script, folder) {
+  function start(key, {script,folder,words}) {
     // The end of its input tells the server that Circus ended without a word.
-    const child = spawn(process.execPath,[script],{cwd:folder,detached:true,stdio:['pipe','pipe','pipe']});
+    const child = spawn(process.execPath,[script,...words],{cwd:folder,detached:true,stdio:['pipe','pipe','pipe']});
     const server = {child,uses:new Map()};
-    running.set(script,server);
+    running.set(key,server);
     server.address = new Promise((resolve, reject) => {
-      let words = '',output = '';
+      let complaint = '',output = '';
       const fail = reason => {
-        reject(new Error([reason,words.trim()].filter(Boolean).join(' ')));
-        stop(script,server);
+        reject(new Error([reason,complaint.trim()].filter(Boolean).join(' ')));
+        stop(key,server);
       };
       const timer = setTimeout(() => fail('The server of the extension did not start.'),startMs);
       child.stdin.on('error',() => {});
-      child.stderr.setEncoding('utf8').on('data',text => {words = (words + text).slice(-LAST_WORDS)});
+      child.stderr.setEncoding('utf8').on('data',text => {complaint = (complaint + text).slice(-LAST_WORDS)});
       child.stdout.setEncoding('utf8').on('data',text => {
         if (server.known) return;
         output += text;
@@ -70,27 +70,30 @@ export function createServers({tell = () => {},lingerMs = LINGER_MS,leaseMs = LE
     });
     return server;
   }
-  function drop(script, server, use) {
+  function drop(key, server, use) {
     clearTimeout(server.uses.get(use));
     if (!server.uses.delete(use) || server.uses.size) return;
-    server.linger = setTimeout(() => stop(script,server),lingerMs);
+    server.linger = setTimeout(() => stop(key,server),lingerMs);
   }
 
   return {
-    /** use: an ID of the user, the same one to renew its need. Resolves with the address. */
-    open({script,folder,use}) {
-      const server = running.get(script) ?? start(script,folder);
+    /**
+     * words: what the program gets after its name. Other words are another server. use: an ID of the user, the same one
+     * to renew its need. Resolves with the address.
+     */
+    open({script,folder,words = [],use}) {
+      const key = JSON.stringify([script,...words]),server = running.get(key) ?? start(key,{script,folder,words});
       clearTimeout(server.linger);
       clearTimeout(server.uses.get(use));
-      server.uses.set(use,setTimeout(() => drop(script,server,use),leaseMs));
+      server.uses.set(use,setTimeout(() => drop(key,server,use),leaseMs));
       return server.address;
     },
     close(use) {
-      for (const [script,server] of [...running]) drop(script,server,use);
+      for (const [key,server] of [...running]) drop(key,server,use);
     },
     /** Circus ends. */
     end() {
-      for (const [script,server] of [...running]) stop(script,server);
+      for (const [key,server] of [...running]) stop(key,server);
     }
   };
 }

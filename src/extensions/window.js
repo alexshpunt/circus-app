@@ -78,9 +78,10 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
       /**
        * Starts a server from circus.servers of package.json, on this computer, and keeps it until close() or until the
        * extension goes off. The page of the app can show its address in a frame. run(address) runs again when the server
-       * started again, and run(undefined, error) when it failed. Returns {close()}. Null in a window without agents.
+       * started again, and run(undefined, error) when it failed. words: what the program gets after its name, such as the folder that
+       * it shows. Each list of words has a server of its own. Returns {close()}. Null in a window without agents.
        */
-      openServer:agents?.openServer ? (server, run) => openServer(own,server,guard(run)) : null,
+      openServer:agents?.openServer ? (server, run, words = []) => openServer(own,server,words,guard(run)) : null,
       /**
        * Changes what the agents of new sessions read about the extension: lines as in circus.instructions of
        * package.json, or nothing. It holds until the extension goes off.
@@ -163,12 +164,12 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
     // The user turned it off meanwhile.
     if (running.get(own.extension.name) === own) await run(circus);
   }
-  function openServer(own, server, run) {
+  function openServer(own, server, words, run) {
     const use = crypto.randomUUID(),{name} = own.extension;
     let known,isOpen = true;
     async function renew() {
       try {
-        const address = await agents.openServer(name,server,use);
+        const address = await agents.openServer(name,server,words,use);
         if (!isOpen || address === known) return;
         known = address;
         run(address);

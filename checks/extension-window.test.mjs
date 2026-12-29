@@ -106,15 +106,15 @@ test('a server runs until the extension goes off, and a new address reaches the 
   t.mock.timers.enable({apis:['setInterval']});
   const uses = new Set(),addresses = ['http://localhost:1','http://localhost:1','http://localhost:2'],seen = [];
   const agents = {
-    async openServer(name, server, use) {
-      assert.deepEqual([name,server],['notes','pages']);
+    async openServer(name, server, words, use) {
+      assert.deepEqual([name,server,words],['notes','pages',['~/notes']]);
       uses.add(use);
       return addresses.shift() ?? Promise.reject(new Error('It ended'));
     },
     async closeServer(use) {uses.delete(use)}
   };
   globalThis.seen = seen;
-  const {turn} = openWindow("circus.openServer('pages',(address,error) => seen.push(address ?? error.message));",agents);
+  const {turn} = openWindow("circus.openServer('pages',(address,error) => seen.push(address ?? error.message),['~/notes']);",agents);
   for (let i = 0; i < 4; i++) {
     await new Promise(setImmediate);
     t.mock.timers.tick(60000);
