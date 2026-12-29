@@ -39,16 +39,20 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          path: app
           fetch-depth: 0 # The check compares with an earlier commit.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: alexshpunt/circus-architecture
+          path: architecture
+          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           package-manager-cache: false
-      - run: npm ci --prefix tools/architecture --ignore-scripts
-      - run: node --test tools/architecture/test/*.test.mjs
-        if: ${{ !cancelled() }}
+      - run: npm ci --prefix architecture --ignore-scripts
       - name: Find new faults of the architecture
-        if: ${{ !cancelled() }}
+        working-directory: app
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -58,7 +62,7 @@ jobs:
               --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].head_sha')
           fi
           echo "Compared with $since"
-          node tools/architecture/cli.mjs check --since "$since" --github
+          node ../architecture/cli.mjs check --since "$since" --github
 
   browser:
     runs-on: ubuntu-latest
