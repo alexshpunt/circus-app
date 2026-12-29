@@ -102,6 +102,9 @@ let failed;
   await page.keyboard.press('Escape');
   assert.match(JSON.stringify(await page.evaluate(() => brought)),/```question background/);
   const resumed = () => page.evaluate(() => messages.filter(({type,message}) => type === 'agents' && message.message?.method === 'session/resume').map(({message}) => message.message.params.sessionId));
+  const resumes = session => page.waitForFunction(session => messages.some(({message}) =>
+    message?.message?.method === 'session/resume' && message.message.params.sessionId === session),session);
+  await resumes('shop');
   assert.deepEqual(await resumed(),['shop'],'the agent on the other machine sleeps');
 
   // The questions stand in the text of the agent. One button sends those that belong together.
@@ -152,7 +155,7 @@ let failed;
 
   // The question stands in the chat that asked it, with the side panel of that chat. The user stays in theirs.
   const chosen = page.locator('#projects #tree .row.current .name'),tree = find('#docFiles .file-tree'),fileNamed = name => tree.locator('.tree-row').getByText(name,{exact:true});
-  await page.waitForFunction(() => messages.some(({message}) => message?.message?.method === 'session/resume' && message.message.params.sessionId === 'site'));
+  await resumes('site');
   assert.deepEqual(await resumed(),['shop','site'],'the chat that asks opens');
   await openView(app,'Files');
   await fileNamed('log.md').waitFor({state:'attached'});
