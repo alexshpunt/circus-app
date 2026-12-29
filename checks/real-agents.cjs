@@ -175,10 +175,12 @@ const scenarios = {
     const said = 'Let me finish what I was saying',speech = await startSpeech(said);
     try {
       model.answer('How many mugs?','There are twelve mugs.');
-      model.answer(said,'Go on.');
+      // An agent that waits for the rest of a thought ends its turn without a text.
+      model.answer(said,'');
       await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
       await hc('voice','use','server');
       await hc('voice','speech','--on');
+      await hc('voice','turns','agent');
       // The window reads the settings at its start and when it gets the focus.
       await reload();
       await chat.open();
@@ -186,8 +188,9 @@ const scenarios = {
       await chat.answered('There are twelve mugs.');
       await page.context().grantPermissions(['microphone']);
       await app.locator('#send[data-action=wave]').click();
-      await chat.answered('Go on.');
-      assert.ok(model.asked.some(prompt => prompt.includes('<voice-conversation') && prompt.includes(said)),'the agent does not know that the user listens');
+      await app.locator('#chat .bubble audio').waitFor();
+      await app.locator('#call .note').getByText('Listening').waitFor({state:'attached'});
+      assert.ok(model.asked.some(prompt => prompt.includes('piece=') && prompt.includes(said)),'the agent does not know that the user listens');
       // The first Pi is of the new chat before the reload.
       const {terminals} = await hc('ls'),{address} = terminals.findLast(({agent}) => agent === 'pi');
       assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
@@ -200,7 +203,7 @@ const scenarios = {
       await looks();
       await app.locator('#endCall').click();
       await reload();
-      await chat.answered('Go on.');
+      await app.locator('#chat .spoken',{hasText:'I listen.'}).waitFor();
       await looks();
     } finally {
       speech.close();

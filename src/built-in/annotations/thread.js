@@ -47,6 +47,15 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     if(uses(a)||at<0)return;
     a.row?.remove();a.row=null;annotations.splice(at,1);
   }
+  /** Takes a comment off the view with its drawing, also one that the agent already has. */
+  function erase(a){
+    if(a.job)clock.cancel(a.job);
+    Object.assign(a,{job:null,error:'',messages:[],text:'',attachments:[],erased:true});
+    if(a===current)close();
+    if(a.quoted)documents.unquote(a);
+    if(a.mark)documents.remove(a.mark);
+    forget(a);refresh();
+  }
   // The user quoted a mark, or changed the message with its quotes.
   function quoted(a,count){
     a.quoted=count;
@@ -106,6 +115,11 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
         forget(a);refresh();
       });
     }
+    // The agent keeps what it got.
+    if(a.mark?.sent&&!a.job)action('Remove',()=>{
+      const page=a.doc.page;
+      erase(a);page.focus({preventScroll:true});
+    });
     body.scrollTop=body.scrollHeight;
   }
   function askHere(a,explain){
@@ -205,7 +219,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       if(jump&&!a.job)focus();
     },
     keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,focus:()=>popup.expand(true),place:()=>popup.position(),
-    keepTyped,
+    keepTyped,erase,
     hide(){current=null;popup.hide()},
     remove(){
       stage.removeEventListener('scroll',follow,true);

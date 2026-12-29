@@ -2,16 +2,19 @@
 // answers aloud. Nobody interrupts the other: the agent speaks on while the user does. The draft stays as it is.
 const openEar=require('speech/ear');
 const createThought=require('speech/thought');
+const chime=require('speech/chime');
 const {toWav,RATE}=require('speech/recorder');
 const SILENCE_MS=5*60_000;
 // {isTalking, parts, usedAt, ear, wave, thought} during a conversation. parts: how many recordings are on their way to the
-// agent. thought: only with a judge, see thought.js. Without it a pause sends.
+// agent. inPieces: each short pause ends a piece. thought: collects the pieces for a judge, see thought.js. Without it each
+// piece goes at once, and the agent itself finds the end of the thought.
 let call=null;
 
 // It needs both directions: the recordings reach the agent, and the agent can speak.
 function canCall(){return canRecord()&&!!messageTools.speaker()?.isOn()}
-// The judge reads words, so somebody must make them.
-function hasJudge(){const {used,hasJudge}=transcription?.forChat.state()??{};return !!used&&!!hasJudge}
+const AGENT='agent';
+// Another judge than the agent reads words, so somebody must make them.
+function findJudge(){const {used,judge}=transcription?.forChat.state()??{};return judge===AGENT||used?judge:undefined}
 function openThought(own){
   return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
     send:(samples,words)=>deliverPart(own,samples,words)});
@@ -20,13 +23,15 @@ function startCall(){
   if(connecting||disconnected||speechMode)return;
   openSoundRow(callRow,'voice');
   const own=call={isTalking:false,parts:0,usedAt:clock.now()},change=run=>value=>{if(call===own)run(value)};
-  own.thought=hasJudge()?openThought(own):undefined;
+  const judge=findJudge();
+  own.inPieces=!!judge;
+  if(judge&&judge!==AGENT)own.thought=openThought(own);
   own.wave=drawCall(()=>soundOfCall(own));
   messageTools.speaker()?.talk(true);
   openEar({
     began:change(()=>{own.isTalking=true;own.thought?.began()}),
     ended:change(samples=>{own.isTalking=false;if(own.thought)own.thought.ended(samples);else deliverPart(own,samples)}),
-    inPieces:!!own.thought,
+    inPieces:own.inPieces,
     lost:change(()=>failCall('The microphone is gone.',{again:startCall})),
   }).then(ear=>{
     // The user ended it before the microphone was there.
@@ -48,7 +53,7 @@ function soundOfCall(own){
 // known: a promise of the words, if somebody read them already.
 async function deliverPart(own,samples,known){
   own.parts++;
-  const before=own.last,key=saveRecording(toWav(samples,RATE),{isInConversation:true});
+  const before=own.last,key=saveRecording(toWav(samples,RATE),{mark:own.inPieces&&!own.thought?voiceText.PIECE_OF_CONVERSATION:voiceText.IN_CONVERSATION});
   own.last=(async()=>{
     try{
       const words=(async()=>{
@@ -61,7 +66,7 @@ async function deliverPart(own,samples,known){
       await Promise.allSettled([before,words]);
       while(connecting)await new Promise(resolve=>clock.after(resolve,100));
       await words;
-      sendRecording(key);
+      sendRecording(key,chime);
     }catch(error){
       // A sound without words was no message.
       if(!error.isEmpty)failPart(reasonOf(error),key);

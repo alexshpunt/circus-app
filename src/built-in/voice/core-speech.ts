@@ -30,7 +30,7 @@ const NOBODY = `get a model with \`hc voice download ${SPEAKERS[0].id}\`, or set
 const IN_CHAT = "The text is in the chat.";
 /** What the agent reads. It decides from this whether the user knows the message now. */
 const RESULTS: Record<State["state"], (state: State) => string> = {
-  speaking: () => "Spoken.",
+  speaking: () => "Spoken. It is in the chat too, so do not write it again.",
   waits: () => "Waits: another agent speaks, or the user records.",
   off: () => `Not spoken: the user turned off speech. ${IN_CHAT}`,
   muted: () => `Not spoken: the user turned off speech for this chat. ${IN_CHAT}`,

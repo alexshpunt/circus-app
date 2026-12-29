@@ -274,7 +274,8 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   const canQueue = () => !!facts()?.delivers;
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
   // told: the user did not write the text, see real/reader. Then a message that did not arrive is gone, and send() fails.
-  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told} = {}) {
+  // sent(): runs when the agent has the message, long before its answer.
+  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told,sent} = {}) {
     const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
@@ -286,6 +287,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       const {answer} = await queuePost(id,text,mode,told);
       delete current?.starting;
       changed();
+      sent?.();
       await answer;
     } catch (error) {
       delete current?.starting;

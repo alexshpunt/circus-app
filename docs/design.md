@@ -44,10 +44,14 @@ The three dots in the header of a chat open a card with the settings that can di
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
 
-- **A complete thought goes, and not each pause.** People stop in the middle of a sentence to think. After each pause of 0.5 seconds somebody makes the text of the new piece, and [a judge](../src/built-in/voice/core-turns.ts) reads all words so far. A complete thought goes at once, about a second after the last word. An incomplete one waits for more, at most 6 seconds. All pieces go as one voice message.
-- **The judge is Jev**, a model that only decides. In a trial with 29 Russian texts it made no mistake and answered in 0.17 seconds. It gets the words of the user, so it works only after `hc voice turns typesafe` or `hc voice turns openrouter`.
+- **The user chooses who finds the end of a thought**, with `hc voice turns`. This is a trial, and the page of the settings gets the choice when one way has won.
+- **With `agent` each piece goes at once**, after a pause of 0.5 seconds, or of 0.2 seconds after 10 seconds of speech. The agent takes the pieces into its current work. It decides itself whether the thought is complete, tells with a few words that it listens, and can already read what the talk is about. This costs more answers of the agent, but the history before them comes from its cache.
+- **With `typesafe` or `openrouter` a complete thought goes.** People stop in the middle of a sentence to think. After each piece [a judge](../src/built-in/voice/core-turns.ts) reads all words so far. A complete thought goes at once, about a second after the last word. An incomplete one waits for more, at most 6 seconds. All pieces go as one voice message.
+- **This judge is Jev**, a model that only decides. In a trial with 29 Russian texts it made no mistake and answered in 0.17 seconds. It gets the words of the user, so it works only after the user chose it.
 - **Without a judge a pause of 1.2 seconds sends.** [The numbers](../src/speech/turns.js) come from real talks. A whisper, a click and a breath send nothing.
 - **Nobody interrupts the other.** The agent speaks on while the user does, and its next words wait for their turn. The first version stopped the voice at the first words of the user. But a sigh stopped it too, and then the user could not hear the rest.
+- **A quiet sound of two notes tells that a message went**, because the user does not look at the chat. It comes when the agent has the message, and not before.
+- **The agent does not write again what it said.** The words stand in the chat with their player. When they are the whole answer, the agent ends its turn without a text.
 - **The agent of the chat answers**, not a model of its own for the talk, because the user wants to talk with the one who does the work. A line in each message tells the agent that the user only listens. The user does not see this line. In a conversation the agent also tells before each larger step what it will do, because silence sounds as if it forgot the user.
 - **The end stops the voice and not the work.** What the user said until then still goes to the agent, because nobody wants to say a long thought again.
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
@@ -269,7 +273,9 @@ The user can comment on everything that the side panel or [an answer](#files-and
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
-What was sent stays in its place, pale and read-only.
+What was sent stays in its place, pale and read-only. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
+
+A drawing hides when the content under it changes. Circus cannot look into a frame of another site, such as an embedded editor of diagrams, so it cannot know when that changes. A drawing over such a frame leaves the page when it is sent, or it would lie over other content for good. The list opens it on the picture that the agent got.
 
 ## Look
 

@@ -1,7 +1,7 @@
 // Connects the annotator to the chat, the message and the contents. It is an extension, so it gets everything from here.
 const {markOf,quoteOf} = require('contents/places');
 const {offsetOf,rangeIn,selectedIn,isAt,isSelecting} = require('contents/text');
-const {contentOf,sameContent,visibleBox,overlap} = require('snapshots/content');
+const {contentOf,sameContent,hasFrame,visibleBox,overlap} = require('snapshots/content');
 
 /**
  * chat: what the annotator needs of the chat, see prototype.js.
@@ -19,7 +19,7 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,
     // The picture of what a view shows.
-    contentOf,sameContent,visibleBox,overlap,still:require('snapshots/still')});
+    contentOf,sameContent,hasFrame,visibleBox,overlap,still:require('snapshots/still')});
   // It failed at the start, and can listen to the page already.
   if (!made) {
     ending.abort();

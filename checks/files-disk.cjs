@@ -74,7 +74,7 @@ async function main() {
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/disk-${name}.png`})};
   const row = name => files$('.tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)});
   const popup = files$('.review-thread'), count = files$('.review-count'), sheet = files$('.review-page:not([hidden])'), gone = files$('.gone-text');
-  const notes = files$('.review-list button');
+  const notes = files$('.review-list .jump-note');
   const title = async () => (await files$('.files-toggle').innerText()).trim();
   const names = () => files$('.tree-row:visible bdi').allInnerTexts();
   const showTree = async () => {if (!await files$('.file-tree').isVisible()) await files$('.files-toggle').click()};

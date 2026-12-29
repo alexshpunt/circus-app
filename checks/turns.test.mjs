@@ -58,3 +58,10 @@ test('in pieces a short pause ends one already, and the rest has the sentence wi
   hear(silence(2));
   assert.equal(events.length,3);
 });
+
+test('a long talk without a long pause goes in pieces too',() => {
+  const {events,hear} = listen(true),talk = Array.from({length:8},() => [phrase(),silence(.1)]).flat();
+  hear(...talk);
+  const lengths = events.filter(event => event !== 'began').map(seconds);
+  assert.ok(lengths.length && lengths[0] > 10 && lengths[0] < 14,'the pieces have ' + lengths + ' s');
+});

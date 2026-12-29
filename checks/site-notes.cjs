@@ -11,6 +11,8 @@ const SHOP = 'https://shop.example/';
 const MOVED = 'https://moved.example/';
 // A script that never comes holds the page, but its text is there.
 const SLOW = 'https://slow.example/';
+// All of it is a frame of another site, such as an editor of diagrams. Nothing outside sees what the frame shows.
+const FRAMED = 'https://framed.example/',INNER = 'https://inner.example/';
 const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   body {margin:0;font:16px/1.5 sans-serif;color:#222;background:#fff} main {width:560px;margin:0 auto;padding:24px}
   img {display:block;width:200px;height:120px;background:#e8b04a} .tall {height:1600px} button {padding:8px 16px}
@@ -33,6 +35,8 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await context.route(SLOW + '**',route => {
     if (route.request().url() === SLOW) route.fulfill({contentType:'text/html',body:'<!doctype html><title>Slow</title><p id="early">These words are here already.</p><script src="/never.js"></script><p>End</p>'});
   });
+  await context.route(FRAMED + '**',route => route.fulfill({contentType:'text/html',body:`<!doctype html><title>Framed</title><style>html,body,iframe{margin:0;width:100%;height:100%;border:0;display:block;overflow:hidden}</style><iframe src="${INNER}"></iframe>`}));
+  await context.route(INNER + '**',route => route.fulfill({contentType:'text/html',body:'<!doctype html><title>Inner</title><h1>Diagram</h1>'}));
   const page = await context.newPage(),errors = [];
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.stack));
@@ -197,8 +201,51 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await until('The tools wait for a script of the page',() => shown('.inspect').isEnabled());
   await select(second,'#early');
   await thread.waitFor();
+  await page.keyboard.press('Escape');
+  await thread.waitFor({state:'hidden'});
+
+  // A drawing over a frame stays as long as it is in the draft. Sent, it goes from the page, because it can lie over something else.
+  await visit(FRAMED);
+  await second.frameLocator('iframe').getByText('Diagram').waitFor();
+  await until('The tools wait for the framed page',() => shown('.inspect').isEnabled());
+  const bare = await look(second),count = shown('.review-count'),before = Number(await count.innerText());
+  await shown('[data-tool=box]').click();
+  await shown('.site-page.drawing .site-picture').waitFor();
+  await until('The framed page does not give way',() => places.get(2).covers.length === 1);
+  await page.mouse.move(stage.x + 60,stage.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + 260,stage.y + 300,{steps:6});
+  await page.mouse.up();
+  await thread.waitFor();
+  await thread.getByRole('button',{name:'Comment'}).click();
+  await page.keyboard.type('Drop this step');
+  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.waitFor({state:'hidden'});
+  await shown('[data-tool=box]').click();
+  await until('The framed page does not come back',() => places.get(2).covers.length === 0);
+  await until('The draft is not over the frame',async () => await look(second) !== bare);
+  const listed = shown('.review-note').filter({hasText:'Drop this step'});
+  await count.click();
+  await listed.locator('.jump-note').click();
+  await thread.getByRole('button',{name:'Send now'}).click();
+  await listed.getByText('Sent').waitFor();
+  await count.click();
+  await until('A sent drawing stays over the frame',async () => await look(second) === bare);
+  // The list still shows it, on its own picture, and takes it away for good.
+  await count.click();
+  await listed.locator('.jump-note').click();
+  await at('.browser:visible .snapshot.still').waitFor();
+  await thread.getByRole('button',{name:'Remove'}).waitFor();
+  await shot('sent');
+  await page.keyboard.press('Escape');
+  await thread.waitFor({state:'hidden'});
+  await listed.locator('.remove-note').click();
+  await until('The sent drawing cannot be removed',async () => Number(await count.innerText()) === before);
+  assert.equal(await listed.count(),0);
+  if (await shown('.review-list').isVisible()) await count.click();
+  await until('The page does not come back after the removal',async () => await look(second) === bare);
 
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A real page takes comments, quotes and drawings, and keeps them after a reload.');
+  console.log('A real page takes comments, quotes and drawings, and keeps them after a reload. A sent drawing goes from a frame and from the list.');
 })().catch(error => {console.error(error);process.exit(1)});
