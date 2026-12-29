@@ -244,8 +244,7 @@ const scenarios = {
     await chat.send('And cups?');
     await chat.answered('There are six cups.');
     assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
-    const asked = JSON.stringify(model.asked.at(-1));
-    assert.ok(asked.includes('How many mugs?') && !asked.includes('And plates?'),asked);
+    assert.deepEqual(model.known.at(-1),[...start,'And cups?']);
     rest.resolve();
     await reload();
     await chat.answered('There are six cups.');

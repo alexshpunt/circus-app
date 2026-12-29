@@ -6,17 +6,19 @@ const {json} = require('node:stream/consumers');
 const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? (part.image_url ? '[picture]' : '')).join('');
 
 /**
- * Returns {address, answer, asked, close}.
+ * Returns {address, answer, asked, known, close}.
  * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
  * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
  * parts, which can be promises too. After the command the model says "Done". An answer to an unknown message is "Unknown".
  * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
+ * known: all messages of the user and of the agent in each request.
  */
 async function startModel() {
-  const answers = [],asked = [];
+  const answers = [],asked = [],known = [];
   const server = createServer(async (request,response) => {
     const {messages} = await json(request),prompt = textOf(messages.findLast(({role}) => role === 'user').content);
     asked.push(prompt);
+    known.push(messages.filter(({role,content}) => content && (role === 'user' || role === 'assistant')).map(({content}) => textOf(content)));
     const isAfterCall = messages.at(-1).role === 'tool';
     const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
     const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({id:'answer',object:'chat.completion.chunk',created:0,model:'scripted',choices:[{index:0,delta,finish_reason}]})}\n\n`);
@@ -42,6 +44,7 @@ async function startModel() {
     address:`http://127.0.0.1:${server.address().port}/v1`,
     answer:(prompt, ...parts) => answers.push([prompt,parts]),
     asked,
+    known,
     close() {
       server.close();
       server.closeAllConnections();
