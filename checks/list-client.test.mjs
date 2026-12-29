@@ -27,7 +27,7 @@ const chat = (id, parent = null, fields = {}, session) => ({id,kind:'chat',paren
 
 /** A window with its rows and texts. link.off: Core does not run. link.sent: the requests. */
 function createWindow(core, {storage = createStorage(),name = randomUUID(),pairs,rows = [],parts = []} = {}) {
-  const tree = createRows(),texts = new Map(),link = {off:false,sent:[]},faults = [],own = {pairs};
+  const tree = createRows(),texts = new Map(),link = {off:false,sent:[]},faults = [],bases = [],own = {pairs};
   const copy = createCopy({storage,window:name,fault:(...fault) => faults.push(fault)});
   const client = createClient({copy,pairs,newId:randomUUID,
     keepPairs(pairs) {own.pairs = pairs},
@@ -45,12 +45,15 @@ function createWindow(core, {storage = createStorage(),name = randomUUID(),pairs
       tree.apply(changes);
       for (const {row,key,value} of parts) texts.set(row+' '+key,value);
     },
-    merge:({own,other}) => [other,own].filter(Boolean).join('\n'),
+    merge({own,other,base}) {
+      bases.push(base);
+      return [other,own].filter(Boolean).join('\n');
+    },
     fault:(...fault) => faults.push(fault)
   });
   tree.compare(rows);
   for (const {row,key,value} of parts) texts.set(row+' '+key,value);
-  return {client,tree,texts,link,storage,name,faults,copy,own,
+  return {client,tree,texts,link,storage,name,faults,bases,copy,own,
     open:() => client.open({rows,parts}),
     /** The user does it here. */
     do(name, ...changes) {
@@ -198,6 +201,7 @@ test('A draft comes to the other window, and two drafts become one text', async 
   await other.client.refresh();
   await one.client.refresh();
   for (const window of [one,other]) assert.equal(window.texts.get('a draft'),'hello from one\nhello from two windows');
+  assert.deepEqual(other.bases,['hello'],'both began from this text');
 });
 
 test('Fast typing never meets itself', async () => {

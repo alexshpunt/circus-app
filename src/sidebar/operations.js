@@ -3,7 +3,9 @@
 
 const shared = require('list/rows')();
 const LATER_MS = 1000;
-let pending = null,later = 0,takeOperation;
+let pending = null,later = 0;
+// takeOperation: the shared list. watchOperation: whoever follows all changes of the tree, also those from outside.
+let takeOperation,watchOperation;
 
 /** All changes of the list in this turn are one operation. The first name in the turn counts, because one action can be a
  * part of another one. Without a name the list changes by itself, such as with a new title from an agent. */
@@ -51,7 +53,10 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   const gone = removed.filter(shared.has).map(id => ({op:'remove',id}));
   shared.apply(gone);
   changes.push(...gone);
-  if (changes.length) takeOperation?.({name,changes});
+  if (takeOperation) changes.push(...partChanges());
+  if (!changes.length) return;
+  takeOperation?.({name,changes});
+  watchOperation?.({name,changes});
 });
 /** All that changed until now becomes an operation at once. */
 function endOperations() {
@@ -64,8 +69,9 @@ function currentRows() {
   return structuredClone(sharedRows());
 }
 
-// An empty new chat and a fork that has no session yet stay in this window. A launch that failed keeps its row.
-const isShared = item => !item.gone && (item.type === 'group' || !item.forking && (item.harness || shared.has(item.id)));
+// An empty new chat and a fork that has no session yet stay in this window. A launch that failed keeps its row, and so does a
+// new chat that had a draft.
+const isShared = item => !item.gone && (item.type === 'group' || !item.forking && (item.harness || shared.has(item.id) || shell.agents && sharedDraft(item)));
 function sharedRows(place = state.root) {
   const parent = place === state.root ? null : place.id;
   return place.children.filter(isShared).flatMap(item => [{id:item.id,parent,...(item.type === 'group' ? projectRow(item) : chatRow(item))},...sharedRows(item)]);

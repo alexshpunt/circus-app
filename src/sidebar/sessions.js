@@ -72,6 +72,7 @@ function showSession(target, item, pressed) {
   return stay || pressed;
 }
 function updateSession(session, item) {
+  changedChats.add(item);
   operationLater();
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
@@ -266,12 +267,12 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     selected:() => state.selected,
     // The rows that all windows share, and each change of them.
     rows:currentRows,
-    onOperation(take) {
-      takeOperation = take;
+    onOperation(watch) {
+      watchOperation = watch;
     },
-    endOperations,changeFromOutside,
     start(reviewSample) {
       startOperations();
+      if (shell.agents) startSharing();
       const current = reviewSample
         ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main
         : state.selected;

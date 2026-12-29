@@ -95,6 +95,8 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       if(!memory||soon)return;
       soon=setTimeout(()=>{soon=0;memory.remember()},1000);
     },
+    // What Circus Core has of this window must not come there again, also after a crash.
+    keep(){memory?.remember()},
     minimize(){post('minimize')},
     toggleSize(){post('toggle')},
     drag(){post('drag')},

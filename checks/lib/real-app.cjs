@@ -2,7 +2,7 @@
 // window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
 const {execFile,execFileSync,spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {promisify} = require('node:util');
@@ -37,6 +37,8 @@ async function createHome(model, own) {
 /** The watcher shows only commits. So it gets a repository with the sources as they are now. */
 function commitSources(home) {
   const checkout = path.join(home,'checkout'),git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=Check','-c','user.email=check@example.com',...args]);
+  // Another app of this home did it.
+  if (existsSync(checkout)) return checkout;
   for (const part of ['src','kit']) cpSync(part,path.join(checkout,part),{recursive:true});
   git('init','-q');
   git('add','.');
@@ -83,10 +85,12 @@ function startWatcher({home,env}, take) {
   };
 }
 
-/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, killHost, close}. */
-async function startApp(browser, settings) {
-  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings);
-  const context = await browser.newContext({viewport:{width:1500,height:950}}),page = await context.newPage();
+/**
+ * Opens the window of an installed app: a watcher and a profile of its own. storage: that of an earlier start.
+ * Returns {page, app, storage(), reload(), close()}.
+ */
+async function openApp(browser, {home,env,storage}) {
+  const context = await browser.newContext({viewport:{width:1500,height:950},storageState:storage}),page = await context.newPage();
   page.setDefaultTimeout(30000);
   // The app sends nothing to a page that is not ready.
   let isReady = false,sent = Promise.resolve();
@@ -104,30 +108,61 @@ async function startApp(browser, settings) {
   async function close() {
     await context.close();
     await watcher.close();
-    await run(hc,['server','stop'],{env}).catch(() => {});
-    for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
-    model.close();
-    rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
   const app = appOf(page);
   try {
-    await openNative(page,{agents:true},() => watcher.page);
+    // With `kept` the window stores its list, as in the app.
+    await openNative(page,{agents:true,kept:[55]},() => watcher.page);
     await app.locator('#input:visible').waitFor();
   } catch (error) {
     await close();
     throw error;
   }
   return {
-    page,app,model,home,folder,
-    /** Runs a command of Circus Core outside of the chats and returns its JSON. */
-    hc:async (...args) => JSON.parse((await run(hc,args,{env})).stdout),
-    /** The same as the agent in this terminal. */
-    hcIn:async (terminal, ...args) => JSON.parse((await run(hc,args,{env:{...env,HC_TERMINAL_ID:terminal}})).stdout),
+    page,app,close,
+    /** What the profile has now, for the next start of this app. */
+    async storage() {
+      await page.evaluate(() => {runner.keep()});
+      return context.storageState();
+    },
     async reload() {
       isReady = false;
       await reloadNative(page);
       await app.locator('#input:visible').waitFor();
+    }
+  };
+}
+
+/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, openApp, killHost, close}. */
+async function startApp(browser, settings) {
+  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings),others = [];
+  let first;
+  async function close() {
+    for (const each of [first,...others]) await each?.close();
+    await run(hc,['server','stop'],{env}).catch(() => {});
+    for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
+    model.close();
+    rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
+  try {
+    first = await openApp(browser,{home,env});
+  } catch (error) {
+    await close();
+    throw error;
+  }
+  const {page,app,reload} = first;
+  return {
+    page,app,model,home,folder,reload,storage:first.storage,
+    /** A second app on this computer. storage: that of an app that ended. */
+    async openApp(storage) {
+      const other = await openApp(browser,{home,env,storage});
+      others.push(other);
+      return other;
     },
+    /** Runs a command of Circus Core outside of the chats and returns its JSON. */
+    hc:async (...args) => JSON.parse((await run(hc,args,{env})).stdout),
+    /** The same as the agent in this terminal. */
+    hcIn:async (terminal, ...args) => JSON.parse((await run(hc,args,{env:{...env,HC_TERMINAL_ID:terminal}})).stdout),
     chat:{
       /** Opens a new chat with Pi in the project. */
       async open() {

@@ -51,7 +51,9 @@ const draftEditor=(()=>{
     if(wantsMarkdown&&!active())open();
     else if(!wantsMarkdown&&active())close();
   }
+  let keepsFocus=false;
   function focus({reveal=false}={}){
+    if(keepsFocus)return;
     if(!active())return input.focus({preventScroll:true});
     view.focus();
     if(reveal)view.dispatch(view.state.tr.scrollIntoView());
@@ -159,6 +161,14 @@ const draftEditor=(()=>{
       emptyShelf();
     }else if(s.rich&&!active())open();else reconcile();
     focus()}
+  // The draft from another window, or null. The files that the user added here stay, and the focus stays where it is.
+  function take(draft){
+    const text=draft?.text??'',at=text.length;
+    keepsFocus=!document.hasFocus()||![input,rich].some(each=>each.contains(document.activeElement));
+    document.body.classList.remove('markdown');source=null;
+    try{restore({rich:draft?.rich,quoted:draft?.quoted,text,start:at,end:at,attached,refs:files.map(file=>({...file,at:Math.min(file.at,at)}))})}
+    finally{keepsFocus=false}
+  }
   function clear(){const wasActive=active();document.body.classList.remove('markdown');attached=[];files=[];previous=input.value='';source=null;forward.length=back.length=0;draw();if(wasActive)focus()}
   function changed(){
     const now=input.value;
@@ -300,7 +310,7 @@ const draftEditor=(()=>{
       view.dispatch(view.state.tr.setSelection(TextSelection.between(doc.resolve(map(input.selectionStart)),doc.resolve(map(input.selectionEnd)))));
     }
     emptyShelf();
-    oldSelection=view.state.selection;view.focus();view.dispatch(view.state.tr.scrollIntoView());
+    oldSelection=view.state.selection;focus({reveal:true});
   }
   function close(){
     const last=back.length;
@@ -322,7 +332,7 @@ const draftEditor=(()=>{
     draw();input.setSelectionRange(...selection);focus();
   }
   const quote=replyQuote.create({schema,serializer,input,active,open,getView:()=>view});
-  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
+  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,take,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
 })();
 
 // Change the layout around the same editor so selection, undo and files survive.

@@ -30,6 +30,7 @@ function changeFromOutside(changes) {
   for (const {op,id} of changes) if (op === 'remove' && get(id)) removeRow(get(id));
   // What the tree cannot show is no change of this window.
   startOperations();
+  watchOperation?.({name:'Outside',changes});
   render();
   patchAgents();
   openLater(fresh);

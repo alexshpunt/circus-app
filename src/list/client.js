@@ -28,7 +28,8 @@ function inOrder(rows) {
  * copy: see copy.js. pairs: those of the last start, see ids.js. keepPairs(pairs) stores them. newId(): a new ID.
  * collect(): the window calls change() for all that it did not tell yet. It runs right before show().
  * show({changes, parts}): what the window has to change now. changes: as in rows.js. parts: [{row, key, value}].
- * merge({row, key, own, other}): both windows changed a part. Returns the value with both. fault(text, error) logs.
+ * merge({row, key, own, other, base}): both windows changed a part, which was `base` before. Returns the value with both.
+ * fault(text, error) logs.
  */
 module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,collect,show,merge,fault}) {
   const ids = createIds({pairs,newId}),shown = createRows();
@@ -151,11 +152,11 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     eachQueued(change => isSamePart(change,part) ? {...change,from:now} : change);
   }
   /** Another window changed the part too, and Core kept that value. */
-  function join({row,key,value,keep_days}) {
+  function join({row,key,value,was = null,keep_days}) {
     const other = copy.part(row,key),from = other?.rev ?? 0,later = copy.queue().flatMap(({changes}) => changes).findLast(change => isSamePart(change,{row,key}));
-    const joined = merge({row:ids.ownOf(row),key,own:(later ?? {value}).value,other:other?.value ?? null});
-    if (later) eachQueued(change => isSamePart(change,{row,key}) ? {...change,value:joined,from} : change);
-    else queue({name:'Update',changes:[{op:'part',row,key,value:joined,from,...(keep_days && {keep_days})}]});
+    const joined = merge({row:ids.ownOf(row),key,own:(later ?? {value}).value,other:other?.value ?? null,base:was});
+    if (later) eachQueued(change => isSamePart(change,{row,key}) ? {...change,value:joined,from,was:other?.value ?? null} : change);
+    else queue({name:'Update',changes:[{op:'part',row,key,value:joined,from,was:other?.value ?? null,...(keep_days && {keep_days})}]});
   }
 
   const post = ({id,window,name,changes}) =>
@@ -220,9 +221,9 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       shown.apply(changes);
       const own = changes.map(change => {
         if (change.op !== 'part') return ids.forCore(change.identity && change.op === 'set' ? {...change,was:known.get(change.id)?.identity ?? null} : change);
+        const was = JSON.parse(shownParts.get(partKey(change)) ?? null),part = ids.forCore(change);
         shownParts.set(partKey(change),JSON.stringify(change.value));
-        const part = ids.forCore(change);
-        return {...part,from:began.get(partKey(part)) ?? 0};
+        return {...part,from:began.get(partKey(part)) ?? 0,was};
       });
       queue({name,changes:own});
       refresh();

@@ -1,0 +1,20 @@
+// What becomes of a draft that two windows changed.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { load } from './load-modules.mjs';
+
+const mergeDrafts = load('list/merge-drafts');
+const merge = (own, other, base) => mergeDrafts({own:own && {text:own},other:other && {text:other},base:base && {text:base}})?.text ?? null;
+
+test('Both texts stay, and a longer one has the shorter one in it', () => {
+  assert.equal(merge('from one','from two','from'),'from two\n\nfrom one');
+  assert.equal(merge('hello you','hello','hel'),'hello you');
+  assert.equal(merge('hello','hello you','hel'),'hello you');
+});
+test('A sent text does not come back, and what the other window added stays', () => {
+  assert.equal(merge('hello',null,'hello'),null);
+  assert.equal(merge('hello, and one more thing',null,'hello,'),'and one more thing');
+  assert.equal(merge('first hello',null,'hello'),'first');
+  assert.equal(merge('something else',null,null),'something else');
+  assert.equal(merge(null,'hello, and one more thing','hello,'),'and one more thing');
+});

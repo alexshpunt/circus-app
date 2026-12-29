@@ -261,7 +261,7 @@ function enableProjects(owner,initial){
   const sessionOf=item=>frames.get(chatFrame(item.id))??owner.savedChats[initial.id+':'+item.id]?.session??item.stored;
   // What the sidebar and the workspace need from the page.
   const shell={
-    box:owner.box,page:window,agents:runner.agents,followLastLaunch,remember:()=>runner.remember?.(),frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
+    box:owner.box,page:window,agents:runner.agents,followLastLaunch,remember:()=>runner.remember?.(),keep:()=>runner.keep?.(),frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
     // Without a frame, api() would answer for the window in front.
     ready(id){
       const frame=chatFrame(id);
@@ -303,6 +303,15 @@ function enableProjects(owner,initial){
       // A chat of the samples has no data before its page opens.
       change(sessionOf(item)??(item.stored={title:item.name,state:{folder:item.path||'~',...(item.harness&&{harness:item.harness})}}));
       sync();
+    },
+    // What the user typed and did not send.
+    draftOf:item=>shell.ready(item.id)?api(chatFrame(item.id)).draft():owner.savedChats[initial.id+':'+item.id]?.draft,
+    // draft: {text, rich, quoted} from another window, or null.
+    takeDraft(item,draft){
+      if(shell.ready(item.id))return api(chatFrame(item.id)).takeDraft(draft);
+      const id=initial.id+':'+item.id,saved=owner.savedChats[id]??{session:{id,synthetic:true,history:item.history,...(item.stored??{state:owner.projects.startOf(item)})}};
+      const {attached=[],fields}=saved.draft??{},text=draft?.text??'';
+      owner.savedChats[id]={...saved,draft:{refs:[],...draft,text,start:text.length,end:text.length,attached,fields}};
     },
     // Copies the whole session for a chat of its own.
     async fork(item){
