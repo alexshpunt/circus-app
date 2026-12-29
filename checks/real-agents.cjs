@@ -249,7 +249,7 @@ const scenarios = {
     await reload();
     await chat.answered('There are six cups.');
     assert.deepEqual(await chat.texts(),[...start,'And cups?','There are six cups.']);
-    await page.locator('#sidebar .row').filter({hasNotText:'Fork: '}).filter({hasText:'mugs'}).locator('.primary').first().click();
+    await app.locator('#projects .row:not(.group)').filter({hasNotText:'Fork: '}).filter({hasText:'mugs'}).locator('.primary').click();
     await chat.answered('I count nine plates.');
   },
 
