@@ -35,8 +35,12 @@ const RECORDED_MS = 1200;
 
   await at('#input').fill(DRAFT);
   await record();
-  const loudest = await at('#dictation .take-wave i').evaluateAll(bars => Math.max(...bars.map(bar => Number(bar.style.getPropertyValue('--level')))));
-  assert.ok(loudest > .3,'the row does not show the sound: ' + loudest);
+  // A busy machine gives the sound of the microphone late.
+  await at('#input').evaluate(() => new Promise(done => {
+    const look = () => [...document.querySelectorAll('#dictation .take-wave i')].some(bar => bar.style.getPropertyValue('--level') > .3)
+      ? done() : requestAnimationFrame(look);
+    look();
+  }));
   assert.equal(await at('#keepTake').count(),0,'no service turns speech into text');
   await shot('recording');
   await page.keyboard.press('Escape');

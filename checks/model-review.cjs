@@ -79,7 +79,7 @@ const {openFile} = require('./lib/panel.cjs');
       // From behind, the number is weaker.
       for (let i = 0; i < 12; i++) await page.keyboard.press('ArrowRight');
       await shot('behind');
-      assert.ok(await pins.evaluate(el => el.classList.contains('behind')));
+      await pins.and(page.locator('.behind')).waitFor({state:'attached'});
       // The list returns to the view of the comment.
       await at('.review-count').click();
       await at('.review-list button').last().click();

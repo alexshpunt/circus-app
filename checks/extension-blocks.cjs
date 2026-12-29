@@ -109,7 +109,7 @@ const PAIRS = [['#attach','.attach'],['#attach .ico','.attach .ico'],['#attach s
   await field.fill('The second');
   await tab.getByRole('button',{name:'Send'}).click();
   await app.locator('.poll',{hasText:'Answered: The second'}).waitFor();
-  assert.equal(await app.locator('.pane-tab',{hasText:'Poll'}).count(),0,'the tab stays');
+  await app.locator('.pane-tab',{hasText:'Poll'}).waitFor({state:'detached'});
   await browser.close();
   console.log('Extensions draw their blocks in the text, have a tab with the elements of Circus and send messages.');
 })().catch(error => {console.error(error);process.exit(1)});

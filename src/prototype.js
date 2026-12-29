@@ -132,10 +132,10 @@ function showConnection(){
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside();
 function markHome(){document.body.classList.toggle('home',isHome())}
-function context(){
+function context(takesFocus=true){
   showConnection();
   markHome();
-  renderComposer(); draftEditor.focus();
+  renderComposer(); if(takesFocus)draftEditor.focus();
 }
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
 // or the defaults.
