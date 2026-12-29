@@ -12,7 +12,7 @@ module.exports = function showQuestions(circus) {
   const contexts = createContexts(circus,comments,getStore);
   const blocks = createBlocks(circus,{getStore,contexts,drawn:followRoute});
   const resources = createResources(circus,{getStore,openFile:contexts.openFile,goToQuestion:blocks.reveal});
-  // A comment on the message of a question is a part of the answer.
+  // A comment on the message of a question can be a part of the answer.
   const route = comments.addRoute(element => {
     const question = blocks.openAt(element);
     return question && contexts.targetOf(question);

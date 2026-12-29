@@ -3,7 +3,9 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 
-const createContents = createRequire(import.meta.url)('../src/contents/index.js');
+const require = createRequire(import.meta.url);
+const createContents = require('../src/contents/index.js');
+const placeBeside = require('../src/built-in/annotations/beside.js');
 
 /** The element of a view, with only what the views share. */
 function createRoot() {
@@ -107,17 +109,17 @@ test('a view that is gone gets no annotator, and there is only one annotator',()
   assert.deepEqual(calls.filter(([name]) => name === 'stop'),[['stop','gone']]);
 });
 
-test('a view asks again where its comments go',() => {
+test('a view asks again where its comments can go',() => {
   const contents = createContents(),{annotate,calls} = createAnnotator(),targets = [],changes = [];
   const answer = {name:'answer'};
   let target;
   contents.provide({annotate(content,annotations) {
-    targets.push(content.into);
+    targets.push(content.beside);
     return annotate(content,annotations);
   }});
-  contents.add({name:'page',root:createRoot(),into:() => contents.targetAt('page'),changed:() => changes.push(targets.length)});
+  contents.add({name:'page',root:createRoot(),beside:() => contents.targetAt('page'),changed:() => changes.push(targets.length)});
   const end = contents.addRoute(element => element === 'page' ? target : undefined);
-  assert.deepEqual(targets,[undefined],'nothing changes while no answer takes the comments');
+  assert.deepEqual(targets,[undefined],'nothing changes while no answer can take the comments');
   target = answer;
   contents.reroute();
   contents.reroute();
@@ -126,6 +128,35 @@ test('a view asks again where its comments go',() => {
   end();
   assert.deepEqual(targets,[undefined,answer,undefined]);
   assert.equal(calls.filter(([name]) => name === 'stop').length,2);
+});
+
+test('a comment goes with the message until the user puts it into the answer',() => {
+  const createPlace = name => {
+    const marks = [];
+    return {name,entries:() => [...marks],commit(mark) {if (!marks.includes(mark)) marks.push(mark)},remove:mark => marks.splice(marks.indexOf(mark),1)};
+  };
+  const message = createPlace('draft'),answer = createPlace('answer'),both = placeBeside(message,answer);
+  const places = () => [message.entries(),answer.entries()];
+  const mark = {comment:'Why?',sent:false};
+  both.commit(mark);
+  assert.deepEqual(places(),[[mark],[]]);
+  both.move(mark);
+  assert.deepEqual(places(),[[],[mark]]);
+  assert.equal(both.homeOf(mark).name,'answer');
+  both.commit(mark);
+  assert.deepEqual(places(),[[],[mark]],'an edit moved the comment');
+  both.move(mark);
+  assert.deepEqual(places(),[[mark],[]]);
+  both.move(mark);
+  mark.sent = true;
+  both.commit(mark);
+  assert.deepEqual(places(),[[mark],[]],'a comment that goes at once is no answer');
+  both.remove(mark);
+  assert.deepEqual(both.entries(),[]);
+  // A new one can go into the answer directly.
+  const next = {comment:'And how?',sent:false};
+  both.move(next);
+  assert.deepEqual(places(),[[],[next]]);
 });
 
 test('unsent comments leave the places outside the message as text',() => {

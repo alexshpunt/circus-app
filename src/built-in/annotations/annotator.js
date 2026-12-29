@@ -1,6 +1,7 @@
 // Comments over one content (contents/index.js): the buttons in the bar of its view, the list, the window, the pen, selected
 // text and the choice of an element.
 const barButtons = require('./bar-buttons');
+const placeBeside = require('./beside');
 const createNotes = require('./notes');
 const createPassages = require('./passages');
 const createGoneText = require('./gone-text');
@@ -16,11 +17,12 @@ function element(html) {
 const NO_PEN = {show() {},refresh() {},stop() {},reach() {},remove() {},restore:() => null,load() {},tools:{update() {},history() {}}};
 
 module.exports = ({feedback,snapshots,Pop,composerIcon}) => function annotate(content,annotations) {
-  const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into = feedback} = content;
-  const documents = content.quoting ? {...into.documents,quote(...request) {
+  const {root,stage,current,isShown,docs = () => [current()].filter(Boolean),takesText = true,into = feedback,beside} = content;
+  const places = beside ? placeBeside(into.documents,beside.documents) : into.documents;
+  const documents = content.quoting ? {...places,quote(...request) {
     content.quoting();
-    into.documents.quote(...request);
-  }} : into.documents;
+    places.quote(...request);
+  }} : places;
   const buttons = barButtons(composerIcon);
   const inspect = takesText && element(buttons.inspect);
   const counter = element(buttons.counter);

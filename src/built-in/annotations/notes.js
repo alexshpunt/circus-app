@@ -29,7 +29,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   function statusOf(a){
     if(a.job)return 'Asking…';
     if(a.error)return 'Retry';
-    if(a.mark)return a.mark.sent?'Sent':a.text&&a.text!==a.mark.comment?'Unsent':'In '+documents.name;
+    if(a.mark)return a.mark.sent?'Sent':a.text&&a.text!==a.mark.comment?'Unsent':'In '+(documents.homeOf?.(a.mark)??documents).name;
     if(a.quoted&&!a.text)return 'Quoted';
     return a.messages.length?'Question':'Unsent';
   }

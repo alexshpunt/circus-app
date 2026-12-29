@@ -126,6 +126,10 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
     asData({turn,...mark}) {
       return turn ? {...mark,message:turn.responses?.find(({agentId}) => agentId)?.agentId ?? [...chat.children].findIndex(row => row.turn === turn)} : mark;
     },
+    /** The other way: the message saves its comments with their turn. */
+    withTurn({message,...mark}) {
+      return message === undefined ? mark : {...mark,turn:rowOf({message}).turn};
+    },
     columnOf:mark => mark.side ? history : chat,
     /** The user goes on with this comment in another column. */
     moveTo(mark,column) { if (isOnStep(mark)) mark.side = column === history; },

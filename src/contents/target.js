@@ -1,5 +1,5 @@
 // A place for comments outside the message, such as the answer to a question. A view of documents takes it instead of
-// the message (collection.js), and the comments look and work the same.
+// the message (collection.js) or next to it, and the comments look and work the same.
 
 const upgrade = require('contents/old-marks');
 

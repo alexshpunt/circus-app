@@ -1,28 +1,27 @@
 module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat,targetAt,ownerOf,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
-  const createWindow=require('./window'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation}=require('./core');
-  // into: the target of the comment, such as an answer. Without one it goes with the message.
-  let current,original,anchor,into;
+  const createWindow=require('./window'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{paintMove}=require('./beside'),{isAt,isSelecting,conversation}=require('./core');
+  // home: the target that has the comment already, such as an answer. Without one it goes with the message.
+  // beside: the target that the user can choose for it.
+  let current,original,anchor,home,beside;
   const drafts=()=>inChat().filter(m=>!m.sent);
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
-    buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
+    buttons:[{id:'remove',label:'Remove'},{id:'move'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
       {id:'send',label:'Send',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
-    comment:()=>current,canPoint:()=>!into&&conversation.isOn(),place,fill,press,
+    comment:()=>current,canPoint:()=>!home&&conversation.isOn(),place,fill,press,
     submit(ctrl){
-      const own=into;
-      if(valid()&&commitEdit(ctrl&&(!own||own.documents.sends))&&!own)draftEditor.focus();
+      const inMessage=!home;
+      if(valid()&&commitEdit(ctrl?'send':'save')&&inMessage)draftEditor.focus();
     },
     typed(text){current.comment=text;check()},filesChanged:check});
   function check(){
-    popup.button('save').disabled=popup.button('send').disabled=!valid()&&!popup.isRecording();
+    for(const id of ['move','save','send'])popup.button(id).disabled=!valid()&&!popup.isRecording();
     popup.status.replaceChildren();
   }
   function fill(){
     popup.input.value=current.comment||'';
     popup.button('remove').hidden=!original;
-    popup.button('save').textContent=into&&!original?'Add to '+into.documents.name:'Save';
-    popup.button('save').title=into?into.documents.hint:'Save annotation (Enter)';
-    popup.button('send').hidden=!!into&&!into.documents.sends;
+    paintMove(popup.button('move'),beside?.documents,!!home);
     check();
   }
   function place({box,kept}){
@@ -40,7 +39,8 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     lights();
   }
   function findTarget(){
-    into=original?ownerOf(original):targetAt(places.rootOf(current));
+    home=original?ownerOf(original):undefined;
+    beside=home??targetAt(places.rootOf(current));
   }
   function openEditor(mark,origin){
     if(popup.holds())return;
@@ -56,31 +56,33 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   }
   function closePanel(){
     popup.hide();
-    current=null;original=null;anchor=null;into=undefined;
+    current=null;original=null;anchor=null;home=beside=undefined;
     getSelection().removeAllRanges();
     lights();
   }
   function valid(){return current.reaction||current.comment?.trim()||current.attachments?.length}
-  /** now: the annotation goes to the agent at once, alone, as each one in a conversation. Returns false if the window stays open. */
-  function commitEdit(now=false){
+  /**
+   * way: "save" keeps the annotation where it is, "move" puts it into the other place, and "send" gives it to the agent at once,
+   * alone, as each one in a conversation. Returns false if the window stays open.
+   */
+  function commitEdit(way='save'){
     if(current.sent){closePanel();return true}
     if(!valid())return false;
-    now||=!into&&conversation.isOn();
+    const now=way==='send'||way==='save'&&!home&&conversation.isOn();
     const block=now&&sendBlock();
     if(block){popup.status.textContent=block;popup.focus();return false}
     const m={...current,comment:current.comment?.trim()||'',sent:now};
-    const target=into?.documents,old=original;
-    if(old&&!target)marks[marks.indexOf(old)]=m;
+    const old=original,from=home?.documents,to=now?undefined:way==='move'?(home?undefined:beside.documents):from;
+    if(old&&!from&&!to)marks[marks.indexOf(old)]=m;
     closePanel();
-    if(!target)collection.commit(m);
-    else{
-      if(old)target.remove(old);
-      target.commit(places.asData(m));
-    }
+    if(from)from.remove(old);
+    else if(old&&to)collection.remove(old);
+    if(to)to.commit(places.asData(m));
+    else collection.commit(from?places.withTurn(m):m);
     return true;
   }
   function removeEdit(){
-    const target=into?.documents,old=original;
+    const target=home?.documents,old=original;
     if(!target)return collection.remove(old);
     closePanel();
     target.remove(old);
@@ -98,9 +100,9 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
       draftEditor.insertQuote(runs);
       return;
     }
-    if(id==='save'||id==='send')return commitEdit(id==='send');
+    if(['move','save','send'].includes(id))return commitEdit(id);
     if(id==='remove')return removeEdit();
-    if(id===POINT&&!into&&conversation.isOn()){current.reaction=id;return commitEdit(true)}
+    if(id===POINT&&!home&&conversation.isOn()){current.reaction=id;return commitEdit('send')}
     const large=popup.isExpanded();
     if(!large&&current.reaction===id&&!current.comment&&!current.attachments?.length)return removeEdit();
     current.reaction=current.reaction===id?'':id;

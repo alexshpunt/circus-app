@@ -42,7 +42,8 @@ module.exports = function createComments({viewers,contents,panels}) {
         addContent:options => contents.add(guardAll(options)),
         /**
          * A place of the extension that collects comments, such as an answer, see contents/target.js. Give it as
-         * `into` to addContent() or addFiles(). Without it the comments go into the message. close(): the place is gone, and
+         * `into` to addContent() or addFiles(), or as `beside` if the user chooses it in the window of a comment. Without it the
+         * comments go into the message. close(): the place is gone, and
          * its comments with it.
          */
         createTarget(options) {
@@ -51,7 +52,7 @@ module.exports = function createComments({viewers,contents,panels}) {
           return {...target,close:stop};
         },
         /**
-         * The comments on an answer in the chat go into a target while targetOf(element) returns one for this part of the answer.
+         * The user can put a comment on an answer in the chat into a target while targetOf(element) returns one for this part of the answer.
          * Returns {changed()}: call it when targetOf() has another result than before.
          */
         addRoute(targetOf) {
@@ -66,23 +67,23 @@ module.exports = function createComments({viewers,contents,panels}) {
          */
         createShelf:(target, {jump}) => contents.createShelf({marks:target.marks,remove:target.remove,jump:guard(jump)}),
         /**
-         * Shows files with comments in the box: {box, into, bring()}. into: a target, or a function that returns the one of now
-         * or nothing, see changed() of addRoute(). bring() makes the box visible. The box has to be in
+         * Shows files with comments in the box: {box, into, beside, bring()}. into, beside: a target, or a function that returns the
+         * one of now or nothing, see changed() of addRoute(). bring() makes the box visible. The box has to be in
          * the page. place: of describe() in the window half, for the files of another chat. texts: [{name, text}] in
          * Markdown, which are in no file. They look as an answer in the chat. openFile({path, line}): shows a file that they
          * name, by default in this box. head: an element in place of the name of the file. shown(name) runs when another
          * file or text shows. Returns {open(name, {line}), reveal(mark), isBusy(), ready(), close()}. isBusy(): a comment is open.
          * ready() resolves when text() of the target can have the pictures of all its comments.
          */
-        addFiles({box,into,bring,place,texts = [],openFile,head,shown}) {
+        addFiles({box,into,beside,bring,place,texts = [],openFile,head,shown}) {
           const root = document.createElement('section'),{markup,create} = viewers();
           root.className = 'review-frame file-view';
           root.innerHTML = markup('<b class="review-file"></b>');
           box.append(root);
-          const targetNow = () => typeof into === 'function' ? into() : into;
+          const nowOf = target => typeof target === 'function' ? target() : target,targetNow = () => nowOf(into) ?? nowOf(beside);
           const title = root.querySelector('.review-file');
           if (head) title.replaceWith(head);
-          const viewer = create({root,into,place,openFile:openFile && guard(openFile),changed(file) {
+          const viewer = create({root,into,beside,place,openFile:openFile && guard(openFile),changed(file) {
             if (file) shown?.(file.name);
             Object.assign(title,{textContent:file?.name.split('/').at(-1) ?? '',title:file?.name ?? ''});
           },bring:bring && guard(bring),restore,isShown:() => root.getClientRects().length > 0});

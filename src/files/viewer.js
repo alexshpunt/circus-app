@@ -26,13 +26,13 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
   <div class="changes-view">${beside}<div class="review-stage"></div></div>`;
 
   /**
-   * root: has the elements of markup(). into: where the comments go, by default into the message, see contents/index.js.
+   * root: has the elements of markup(). into, beside: where the comments go, by default into the message, see contents/index.js.
    * isShown(): the user can see the viewer. bring(): makes it visible. changed(file): another file, or new content.
    * place: {machine, folder} of the files, by default those of this chat. openFile({path, line}): shows a file that a text
    * of addText() names, by default in this viewer. counted(): the comments changed. looked(): runs with each look at the disk.
    * restore(): puts back the comments that the viewer does not find itself. comments: more for contents.add(), see contents/index.js.
    */
-  function create({root,into,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,openFile,comments:more = {},isHome = false}) {
+  function create({root,into,beside,isShown,bring = () => {},changed = () => {},counted = () => {},looked = () => {},restore = () => {},place,openFile,comments:more = {},isHome = false}) {
     const disk = place && diskOf ? diskOf(place) : ownDisk;
     const find = selector => root.querySelector(selector);
     const stage = find('.review-stage');
@@ -69,7 +69,7 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
     // The file of a note, also of one on a picture of the file.
     const fileOf = note => note.doc.host || note.doc;
 
-    const comments = contents.add({...more,root,stage,into,isShown,current:() => doc,docs:() => docs,
+    const comments = contents.add({...more,root,stage,into,beside,isShown,current:() => doc,docs:() => docs,
       canPick:entry => canPick(entry),picked:value => doc?.live?.pick(value),
       isReady:() => !doc?.live || doc.live.isReady(),
       shows:note => fileOf(note) === doc && (doc.places?.shows?.(note) ?? true),
@@ -259,7 +259,8 @@ module.exports = function createViewers({disk:ownDisk,diskOf,contents,steps,open
         comments.remove();
         viewers.splice(viewers.indexOf(viewer),1);
         // Comments for the message stay in the draft, and Files can show them.
-        if (!(typeof into === 'function' ? into() : into)) for (const {mark} of annotations) if (mark) home?.keep(mark);
+        const inMessage = home?.notes.documents.entries() ?? [];
+        for (const {mark} of annotations) if (inMessage.includes(mark)) home.keep(mark);
       }
     };
     viewers.push(viewer);

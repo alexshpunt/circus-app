@@ -264,16 +264,47 @@ let failed;
   const goes = find('.ask-goes').filter({visible:true}),openFileOf = (question, name) => ask(chat,question).locator('.ask-link',{hasText:name}).click();
   await go(OLD);
   await openFileOf(OLD,'notes.md');
-  assert.equal(await goes.innerText(),`Comments go to your answer: ${OLD}`);
-  await comment(file,'Nobody opened it','Not even a robot?');
+  assert.equal(await goes.innerText(),`Comments go with your next message, or to your answer: ${OLD}`);
+  // An annotation goes with the next message until the user puts it into the answer, also a reaction. It can go back.
+  const inMessage = find('.annotations:not(.ask *)').filter({visible:true}),inAnswer = ask(chat,OLD).locator('.annotations').filter({visible:true});
+  await chat.getByText('The new site works.').first().click({clickCount:3});
+  await onText.locator('[data-act="👍"]').click();
+  await inMessage.getByText('1 annotation').waitFor();
+  assert.equal(await inAnswer.count(),0,'a reaction went into the answer');
+  assert.ok(await chat.getByRole('button',{name:'Send answer'}).isDisabled(),'a reaction is an answer');
+  const move = async (box, name) => {
+    await box.getByRole('button',{name}).click();
+    await box.waitFor({state:'hidden'});
+  };
+  const tag = chat.locator('.quote-tag');
+  await tag.click();
+  await looks('beside');
+  await move(onText,'Add to answer');
   await annotated(OLD,'1 annotation');
+  await inMessage.waitFor({state:'detached'});
+  await tag.click();
+  await move(onText,'With next message');
+  await inMessage.getByText('1 annotation').waitFor();
+  assert.equal(await inAnswer.count(),0,'the annotation is in both places');
+  await tag.click();
+  await move(onText,'Remove');
+  await inMessage.waitFor({state:'detached'});
+  // The same in a file.
+  await comment(file,'Nobody opened it','Not even a robot?','Add to draft');
+  await inMessage.getByText('1 annotation').waitFor();
+  await file.getByText('Nobody opened it').click();
+  await popup.waitFor();
+  await shot('beside-file');
+  await move(popup,'Add to answer');
+  await annotated(OLD,'1 annotation');
+  await inMessage.waitFor({state:'detached'});
   await comment(chat,'The new site works.','On phones too?');
   await annotated(OLD,'2 annotations');
   await openView(app,'Resources');
   await cardOf('Files').getByRole('button',{name:/^log\.md/}).click();
   await comment(file,'The last visit was in May.','Of which year?');
   await annotated(OLD,'3 annotations');
-  assert.equal(await find('#shelf').filter({visible:true}).count(),0,'nothing goes with the message');
+  assert.equal(await inMessage.count(),0,'nothing goes with the message');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await looks('comments');
 
@@ -322,11 +353,15 @@ let failed;
   assert.equal(await inUse(),'Payments');
   assert.equal((await lastOf('shop')).text,`**${NAME}** Not needed`);
 
-  // "Send now" sends the comment at once, and the question is over.
+  // "Send now" sends only the comment, and the question stays open.
   await go('Shall I tell the team?');
   await openFileOf('Shall I tell the team?','notes.md');
   await comment(file,'Nobody opened it','Tell them this','Send now');
   await answered('site','Tell them this');
+  assert.doesNotMatch((await lastOf('site')).text,/Shall I tell the team/);
+  await ask(chat,'Shall I tell the team?').getByRole('button',{name:'Not needed'}).click();
+  await chat.getByRole('button',{name:'Send answer'}).click();
+  await answered('site','Not needed');
   // It was the last one: the Inbox closes, and its button is gone until an agent asks again.
   await sections.waitFor({state:'hidden'});
   await inbox.waitFor({state:'hidden'});
@@ -447,6 +482,18 @@ let failed;
   await comment(chat,'The blue one is gone too.','And the green one?');
   await annotated('Which one stays?','1 annotation');
   await looks('message');
+  // Out of the answer it waits for the next message, also after a restart, and can go back.
+  const unsent = chat.locator('.quote-tag:not(.sent)');
+  await unsent.click();
+  await move(onText,'With next message');
+  await inMessage.getByText('1 annotation').waitFor();
+  await page.waitForTimeout(600);
+  await reloadNative(page);
+  await inMessage.getByText('1 annotation').waitFor();
+  await unsent.click();
+  await move(onText,'Add to answer');
+  await annotated('Which one stays?','1 annotation');
+  await inMessage.waitFor({state:'detached'});
 
   // Ctrl+Enter sends what the user chose or wrote in the chat, also when a press on a text took the focus away.
   const asks = async (...questions) => {

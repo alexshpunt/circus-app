@@ -43,6 +43,8 @@ module.exports = function createContents() {
    *   isReady()         whether the content can take marks now, by default yes
    *   into              where the comments go, see contents/target.js. By default into the message. It can be a function that
    *                     returns the target of now, or nothing. reroute() asks it again.
+   *   beside            a target that the user can choose for a comment that else goes into the message, such as an answer.
+   *                     It can be a function too.
    *   quoting()         runs before a quote of a comment goes to the message field
    *   changed()         runs when the annotator came or went. The view draws its documents again and puts back the comments of `notes.documents`.
    * Returns the comments of the view. They stay the same objects when the annotator comes or goes. `notes.isOn()` says
@@ -59,12 +61,13 @@ module.exports = function createContents() {
     // The pages where the user can select text.
     const watched = new Map();
     const paint = () => content.root.classList.toggle('no-comments',!isOn());
-    let into;
-    const intoNow = () => typeof content.into === 'function' ? content.into() : content.into;
+    let into,beside;
+    const nowOf = place => typeof place === 'function' ? place() : place;
     const entry = {root:content.root,
       attach() {
-        into = intoNow();
-        now = annotator.annotate({...content,into},annotations);
+        into = nowOf(content.into);
+        beside = nowOf(content.beside);
+        now = annotator.annotate({...content,into,beside},annotations);
         paint();
         for (const [doc,page] of watched) if (doc.page === page && content.canPick?.(doc) !== false) now.passages.watch(doc);
       },
@@ -75,7 +78,7 @@ module.exports = function createContents() {
         paint();
       },
       reroute() {
-        if (!annotator || intoNow() === into) return;
+        if (!annotator || nowOf(content.into) === into && nowOf(content.beside) === beside) return;
         // What the user began to write belongs to the place that the window named.
         entry.keepTyped();
         entry.detach();
@@ -134,7 +137,7 @@ module.exports = function createContents() {
     for (const entry of [...contents]) entry.reroute();
   }
   /**
-   * The comments on an answer in the chat go into a target while targetOf(element) returns one for a part of the answer.
+   * The user can put a comment on an answer in the chat into a target while targetOf(element) returns one for this part of it.
    * Returns a function that ends this.
    */
   function addRoute(targetOf) {

@@ -23,7 +23,7 @@ Use the first row that fits each thing that the extension shows. An extension ca
 | A canvas or another content without text and elements | `addComments().addContent`, with `places` in its document. Follow the canvas in [annotations-switch.cjs](../../../checks/annotations-switch.cjs) |
 | Only controls, such as a page of Settings | Nothing. Controls take no comments |
 
-If the comments belong to something else than the next message, such as an answer, make a place with `createTarget` and give it as `into`. `createShelf` shows its comments. For a part of the chat, such as the message above a question, use `addRoute`: it says for an element of the chat which place takes the comment.
+If the comments belong to something else than the next message, such as an answer, make a place with `createTarget` and give it as `into`. If the user must still be able to comment without it, give it as `beside`: the comment goes with the message, and its window has a button for the other place. `createShelf` shows the comments of the place. For a part of the chat, such as the message above a question, use `addRoute`: it says for an element of the chat which place the window offers.
 
 The options of each call are in [api.js](../../../src/extensions/api.js), [comments.js](../../../src/extensions/comments.js), [contents/index.js](../../../src/contents/index.js) and [places.js](../../../src/contents/places.js).
 

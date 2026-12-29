@@ -145,7 +145,7 @@
 <mxCell id="q-x12" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5 · Decided on 2026-12-29: the tab Questions goes, and the tab Resources comes" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="1300" as="geometry" />
 </mxCell>
-<mxCell id="q-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · The tab goes&lt;/b&gt;&lt;br&gt;A question has one place: the chat. Comments on its message go to the answer. The tab Resources lists the questions, pictures, files, quotes and links of the chat" vertex="1">
+<mxCell id="q-5a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;5A · The tab goes&lt;/b&gt;&lt;br&gt;A question has one place: the chat. Comments on its message can go to the answer. The tab Resources lists the questions, pictures, files, quotes and links of the chat" vertex="1">
 <mxGeometry height="100" width="740" x="40" y="1350" as="geometry" />
 </mxCell>
 <mxCell id="q-5b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;5B · The tab stays&lt;/b&gt;&lt;br&gt;It has all questions of this chat, open and answered, next to the chat. So was it until 2026-12-29: the user had two places for one answer" vertex="1">
@@ -181,10 +181,10 @@
 <mxCell id="q-8a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8A · You mark anything that the question shows&lt;/b&gt;&lt;br&gt;the message of the agent, a line of code, a cell, a moment of a video, a place on a page. The same window and pen as in Files" vertex="1">
 <mxGeometry height="130" width="480" x="40" y="1930" as="geometry" />
 </mxCell>
-<mxCell id="q-8b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8B · The comment is a part of the answer&lt;/b&gt;&lt;br&gt;&quot;Add to answer&quot; collects comments over the answer field. A comment alone is an answer too" vertex="1">
+<mxCell id="q-8b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8B · The comment goes with the message or the answer&lt;/b&gt;&lt;br&gt;By default it waits for the next message. &quot;Add to answer&quot; puts it over the answer field, and there it alone is an answer too" vertex="1">
 <mxGeometry height="130" width="480" x="560" y="1930" as="geometry" />
 </mxCell>
-<mxCell id="q-8c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8C · &quot;Send now&quot; answers at once&lt;/b&gt;&lt;br&gt;The agent gets the comment with its quote and picture. The question leaves the Inbox" vertex="1">
+<mxCell id="q-8c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;spacing=10;" value="&lt;b&gt;8C · &quot;Send now&quot; sends only the comment&lt;/b&gt;&lt;br&gt;The agent gets it with its quote and picture. The question stays open" vertex="1">
 <mxGeometry height="130" width="480" x="1080" y="1930" as="geometry" />
 </mxCell>
 <mxCell id="q-e81" edge="1" parent="1" source="q-8a" target="q-8b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=classic;strokeWidth=2;strokeColor=#666666;fontSize=13;" value="">

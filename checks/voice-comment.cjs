@@ -179,7 +179,7 @@ function useVoice() {
   await page.evaluate(text => say('talk',text),['There are two ways.','The second one is faster.','```question\nWhich way?\n- Ledger\n- Webhook\n```','```question\nWhen?\n```'].join('\n\n'));
   const ways = at('#chat .reply .response').filter({hasText:'There are two ways.'});
   const inAnswer = ways.locator('.annotations:not([hidden])');
-  // Until the window has read the question, a comment goes with the message.
+  // Until the window has read the question, the window of a comment has no "Add to answer".
   await ways.locator('.ask').nth(1).waitFor();
   async function selectLine(words) {
     const line = ways.getByText(words);
@@ -209,11 +209,12 @@ function useVoice() {
   // Ctrl+Enter does the same as Send.
   await selectLine('The second one is faster.');
   await record(inChat);
-  // One that does not arrive waits in the answer, and the user can send it again.
+  // One that does not arrive waits over the message field, and the user can send it again.
   await page.evaluate(() => {window.fails = 'No connection'});
   await page.keyboard.press('Control+Enter');
-  await at('.toast').getByText('The comment was not sent and is in your answer: No connection').waitFor();
-  await inAnswer.getByText('1 annotation').waitFor();
+  const inMessage = at('.annotations:not([hidden]):not(.ask *)');
+  await inMessage.getByText('1 annotation').waitFor();
+  assert.equal(await inAnswer.count(),0);
   await shot('not-sent');
   await page.evaluate(() => {window.fails = ''});
   await ways.locator('.quote-tag:not(.sent)').click();
@@ -221,7 +222,7 @@ function useVoice() {
   await page.keyboard.press('Control+Enter');
   prompt = await prompted(6);
   assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
-  await inAnswer.waitFor({state:'detached'});
+  await inMessage.waitFor({state:'detached'});
   await shot('alone');
   assert.deepEqual(errors,[]);
   await browser.close();

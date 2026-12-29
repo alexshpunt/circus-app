@@ -13,41 +13,26 @@ module.exports = function createContexts(circus, comments, getStore) {
   let fileTabs;
 
   /** The place that collects the comments of an answer. */
-  function targetOf({key,group}) {
+  function targetOf({key}) {
     if (targets.has(key)) return targets.get(key);
-    const store = getStore(),save = () => store.find(key) && store.change(store.find(key),{comments:target.marks()});
+    const store = getStore();
     let count = store.answerOf({key}).comments.length;
     // The form can stand far from the commented words, so the user would not see where a new comment went.
     function changed() {
-      save();
       const now = target.marks().length,question = store.find(key);
+      if (question) store.change(question,{comments:target.marks()});
       if (now > count && question) kit.toast(`Added to your answer: ${plain(question.prompt)}`);
       count = now;
     }
-    // With other questions in the form the answers go only together, so the comment goes alone and the questions stay open.
-    const send = group.questions.length === 1 ? mark => {
-      mark.sent = false;
-      save();
-      sendAnswers(store.find(key).group);
-    } : mark => sendAlone(target,mark);
-    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed,send});
+    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed});
     targets.set(key,target);
     return target;
   }
-  /** The comment waits in the answer again if it does not arrive. */
-  async function sendAlone(target, mark) {
-    try {
-      await chat.write(await textOf(target,[mark]));
-    } catch (error) {
-      target.wait([mark]);
-      kit.toast(`The comment was not sent and is in your answer: ${error.message}`);
-    }
-  }
-  /** These comments as Markdown. Their pictures are made here, just before they go. */
-  async function textOf(target, marks) {
-    const words = () => target.text(marks);
+  /** The comments of an answer as Markdown. Their pictures are made here, just before they go. */
+  async function textOf(target) {
+    const words = () => target.text();
     // The user can have written the comments in another chat of the window, or before a restart.
-    if (!marks.some(({picture}) => picture)) return words();
+    if (!target.marks().some(({picture}) => picture)) return words();
     // Files load only in the page.
     const box = create('div',{className:'ask-context'});
     document.body.append(box);
@@ -62,10 +47,8 @@ module.exports = function createContexts(circus, comments, getStore) {
     }
   }
   const sendAnswers = group => getStore().send(group,async () =>
-    Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(async question => {
-      const target = targetOf(question);
-      return [question.key,await textOf(target,target.marks())];
-    }))));
+    Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length)
+      .map(async question => [question.key,await textOf(targetOf(question))]))));
 
   function filesOf(question) {
     const inProject = path => ownPath(path,chat.folder);
@@ -79,7 +62,7 @@ module.exports = function createContexts(circus, comments, getStore) {
   }
   function paintGoes(path) {
     const question = questionOf(path);
-    opened.get(path).goes.textContent = question ? `Comments go to your answer: ${plain(question.prompt)}` : 'Comments go with your next message';
+    opened.get(path).goes.textContent = 'Comments go with your next message' + (question ? `, or to your answer: ${plain(question.prompt)}` : '');
   }
   /** Shows a file in a tab of its own. */
   function openFile(named, {line} = {}) {
@@ -94,7 +77,7 @@ module.exports = function createContexts(circus, comments, getStore) {
     }
     const own = opened.get(path);
     own.tab.open();
-    own.viewer ??= comments.addFiles({box:own.tab.box,into() {
+    own.viewer ??= comments.addFiles({box:own.tab.box,beside() {
       const question = questionOf(path);
       return question && targetOf(question);
     },bring:own.tab.open});

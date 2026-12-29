@@ -16,7 +16,7 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
   const ending = new AbortController();
   const {targetAt,ownerOf,chatMarks} = contents;
   const made = create({...chat,chatPlaces,signal:ending.signal,
-    // The targets of the comments on the text of the chat.
+    // The targets that the comments on the text of the chat have or can have.
     targetAt,ownerOf,chatMarks,
     // How the contents tell about their places.
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
