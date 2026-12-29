@@ -1,7 +1,8 @@
 // Each change of the sidebar must be in one of its operations. So the rows from the beginning with all operations after it
 // are the rows of the tree at the end.
 const assert = require('node:assert/strict');
-const createRows = require('../../src/list/rows.js');
+const {load} = require('../load-modules.mjs');
+const createRows = load('list/rows');
 
 /** Begins again after a load of the page. A page without a sidebar has no operations. */
 const followOperations = page => page.evaluate(() => {
