@@ -154,10 +154,10 @@ const scenarios = {
     assert.equal(await circus.app.locator('.annotations:visible').count(),0);
 
     // An answer that is not sent yet, and the end of a question.
-    const inbox = window => projects(window.page).locator('.head-count'),red = ({app}) => app.locator('#chat').getByRole('radio',{name:/Red/});
+    const inbox = window => projects(window.page).locator('.head-count'),red = ({app}) => app.locator('#chat').locator('.ask-row',{hasText:'Red'});
     for (const window of [circus,other]) await inbox(window).filter({hasText:'1'}).waitFor();
     await red(circus).click();
-    await becomes(() => red(other).isChecked(),true,'the answer');
+    await becomes(() => red(other).getAttribute('aria-checked'),'true','the answer');
     await inbox(other).click();
     await projects(other.page).getByRole('button',{name:/^Close. The question/}).first().click();
     await inbox(circus).waitFor({state:'hidden'});
