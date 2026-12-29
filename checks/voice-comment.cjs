@@ -209,12 +209,11 @@ function useVoice() {
   // Ctrl+Enter does the same as Send.
   await selectLine('The second one is faster.');
   await record(inChat);
-  // One that the agent refuses stays in the chat with its error, as each message.
+  // One that the agent refuses goes back to the message field, as each message.
   await page.evaluate(() => {window.fails = 'No connection'});
   await page.keyboard.press('Control+Enter');
-  const refused = at('#chat .turn').last();
-  await refused.getByText('No connection').waitFor();
-  await refused.locator('.bubble audio').waitFor();
+  await at('.draft-shell').getByText('The second one is faster.').waitFor();
+  await at('.draft-shell audio').first().waitFor({state:'attached'});
   assert.equal(await inAnswer.count(),0);
   await shot('not-sent');
   await page.evaluate(() => {window.fails = ''});

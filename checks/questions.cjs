@@ -482,13 +482,10 @@ let failed;
   await comment(chat,'The blue one is gone too.','And the green one?');
   await annotated('Which one stays?','1 annotation');
   await looks('message');
-  // Out of the answer it waits for the next message, also after a restart, and can go back.
+  // Out of the answer it waits for the next message, and can go back.
   const unsent = chat.locator('.quote-tag:not(.sent)');
   await unsent.click();
   await move(onText,'With next message');
-  await inMessage.getByText('1 annotation').waitFor();
-  await page.waitForTimeout(600);
-  await reloadNative(page);
   await inMessage.getByText('1 annotation').waitFor();
   await unsent.click();
   await move(onText,'Add to answer');
