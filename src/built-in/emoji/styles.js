@@ -37,10 +37,12 @@ module.exports = `
 .gif-list .gif-key input:focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
 /* The emoji and who put it, in one plate. It is as high as the buttons next to it. */
 .reaction {
-  box-sizing:border-box;display:flex;align-items:center;gap:4px;height:26.4px;min-height:0;margin-inline:4px;padding:0 4px 0 6px;border:0;
+  box-sizing:border-box;display:flex;align-items:center;gap:4px;height:26.4px;min-height:0;margin-inline:4px;padding:0 4px;border:0;
   border-radius:99px;background:color-mix(in srgb,var(--ink-secondary) 12%,transparent);color:var(--text);
 }
 ${require('./centered-sign').css}
+/* The emoji and the mark have equal places, so each stands in the middle of its round end. */
+.reaction .centered-sign {display:grid;justify-content:center;width:19px}
 .reaction-who {display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:var(--composer)}
 .reaction-who>* {display:block;width:13px;height:13px}
 button.reaction {background:color-mix(in srgb,var(--panel-accent) 16%,transparent);cursor:pointer}

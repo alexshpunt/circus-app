@@ -7,19 +7,26 @@ const FOLDER = '/home/ada/shop',TYPE = 'emoji-reaction',NOTICE_MS = 3000;
 const ANSWER = 'The **shop** of `my_shop` is ready, see #12. Do I [publish](https://example.com) it?';
 const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: “The shop of my_shop is ready, see #12. Do I [publish](https://example.com) it?”</hc>';
 
-/** The distance from the middle of the emoji to the middle of its plate in px, from the pixels on the screen. */
+/** How far the emoji is from the middle of its round end of the plate in px, from the pixels on the screen. The mark of who
+    put it is in the middle of the other end. */
 async function offCenter(page, plate) {
-  const box = await plate.boundingBox(),sign = await plate.locator('.centered-sign').boundingBox();
+  const box = await plate.boundingBox(),sign = await plate.locator('.centered-sign').boundingBox(),who = await plate.locator('.reaction-who').boundingBox();
   const picture = await page.screenshot({clip:{x:sign.x,y:box.y,width:sign.width,height:box.height},scale:'css'});
-  return page.evaluate(async data => {
+  const middle = await page.evaluate(async data => {
     const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
     const canvas = new OffscreenCanvas(image.width,image.height),pen = canvas.getContext('2d');
     pen.drawImage(image,0,0);
-    const {data:pixels} = pen.getImageData(0,0,image.width,image.height),rows = [];
-    // The plate is one color, so a row with another one belongs to the emoji. The upper left corner is the plate.
-    for (let at = 0; at < pixels.length; at += 4) if ([0,1,2].some(part => Math.abs(pixels[at + part] - pixels[image.width * 4 * 3 + part]) > 40)) rows.push(Math.floor(at / 4 / image.width));
-    return (Math.min(...rows) + Math.max(...rows) + 1 - image.height) / 2;
+    const {data:pixels} = pen.getImageData(0,0,image.width,image.height),rows = [],columns = [];
+    // The plate is one color, so a pixel with another one belongs to the emoji. Above its middle is only the plate.
+    const plain = (image.width + (image.width >> 1)) * 4;
+    for (let at = 0; at < pixels.length; at += 4) if ([0,1,2].some(part => Math.abs(pixels[at + part] - pixels[plain + part]) > 40)) {
+      rows.push(Math.floor(at / 4 / image.width));
+      columns.push(at / 4 % image.width);
+    }
+    const of = all => (Math.min(...all) + Math.max(...all) + 1) / 2;
+    return {x:of(columns),y:of(rows)};
   },picture.toString('base64'));
+  return {x:sign.x + middle.x - box.x - (box.x + box.width - who.x - who.width / 2),y:middle.y - box.height / 2};
 }
 
 (async () => {
@@ -114,7 +121,7 @@ async function offCenter(page, plate) {
     const [box,copy] = await Promise.all([plate,row.getByRole('button',{name:'Copy'})].map(one => one.boundingBox()));
     assert.ok(Math.abs(box.height - copy.height) < .1 && Math.abs(box.y - copy.y) < .5,'the plate is not in line with Copy');
     const off = await offCenter(page,plate);
-    assert.ok(Math.abs(off) <= 1,`the emoji is ${off}px off the middle`);
+    assert.ok(Math.abs(off.x) <= 1 && Math.abs(off.y) <= 1,`the emoji is off the middle: ${JSON.stringify(off)}`);
   }
   await shot('both');
   await page.setViewportSize({width:380,height:560});
