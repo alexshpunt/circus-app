@@ -72,7 +72,11 @@ test('the user starts the failed update again',async () => {
   await agents.opened;
   await until(() => agents.updateProblem());
   assert.equal(countUpdates(),1);
-  agents.watch(() => told.push(agents.updateProblem()));
+  // The watcher also hears of other news, such as the machines.
+  let last = agents.updateProblem();
+  agents.watch(() => {
+    if (agents.updateProblem() !== last) told.push(last = agents.updateProblem());
+  });
   agents.updateCore();
   await until(() => told.length > 1);
   assert.deepEqual(told,[undefined,'cannot download the release']);
