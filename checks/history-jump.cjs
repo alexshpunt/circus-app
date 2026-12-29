@@ -168,7 +168,8 @@ async function checkTarget(app,id,name) {
       await app.locator('.bubble').filter({hasText:'How does the chat work?'}).waitFor();
       await app.locator('#endCall').click();
       const turn = app.locator('#chat .turn').filter({hasText:'How does the chat work?'});
-      assert.equal(await turn.locator('.acts .iconbtn[title*="History"]:visible').count(),0);
+      assert.equal(await turn.locator('.acts [title="Show in history"]:visible').count(),0);
+      assert.ok(await app.locator('#chat .acts [title="Show in history"]:visible').count(),'the other turns have the arrow');
       assert.equal(await app.locator('#activity .a-turn').last().isVisible(),false);
       await page.close();
     }
