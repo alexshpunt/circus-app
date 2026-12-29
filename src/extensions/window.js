@@ -3,6 +3,9 @@
 const FOLDER = '/extension-windows/';
 // A server of an extension ends some minutes after the last word of its window, see real/servers.mjs.
 const RENEW_MS = 60000;
+// How long a server that listens can stay out of reach of the page.
+const REACH_MS = 15000;
+const PROBE_MS = 100;
 // What an extension keeps on this computer, by its own names.
 const storageKey = (extension, name) => `circus.extension.${extension}/${name}`;
 
@@ -176,6 +179,23 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
     // The user turned it off meanwhile.
     if (running.get(own.extension.name) === own) await run(circus);
   }
+  /**
+   * Waits until the page reaches the server. WSL without mirrored networking opens a port for Windows about a second after
+   * the server listens, and a frame does not try a second time.
+   */
+  async function reach(address, goesOn) {
+    for (const end = Date.now() + REACH_MS; goesOn(); await new Promise(resolve => setTimeout(resolve,PROBE_MS))) {
+      const probe = new AbortController();
+      try {
+        // Any answer is enough. Its text does not matter, and it can be endless.
+        await fetch(address,{mode:'no-cors',cache:'no-store',signal:probe.signal});
+        probe.abort();
+        return;
+      } catch {
+        if (Date.now() > end) throw new Error('The server of the extension started, but this window cannot reach it.');
+      }
+    }
+  }
   function openServer(own, server, words, run) {
     const use = crypto.randomUUID(),{name} = own.extension;
     let known,isOpen = true;
@@ -183,6 +203,8 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
       try {
         const address = await agents.openServer(name,server,words,use);
         if (!isOpen || address === known) return;
+        await reach(address,() => isOpen);
+        if (!isOpen) return;
         known = address;
         run(address);
       } catch (error) {
