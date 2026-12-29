@@ -150,7 +150,7 @@ test('a failure of the service leaves no sound',async () => {
 });
 
 test('the agent learns what became of its message',async () => {
-  for (const state of [{state:'speaking'},{state:'waits'},{state:'off'},{state:'muted'},{state:'closed'},{state:'failed',reason:'No credit.'}]) {
+  for (const state of [{state:'speaking'},{state:'waits'},{state:'off'},{state:'muted'},{state:'closed'},{state:'early'},{state:'failed',reason:'No credit.'}]) {
     answer = ({id}) => entries.push({type:'speech-state',data:{id:'another',state:'waits'}},{type:'speech-state',data:{id,...state}});
     const told = await run('say',{text:' Done. '});
     assert.equal(told.state,state.state);

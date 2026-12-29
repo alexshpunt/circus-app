@@ -35,6 +35,11 @@ function setup(kept = new Map()) {
   let count = 0;
   return {
     speaker,kept,made,states,
+    /** The agent of this chat says it, and the speaker decides as far as it can now. */
+    async send(chat, text = chat) {
+      hear({chat,time:NOW,data:{id:`${chat}-${++count}`,text}});
+      for (let turns = 0; turns < 20; turns++) await turn();
+    },
     /** Resolves when the agent of this chat knows what became of its message. */
     async say(chat, text = chat) {
       const before = states.length;
@@ -85,4 +90,32 @@ test('a silent chat makes no sound, and it keeps its voice', {timeout:5000}, asy
   speaker.mute('shop',false);
   assert.equal(await say('shop'),'speaking');
   assert.deepEqual(made,[['shop',MARINA]]);
+});
+
+test('an answer does not begin while the user speaks, and new words of the user make it too early', {timeout:5000}, async () => {
+  const {speaker,send,states} = setup(),page = speaker.join(() => 'shop',{player() {},changed() {}});
+  page.talk(true);
+  page.yield(true);
+  await send('shop','Too early.');
+  assert.deepEqual(states,[]);
+  // A sigh ends without words, so the answer comes.
+  page.yield(false);
+  await turn();
+  assert.deepEqual(states,[['shop','speaking']]);
+  // It speaks on when the user begins, also after new words.
+  page.yield(true);
+  page.overtake();
+  assert.equal(states.length,1);
+  await send('shop','It is overtaken.');
+  await send('news','Another chat waits for its turn.');
+  page.overtake();
+  assert.deepEqual(states.slice(1),[['news','waits'],['shop','early']]);
+});
+
+test('the user hears a message at once on request, also while speaking', {timeout:5000}, async () => {
+  const {speaker} = setup(),page = speaker.join(() => 'shop',{player() {},changed() {}});
+  page.yield(true);
+  speaker.play({id:'old',chat:'shop',text:'Again.'});
+  for (let turns = 0; turns < 20; turns++) await turn();
+  assert.equal(speaker.message('old').state,'speaking');
 });

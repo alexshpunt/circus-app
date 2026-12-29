@@ -77,15 +77,19 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     /**
      * Draws each entry of this type in the text of the answer, at the time when it came. draw(box, {id, time, data}) runs
      * once for a place, and again after update() of the result. The box is empty at first and keeps what is in it.
+     * shows(entry): whether the entry has a place now. Without it each entry has one.
      */
-    addToAnswers(type, draw) {
-      const {update,remove} = answerEntries.add(own,type,draw);
+    addToAnswers(type, draw, {shows} = {}) {
+      const {update,remove} = answerEntries.add(own,type,draw,shows);
       undo(() => {
         remove();
         repaint();
       });
       repaint();
-      return {update};
+      return {update() {
+        if (answerEntries.hasNew()) repaint();
+        update();
+      }};
     },
     /**
      * Runs a command that the core half of the extension added to hc, on this computer: the words after hc. Resolves
@@ -254,7 +258,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     /**
      * Speaks for the agent in a conversation without buttons, which the user can start only while isOn(). level(): how loud
      * the agent sounds now, from 0 to 1, or undefined while it is silent. talk(isTalking): a conversation began or ended.
-     * drop(): the user answered, so nobody wants to hear the rest. Returns {update(), remove()}: isOn() changed.
+     * yield(isUserSpeaking): the user speaks now or paused only shortly, so no answer may begin. overtake(): new words of the user
+     * went to the agent, so answers that did not begin yet came too early. drop(): the user answered, so nobody wants to hear the rest. Returns {update(), remove()}: isOn() changed.
      */
     addSpeaker(speaker) {
       const remove = messageTools.addSpeaker(guardAll(speaker));
