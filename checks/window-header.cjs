@@ -33,7 +33,7 @@ const {appOf} = require('./lib/app.cjs');
           ...getComputedStyle(chat).visibility === 'hidden' ? [] : found(chat.contentDocument,'#titlebar button,.pane-head > button,#paneTabs [aria-selected=true]',corner.left,corner.top)];
         // The overlay sidebar covers the chat title on purpose.
         const overlay = innerWidth < 960 && !side.host.hidden;
-        const shown = boxes.filter(box => !overlay || box.sidebar || !['chat tab','textWidth','actToggle','closePane'].includes(box.name) && !box.name.startsWith('tab-'));
+        const shown = boxes.filter(box => !overlay || box.sidebar || !['chat tab','chatOptions','actToggle','closePane'].includes(box.name) && !box.name.startsWith('tab-'));
         const problems = [];
         for (const [i,a] of shown.entries()) {
           if (a.left < 0 || a.right > innerWidth || a.top < 0) problems.push(a.name+' is outside the window');

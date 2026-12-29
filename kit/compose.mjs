@@ -30,7 +30,7 @@ export function composeKit(read,frame) {
     SELECTION_TOOLS:fileOf(read,'annotations','toolbar.js'),
     ADDRESS_FIELD:fileOfBrowser(read,'address-field.js'),
     HISTORY_VIEW:fileOfBrowser(read,'history-view.js'),
-    KIT_JS:['kit.js','models/catalog.js','models/picker.js','models/levels.js'].map(read).join('\n'),
+    KIT_JS:['kit.js','choice-menu.js','models/catalog.js','models/picker.js','models/levels.js'].map(read).join('\n'),
     COMPOSER_ICONS:slice(frame,'function composerIcon(','function icons()'),
     DELIVERY_ICONS:slice(frame,'const deliveryIcons=','function receipt('),
     NATIVE_CHAT:read('native-chat.js'),

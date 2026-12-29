@@ -111,13 +111,25 @@ export default function addTranscripts(core: Core) {
     return show();
   }
 
-  async function transcribe({ file, source }: { file: string; source?: string }, { folder }: Context) {
-    const settings = await read();
+  /** The settings with another model of this service. */
+  function withModel(settings: Settings, id: string, model: string): Settings {
+    const there = service(id);
+    if (!there) throw refusal("usage", "--model is only for a --source that is a service");
+    const names = there.models?.map(({ id }) => id);
+    if (names && !names.includes(model)) throw refusal("not_found", `${there.name} has no model ${model}`, `choose one of ${names.join(", ")}`);
+    return { ...settings, [id]: { ...settings[id], model } };
+  }
+
+  async function transcribe({ file, source, model }: { file: string; source?: string; model?: string }, { folder }: Context) {
+    let settings = await read();
     const used = source ?? settings.used;
     known(used);
     if (used === NOBODY) throw refusal("not_ready", "nobody makes the text of voice messages", "see `hc voice show`");
+    if (model) settings = withModel(settings, used, model);
     const wav = await readWav(resolve(folder, file));
     const there = service(used);
+    // Without its key the service would get the recording for nothing.
+    if (there && !isReady(there, settings)) throw refusal("not_ready", `${used} is not set up`, `run \`hc voice connect ${used}\` first`);
     const text = there
       ? await transcribeThere(there, settings, await findKey(used, settings[used] ?? {}), wav, basename(file))
       : await transcribeHere(used, resolve(folder, file), wav.seconds);
@@ -164,7 +176,10 @@ export default function addTranscripts(core: Core) {
   });
   core.addCommand("voice transcribe <file>", {
     description: "Print the text of a WAV recording. A service gets paid for it",
-    options: { source: { value: "SOURCE", description: "Another one than the chosen one" } },
+    options: {
+      source: { value: "SOURCE", description: "Another one than the chosen one" },
+      model: { value: "MODEL", description: "Another model of a service than the chosen one" },
+    },
     run: transcribe,
   });
 }

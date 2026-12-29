@@ -32,6 +32,14 @@ What the user said stands in italics below the player, because it is a reading o
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
+### Settings of one chat
+
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.
+
+- **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
+- An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
+- What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
+
 ### A conversation without buttons
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
@@ -69,9 +77,11 @@ A menu under a button opens below it. If there is no room, it opens above. It ke
 
 ## Choices
 
-One of several values is always chosen in a menu, never in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
+One of several values is chosen in a menu and not in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
 
+- The one exception is the [width of the text](./text-width.md): three short values under their heading, which the user tries one after the other.
 - A button shows the current value and opens the menu below it. A long list has a filter.
+- A choice from many in groups, such as a model or a voice, has [one form](../src/choice-menu.js): the groups on the left, their rows on the right, and the facts about the marked row below.
 - The button is as wide as its longest value, and a number field as its longest number. A wide empty control promises a long text. The width does not change with the choice. A very long name ends with an ellipsis. Only a control under a picture of its value, such as the sample of a theme, takes the width of the picture.
 - A row of a font is drawn in that font, and a row of a theme shows its colors.
 - A number has a [number field](../src/number-field.js): the user types it or steps through it. Fixed sizes to press are not enough.

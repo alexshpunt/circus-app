@@ -92,6 +92,19 @@ test("an edit of the file helps the service with languages and words", async () 
   assert.ok(!asked.at(-1).body.includes("[]"));
 });
 
+test("one recording goes to another source and model without a change of the settings", async () => {
+  await run("connect", own);
+  const before = settings();
+  await run("transcribe", { file: "a.wav", source: "server", model: "other-1" });
+  assert.match(asked.at(-1).body, /other-1/);
+  assert.deepEqual(settings(), before);
+  const count = asked.length;
+  await assert.rejects(run("transcribe", { file: "a.wav", source: "openai", model: "none" }), { kind: "not_found" });
+  await assert.rejects(run("transcribe", { file: "a.wav", source: "parakeet-v3", model: "none" }), { kind: "usage" });
+  await assert.rejects(run("transcribe", { file: "a.wav", source: "openai" }), { kind: "not_ready" });
+  assert.equal(asked.length, count);
+});
+
 test("a failure of a service tells its reason", async () => {
   await run("connect", own);
   await run("use", { source: "server" });

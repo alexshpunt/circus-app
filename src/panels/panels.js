@@ -368,7 +368,7 @@ function createPanels(){
     showChat(){expand(false);closeIfCompact()},
     /** A page takes the place of the chat, and the button of the panel stands in its header. Without a header the chat is back. */
     hostPage(header){
-      header?header.append($('actToggle')):$('textWidth').after($('actToggle'));
+      header?header.append($('actToggle')):$('chatOptions').after($('actToggle'));
       if(!header&&home)paintPane('');
     }
   };

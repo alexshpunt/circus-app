@@ -106,6 +106,17 @@ function viewBlock(root,view){
 const sampleModels=()=>product.modelPicker({models:product.modelCatalog.list(product.piAgent),current:'gpt-6.3-astra',
   recent:product.modelCatalog.recent(product.piAgent).map(product.modelCatalog.find),pick(){},compactAndPick(){}});
 
+// The voices of a chat. Listen changes only its button here, without a sound.
+const sampleVoices=()=>{
+  let heard;
+  const rows=(...names)=>names.map(name=>({id:name,name,canListen:true})),view=product.choiceMenu({name:'chat-voices',label:'Voice',current:'settings',start:'ElevenLabs v4 Turbo',
+    general:[{id:'settings',name:'As in Settings',note:'Nikolay'},{id:'nobody',name:'Nobody speaks'}],
+    groups:[{name:'Supertonic 3',rows:rows('Male 1','Male 2','Female 1','Female 2')},{name:'ElevenLabs v4 Turbo',rows:rows('Nikolay','Marina','Sarah','George')}],
+    search:'Search voices and models',facts:()=>'<b>OpenRouter · $0.03 per minute</b>',more:{name:'Add…',title:'Set up more in Settings',run(){}},
+    sound:{playing:()=>heard,listen({id}){heard=heard===id?undefined:id;view.update()}},pick(){}});
+  return view;
+};
+
 function showBlocks(){
   const contents=document.getElementById('contents'),page=document.getElementById('blocks');
   for(const {id,title,note,blocks} of sections){

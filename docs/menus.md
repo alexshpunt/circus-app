@@ -8,7 +8,7 @@ The menu of the right button and the menu under a button are one element, [row-m
 | Row | Flat at rest, a raised plate under the pointer or with the focus, sunken while it is held down. These are the reliefs of all other buttons. |
 | Icon | From the [color set](../src/action-icons.js). Every row of a menu has one, or none has. The menu of a tab has none. |
 | Value | An icon shows what is set now where it can: **Change Icon** has the icon of the project, **Change Color** a dot of its color. A value in words stands at the right, such as the default folder. |
-| Chosen | Where one row of the menu is always set, such as the width of the text, that row stays sunken and bold. The menu opens with the focus on it. |
+| Chosen | Where one row of the menu is always set, such as the folder of a new chat, that row stays sunken and bold. The menu opens with the focus on it. |
 | Key | Plain muted text at the right. It cannot be pressed, so it has no plate. |
 | Delete | Red and the last, below a line. |
 | Not possible now | The row stays in its place and is pale, so the others do not move. |

@@ -3,6 +3,8 @@ const {tools:commentTools}=selectionToolbar(composerIcon,{reaction:'👍'},true,
 section('overlays','Overlays','Everything else that opens over the content. Lists of actions are in Menus. Each one has a shadow, closes on Escape and returns the focus.',[
   {id:'model-menu',name:'Model menu',note:'Providers on the left, models on the right. The search covers both. The chosen row is pushed in, and the line below tells about the marked model.',html:()=>button('Open models'),
     setup:root=>viewBlock(root,sampleModels)},
+  {id:'choice-menu',name:'Choice from many',note:'The same form as the model menu, for the voices and transcribers of a chat. The rows above the voices stand in each group. Listen plays a sample and does not choose. In code: choice-menu.js, and kit.choose() in an extension.',html:()=>button('Open voices'),
+    setup:root=>viewBlock(root,sampleVoices)},
   {id:'level-scale',name:'Level scale',note:'The ring marks the default of the model. Hover over a stop to see its name. The scale stays open while you try levels.',html:()=>button('Open levels'),
     setup:root=>viewBlock(root,()=>product.levelPicker({levels:product.sharedLevels,normal:'medium',level:'high',set(){}}))},
   {id:'selection-toolbar',name:'Toolbar over a selection',note:'Shows after the user selects text in a reply.',html:()=>'<div class="format-menu format-bar feedback-popup" style="position:static;width:max-content;max-width:100%">'+selectionTools+'</div>'},

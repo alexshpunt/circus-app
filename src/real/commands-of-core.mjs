@@ -15,12 +15,15 @@ export async function runCommand(post, argv, folder) {
   return done.json;
 }
 
-/** data: a WAV recording in Base64. run(argv): runs a command. The file is there only until the text is. */
-export async function transcribe(data, run) {
+/**
+ * data: a WAV recording in Base64. by: {source, model} for another one than the chosen one, or nothing. run(argv): runs a
+ * command. The file is there only until the text is.
+ */
+export async function transcribe(data, by, run) {
   const folder = await mkdtemp(join(tmpdir(),'circus-voice-')),path = join(folder,'message.wav');
   try {
     await writeFile(path,Buffer.from(data,'base64'),{mode:0o600});
-    return await run(['voice','transcribe',path]);
+    return await run(['voice','transcribe',path,...Object.entries(by ?? {}).flatMap(([name,value]) => ['--' + name,value])]);
   } finally {
     await rm(folder,{recursive:true});
   }

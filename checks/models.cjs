@@ -35,7 +35,7 @@ async function checkModels(page) {
   assert.match(await rows.innerText(), /anthropic\/claude-opus-5-5\s+OpenRouter/);
   assert.deepEqual(await menu.boundingBox(), size);
   await search.fill('no such model');
-  await menu.getByText('No model matches').waitFor();
+  await menu.getByText('Nothing matches').waitFor();
 
   // Arrow keys: the provider, then the model.
   await search.fill('');

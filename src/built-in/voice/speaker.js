@@ -5,7 +5,7 @@ const createEarlySpeech = require('./early-speech');
 const readWrittenSpeech = require('./written-speech');
 const {split} = readWrittenSpeech;
 
-const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',TURN = 'circus.speech';
+const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',VOICES = 'voices',TURN = 'circus.speech';
 // A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
 const LATE_MS = 5*60_000,PAUSE_MS = 500;
 // Of several windows, the one that shows the chat takes the message.
@@ -34,7 +34,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
 
-  const muted = () => storage.get(MUTED) ?? [];
+  const muted = () => storage.get(MUTED) ?? [],voices = () => storage.get(VOICES) ?? {};
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
@@ -53,9 +53,11 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     const {isOn,chats:where} = speech.state() ?? {};
     return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
+  /** The sound of a text in the voice of its chat. options: see speech.js. */
+  const make = (chat, text, options) => speech.make(text,{...options,who:voices()[chat]});
   async function takeSound(message, isKept) {
     const early = !isKept && await message.early?.all();
-    const {src,said} = await speech.make(message.text,message.id,isKept,early?.ids);
+    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids});
     Object.assign(message,{src,said:said ?? early?.said ?? message.said});
     tell(message.id);
   }
@@ -71,7 +73,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     leave(message);
   }
 
-  const createSentences = () => createEarlySpeech((text, id) => speech.make(text,id));
+  const createSentences = chat => createEarlySpeech((text, id) => make(chat,text,{id}));
   /** The message with this ID, also when only its words were known until now. */
   function receive({id,chat,text}) {
     // Its chat can show it before it comes here.
@@ -80,7 +82,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     const message = draft && !draft.isElsewhere ? Object.assign(draft,{id,text}) : {id,chat,text,isElsewhere:draft?.isElsewhere};
     if (draft) draft.isDraft = false;
     // Several sentences begin sooner one by one, also from an agent that gives only complete commands.
-    if (!draft && split(text,true).length > 1) message.early = createSentences();
+    if (!draft && split(text,true).length > 1) message.early = createSentences(chat);
     message.early?.complete(text);
     messages.set(id,message);
     return message;
@@ -127,7 +129,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     }
   }
   function prepare(key, {chat,time,sentences,isWhole,isNext}) {
-    const early = createSentences(),message = {chat,early,isDraft:true};
+    const early = createSentences(chat),message = {chat,early,isDraft:true};
     early.grow(sentences,isWhole);
     // The message can be faster than the page.
     const drafts = [...written.values()];
@@ -361,6 +363,12 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     mute(chat, isMuted) {
       storage.set(MUTED,[...muted().filter(id => id !== chat),...isMuted ? [chat] : []]);
       if (isMuted) stop(chat);
+    },
+    /** The own voice of a chat, {model, voice}, or undefined for the one of the settings. A silent chat keeps it. */
+    voiceOf:chat => voices()[chat],
+    setVoice(chat, who) {
+      const {[chat]:_,...others} = voices();
+      storage.set(VOICES,who ? {...others,[chat]:who} : others);
     }
   };
 };

@@ -12,7 +12,7 @@ const {openView} = require('./lib/panel.cjs');
   page.on('pageerror',error => errors.push(error.stack));
   await openNative(page);
   const app = appOf(page),at = selector => app.locator(selector);
-  const dots = at('#textWidth'),menu = at('.width-menu.show');
+  const dots = at('#chatOptions'),menu = at('.chat-options');
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/text-width-${name}.png`});
   const open = async name => {
     await at('#projects').getByTitle(new RegExp('^Open '+name+'( · |$)')).click();
@@ -34,7 +34,8 @@ const {openView} = require('./lib/panel.cjs');
   };
   const choose = async name => {
     await dots.click();
-    await menu.getByRole('menuitemradio',{name}).click();
+    await menu.getByRole('button',{name,exact:true}).click();
+    await page.keyboard.press('Escape');
     await menu.waitFor({state:'hidden'});
   };
 
@@ -42,24 +43,24 @@ const {openView} = require('./lib/panel.cjs');
   // The dots stand to the left of the button of the side panel, with the gap of all small buttons.
   const gap = await at('#chatHeader').evaluate(header => {
     const edge = (id,side) => header.querySelector(id).getBoundingClientRect()[side];
-    return [edge('#actToggle','left') - edge('#textWidth','right'),edge('#actToggle','top') - edge('#textWidth','top')];
+    return [edge('#actToggle','left') - edge('#chatOptions','right'),edge('#actToggle','top') - edge('#chatOptions','top')];
   });
   assert.deepEqual(gap,[0,0],'the plates have 2px of room each');
 
   const wide = await width();
   await dots.click();
-  assert.deepEqual(await menu.locator('[aria-checked=true]').allInnerTexts(),['Wide Text']);
+  assert.deepEqual(await menu.locator('[aria-pressed=true]').allInnerTexts(),['Wide']);
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
   await shot('menu');
-  const ends = await menu.evaluate(node => node.getBoundingClientRect().right - document.getElementById('textWidth').getBoundingClientRect().right);
+  const ends = await menu.evaluate(node => node.getBoundingClientRect().right - document.getElementById('chatOptions').getBoundingClientRect().right);
   assert.ok(Math.abs(ends) <= 1,`the menu ends ${ends}px from the end of its button`);
   // The keys work, and the focus goes back to the button.
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('Enter');
+  await menu.getByRole('button',{name:'Medium',exact:true}).press('Enter');
+  await page.keyboard.press('Escape');
   assert.ok(await dots.evaluate(node => node === node.getRootNode().activeElement));
   const medium = await width();
   await shot('medium');
-  await choose('Narrow Text');
+  await choose('Narrow');
   const narrow = await width();
   await shot('narrow');
   for (const [seen,line] of [[wide,1040],[medium,780],[narrow,520]]) assert.ok(Math.abs(seen - line) <= 1,`${wide}, ${medium}, ${narrow}`);
@@ -67,7 +68,7 @@ const {openView} = require('./lib/panel.cjs');
   // At the end of the chat the end stays in view. In the middle the text that the user reads stays.
   const chat = at('#chat'),toEnd = () => chat.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight);
   assert.ok(await toEnd() < 2);
-  await choose('Wide Text');
+  await choose('Wide');
   assert.ok(await toEnd() < 2);
   await page.setViewportSize({width:1800,height:420});
   await chat.hover();
@@ -79,7 +80,7 @@ const {openView} = require('./lib/panel.cjs');
   });
   const before = await read();
   assert.ok(await toEnd() > 20,'the chat is long enough to scroll');
-  await choose('Narrow Text');
+  await choose('Narrow');
   await page.waitForTimeout(100);
   assert.ok(Math.abs(await read() - before) < 2,`the text moved from ${before} to ${await read()}`);
   await page.setViewportSize({width:1800,height:900});
@@ -94,7 +95,7 @@ const {openView} = require('./lib/panel.cjs');
   await dots.click();
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
   await shot('panel-menu');
-  assert.ok(await menu.getByRole('menuitemradio').evaluateAll(rows => rows.length === 3 && rows.every(row => {
+  assert.ok(await menu.locator('.button-plate button').evaluateAll(rows => rows.length === 3 && rows.every(row => {
     const {left,right,top,bottom} = row.getBoundingClientRect();
     return row.contains(document.elementFromPoint((left + right)/2,(top + bottom)/2));
   })),'nothing covers the menu next to the panel');
@@ -107,7 +108,7 @@ const {openView} = require('./lib/panel.cjs');
   await at('#chat .turn').first().waitFor();
   assert.equal(await at('html').getAttribute('data-text-width'),'narrow');
   await dots.click();
-  assert.deepEqual(await menu.locator('[aria-checked=true]').allInnerTexts(),['Narrow Text']);
+  assert.deepEqual(await menu.locator('[aria-pressed=true]').allInnerTexts(),['Narrow']);
   await page.keyboard.press('Escape');
 
   // A new chat has no text, so it has no dots.

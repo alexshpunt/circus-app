@@ -1,7 +1,7 @@
 // Speech in the prototype: the settings live in the page, and each voice hums. No text leaves the page.
 const VOICES = {
   openrouter:[{id:'elevenlabs/eleven-v4-turbo',name:'ElevenLabs v4 Turbo',minute:.03,voices:['Nikolay','Marina','Sarah']},{id:'google/gemini-3.8-flash-tts',name:'Gemini 3.8 Flash TTS',voices:['Kore','Puck']}],
-  openai:[{id:'gpt-realtime-2.1-mini',name:'GPT Realtime 2.1 mini',minute:.024,voices:['Marin','Coral','Cedar']}],
+  openai:[{id:'gpt-realtime-2.1-mini',name:'GPT Realtime 2.1 mini',about:'Sounds natural, but can say a text in other words.',minute:.024,voices:['Marin','Coral','Cedar']}],
   server:[{id:'speech-1',name:'speech-1',voices:['alloy']}]
 };
 const HERE = [
