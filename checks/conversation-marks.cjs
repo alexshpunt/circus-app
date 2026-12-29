@@ -40,6 +40,8 @@ let failed;
   const page = await context.newPage(),errors = [];
   page.setDefaultTimeout(12_000);
   page.on('pageerror',error => errors.push(error.stack));
+  const warnings = [];
+  page.on('console',message => {if (message.type() === 'warning') warnings.push(message.text())});
   const {sites} = await hostSites(context,page);
   const core = {used:'nobody',judge:'nobody',words:[]};
   await page.exposeFunction('runCommand',([name,action]) => {
@@ -59,7 +61,7 @@ let failed;
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/conversation-marks-${name}.png`})};
   failed = async () => {
     await shot('failed');
-    console.error(errors.join('\n'));
+    console.error([...errors,...warnings].join('\n'));
   };
   async function until(what, ready, limit = 12_000) {
     for (const end = Date.now() + limit; Date.now() < end;) {
