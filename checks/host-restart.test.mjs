@@ -41,6 +41,10 @@ class FakeHost {
   /** The past of the journal does not end. */
   isEndless = false;
   received = [];
+  /** The texts that the user sent, with their sessions. */
+  prompts = [];
+  /** Holds a message back on its way, such as a long one. Resolves with true when the host refuses it. */
+  delay = async () => false;
   settings = {summaries:{enabled:true,prompt:null,agents:{}}};
   resumes = [];
   /** The chats that agents started. A host from before them has none. */
@@ -139,8 +143,10 @@ class FakeHost {
     }
     if (request.url === '/search') return this.search ? this.search(JSON.parse(body),response) : response.writeHead(404).end();
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
+    const message = JSON.parse(body);
+    if (await this.delay(message)) return response.writeHead(502).end('Pi did not start');
     response.writeHead(202).end();
-    this.#take(JSON.parse(body));
+    this.#take(message);
   }
   async #serveShells(request, response) {
     if (this.shells === undefined) return response.writeHead(404).end();
@@ -190,6 +196,7 @@ class FakeHost {
   }
   /** A host knows only the sessions that a chat resumed there. */
   #prompt({id,params}) {
+    this.prompts.push(`${params.sessionId}: ${params.prompt[0].text}`);
     if (this.isBusy) return;
     if (!this.resumes.length) return this.#add('from_agent',{id,error:{message:'No such session'}});
     this.#update({sessionUpdate:'user_message',messageId:id,content:params.prompt});
@@ -381,6 +388,26 @@ test('a second reload before the agent is there keeps the message',async () => {
   await new FakeHost('here','Hi').listen();
   const saved = await leavePage('More'),next = openChat(await openAgents(),undefined,saved);
   assert.deepEqual(next.save(),saved);
+});
+
+test('the messages of a chat keep their order when one is slow or refused, and other chats do not wait',async () => {
+  const host = await new FakeHost('order','Hi').listen(),{agents} = await openWindow();
+  const slow = Promise.withResolvers(),refused = Promise.withResolvers();
+  host.delay = async ({params}) => ({'Look at':slow.promise,'this one':refused.promise})[params.prompt[0].text];
+  const send = (sessionId, text) => agents.request('pi','session/prompt',{sessionId,prompt:[{type:'text',text}]});
+  send(SESSION,'Look at');
+  const failed = assert.rejects(send(SESSION,'this one'));
+  send(SESSION,'and that one');
+  send('s2','Elsewhere');
+  await until(() => host.prompts.length);
+  assert.deepEqual(host.prompts,['s2: Elsewhere']);
+  slow.resolve(false);
+  await until(() => host.prompts.length > 1);
+  assert.deepEqual(host.prompts.slice(1),['s1: Look at']);
+  refused.resolve(true);
+  await failed;
+  await until(() => host.prompts.length > 2);
+  assert.deepEqual(host.prompts.slice(2),['s1: and that one']);
 });
 
 test('a message goes back to the composer when nobody can tell whether the agent has it',async () => {

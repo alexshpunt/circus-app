@@ -74,7 +74,8 @@ async function check(page) {
   }
   const toolbar = () => popup.evaluate(el => {
     const {width,height} = el.getBoundingClientRect();
-    return {width,height,html:el.querySelector('.tools').outerHTML};
+    // Each drawing of a colored icon has gradients with a number of its own.
+    return {width,height,html:el.querySelector('.tools').outerHTML.replace(/(SVG\w+)-\d+/g,'$1')};
   });
   const comment = async () => {
     assert.ok(!await input.isVisible());

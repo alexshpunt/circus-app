@@ -184,10 +184,16 @@ const scenarios = {
 
   async 'the user marks something while speaking'({page,app,chat,model,hc,reload}) {
     const said = 'Let me finish what I was saying',speech = await startSpeech(said),rest = Promise.withResolvers();
-    const has = (what, ...words) => {
-      const all = model.asked.filter(prompt => words.every(word => prompt.includes(word)));
-      assert.ok(all.length,`${what}: no prompt has ${words}`);
-      return all;
+    // A mark can come before the first request for the words before it. Then one request has both, so asked does not have
+    // the words.
+    // The chat shows a message before the model gets it, so wait for it.
+    const conversation = async isComplete => {
+      for (const end = Date.now() + 10_000; !isComplete(model.known.at(-1)) && Date.now() < end;) await page.waitForTimeout(50);
+      return model.known.at(-1);
+    };
+    const has = async (what, ...words) => {
+      const hasWords = texts => texts.some(text => words.every(word => text.includes(word)));
+      assert.ok(hasWords(await conversation(hasWords)),`${what}: no message has ${words}`);
     };
     const mark = async () => {
       await app.locator('#send[data-action=wave]').click();
@@ -218,15 +224,16 @@ const scenarios = {
       // The words before the mark, the mark, and the words after it.
       const texts = (await bubbles.allInnerTexts()).slice(1).map(text => text.includes('👍') ? 'mark' : text.includes(said) ? 'words' : text);
       assert.deepEqual(texts.slice(0,3),['words','mark','words']);
-      const got = model.asked.join('\n');
-      assert.ok(got.indexOf(said) < got.indexOf('👍') && got.indexOf('👍') < got.lastIndexOf(said),'the agent got another order');
-      has('the mark','piece=','👍','There are twelve mugs.');
-      assert.equal(model.asked.join('\n').split('<voice-conversation-rules>').length,2,'the rules did not come once');
+      const marksAndWords = texts => texts.filter(text => text.includes('👍') || text.includes(said)).map(text => text.includes('👍') ? 'mark' : 'words');
+      const known = await conversation(texts => marksAndWords(texts).length >= 3);
+      assert.deepEqual(marksAndWords(known),['words','mark','words'],'the agent got another order');
+      await has('the mark','piece=','👍','There are twelve mugs.');
+      assert.equal(known.join('\n').split('<voice-conversation-rules>').length,2,'the rules did not come once');
       await app.locator('#endCall').click();
       // The agent rests, so it hears of the end with the next message.
       await chat.send('And plates?');
       await chat.answered('Nine plates.');
-      has('the end','And plates?','<voice-conversation-ended>');
+      await has('the end','And plates?','<voice-conversation-ended>');
       // An agent that works hears it at once.
       model.answer('👎','I look.',rest.promise);
       await app.locator('#send[data-action=wave]').click();
@@ -239,7 +246,7 @@ const scenarios = {
       // Pi takes the message after this step.
       rest.resolve(' All is fine.');
       await app.locator('#chat').getByText('The user ended the voice conversation').first().waitFor();
-      has('the end during the work','<hc from="Voice conversation">');
+      await has('the end during the work','<hc from="Voice conversation">');
       assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the lines for the agent');
     } finally {
       rest.resolve('');

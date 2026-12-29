@@ -14,7 +14,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     },
     typed(text){current.comment=text;check()},filesChanged:check});
   function check(){
-    popup.button('save').disabled=popup.button('send').disabled=!valid();
+    popup.button('save').disabled=popup.button('send').disabled=!valid()&&!popup.isRecording();
     popup.status.replaceChildren();
   }
   function fill(){
@@ -28,7 +28,10 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   function place({box,kept}){
     const lines=[...places.rangeOf(current)?.getClientRects()||[]];
     const first=anchor?.isConnected?anchor.getBoundingClientRect():lines[0];
-    if(first)return createWindow.besideWords(box,{rects:[first,...lines.slice(-1)],frame:new DOMRect(0,0,innerWidth,innerHeight),kept});
+    if(!first)return;
+    // The title bar lies over the window and would take its clicks.
+    const top=Math.max(0,chat.getBoundingClientRect().top);
+    return createWindow.besideWords(box,{rects:[first,...lines.slice(-1)],frame:new DOMRect(0,top,innerWidth,innerHeight-top),kept});
   }
   function open(large){
     // The popup lies outside the chat, but its main button has the color of the chat.
@@ -40,6 +43,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     into=original?ownerOf(original):targetAt(places.rootOf(current));
   }
   function openEditor(mark,origin){
+    if(popup.holds())return;
     if(collection.pending()&&!mark.sent)collection.cancelPending();
     original=inChat().includes(mark)?mark:null;
     current={...mark};
@@ -102,7 +106,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     if(large){popup.paintTools();check();popup.focus()}else commitEdit();
   }
   document.addEventListener('pointerdown',e=>{
-    if(!current||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
+    if(!current||popup.holds()||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
     if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
        (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
     else closePanel();
