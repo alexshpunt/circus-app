@@ -25,11 +25,12 @@ async function openNative(page, start = {}, change = html => html) {
       give(event);
       if (event.data.type === 'start') window.hasStarted = true;
     };
-    const send = event => delay ? setTimeout(receive,delay,event) : receive(event);
+    // With a delay the answer is a promise, so page.evaluate(() => fromApp(…)) goes on when the message is there.
+    const send = event => delay ? new Promise(done => setTimeout(() => {receive(event);done();},delay)) : receive(event);
     window.messages = [];
     window.chrome ??= {};
     window.chrome.webview = {
-      addEventListener(type, fn) {give = fn;window.fromApp = data => {send({data})};},
+      addEventListener(type, fn) {give = fn;window.fromApp = data => send({data});},
       postMessage(message) {
         messages.push(structuredClone(message));
         window.toHost?.(message);

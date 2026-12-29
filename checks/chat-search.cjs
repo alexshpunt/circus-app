@@ -239,6 +239,8 @@ let failed;
     await row.waitFor();
     // With the tree in sight, a message leaves the focus in its field, and a press in the archive restores the chat too.
     const showFromArchive = async () => {
+      // The agent of the last message has to be done, or the archive asks first.
+      await row.and(page.locator(':not(.s-working)')).waitFor();
       await chooseIn(row,'Archive');
       await row.waitFor({state:'detached'});
       await field.fill('ferry');
