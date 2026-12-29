@@ -231,6 +231,7 @@ The card under the three dots of a chat has **Voice** and **Transcribed by**. Se
 - **The speed stays one choice for all chats**, because it is a habit of the listener.
 - **Without speech in the settings no chat can have a voice.** The agents do not hear of `hc voice say` then. The button opens the settings.
 - **A recording goes only to the transcriber of its chat.** The page sends the choice with each recording, as `hc voice transcribe --source … --model …`. A watcher that is too old for this refuses the recording and does not give it to the general service.
+- **A silent chat is silent in all windows and apps of this computer**, because one user hears them all. If it speaks in one app while the user turns it off in the other, it stops.
 - The window [keeps the voice](../src/built-in/voice/speaker.js) and [the transcriber](../src/speech/chat-source.js) under the ID of the chat, so they stay after a restart.
 
 ### Creative Studio

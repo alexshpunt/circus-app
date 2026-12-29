@@ -34,7 +34,16 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
 
-  const muted = () => storage.get(MUTED) ?? [],voices = () => storage.get(VOICES) ?? {};
+  const voices = () => storage.get(VOICES) ?? {};
+  // All windows and apps of this computer share data with such a name. Otherwise the other app speaks for a silent chat.
+  const mutedKey = chat => JSON.stringify([MUTED,chat]),isMuted = chat => !!storage.get(mutedKey(chat));
+  // An earlier version kept one list for all chats, and only its own app knew it.
+  for (const chat of storage.get(MUTED) ?? []) storage.set(mutedKey(chat),true);
+  storage.set(MUTED,undefined);
+  storage.watch(key => {
+    const [kind,chat] = JSON.parse(key);
+    if (kind === MUTED && isMuted(chat)) stop(chat);
+  });
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
@@ -51,7 +60,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   /** Why the user does not hear this message, or nothing. */
   function silence({chat}) {
     const {isOn,chats:where} = speech.state() ?? {};
-    return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
+    return !isOn ? 'off' : isMuted(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
   /** The user speaks in this chat, so an answer that nobody heard yet must not begin. */
   const isYielding = ({chat,isAsked,isTaken,hasBegun}) => !isAsked && !isTaken && !hasBegun && !!pageOf(chat)?.isUserSpeaking;
@@ -400,10 +409,10 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     check() {
       if (now && !now.message.isAsked && speech.state()?.isOn === false) leave(now.message);
     },
-    isMuted:chat => muted().includes(chat),
-    mute(chat, isMuted) {
-      storage.set(MUTED,[...muted().filter(id => id !== chat),...isMuted ? [chat] : []]);
-      if (isMuted) stop(chat);
+    isMuted,
+    mute(chat, isSilent) {
+      storage.set(mutedKey(chat),isSilent || undefined);
+      if (isSilent) stop(chat);
     },
     /** The own voice of a chat, {model, voice}, or undefined for the one of the settings. A silent chat keeps it. */
     voiceOf:chat => voices()[chat],

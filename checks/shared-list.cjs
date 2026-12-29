@@ -243,6 +243,22 @@ const scenarios = {
     assert.equal(await typed(circus),'');
   },
 
+  async 'a chat that is silent in one app is silent in the other too'(circus) {
+    await startChat(circus,'Mugs');
+    // As an earlier version stored it, for its own app only.
+    await circus.page.evaluate(() => {
+      const {id} = [...frames.keys()].find(frame => frame.projects).projects.selected();
+      localStorage.setItem('circus.extension.voice/muted',JSON.stringify([id]));
+    });
+    await circus.reload();
+    const other = await circus.openApp();
+    const isSilent = async ({page}) => page.evaluate(() => {
+      const {id} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.name === 'Mugs');
+      return localStorage.getItem(`circus.extension.voice/${JSON.stringify(['muted',id])}`) === 'true';
+    });
+    for (const window of [circus,other]) await becomes(() => isSilent(window),true,'the silence');
+  },
+
   'comments and drafts stay when a chat gets another session':circus => getAnotherSession(circus,false),
   'comments and drafts stay when the first chat of a window gets another session':circus => getAnotherSession(circus,true),
 
