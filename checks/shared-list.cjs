@@ -65,6 +65,10 @@ async function startChat({chat,model,page,app}, name) {
 
 const question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
 
+// An extension asks its own local server for a sign of life, and the browser of the checks refuses that.
+const LOCAL = /^http:\/\/localhost:\d+\//;
+const isProbe = message => LOCAL.test(message.location().url) || LOCAL.test(message.text().match(/^Access to fetch at '([^']+)'/)?.[1]);
+
 const scenarios = {
   async 'chats and drafts of one app come to the other'(circus) {
     const {chat,model,app,page} = circus;
@@ -160,7 +164,7 @@ const scenarios = {
     assert.equal(await circus.app.locator('.annotations:visible').count(),0);
 
     // An answer that is not sent yet, and the end of a question.
-    const inbox = window => projects(window.page).locator('.head-count'),red = ({app}) => app.locator('#chat').locator('.ask-row',{hasText:'Red'});
+    const inbox = window => projects(window.page).getByRole('button',{name:/^Inbox/}),red = ({app}) => app.locator('#chat').locator('.ask-row',{hasText:'Red'});
     for (const window of [circus,other]) await inbox(window).filter({hasText:'1'}).waitFor();
     await red(circus).click();
     await becomes(() => red(other).getAttribute('aria-checked'),'true','the answer');
@@ -360,7 +364,7 @@ const scenarios = {
     const errors = [],start = Date.now(),circus = await startApp(browser);
     const listen = page => {
       page.on('pageerror',error => errors.push(error.stack));
-      page.on('console',message => {if (message.type() === 'error') errors.push(message.text())});
+      page.on('console',message => {if (message.type() === 'error' && !isProbe(message)) errors.push(message.text())});
     };
     browser.contexts().forEach(context => context.pages().forEach(listen));
     try {
