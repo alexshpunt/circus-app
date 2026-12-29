@@ -401,7 +401,10 @@ function createVoice() {
   await spoken('It came at once.').scrollIntoViewIfNeeded();
   await became('shop',id,['speaking']);
   await stop('Shop').waitFor({state:'detached'});
-  assert.deepEqual([paidNow(),(await played()).length],[['It came at once.','In two parts.'],8]);
+  assert.deepEqual(paidNow(),['It came at once.','In two parts.']);
+  // On a slow machine the whole sound is there before the first sentence begins, and its player plays all of it.
+  const last = (await played()).slice(6),isWhole = last.length === 1 && last[0].isInChat && last[0].from === 0;
+  assert.ok(isWhole || last.length === 2,`not each part sounds once: ${JSON.stringify(last)}`);
   await ready('It came at once.');
   // A service that fails in the middle tells it once.
   voice.problem = 'OpenRouter has no credit left.';

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openChat,openWithDisks} = require('./lib/disk-app.cjs');
+const watchVoiceAnswers = require('./lib/voice-answers.cjs');
 const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',WAV = wav(5).toString('base64');
 
@@ -47,6 +48,7 @@ function createVoice() {
   });
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/chat-voice-${name}.png`})};
   const talk = [{from_user:true,text:'Build it',time:'2026-12-28T10:00:00Z'},{from_user:false,text:'It is ready.',time:'2026-12-28T10:00:00Z'}];
+  const answered = await watchVoiceAnswers(page);
   await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{shop:talk,news:talk}});
   await openChat(page,{title:'News',session:'news',folder:FOLDER});
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
@@ -89,12 +91,14 @@ function createVoice() {
   await shot('card');
 
   // An agent can choose a voice and a model that no menu has. They work, so the card does not call them gone.
+  await answered();
   Object.assign(voice.speech,{voice:'olga'}).models[1].isOpen = true;
   voice.texts.services[0].model = 'gpt-next';
   await dots.click();
   await dots.click();
   await shows('Voice','olga','As in Settings · $0.03 per minute');
   await shows('Transcribed by','gpt-next','As in Settings');
+  await answered();
   voice.speech.voice = 'nikolay';
   voice.texts.services[0].model = 'gpt';
   await dots.click();

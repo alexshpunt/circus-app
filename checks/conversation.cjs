@@ -8,6 +8,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
+const watchVoiceAnswers = require('./lib/voice-answers.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
 const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
@@ -52,26 +53,13 @@ const SPOKEN_SECONDS = 40;
   const disk = createDisk(FOLDER,{});
   // The host keeps each recording there.
   disk.write('/home/ada/recordings/a (1).wav',wav(2));
-  await page.addInitScript(() => {
-    if (window !== top) return;
-    window.answered = new Set();
-    let give;
-    Object.defineProperty(window,'fromApp',{configurable:true,get:() => give,set(run) {
-      give = async data => {
-        await run(data);
-        if (['done','error'].includes(data.message?.op)) answered.add(data.message.id);
-      };
-    }});
-  });
+  const answered = await watchVoiceAnswers(page);
   await openWithDisks(page,{disks:{'':disk},talks:{talk}});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   await (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),row = at('#call'),start = at('#send[data-action=wave]');
   const state = name => row.locator('.note').getByText(name,{exact:true}).waitFor({state:'attached'});
-  // Resolves when the page has the answers to all its questions about the voice.
-  const answered = () => page.waitForFunction(() => messages.every(({message}) => message?.op !== 'command' || message.argv[0] !== 'voice' || answered.has(message.id)));
   const settings = async change => {
-    // The page asks for the settings once at a time, so a question from before the change would hide it.
     await answered();
     Object.assign(core,change);
     // The settings are read again when the user comes back to the window.

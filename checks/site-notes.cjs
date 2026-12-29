@@ -208,7 +208,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await visit(FRAMED);
   await second.frameLocator('iframe').getByText('Diagram').waitFor();
   // Until the app hears of the new page, its tools are still those of the page before.
-  await at('#paneTabs [aria-selected=true]').filter({hasText:'Framed'}).waitFor();
+  await tab('Framed');
   await shown('[aria-busy=false]').first().waitFor();
   await until('The tools wait for the framed page',() => shown('.inspect').isEnabled());
   const bare = await look(second),count = shown('.review-count'),before = Number(await count.innerText());
