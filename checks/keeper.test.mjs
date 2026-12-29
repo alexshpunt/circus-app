@@ -272,8 +272,8 @@ test('a commit gets the blame only if the check fails on it each time',t => {
 });
 test('a commit gets no blame if the check does not pass each time on the commit before it',t => {
   const {commit,push,look,messages} = start(t);
-  // CI passed the first commit by luck.
-  commit({files:{'broken/chat':'fail fail'},chat:'other'});
+  // The first try repeats the red run. On the commit before it, the check passes and then fails.
+  commit({files:{'broken/chat':'fail pass fail fail'},chat:'other'});
   push();
   commit();
   push({failed:['chat']});
