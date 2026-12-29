@@ -103,7 +103,7 @@ test('a commit that changes the installed app is built once',{timeout:60000},asy
   publisher.check();
   const [,[state,,error]] = await take(2);
   assert.equal(state,'failed');
-  assert.match(error,/^app\.cs\(1,1\): error\nThe whole log: .*publish\.log$/);
+  assert.match(error,/^app\.cs\(1,1\): error\nThe whole log: .*publish-feed\.log$/);
   publisher.check();
   assert.deepEqual(told,[]);
   publisher.retry();
