@@ -21,20 +21,20 @@ const scenarios = {
   async 'the chat is complete after a restart of the host'({chat,model,killHost}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
-    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
     model.answer('And spoons?','There are thirty spoons.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     await chat.send('And plates?');
-    await chat.answered('There are');
+    await chat.answered('I count');
     killHost();
     // The agent goes on while no host listens, or just after the next one starts.
     rest.resolve();
-    await chat.answered('There are nine plates.');
+    await chat.answered('I count nine plates.');
     await chat.send('And spoons?');
     await chat.answered('There are thirty spoons.');
-    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.','And spoons?','There are thirty spoons.']);
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.','And spoons?','There are thirty spoons.']);
   },
 
   async 'a picture in an answer shows'({app,chat,model,folder}) {
@@ -151,19 +151,19 @@ const scenarios = {
 
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
-    model.answer('How many mugs?','Twelve mugs.');
-    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
     await chat.open();
     await chat.send('How many mugs?');
-    await chat.answered('Twelve mugs.');
+    await chat.answered('There are twelve mugs.');
     await chat.send('And plates?');
-    await chat.answered('There are');
+    await chat.answered('I count');
     await app.locator('#input').fill('And spoons?');
     await reload();
-    await chat.answered('Twelve mugs.');
+    await chat.answered('There are twelve mugs.');
     rest.resolve();
-    await chat.answered('There are nine plates.');
-    assert.deepEqual(await chat.texts(),['How many mugs?','Twelve mugs.','And plates?','There are nine plates.']);
+    await chat.answered('I count nine plates.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.']);
     assert.equal(await app.locator('#input').inputValue(),'And spoons?');
   }
 };

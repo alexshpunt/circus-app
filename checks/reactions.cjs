@@ -117,6 +117,16 @@ const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: 
   await page.waitForTimeout(NOTICE_MS + 500);
   assert.deepEqual(await prompts(),[]);
 
+  // The notice has the words of a question, but no code.
+  await page.evaluate(() => say('talk','```sh\nls\n```\n\n```question\nDo I order the mugs?\n```'));
+  await at('#chat .reply').filter({hasText:'Do I order the mugs?'}).waitFor();
+  const last = at('#chat .acts.left').last();
+  await last.getByRole('button',{name:'React'}).click();
+  await field.fill('thumbs up');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.prompts.length);
+  assert.deepEqual(await prompts(),['<hc from="Reaction">The user reacted with 👍 to your message: “Published. Do I order the mugs?”</hc>']);
+
   // The switch takes away both halves and brings them back.
   async function turn(isOn) {
     await page.keyboard.press('Control+,');
