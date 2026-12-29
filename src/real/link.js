@@ -111,7 +111,7 @@
   }
   // Each chat follows its own session.
   function connectHost(post,heard){
-    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
+    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set();
     let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
@@ -167,6 +167,7 @@
         for(const id of [...waiting.keys()])settle(id,Object.assign(new Error('The agent host restarted'),{isRestart:true}));
         for(const resume of resumers)resume();
       },
+      list_changed(){for(const watcher of listWatchers)watcher()},
       unavailable({message}){fail(new Error(message))},
       done({id,result}){settle(id,undefined,result)},
       terminal({id,...news}){screens.get(id)?.(news)},
@@ -198,6 +199,9 @@
       done:()=>done,
       // The user is done with a helper: its owner hears of its stops again.
       giveBack:session=>ask({op:'give_back',session}),
+      // The list of projects and chats that all windows share. request: {method, path, body}. Resolves with {status, body}.
+      list:request=>ask({op:'list',request}),
+      watchList(watcher){listWatchers.add(watcher);return ()=>listWatchers.delete(watcher)},
       settings:()=>settings,defaultPrompt:()=>defaultPrompt,
       watch(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
       // After a restart of the host each chat has to resume its session.

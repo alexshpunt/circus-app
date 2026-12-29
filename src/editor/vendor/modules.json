@@ -591,6 +591,15 @@
   "list/rows": [
     "../../list/rows.js"
   ],
+  "list/ids": [
+    "../../list/ids.js"
+  ],
+  "list/copy": [
+    "../../list/copy.js"
+  ],
+  "list/client": [
+    "../../list/client.js"
+  ],
   "sidebar/back": [
     "../../sidebar/back.js"
   ],

@@ -19,6 +19,8 @@ const HELPERS_CHANGED = '_circus/helpers_changed';
 const SHELLS_CHANGED = '_circus/shells_changed';
 /** An agent finished the task of its user, or the user gave it the next one. */
 const DONE_CHANGED = '_circus/done_changed';
+/** Something in the list of projects and chats changed. The note has only the number of the change. */
+const LIST_CHANGED = '_circus/list_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 
@@ -99,7 +101,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,terminal,search,chat,folder,argv,data,by,transcript,entry,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,terminal,search,chat,folder,argv,data,by,transcript,entry,request,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -130,6 +132,7 @@ export class AgentHost {
         await this.#keepEntry({agent,session,...entry});
         reply({op:'done',id});
       }
+      else if (op === 'list') reply({op:'done',id,result:await this.#askList(request)});
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
       else if (op === 'command') reply({op:'done',id,result:await this.#command(argv)});
       // With `by` it is an op of its own: a watcher from before would send the recording to the one of the settings.
@@ -308,6 +311,15 @@ export class AgentHost {
       if (running.get(field) === own) running.delete(field);
     }
   }
+  /** The shared list of projects and chats. The page decides what a refusal means, such as that of an older host. */
+  async #askList({method,path,body}) {
+    try {
+      return {status:200,body:await this.#askAgain(() => this.#connection.ask(path,{method,body}))};
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return {status:error.status,body:{error:error.message}};
+    }
+  }
   #command(argv) {
     return this.#askAgain(() => runCommand((path,body) => this.#post(path,body),argv,this.#home));
   }
@@ -352,7 +364,8 @@ export class AgentHost {
       this.#endPast();
       this.#past = Promise.withResolvers();
       await pause(RECONNECT_MS);
-      await this.#connect().catch(() => {});
+      // The notes of the time without a connection can be gone.
+      await this.#connect().then(() => this.#broadcast({op:'list_changed'}),() => {});
     }
   }
   #catchUp() {
@@ -411,6 +424,7 @@ export class AgentHost {
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
     if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
+    if (line.direction === 'host' && line.message?.method === LIST_CHANGED) return this.#broadcast({op:'list_changed'});
     const learned = this.#index.facts(line.agent) !== before;
     if (learned) this.#broadcast(this.#introduction());
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});

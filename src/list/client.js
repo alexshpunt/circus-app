@@ -1,0 +1,234 @@
+// Keeps the list of one window equal to the list of Circus Core, which all windows and apps share.
+//
+// What a window shows is the last answer of Core with its own operations on top that Core has not confirmed. After each news
+// the client compares this with what the window shows, and tells only the difference. It never compares with the tree of
+// the window: a field that the window changed for itself, such as a model that its agent does not have, stays as it is.
+const createRows = require('list/rows');
+const createIds = require('list/ids');
+
+const RETRY_MS = 5000;
+const partKey = ({row,key}) => JSON.stringify([row,key]);
+
+/** The rows of Core in the order of the list, each parent before what is in it. */
+function inOrder(rows) {
+  const known = new Set(rows.map(({id}) => id)),around = new Map();
+  for (const row of rows) {
+    // The parent can come with the next news.
+    const parent = known.has(row.parent) ? row.parent : null;
+    if (!around.has(parent)) around.set(parent,[]);
+    around.get(parent).push(row);
+  }
+  for (const group of around.values()) group.sort((a, b) => a.position - b.position || (a.id < b.id ? -1 : 1));
+  const below = parent => (around.get(parent) ?? []).flatMap(row => [{...row,parent},...below(row.id)]);
+  return below(null);
+}
+
+/**
+ * ask({method, path, body}): resolves with {status, body}, and rejects when Core is not there.
+ * copy: see copy.js. pairs: those of the last start, see ids.js. keepPairs(pairs) stores them. newId(): a new ID.
+ * show({changes, parts}): what the window has to change now. changes: as in rows.js. parts: [{row, key, value}].
+ * merge({row, key, own, other}): both windows changed a part. Returns the value with both. fault(text, error) logs.
+ */
+module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,show,merge,fault}) {
+  const ids = createIds({pairs,newId}),shown = createRows();
+  // The value of each part in the window as JSON, and the number of the value in Core that it began from.
+  const shownParts = new Map(),began = new Map();
+  let running,again = false,retry,isOpen = false;
+
+  async function request(method, path, body) {
+    const answer = await ask({method,path,body});
+    if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `The list answered ${answer.status}`),{status:answer.status});
+    return answer.body;
+  }
+  function pair(own, core) {
+    if (ids.coreOf(own) === core) return;
+    ids.pair(own,core);
+    keepPairs(ids.pairs());
+  }
+
+  // What the window must show.
+  function wanted() {
+    const rows = createRows();
+    rows.compare(inOrder(copy.rows()));
+    const parts = new Map(copy.parts().map(part => [partKey(part),part]));
+    for (const {changes} of copy.queue()) {
+      rows.apply(changes);
+      for (const part of changes) if (part.op === 'part') parts.set(partKey(part),part);
+    }
+    const before = ids.pairs().length,all = rows.all().map(({id,parent,...row}) => ({...row,id:ids.ownOf(id),parent:parent && ids.ownOf(parent)}));
+    if (ids.pairs().length !== before) keepPairs(ids.pairs());
+    return {rows:all,parts:[...parts.values()].filter(({row}) => rows.has(row)).map(({row,key,value}) => ({row:ids.ownOf(row),key,value}))};
+  }
+  /** What changed since the last time. */
+  function difference() {
+    const {rows,parts} = wanted(),before = new Map(shown.all().map(row => [row.id,row]));
+    const changes = shown.compare(rows.map(row => {
+      // A field that is gone in Core has to go here too.
+      const gone = Object.keys(before.get(row.id)?.fields ?? {}).filter(name => !(name in row.fields));
+      return {...row,fields:{...row.fields,...Object.fromEntries(gone.map(name => [name,null]))}};
+    }));
+    const stays = new Set(rows.map(({id}) => id));
+    for (const id of before.keys()) {
+      // It can have left with the row around it.
+      if (stays.has(id) || !shown.has(id)) continue;
+      changes.push({op:'remove',id});
+      shown.apply([{op:'remove',id}]);
+    }
+    const news = parts.filter(part => JSON.stringify(part.value) !== shownParts.get(partKey(part)));
+    for (const part of news) shownParts.set(partKey(part),JSON.stringify(part.value));
+    for (const part of copy.parts()) began.set(partKey(part),part.rev);
+    return {changes,parts:news};
+  }
+  function tell() {
+    const news = difference();
+    if (news.changes.length || news.parts.length) show(news);
+  }
+
+  async function read() {
+    const about = copy.about();
+    const news = await request('GET','/list?after=' + (about?.rev ?? 0));
+    // A backup took the place of the list, or it is the list of another Core. The copy brings back what is missing there.
+    if (about && (news.list !== about.list || news.generation !== about.generation || news.rev < about.rev)) return restore(about);
+    copy.take(news,!about);
+  }
+  async function restore({list,generation}) {
+    const {ids:given} = await request('POST','/list/restore',{list,generation,rows:copy.rows(),parts:copy.parts()});
+    const news = await request('GET','/list?after=0'),has = new Set([...news.rows.map(({id}) => id),...news.removed]);
+    const lost = copy.rows().filter(({id}) => !has.has(given[id] ?? id));
+    if (lost.length) throw new Error(`The list did not take back ${lost.length} rows`);
+    for (const [old,core] of Object.entries(given)) if (old !== core) pair(ids.ownOf(old),core);
+    copy.take(news,true);
+  }
+
+  // Two windows sent the first message of the same new chat. Each has a session now, and the second one gets a row of its own.
+  function splitSecond(operation) {
+    const rows = new Map(copy.rows().map(row => [row.id,row]));
+    let changes;
+    for (const [at,{op,id,identity,was = null}] of operation.changes.entries()) {
+      const taken = op === 'set' && identity && rows.get(id)?.identity;
+      if (!taken || taken === identity || taken === was) continue;
+      const own = ids.ownOf(id),core = newId(),row = shown.all().find(row => row.id === own);
+      pair(own,core);
+      changes ??= [...operation.changes];
+      changes[at] = {op:'add',id:core,kind:row.kind,parent:rows.get(id).parent,before:id,fields:row.fields,identity};
+    }
+    return changes ? {...operation,changes} : operation;
+  }
+  /** Core took the operation, and its news are in the copy. */
+  function settle(operation, {rev,results}) {
+    copy.replace(operation.id);
+    for (const [at,result] of results.entries()) {
+      const change = operation.changes[at];
+      // The row was there already, such as the same helper from another window.
+      if (result.id && result.id !== change.id) {
+        pair(ids.ownOf(change.id),result.id);
+        rename(change.id,result.id);
+      }
+      if (change.op !== 'part') continue;
+      if ('conflict' in result) join(change);
+      else goOn(change,rev);
+    }
+  }
+  function eachQueued(edit) {
+    for (const operation of copy.queue()) {
+      const changes = operation.changes.map(edit);
+      if (changes.some((change, at) => change !== operation.changes[at])) copy.replace(operation.id,{...operation,changes});
+    }
+  }
+  const rename = (from, to) => eachQueued(change => {
+    const names = ['id','parent','before','row'].filter(name => change[name] === from);
+    return names.length ? {...change,...Object.fromEntries(names.map(name => [name,to]))} : change;
+  });
+  const isSamePart = (one, other) => one.op === 'part' && one.row === other.row && one.key === other.key;
+  // What the window changes next in this part began from this value. If another window was faster, the number does not fit.
+  function goOn(part, rev) {
+    const known = copy.part(part.row,part.key);
+    const now = known && JSON.stringify(known.value) === JSON.stringify(part.value) ? known.rev : rev;
+    began.set(partKey(part),now);
+    eachQueued(change => isSamePart(change,part) ? {...change,from:now} : change);
+  }
+  /** Another window changed the part too, and Core kept that value. */
+  function join({row,key,value,keep_days}) {
+    const other = copy.part(row,key),from = other?.rev ?? 0,later = copy.queue().flatMap(({changes}) => changes).findLast(change => isSamePart(change,{row,key}));
+    const joined = merge({row:ids.ownOf(row),key,own:(later ?? {value}).value,other:other?.value ?? null});
+    if (later) eachQueued(change => isSamePart(change,{row,key}) ? {...change,value:joined,from} : change);
+    else queue({name:'Update',changes:[{op:'part',row,key,value:joined,from,...(keep_days && {keep_days})}]});
+  }
+
+  const post = ({id,window,name,changes}) =>
+    request('POST','/list/changes',{id,window,name,changes:changes.map(({was,...change}) => change)});
+  async function send() {
+    const [first] = copy.queue();
+    if (!first) return false;
+    const operation = splitSecond(first);
+    if (operation !== first) copy.replace(first.id,operation);
+    let answer = {results:[]};
+    try {
+      answer = await post(operation);
+    } catch (error) {
+      // Core will never take it. The others must not wait for it.
+      if (error.status !== 400 && error.status !== 422) throw error;
+      fault(`The list did not take “${operation.name}”:`,error);
+    }
+    await read();
+    settle(operation,answer);
+    return true;
+  }
+  async function exchange() {
+    do {
+      again = false;
+      await read();
+      while (await send());
+      tell();
+    } while (again);
+  }
+  /** Sends what waits and reads what is new. Without Core it tries again later. */
+  function refresh() {
+    if (!isOpen) return Promise.resolve();
+    again = true;
+    clearTimeout(retry);
+    running ??= exchange().catch(error => {
+      if (error.status) fault('The list cannot be read:',error);
+      again = false;
+      retry = setTimeout(refresh,RETRY_MS);
+    }).finally(() => {
+      running = undefined;
+      if (again) refresh();
+    });
+    return running;
+  }
+
+  const queue = ({name,changes}) => copy.add({id:newId(),name,changes});
+
+  return {
+    request,read,pair,refresh,
+    /** From now on the window shows the list of Core. rows, parts: what it shows already. */
+    async open({rows,parts}) {
+      shown.compare(rows);
+      for (const part of parts) shownParts.set(partKey(part),JSON.stringify(part.value));
+      isOpen = true;
+      tell();
+      return refresh();
+    },
+    /** What the user or an agent changed in the window. It is stored before Core gets it. */
+    change({name,changes}) {
+      const known = new Map(shown.all().map(row => [row.id,row]));
+      shown.apply(changes);
+      const own = changes.map(change => {
+        if (change.op !== 'part') return ids.forCore(change.identity && change.op === 'set' ? {...change,was:known.get(change.id)?.identity ?? null} : change);
+        shownParts.set(partKey(change),JSON.stringify(change.value));
+        const part = ids.forCore(change);
+        return {...part,from:began.get(partKey(part)) ?? 0};
+      });
+      queue({name,changes:own});
+      refresh();
+    },
+    /** What windows that ended could not send any more. */
+    async sendForOthers() {
+      for (const {operation,done} of copy.takeOver()) {
+        await post(operation);
+        done();
+      }
+    }
+  };
+};
