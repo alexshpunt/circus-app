@@ -258,8 +258,8 @@
       },
       // Adds data of an extension to the history of a session. The chat gets it as a line.
       addEntry:(agent,session,type,data)=>ask({op:'entry',agent,session,entry:{type,data}}),
-      // data: a WAV recording in Base64. Resolves with {text, source}.
-      transcribe:data=>ask({op:'transcribe',data}),
+      // data: a WAV recording in Base64. by: {source, model} for another one than the chosen one. Resolves with {text, source}.
+      transcribe:(data,by)=>ask(by?{op:'transcribe_by',data,by}:{op:'transcribe',data}),
       keepTranscript:(agent,session,transcript)=>ask({op:'keep_transcript',agent,session,transcript}),
       bring:extensions=>ask({op:'bring',extensions}),
       // What the journal has of a session: {lines, since}. From the time `since` on, no line is missing.

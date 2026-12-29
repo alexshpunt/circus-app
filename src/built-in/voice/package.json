@@ -18,6 +18,8 @@
     "source-list.js",
     "spoken-page.js",
     "messages.js",
+    "chat-voice.js",
+    "sample.js",
     "sound-level.js",
     "window.js",
     "speech.js",

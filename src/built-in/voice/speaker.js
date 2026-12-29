@@ -1,6 +1,6 @@
 // Speaks the messages that agents wrote with `hc voice say`: one at a time in all windows of this computer, and never
 // while the user records. An agent hears what became of its message through an entry in the history of its chat.
-const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',TURN = 'circus.speech';
+const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',VOICES = 'voices',TURN = 'circus.speech';
 // A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
 const LATE_MS = 5*60_000,PAUSE_MS = 500;
 // Of several windows, the one that shows the chat takes the message.
@@ -18,7 +18,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
 
-  const muted = () => storage.get(MUTED) ?? [];
+  const muted = () => storage.get(MUTED) ?? [],voices = () => storage.get(VOICES) ?? {};
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
@@ -37,7 +37,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     return !isOn ? 'off' : muted().includes(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
   }
   async function takeSound(message, isKept) {
-    const {src,said} = await speech.make(message.text,message.id,isKept);
+    const {src,said} = await speech.make(message.text,{id:message.id,isKept,who:voices()[message.chat]});
     Object.assign(message,{src,said:said ?? message.said});
     tell(message.id);
   }
@@ -245,6 +245,12 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     mute(chat, isMuted) {
       storage.set(MUTED,[...muted().filter(id => id !== chat),...isMuted ? [chat] : []]);
       if (isMuted) stop(chat);
+    },
+    /** The own voice of a chat, {model, voice}, or undefined for the one of the settings. A silent chat keeps it. */
+    voiceOf:chat => voices()[chat],
+    setVoice(chat, who) {
+      const {[chat]:_,...others} = voices();
+      storage.set(VOICES,who ? {...others,[chat]:who} : others);
     }
   };
 };

@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals','recording'];
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, answerEntries, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
+  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -133,6 +133,15 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       const id = `${name}-${label.toLowerCase()}`;
       undo(settings.add({id,group:'App',name:label,icon,box,paint:guard(paint),...(!fromHost && {known:() => true})}));
       return {open:() => settings.open(id)};
+    },
+    /**
+     * Adds a section to the settings of this chat, under the three dots of the chat. It holds only what differs in this
+     * chat, so its first value is that of Settings. box: an element. paint() runs before the user sees it. Returns
+     * {place()}: the box has another height. A page without chats has no such settings.
+     */
+    addChatSettings({title,box,paint}) {
+      if (chatOptions) undo(chatOptions.add({title,scope:'this chat',box,paint:guard(paint)}));
+      return {place:() => chatOptions?.place()};
     },
     /**
      * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. openPage() of the
@@ -267,7 +276,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * extension in a page can read what was filled in there. Null in an app without them.
      */
     passwords,
-    /** Who turns voice messages into text, see speech/source.js. Null when the app has no service for it. */
+    /** Who turns voice messages into text, see speech/source.js. forChat: only in this chat, see speech/chat-source.js. Null when the app has no service for it. */
     transcription,
     /**
      * The agents of this computer: list() returns [{id, name}], icon(id) the HTML of its icon. For modelName(agent, model)

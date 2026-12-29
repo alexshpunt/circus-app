@@ -64,9 +64,12 @@ module.exports = function createSpeech({command,changed}) {
       await command(['voice','forget',id]);
       await ask();
     },
-    /** Resolves with {src, said} for a text. id: of a message, whose sound is kept. isKept: fails if there is none yet. */
-    async make(text, id, isKept) {
-      const {data,mimeType,said} = await command(['voice','speak',...id ? ['--id',id] : [],...isKept ? ['--kept'] : [],'--',text]);
+    /**
+     * Resolves with {src, said} for a text. id: of a message, whose sound is kept. isKept: fails if there is none yet.
+     * who: {model, voice} for another voice than the chosen one.
+     */
+    async make(text, {id,isKept,who} = {}) {
+      const {data,mimeType,said} = await command(['voice','speak',...wordsOf({id,kept:isKept || undefined,...who}),'--',text]);
       return {src:`data:${mimeType};base64,${data}`,said};
     },
     /** Returns the way back. */

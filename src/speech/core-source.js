@@ -60,10 +60,10 @@ module.exports = function connectTranscription(link) {
     },
     /** Whether these words of the user are a complete thought. Only with hasJudge in the state. */
     isFinished:async words => (await run('finished','--',words)).isFinished,
-    /** Resolves with the words of a WAV recording, or with an empty text. */
-    async transcribe(file) {
+    /** Resolves with the words of a WAV recording, or with an empty text. by: {source, model} instead of the chosen one. */
+    async transcribe(file, by) {
       await link.opened;
-      return (await link.transcribe(await toBase64(file))).text.trim();
+      return (await link.transcribe(await toBase64(file),by)).text.trim();
     }
   };
 };

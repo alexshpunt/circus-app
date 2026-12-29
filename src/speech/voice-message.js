@@ -13,8 +13,8 @@ for(const [button,label] of [[$('dictate'),'Record a voice message'],[sendTake,'
 recorder.setAttribute('aria-label','Voice message');
 
 // The agent tells that it hears, and it can change with the model. Another agent gets the text, if somebody makes it.
-function canRecord(){return !!real&&(real.takesAudio()||!!transcription?.state().used)}
-transcription?.watch(()=>renderComposer());
+function canRecord(){return !!real&&(real.takesAudio()||!!transcription?.forChat.state().used)}
+transcription?.forChat.watch(()=>renderComposer());
 function showTake(phase,note=''){
   recorder.dataset.phase=phase;
   recorder.querySelector('.note').textContent=note;

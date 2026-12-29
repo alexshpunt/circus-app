@@ -44,8 +44,8 @@ function connectChat(){
   showMachines();
   const keepFile=asset=>require('real/keep-file').keepFile(host.agents.on(st.machine),asset);
   // The settings use the same source.
-  transcription=require('speech/source')(host);
-  transcripts=require('speech/transcripts')({source:transcription,assets:host.images,keepFile,
+  transcription=require('speech/source')(host,chatId);
+  transcripts=require('speech/transcripts')({source:transcription?.forChat,assets:host.images,keepFile,
     readKept:async path=>(await fileParts.disk.load(path)).blob,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
@@ -147,6 +147,15 @@ const extensions=require('extensions/index')({
       Pop.open(options);
       const {anchor}=options,isOpen=()=>Pop.isOpen()&&Pop.anchor===anchor;
       return {isOpen,place(){if(isOpen())Pop.position()},close(){if(isOpen())Pop.close()}};
+    },
+    /**
+     * Opens the menu for a choice from many, see choice-menu.js: {anchor, closed, ...}. closed(): the user left it without
+     * a choice. Returns {update()}: another row sounds now.
+     */
+    choose({anchor,closed,...options}){
+      const view=choiceMenu(options);
+      Pop.open({anchor,align:'right',view,onClose:closed});
+      return {update(){if(Pop.isOpen()&&Pop.view===view)view.update()}};
     },
     /** A card that folds, or one with such cards on it, see cards.js. */
     card:require('cards').createCard,

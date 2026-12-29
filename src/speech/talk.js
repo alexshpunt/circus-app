@@ -11,9 +11,9 @@ let call=null;
 // It needs both directions: the recordings reach the agent, and the agent can speak.
 function canCall(){return canRecord()&&!!messageTools.speaker()?.isOn()}
 // The judge reads words, so somebody must make them.
-function hasJudge(){const {used,hasJudge}=transcription?.state()??{};return !!used&&!!hasJudge}
+function hasJudge(){const {used,hasJudge}=transcription?.forChat.state()??{};return !!used&&!!hasJudge}
 function openThought(own){
-  return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.transcribe(toWav(samples,RATE)),
+  return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
     send:(samples,words)=>deliverPart(own,samples,words)});
 }
 function startCall(){
