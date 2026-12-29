@@ -317,6 +317,12 @@
   "speech/ear": [
     "../../speech/ear.js"
   ],
+  "speech/voice-note": [
+    "../../speech/voice-note.js"
+  ],
+  "speech/sample-recorder": [
+    "../../speech/sample-recorder.js"
+  ],
   "speech/recorder": [
     "../../speech/recorder.js"
   ],

@@ -12,7 +12,7 @@ function callState(label,speaker,silent=false){
   Object.assign(call,{speaker,silent});
 }
 function startCall(){
-  if(connecting||disconnected||speechMode)return;
+  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(callRow,'voice');
   // Nobody else speaks into the sample.
   call={round:0,isHeld:true};

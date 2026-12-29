@@ -16,7 +16,7 @@ The Windows app shows each commit of its checkout at once. Commit only a complet
 
 ## Structure
 
-- Before you change how files work together, ask what uses them: `node tools/architecture/cli.mjs show src/chat.js`. After it, `check --since origin/develop` finds new circles, crossed borders and names that nothing declares. [All commands](./docs/development.md#architecture-from-the-code). To examine or plan the architecture, use the skill [circus-architecture](./.agents/skills/circus-architecture/SKILL.md).
+- Before you change how files work together, ask what uses them: `node ../architecture/cli.mjs show src/chat.js`. After it, `check --since origin/develop` finds new circles, crossed borders and names that nothing declares. To examine or plan the architecture, read `../architecture/.agents/skills/circus-architecture/SKILL.md`. If the folder is missing, [clone it](./docs/development.md#architecture-from-the-code).
 - Give each screen, panel, control and state a module of its own. Keep its markup, styles and behavior together. Keep the composition in the parent and shared elements in the kit.
 - No tracked file has more than 1,000 lines, except lock files. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
 - `prototype.html` is built by `node src/build.mjs` and is not in Git. Never edit it by hand.

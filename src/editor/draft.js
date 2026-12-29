@@ -322,7 +322,7 @@ const draftEditor=(()=>{
     draw();input.setSelectionRange(...selection);focus();
   }
   const quote=replyQuote.create({schema,serializer,input,active,open,getView:()=>view});
-  return {...quote,preview,attachImage,swapImage,attachFile,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
+  return {...quote,preview,attachImage,swapImage,attachFile,attachmentId,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
 })();
 
 // Change the layout around the same editor so selection, undo and files survive.

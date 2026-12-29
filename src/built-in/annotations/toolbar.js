@@ -1,16 +1,19 @@
 const reactionIcon=require('./reaction-icon');
-module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true){
+// writes: the field is open. Next to a recording the window can be without it.
+// voice: the state of the microphone, "on" or "off". Without it there is no button.
+module.exports=function selectionTools(composerIcon,current,editing,picker,quotes=true,voice,writes=editing){
   const reactions=['❤️','🎉','🔥','👏','🤔','😂','😮','😕','🙏','✅','👀','💡','🚀','💯','✨','🙌','🤝','😅','🥰','😢','⚠️','🐛','💪','⭐'];
   function action(id,label,icon=reactionIcon(id)){
     const chosen=current.reaction===id?' chosen':'';
-    const state=chosen||id==='comment'&&editing?' aria-pressed="true"':id==='more'?' aria-haspopup="true" aria-expanded="'+!!picker+'"':'';
+    const state=chosen||id==='comment'&&writes||id==='voice'&&voice==='on'?' aria-pressed="true"':id==='more'?' aria-haspopup="true" aria-expanded="'+!!picker+'"':'';
     return '<button class="tool'+chosen+'" data-act="'+id+'"'+state+' aria-label="'+label+'" title="'+label+'">'+icon+'</button>';
   }
   function toolbar(){
     const extra=current.reaction&&!['👍','👎','❓','🚫'].includes(current.reaction);
     return '<div class="tools" role="toolbar" aria-label="Selection actions">'+
       (editing||!quotes?'':action('quote','Quote',composerIcon('quote')))+
-      action('comment','Comment',composerIcon('comment'))+'<span class="group button-plate">'+
+      action('comment','Comment',composerIcon('comment'))+
+      (voice?action('voice',voice==='on'?'Stop and keep the recording':'Record a voice comment',composerIcon('mic')):'')+'<span class="group button-plate">'+
       action('👍','Like')+action('👎','Dislike')+
       action('❓','Explain this')+action('🚫','Exclude this')+
       // A reaction from the list stands next to the button of the list. This button only opens it.
