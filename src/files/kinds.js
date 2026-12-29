@@ -197,5 +197,5 @@ module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,
     note.textContent = `This is the start of the file. All of it is ${sizeText(file.size)}.`;
     page.append(note);
   }
-  return {prepare,draw,drawSample,showCut,canPick:doc => added(doc?.name)?.picks !== false && ['markdown','answer','pages','page','html','unknown','added'].includes(doc?.kind)};
+  return {prepare,draw,drawSample,showCut,canPick:doc => !!doc && added(doc.name)?.picks !== false && ['markdown','answer','pages','page','html','unknown','added'].includes(doc.kind)};
 };

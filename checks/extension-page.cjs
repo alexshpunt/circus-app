@@ -55,6 +55,7 @@ const FILES = {
   }`
 };
 
+let failed = () => {};
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const page = await browser.newPage({viewport:{width:1500,height:850}});
@@ -66,6 +67,8 @@ const FILES = {
     return [x + width / 2,y + height / 2];
   };
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/extension-page-${name}.png`});
+
+  failed = () => shot('failed');
 
   // The script of the package adds the button, and the page shows a folder in a folder.
   await page.getByRole('button',{name:'Desk'}).click();
@@ -130,7 +133,8 @@ const FILES = {
   await shot('back');
   await browser.close();
   console.log('PASS page of an extension');
-})().catch(error => {
+})().catch(async error => {
   console.error(error);
+  await failed();
   process.exit(1);
 });
