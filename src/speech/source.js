@@ -20,6 +20,11 @@ const SERVICES = [
   {id:'server',name:'Own server',about:'Your gateway or your model on another computer.'}
 ];
 
+const SAMPLE_CREDIT = [
+  {id:'openrouter',text:'$12.40 left. This key can spend $3.00 more of its limit of $10.00.',page:'https://openrouter.ai/settings/credits'},
+  {id:'openai',text:'OpenAI shows the balance only on its website.',page:'https://platform.openai.com/settings/organization/billing'}
+];
+
 function createSample() {
   const watchers = new Set(),wait = time => new Promise(resolve => setTimeout(resolve,time));
   let used = null,judge = 'agent',hasChime = true;
@@ -43,6 +48,10 @@ function createSample() {
     watch(watcher) {
       watchers.add(watcher);
       return () => watchers.delete(watcher);
+    },
+    credit:async () => {
+      await wait(CHECK_MS);
+      return {services:SAMPLE_CREDIT};
     },
     turns:async () => ({judge,judges}),
     async setTurns({key,...given}) {

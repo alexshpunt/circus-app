@@ -58,6 +58,8 @@ module.exports = function connectTranscription(link) {
       await change('connect',id,...given);
       await finish(id);
     },
+    /** What is left at each service with a key: {services: [{id, text, page, problem}]}. */
+    credit:() => run('credit'),
     /** How a conversation finds the end of a thought: {judge, judges: [{id, name, isReady}]}. */
     turns:() => run('turns'),
     /** judge: agent, nobody or a service, which needs its key once. */
