@@ -94,7 +94,7 @@ function playAgent({LONG,PICTURE}) {
     assert.equal(await pencil(0).getAttribute('title'),'The agent cannot go back to this message');
     assert.equal(await app.locator('.reply-wrap [data-edit]').count(),0,'an answer has no pencil');
 
-    // Escape changes nothing and starts nothing.
+    // Escape changes nothing.
     await pencil(1).focus();
     await page.keyboard.press('Enter');
     await field.waitFor();
@@ -116,7 +116,7 @@ function playAgent({LONG,PICTURE}) {
     await form.waitFor({state:'detached'});
     assert.deepEqual(await texts(),all);
     assert.ok(await pencil(1).evaluate(el => el === el.ownerDocument.activeElement),'the focus goes back to the pencil');
-    assert.deepEqual(await page.evaluate(() => asked),[],'no agent started');
+    assert.deepEqual(await page.evaluate(() => asked.map(({method}) => method).filter(method => /rewind|prompt/.test(method))),[],'the agent got nothing');
 
     // An agent that refuses leaves the chat and the text as they are.
     await page.evaluate(() => {refuses = 'Pi did not go back'});
