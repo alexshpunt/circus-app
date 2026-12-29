@@ -8,13 +8,14 @@ const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
 const {getTools,OLDER_CORE} = require('./lib/real-tools.cjs');
 
-/** Serves the release of Circus Core. state: missing, silent or there. */
+/** Serves the release of Circus Core. state: missing, silent or there. An answer waits for `held`. */
 async function startReleases(version) {
   const {hc} = await getTools(),build = `/core/${version}/core.tar.gz`;
   const archive = execFileSync('tar',['-cz','-C',path.dirname(hc),path.basename(hc)],{maxBuffer:1e9});
   const target = {url:build.slice(1),sha256:createHash('sha256').update(archive).digest('hex')};
   const manifest = JSON.stringify({version,generation:1,targets:{[`linux-${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}`]:target}});
-  const releases = {state:'missing'},server = createServer((request,response) => {
+  const releases = {state:'missing'},server = createServer(async (request,response) => {
+    await releases.held;
     if (releases.state === 'silent') return;
     if (releases.state === 'missing') return response.writeHead(404).end();
     response.end(request.url === build ? archive : manifest);
@@ -39,8 +40,11 @@ const scenarios = {
     await chat.send('And plates?');
     await chat.answered('I count');
     // The next try fails too, and the line comes back.
+    const refusal = Promise.withResolvers();
+    releases.held = refusal.promise;
     await line.getByRole('button',{name:'Try again'}).click();
     await line.waitFor({state:'hidden'});
+    refusal.resolve();
     await line.waitFor();
     releases.state = 'there';
     await line.getByRole('button',{name:'Try again'}).click();
