@@ -79,7 +79,30 @@ const {appOf} = require('./lib/app.cjs');
 
     // The library and an upload fill the last quick slot.
     await panel.getByRole('button',{name:'More icons'}).press('Enter');
-    await at('#chatLook .icon-library').getByRole('radio',{name:'Trophy'}).click();
+    const library = at('#chatLook .icon-library'),search = panel.getByRole('textbox',{name:'Search icons'});
+    const hasFocus = locator => locator.evaluate(el => el.getRootNode().activeElement === el);
+    assert.ok(await hasFocus(search),'the user can type at once');
+    // An image of an SVG takes 1 ms, so 118 of them stopped the page.
+    assert.equal(await library.locator('img').count(),0);
+    const all = await library.getByRole('radio').count(),{height} = await library.boundingBox();
+    assert.ok(all > 100);
+    await search.pressSequentially('питом');
+    assert.deepEqual(await library.getByRole('radio').evaluateAll(inputs => inputs.map(input => input.value)),['Paw']);
+    assert.equal((await library.boundingBox()).height,height,'the panel keeps its height');
+    await shot('search');
+    await search.press('Enter');
+    assert.ok(await at('#chatLook .quick-icons').getByRole('radio',{name:'Paw'}).isChecked());
+    assert.ok(await hasFocus(library.getByRole('radio',{name:'Paw'})));
+    assert.equal(await mark(title),await mark(row('Payments')));
+    await search.fill('<zzzz>');
+    await library.getByText('No icon for “<zzzz>”').waitFor();
+    await shot('search-none');
+    await search.press('Enter');
+    await search.press('Escape');
+    assert.equal(await search.inputValue(),'','the first Escape takes the words away');
+    assert.equal(await library.getByRole('radio').count(),all);
+    assert.ok(await library.getByRole('radio',{name:'Paw'}).isChecked());
+    await library.getByRole('radio',{name:'Trophy'}).click();
     assert.ok(await at('#chatLook .quick-icons').getByRole('radio',{name:'Trophy'}).isChecked());
     assert.equal(await mark(title),await mark(row('Payments')));
     await shot('library');

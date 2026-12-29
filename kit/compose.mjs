@@ -45,7 +45,7 @@ export function composeKit(read,frame) {
       "const {rowHtml:agentMessageHtml}=require('message/from-agent');",
       slice(read('compaction/view.js'),'const compactIcon=','function summaryOf('),
     ].join('\n'),
-    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
+    SIDEBAR:['icons.js','brands.js','appearance.js','chat-icons.js','icon-words.js','icon-library.js'].map(f => read('sidebar/'+f)).join('\n'),
     PAGE_JS:own('page.js'),
     SECTIONS:JSON.parse(own('sections/order.json')).map(name => '{\n'+own('sections/'+name+'.js')+'\n}').join('\n'),
   };

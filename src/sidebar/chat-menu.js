@@ -85,7 +85,7 @@ function changeChatIcon(item) {
     if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.showLook();
   };
   // The card is narrower than the panel of the chat, and its row stays one line.
-  const picker = createIconPicker({quick:look.quick.slice(0,6),groups:look.groups,draw:look.draw,own:'Agent icon',upload:true,
+  const picker = createIconPicker({quick:look.quick.slice(0,6),library:look.library,draw:look.draw,own:'Agent icon',upload:true,
     choose:icon => show({...look.get(),icon:icon || undefined}),toggled:() => placeAtRow(box,item)});
   picker.show(before.icon);
   const box = openPiece(item,{label:'Change icon',content:picker.element,undo:() => show(before)});

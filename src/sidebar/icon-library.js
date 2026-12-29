@@ -10,5 +10,23 @@ const iconGroups = {
 };
 const libraryIcons = new Map(Object.entries(chatIconSources).map(([name,svg]) =>
   [name,'data:image/svg+xml,'+encodeURIComponent(svg)]));
+// The room of an icon in the sheet. The gap keeps the next one out of sight when the window has a zoom such as 110%.
+const SHEET_STEP = 20;
+const sheetIcons = Object.keys(chatIconSources);
+/** All icons in one row of one SVG, 16 px high. The gradients of each icon have IDs of their own. */
+const iconSheet = () => `<svg xmlns="http://www.w3.org/2000/svg" width="${sheetIcons.length * SHEET_STEP}" height="16" fill="none">${sheetIcons.map((name,at) =>
+  chatIconSources[name].replace('<svg ',`<svg x="${at * SHEET_STEP}" `).replace(/ id="/g,`$&i${at}-`).replace(/url\(#/g,`$&i${at}-`)).join('')}</svg>`;
+let sheetUrl;
+/**
+ * An icon in the panel of all icons: its part of the sheet. For the browser an image of an SVG is a document of its own,
+ * so the first look at 118 images took 130 ms. As parts of the page, their 2,000 elements took 35 ms at each look.
+ */
+function iconDrawing(name) {
+  if (!libraryIcons.has(name)) return;
+  sheetUrl ??= URL.createObjectURL(new Blob([iconSheet()],{type:'image/svg+xml'}));
+  return `<i class="library-icon" style="background-image:url(${sheetUrl});background-position:-${sheetIcons.indexOf(name) * SHEET_STEP}px 0"></i>`;
+}
+/** What the choice of an icon needs, see ../icon-picker.js. */
+const iconLibrary = {groups:iconGroups,find:findIcons,draw:iconDrawing};
 /** The icon of a chat, or nothing when its name left the library. An image of the user is a data URL. */
 const knownIcon = icon => libraryIcons.has(icon) || icon?.startsWith('data:') ? icon : undefined;

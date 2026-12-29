@@ -11,7 +11,8 @@ module.exports = dialog => function show(title, body, submit) {
     submit(button.value);
   };
   dialog.onkeydown = event => {
-    if (event.key === 'Enter' && event.target.matches('input') && !event.isComposing) {
+    // A field with a meaning of its own for Enter, such as a search, prevents the default.
+    if (event.key === 'Enter' && !event.defaultPrevented && event.target.matches('input') && !event.isComposing) {
       event.preventDefault();
       submit();
     }

@@ -134,6 +134,8 @@ Every button has a tooltip, because an icon alone does not say what it does.
 
 - **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
 - **Chats and projects take their icons from one library.** They are the same gradients of Fluent System Icons as in the interface. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
+- **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
+- **The panel of all icons shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
 
 Signs without a body, such as arrows, the plus, the cross and the buttons of the window, are plain in both places.

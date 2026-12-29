@@ -33,7 +33,7 @@ const quickChatIcons = ['Star','Planet','Code block','Megaphone','Home','Food','
 // The header of a chat edits its own icon and color. Colors stay valid in every document.
 const lookOf = item => ({
   quick:quickChatIcons,
-  groups:iconGroups,
+  library:iconLibrary,
   colors:projectColors,
   get:() => ({...item.appearance,icon:knownIcon(item.appearance?.icon)}),
   set({icon,color}) {
