@@ -77,7 +77,7 @@ module.exports = function createWindowPages({backIcon,panel,shown,moveTo,search,
      * sidebar/icons.js. run() can answer {text, restore}: the sidebar says what happened, with Undo.
      * buttonsOf(ids): the buttons of a group while the field shows only these rows of it.
      * besidePanel: the page takes only the place of the chat, and the user can work in the side panel next to it.
-     * choose(id): the user chose a row. takeEscape(): returns true when the page used the key itself.
+     * choose(id): the user chose a row, or the page opens without one and id is undefined. takeEscape(): returns true when the page used the key itself.
      * opened(), closed(): the page came into view, or went away.
      */
     add({id,title,rows,choose,takeEscape,opened,closed,besidePanel = false,landing}) {

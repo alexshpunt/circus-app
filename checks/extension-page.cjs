@@ -27,7 +27,7 @@ const FILES = {
     }
     const side = tabs.landing(toPanel);
     let isWork = false;
-    const page = circus.addPage({title:'Desk',besidePanel:true,choose:id => isWork ? toPanel(id) : panes.show(id),
+    const page = circus.addPage({title:'Desk',besidePanel:true,choose:id => id && (isWork ? toPanel(id) : panes.show(id)),
       closed() {circus.stretchPanel(false);isWork = false;page.keepChat(false)},
       landing:{describe,clearHint:() => panes.landing.clearHint(),join:(id, target) => panes.landing.join(id,target),hint:(...place) => panes.landing.hint(...place)},
       rows:() => ({searches:'Filter files…',empty:'Nothing here',groups:[{name:'Shelf',look:{icon:'Folder'},rows:[
