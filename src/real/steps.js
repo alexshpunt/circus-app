@@ -1,18 +1,17 @@
 // Tool calls of an agent as steps of the work. A call comes in parts, and a command can have its
-// output in a terminal of its own.
-const {readPatch} = require('real/patch');
+// output in a terminal of its own. A script calls tools of its own: they are actions of its step.
+const {editsIn,editAskedIn} = require('real/edits');
+const {shortName,kindOf,describeOther} = require('real/call-names');
+const {resultText,picturesIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
 const {unwrapCommand} = require('real/shell');
 const readUnfinished = require('real/unfinished');
 const createBackground = require('real/background');
 
 const INPUT_CHUNK = 'app.circus/inputChunk';
+const PARENT = 'app.circus/parentToolCallId',DURATION = 'app.circus/durationMs';
 
-const KINDS = {read:'read',fetch:'read',edit:'edit',delete:'edit',move:'edit',search:'search',execute:'run'};
 const ENDED = ['completed','failed','cancelled'];
 const TERMINAL_CODES = /\x1b(?:\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)/g;
-// Notes of an agent harness to the model. They are not a part of the result.
-const HARNESS_NOTES = /<system-result\b[^>]*>[\s\S]*?<\/system-result>\n?/g;
-const FENCE = /^```\w*\n([\s\S]*?)\n?```\s*$/;
 
 const bytes = data => Uint8Array.from(atob(data),character => character.charCodeAt(0));
 // Every tool has an input of its own form: a path can also be a list of paths or an object.
@@ -33,11 +32,13 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     if (!terminals.has(id)) terminals.set(id,{output:'',decoder:new TextDecoder()});
     return terminals.get(id);
   }
-  // Returns the call when it is new, so that the conversation puts its step into the right turn.
+  // Returns the call when it is new, so that the conversation puts its step into the right turn. A call with a parent has
+  // no step of its own there. Without its parent, such as at the start of a part of the history, it stands alone.
   function updateCall(update, at) {
     const known = calls.get(update.toolCallId);
     const call = known ?? {id:update.toolCallId,at,content:[],step:{agentId:update.toolCallId,at,t:stamp(),began:toClock(at)}};
     calls.set(call.id,call);
+    if (!known) join(call,calls.get(update._meta?.[PARENT]));
     for (const [name,value] of Object.entries(update)) if (value !== null) call[name] = value;
     if (ENDED.includes(call.status)) call.end ??= at;
     const chunk = update._meta?.[INPUT_CHUNK];
@@ -54,6 +55,13 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     refresh(call);
     return known ? undefined : call;
   }
+  function join(call, parent) {
+    if (!parent) return;
+    call.parent = parent;
+    (parent.children ??= []).push(call);
+    (rootOf(call).step.members ??= []).push(call.id);
+  }
+  const rootOf = call => call.parent ? rootOf(call.parent) : call;
   function readWritten() {
     for (const call of written) {
       call.unfinishedInput = readUnfinished(call.inputText) ?? call.unfinishedInput;
@@ -96,58 +104,87 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   function refresh(call) {
-    const live = !call.end,actions = describe(call);
+    const live = !call.end,input = inputOf(call),own = call.children ? [] : describe(call);
+    const durationMs = call._meta?.[DURATION] ?? (call.step.t ? call.end - call.at : undefined);
+    call.actions = call.children ? call.children.flatMap(({actions}) => actions) : own;
+    // Inside a script, an action has no step that could tell these.
+    if (call.parent && !call.children) call.actions = own.map(action => ({
+      ...action,...(!live && {ms:durationMs}),...(isStopped(call) && {error:call.denied ? 'Denied' : 'Stopped'})
+    }));
+    const isScript = isScriptOf(call),result = isScript || call.children ? resultText(call) : own[0].output;
     Object.assign(call.step,{
-      name:call.name ?? call.kind ?? 'tool',args:call.title ?? '',live,actions,
-      result:actions[0].output,exit:actions[0].exit,input:live ? mainText(inputOf(call)) : undefined,
-      ...(!live && {end:call.end,durationMs:call._meta?.['app.circus/durationMs'] ?? (call.step.t ? call.end - call.at : undefined)}),
+      name:shortName(call.name) ?? call.kind ?? 'tool',args:call.title ?? '',live,actions:call.actions,
+      result,exit:own[0]?.exit,input:live ? mainText(input) : undefined,
+      ...(isScript && {source:input.code ?? ''}),
+      ...((isScript || call.children) && picturesIn(call)),
+      ...(!live && {end:call.end,durationMs}),
       ...(call.status === 'failed' && {fail:true}),
+      ...(isScript && call.status === 'failed' && {error:reasonOf(result)}),
       ...(call.status === 'cancelled' && {cancelled:true}),
       ...(call.denied && {cancelled:'Denied'})
     });
+    if (call.parent) refresh(call.parent);
   }
+  const isStopped = call => call.denied || call.status === 'cancelled';
+  const isScriptOf = call => shortName(call.name) === 'codemode';
   function commands() {
     for (const call of streamed) if (call.end) streamed.delete(call);
-    return [...streamed].filter(call => KINDS[call.kind] === 'run').flatMap(call => {
+    return [...streamed].filter(call => kindOf(call) === 'run').flatMap(call => {
       const {command} = inputOf(call);
       return typeof command === 'string' ? [{id:call.id,time:call.at,command,isWhole:!!call.rawInput}] : [];
     });
   }
   const inputOf = call => call.rawInput ?? call.unfinishedInput ?? {};
+  // A script says nothing by itself: its step has the actions of its calls.
   function describe(call) {
-    const input = inputOf(call),kind = KINDS[call.kind] ?? 'other';
-    const failed = call.status === 'failed',changes = call.content.filter(({type}) => type === 'diff').flatMap(changedFiles);
-    if (changes.length && !failed) return changes;
-    const output = resultText(call);
-    if (kind === 'run') return [runAction(call,input,output)];
+    if (isScriptOf(call)) return [];
+    const input = inputOf(call),kind = kindOf(call);
+    if (kind === 'run') return [runAction(call,input)];
+    const output = resultText(call),failed = call.status === 'failed',about = {output,...picturesIn(call),...(failed && {error:reasonOf(output)})};
+    const changes = failed ? [] : editsIn(call,input);
+    if (changes.length) return changes.map(change => ({...change,path:relative(change.path),...(change.from && {from:relative(change.from)})}));
+    const name = shortName(call.name) ?? call.title ?? 'Tool';
+    if (kind === 'other') return [otherAction(call,input,name,about)];
     const paths = textsOf(input.path ?? input.file_path ?? input.filePath);
     if (!paths.length) paths.push(...textsOf(call.locations?.[0]?.path));
+    const path = paths.map(relative).join(', ');
+    if (path.startsWith('shell:') && kind === 'edit') return [{kind:'other',name,...terminalWords(name,path,input),...about}];
     return [{
-      kind,name:call.name ?? call.title ?? 'Tool',output,
-      path:paths.map(relative).join(', ') || call.title,
-      query:textsOf(input.pattern ?? input.query).join(', ') || call.title,
-      ...(failed && {error:output || 'Failed'})
+      kind,name,path:path || call.title,query:textsOf(input.pattern ?? input.query).join(', ') || call.title,...about,
+      ...(kind === 'edit' && fileChange(call,name,input,path)),
+      ...(kind === 'read' && !failed && linesRead(call,output)),
+      ...(kind === 'search' && !failed && matchesRead(output,relative))
     }];
   }
-  function runAction(call, input, output) {
-    const shell = terminalOf(call);
+  // What happened to the file when the result does not show it.
+  function fileChange(call, name, input, path) {
+    // The agent still writes the arguments, so a part of the text could look like the whole change.
+    if (!call.rawInput) return {};
+    const isWhole = !['at','from','before','after'].some(field => input[field] !== undefined);
+    if ((name === 'delete' || call.kind === 'delete') && isWhole) return {deleted:true};
+    if ((name === 'move' || call.kind === 'move') && input.target) return {from:path,path:relative(input.target)};
+    if (name === 'copy' && input.target) return {kind:'write',path:relative(input.target)};
+    return editAskedIn(input);
+  }
+  // The arguments show in the opened step.
+  function otherAction(call, input, name, about) {
+    const {words,facts} = describeOther(call,input);
+    return {kind:'other',name,path:facts,...(words && {words}),...(Object.keys(input).length && {input}),...about};
+  }
+  const terminalWords = (name, path, {text}) => name === 'delete' ? {words:['Stopped','Stopping'],path}
+    : {words:['Typed','Typing'],path:[text,path].filter(Boolean).join(' · ')};
+  function runAction(call, input) {
+    const shell = terminalOf(call),raw = call.rawOutput ?? {};
     // Some agents give a command as a list of words.
     const command = Array.isArray(input.command) ? input.command.join(' ') : input.command;
+    // A command in the background can go on after its call.
+    const ended = raw.status === 'running' ? undefined : call.status === 'failed' ? 1 : call.end ? 0 : undefined;
     return {
       kind:'run',command:command ? unwrapCommand(command) : shell?.command ?? call.title ?? '',
-      output:shell?.output.replace(TERMINAL_CODES,'') || output,
-      exit:shell?.exit ?? (call.status === 'failed' ? 1 : call.end ? 0 : undefined)
+      output:shell?.output.replace(TERMINAL_CODES,'') || commandOutput(call),
+      exit:shell?.exit ?? raw.exitCode ?? ended,
+      ...(typeof input.description === 'string' && {purpose:input.description})
     };
-  }
-  function changedFiles({changes = [],patch}) {
-    const files = patch?.text ? readPatch(patch.text) : [];
-    if (!files.length) return changes.map(({path}) => ({kind:'edit',path:relative(path)}));
-    return files.map(file => ({...file,kind:'edit',path:relative(file.path),...(file.from && {from:relative(file.from)})}));
-  }
-  function resultText({content,rawOutput}) {
-    const text = content.filter(({type}) => type === 'content').map(({content}) => content.text ?? `[${content.type}]`).join('\n');
-    const clean = typeof rawOutput === 'string' ? rawOutput : text.replace(FENCE,'$1');
-    return clean.replace(HARNESS_NOTES,'').replace(TERMINAL_CODES,'') || undefined;
   }
   // Agents leave out the first slash in some patches.
   function relative(path) {
@@ -158,7 +195,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
 
   return {
     updateCall,addContent,updateTerminal,addOutput,readWritten,commands,background,
-    find:id => calls.get(id)?.step,
+    /** The step with this call. A call of a script is in the step of the script. */
+    find:id => calls.has(id) ? rootOf(calls.get(id)).step : undefined,
     forget() {
       calls.clear();
       written.clear();

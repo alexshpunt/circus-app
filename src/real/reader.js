@@ -245,7 +245,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // both. A line can come long after the step, also for a part that this chat has not loaded.
   function takeLines(id, lines) {
     const step = texts.get(id)?.item ?? steps.find(id) ?? others.get(id)?.item;
-    if (step) Object.assign(step,lines);
+    if (!step) return;
+    // A script is one step, and a part of the work can begin in the middle of it. The first part keeps its line.
+    const isInside = step.members?.includes(id);
+    for (const [name,line] of Object.entries(lines)) if (!isInside || !step[name]) step[name] = line;
     return step;
   }
   function takeNote(name, text) {
@@ -256,6 +259,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const call = steps.updateCall(update,now);
     if (last()) last().streaming = last().thinking = false;
     if (!call) return;
+    if (call.parent) return callTurns.set(call.id,callTurns.get(call.parent.id));
     if (!last()) startTurn('');
     if (begins) work(last());
     last().tools.push(call.step);

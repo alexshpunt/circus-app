@@ -13,24 +13,64 @@ function changeCount({added,removed}){
   const parts=[added||!removed?`<span class="okc">+${added}</span>`:'',removed?`<span class="errc">−${removed}</span>`:''];
   return `<span class="change-count">${parts.filter(Boolean).join(' ')}</span>`;
 }
+// A command can print megabytes, and a loop in a script can read a thousand files. The page gets as much as a person reads.
+const MOST_LINES=400,MOST_CODE=60,MOST_ACTIONS=100,LONGEST_LINE=2000;
+const shortLine=line=>line.length>LONGEST_LINE?line.slice(0,LONGEST_LINE)+'…':line;
+const leftOut=(count,noun='line')=>`<div class="left-out">${counted(count,'more '+noun)}, not shown here</div>`;
 // The end of the output says how a command ended, so the start folds.
 function outputHtml(output,limit=16){
-  const lines=output.replace(/\n$/,'').split('\n').map(line=>{
+  const all=output.replace(/\n$/,'').split('\n'),missing=Math.max(0,all.length-MOST_LINES);
+  const lines=all.slice(missing).map(shortLine).map(line=>{
     const style=/^\s*(✖|✗|not ok\b|\w*Error\b|error\b|FAIL)/i.test(line)?'errc':/^\s*(✔|✓|ok\b|PASS)/.test(line)?'okc':'';
     return {pieces:[{text:line,style}]};
   });
   const cut=lines.length>limit+3?lines.length-limit:0;
-  return codeBlock((cut?codeGap(lines.slice(0,cut),'earlier lines'):'')+lines.slice(cut).map(codeRow).join(''),'plain');
+  return (missing?leftOut(missing):'')+codeBlock((cut?codeGap(lines.slice(0,cut),'earlier lines'):'')+lines.slice(cut).map(codeRow).join(''),'plain');
+}
+// The colors of a line cost more than its text, and a script can read many files. The name of the file opens all of it.
+function readHtml({text,path,line}){
+  const lines=text.replace(/\n$/,'').split('\n'),missing=Math.max(0,lines.length-MOST_CODE);
+  if(!missing&&lines.every(line=>line.length<=LONGEST_LINE))return fileHtml(text,path,line);
+  return fileHtml(lines.slice(0,MOST_CODE).map(shortLine).join('\n'),path,line)+(missing?leftOut(missing):'');
+}
+function resultHtml(result){
+  const lines=result.split('\n'),missing=Math.max(0,lines.length-MOST_LINES);
+  return section('Result',plain(esc(lines.slice(0,MOST_LINES).map(shortLine).join('\n')))+(missing?leftOut(missing):''));
 }
 function matchesHtml(action){
+  let left=MOST_CODE*2;
+  const missing=action.matches.reduce((sum,{lines})=>sum+lines.length,-left);
   return action.matches.map(({path,lines})=>{
-    const rows=lines.map(([number,text])=>{
+    const shown=lines.slice(0,left);
+    if(!shown.length)return '';
+    left-=shown.length;
+    const rows=shown.map(([number,whole])=>{
+      const text=shortLine(whole);
       const ranges=[];
       for(let at=text.indexOf(action.query);action.query&&at>=0;at=text.indexOf(action.query,at+action.query.length))ranges.push([at,at+action.query.length]);
       return codeRow({number,pieces:codePieces(text,codeLanguage(path)),ranges});
     });
     return section(`${esc(path)} <span>${counted(lines.length,'match')}</span>`,codeBlock(rows.join('')));
-  }).join('');
+  }).join('')+(missing>0?leftOut(missing):'');
+}
+// A picture stays out of the text of the page: a screenshot has some hundred kilobytes, and the page compares the text
+// of a step again and again. Its address goes when the step goes.
+const pictureUrls=new WeakMap(),oldPictures=new FinalizationRegistry(url=>URL.revokeObjectURL(url));
+function pictureUrl(picture){
+  if(!pictureUrls.has(picture)){
+    const data=Uint8Array.fromBase64?.(picture.data)??Uint8Array.from(atob(picture.data),character=>character.charCodeAt(0));
+    const url=URL.createObjectURL(new Blob([data],{type:picture.mimeType}));
+    pictureUrls.set(picture,url);oldPictures.register(picture,url);
+  }
+  return pictureUrls.get(picture);
+}
+function picturesHtml(pictures=[]){
+  return pictures.length?`<div class="step-pictures">${pictures.map(picture=>`<img src="${pictureUrl(picture)}" alt="Picture of the result" loading="lazy">`).join('')}</div>`:'';
+}
+// The arguments of a tool that has no look of its own.
+function inputHtml(input){
+  const text=value=>typeof value==='string'?value:JSON.stringify(value,null,2);
+  return section('Input',`<dl class="step-input">${Object.entries(input).map(([name,value])=>`<dt>${esc(name)}</dt><dd>${esc(text(value))}</dd>`).join('')}</dl>`);
 }
 const actionBodies=new WeakMap();
 function actionBody(action,inside=false){
@@ -38,6 +78,9 @@ function actionBody(action,inside=false){
   return actionBodies.get(action);
 }
 function buildActionBody(action,inside){
+  return (action.input?inputHtml(action.input):'')+actionResult(action,inside)+picturesHtml(action.pictures);
+}
+function actionResult(action,inside){
   const error=action.error?plain(`<span class="errc">${esc(action.error)}</span>`):'';
   // The row of an action has room for the name and the folder of its file.
   const file=body=>(inside?'':wholeTarget(esc(action.path)))+body;
@@ -49,8 +92,8 @@ function buildActionBody(action,inside){
     return (action.command?wholeTarget(codeHtml(action.command,'shell'),always):'')+(action.output?outputHtml(action.output):'');
   }
   if(action.matches)return matchesHtml(action);
-  if(action.text!==undefined)return file(fileHtml(action.text,action.path,action.line));
-  return action.output?section('Result',plain(esc(action.output))):'';
+  if(action.text!==undefined)return file(readHtml(action));
+  return action.output?resultHtml(action.output):'';
 }
 function actionRow(action,mixed){
   const failed=actionFailed(action),body=actionBody(action,true);
@@ -66,11 +109,13 @@ function actionRow(action,mixed){
 function stepBody(call,actions){
   const script=call.source||(call.name==='codemode'?call.hint:'');
   if(!script&&actions.length===1)return actionBody(actions[0]);
-  const mixed=new Set(actions.map(action=>action.kind)).size>1;
+  const mixed=actions.some(({kind})=>kind!==actions[0].kind||kind==='other');
+  // A failure always has its row.
+  const shown=actions.filter((action,at)=>at<MOST_ACTIONS||actionFailed(action)),missing=actions.length-shown.length;
   // First what the agent ran, then what came out of it, part by part.
   return (script?section('Script',scriptHtml(script),!actions.length,'Formatted for reading. Copy gives the original.'):'')+
-    (actions.length?`<div class="action-list">${actions.map(action=>actionRow(action,mixed)).join('')}</div>`:'')+
-    (call.result?section('Result',plain(esc(call.result))):call.out?section('Result',plain(call.out)):'');
+    (actions.length?`<div class="action-list">${shown.map(action=>actionRow(action,mixed)).join('')}${missing?leftOut(missing,'action'):''}</div>`:'')+
+    (call.result?resultHtml(call.result):call.out?section('Result',plain(call.out)):'')+picturesHtml(call.pictures);
 }
 const scriptColors=new Map();
 function scriptHtml(source){
@@ -84,7 +129,8 @@ function stepOutput(call){
   const [action]=actions;
   return call.result||call.output||action?.text||action?.matches?.flatMap(({path,lines})=>lines.map(([n,text])=>`${path}:${n}: ${text}`)).join('\n')||'';
 }
-// Several changed files show at once, and so does a script where only a part worked.
-function opensItself({actions,failed}){
-  return actions.length>1&&(failed>0||actions.filter(action=>action.after!==undefined).length>1);
+// Several changed files show at once, and so does a script where only a part worked. A script without a failure stays one
+// line, because a long one would take the whole chat.
+function opensItself({actions,failed},{source}){
+  return actions.length>1&&(failed>0||!source&&actions.filter(action=>action.after!==undefined).length>1);
 }

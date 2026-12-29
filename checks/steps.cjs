@@ -55,7 +55,7 @@ async function main() {
       await open(work);
       const calls = work.locator('.call');
       assert.deepEqual(await calls.locator('> summary > strong').allTextContents(),
-        ['Read 2 files','Searched','Changed 3 files','Ran','Edited','Ran'],block);
+        ['Read 2 files','Searched','Changed 3 files','Ran','Edited','Ran','Clicked'],block);
 
       // The script comes first, then its parts at the same left edge.
       const script = calls.nth(2),files = script.locator('.action-row');
@@ -114,7 +114,17 @@ async function main() {
       assert.equal(repeated,clipped);
       assert.ok(await calls.nth(3).getByText('AssertionError: expected 1 charge, got 2').isVisible());
       assert.equal(await calls.nth(3).getByText('keeps the total (1 ms)').isVisible(),false);
+
+      // A tool without a kind says what it did and on what. Its arguments and its picture are inside.
+      const click = calls.nth(6);
+      assert.match(await click.locator('> summary').textContent(),/Clicked\s*button “Pay again” · Shop/);
+      await open(click);
+      assert.deepEqual(await click.locator('.step-input dt').allTextContents(),['window','target']);
+      await click.locator('.step-pictures img').evaluate(picture => picture.decode());
     }
+    // A press shows the picture at its full size.
+    await app.locator('#chat .step-pictures img').last().click();
+    await app.locator('#imageViewer').waitFor();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/steps.png'});
     assert.deepEqual(errors,[]);
     console.log('Steps say what the agent did, with diffs, results and a readable script.');

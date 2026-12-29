@@ -201,6 +201,15 @@
   "real/branch": [
     "../../real/branch.js"
   ],
+  "real/edits": [
+    "../../real/edits.js"
+  ],
+  "real/call-names": [
+    "../../real/call-names.js"
+  ],
+  "real/results": [
+    "../../real/results.js"
+  ],
   "real/patch": [
     "../../real/patch.js"
   ],

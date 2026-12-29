@@ -54,8 +54,9 @@ $('activity').addEventListener('click',event=>{
 });
 // agentId: the ID that the agent gave the step. Returns whether the chat has it.
 function showStep(agentId){
-  const index=turns.findIndex(({tools})=>tools.some(step=>step.agentId===agentId));
-  const target=index>=0&&$(`inline-${index}-${turns[index].tools.findIndex(step=>step.agentId===agentId)}`);
+  const has=step=>step.agentId===agentId||step.members?.includes(agentId);
+  const index=turns.findIndex(({tools})=>tools.some(has));
+  const target=index>=0&&$(`inline-${index}-${turns[index].tools.findIndex(has)}`);
   if(!target)return false;
   panels?.showChat();
   openTargets([target]);
