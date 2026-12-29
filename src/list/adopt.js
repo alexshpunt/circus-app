@@ -3,9 +3,9 @@
 const createRows = require('list/rows');
 const createCopy = require('list/copy');
 const createListClient = require('list/client');
+const {same} = require('list/same');
 
 const RETRY_MS = 5000;
-const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 
 /** What Core has in another way than the window sent it. sent, parts: as in the import. gone: the IDs in Core that were deleted there. inside: the IDs of all rows that the window sent. rows: those of Core. find(id): the ID there. */
 function faultsOf({sent,gone,inside,parts,rows,copy,find}) {

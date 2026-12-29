@@ -1,7 +1,14 @@
 // Stands in for the list of Circus Core: the requests of /list, with the same answers as list/edit.rs and list/merge.rs there.
 import { randomUUID } from 'node:crypto';
 
+// WebView2 gives each answer with its keys in the order of the alphabet.
+const carried = value => Array.isArray(value) ? value.map(carried) : value && typeof value === 'object'
+  ? Object.fromEntries(Object.keys(value).sort().map(key => [key,carried(value[key])])) : value;
 export function createListCore() {
+  const core = createCore(),{ask} = core;
+  return Object.assign(core,{ask:async request => carried(await ask.call(core,request))});
+}
+function createCore() {
   const about = {list:randomUUID(),generation:randomUUID(),rev:1000},applied = new Map(),imports = new Map();
   let rows = new Map(),parts = new Map(),removed = new Map(),imported = new Map(),before;
   const ownerOf = identity => identity && [...rows.values()].find(row => row.identity === identity)?.id;

@@ -9,7 +9,7 @@
 //   {op:'move', id, parent, before}
 //   {op:'remove', id}   with all below it. compare() never makes it: a row that is missing can be a fault.
 
-const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+const {same} = require('list/same');
 const isEmpty = value => value === undefined || value === null || value === false || value === '';
 const withValues = fields => Object.fromEntries(Object.entries(fields).filter(([,value]) => !isEmpty(value)));
 

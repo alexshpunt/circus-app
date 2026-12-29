@@ -2,6 +2,7 @@
 // draft; comment/<id>: a comment on a file or a page; picture/<hash>: the picture of such comments; extension/<name>/<key>:
 // data that an extension keeps for the chat, with null in place of the ID of the chat, because each window has its own IDs.
 const extensionData = require('extensions/stored');
+const {same:isSameValue,textOf:orderedText} = require('list/same');
 
 // The files of a draft are only in the page where the user added them.
 function withoutFiles({content,...node}) {
@@ -85,5 +86,5 @@ function chatParts(item) {
 }
 // Each window chooses for itself how it shows the text, so `rich` alone is no change. The key of a picture is its content.
 const contentKey = (key, value) => !value ? '' : key.startsWith('picture/') ? key
-  : key === 'draft' ? JSON.stringify([value.text ?? '',value.quoted]) : JSON.stringify(value);
+  : key === 'draft' ? orderedText([value.text ?? '',value.quoted]) : orderedText(value);
 const isSamePart = (key, one, other) => contentKey(key,one) === contentKey(key,other);

@@ -5,6 +5,7 @@
 // the window: a field that the window changed for itself, such as a model that its agent does not have, stays as it is.
 const createRows = require('list/rows');
 const createIds = require('list/ids');
+const {same,textOf} = require('list/same');
 
 const RETRY_MS = 5000;
 const partKey = ({row,key}) => JSON.stringify([row,key]);
@@ -82,7 +83,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       const key = partKey(part);
       if (compared.has(key) && compared.get(key) === part.value) return false;
       compared.set(key,part.value);
-      const text = JSON.stringify(part.value);
+      const text = textOf(part.value);
       if (text === shownParts.get(key)) return false;
       shownParts.set(key,text);
       return true;
@@ -163,7 +164,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
   // What the window changes next in this part began from this value. If another window was faster, the number does not fit.
   function goOn(part, rev) {
     const known = copy.part(part.row,part.key);
-    const now = known && JSON.stringify(known.value) === JSON.stringify(part.value) ? known.rev : rev;
+    const now = known && same(known.value,part.value) ? known.rev : rev;
     began.set(partKey(part),now);
     eachQueued(change => isSamePart(change,part) ? {...change,from:now} : change);
   }
@@ -228,7 +229,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     for (const operations of copy.takeOver()) {
       for (const [key,{row,key:name,value,keep_days}] of partsIn(operations)) {
         const mine = own.get(key);
-        if (!mine || JSON.stringify(mine.value) === JSON.stringify(value)) continue;
+        if (!mine || same(mine.value,value)) continue;
         const {was = null} = operations.flatMap(({changes}) => changes).find(change => isSamePart(change,mine));
         const joined = merge({row:ids.ownOf(row),key:name,own:mine.value,other:value,base:was});
         // It stands behind both, so it gets its number from them. See goOn().
@@ -244,7 +245,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
      * A change of a part there can have `was`: the value that it began from. */
     open({rows,parts,operations = []}) {
       shown.compare(rows);
-      for (const part of parts) shownParts.set(partKey(part),JSON.stringify(part.value));
+      for (const part of parts) shownParts.set(partKey(part),textOf(part.value));
       operations.forEach(this.change);
       takeOver();
       isOpen = true;
@@ -258,7 +259,7 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
       const own = changes.map(change => {
         if (change.op !== 'part') return ids.forCore(change.identity && change.op === 'set' ? {...change,was:known.get(change.id)?.identity ?? null} : change);
         const key = partKey(change),{was = JSON.parse(shownParts.get(key) ?? null)} = change,part = ids.forCore(change);
-        shownParts.set(key,JSON.stringify(change.value));
+        shownParts.set(key,textOf(change.value));
         compared.delete(key);
         return {...part,from:began.get(partKey(part)) ?? 0,was};
       });

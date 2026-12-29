@@ -597,6 +597,9 @@
   "back-icon": [
     "../../back-icon.js"
   ],
+  "list/same": [
+    "../../list/same.js"
+  ],
   "list/rows": [
     "../../list/rows.js"
   ],

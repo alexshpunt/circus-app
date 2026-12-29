@@ -1,3 +1,5 @@
+const {same} = require('list/same');
+
 /** What the text has more than the text that both windows began from. */
 function addedTo(text, base) {
   const most = Math.min(text.length,base.length);
@@ -7,7 +9,7 @@ function addedTo(text, base) {
   return text.slice(start,text.length - end).trim();
 }
 
-const isSame = (draft, base) => draft.text === base?.text && JSON.stringify(draft.quoted) === JSON.stringify(base.quoted);
+const isSame = (draft, base) => draft.text === base?.text && same(draft.quoted,base.quoted);
 
 /**
  * Two windows changed the same draft: {text, rich, quoted}, or null without one. base: the draft that both began from.

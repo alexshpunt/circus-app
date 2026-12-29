@@ -3,9 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load-modules.mjs';
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
-const createRows = createRequire(import.meta.url)('../src/list/rows.js');
+const createRows = load('list/rows');
 const source = ['operations','chat-parts','shared-parts'].map(name => readFileSync(new URL(`../src/sidebar/${name}.js`,import.meta.url),'utf8')).join('\n');
 
 /** The sidebar with one chat. told: its operations as [name, fields of the change]. */

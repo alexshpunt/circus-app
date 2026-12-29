@@ -89,7 +89,7 @@ function setRow(item, fields) {
   if ('asleep' in fields) item.awake = !fields.asleep;
   if (fields.read) readUntil(item,fields.read);
   if (!whole.harness || !PLACE.concat('name').some(name => name in fields)) return;
-  const isOther = before.session !== whole.session || !whole.session && JSON.stringify(before.fork) !== JSON.stringify(whole.fork);
+  const isOther = before.session !== whole.session || !whole.session && !isSameValue(before.fork,whole.fork);
   if (isOther) return openAgain(item,storedChat(whole));
   setPlace(item,whole,fields);
 }

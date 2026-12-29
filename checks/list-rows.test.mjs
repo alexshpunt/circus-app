@@ -1,9 +1,9 @@
 // The rows of the list, without a browser: which changes lead from one list to another.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import { load } from './load-modules.mjs';
 
-const createRows = createRequire(import.meta.url)('../src/list/rows.js');
+const createRows = load('list/rows');
 const project = (id, parent = null, fields = {}) => ({id,kind:'project',parent,fields:{name:id,...fields}});
 const chat = (id, parent = null, fields = {}, identity) => ({id,kind:'chat',parent,fields:{name:id,...fields},identity});
 const start = (...rows) => {

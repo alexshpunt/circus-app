@@ -140,7 +140,7 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 - The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
 - Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
 
-[core-update](../checks/core-update.cjs) uses the same parts with a Circus Core from before this version. Its release does not come at first. The chats work, and the update comes during the work of an agent.
+[core-update](../checks/core-update.cjs) uses the same parts with a Circus Core from before this version. Its release does not come at first. The chats work, and the update comes during the work of an agent. The list of the window goes to the core only after it.
 
 [shared-list](../checks/shared-list.cjs) uses the same parts with a second app: another page with a watcher and a profile of its own on the same core. It checks that both show the same projects, chats, drafts, comments and questions.
 
