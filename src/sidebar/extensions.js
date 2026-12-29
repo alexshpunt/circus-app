@@ -135,7 +135,7 @@ function connectExtensions(switches) {
     changedPlaces.add(placeKey(place));
     tellSoon();
   });
-  return require('extensions/window')({builtIn:require('extensions/built-in'),switches,agents:shell.agents,addButton:addHeadButton,
+  return require('extensions/window')({builtIn:require('extensions/built-in'),packages:() => shell.agents?.extensions() ?? [],switches,agents:shell.agents,addButton:addHeadButton,
     openPage:(name, id) => chat().demo.openPage(name,id),
     chats:{
       list:() => topics(state.root).map(({id}) => id),
