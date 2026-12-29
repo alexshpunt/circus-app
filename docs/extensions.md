@@ -158,7 +158,7 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **A reaction is a small answer.** The user puts an emoji under an answer with the button next to Copy, and the agent puts one on a message of the user with `hc emoji react`. Each side has one emoji on a message. A press on it takes it back. It is a tinted plate with the mark of who put it, as in Telegram, because an emoji alone in the row of buttons looks like one more button. The emoji is [measured](../src/built-in/emoji/centered-sign.js), because the font does not put it in the middle.
 - **A reaction of the user wakes the agent.** It gets the emoji with the start of its answer, because 👍 is often the yes to a question. The notice goes three seconds after the press, so a wrong press costs nothing. To take a reaction back later is silent.
 - **The chat shows this notice as a step**, because the user did not write it.
-- **The agent searches and downloads GIFs** with `hc gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path.
+- **The agent searches and downloads GIFs** with `hc gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `hc gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design.md#files-and-pages-in-an-answer).
 - **The prototype has samples** and no network.
 
 ### Spoken messages

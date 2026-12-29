@@ -28,6 +28,7 @@ module.exports = function createContents() {
    *   bar               the bar in `.review-head` for the buttons, if the view has several. It has the drawing tools always.
    *   stage             the element with the documents
    *   room              where the window of a comment can stand, by default the stage
+   *   before            the button of the bar that stands after those of the comments, by default none
    *   current()         the document that the user sees: {name, page, places}, see contents/places.js
    *   docs()            all documents, by default only the current one
    *   isShown()         whether the user sees the view
@@ -169,3 +170,4 @@ module.exports = function createContents() {
   return {add,checkFree,provide,follow,collect,takeUnsent,createShelf,
     commentStep:step => annotator?.commentStep(step),saved:() => annotator?.saved() ?? [],format:marks => annotator?.format(marks) ?? ''};
 };
+module.exports.EMPTY = EMPTY;

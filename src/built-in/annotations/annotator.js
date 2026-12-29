@@ -26,7 +26,8 @@ module.exports = ({feedback,snapshots,Pop,composerIcon}) => function annotate(co
   const counter = element(buttons.counter);
   const list = element('<div class="review-list" hidden aria-label="Annotations"></div>');
   const bar = content.bar ?? root.querySelector('.review-head .review-bar'),controls = [inspect,counter].filter(Boolean);
-  bar?.append(...controls);
+  if (content.before) content.before.before(...controls);
+  else bar?.append(...controls);
   bar?.closest('.review-head').after(list);
 
   const isReady = () => content.isReady?.() ?? true;

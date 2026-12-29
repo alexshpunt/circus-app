@@ -113,6 +113,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
+- Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
@@ -151,7 +152,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - While an agent [speaks](./extensions.md#spoken-messages), its card says **Speaking** and has a button that stops it. The button stays in sight, because the sound comes without a press and must end with one.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.
 - A background question counts until the user answers it or closes it in the Inbox. The agent works on without the answer, so its next steps move the question out of sight, and without the mark the user does not notice it.
-- A folded project shows the most urgent state inside.
+- A folded project shows the most urgent state inside. So does each helper of [a folded chat](./helpers.md), for all helpers below it.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
 ## The chat and History
@@ -170,8 +171,13 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **Everything in an answer can be copied and expanded**, because a thing that the user sees but cannot take or read whole is only half there. One element frames all of it, [insert.js](../src/embeds/insert.js), and owns the buttons: the name, the lines or the size, the folder or the words of the agent, then **Expand**, **Open** and **Copy**. The bar is the one of Files. Copy is always the last on the right.
 - **Copy gives the source** and not what the box shows: all lines of the range, the Markdown, the HTML, the picture itself. A film, a sound, a folder and an unknown file give their path. If the clipboard is blocked, a message says so.
 - **Expand opens the content in its place**, at its full height and without a scroll bar inside. It is there only when the box hides a part. The header stays at the top of the chat meanwhile, and does not move when the content closes. What is open stays open while the agent goes on.
+- **Everything in an answer takes comments and drawings**, with the buttons and the window of Files, in the header before Copy. The user need not open a file or a mockup elsewhere to say what is wrong with it. A text, a code and a page take them where they stand. A page keeps what the user did in it, so a comment can be about the second step of a mockup.
+- A picture, a film and a sound first open and play as usual. **Comment** in the header puts the viewer of Files into their place, and the second press takes it away.
+- A comment on a file belongs to the file: Files shows it too, and an edit is in both. A page that is in no file is “Title” in the chat for the agent.
+- A question, a folder, an unknown file, a small picture without the header and a chat that is only to read take no comments of their own.
 - A new kind of content goes into [kinds.js](../src/embeds/kinds.js), and says only what it shows and what Copy gives. [The check](../checks/embeds-kinds.cjs) takes the kinds from there and fails without both actions.
 - Without the header: an option of a question, because the whole row is one button, and a picture in a link, in a cell of a table or with a width under 160 px, because the bar has no room. The menu of the right button copies such a picture.
+- **A decoration has no frame.** With `<img frame="none">` the agent puts a picture into the text as a part of it: no header, no buttons, and a press does not enlarge it. The words of the agent show under the pointer. It is for a GIF, which in a frame looked like an attached file. A picture that the user must examine keeps its frame, because without it there is no Open, Copy or comment.
 - A quote in the text has only Copy next to it, as a table.
 - **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
 - An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
@@ -185,7 +191,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
-- **A closed tab stops no agent.** × on a tab closes the view. Only the menu of a chat or a project in the sidebar stops the agent and moves the chat to the [archive](#archive) or deletes it.
+- **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
@@ -206,19 +212,20 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 ## Archive
 
-**Archive** in the menu of a chat closes it. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
+**Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
 
 **Archive** in the menu of a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
 
-- **A row in use has no button that closes it.** An × stood next to each name, and a press by mistake stopped an agent or a whole project. So **Archive** and **Delete** are only in the menu of the right button. Only the rows in the archive have a trash, because their agents have stopped.
+- **Only a chat that rests has ×.** It shows on hover and closes the chat with its helpers in one press, so the user can clear finished chats fast. An × stood next to each name before, and a press by mistake stopped an agent or a whole project. So there is no × while the chat or one of its helpers works, runs a terminal, waits for the user, speaks, starts, stops or is not connected yet. It comes and goes with this state. If work starts at the moment of the press, the question about the work comes.
+- **A project in use has no ×,** because it holds many chats. It closes only from the menu of the right button. The rows in the archive have a trash.
 - **An agent that works never stops without a question.** Archive and Delete of a chat or a project ask each time, and this question has no **Don’t ask again** and no switch in the settings. An agent works while it has a turn, waits for the user or runs a terminal, and also while Circus is not connected to it yet, because then nobody knows. The helpers of a chat count too. If another agent starts to work while the question is open, the question comes again.
 - **What has stopped goes in one step** to the archive, because it comes back as it was.
 
 The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
-**Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
+**Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**, and × deletes too. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
 
-- Delete stops the agents and removes the chat or the project from Circus, without Undo. It asks, and the user can turn the question off for chats and projects without work in progress.
+- Delete and × stop the agents and remove the chat or the project from Circus, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
 - An agent that does not stop still brings its chat back.
 - The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash.
@@ -239,7 +246,7 @@ Circus deletes its own chat and never the session files of the agent.
 
 ## Comments on everything
 
-The user can comment on everything that the side panel shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
+The user can comment on everything that the side panel or [an answer](#files-and-pages-in-an-answer) shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 

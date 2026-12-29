@@ -15,6 +15,8 @@ import { promisify } from 'node:util';
 export const VERSION = '0.1.23-fork.771.2280';
 /** A core with an agent host names it among its features. */
 const FEATURE = 'agents';
+/** The label of a terminal with the session of the agent in it: {session}. The other agents have none. */
+const SESSION_LABELS = {pi:'herdr.pi'};
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */
 const WINDOW_BYTES = 16 * 1024 * 1024;
 
@@ -37,6 +39,23 @@ export class Core {
     // What a machine can do is known after its first connection.
     return JSON.parse(stdout).machines.map(({name,features}) =>
       ({name,...(features && !features.includes(FEATURE) && {problem:`Its Circus Core is too old. Run: hc machine update ${name}`})}));
+  }
+
+  /** Returns [{session, terminal}]: the sessions that this agent has open in terminals. The chats of Circus are not in it. */
+  async openSessions(agent, machine) {
+    const label = SESSION_LABELS[agent];
+    if (!label) return [];
+    const program = await this.#prepare();
+    const {stdout} = await run(program,['--json','ls',...(machine ? ['--on',machine] : [])]);
+    const terminals = JSON.parse(stdout).terminals.filter(terminal => terminal.agent === agent);
+    const found = await Promise.all(terminals.map(async ({address}) => {
+      const place = machine && !address.includes('/') ? `${machine}/${address}` : address;
+      // A terminal can end in the meantime.
+      const answer = await run(program,['--json','get',place]).catch(() => {});
+      const told = answer && JSON.parse(answer.stdout).labels?.[label];
+      return told && {session:JSON.parse(told).session,terminal:address};
+    }));
+    return found.filter(Boolean);
   }
 
   /** Connects to the host of this computer or of a machine. A missing host starts. */

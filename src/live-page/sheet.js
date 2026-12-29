@@ -48,7 +48,8 @@ module.exports = function createSheet({place,tell,focus,picture,lost,givesWay = 
     };
     page.onfocus = () => {if (!aside) focus()};
     page.addEventListener('wheel',event => {
-      if (!aside || event.ctrlKey) return;
+      // A page in a text shows all of itself, so there the wheel moves the text.
+      if (!aside || event.ctrlKey || entry.flows && page.scrollHeight <= page.clientHeight + 1) return;
       event.preventDefault();
       const box = page.getBoundingClientRect(),scale = box.width / page.offsetWidth || 1,line = event.deltaMode ? 40 : 1;
       tell({scroll:[(event.clientX - box.left) / scale,(event.clientY - box.top) / scale,event.deltaX * line,event.deltaY * line]});

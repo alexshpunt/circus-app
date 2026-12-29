@@ -8,12 +8,12 @@ module.exports = `
 .reply-embed.framed:last-child {margin-bottom:0}
 /* The bar is the one of Files, and the words stand 12px from its edge, as the text below them. */
 .embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text)}
-.embed-head:last-child {border-bottom:0;border-radius:6.6px}
+.embed-top:last-child>.embed-head {border-bottom:0;border-radius:6.6px}
 /* The way back stays in view while the user reads a long content. */
-.is-open>.embed-head {position:sticky;top:0;z-index:2;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--bg))}
+.is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--bg))}
 .ask .reply-embed {--ground:color-mix(in srgb,var(--call) 13%,var(--bg))}
 .ask .embed-text pre {max-height:none}
-.embed-name.embed-name {flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
+.embed-name.embed-name {flex:0 1 auto;min-width:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
 a.embed-name:not(:hover) {text-decoration:none}
 .embed-range {flex:none;margin-left:8px;color:var(--ink-secondary);font-size:12px;font-variant-numeric:tabular-nums}
 .embed-head small {flex:1 1 0;min-width:0;margin-inline:8px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
@@ -21,6 +21,22 @@ a.embed-name:not(:hover) {text-decoration:none}
 .embed-body {border-radius:0 0 6.6px 6.6px;overflow:hidden}
 .embed-body:has(>.embed-text) {max-height:320px;overflow:auto}
 .is-open>.embed-body:has(>.embed-text) {max-height:none;overflow:hidden}
+/* A place in a text can be lower than the tools of the pen, so they move the content and do not cover it. */
+.embed-top>.picture-bar.over {position:relative;inset:auto;background:none;box-shadow:none;clip-path:none}
+.embed-top.review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:5px}
+/* The comments of Files (document-review/review.css), in a place that is as high as its content. */
+.reply-embed>.review-list {max-height:160px}
+.embed-body.review-page {position:relative;height:auto;scrollbar-gutter:auto;overscroll-behavior:auto}
+.embed-body.review-page>.embed-text.md {max-width:none;margin:0;padding:6px 12px;line-height:inherit}
+#main .embed-body.diff-page {padding:0}
+.embed-body>.review-stage {flex:none}
+.embed-body:has(>.review-stage) {border-radius:0 0 6.6px 6.6px}
+@container (max-width:620px) {
+  .embed-head .inspect-name {display:none}
+}
+@container (max-width:420px) {
+  .embed-head .embed-comment-name {display:none}
+}
 .embed-body:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .embed-text.md {padding:6px 12px}
 :is(#main,.window-page) .embed-text.code-rows {background:none}
@@ -29,6 +45,11 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed .embed-media :is(img,video) {display:block;width:auto;height:auto;max-width:100%;max-height:480px;margin:0;border-radius:6.6px}
 .reply-embed.is-open .embed-media :is(img,video) {max-height:none}
 .reply-embed .embed-media img {box-shadow:0 0 0 1px var(--hairline);cursor:zoom-in}
+/* A picture without a frame is a part of the text, so a press does nothing. */
+.reply-embed[data-frame=none] {margin-bottom:.65em}
+.reply-embed[data-frame=none]:last-child {margin-bottom:0}
+.reply-embed[data-frame=none] .embed-media {width:fit-content;max-width:100%}
+.reply-embed[data-frame=none] .embed-media img {box-shadow:none;cursor:auto}
 .reply-embed audio {display:block;width:min(100%,420px)}
 /* A bubble is as wide as its content, so a part of its width would be nothing. */
 .bubble .embed-sound {width:420px;margin:0}
@@ -38,8 +59,12 @@ a.embed-name:not(:hover) {text-decoration:none}
 .reply-embed.reply-embed.attached {display:inline-block;vertical-align:middle}
 .reply-embed.attached>:is(img,.resource) {margin-block:0}
 .embed-page {position:relative}
-.embed-page iframe {display:block;width:100%;border:0}
-.embed-page iframe.starting {position:absolute;visibility:hidden}
+.embed-page>.review-page {scrollbar-gutter:auto;overscroll-behavior:auto}
+.embed-page>.review-page.starting {position:absolute;width:100%;visibility:hidden}
+/* It has the size of the page, and not of a picture in a text. */
+.reply-embed .embed-page .site-picture {max-width:none;max-height:none;margin:0;border-radius:0}
+/* The colors of the text around such a page show through it. */
+.embed-page:not(.from-file)>.review-page>iframe {background:none}
 /* The edge of the box stays visible around the white page. */
 .embed-page.from-file {background:#fff}
 .framed .embed-page.from-file {margin:0 1px 1px}

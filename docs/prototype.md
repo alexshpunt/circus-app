@@ -18,7 +18,7 @@ In the browser without the test sidebar, the title bar centers the session name 
 
 [Open Recent](http://localhost:41783/#recent) starts a replay with both menus open. To open them yourself, open the main menu and hover over **Open Recent**. Pick one of the ten most recent sessions. **This window** marks the active one.
 
-Choose **More…** or press Ctrl+R to search all 13 examples. Try typing `keyboard` and pressing Enter. **Keyboard shortcuts** opens in another window and moves to the top of the recent list. Reload the page to reset the examples.
+Choose **More…**, or press Ctrl+R in a running chat, to search all 13 examples. Try typing `keyboard` and pressing Enter. **Keyboard shortcuts** opens in another window and moves to the top of the recent list. Reload the page to reset the examples.
 
 The standalone file and `--demo` use [three synthetic turns](../src/example.json) with 14 tool calls. Without `--demo`, the server uses `.local/session.json` if present and otherwise uses the example. It assembles the page in memory and listens on loopback only. The optional recording includes private messages, commands and screenshots. Do not forward the port, save the served page for distribution or commit the recording.
 

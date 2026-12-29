@@ -332,6 +332,18 @@
   "real/older-turns": [
     "../../real/older-turns.js"
   ],
+  "real/earlier-sessions": [
+    "../../real/earlier-sessions.js"
+  ],
+  "open-session/index": [
+    "../../open-session/index.js"
+  ],
+  "open-session/question": [
+    "../../open-session/question.js"
+  ],
+  "open-session/samples": [
+    "../../open-session/samples.js"
+  ],
   "real/opening": [
     "../../real/opening.js"
   ],
@@ -403,6 +415,9 @@
   ],
   "settings/archive": [
     "../../settings/archive.js"
+  ],
+  "settings/helpers": [
+    "../../settings/helpers.js"
   ],
   "updates/source": [
     "../../updates/link.js",
@@ -569,6 +584,8 @@
     "../../sidebar/chat-look.js",
     "../../sidebar/agents.js",
     "../../sidebar/helpers.js",
+    "../../sidebar/helper-look.js",
+    "../../sidebar/folded.js",
     "../../sidebar/question.js",
     "../../sidebar/keep-closed.js",
     "../../sidebar/archive.js",
@@ -768,6 +785,9 @@
   ],
   "embeds/index": [
     "../../embeds/index.js"
+  ],
+  "embeds/comments": [
+    "../../embeds/comments.js"
   ],
   "embeds/insert": [
     "../../embeds/insert.js"

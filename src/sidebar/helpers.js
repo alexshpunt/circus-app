@@ -11,53 +11,9 @@ function standsAlone(chat) {
 const helpersOf = chat => chat.children.filter(helper => helper.harness && !helper.gone && !standsAlone(helper));
 const helperCount = count => count === 1 ? '1 helper' : count+' helpers';
 
-// The icons of a folded chat: the helpers that need the user come first.
-const URGENCY = ['needs','failed','done','frozen','working'];
-const ICONS = 2;
-function urgency(chat) {
-  const at = URGENCY.indexOf(agentState(chat));
-  return at < 0 ? URGENCY.length : at;
-}
-function helperIcon(helper) {
-  const {classes,title} = topicState(helper);
-  return `<button class="dot ${classes}${helper === state.selected ? ' on' : ''}" data-id="${helper.id}" data-action="open" title="${esc(title)}" aria-label="${esc(title)}">${light}${chatIcon(helper)}</button>`;
-}
-// Answers with the icons and the room that they take from the row.
-function foldedHelpers(chat, helpers) {
-  // The word about the owner itself takes the place of one icon.
-  const count = topicState(chat).word ? 1 : ICONS;
-  const first = helpers.toSorted((a,b) => urgency(a)-urgency(b)).slice(0,count);
-  const number = `<span class="number" title="${helperCount(helpers.length)}">${helpers.length}</span>`;
-  return {room:first.length*30+34,
-    icons:`<span class="dots" data-id="${chat.id}">${first.map(helperIcon).join('')}<span class="last">${number}${rowAction(chat)}</span></span>`};
-}
-function foldButton(chat, helpers) {
-  const title = `${chat.expanded ? 'Hide' : 'Show'} ${helperCount(helpers.length)} of ${chat.name}`;
-  return `<button class="fold" data-action="fold" aria-expanded="${chat.expanded}" title="${esc(title)}" aria-label="${esc(title)}">${chevron()}</button>`;
-}
-// The icons on the screen. The light that is on is no change.
-const drawn = new Map();
-const withoutLight = icons => icons.replaceAll(' steady','');
 function ownerEntry(chat, helpers) {
-  const fold = foldButton(chat,helpers);
-  if (chat.expanded) return `<div class="entry project owner">${topicRow(chat,{fold})}<div class="children">${helpers.map(entry).join('')}</div></div>`;
-  const {room,icons} = foldedHelpers(chat,helpers);
-  drawn.set(chat.id,withoutLight(icons));
-  return `<div class="entry folded">${topicRow(chat,{fold,room})}${icons}</div>`;
-}
-// The order of the icons follows the states, so they are drawn again. The focus stays on its button.
-function patchFolded() {
-  for (const old of tree.querySelectorAll('.dots')) {
-    const chat = get(old.dataset.id),{room,icons} = foldedHelpers(chat,helpersOf(chat));
-    old.parentElement.querySelector('.row').style.paddingRight = room+'px';
-    if (drawn.get(chat.id) === withoutLight(icons)) continue;
-    drawn.set(chat.id,withoutLight(icons));
-    const focused = old.contains(root.activeElement) && root.activeElement.closest('[data-id]').dataset.id;
-    old.insertAdjacentHTML('afterend',icons);
-    const next = old.nextElementSibling;
-    old.remove();
-    if (focused) (next.querySelector(`.dot[data-id="${focused}"]`) ?? next.previousElementSibling.querySelector('.primary')).focus();
-  }
+  if (!chat.expanded) return foldedEntry(chat,helpers);
+  return `<div class="entry project owner">${topicRow(chat,{fold:foldButton(chat,helpers)})}<div class="children">${helpers.map(entry).join('')}</div></div>`;
 }
 
 // Each chat on the screen names its owner.

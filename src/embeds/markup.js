@@ -73,12 +73,14 @@ module.exports = function addTo(md) {
     const element = new DOMParser().parseFromString(text,'text/html').querySelector([...MEDIA].join());
     const address = element?.getAttribute('src')?.trim(),words = element?.getAttribute('alt') || element?.title || '';
     if (!address) return '';
-    if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words,width:parseInt(element.getAttribute('width')),height:parseInt(element.getAttribute('height'))},'span');
-    return pictureOf(env,address,words);
+    // A picture without a frame is a part of the text, such as a GIF.
+    const frame = element.localName === 'img' && element.getAttribute('frame')?.trim().toLowerCase() === 'none' && 'none';
+    if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words,frame,width:parseInt(element.getAttribute('width')),height:parseInt(element.getAttribute('height'))},'span');
+    return pictureOf(env,address,words,frame);
   }
   // A picture of the web stays a link, so an answer calls no server.
-  function pictureOf(env,address,words) {
-    if (/^data:image\/(png|jpeg|gif|webp);/i.test(address)) return embed(env,{embed:'data',path:address,words},'span');
+  function pictureOf(env,address,words,frame) {
+    if (/^data:image\/(png|jpeg|gif|webp);/i.test(address)) return embed(env,{embed:'data',path:address,words,frame},'span');
     return WEB.test(address) ? `<a href="${escape(address)}" target="_blank" rel="noopener noreferrer">${escape(words || address)}</a>` : escape(words || address);
   }
   // A name in angle brackets, such as Vec<String>, is a text.

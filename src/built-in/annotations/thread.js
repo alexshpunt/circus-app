@@ -34,7 +34,8 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     return createWindow.besideWords(box,{rects:rects.length?rects:[target.getBoundingClientRect()],frame,zoom,kept});
   }
   function follow(e){
-    if(!current||e.target!==(current.doc.scroller||current.doc.page))return;
+    // Also the text around the document scrolls, such as the chat around a file in an answer.
+    if(!current||!e.target.contains(current.doc.scroller||current.doc.page))return;
     const r=(current.range||current.target).getBoundingClientRect(),frame=stage.getBoundingClientRect();
     if(!popup.isExpanded()&&(r.bottom<frame.top||r.top>frame.bottom))close();else popup.position();
   }

@@ -40,6 +40,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
     counter.setAttribute('aria-label','Annotations: '+annotations.length);
     const top=list.scrollTop;
     for(const a of annotations){
+      if(a.mark)a.known??=a.mark.comment;
       if(!a.row){
         a.row=document.createElement('button');
         a.row.innerHTML='<span></span><bdi></bdi><small></small>';
@@ -109,7 +110,13 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
 
   function sync(){
-    for(const a of annotations)if(a.mark?.sent&&a.text===a.mark.comment)a.text='';
+    for(const a of annotations){
+      if(a.mark?.sent&&a.text===a.mark.comment)a.text='';
+      if(!a.mark||a.mark.sent)continue;
+      // The user changed this comment in another view.
+      if(a.text===a.known)a.text=a.mark.comment;
+      a.known=a.mark.comment;
+    }
     const retained=new Set(documents.entries());
     for(const a of [...annotations])if(a.mark&&!retained.has(a.mark)){
       if(active===a)close();

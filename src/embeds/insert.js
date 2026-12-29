@@ -33,7 +33,7 @@ module.exports = function createInserts({icon,give,changed}) {
    * path, line: the file, or name: words in its place. range: such as "lines 3–9". note: the folder or the words of the agent.
    * file: what `openWith` opens. copies: the tooltip of Copy, and copy() resolves with a text or a picture.
    * view: {element, isCut(), open(isOpen)}. isCut says that the small box hides a part, open shows all of it or not.
-   * Returns the parts of the place, and update() for a content that changed its size.
+   * Returns the parts of the place, the button that stays last, and update() for a content that changed its size.
    */
   return function insert({path,line,name,range,note,file,openWith,copies,copy,view,isOpen = false,onOpen}) {
     const head = create('div',{className:'embed-head review-bar'},path ? linkTo(path,line) : create('span',{className:'embed-name',textContent:name}));
@@ -49,24 +49,25 @@ module.exports = function createInserts({icon,give,changed}) {
     head.append(grow,plate,copyButton);
     if (file && openWith) openWith.button(plate,() => file)();
     copyButton.onclick = () => give(copy);
-    if (!view) return {parts:[head],update() {}};
+    // The list of the comments and the drawing tools come next to the bar, as in Files.
+    const top = create('div',{className:'embed-top review-head'},head);
+    if (!view) return {parts:[top],last:copyButton,update() {}};
 
     const body = create('div',{className:'embed-body'},view.element);
     const isCut = view.isCut ?? (() => body.scrollHeight > body.clientHeight + 1);
     function update() {
-      const box = head.parentElement;
+      const box = top.parentElement;
       if (!box) return;
       box.classList.toggle('is-open',isOpen);
       grow.hidden = !isOpen && !isCut();
       grow.innerHTML = (isOpen ? 'Collapse' : 'Expand') + chevron();
       grow.title = isOpen ? 'Back to the small box' : 'Show all of it here';
       grow.setAttribute('aria-expanded',isOpen);
-      // The arrow keys scroll what does not fit.
-      if (view.scrolls && !grow.hidden && !isOpen) body.tabIndex = 0;
-      else body.removeAttribute('tabindex');
+      // The arrow keys scroll what does not fit. A comment gives the focus back to its text.
+      body.tabIndex = view.scrolls && !grow.hidden && !isOpen ? 0 : -1;
     }
     grow.onclick = () => {
-      const box = head.parentElement,scroller = scrollerOf(box),before = head.getBoundingClientRect().top;
+      const box = top.parentElement,scroller = scrollerOf(box),before = head.getBoundingClientRect().top;
       // An answer that goes on does not push away what the user opens.
       if (!isOpen) reveal(head,head,{hold:true});
       isOpen = !isOpen;
@@ -82,7 +83,7 @@ module.exports = function createInserts({icon,give,changed}) {
     if (isOpen) view.open?.(true);
     updates.set(body,update);
     widths.observe(body);
-    return {parts:[head,body],update};
+    return {parts:[top,body],last:copyButton,update};
   };
 };
 Object.assign(module.exports,{create,linkTo});

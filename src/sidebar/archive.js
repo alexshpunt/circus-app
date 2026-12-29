@@ -1,5 +1,5 @@
 // Archive in the menu of a chat closes it: its agent stops, and the chat goes to the archive of its project.
-// From there the user opens it again or deletes it.
+// From there the user opens it again or deletes it. × on the row of a chat that rests does the same in one press.
 
 // The chats whose agents stop right now, each with the end of its stop.
 const stopping = new Map();
@@ -91,6 +91,9 @@ function workOf(item) {
   // After a start of the window an agent can work before its chat hears of it.
   return shell.isReal(item) && !openedChats.has(item.id) ? 'is not connected yet and can have work in progress' : '';
 }
+// Nothing goes on in the chat and in its helpers. A question to the user stays open also while its agent sleeps.
+const rests = item => !isLauncher(item) && !item.launching && !item.forking && [item,...workersOf(item)].every(chat =>
+  !workOf(chat) && agentState(chat) !== 'needs' && !stopping.has(chat) && !activities.has(chat.id));
 const activeIn = item => (item.type === 'group' ? topics(item) : [item,...workersOf(item)]).filter(workOf);
 // An agent can start to work while the question is open. Then the question comes again and names it.
 function unlessNewWork(item, askAgain, run) {
@@ -108,6 +111,8 @@ function closeChat(item) {
   if (!text) return archiveChat(item);
   ask({item,label:'Archive chat',text,yes:'Stop and archive',run:unlessNewWork(item,closeChat,() => archiveChat(item))});
 }
+// ×. Without the archive it deletes, and the settings tell if it asks.
+const dismissChat = item => keepsClosed() ? closeChat(item) : askToDelete(item);
 // The agent of a chat outside the archive stops first. If it does not stop, the chat comes back instead.
 async function deleteChat(item) {
   if (!item.parked && !await leave(item,archiveChat)) return;
