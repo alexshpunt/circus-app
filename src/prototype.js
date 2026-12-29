@@ -533,6 +533,7 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
       if(!review)return toast('No view can show this comment now. Its extension can be off in Settings.');
       review.reveal(mark);
     },
+    has:mark=>reviews().some(review=>review.has(mark)),
     sync:()=>reviews().forEach(review=>review.sync()),
     picture(marks){
       let picture;

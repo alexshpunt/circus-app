@@ -3,7 +3,7 @@
   "private": true,
   "circus": {
     "name": "questions",
-    "title": "Questions and Inbox",
+    "title": "Questions, Inbox and Resources",
     "extensions": [
       "./index.js"
     ],
@@ -41,7 +41,9 @@
     "form.js",
     "context.js",
     "blocks.js",
-    "tab.js",
+    "found.js",
+    "resources.js",
+    "export.js",
     "styles.js"
   ]
 }

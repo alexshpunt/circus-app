@@ -85,6 +85,12 @@
   "copy-block": [
     "../../copy-block.js"
   ],
+  "save-file": [
+    "../../save-file.js"
+  ],
+  "zip": [
+    "../../zip.js"
+  ],
   "picture-menu": [
     "../../picture-menu.js"
   ],
@@ -824,6 +830,9 @@
   ],
   "message/file-label": [
     "../../message/file-label.js"
+  ],
+  "embeds/named": [
+    "../../embeds/named.js"
   ],
   "embeds/page": [
     "../../embeds/page.js"

@@ -5,10 +5,12 @@ const core=require('./core');
 module.exports=function startComments(){
   const {chat,chatPlaces,marks,views,draftEditor,renderComposer,composerIcon,chevron}=core;
   const drafts=()=>marks.filter(m=>!m.sent);
+  // The comments on the text of the chat: those of the message and those in an answer.
+  const inChat=()=>[...marks,...core.chatMarks()];
   const meaning=r=>({'❓':'Explain this','🚫':'Exclude this'}[r]||r);
   const drawings=require('./drawing')(core);
   const pictureOf=marks=>marks[0].anchor?.shot&&drawings.picture(marks)||views.picture(marks);
-  const shared={...core,drafts,meaning,revealDocument:views.reveal,syncDocument:views.sync,
+  const shared={...core,drafts,inChat,meaning,revealDocument:views.reveal,syncDocument:views.sync,
     attachPicture(marks){const picture=pictureOf(marks);return picture&&draftEditor.attachImage(picture.name,picture.url)},
     quotePicture:(mark,owner)=>require('./quoted-picture').quotePicture(mark,owner,{pictureOf,swap:draftEditor.swapImage})};
   const openEditor=(...args)=>editor.openEditor(...args);
@@ -18,9 +20,18 @@ module.exports=function startComments(){
   });
   const editor=require('./editor')({...shared,selection,collection});
   const {documents,format}=collection;
+  function refreshChat(){
+    for(const row of chat.children)selection.refresh(row);
+    selection.lights();
+  }
+  function reveal(mark){
+    if(!mark.artifact)selection.reveal(mark);
+    else if(views.has(mark))views.reveal(mark);
+    else return false;
+    return true;
+  }
   // The chat can have turns with comments from before.
-  for(const row of chat.children)selection.refresh(row);
-  selection.lights();
+  refreshChat();
   collection.updateShelf();
 
   function returned(queue){
@@ -29,7 +40,7 @@ module.exports=function startComments(){
   }
   return {
     annotate:require('./annotator')({...core,feedback:{documents},snapshots:drawings}),
-    format,saved:documents.entries,commentStep:editor.openStep,
+    format,refreshChat,reveal,saved:documents.entries,commentStep:editor.openStep,
     createShelf:options=>require('./shelf')({composerIcon,chevron,...options}),
     /** For message-parts.js in the core. */
     part:{

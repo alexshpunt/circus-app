@@ -1,5 +1,6 @@
 // The menu of the right button on a picture: in the preview, in a message, in an attachment and in a document.
 const atPointer = require('at-pointer');
+const saveFile = require('save-file');
 const PLACES = '#imageViewer,.bubble,.reply-embed,#rich,.attachments,.picture-frame,.review-page';
 
 function pictureAt(target) {
@@ -16,12 +17,7 @@ function pngOf(picture) {
 }
 /** It fails when the clipboard is not available. */
 const copyPicture = picture => navigator.clipboard.write([new ClipboardItem({'image/png':pngOf(picture)})]);
-function save(picture,name) {
-  const link = document.createElement('a');
-  link.href = picture.src || picture.toDataURL('image/png');
-  link.download = name;
-  link.click();
-}
+const save = (picture,name) => saveFile(name,picture.src || picture.toDataURL('image/png'));
 
 module.exports = ({clock}) => {
   const menu = document.createElement('div');

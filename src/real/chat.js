@@ -262,6 +262,12 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     }).finally(() => {loading = undefined});
     return loading;
   }
+  /** The part of the history before this place, by default before what the chat shows, for who only reads: {turns, before}. */
+  async function readOlder(before = conversation.before) {
+    if (!before) return {turns:[]};
+    const page = await loadPart(before);
+    return {turns:conversation.turnsOf(page),before:page.before ?? undefined};
+  }
   // The places of a text in the part that is not loaded. `where`: {messages, steps}.
   async function countOlder(text, where) {
     const {before} = conversation;
@@ -372,7 +378,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
       const message = `<hc from="${from}">${text}</hc>`;
       return send(message,{told:readAgentMessages(message)});
     },
-    loadOlder,countOlder,readPicture:pictures.read,
+    loadOlder,readOlder,countOlder,readPicture:pictures.read,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{
       list:() => conversation.terminals().concat(own.list()).sort((a, b) => b.isRunning - a.isRunning),

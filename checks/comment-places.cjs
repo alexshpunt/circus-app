@@ -1,5 +1,5 @@
 // A tab of an extension that shows several things in turn: a comment stays with its thing, a press on it in the message
-// goes there, and the agent reads its name. The terminals of the agent and the tab Questions work so.
+// goes there, and the agent reads its name. The terminals of the agent work so.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -9,10 +9,9 @@ const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const SHOP = '/home/ada/shop',ABOUT = 'app.circus/background',shots = process.env.SHOTS,time = '2026-12-27T09:00:00.000Z';
 const terminal = (id,name) => ({sessionUpdate:'terminal_update',terminalId:id,command:'npm run ' + id,capabilities:{cancel:{}},
   _meta:{[ABOUT]:{name,machine:null,program:'node',startedAt:new Date(Date.now() - 60000).toISOString(),endedAt:null}}});
-const block = (...lines) => ['```question',...lines,'```'].join('\n');
-const PAY = 'Which way to pay?',WHO = 'Who can pay?',LINE = 'ready on port 3000';
+const LINE = 'ready on port 3000';
 const talks = {shop:[{from_user:true,text:'Plan the payments',time},
-  {from_user:false,time,text:['The ledger is safer.',block(PAY,'- Ledger','- Nobody'),block(WHO,'- Members','- Nobody')].join('\n\n')}]};
+  {from_user:false,time,text:'The ledger is safer.'}]};
 
 let failed;
 (async () => {
@@ -81,28 +80,13 @@ let failed;
   await shot('terminal');
   await page.keyboard.press('Escape');
 
-  // The text of a question takes a comment in its tab. "Nobody" is an option of both questions.
-  await openView(app,'Questions');
-  const questions = find('#docExtension-questions');
-  const all = questions.getByRole('button',{name:'All',exact:true});
-  await all.click();
-  await questions.locator('.ask-head').getByText(PAY).waitFor();
-  const {y} = await all.boundingBox();
-  await questions.locator('.ask-steps button').first().click();
-  await questions.locator('.inspect:visible').waitFor();
-  assert.equal((await all.boundingBox()).y,y,'The steps move under the pointer');
-  assert.equal(await questions.locator('.inspect:visible').count(),1,'The tab shows its buttons once');
-  await comment(questions,questions.locator('.ask-head').getByText(PAY),'Both ways');
-  await shot('question');
-
   // The agent gets the name of the thing.
   await find('#input').fill('Look');
   await find('#input').press('Enter');
-  const last = () => talks.shop.findLast(({from_user,text}) => from_user && text.includes('Both ways'))?.text;
+  const last = () => talks.shop.findLast(({from_user,text}) => from_user && text.includes('Look'))?.text;
   await page.waitForFunction(last);
   const text = await page.evaluate(last);
   assert.match(text,/Terminals tab · dev-server\s*\n.*ready on port 3000/);
-  assert.match(text,/Questions tab · Which way to pay\?\s*\n.*Which way to pay\?/);
 
   // Without comments the tabs work as before.
   await page.keyboard.press('Control+,');
@@ -114,7 +98,7 @@ let failed;
   assert.equal(await terminals.locator('.inspect').count(),0);
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A comment stays with its terminal or question, and the agent knows which one.');
+  console.log('A comment stays with its terminal, and the agent knows which one.');
 })().catch(async error => {
   console.error(error);
   await failed?.();
