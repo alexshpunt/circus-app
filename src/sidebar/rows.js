@@ -82,6 +82,7 @@ function focusItem(item, action='open') {
 function render(focus, action) {
   if (drag) finishDrag(false);
   bringOutActive();
+  operation();
   const scroll = list.scrollTop;
   const left = list.scrollLeft;
   keepRename(() => {

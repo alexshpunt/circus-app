@@ -8,10 +8,15 @@ const {toWav,RATE}=require('speech/recorder');
 const SILENCE_MS=5*60_000;
 // After the end of a piece, which is a pause of 0.5 s already. In real talks 9 of 10 pauses inside a thought were shorter than 1.1 s.
 const QUIET_MS=800;
-// {isTalking, endedAt, isYielding, parts, usedAt, ear, wave, thought} during a conversation. parts: how many recordings are on their way to the
-// agent. inPieces: each short pause ends a piece. thought: collects the pieces for a judge, see thought.js. Without it each
-// piece goes at once, and the agent itself finds the end of the thought.
+// {isTalking, endedAt, isYielding, parts, usedAt, ear, wave, thought, marks} during a conversation. parts: how many
+// recordings and marks are on their way to the agent. marks: promises of what the user points at, which wait for the end of a
+// word. hasSent: the agent got something. inPieces: each short pause ends a piece. thought: collects the pieces for a judge,
+// see thought.js. Without it each piece goes at once, and the agent itself finds the end of the thought.
 let call=null;
+// What the next message tells the agent besides its words: how to talk, or that the talk is over.
+let wantsRules=false,isOver=false;
+// The texts of marks on their way. A message can wait for its agent.
+const markTexts=new Set();
 
 // It needs both directions: the recordings reach the agent, and the agent can speak.
 function canCall(){return canRecord()&&!!messageTools.speaker()?.isOn()}
@@ -23,12 +28,13 @@ function findJudge(){
 }
 function openThought(own){
   return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
-    send:(samples,words)=>deliverPart(own,samples,words)});
+    send:(samples,words,goesOn)=>deliverPart(own,samples,words,goesOn)});
 }
 function startCall(){
   if(connecting||disconnected||speechMode)return;
   openSoundRow(callRow,'voice');
-  const own=call={isTalking:false,parts:0,usedAt:clock.now()},change=run=>value=>{if(call===own)run(value)};
+  const own=call={isTalking:false,parts:0,marks:[],usedAt:clock.now()},change=run=>(...given)=>{if(call===own)run(...given)};
+  wantsRules=true;isOver=false;
   const judge=findJudge();
   own.inPieces=!!judge;
   if(judge&&judge!==AGENT)own.thought=openThought(own);
@@ -36,7 +42,12 @@ function startCall(){
   messageTools.speaker()?.talk(true);
   openEar({
     began:change(()=>{own.isTalking=true;yieldToUser(own);own.thought?.began()}),
-    ended:change(samples=>{own.isTalking=false;own.endedAt=clock.now();if(own.thought)own.thought.ended(samples);else deliverPart(own,samples)}),
+    ended:change((samples,isCut)=>{
+      own.isTalking=false;own.endedAt=clock.now();
+      if(!own.thought)deliverPart(own,samples,undefined,isCut||undefined);
+      else if(isCut)own.thought.part(samples);
+      else own.thought.ended(samples);
+    }),
     inPieces:own.inPieces,
     lost:change(()=>failCall('The microphone is gone.',{again:startCall})),
   }).then(ear=>{
@@ -64,10 +75,10 @@ function soundOfCall(own){
   return [level,speaker];
 }
 // What the user said goes to the agent also when the conversation ends in the meantime.
-// known: a promise of the words, if somebody read them already.
-async function deliverPart(own,samples,known){
+// known: a promise of the words, if somebody read them already. goesOn: the rest of the thought comes after a mark.
+async function deliverPart(own,samples,known,goesOn=own.inPieces&&!own.thought){
   own.parts++;
-  const before=own.last,key=saveRecording(toWav(samples,RATE),{mark:own.inPieces&&!own.thought?voiceText.PIECE_OF_CONVERSATION:voiceText.IN_CONVERSATION});
+  const before=own.last,key=saveRecording(toWav(samples,RATE),{mark:goesOn?voiceText.PIECE_OF_CONVERSATION:voiceText.IN_CONVERSATION});
   own.last=(async()=>{
     try{
       const words=(async()=>{
@@ -80,6 +91,7 @@ async function deliverPart(own,samples,known){
       await Promise.allSettled([before,words]);
       while(connecting)await new Promise(resolve=>clock.after(resolve,100));
       await words;
+      own.hasSent=true;
       sendRecording(key,transcription?.forChat.state().hasChime===false?undefined:chime);
       if(call===own)messageTools.speaker()?.overtake();
     }catch(error){
@@ -89,6 +101,56 @@ async function deliverPart(own,samples,known){
       own.parts--;
     }
   })();
+}
+/**
+ * The user points at something. It goes to the agent between the words before and the words after this moment. Returns
+ * give(text), which must come once: the text can come later, such as after the next line of a drawing. Without a text
+ * nothing goes.
+ */
+function pointInCall(){
+  const own=call;
+  let give;
+  own.marks.push(new Promise(resolve=>{give=resolve}));
+  own.usedAt=clock.now();
+  if(own.ear)own.ear.cut(()=>deliverMarks(own));else deliverMarks(own);
+  return give;
+}
+function deliverMarks(own){
+  if(own.marks.length)own.thought?.part();
+  for(const mark of own.marks.splice(0)){
+    const before=own.last;
+    own.parts++;
+    own.last=(async()=>{
+      await before;
+      const text=await mark;
+      while(connecting)await new Promise(resolve=>clock.after(resolve,100));
+      if(text){own.hasSent=true;sendMark(text)}
+      own.parts--;
+    })();
+  }
+}
+function sendMark(text){
+  // A new chat shows nothing to mark, but its start can fail while the mark waits.
+  if(disconnected||home)return addToMessage(text);
+  markTexts.add(text);
+  submit(false,{value:text,keepDraft:true});
+}
+/** The lines for the agent around a message: {before, after}. The user does not see them. */
+function linesOfTalk(text){
+  const isMark=markTexts.delete(text),isPart=isMark||voiceText.addresses(text).some(key=>host.images.get(key)?.mark);
+  const lines={before:isMark?voiceText.PIECE_OF_CONVERSATION:undefined};
+  if(isPart&&wantsRules){lines.after=voiceText.RULES;wantsRules=false}
+  else if(!isPart&&isOver&&!wantsRules){lines.after=voiceText.ENDED;isOver=false}
+  return lines;
+}
+// An agent that works must know at once that the user reads again. Another one hears it with the next message.
+async function tellEnd(own){
+  await own.last;
+  if(call)return;
+  isOver=true;
+  if(!own.hasSent||!st.running||disconnected)return;
+  isOver=false;
+  real.tell('Voice conversation',require('speech/talk-rules').ENDED).catch(error=>{isOver=!call;console.warn('The agent does not know that the conversation is over:',error)});
 }
 function failPart(reason,key){
   if(call)return failCall(reason,{key});
@@ -105,6 +167,8 @@ function endCall(){
   clock.cancel(own.wave);
   const rest=own.ear?.close();
   if(own.thought)own.thought.finish(rest);else if(rest)deliverPart(own,rest);
+  deliverMarks(own);
+  tellEnd(own);
   // The end is for the voices only. The agent works on.
   messageTools.speaker()?.drop();
   messageTools.speaker()?.talk(false);

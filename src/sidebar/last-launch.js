@@ -2,6 +2,7 @@
 // top level with those of any chat.
 let lastAnywhere;
 function rememberLaunch(item, choice) {
+  operation('Start chat');
   const project = projectOf(item);
   if (project !== state.root) project.lastLaunch = choice;
 }
@@ -17,6 +18,7 @@ const folderAround = project => ancestors(project).findLast(({path}, at, all) =>
 const defaultFolder = project => ({folder:project.path || '~',from:undefined});
 function changeDefaultFolder(project, path) {
   if (path === project.path) return;
+  operation('Set default folder');
   project.path = path;
   if (project.lastLaunch) project.lastLaunch = {...project.lastLaunch,...defaultFolder(project)};
   shell.followLastLaunch();

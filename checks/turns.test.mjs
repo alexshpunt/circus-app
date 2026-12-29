@@ -12,8 +12,8 @@ function framesOf(sound) {
   return Array.from({length:Math.floor(sound.length / FRAME)},(_,i) => sound.slice(i * FRAME,(i + 1) * FRAME));
 }
 function listen(inPieces) {
-  const events = [],{push,rest} = createTurns({inPieces,began:() => events.push('began'),ended:samples => events.push(samples)});
-  return {events,rest,hear:(...parts) => framesOf(joined(parts)).forEach(push)};
+  const events = [],{push,rest,cut} = createTurns({inPieces,began:() => events.push('began'),ended:samples => events.push(samples)});
+  return {events,rest,cut,hear:(...parts) => framesOf(joined(parts)).forEach(push)};
 }
 
 test('the model gives the numbers of the library',() => {
@@ -64,4 +64,36 @@ test('a long talk without a long pause goes in pieces too',() => {
   hear(...talk);
   const lengths = events.filter(event => event !== 'began').map(seconds);
   assert.ok(lengths.length && lengths[0] > 10 && lengths[0] < 14,'the pieces have ' + lengths + ' s');
+});
+
+test('a mark parts the turn between two words, and nothing gets lost',() => {
+  const {events,hear,cut,rest} = listen(),mark = () => events.push('mark');
+  // While nobody speaks, the mark goes at once.
+  cut(mark);
+  assert.deepEqual(events,['mark']);
+  // In the middle of a phrase it waits for the end of a word.
+  hear(silence(1),phrase().slice(0,HEARD));
+  cut(mark);
+  const waited = events.length === 2;
+  hear(phrase().slice(HEARD),silence(.3),phrase());
+  assert.deepEqual(events.map(event => event.length === undefined || typeof event === 'string' ? event : 'words'),['mark','began','words','mark','began']);
+  assert.ok(waited || seconds(events[2]) < 1.6,'the words before the mark have ' + seconds(events[2]) + ' s');
+  const all = seconds(events[2]) + seconds(rest());
+  assert.ok(Math.abs(all - seconds(phrase()) * 2 - .3) < .8,'the parts have ' + all + ' s');
+});
+
+test('a mark after a short pause and in a noise without a pause goes too',() => {
+  const {events,hear,cut} = listen(),mark = () => events.push('mark');
+  hear(silence(1),phrase(),silence(.4));
+  cut(mark);
+  assert.equal(events.at(-1),'mark');
+  assert.equal(events.length,3);
+  hear(silence(3));
+  assert.equal(events.length,3,'silence after the mark became a turn');
+  // Somebody speaks without an end.
+  const endless = [],turns = createTurns({began() {},ended:samples => endless.push(samples),probabilityOf:() => 1}),loud = new Float32Array(FRAME).fill(.3);
+  for (let i = 0; i < 100; i++) turns.push(loud);
+  turns.cut(() => endless.push('mark'));
+  for (let i = 0; i < 100; i++) turns.push(loud);
+  assert.deepEqual([endless.length,endless[1]],[2,'mark']);
 });

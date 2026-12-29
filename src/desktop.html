@@ -283,6 +283,11 @@ function enableProjects(owner,initial){
       const {real,state}=sessionOf(item)??{};
       return real?.session&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
+    // What the list keeps about the place of a chat and its choices. Its messages are in the journal.
+    placeOf(item){
+      const {real,state={},named,terminals}=sessionOf(item)??{},{folder=item.path,machine,model,level}=state;
+      return {folder,machine,model,level,session:real?.session,fork:real?.fork,choice:real?.choice,named,terminals};
+    },
     // The address of the agent of a chat in Circus Core, as other agents use it: t7, or vps/t7 on another machine.
     async addressOf(item){
       const {session,machine}=shell.sessionOf(item),address=await runner.agents.on(machine).addressOf(session);

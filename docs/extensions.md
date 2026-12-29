@@ -124,6 +124,10 @@ The spoken messages added these on 2026-12-28:
 - `chats.mark` shows a word on the card of a chat with a button that stops the work, and `chats.addMenuRow` adds a row to the menu of each chat.
 - `instruct` changes what the agents of new sessions read about the extension. So they do not hear of a function that is off.
 
+The marks of a conversation added this on 2026-12-29:
+
+- `message.isTalking` and the event `conversation` tell when a voice conversation begins and ends. All comments and drawings on the content of an extension go to the agent at once during it, and the extension does nothing for this. The event is for an extension that wants to look or work in another way meanwhile, such as with larger places to point at.
+
 The Creative Studio, an extension in a package of its own, added these on 2026-12-29. It shows the animations, models, pictures and sounds that scripts make:
 
 - `openServer` of the window script starts a program of the package on this computer. `circus.servers` in `package.json` has a path for each name, such as `{"viewer": "./server.mjs"}`. The program listens on a free port of `127.0.0.1` and writes its address as the first line, such as `http://localhost:4000`. The script gets the address when the page can reach it, so the program gets a first request for `/` that only looks for an answer. A frame in the page can show this address. The Windows app refuses all other addresses. The program gets the words of the call after its name, such as a folder, and each list of words has a program of its own. [The watcher](../src/real/servers.mjs) starts the program for the first window that needs it, and ends it after the last one, with all programs that it started. When Circus ends without a word, the input of the program ends.
