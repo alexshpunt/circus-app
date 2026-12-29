@@ -11,7 +11,7 @@ const NAMES = {wide:'Wide',medium:'Medium',narrow:'Narrow'};
  */
 module.exports = function createTextWidth({chat,fit,choose}) {
   const {dataset} = document.documentElement,box = document.createElement('div');
-  let widths = {alone:'wide',beside:'narrow'},place = 'alone';
+  let widths = {alone:'wide',beside:'narrow'},place = 'alone',scrollbar = 0;
   const now = () => widths[place];
   box.className = 'button-plate';
   box.innerHTML = Object.entries(NAMES).map(([width,name]) => `<button type="button" data-width="${width}" title="${name} text">${name}</button>`).join('');
@@ -49,8 +49,9 @@ module.exports = function createTextWidth({chat,fit,choose}) {
   }
   function column() {
     const style = getComputedStyle(chat),px = name => parseFloat(style.getPropertyValue(name));
-    // The scrollbar has its own room.
-    return px('--line') + 2*(px('--turn-inset') + px('--chat-inset')) + chat.offsetWidth - chat.clientWidth;
+    // The scrollbar has its own room. A chat that has no width at this moment does not show it.
+    if (chat.clientWidth) scrollbar = chat.offsetWidth - chat.clientWidth;
+    return px('--line') + 2*(px('--turn-inset') + px('--chat-inset')) + scrollbar;
   }
   const scope = () => `all chats, side panel ${place === 'beside' ? 'open' : 'closed'}`;
   return {section:{title:'Text width',scope,box,paint},set,besidePanel,column};
