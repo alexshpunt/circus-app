@@ -144,7 +144,10 @@ const extensions=require('extensions/index')({
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
-    readFile:path=>fileParts.disk.blob(path),
+    async readFile(path){
+      const {disk}=fileParts,found=await disk.find(path);
+      return found&&!found.folder?disk.blob(found.path):null;
+    },
     terminals:{list:()=>real?.terminals.list()??[],output:id=>real.terminals.output(id),attach:(id,screen)=>real.terminals.attach(id,screen),start:id=>real.terminals.start(id),stop:id=>real.terminals.stop(id)},
     showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
