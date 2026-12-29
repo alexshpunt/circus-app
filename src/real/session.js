@@ -193,6 +193,8 @@ async function openReal(start){
   if(!installed)st.harness=agents[0].id;
   if(!cfg.real){
     real.prepare(installed?start:undefined);
+    // A new chat has no session to wait for.
+    host.opened(window);
     return showRealAgents();
   }
   // Our history shows at once. The clown stands only for a session that it does not know.
