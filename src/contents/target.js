@@ -51,8 +51,13 @@ module.exports = function createTarget({name,marks = [],changed = () => {},send,
     /** These comments as Markdown for the agent, with their pictures. */
     text:(only = open()) => format(only),
     /** The comments are with the agent. They stay in the view. */
-    sent() {
-      for (const mark of list) mark.sent = true;
+    sent(only = list) {
+      for (const mark of only) mark.sent = true;
+      update();
+    },
+    /** The comments still wait, for example after send() until the user chose a chat. */
+    wait(marks) {
+      for (const mark of marks) mark.sent = false;
       update();
     }
   };

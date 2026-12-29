@@ -187,7 +187,7 @@ module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,
   }
   /** Draws a file of the sample project. Its content is already here. */
   function drawSample(doc) {
-    doc.kind = kindOf(doc.file);
+    doc.kind = added(doc.name) ? 'added' : kindOf(doc.file);
     doc.shots = drawing;
     kinds[doc.kind](doc);
   }
@@ -197,5 +197,5 @@ module.exports = function createKinds({viewer,unknown,added,disk,place,openFile,
     note.textContent = `This is the start of the file. All of it is ${sizeText(file.size)}.`;
     page.append(note);
   }
-  return {prepare,draw,drawSample,showCut,canPick:doc => ['markdown','answer','pages','page','html','unknown','added'].includes(doc?.kind)};
+  return {prepare,draw,drawSample,showCut,canPick:doc => added(doc?.name)?.picks !== false && ['markdown','answer','pages','page','html','unknown','added'].includes(doc?.kind)};
 };

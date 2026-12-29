@@ -14,7 +14,9 @@ const folderSource=require('folders/source')({
 });
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
-const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
+// The rows of extensions in the menu of the chat and in that of a file.
+const menuRows={chat:new Set(),file:new Set()};
+const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();return chatLook.page?.(isOpen)},moveTo:(...to)=>chatLook.movePage?.(...to),search:()=>chatLook.searchPage?.(),focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
   Pop,pickers:{model:modelPicker,level:levelPicker},
@@ -547,7 +549,7 @@ function filesOf(place){
 const drawAnswer=require('embeds/answer')({render:draftEditor.renderAnswer,embeds,blocks:()=>draftEditor.blocks,toast,filesOf});
 if(panels&&(cfg.synthetic||real)){
   const projectFiles=require('files/example')(samplePicture());
-  const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system});
+  const programs=(folder,system)=>require('files/open-with')({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system,more:path=>[...menuRows.file].map(draw=>draw(path)).filter(Boolean)});
   const openWith=programs(()=>st.folder);
   // The examples know only the files of the sample project.
   const sampleFile=name=>projectFiles.find(({path})=>path===name||path.endsWith('/'+name));
@@ -573,7 +575,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>!!speechMode},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk}=fileParts;

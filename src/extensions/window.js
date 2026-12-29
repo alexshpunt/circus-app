@@ -44,7 +44,7 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
     };
     const circus = {
       /**
-       * Adds a button next to the name Circus. icon: an SVG path of 16 × 16. Returns {update({count, title, tone, hidden})}.
+       * Adds a button next to the name Circus. icon: a name from action-icons.js, or an SVG. Returns {update({count, title, tone, hidden})}.
        * tone: "calls" or "urgent". hidden: true while the button has nothing to show.
        */
       addButton({name,icon,press}) {
@@ -118,7 +118,7 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
         addEntry:chats.addEntry,
         /** Whether the user sees the chat in this window. */
         isShown:chats.isShown,
-        /** Adds a row to the menu of each chat. draw(chat) returns {name, icon, run}, or nothing for no row. icon: a name from the icons for chats. */
+        /** Adds a row to the menu of each chat. draw(chat) returns {name, icon, run}, or nothing for no row. icon: a name from the icons for chats or as in addButton(). */
         addMenuRow(draw) {own.undo.push(chats.addMenuRow(guard(draw)))},
         /** Shows on the card of a chat what the extension does there: {word, stop: {title, run}}. Nothing takes it away. */
         mark(chat, activity) {
@@ -142,6 +142,13 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
           own.calls = ids;
           tellCalls();
         },
+        /**
+         * The projects of the sidebar: [{id, name, chats, place}]. chats: the IDs, also of those in projects inside it.
+         * place: {machine, folder} of its new chats, as in describe(), or nothing while each chat chooses its folder.
+         */
+        projects:chats.projects,
+        /** Starts a new chat in this project, or beside the projects without an ID. Returns the ID of the chat. */
+        startIn:chats.startIn,
         /** Shows the chat to the user. Resolves when its history is there. */
         open:chats.open,
         /** Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not arrive. */

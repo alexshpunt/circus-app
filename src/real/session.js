@@ -162,7 +162,9 @@ const extensions=require('extensions/index')({
       return box.firstElementChild;
     },
     fileName:file=>host.images?.get(file)?.name,
-    split:options=>require('panels/content-split')({...options,zoom:paneZoom})
+    split:options=>require('panels/content-split')({...options,zoom:paneZoom}),
+    /** Views with tabs that the user can move and split, see workspace/panes.js. */
+    panes:options=>require('workspace/panes')({...options,zoom:paneZoom})
   },
   repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
   command:words=>host.agents.command(words),

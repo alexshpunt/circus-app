@@ -75,5 +75,6 @@ function viewBox(name) {
   return [x + (width - side) / 2,y + (height - side) / 2,side,side].map(n => +n.toFixed(2)).join(' ');
 }
 // The group keeps the strokes and fills that a parent sets for plain icons away from the drawing.
-module.exports = name => drawings[name] &&
+// The package of an extension brings its own icon as an <svg> with the class color-icon.
+module.exports = name => name?.startsWith('<svg') ? name : drawings[name] &&
   '<svg class="color-icon" viewBox="'+viewBox(name)+'" aria-hidden="true"><g fill="none" stroke="none">'+drawings[name]+'</g></svg>';

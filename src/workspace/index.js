@@ -74,14 +74,14 @@ function findKey(event) {
   // A dialog is over everything, so nothing behind it opens.
   if (isIn('dialog')) return;
   const {demo} = shell.current();
-  if (event.shiftKey || covered || demo.home()) chats.search('',covered && !event.shiftKey);
+  if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
   else demo.find?.open();
 }
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.
 function forwardKey(event) {
   if (event.target.closest?.('dialog')) return;
-  if (covered && event.key === 'Escape') return shell.current().demo.pages.close();
-  const command = !covered && tabCommand(event);
+  if (isHidden() && event.key === 'Escape') return shell.current().demo.pages.close();
+  const command = !isHidden() && tabCommand(event);
   if (command && !event.defaultPrevented) {
     event.preventDefault();
     event.stopPropagation();
@@ -134,6 +134,9 @@ function commit() {
 // The page of a chat can take the place of the chats of the user. That chat is a guest: the spaces, the tabs and the
 // selected chat stay as they are, and the window goes back to them with the page.
 const isGuest = () => !!covered && covered !== space.active;
+// The page has only its rows in the sidebar, and the user works in the chat. All else is as with another page.
+const keepsChat = () => !!covered && !!shell.frame(covered)?.contentWindow.demo?.pages.keepsChat();
+const isHidden = () => !!covered && !keepsChat();
 /**
  * Goes on with the open page in this chat. open(demo, keepFocus) opens it there. The page stays where it is until the chat
  * is loaded. keepFocus: the focus stays in the sidebar if it is there. Returns whether the page is there already.
@@ -191,6 +194,7 @@ function loaded(id) {
     if (shell.current() !== chat) shell.activate(id,true,true);
   };
   chat.demo.look.movePage = movePage;
+  chat.demo.look.searchPage = () => chats.search('',true);
   chat.demo.chooseTextWidth = textWidth.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));
@@ -205,7 +209,7 @@ const share = value => value*100+'%';
 function boxes() {
   const {panes,sashes:lines} = layout.boxes(space);
   if (!covered) return {panes,lines};
-  const {pane} = panes.find(({pane}) => pane.active === covered) ?? {pane:{id:'guest',active:covered,tabs:[]}};
+  const {pane} = panes.find(({pane}) => pane.active === covered) ?? {pane:{id:'guest',active:covered,tabs:keepsChat() ? [covered] : []}};
   return {panes:[{pane,x:0,y:0,w:1,h:1}],lines:[]};
 }
 function place() {
