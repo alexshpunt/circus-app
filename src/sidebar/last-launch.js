@@ -12,6 +12,8 @@ function startOf({parent}) {
 }
 // The folder of a project is on the machine where its next chat starts.
 const machineOf = project => project.lastLaunch?.machine ?? lastAnywhere()?.machine;
+// The nearest project around this one that has a folder on the same machine. The path of another machine leads nowhere.
+const folderAround = project => ancestors(project).findLast(({path}, at, all) => path && machineOf(all[at]) === machineOf(project))?.path;
 const defaultFolder = project => ({folder:project.path || '~',from:undefined});
 function changeDefaultFolder(project, path) {
   if (path === project.path) return;

@@ -17,9 +17,9 @@ function placeAt(element, page) {
 
 /**
  * root: the place of the menu and the dialog. page: its window. folders: see folders/source.
- * Returns open({at,button,machine,current,automatic,choose}). at: the element that the menu stands at. button: the
- * same when a press on it opened the menu, so that the next press closes it. automatic: the first row lets Circus
- * choose the folder, and choose() gets '' then.
+ * Returns open({at,button,machine,current,start,automatic,choose}). at: the element that the menu stands at. button:
+ * the same when a press on it opened the menu, so that the next press closes it. start: where the dialog opens when
+ * there is no current folder. automatic: the first row lets Circus choose the folder, and choose() gets '' then.
  */
 module.exports = function createFolderMenu({root,page = window,folders}) {
   const menu = createRowMenu({root,name:'folder-menu'}),find = createDialog({root,folders});
@@ -29,7 +29,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
     if (!chooseInSystem) return find(options);
     let path;
     try {
-      path = await chooseInSystem(options.current);
+      path = await chooseInSystem(options.start);
     } catch (error) {
       console.error('The folder dialog of the system did not open:',error);
       return find(options);
@@ -37,7 +37,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
     if (path) options.choose(path);
   }
 
-  return function open({at,button,machine = folders.here,current,automatic,choose}) {
+  return function open({at,button,machine = folders.here,current,start,automatic,choose}) {
     if (menu.isOpen()) return menu.close();
     const take = path => {
       folders.use(machine,path);
@@ -50,7 +50,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
       ...(automatic ? [{name:'Automatic',chosen:!current,run:() => choose('')}] : []),
       ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
       ...(automatic || recent.length ? [{}] : []),
-      {name:'Choose Folder…',run:() => findOther({machine,current,choose:take})}
+      {name:'Choose Folder…',run:() => findOther({machine,start:current || start,choose:take})}
     ],placeAt(at,page),button);
   };
 };
