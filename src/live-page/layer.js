@@ -39,7 +39,7 @@ module.exports = function createLayer() {
     return element;
   }
   function copyOf({tag,css,attributes = {},text,children = []}) {
-    const element = document.createElementNS(tag === 'svg' || tag === 'path' || tag === 'g' ? SVG : 'http://www.w3.org/1999/xhtml',tag);
+    const element = document.createElementNS(tag === 'svg' || tag === 'path' ? SVG : 'http://www.w3.org/1999/xhtml',tag);
     for (const [name,value] of Object.entries(attributes)) element.setAttribute(name,value);
     element.style.cssText = css;
     if (text) element.textContent = text;

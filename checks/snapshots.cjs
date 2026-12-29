@@ -86,6 +86,27 @@ const {openView} = require('./lib/panel.cjs');
   await at('.changed-file > summary').nth(1).click();
   await layers.first().waitFor();
 
+  // A sent drawing leaves the view, also when the content is the same. The others on its picture stay.
+  const pins = at('#docChanges .picture-pin:visible'),listed = at('#docChanges .review-note').filter({hasText:'Name the key'});
+  const until = async (words,test) => {for (let i = 0; i < 80 && !await test(); i++) await page.waitForTimeout(100);assert.ok(await test(),words)};
+  const numbers = async () => (await pins.allInnerTexts()).join();
+  assert.equal(await numbers(),'1,2');
+  await at('#docChanges .review-count').click();
+  await listed.locator('.jump-note').click();
+  await menu.getByRole('button',{name:'Send now'}).click();
+  await listed.getByText('Sent').waitFor();
+  await until('The sent drawing stays, or takes another one with it',async () => await numbers() === '2');
+  assert.equal(await at('#docChanges .snapshot g.sent:visible').count(),0);
+  await shot('one-sent');
+  // The list opens it on the picture that the agent got.
+  await listed.locator('.jump-note').click();
+  await at('#docChanges .snapshot.still g.sent:visible').waitFor();
+  assert.equal(await numbers(),'1,2');
+  await shot('sent-on-picture');
+  await done();
+  await until('The sent drawing stays after its comment',async () => await numbers() === '2');
+  await at('#docChanges .review-count').click();
+
   // A link and a field of a web page only take marks. A quote brings the picture into the message.
   await openView(app,'Browser');
   await page.keyboard.type('localhost:3000/checkout');
@@ -110,6 +131,8 @@ const {openView} = require('./lib/panel.cjs');
 
   // A sheet and a terminal work the same.
   await openView(app,'Terminals');
+  // A drawing goes when the content under it changes, and the text of the terminal comes late.
+  await at('.term-pane:visible .term-row').filter({hasText:/\S/}).first().waitFor();
   await at('.review-frame:visible .draw-view').click();
   // At the start of the view the wheel brings out what lies under the tools, and takes it back.
   const start = await at('.term-pane:visible').boundingBox();
@@ -127,7 +150,20 @@ const {openView} = require('./lib/panel.cjs');
   assert.equal(await layers.count(),1);
   assert.equal(await wheel(60),0);
 
+  // With the message all drawings leave the view, and the next one gets a picture of its own.
+  await openView(app,'Changes');
+  await layers.first().waitFor();
+  await at('#send').click();
+  await until('The drawings stay after the message',async () => await layers.count() === 0);
+  await shot('all-sent');
+  await at('#docChanges .draw-view').click();
+  await draw(diff,[.2,.3],[.6,.4]);
+  await done();
+  assert.equal(await layers.count(),1);
+  assert.equal(await at('#docChanges .snapshot g.sent:visible').count(),0,'A sent drawing comes back with a new one');
+  await shot('next');
+
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('Every view takes drawings, and the marks on one screen share one picture.');
+  console.log('Every view takes drawings, the marks on one screen share one picture, and a sent one leaves the view.');
 })().catch(error => {console.error(error);process.exit(1)});

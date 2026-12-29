@@ -52,6 +52,10 @@ function useVoice() {
     if (name !== 'voice') return undefined;
     // The spoken messages have a page of their own.
     if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
+    if (action === 'credit') {
+      window.creditAsked = (window.creditAsked ?? 0) + 1;
+      return window.credit ?? {services:[]};
+    }
     if (!['show','turns'].includes(action)) voiceRuns.push([action,...given].join(' '));
     const error = actions[action](...given);
     sessionStorage.setItem('voice',JSON.stringify(kept));
@@ -115,11 +119,23 @@ function useVoice() {
   await page.keyboard.press('Enter');
   await form.getByText('OpenAI does not accept this key.').waitFor();
   await shot('settings-wrong');
+  const setCredit = value => at('#input').evaluate((_,value) => {top.credit = value},value);
+  const billing = {id:'openai',page:'https://example.com/billing'};
+  await setCredit({services:[{...billing,text:'OpenAI shows the balance only on its website.'}]});
   await form.locator('[name=key]').fill('right');
   await page.keyboard.press('Enter');
   await form.waitFor({state:'hidden'});
   // The first source is used at once, and the next one waits for a choice.
   await voice.getByText('Each new recording goes to OpenAI.').waitFor();
+  // The credit comes with the key, and its failure leaves the rest of the page alone.
+  const openai = voice.locator('[data-list=services] li').filter({hasText:'OpenAI'});
+  await openai.getByText('only on its website').waitFor();
+  assert.equal(await openai.getByRole('link',{name:'Open billing'}).getAttribute('href'),billing.page);
+  assert.equal(await at('#input').evaluate(() => top.creditAsked),2,'only the opening of the page and the new key ask for the credit');
+  await setCredit({error:'The computer does not answer.'});
+  await voice.locator('[data-edit=openai]').click();
+  await form.getByRole('button',{name:'Cancel'}).click();
+  await openai.getByText('The computer does not answer.').waitFor();
   await voice.locator('[data-download=small]').click();
   await voice.locator('[data-remove=small]').waitFor();
   assert.deepEqual((await runs()).slice(1),['connect openai --key right --model gpt-transcribe','use openai','download small']);

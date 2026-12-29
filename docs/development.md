@@ -174,7 +174,7 @@ node tools/architecture/cli.mjs serve
 
 - **Move**: drag the background and turn the wheel. The key `0` shows everything.
 - **Open**: press the chevron of a block, or press the block two times. **Open to** opens all blocks to one level.
-- **Select** a block to see what it uses and what uses it, or a line to see its single links. **Only neighbours** hides all other blocks.
+- **Select** a block to see what it uses and what uses it, or a line to see its single links. The arches show them: solid blue for what the block uses, dashed purple for what uses it. **Only neighbours** hides all other blocks.
 - **Checks** lists the faults. Press one to see it in the graph.
 - **Copy for an agent** copies the blocks on the screen as a Mermaid diagram.
 
@@ -199,6 +199,8 @@ The tool runs only the assembly of the page and reads all other code, so it does
 - a method that Rust or C# calls through a value, because it does not know the types
 - a name that the code puts together while it runs
 - the inside of shell and Python scripts: it sees only the files that they name
+
+CI compares each push to `develop` and each pull request with the state before it, in the job `architecture`. It only warns: new faults are annotations and a list in the summary of the run, and nothing fails because of them. CI has only the app, so it does not check the links to Circus Core.
 
 After a change of the tool, run `node --test tools/architecture/test/*.test.mjs`.
 

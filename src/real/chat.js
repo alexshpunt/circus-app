@@ -6,15 +6,22 @@ const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
+const createQueue = require('real/queue');
 const readAgentMessages = require('real/agent-message');
 const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
+// The message that comes after this one in the queue.
+const BEFORE = 'app.circus/before';
+// A stop leaves the messages that wait.
+const KEEP_WAITING = 'app.circus/keepWaiting';
 // The user did not write this message.
 const FROM_CORE = 'app.circus/fromCore';
 // What extensions stored in the session, and the data for their halves in the agent.
 const ENTRIES = '_app.circus/entries';
 const SEND = '_app.circus/session/send';
+// The messages that the host keeps.
+const WAITING = '_app.circus/outbox';
 // A conversation that went on without the chat comes in parts until it meets what the chat shows.
 const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
@@ -68,7 +75,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   }
 
   // The host tells others about the agent too, such as its state for the terminal. Several of these come in a second.
-  const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_');
+  const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_') && message.method !== WAITING;
 
   const link = () => links.on(state.machine);
   const facts = () => link().agents().find(({id}) => id === state.harness);
@@ -216,6 +223,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   }
   // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
   async function beginAgain() {
+    for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
     const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
@@ -330,10 +338,18 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
 
   const takesAudio = () => conversation.audio ?? !!facts()?.audio;
   const canQueue = () => !!facts()?.delivers;
+  const cancelPrompt = id => {if (session) link().notify(state.harness,'$/cancel_request',{requestId:id})};
+  const queue = createQueue({conversation,facts,cancel:cancelPrompt,send,changed,failed:message => ui.failed(message),
+    toContent:text => pictures.toContent(text,() => {}),
+    async ask(method, params) {
+      await connected();
+      return ask(method,params);
+    }});
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
+  // before: the ID of the waiting message that comes after it.
   // told: the user did not write the text, see real/reader. Then a message that did not arrive is gone, and send() fails.
   // sent(): runs when the agent has the message, long before its answer.
-  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told,sent} = {}) {
+  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told,sent,before} = {}) {
     const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
@@ -342,13 +358,18 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     if (starts && current) current.starting = true;
     changed();
     try {
-      const {answer} = await queuePost(id,text,mode,told);
+      const {answer} = await queuePost(id,text,mode,{told,before});
       delete current?.starting;
       changed();
       sent?.();
       await answer;
+      queue.arrived(id);
     } catch (error) {
       delete current?.starting;
+      // The user took the message out of the queue. Whoever sent it hears that only when it cannot come back.
+      const outcome = await queue.outcomeOf(id);
+      if (outcome?.isGone && !returns) throw Object.assign(new Error('The message was taken back'),{isWithdrawn:true});
+      if (outcome || conversation.entryOf(id)?.isWithdrawn) return;
       if (told) {
         conversation.reject(id,error.message);
         changed();
@@ -410,8 +431,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     changed();
   }
   // The messages go to the agent in their order, also the ones that a restart of the host sends again.
-  function queuePost(id, text, mode, told) {
-    const posted = post(id,text,mode,lastPost,told);
+  function queuePost(id, text, mode, choice) {
+    const posted = post(id,text,mode,lastPost,choice);
     lastPost = posted;
     posted.catch(() => {
       if (lastPost === posted) lastPost = Promise.resolve();
@@ -419,7 +440,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     return posted;
   }
   // Each message waits for the one before it and for the agent. It does not wait for the answer to the one before.
-  async function post(id, text, mode, before, told) {
+  async function post(id, text, mode, last, choice) {
+    const {told,before} = choice;
     const turn = conversation.startedBy(id);
     const content = pictures.toContent(text,({name,share}) => {
       if (!turn) return;
@@ -428,7 +450,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     }).finally(() => {delete turn?.sending});
     content.catch(() => {});
     // Without the agent all of them go back at once.
-    await before.catch(error => {
+    await last.catch(error => {
       if (error.isUnconnected) throw error;
     });
     const prompt = await content;
@@ -437,12 +459,12 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     if (!conversation.isLocal(id)) return {};
     if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
     const isChoice = (told || conversation.isQueued(id)) && canQueue();
-    const _meta = (isChoice || told) && {...(isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'}),...(told && {[FROM_CORE]:true})};
+    const _meta = (isChoice || told) && {...(isChoice && {[DELIVERY]:mode !== 'follow-up' ? 'steer' : facts().keeps ? 'queue' : 'follow_up',...(before && {[BEFORE]:before})}),...(told && {[FROM_CORE]:true})};
     const params = {sessionId:session,prompt,...(_meta && {_meta})};
     const answer = link().request(state.harness,'session/prompt',params,id).catch(error => {
       // The host ended before it wrote the message down. Otherwise the agent has it.
       if (!error.isRestart) throw error;
-      return conversation.isLocal(id) && queuePost(id,text,mode,told).then(({answer}) => answer);
+      return conversation.isLocal(id) && queuePost(id,text,mode,choice).then(({answer}) => answer);
     });
     answer.catch(() => {});
     return {answer};
@@ -505,7 +527,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     },
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
-    canQueue,takesAudio,
+    canQueue,takesAudio,queue,
     /** Makes the text of a recording for an agent that does not hear. */
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
@@ -553,7 +575,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       const {request} = conversation;
       if (request) link().answer(state.harness,request.id,request.cancelled);
       if (shownSession() && connecting) conversation.giveBackLocal();
-      if (session) link().notify(state.harness,'session/cancel',{sessionId:session});
+      if (session) link().notify(state.harness,'session/cancel',{sessionId:session,...(facts()?.keeps && {_meta:{[KEEP_WAITING]:true}})});
       changed();
     },
     // Ends the process of the session. The next message starts it again.

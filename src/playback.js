@@ -84,14 +84,17 @@ function streamText(turn,response,value,done){
   },()=>{turn.streaming=false;done()});
 }
 function atSteerBoundary(turn){
-  return st.queue[0]?.mode==='steer'&&!turn.tools.some(c=>c.live);
+  return demoQueue.free()[0]?.mode==='steer'&&!turn.tools.some(c=>c.live);
 }
+// Interrupts the work for a message that the user wants to send now.
+const demoQueue=require('queue/demo')({queue:()=>st.queue,clock,changed:()=>renderComposer(),left:entries=>messageParts.returned(entries),
+  run:{isWorking:()=>st.running,stop:()=>finish(turns.at(-1),true),next:deliverQueued}});
 function deliverQueued(){
   const {value,mode,marks}=st.queue.shift();
   send(value,undefined,mode,marks);
 }
 function send(text,existing,receipt,marks,plan){
-  replayIndex=-1;
+  replayIndex=-1;st.paused=false;
   const starts=agentTurn.wake(turns.at(existing?-2:-1));
   const time=()=>clock.date().toTimeString().slice(0,8);
   const turn=existing||{t:time(),user:text,tools:[],receipt};
@@ -117,10 +120,10 @@ function finish(turn,stopped=false){
     call.live=false;call.durationMs=Math.max(0,Math.round(clock.now()-(call.began??turn.started)));
     if(stopped)call.cancelled=true;
   }
-  if(stopped){status('');turn.notice='Stopped.';messageParts.returned(st.queue);st.queue=[];replayIndex=-1}
+  if(stopped){status('');turn.notice='Stopped.';st.paused=true;replayIndex=-1}
   if(replayIndex+1>=examples.length)replayIndex=-1;
   render();
-  if(st.queue.length)return deliverQueued();
+  if(!st.paused&&demoQueue.free().length)return deliverQueued();
   if(replayIndex>=0&&replayIndex+1<examples.length){
     later(950,()=>recordedTurn(replayIndex+1));
   }else replayIndex=-1;
@@ -146,7 +149,7 @@ function submit(alt,batch){
   if(!st.running)return send(value,undefined,undefined,batch?.marks);
   const mode=compaction||alt||!steers()?'follow-up':'steer';
   const next=st.queue.findIndex(item=>item.mode==='follow-up');
-  st.queue.splice(mode==='steer'&&next!==-1?next:st.queue.length,0,{mode,value,marks:batch?.marks});
+  st.queue.splice(mode==='steer'&&next!==-1?next:st.queue.length,0,{id:crypto.randomUUID(),mode,value,marks:batch?.marks});
   renderComposer();
   if(compaction)followColumns();else followLatest($('chat'));
 }

@@ -44,7 +44,7 @@ function validate(...documents) {
 // gets only commits.
 async function send() {
   try {
-    const html = await withCommit(root => appPreview(validate, root));
+    const html = await withCommit((root, version) => appPreview(validate, root, version));
     if (previous === html) return;
     process.stdout.write(JSON.stringify(html) + '\n');
     previous = html;

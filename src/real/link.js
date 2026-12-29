@@ -1,5 +1,6 @@
   // The connections of the page to the agent hosts: one for this computer and one for each machine that a chat uses.
-  function connectAgents({post,listen}){
+  // version: that of the page.
+  function connectAgents({post,listen},version){
     const THIS_COMPUTER='laptop-wsl',far=new Map(),watchers=new Set();
     let machines=[],brought;
     // Those who want to know that something happened in a session, also in one that no chat follows.
@@ -36,7 +37,7 @@
     }
     // Who needs the host tells the user when it is not there.
     function bringTo({api:link}){
-      if(brought)link.brought=link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
+      if(brought)link.brought=link.opened.then(()=>link.bring(brought,version).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
     }
     watchListsOf(here);
     watchDoneOf(here);
@@ -268,7 +269,7 @@
       // A server of an extension on this computer. use: an ID of who needs it. Resolves with its address.
       openServer:(extension,server,words,use)=>ask({op:'open_server',extension,server,words,use}),
       closeServer:use=>ask({op:'close_server',use}),
-      bring:extensions=>ask({op:'bring',extensions}),
+      bring:(extensions,version)=>ask({op:'bring',extensions,version}),
       // What the journal has of a session: {lines, since}. From the time `since` on, no line is missing.
       history(agent,session){
         return new Promise(resolve=>{
@@ -296,4 +297,4 @@
       }
     };
   }
-  if(window.circusLive)runner.agents=connectAgents(liveTransport());
+  if(window.circusLive)runner.agents=connectAgents(liveTransport(),PAGE_VERSION);

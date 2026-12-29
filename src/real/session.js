@@ -340,6 +340,23 @@ async function readMessage(row){
   }
   return {text,files};
 }
+function createQueueList(){
+  const actions=real?real.queue:demoQueue;
+  return require('queue/list')({element:queued,createField:answerField,split:splitFiles,actions,
+    icons:{answer:composerIcon('done'),message:composerIcon('prompt'),now:textIcon('send-now'),edit:textIcon('draw-pen')},
+    wordsOf:text=>nameRecordings(text),
+    draw(place,texts){
+      place.innerHTML=draftEditor.render(texts.join('\n\n'));
+      pieces?.play(place,texts.length>1?texts.join('\n\n'):'');
+    },
+    state:()=>({entries:pieces?.group(st.queue)??st.queue.map(entry=>[entry]),removed:actions.removed(),
+      isPaused:!!st.paused&&!st.running,isCompacting:!!compaction,isWorking:st.running}),
+    lost(text,error){
+      if(text)takeBack({value:text});
+      toast(error.message);
+    },
+    leave:()=>draftEditor.focus()});
+}
 const editButton=require('message/edit')({icon:textIcon('draw-pen'),createField:answerField,
   find:row=>real?real.editPlace(messagesOf(row)[0]):{},read:readMessage,
   send:editMessage,shown:element=>require('reveal').reveal(element,element,{hold:true})});
@@ -358,6 +375,7 @@ function showRealAgents(){
 function showReal(){
   const {conversation}=real;
   st.queue=conversation.queue;
+  st.paused=conversation.paused;
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
   if(conversation.title)chatName.hear(cfg,conversation.title);

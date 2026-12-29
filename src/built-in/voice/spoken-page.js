@@ -1,6 +1,7 @@
 // Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats, and the conversation
 // without buttons.
 const createEditor = require('./editor');
+const createCredit = require('./credit');
 const createRows = require('./source-list'),{drawList} = createRows;
 const createSample = require('./sample');
 const createConversationRows = require('./conversation-rows');
@@ -34,10 +35,12 @@ module.exports = function createSpokenPage({kit,transcription}) {
     {value:false,name:'Agents only write',html:`<div class="spoken"><button class="minibtn">Listen</button>${SAID}</div>`}
   ],choose:value => change({[value ? 'on' : 'off']:true})});
   find('[data-place=on]').replaceWith(choices.box);
+  const credit = createCredit(kit,{changed:() => paint()});
   const editor = createEditor({save:options => speech.connect(options),kit,speaks:true},{leave() {
     const {id} = edited;
     edited = null;
     paint();
+    credit.load(speech.credit,{isNew:true});
     find(`[data-setup="${id}"]`).focus();
   }});
   box.append(editor.form);
@@ -76,7 +79,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
   }
   function drawService(service) {
     const [label,hint] = service.isReady ? ['Edit','Change'] : ['Set up','Set up'];
-    return row(service,button('setup',service,label,hint),`<p>${ABOUT[service.id] ?? ''}</p>`);
+    return row(service,button('setup',service,label,hint),`<p>${ABOUT[service.id] ?? ''}</p>${credit.draw(service)}`);
   }
   function paint() {
     find('.voice-sources').hidden = !!edited;
@@ -143,6 +146,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
     page:{name:'Spoken messages',icon:'Megaphone',box,paint() {
       paint();
       speech?.read();
+      if (speech) credit.load(speech.credit);
       conversation?.read();
     }},
     /** Returns the way back. */

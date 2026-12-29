@@ -8,7 +8,7 @@ This page has the principles of the interface and the reasons for them. The [UI 
 - **The agent works as it is.** Models, tools, commands, extensions and session files belong to the agent. Circus shows them and sends the input back. It adds no logic of its own to the agent.
 - **No orchestration.** An agent can start [helpers](./helpers.md) through Circus Core. Each helper is one more chat, and the window only shows whose it is.
 - **The first message starts the agent.** A new chat has a message field and the choice of a machine, a folder, an agent, a model and a level. There is no separate step to connect.
-- **One interface for all agents.** The window offers only what the agent can do. For example, it shows a queue of messages only for an agent that has one.
+- **One interface for all agents.** The window offers only what the agent can do. For example, it shows the choice of a reasoning level only for a model that has levels.
 - **The interface belongs to the user.** [Extensions](./extensions.md) can change everything in the window.
 - **Facts, no guesses.** Circus shows what the agent reports. It does not say that an agent hangs, because a long build looks the same. It says how long nothing came.
 
@@ -23,6 +23,14 @@ The interface answers each action on the next paint, also when the work itself i
 - Ignore a result that comes after a newer request.
 
 A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
+
+## Messages that wait
+
+- **One list for everything that waits.** Messages and answers to questions stand in one list above the message field, in the order in which the agent gets them. Before, each kind waited in another place, and some could not be taken back. A message enters the chat when the agent has it, so the chat always shows what the agent really read.
+- **Circus Core keeps the messages for after the work.** So the list works in the same way for all agents, also for one without a queue of its own, and it survives a reload, another window and the end of the agent. An older Core does not keep them: the list then has no buttons.
+- **Each row can go now, change or leave.** **Send now** stops the current step, because the user presses it when the agent should not go on, and the other rows stay. An edit happens in the row, so the draft below stays, and it holds the messages behind it. **Remove** has an Undo for 6 seconds. After that, the question of an answer opens again.
+- **A row has only the buttons that work.** Some agents take a message for the next step at once and do not give it back. Its row has no buttons.
+- **Stop leaves the list.** The user stops the agent to look or to say something else, and a message that then goes alone would start the work again. The rows say **Waits for you** until the user sends something.
 
 The microphone stands in the message field while the agent hears recordings, or while somebody turns them into text. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
 
@@ -298,9 +306,13 @@ The user can comment on everything that the side panel or [an answer](#files-and
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
-What was sent stays in its place, pale and read-only. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
+What was sent stays in its place, pale and read-only. Only [a drawing on a live view](#drawings-on-a-live-view) leaves it. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
 
-A drawing hides when the content under it changes. Circus cannot look into a frame of another site, such as an embedded editor of diagrams, so it cannot know when that changes. A drawing over such a frame leaves the page when it is sent, or it would lie over other content for good. The list opens it on the picture that the agent got.
+### Drawings on a live view
+
+A drawing on a picture, a film, a sound or a 3D model belongs to the file and stays there. All other views are live, such as a page, a document, a table or a terminal. There a drawing in the draft hides while the content under it is another one, and leaves the view when it is sent. Other drawings on the same screen that are still in the draft stay.
+
+The reason is that Circus cannot always see a change, for example inside a diagram, a canvas or a frame of another site. A sent drawing would lie over other content for good. The list opens it on the picture that the agent got.
 
 ## Look
 

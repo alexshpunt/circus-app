@@ -123,6 +123,46 @@ test("a failure of a service tells its reason", async () => {
   }
 });
 
+test("the credit of the accounts comes from the services", async (t) => {
+  const answers = {
+    "/key": [200, { data: { limit: 10, limit_remaining: 3, usage_monthly: 1.5 } }],
+    "/credits": [200, { data: { total_credits: 100.5, total_usage: 25.75 } }],
+  };
+  const paths = [];
+  t.mock.method(globalThis, "fetch", async (url, { headers }) => {
+    const { host, pathname } = new URL(url);
+    paths.push(host + pathname);
+    assert.equal(headers.authorization, "Bearer right");
+    const [status, body] = answers[pathname.slice("/api/v1".length)] ?? [200, {}];
+    return new Response(JSON.stringify(body), { status });
+  });
+  const credit = async () => (await run("credit")).services;
+  assert.deepEqual(await credit(), [], "a service without a key was asked");
+  await run("connect", { service: "openrouter", "key-from": "env:VOICE_TEST_KEY" });
+  await run("connect", { service: "openai", "key-from": "env:VOICE_TEST_KEY" });
+  paths.length = 0;
+  const [openrouter, openai] = await credit();
+  assert.deepEqual([openrouter.left, openrouter.keyLimit, openrouter.keyLeft, openrouter.spent], [74.75, 10, 3, 1.5]);
+  assert.equal(openrouter.text, "$74.75 left. This key can spend $3.00 more of its limit of $10.00.");
+  assert.match(openai.text, /only on its website/);
+  assert.match(openai.page, /^https:\/\/platform\.openai\.com\//);
+  assert.deepEqual(paths.sort(), ["openrouter.ai/api/v1/credits", "openrouter.ai/api/v1/key"], "OpenAI has no API for the balance");
+
+  const text = async () => (await credit())[0].text;
+  answers["/key"][1].data = { limit: null, limit_remaining: null, usage_monthly: 1.5 };
+  assert.equal(await text(), "$74.75 left.");
+  answers["/credits"][1].data.total_usage = 101;
+  assert.equal(await text(), "No credit left.");
+  // An ordinary key may not see the account.
+  answers["/credits"] = [403, { error: { message: "Only management keys can perform this operation" } }];
+  assert.match(await text(), /^This key spent \$1\.50 this month/);
+  answers["/credits"] = [500, { error: { message: "Down" } }];
+  assert.match((await credit())[0].problem, /Down/);
+  answers["/key"] = [401, {}];
+  assert.match((await credit())[0].problem, /does not accept this key/);
+  assert.equal((await credit())[1].problem, undefined, "one service broke the other one");
+});
+
 test("a broken file of settings stays as it is", async () => {
   await run("connect", own);
   const path = join(home, ".circus", "voice.json");

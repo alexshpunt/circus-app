@@ -205,7 +205,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     if(data.type==='start'){
       runner.maximized=data.maximized;
       // The prototype without agents simulates them.
-      if(data.agents||!reviewBar)runner.agents=connectAgents(data.agents?agentTransport:noAgents);
+      if(data.agents||!reviewBar)runner.agents=connectAgents(data.agents?agentTransport:noAgents,PAGE_VERSION);
       if(data.pages)runner.pages=connectPages();
       if(data.passwords)runner.passwords=connectService('passwords');
       if(data.databases)runner.databases=connectService('databases');

@@ -5,6 +5,8 @@ module.exports = `
 .voice h3+p {margin-top:-8px}
 .talk-rows:not([hidden]) {display:contents}
 .voice :is(.facts,small,[data-note]) {font-size:13px;line-height:18px;color:var(--muted)}
+.voice .facts a {color:var(--panel-accent);text-underline-offset:3px}
+.voice .credit-problem {color:var(--err)}
 .voice .who small {font-weight:400;font-variant-numeric:tabular-nums}
 .voice .settings-agents>li {gap:4px}
 .voice .settings-error:empty {display:none}

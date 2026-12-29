@@ -1,6 +1,7 @@
 // The choice of the one who writes the transcripts, with the models of this computer and the services below it.
 // The form of a service takes the place of all that.
 const createEditor = require('./editor');
+const createCredit = require('./credit');
 const createRows = require('./source-list'),{drawList} = createRows;
 const NOBODY = 'Nobody';
 const messageOf = text => `<div class="u-wrap"><div class="bubble md"><audio controls></audio>${text}</div></div>`;
@@ -24,6 +25,7 @@ module.exports = function createPage({transcription,kit}) {
   find('[data-place=examples]').replaceWith(examples.box);
   // The service in the form.
   let edited = null;
+  const credit = createCredit(kit,{changed:() => paint()});
   const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
   box.append(editor.form);
 
@@ -37,7 +39,7 @@ module.exports = function createPage({transcription,kit}) {
     const {isReady,about,model,address} = service,name = service.models?.find(({id}) => id === model)?.name ?? model;
     return row(service,
       isReady ? button('edit',service,'Edit','Change') + button('remove',service,'Remove','Forget the key of') : button('edit',service,'Set up','Set up'),
-      `<p>${esc(about)}</p>${isReady ? `<p class="facts">${esc([name,address].filter(Boolean).join(' · '))}</p>` : ''}`);
+      `<p>${esc(about)}</p>${isReady ? `<p class="facts">${esc([name,address].filter(Boolean).join(' · '))}</p>` : ''}${credit.draw(service)}`);
   }
   function describeUse(source) {
     if (!source) return ready().length ? 'Voice messages stay without text, and only agents that hear can get them.' :
@@ -66,6 +68,7 @@ module.exports = function createPage({transcription,kit}) {
     const {id} = edited;
     edited = null;
     paint();
+    credit.load(transcription.credit,{isNew:true});
     find(`[data-edit="${id}"]`).focus();
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:[
@@ -81,5 +84,8 @@ module.exports = function createPage({transcription,kit}) {
     } else if (action) run(action,id);
   };
   transcription.watch(paint);
-  return {name:'Voice messages',icon:'Mic',box,paint};
+  return {name:'Voice messages',icon:'Mic',box,paint() {
+    paint();
+    credit.load(transcription.credit);
+  }};
 };

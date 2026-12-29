@@ -111,7 +111,7 @@ The tab Resources and the comments on a question in the chat added these on 2026
 - `command` runs a command that the extension added to `hc`.
 - `circus.shared` in `package.json` names the scripts of the extension that both halves use, so the window and `hc` cannot differ. They cannot use the page.
 - `circus.cjs` gives the half for `hc` the parts of `kit` that need no page: `named` and `zip`. The page builds this file and brings it to the core when a file of the extension imports it. See [core-kit.js](../src/extensions/core-kit.js).
-- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions.
+- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions. Two apps of different versions can be open at the same time. So the page also names its own version, the number of commits up to its last change, and the host keeps the extensions of the newest page that is connected. After a restart of the host, [the watcher](../src/real/host.mjs) brings them again.
 
 The spoken messages added these on 2026-12-28:
 
@@ -205,6 +205,7 @@ An agent says a short message aloud with `hc voice say`. **Settings → Spoken m
 - **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
 - **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
 - **OpenAI speaks with a realtime model**, because its models for speech stop on 2027-01-06. Such a model can use other words than the text. The chat shows them then.
+- **Both pages of the voice show the money that is left**, because a user otherwise learns of an empty account from a voice that fails. `hc voice credit` [asks the services](../src/built-in/voice/core-credit.ts) when the page opens and after a new key. OpenRouter tells the credit of the account only to the key of an owner or an administrator. For another key the row shows what is left of its limit, or what it spent this month. OpenAI has no API for the balance, so there is only the link. Its key for administrators would show the spending, but it opens the whole organization. A model of this computer and an own server show nothing.
 
 ### The voice of one chat
 
