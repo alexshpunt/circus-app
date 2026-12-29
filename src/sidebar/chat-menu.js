@@ -92,19 +92,33 @@ function changeChatIcon(item) {
   box.querySelector('input:checked').focus();
 }
 
-// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
-async function forkChat(item) {
-  const {path,harness,appearance} = item,before = state.selected;
-  // The fork belongs to the user, so it is no helper, also when its chat is one.
-  const parent = projectOf(item),row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
-  const fork = topic('Fork: '+item.name,path,{harness,forking:true,agent:{state:'working'},...(appearance && {appearance:{...appearance}})});
+// The fork belongs to the user, so it is no helper, also when its chat is one.
+function addFork(item, more) {
+  const {path,harness,appearance} = item,parent = projectOf(item);
+  const row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
+  const fork = topic('Fork: '+item.name,path,{harness,...more,...(appearance && {appearance:{...appearance}})});
   fork.parent = parent;
   parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
+  return fork;
+}
+const forkedChat = ({name}, stored, history) =>
+  ({agent:agentOf(history?.at(-1)),stored:{...stored,title:name,named:true},...(history && {history})});
+// A fork from an answer opens at once: its session comes with the first message. stored: what its page starts with.
+function forkFrom(item, {history,...stored}) {
+  // A chat of the samples has no agent that sleeps.
+  const fork = addFork(item,{awake:!stored.real});
+  Object.assign(fork,forkedChat(fork,stored,history));
+  selectTopic(fork);
+}
+// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
+async function forkChat(item) {
+  const before = state.selected;
+  const fork = addFork(item,{forking:true,agent:{state:'working'}});
   render(fork);
   try {
     const {history,...stored} = await shell.fork(item);
     delete fork.forking;
-    Object.assign(fork,{agent:agentOf(history?.at(-1)),stored:{...stored,title:fork.name,named:true},...(history && {history})});
+    Object.assign(fork,forkedChat(fork,stored,history));
   } catch (error) {
     fork.parent.children.splice(fork.parent.children.indexOf(fork),1);
     render();

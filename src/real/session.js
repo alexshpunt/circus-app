@@ -92,7 +92,7 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     commands:()=>extensions.emit('commands'),
@@ -301,6 +301,17 @@ async function continueReal({id,title}){
   try{await real.adopt(id)}catch{}
   context();showRealAgents();showReal();save();
 }
+// A new chat with the conversation up to this place. It stands next to this one, which does not change.
+function openFork({turns:count,...place}){
+  save();
+  const stored={state:{...cfg.state},...(real?{real:{fork:place}}:{history:structuredClone(turns.slice(0,count))})};
+  const {projects}=window.demo;
+  if(projects?.fork)projects.fork(stored);
+  else host.open({...stored,title:'Fork: '+cfg.title});
+}
+const forkPlace=(turn,...answer)=>real?real.forkPlace(turn,...answer)
+  :turn.working||turn.waits?{problem:'Fork is possible when the answer is complete'}:{turns:turns.indexOf(turn)+1};
+const forkButton=require('message/fork')({icon:textIcon('branch'),esc,find:forkPlace,open:openFork});
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);
 }

@@ -19,6 +19,16 @@ The right button on a chat in the sidebar shows **Restart**, **Fork**, **Rename*
 
 The questions of Restart, Sleep and Delete have **Don't ask again** and a switch in **Settings → Questions**.
 
+## Fork from an answer
+
+The button **Fork** below an answer opens a new chat with the conversation up to this answer. It stands right below its source and has an empty message field. The menu of the chat copies the whole conversation at once instead.
+
+- **The first message makes the session.** Before that the new chat only shows the history of its source, so no agent starts, and the user can still change the model. The agent then knows nothing of what came after the answer. A draft like this survives a restart of Circus.
+- **If the agent refuses,** the text goes back to the message field, and a message says why. The next Send tries again.
+- **The source does not change,** and its agent can work meanwhile. The files of the project stay as they are: a fork copies only the conversation.
+- **When it is off.** The title of the button says why: the answer is not complete, the agent works on after this text, or the agent gave [no place](./architecture.md#a-fork-goes-on-from-a-place-of-the-agent) for a fork here.
+- **Not below a message of the user.** The user decided it on 2026-12-29. To change a message, one edits it in the same chat.
+
 ## A menu for something else
 
 [context-menu.js](../src/context-menu.js) gives any area a menu of the right button: the mouse and the keys, the place at the pointer and the focus. The area says only what is under the pointer and which rows it has. In the sidebar, [menus.js](../src/sidebar/menus.js) has one line for each kind of row. The rows of this menu are in [chat-menu.js](../src/sidebar/chat-menu.js).

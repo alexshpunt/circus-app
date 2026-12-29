@@ -362,6 +362,12 @@
   "real/session-list": [
     "../../real/session-list.js"
   ],
+  "message/fork": [
+    "../../message/fork.js"
+  ],
+  "real/fork-place": [
+    "../../real/fork-place.js"
+  ],
   "real/older-turns": [
     "../../real/older-turns.js"
   ],

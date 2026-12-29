@@ -226,6 +226,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     done:showDone,
     ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
     giveBack:chat => shell.giveBack(chat),
+    fork:forkFrom,
     zoom:zoomPanel,
     toggle:togglePanel,
     tabs:workspace.tabs,
