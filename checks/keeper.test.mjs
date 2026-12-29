@@ -241,7 +241,7 @@ test('if the first check fails only in one part, the other checks count',t => {
 });
 test('a message that is too long for a command goes out without its end',t => {
   for (const chat of ['open','closed']) {
-    const {commit,push,look,messages} = start(t),long = (name + '€'.repeat(490) + '\n').repeat(24);
+    const {commit,push,look,messages} = start(t),long = ('€'.repeat(490) + '\n').repeat(24);
     commit({files:{'broken/chat':long,'broken/files':long},chat});
     commit({files:{'broken/chat':'other ' + long,'broken/files':'other ' + long},chat:'other'});
     push({failed:['chat','files']});
