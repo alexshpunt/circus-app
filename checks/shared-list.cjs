@@ -190,7 +190,7 @@ const scenarios = {
     assert.equal(await typed(circus),'');
   },
 
-  async 'comments and drafts stay when the first message changes in the other app'(circus) {
+  async 'comments and drafts stay when a chat gets another session'(circus) {
     const {chat,model,folder} = circus;
     writeFileSync(path.join(folder,'plan.md'),'# Plan\n\n**Mugs** cost 12 euros.\n');
     model.answer('Show the plan','![Plan](plan.md)');
@@ -211,18 +211,24 @@ const scenarios = {
     await other.app.locator('#input').fill('A draft');
     await becomes(() => typed(circus),'A draft','the draft');
 
-    const sessionOf = ({page}) => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session).fields.session);
-    const session = await sessionOf(circus);
-    model.answer('Show the whole plan','Again: ![Plan](plan.md)');
-    await other.app.locator('.turn>.acts [data-edit]:enabled').first().click();
-    await other.app.locator('.message-edit textarea').fill('Show the whole plan');
-    await other.app.locator('.message-edit textarea').press('Enter');
-    for (const window of [other,circus]) await window.app.locator('#chat .reply',{hasText:'Again:'}).waitFor();
-    await circus.page.waitForTimeout(3000);
-    for (const window of [circus,other]) assert.notEqual(await sessionOf(window),session,'the chat has the same session');
+    // An agent without a way back to before the first message begins a new session when this message changes.
+    const change = await other.page.evaluate(async folder => {
+      const agents = runner.agents.on(),{id,fields} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session);
+      const {sessionId:session} = await agents.request('pi','session/new',{cwd:folder,mcpServers:[]});
+      const identity = JSON.stringify(['',fields.harness,session]);
+      const answer = await agents.list({method:'POST',path:'/list/changes',body:{id:crypto.randomUUID(),window:'check',name:'Again',changes:[{op:'set',id,identity,fields:{session}}]}});
+      return {session,answer};
+    },folder);
+    assert.equal(change.answer.status,200,JSON.stringify(change));
+    const sessionIn = ({page}) => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session).fields.session);
+    for (const window of [circus,other]) await becomes(() => sessionIn(window),change.session,'the new session');
+    await circus.page.waitForTimeout(4000);
+    const kept = await circus.page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body.parts.map(({key,value}) => [key.split('/')[0],value?.text ?? value?.note ?? !!value]).sort());
+    assert.deepEqual(kept.map(([kind]) => kind),['comment','draft'],JSON.stringify(kept));
+    assert.ok(kept.every(([,value]) => value),'a part is empty: ' + JSON.stringify(kept));
     for (const window of [circus,other]) {
-      assert.equal(await count(window),'1','the comment is gone');
       assert.equal(await typed(window),'A draft');
+      assert.equal(await window.app.locator('.annotations:visible').count(),1,'the comment is gone');
     }
     await isSame(circus,other);
   },
