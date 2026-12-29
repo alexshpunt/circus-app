@@ -7,12 +7,14 @@ const inFront = {preventScroll:true};
 /**
  * The place above or below the words, in the middle of their first line. `rects` are the lines of the words and `frame` is
  * the view that the window stays in, both in pixels of the screen. `kept` is the side from before.
+ * The window leaves it only when it grows over the words there and has room on the other side.
  */
 function besideWords(box,{rects,frame,zoom = 1,kept}) {
   const [first] = rects,width = box.offsetWidth,height = box.offsetHeight,high = frame.height / zoom;
   const start = (first.top - frame.top) / zoom,end = (rects.at(-1).bottom - frame.top) / zoom;
   const above = start - height - 7,below = end + 7,bottom = high - height - 6;
-  const side = kept || (above >= 6 || below > bottom && start > high - end ? 'above' : 'below');
+  const fits = {above:above >= 6,below:below <= bottom},other = {above:'below',below:'above'}[kept];
+  const side = kept && (fits[kept] || !fits[other]) ? kept : fits.above || !fits.below && start > high - end ? 'above' : 'below';
   const clamp = (value,most) => Math.max(6,Math.min(value,most));
   const left = clamp((first.left + first.width / 2 - frame.left) / zoom - width / 2,frame.width / zoom - width - 6);
   return {
@@ -70,7 +72,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   // These buttons take the files of the comment away.
   status.addEventListener('click',() => voice.cancel(),true);
 
-  // While the field grows, the window stays on its side of the words.
+  // While the field grows, the window stays on its side of the words, see besideWords().
   function position(keepSide = false) {
     if (box.hidden) return;
     if (!frame.place()) {

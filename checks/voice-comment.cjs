@@ -115,6 +115,9 @@ function useVoice() {
   await inChat.locator('.attachment-shelf .thumbnail').waitFor();
   assert.equal(await field.isVisible(),false);
   await shot('only-voice');
+  const [popupBox,wordsBox,areaBox] = await Promise.all([inChat,words,at('#chat')].map(place => place.boundingBox()));
+  assert.ok(popupBox.y >= areaBox.y,'the window lies under the title bar');
+  assert.ok(popupBox.y >= wordsBox.y + wordsBox.height - 4 || popupBox.y + popupBox.height <= wordsBox.y + 4,'the window covers its words');
   await write.click();
   await field.fill('And this');
   await shot('kept');
