@@ -74,6 +74,7 @@ internal sealed class SessionWindow : WindowFrame
                     ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.WebMessageReceived += Receive;
+            web.NavigationCompleted += LetSpeak;
             web.AddWebResourceRequestedFilter("*", CoreWebView2WebResourceContext.All,
                 CoreWebView2WebResourceRequestSourceKinds.All);
             web.WebResourceRequested += async (_, args) =>
@@ -108,6 +109,23 @@ internal sealed class SessionWindow : WindowFrame
             if (IsDisposed) return;
             Failure = error.Message;
             Close();
+        }
+    }
+
+    /// <summary>
+    /// A page can start a sound only after a press of the user in it, and an agent can speak before that. So each new page
+    /// gets an empty press. The browser option for this would stay on for the web pages of the Browser too.
+    /// </summary>
+    static async void LetSpeak(object? sender, CoreWebView2NavigationCompletedEventArgs args)
+    {
+        try
+        {
+            await ((CoreWebView2)sender!).CallDevToolsProtocolMethodAsync("Runtime.evaluate",
+                """{"expression":"0","userGesture":true}""");
+        }
+        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        {
+            // The window closed meanwhile.
         }
     }
 

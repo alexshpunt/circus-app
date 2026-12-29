@@ -13,6 +13,12 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
   const halves = builtIn.filter(({window}) => window);
 
   const tellCalls = () => chats.callUser([...running.values()].flatMap(({calls = []}) => calls));
+  // What the window halves tell the agents on top of the package: {name: lines}.
+  const told = new Map();
+  function bring() {
+    agents?.bring(builtIn.map(({name,instructions,files}) => ({name,instructions:told.get(name) ?? instructions,files}))
+      .filter(({instructions,files}) => instructions || files));
+  }
   function takeBack(own) {
     own.given = undefined;
     for (const undo of own.undo.splice(0).reverse()) undo();
@@ -62,6 +68,24 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
         own.given = value;
         for (const follower of [...followers]) if (follower.name === name) follower.run(value);
       },
+      /** Runs a command that the core half added to hc, on this computer. Null in a window without agents. See api.js. */
+      command:agents ? words => agents.command(words) : null,
+      /**
+       * Changes what the agents of new sessions read about the extension: lines as in circus.instructions of
+       * package.json, or nothing. It holds until the extension goes off.
+       */
+      instruct(lines) {
+        if (JSON.stringify(lines) === JSON.stringify(told.get(name))) return;
+        if (!own.instructs) {
+          own.instructs = true;
+          own.undo.push(() => {
+            own.instructs = false;
+            if (told.delete(name)) bring();
+          });
+        }
+        if (lines) told.set(name,lines); else told.delete(name);
+        bring();
+      },
       /** The chats of the sidebar without the archive. */
       chats:{
         /** Returns their IDs. */
@@ -77,6 +101,26 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
         findBlocks:(language, run, ids) => chats.findBlocks(language,guard(run),ids),
         /** Calls run(ids) at most once in a second, after something happened in these chats or a chat left the list. */
         watch(run) {own.undo.push(chats.watch(guard(run)))},
+        /** Calls run({chat, id, time, data}) for each entry of this type that comes to the history of a chat, also of one that is not open. */
+        onEntry(type, run) {own.undo.push(chats.onEntry(type,guard(run)))},
+        /** Stores data in the history of a chat, as addEntry() of api.js does. The chat can be closed. */
+        addEntry:chats.addEntry,
+        /** Whether the user sees the chat in this window. */
+        isShown:chats.isShown,
+        /** Adds a row to the menu of each chat. draw(chat) returns {name, icon, run}, or nothing for no row. icon: a name from the icons for chats. */
+        addMenuRow(draw) {own.undo.push(chats.addMenuRow(guard(draw)))},
+        /** Shows on the card of a chat what the extension does there: {word, stop: {title, run}}. Nothing takes it away. */
+        mark(chat, activity) {
+          if (!own.marks) {
+            own.marks = new Set();
+            own.undo.push(() => {
+              for (const marked of own.marks) chats.mark(marked);
+              own.marks = undefined;
+            });
+          }
+          if (activity) own.marks.add(chat); else own.marks.delete(chat);
+          chats.mark(chat,activity && {word:activity.word,stop:{title:activity.stop.title,run:guard(activity.stop.run)}});
+        },
         /** ids: all chats where the extension waits for the user now. Their cards say "Needs you". */
         callUser(ids) {
           if (own.error || running.get(name) !== own) return;
@@ -113,7 +157,7 @@ module.exports = function createWindowHalves({builtIn,switches,agents,addButton,
   window.addEventListener('error',watchErrors);
   window.addEventListener('unhandledrejection',watchErrors);
 
-  agents?.bring(builtIn.filter(({instructions}) => instructions).map(({name,instructions}) => ({name,instructions})));
+  bring();
   switches.watch(sync);
   sync();
   return {

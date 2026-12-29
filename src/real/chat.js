@@ -6,8 +6,11 @@ const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
+const readAgentMessages = require('real/agent-message');
 
 const DELIVERY = 'app.circus/delivery';
+// The user did not write this message.
+const FROM_CORE = 'app.circus/fromCore';
 // What extensions stored in the session, and the data for their halves in the agent.
 const ENTRIES = '_app.circus/entries';
 const SEND = '_app.circus/session/send';
@@ -270,21 +273,27 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
   const takesAudio = () => conversation.audio ?? !!facts()?.audio;
   const canQueue = () => !!facts()?.delivers;
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
-  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true} = {}) {
+  // told: the user did not write the text, see real/reader. Then a message that did not arrive is gone, and send() fails.
+  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told} = {}) {
     const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
-    conversation.prompt(id,text,{mode,turn});
+    conversation.prompt(id,text,{mode,turn,told});
     const starts = conversation.exited || !opening,current = conversation.turns.at(-1);
     if (starts && current) current.starting = true;
     changed();
     try {
-      const {answer} = await queuePost(id,text,mode);
+      const {answer} = await queuePost(id,text,mode,told);
       delete current?.starting;
       changed();
       await answer;
     } catch (error) {
       delete current?.starting;
+      if (told) {
+        conversation.reject(id,error.message);
+        changed();
+        throw error;
+      }
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
       const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
       const goesBack = session && conversation.isLocal(id) && (hasOthers || !returns);
@@ -316,8 +325,8 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     changed();
   }
   // The messages go to the agent in their order, also the ones that a restart of the host sends again.
-  function queuePost(id, text, mode) {
-    const posted = post(id,text,mode,lastPost);
+  function queuePost(id, text, mode, told) {
+    const posted = post(id,text,mode,lastPost,told);
     lastPost = posted;
     posted.catch(() => {
       if (lastPost === posted) lastPost = Promise.resolve();
@@ -325,7 +334,7 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     return posted;
   }
   // Each message waits for the one before it and for the agent. It does not wait for the answer to the one before.
-  async function post(id, text, mode, before) {
+  async function post(id, text, mode, before, told) {
     const turn = conversation.startedBy(id);
     const content = pictures.toContent(text,({name,share}) => {
       if (!turn) return;
@@ -342,20 +351,26 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     // The user stopped before the agent was there.
     if (!conversation.isLocal(id)) return {};
     if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
-    const isChoice = conversation.isQueued(id) && canQueue();
-    const _meta = isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'};
+    const isChoice = (told || conversation.isQueued(id)) && canQueue();
+    const _meta = (isChoice || told) && {...(isChoice && {[DELIVERY]:mode === 'follow-up' ? 'follow_up' : 'steer'}),...(told && {[FROM_CORE]:true})};
     const params = {sessionId:session,prompt,...(_meta && {_meta})};
     const answer = link().request(state.harness,'session/prompt',params,id).catch(error => {
       // The host ended before it wrote the message down. Otherwise the agent has it.
       if (!error.isRestart) throw error;
-      return conversation.isLocal(id) && queuePost(id,text,mode).then(({answer}) => answer);
+      return conversation.isLocal(id) && queuePost(id,text,mode,told).then(({answer}) => answer);
     });
     answer.catch(() => {});
     return {answer};
   }
 
   return {
-    conversation,open,send,loadOlder,countOlder,readPicture:pictures.read,
+    conversation,open,send,
+    /** Tells the agent something that the user did not write. It stands in the chat as a message of another agent does. */
+    tell(from, text) {
+      const message = `<hc from="${from}">${text}</hc>`;
+      return send(message,{told:readAgentMessages(message)});
+    },
+    loadOlder,countOlder,readPicture:pictures.read,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{
       list:() => conversation.terminals().concat(own.list()).sort((a, b) => b.isRunning - a.isRunning),
@@ -368,6 +383,12 @@ module.exports = function createRealChat({links,saved,unsent = [],state,terminal
     },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
+    entriesOf:type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data})),
+    /** Stores data of an extension in the history. It comes back as a line. */
+    async addEntry(type, data) {
+      if (!session) throw new Error('The chat has not started yet');
+      await link().addEntry(state.harness,session,type,data);
+    },
     /** Gives data to the half of an extension in the agent. An agent that sleeps or exited starts for it. */
     async sendData(name, type, data) {
       await connected();

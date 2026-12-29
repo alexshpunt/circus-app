@@ -97,7 +97,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,argv,data,transcript,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,language,sessions,terminal,search,chat,folder,argv,data,transcript,entry,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -120,6 +120,10 @@ export class AgentHost {
       else if (op === 'address') reply({op:'done',id,result:await this.#addressOf(session)});
       else if (op === 'bring') {
         await this.#askAgain(() => this.#post('/extensions',extensions,'PUT'));
+        reply({op:'done',id});
+      }
+      else if (op === 'entry') {
+        await this.#keepEntry({agent,session,...entry});
         reply({op:'done',id});
       }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
@@ -248,6 +252,15 @@ export class AgentHost {
   /** A part of our own history. */
   #page(agent, part) {
     return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** Data of an extension in the history of the session. */
+  async #keepEntry(entry) {
+    try {
+      await this.#askAgain(() => this.#post('/entries',entry));
+    } catch (error) {
+      if (error instanceof Refusal && !error.message) throw new Error('Its Circus Core is too old for this');
+      throw error;
+    }
   }
   /** The terminal with the agent of the session. */
   async #addressOf(session) {

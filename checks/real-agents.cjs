@@ -5,6 +5,7 @@ const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
+const {startSpeech} = require('./lib/speech-server.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
 
@@ -20,20 +21,20 @@ const scenarios = {
   async 'the chat is complete after a restart of the host'({chat,model,killHost}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
-    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
     model.answer('And spoons?','There are thirty spoons.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     await chat.send('And plates?');
-    await chat.answered('There are');
+    await chat.answered('I count');
     killHost();
     // The agent goes on while no host listens, or just after the next one starts.
     rest.resolve();
-    await chat.answered('There are nine plates.');
+    await chat.answered('I count nine plates.');
     await chat.send('And spoons?');
     await chat.answered('There are thirty spoons.');
-    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.','And spoons?','There are thirty spoons.']);
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.','And spoons?','There are thirty spoons.']);
   },
 
   async 'a picture in an answer shows'({app,chat,model,folder}) {
@@ -85,27 +86,90 @@ const scenarios = {
     await looks();
   },
 
+  async 'reactions reach the other side and stay after a restart'({app,chat,model,hc,hcIn,reload,killHost}) {
+    model.answer('How many mugs?','There are twelve mugs. Do I order them?');
+    model.answer('reacted with 👍','They are on their way.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('Do I order them?');
+    const theirs = app.locator('#chat .acts:not(.left) .reaction').first(),own = app.locator('#chat .acts.left .reaction').first();
+    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    const {messages} = await hcIn(address,'emoji','messages');
+    assert.deepEqual(messages.map(({text}) => text),['How many mugs?']);
+    await hcIn(address,'emoji','react','🎉');
+    await theirs.filter({hasText:'🎉'}).waitFor();
+
+    await app.locator('#chat .acts.left').getByRole('button',{name:'React'}).click();
+    await app.locator('.emoji-picker .find-field input').fill('thumbs up');
+    await app.locator('.emoji-picker .find-field input').press('Enter');
+    await chat.answered('They are on their way.');
+    assert.ok(model.asked.some(prompt => prompt.includes('reacted with 👍') && prompt.includes('Do I order them?')),'the agent does not know the message');
+    const looks = async () => {
+      await theirs.filter({hasText:'🎉'}).waitFor();
+      await own.filter({hasText:'👍'}).waitFor();
+      assert.deepEqual(await app.locator('#chat .bubble:visible').allInnerTexts(),['How many mugs?']);
+    };
+    await looks();
+    killHost();
+    await reload();
+    await chat.answered('They are on their way.');
+    await looks();
+    // The commands do not wait for a window.
+    assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
+  },
+
+  async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {
+    const speech = await startSpeech();
+    try {
+      model.answer('How many mugs?','There are twelve mugs.');
+      await chat.open();
+      await chat.send('How many mugs?');
+      await chat.answered('There are twelve mugs.');
+      const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+      const say = async text => (await hcIn(address,'voice','say','--',text)).state;
+      const spoken = text => app.locator('#chat .spoken',{hasText:text});
+      assert.equal(await say('Nobody asked me.'),'off');
+      assert.deepEqual(speech.asked,[],'a text left the computer without a choice of the user');
+      await hc('voice','connect','server','--address',speech.address,'--speech-model','tts','--voices','ada');
+      await hc('voice','speech','--on','--speed','1.75');
+      // The window looks for changed settings with each message.
+      assert.equal(await say('The mugs are packed.'),'speaking');
+      assert.deepEqual(speech.asked,['The mugs are packed.']);
+      assert.equal(await spoken('The mugs are packed.').locator('audio').evaluate(audio => audio.playbackRate),1.75);
+      assert.equal(await say('-1 mug is left.'),'waits');
+      await reload();
+      await chat.answered('There are twelve mugs.');
+      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).waitFor();
+      await page.waitForTimeout(1500);
+      assert.equal(await app.locator('#chat .spoken audio').count(),0,'an old message speaks again');
+      await spoken('The mugs are packed.').getByRole('button',{name:'Listen'}).click();
+      await spoken('The mugs are packed.').locator('audio').waitFor();
+    } finally {
+      speech.close();
+    }
+  },
+
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','There are twelve mugs.');
-    model.answer('And plates?','There are ',rest.promise,'nine plates.');
+    model.answer('And plates?','I count ',rest.promise,'nine plates.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     await chat.send('And plates?');
-    await chat.answered('There are');
+    await chat.answered('I count');
     await app.locator('#input').fill('And spoons?');
     await reload();
     await chat.answered('There are twelve mugs.');
     rest.resolve();
-    await chat.answered('There are nine plates.');
-    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','There are nine plates.']);
+    await chat.answered('I count nine plates.');
+    assert.deepEqual(await chat.texts(),['How many mugs?','There are twelve mugs.','And plates?','I count nine plates.']);
     assert.equal(await app.locator('#input').inputValue(),'And spoons?');
   }
 };
 
 (async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
   const [only] = process.argv.slice(2);
   for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
     const errors = [],start = Date.now();

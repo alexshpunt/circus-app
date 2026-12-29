@@ -111,6 +111,15 @@ function playApp({reply,extensions,talks:first,part}) {
   // The host keeps a recording as a file.
   const kept = part => part.type === 'audio' ? {type:'resource_link',uri:'file:///home/ada/recordings/a (1).wav',name:'Voice message',mimeType:part.mimeType} : part;
   window.talks = talks;
+  // What extensions store in a session.
+  const allEntries = () => JSON.parse(sessionStorage.getItem('entries')) ?? {};
+  const entriesOf = session => allEntries()[session] ?? [];
+  window.addEntry = (session, customType, data) => {
+    const own = entriesOf(session),entry = {id:'e' + own.length,timestamp:new Date().toISOString(),customType,data};
+    sessionStorage.setItem('entries',JSON.stringify({...allEntries(),[session]:[...own,entry]}));
+    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
+      message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});
+  };
   let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
     const {machine} = message;
@@ -132,15 +141,20 @@ function playApp({reply,extensions,talks:first,part}) {
     }
     const transcripts = JSON.parse(sessionStorage.getItem('transcripts')) ?? {};
     if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) :
-      {updates:[],before:null,transcripts:Object.values(transcripts[message.session] ?? {})}});
+      {updates:[],before:null,transcripts:Object.values(transcripts[message.session] ?? {}),entries:entriesOf(message.session)}});
+    if (message.op === 'entry') {
+      if (window.entryFails) return send({op:'error',id:message.id,message:window.entryFails});
+      window.addEntry(message.session,message.entry.type,message.entry.data);
+      send({op:'done',id:message.id});
+    }
     if (message.op === 'keep_transcript') {
       (transcripts[message.session] ??= {})[message.transcript.recording] = message.transcript;
       sessionStorage.setItem('transcripts',JSON.stringify(transcripts));
       send({op:'done',id:message.id});
     }
-    // Who makes the text of voice messages, see useVoice().
+    // The commands of hc. A check that needs them sets window.runCommand(argv).
     if (message.op === 'command' || message.op === 'transcribe') {
-      const {error,...result} = message.op === 'transcribe' ? await window.transcribe?.(message.data) ?? {} : window.runVoice?.(message.argv) ?? {error:'Circus Core is too old for this.'};
+      const {error,...result} = message.op === 'transcribe' ? await window.transcribe?.(message.data) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
@@ -215,6 +229,8 @@ function playApp({reply,extensions,talks:first,part}) {
  * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
  * window.stopFails has a text, no terminal stops. window.started has the terminals that the user started: [{chat, folder, machine}].
  * While window.startFails has a text, none starts. playApp({op:'leave_shell',terminal,code}) ends the program of one.
+ * addEntry(session, type, data) stores data of an extension, as an agent or another window does. While window.entryFails has a
+ * text, the page cannot store any. runCommand(argv) of the check answers for hc.
  * `part` is how many messages of a talk come at once: the chat asks for the older ones.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.

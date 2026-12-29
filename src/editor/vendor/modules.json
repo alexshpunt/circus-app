@@ -368,6 +368,12 @@
   "extensions/blocks": [
     "../../extensions/blocks.js"
   ],
+  "extensions/footers": [
+    "../../extensions/footers.js"
+  ],
+  "extensions/answer-entries": [
+    "../../extensions/answer-entries.js"
+  ],
   "editor/answer-field": [
     "../answer-field.js"
   ],

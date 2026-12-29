@@ -27,7 +27,7 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
 // The session starts before the constants of this page are there.
-var transcription,transcripts;
+var transcription,transcripts,messageFooters,answerEntries;
 // A message can be far above the last one.
 function showTranscripts(){
   for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
@@ -105,6 +105,12 @@ function writeToAgent(text){
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 const CHAT_ID=window.frameElement?.topic?.id;
+// A chat without an agent keeps the data of extensions until it closes.
+const demoData=[],demoEntries={
+  entries:type=>demoData.filter(entry=>entry.type===type).map(({data})=>data),
+  entriesOf:type=>demoData.filter(entry=>entry.type===type),
+  async addEntry(type,data){demoData.push({type,data,id:crypto.randomUUID(),time:Date.now()});extensions.emit('entries')}
+};
 const terminalSamples=!cfg.live&&require('terminal-samples/index')({title:cfg.title,clock,changed:()=>extensions?.emit('terminals')});
 // Every chat has the built-in extensions. Those of the machine need the agent host.
 const extensions=require('extensions/index')({
@@ -112,9 +118,11 @@ const extensions=require('extensions/index')({
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
   places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
-  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,entries:()=>[],send:noAgent,write:noAgent,readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
+  chat:!cfg.live?{isDemo:true,id:CHAT_ID,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,terminals:terminalSamples,showStep,showPlace,loadOlder:async()=>false}:{
     isDemo:false,id:CHAT_ID,folder:()=>st.folder,
-    entries:type=>real.entries(type),
+    entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
+    addEntry:(type,data)=>real.addEntry(type,data),
+    tell(from,text){agentTurn.wake();return real.tell(from,text)},
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
     readPicture:file=>real.readPicture(file),
@@ -156,10 +164,12 @@ const extensions=require('extensions/index')({
     fileName:file=>host.images?.get(file)?.name,
     split:options=>require('panels/content-split')({...options,zoom:paneZoom})
   },
-  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)})},
+  repaint(){turns.forEach((turn,i)=>{if($('chat').children[i]?.turn===turn)renderTurn(turn,i)});followColumns()},follow:()=>followColumns(),
+  command:words=>host.agents.command(words),
   toMessage:addToMessage,changed:()=>host.changed(window),openSettings:()=>appSettings.open('extensions')
 });
 draftEditor.blocks=extensions.blocks;
+messageFooters=extensions.footers;answerEntries=extensions.answerEntries;
 extensionSwitches.watch(extensions.sync);
 if(cfg.live)window.addEventListener('pagehide',host.agents.watch(extensions.sync));
 function addToMessage(text){

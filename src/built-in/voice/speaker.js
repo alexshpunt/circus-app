@@ -1,0 +1,216 @@
+// Speaks the messages that agents wrote with `hc voice say`: one at a time in all windows of this computer, and never
+// while the user records. An agent hears what became of its message through an entry in the history of its chat.
+const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',TURN = 'circus.speech';
+// A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
+const LATE_MS = 5*60_000,PAUSE_MS = 500;
+// Of several windows, the one that shows the chat takes the message.
+const YIELD_MS = 300;
+
+/**
+ * chats, storage: of window.js. speech: see speech.js. locks: navigator.locks. createPlayer(): an audio element for a chat
+ * without a page. Returns what the half in each chat uses.
+ */
+module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer,clock = Date}) {
+  // {id: {id, chat, text, state, reason, said, toldSaid, src, sound, isAsked, hasFailed}}. All that came or sounded since
+  // the window opened. isAsked: the user wants to hear it. toldSaid: the other words that are in the history.
+  const messages = new Map(),pages = new Map(),recording = new Set(),watchers = new Set(),queue = [];
+  // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
+  let now;
+
+  const muted = () => storage.get(MUTED) ?? [];
+  const tell = id => {for (const {chat,run} of [...watchers]) if (chat === messages.get(id).chat) run(id)};
+  function setState(message, state, more = {}) {
+    Object.assign(message,{state,reason:undefined,...more});
+    tell(message.id);
+    // The history does not get longer when the user hears an old message again.
+    const {id,reason,said} = message;
+    if (message.isAsked && !message.hasFailed && said === message.toldSaid) return;
+    Object.assign(message,{hasFailed:state === 'failed',toldSaid:said});
+    chats.addEntry(message.chat,STATE,{id,state,...reason && {reason},...said && {said}})
+      .catch(error => console.warn('The agent did not hear of its spoken message:',error));
+  }
+  /** Why the user does not hear this message, or nothing. */
+  function silence({chat}) {
+    const {isOn,chats:where} = speech.state() ?? {};
+    return !isOn ? 'off' : muted().includes(chat) ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
+  }
+  function makeSound(message) {
+    message.sound ??= speech.make(message.text,message.id).then(({src,said}) => {
+      Object.assign(message,{src,said:said ?? message.said});
+      tell(message.id);
+    });
+    return message.sound;
+  }
+  function unqueue(message) {
+    const at = queue.indexOf(message);
+    if (at >= 0) queue.splice(at,1);
+  }
+  function fail(message, error) {
+    message.sound = undefined;
+    unqueue(message);
+    setState(message,'failed',{reason:error.message});
+    leave(message);
+  }
+
+  async function hear({chat,time,data:{id,text}}) {
+    if (messages.has(id) || clock.now() - time > LATE_MS) return;
+    const message = {id,chat,text};
+    messages.set(id,message);
+    await speech.read();
+    if (silence(message)) await new Promise(resolve => setTimeout(resolve,YIELD_MS));
+    // Nobody waits for the lock: the window that has it speaks. It keeps it as long as another one could still ask.
+    locks.request(`${TURN}.${id}`,{ifAvailable:true},async lock => {
+      if (!lock) return;
+      const reason = silence(message);
+      // Settings that nobody can read are no choice of the user.
+      if (speech.problem()) fail(message,new Error(speech.problem()));
+      else if (reason) setState(message,reason); else enqueue(message);
+      await new Promise(resolve => setTimeout(resolve,LATE_MS));
+    });
+  }
+  function enqueue(message) {
+    makeSound(message).catch(error => {if (!message.isAsked) fail(message,error)});
+    queue.push(message);
+    if (now || recording.size) setState(message,'waits');
+    next();
+  }
+  async function next() {
+    if (now || recording.size || !queue.length) return;
+    const message = queue.shift(),turn = now = {message,...Promise.withResolvers()};
+    // The windows of this computer speak in turn too.
+    const {held} = await locks.query();
+    if (!message.state && held.some(({name}) => name === TURN)) setState(message,'waits');
+    locks.request(TURN,async () => {
+      if (now === turn) speak(turn);
+      await turn.promise;
+    });
+  }
+  async function speak(turn) {
+    const {message} = turn;
+    const reason = !message.isAsked && silence(message);
+    if (reason) {
+      setState(message,reason);
+      return leave(message,0);
+    }
+    try {
+      await makeSound(message);
+      if (now !== turn) return;
+      const page = pages.get(message.chat),player = page?.player(message.id);
+      if (player) turn.page = page;
+      await play(turn,player ?? createPlayer(message.src));
+      sounds(turn);
+    } catch (error) {
+      cannotPlay(turn,error);
+    }
+  }
+  /** The player sounds now. During a recording it only waits. */
+  function sounds(turn) {
+    if (now === turn && !turn.isHeld && turn.message.state !== 'speaking') setState(turn.message,'speaking');
+  }
+  /** A pause before the first sound makes the player fail too, and that is no fault. */
+  function cannotPlay(turn, error) {
+    if (now === turn && !turn.isHeld) fail(turn.message,error);
+  }
+  /** Resolves when it sounds, or at once when it has to wait. */
+  async function play(turn, player) {
+    turn.player = player;
+    adjust(player);
+    chats.mark(turn.message.chat,{word:'Speaking',stop:{title:'Stop speaking',run:() => stop(turn.message.chat)}});
+    player.addEventListener('ended',() => leave(turn.message));
+    // A press of the user on the player. The end of the sound pauses it too.
+    player.addEventListener('pause',() => {if (now === turn && !turn.isHeld && player.paused && !player.ended) leave(turn.message)});
+    if (!recording.size) return player.play();
+    turn.isHeld = true;
+    player.pause();
+  }
+  /** The user can change the speed in the player, so only a new one gets it. */
+  function adjust(player) {
+    if (player.dataset.speed) return;
+    player.dataset.speed = player.defaultPlaybackRate = player.playbackRate = speech.state()?.speed ?? 1;
+  }
+  /** The message has no turn any more, and after a short pause the next one speaks. */
+  function leave(message, pause = PAUSE_MS) {
+    if (now?.message !== message) return;
+    const {player,resolve} = now;
+    now = undefined;
+    player?.pause();
+    chats.mark(message.chat);
+    resolve();
+    if (pause) setTimeout(next,pause); else next();
+  }
+  function stop(chat) {
+    for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
+    if (now?.message.chat === chat) leave(now.message);
+  }
+  function record(page, isRecording) {
+    if (isRecording) recording.add(page); else recording.delete(page);
+    if (recording.size && now?.player && !now.isHeld) {
+      now.isHeld = true;
+      now.player.pause();
+    } else if (!recording.size && now?.isHeld) {
+      const turn = now;
+      turn.isHeld = false;
+      turn.player.play().then(() => sounds(turn),error => cannotPlay(turn,error));
+    }
+    next();
+  }
+
+  chats.onEntry(MESSAGE,hear);
+  return {
+    /** What the speaker knows of a message, or undefined for one from before the window opened. */
+    message:id => messages.get(id),
+    /**
+     * A chat with a page: player(id) gives the audio element of a message there. Returns {record(isRecording), leave()}.
+     * changed(id) runs after each change of a message in this chat.
+     */
+    join(chat, {player,changed}) {
+      const page = {player},watcher = {chat,run:changed};
+      pages.set(chat,page);
+      watchers.add(watcher);
+      return {
+        record:isRecording => record(page,isRecording),
+        leave() {
+          watchers.delete(watcher);
+          if (pages.get(chat) === page) pages.delete(chat);
+          record(page,false);
+          // The player goes with the page.
+          if (now?.page === page) leave(now.message);
+        }
+      };
+    },
+    /** The user wants to hear this message now, also one that was silent or that failed. */
+    play({id,chat,text,hasFailed}) {
+      if (!messages.has(id)) messages.set(id,{id,chat,text,hasFailed});
+      const message = messages.get(id);
+      if (now?.message === message) return;
+      unqueue(message);
+      message.isAsked = true;
+      Object.assign(message,{state:'waits',reason:undefined});
+      queue.unshift(message);
+      tell(id);
+      // A stop can end the turn before it began, and the player must come also then.
+      makeSound(message).catch(error => fail(message,error));
+      if (now) leave(now.message,0); else next();
+    },
+    /** The user pressed play in the player of a message. It takes the turn, and the player goes on. */
+    took(id, player) {
+      if (now?.player === player) return;
+      const message = messages.get(id);
+      unqueue(message);
+      if (now) leave(now.message);
+      const turn = now = {message,page:pages.get(message.chat),...Promise.withResolvers()};
+      locks.request(TURN,() => turn.promise);
+      play(turn,player).catch(error => cannotPlay(turn,error));
+    },
+    adjust,
+    /** After a change of the settings: nobody goes on who may not speak now. */
+    check() {
+      if (now && !now.message.isAsked && speech.state()?.isOn === false) leave(now.message);
+    },
+    isMuted:chat => muted().includes(chat),
+    mute(chat, isMuted) {
+      storage.set(MUTED,[...muted().filter(id => id !== chat),...isMuted ? [chat] : []]);
+      if (isMuted) stop(chat);
+    }
+  };
+};

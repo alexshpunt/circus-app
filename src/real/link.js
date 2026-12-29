@@ -3,8 +3,11 @@
     const THIS_COMPUTER='laptop-wsl',far=new Map(),watchers=new Set();
     let machines=[],brought;
     // Those who want to know that something happened in a session, also in one that no chat follows.
-    const sessionWatchers=new Set();
-    const hearFrom=machine=>(agent,session)=>{for(const watcher of sessionWatchers)watcher({agent,session,machine})};
+    const sessionWatchers=new Set(),entryWatchers=new Set();
+    const hearFrom=machine=>(agent,session,{message})=>{
+      for(const watcher of sessionWatchers)watcher({agent,session,machine});
+      if(message?.method==='_app.circus/entries')for(const watcher of entryWatchers)watcher({agent,session,machine,entries:message.params.entries});
+    };
     const here=connectHost(post,hearFrom());
     // Watches the helpers and the terminals of the user on each machine that a chat uses.
     const helperWatchers=new Set(),shellWatchers=new Set(),doneWatchers=new Set();
@@ -33,7 +36,7 @@
     }
     // Who needs the host tells the user when it is not there.
     function bringTo({api:link}){
-      if(brought)link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
+      if(brought)link.brought=link.opened.then(()=>link.bring(brought).catch(error=>console.warn('The host did not take the extensions:',error)),()=>{});
     }
     watchListsOf(here);
     watchDoneOf(here);
@@ -95,7 +98,9 @@
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
       // watcher gets {agent, session, machine} with each line of a session.
       watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
-      // Tells the host of each machine which extensions come with Circus: [{name, instructions}]. Its agents need them.
+      // watcher gets {agent, session, machine, entries} when an extension stored data in the history of a session.
+      watchEntries(watcher){entryWatchers.add(watcher);return ()=>entryWatchers.delete(watcher)},
+      // Tells the host of each machine which extensions come with Circus: [{name, instructions, files}]. Its agents and hc need them.
       bring(extensions){
         brought=extensions;
         for(const link of [here,...far.values()])bringTo(link);
@@ -147,7 +152,7 @@
       line({agent,session,line}){
         if(session){
           deliver(place(agent,session),line);
-          heard(agent,session);
+          heard(agent,session,line);
         }
         const {id,method,error,result}=line.message||{};
         if(line.direction==='from_agent'&&!method)settle(id,error&&(error.data?.message??error.message),result);
@@ -249,7 +254,12 @@
       // The address of the terminal with the agent of a session.
       addressOf:session=>ask({op:'address',session}),
       // Runs a command that an extension adds to hc, on the machine: the words after hc. Resolves with its JSON.
-      command:argv=>ask({op:'command',argv}),
+      async command(argv){
+        await api.brought;
+        return ask({op:'command',argv});
+      },
+      // Adds data of an extension to the history of a session. The chat gets it as a line.
+      addEntry:(agent,session,type,data)=>ask({op:'entry',agent,session,entry:{type,data}}),
       // data: a WAV recording in Base64. Resolves with {text, source}.
       transcribe:data=>ask({op:'transcribe',data}),
       keepTranscript:(agent,session,transcript)=>ask({op:'keep_transcript',agent,session,transcript}),

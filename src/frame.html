@@ -16,7 +16,7 @@
 .noact #activity { display: none; } .noact .divider::before { display: none; }
 .a-turn { position:relative; padding-bottom:3.3px; }
 /* A turn without steps leaves no trace in History, and nothing in the chat leads there. */
-.a-turn:empty, #chat .no-steps .acts .iconbtn:first-child { display:none; }
+.a-turn:empty, #chat .no-steps .acts>.iconbtn:first-child { display:none; }
 #activity:not(:has(>.a-turn:not(:empty)))::before { content:'No steps yet'; display:block; padding:12px 3px; color:var(--muted); }
 .reply-wrap { padding-right: 20px; }
 .dockwrap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px 22px;
@@ -454,7 +454,7 @@ function renderTurn(x,i){
     main.style.cssText=side.style.cssText=turnStyle(number);
     main.turn=x;main.number=number;main.user=x.user;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
-      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div><div class="agent-stack"></div>`;
+      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button><span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);
   }
@@ -469,6 +469,7 @@ function renderTurn(x,i){
   main.classList.toggle('no-steps',!side.childElementCount);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
+  messageFooters?.paint(main,x);answerEntries?.paint(main);
   embeds.paint(main,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);

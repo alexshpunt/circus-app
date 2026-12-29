@@ -325,7 +325,7 @@ function messageActions(){
   save();
 }
 $('chat').addEventListener('click',e=>{
-  const control=e.target.closest('.acts button');
+  const control=e.target.closest('.acts>button');
   if(!control)return;
   const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
   if(control.title==='Copy'){
@@ -569,7 +569,7 @@ if(panels&&(cfg.synthetic||real)){
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools,
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>!!speechMode},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator
 });

@@ -74,11 +74,18 @@ function workRows(turn){
   return rows.sort((a,b)=>rowTime(a)-rowTime(b));
 }
 function turnTime(turn,t){return Date.parse(`${turn.date||'2000-01-01'}T${t}Z`)}
+// What extensions draw at this time of the chat. What came before the first message stands in the first turn, unless the
+// chat has older turns that are not here yet.
+function drawnRows(turn){
+  const next=turns[turns.indexOf(turn)+1],began=({at,...own})=>at??turnTime(own,own.t);
+  const isFirst=turn===turns[0]&&!real?.conversation.before;
+  return answerEntries?.rows(isFirst?-Infinity:began(turn),next?began(next):Infinity)??[];
+}
 function agentGroups(turn,work){
-  const live=!!(turn.working||turn.tools.some(c=>c.live));
-  if(!work.length&&!turn.responses?.length&&turn.reply===undefined&&!live&&!compactRows(turn).length)return [];
+  const live=!!(turn.working||turn.tools.some(c=>c.live)),drawn=drawnRows(turn);
+  if(!work.length&&!drawn.length&&!turn.responses?.length&&turn.reply===undefined&&!live&&!compactRows(turn).length)return [];
   const ms=t=>turnTime(turn,t);
-  const rows=work.concat(compactRows(turn));
+  const rows=work.concat(compactRows(turn),drawn);
   for(const [j,response] of (turn.responses||[]).entries())rows.push({kind:'assistant',id:'r'+j,timestamp:response.at??ms(response.rt),html:draftEditor.renderAnswer(response.text)});
   if(turn.responses)rows.sort((a,b)=>rowTime(a)-rowTime(b));
   if(turn.reply!==undefined)rows.push({kind:'assistant',id:'reply',timestamp:ms(turn.t)+1000*turn.seconds,html:turn.reply});
@@ -90,6 +97,12 @@ function partHtml(part,turn,index){
   if(part.kind==='communication')return part.memberIds.map(id=>stepHtml(turn,index,id)).join('');
   if(part.kind==='compaction')return compactEntryHtml(turn,index,part.entry);
   return `<div class="response">${part.html}</div>`;
+}
+// The texts of an answer with their IDs. A sample has no IDs of an agent.
+function answerOf(parts,turn,index){
+  const ids=parts.flatMap(({id,memberIds})=>memberIds??[id]).filter(id=>/^r(?:\d+|eply)$/.test(id));
+  const texts=ids.map(id=>turn.responses?.[id.slice(1)]);
+  return [ids.map((id,i)=>texts[i]?.agentId??`sample-${index}-${id}`),texts.map(text=>text?.text).filter(Boolean).join('\n\n')];
 }
 function agentHtml(groups,turn,index){
   return groups.map((g,n)=>{
@@ -105,7 +118,7 @@ function agentHtml(groups,turn,index){
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button></div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${messageFooters?.markup(...answerOf(g.parts.slice(0,end),turn,index))??''}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');

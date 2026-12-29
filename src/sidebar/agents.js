@@ -25,6 +25,14 @@ function callUser(ids) {
     if (away) notify?.({id,name:item.name,text:ASKS,open:() => requestTopic(item)});
   }
 }
+// What an extension does in a chat now, such as "Speaking": {word, stop: {title, run}} by the ID of the chat.
+const activities = new Map();
+function markActivity(id, activity) {
+  if (activity) activities.set(id,activity);
+  else if (!activities.delete(id)) return;
+  patchAgents();
+}
+const hushButton = item => activities.has(item.id) ? action('hush',activities.get(item.id).stop.title) : '';
 function stateMark(id, state, quiet) {
   const label = stateWord(state,quiet);
   // A redraw keeps the light that is already lit.
@@ -40,8 +48,9 @@ function topicState(item) {
   const asleep = isLauncher(item) || !item.awake;
   const about = !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : fact(item.agent ?? {state:'idle'},item));
   const others = workspace.others(item.id).map(id => get(id).name).join(', ');
-  return {word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
-    classes:[classes,asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
+  const doing = activities.get(item.id);
+  return {word:doing ? text('word',doing.word) : word,title:`${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`,
+    classes:[classes,doing && 'does',asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
 }
 // A folded project shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
 function groupState(item) {
@@ -94,11 +103,20 @@ function patchAgents() {
       continue;
     }
     patchState(row,topicState(item),topicKinds(item));
+    patchHush(row,item);
     // The icons of a folded chat hold its button.
     if (!row.parentElement.classList.contains('folded')) patchAction(row,item);
   }
   patchFolded();
   showAgents();
+}
+function patchHush(row, item) {
+  const button = row.querySelector('[data-action=hush]'),next = hushButton(item);
+  if (!!button === !!next) return;
+  if (next) return row.querySelector('.primary').insertAdjacentHTML('afterend',next);
+  const focused = root.activeElement === button;
+  button.remove();
+  if (focused) row.querySelector('.primary').focus();
 }
 function patchAction(row, item) {
   const next = rowAction(item),button = row.querySelector('[data-action=delete],[data-action=show]');

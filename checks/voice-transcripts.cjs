@@ -48,7 +48,10 @@ function useVoice() {
       Object.assign(find(id),{isReady:true,model:options[options.indexOf('--model') + 1]});
     }
   };
-  window.runVoice = ([,action,...given]) => {
+  window.runCommand = ([name,action,...given]) => {
+    if (name !== 'voice') return undefined;
+    // The spoken messages have a page of their own.
+    if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
     if (action !== 'show') voiceRuns.push([action,...given].join(' '));
     const error = actions[action](...given);
     sessionStorage.setItem('voice',JSON.stringify(kept));

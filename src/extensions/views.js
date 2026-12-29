@@ -7,6 +7,9 @@ module.exports = {
   styles:require('panels/content-split').styles + `
 .reply-block {margin-block:12px}
 .reply-block:empty {display:none}
+.message-footer,.message-footer>span {display:flex;align-items:center}
+.message-footer:empty,.message-footer>span:empty {display:none}
+.acts:not(.left) .message-footer {order:-1}
 /* What an extension draws in its tab keeps the size that it has without the comments. */
 .tab-page {display:flex;flex-direction:column;scrollbar-gutter:auto}
 .tab-content {display:flex;flex-direction:column;flex:1;min-height:0}
