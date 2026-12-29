@@ -12,7 +12,7 @@
 @media(max-width:680px){#chat .bubble{max-width:88%}}
 /* The user edits this message: the field stands in its place. */
 #chat .edits>:is(.u-wrap,.acts){display:none}
-.message-edit{display:grid;gap:8.8px}
+.message-edit{display:grid;gap:8.8px;margin-bottom:8.8px}
 .message-edit small{flex:1 1 240px;color:var(--muted);font-size:12px;line-height:17px;overflow-wrap:anywhere}
 .message-edit small.failed{color:var(--err)}
 .message-edit[inert]{opacity:.65}

@@ -102,7 +102,11 @@ function playAgent({LONG,PICTURE}) {
     assert.equal(await form.locator('.attachments>*').count(),1,'the picture is on the shelf of the field');
     assert.equal(await bubbles.count(),2,'the field stands in the place of the message');
     await shot('light');
-    await page.setViewportSize({width:560,height:850});
+    // In a narrow window the side panel takes the place of the chat.
+    await app.getByTitle('Close side panel').first().click();
+    await page.setViewportSize({width:420,height:850});
+    await form.waitFor();
+    await page.waitForTimeout(300);
     await shot('narrow');
     const box = await form.boundingBox(),chat = await app.locator('#chat').boundingBox();
     assert.ok(box.x >= chat.x - 1 && box.x + box.width <= chat.x + chat.width + 1,'the field is in the column');
