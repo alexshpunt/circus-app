@@ -4,7 +4,7 @@ const {icons} = require('./icons.js');
 
 module.exports = function startStudio({addButton,openPage,openServer,toChats,chats,storage}) {
   const viewers = new Map();
-  let works = {home:'',projects:{},files:[]},asked,source,error,target;
+  let works = {home:'',places:{},projects:{},files:[]},asked,source,error,target;
 
   const button = addButton({name:'Creative Studio',icon:icons.studio,press() {
     follow();
@@ -47,12 +47,26 @@ module.exports = function startStudio({addButton,openPage,openServer,toChats,cha
     }};
   }
 
+  /** Of these folders, the ones that lie nearest above a project of the studio. */
+  function nearestAbove(folder, places) {
+    const above = places.filter(place => `${folder}/`.startsWith(`${works.places[place]}/`)),length = place => works.places[place].length;
+    const nearest = Math.max(...above.map(length));
+    return above.filter(place => length(place) === nearest);
+  }
   const showsWorks = folder => ({place}) => folderOf(place) && works.projects[place.folder] === folder;
   const projectWith = folder => chats.projects().find(showsWorks(folder));
+  /** The project of the sidebar for a project of the studio: its own one, or the nearest one that has it in a subfolder. */
+  function homeOf(folder) {
+    const own = projectWith(folder);
+    if (own) return own;
+    const projects = chats.projects(),[nearest] = nearestAbove(folder,projects.map(({place}) => folderOf(place)).filter(Boolean));
+    return nearest && projects.find(({place}) => folderOf(place) === nearest);
+  }
+  const describeAll = ids => ids.map(id => ({id,...chats.describe(id)}));
   const store = {
     get files() {return works.files},
     /** The answer can take a while: at the first start Circus downloads the studio. */
-    get isReading() {return !!source && !works.home && !error},
+    get isReading() {return !!source && !works.isComplete && !error},
     /** Why the works are not there. */
     get error() {return error},
     /** The way of the studio to write a path: from the home folder. */
@@ -68,23 +82,35 @@ module.exports = function startStudio({addButton,openPage,openServer,toChats,cha
         storage.set('mode',isOn ? [...others,chat] : others);
       }
     },
-    /** The folder of the project with works that a chat belongs to. */
+    /** The folder of the project with works that a chat belongs to, or of the only one in the folder of the chat. */
     projectOf(chat) {
-      const folder = works.projects[chatFolder(chat)];
-      return works.files.some(file => file.folder === folder) ? folder : undefined;
+      const place = chatFolder(chat),own = works.projects[place],all = [...new Set(works.files.map(({folder}) => folder))];
+      if (own) return all.find(folder => folder === own);
+      const inside = place ? all.filter(folder => nearestAbove(folder,[place]).length) : [];
+      return inside.length === 1 ? inside[0] : undefined;
     },
-    nameOf:folder => projectWith(folder)?.name ?? folder.split('/').at(-1),
-    /** The folders of projects in the order of the sidebar, and then those that are no project there. */
+    /** A project in a subfolder has the way to it in its name. */
+    nameOf(folder) {
+      const home = homeOf(folder);
+      if (!home) return folder.split('/').at(-1);
+      return projectWith(folder) ? home.name : home.name + folder.slice(works.places[home.place.folder].length);
+    },
+    /** The folders of projects in the order of the sidebar, and then those that are in no project there. */
     inOrder(folders) {
-      const projects = chats.projects(),places = new Map(folders.map(folder => [folder,projects.findIndex(showsWorks(folder))]));
+      const projects = chats.projects(),places = new Map(folders.map(folder => [folder,projects.findIndex(({id}) => id === homeOf(folder)?.id)]));
       return [...places].sort(([,a],[,b]) => (a < 0) - (b < 0) || a - b).map(([folder]) => folder);
     },
-    /** The chats of a project: [{id, name, icon}]. */
-    chatsIn:folder => chats.list().filter(chat => store.projectOf(chat) === folder).map(id => ({id,...chats.describe(id)})),
-    /** Starts a chat in a project and returns its ID. Nothing for a folder that is no project of the sidebar. */
+    /** The chats of a project: [{id, name, icon}]. Without one, the chats of the nearest folder above that has some. */
+    chatsIn(folder) {
+      const all = chats.list(),own = all.filter(chat => works.projects[chatFolder(chat)] === folder);
+      if (own.length) return describeAll(own);
+      const places = nearestAbove(folder,all.map(chatFolder).filter(Boolean));
+      return describeAll(all.filter(chat => places.includes(chatFolder(chat))));
+    },
+    /** {name, start}: start() makes a chat in the project of the sidebar and returns its ID. Nothing if no project has the folder. */
     starterOf(folder) {
-      const project = projectWith(folder);
-      return project && (() => chats.startIn(project.id));
+      const project = homeOf(folder);
+      return project && {name:project.name,start:() => chats.startIn(project.id)};
     },
     describe:chats.describe,
     write:chats.write,

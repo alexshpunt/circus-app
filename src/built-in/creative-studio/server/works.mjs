@@ -1,8 +1,9 @@
 // Finds the works in the folders of a user. A project is a folder with this field in its package.json:
 //   "creativeStudio": {"kind": "anim", "files": "animations"}
 // kind: anim, 3d, 2d or sound, which is also the folder of its viewer in viewers/. files: the folder with the scripts of the works.
+import {execFile} from 'node:child_process';
 import {readFile,readdir,stat} from 'node:fs/promises';
-import {homedir} from 'node:os';
+import {constants,homedir,setPriority} from 'node:os';
 import {dirname,join,relative,resolve} from 'node:path';
 
 const HOME = homedir();
@@ -28,11 +29,14 @@ const KINDS = {
 /** The project that a folder belongs to: {folder, kind, files}, or nothing. */
 export async function projectOf(folder) {
   for (let at = real(folder);;at = dirname(at)) {
-    const text = await readFile(join(at,'package.json'),'utf8').catch(() => undefined);
-    const project = text && readField(text);
-    if (project) return {folder:at,...project};
-    if (at === dirname(at)) return;
+    const project = await projectAt(at);
+    if (project || at === dirname(at)) return project;
   }
+}
+async function projectAt(folder) {
+  const text = await readFile(join(folder,'package.json'),'utf8').catch(() => undefined);
+  const project = text && readField(text);
+  return project && {folder,...project};
 }
 function readField(text) {
   let field;
@@ -40,6 +44,28 @@ function readField(text) {
   try { field = JSON.parse(text).creativeStudio; } catch { return; }
   if (Object.hasOwn(KINDS,field?.kind) && typeof field.files === 'string') return {kind:field.kind,files:field.files};
 }
+
+// Cargo marks its build output so. Without this rule the search takes several times as long on a machine with Rust.
+const BUILD_OUTPUT = ['-name','target','-exec','test','-f','{}/CACHEDIR.TAG',';'];
+const isPassedOver = name => name === 'node_modules' || name === 'target' || name.startsWith('.');
+/** The folders of all projects in these folders, at any depth, without other file systems, libraries, build output and hidden folders. */
+export async function projectsIn(folders) {
+  const all = [...new Set(folders.map(real))];
+  const isCovered = folder => all.some(outer => folder !== outer && isIn(folder,outer) && !relative(outer,folder).split('/').some(isPassedOver));
+  // find takes a third of the time of Node for this.
+  const text = await new Promise((done, fail) => {
+    const program = execFile('find',[...all.filter(folder => !isCovered(folder)),'-mindepth','1','-xdev','(','-name','node_modules','-o','-name','.*','-o',...BUILD_OUTPUT,')','-prune',
+      '-o','-type','f','-name','package.json','-print0'],{maxBuffer:Infinity},(error, text) => {
+      // A number is the exit code: find could not read some folder.
+      if (error && typeof error.code !== 'number') fail(error);
+      else done(text);
+    });
+    if (program.pid) setPriority(program.pid,constants.priority.PRIORITY_LOW);
+  });
+  const found = await Promise.all(text.split('\0').filter(Boolean).map(path => projectAt(dirname(path))));
+  return found.filter(Boolean).map(({folder}) => folder).sort();
+}
+const isIn = (folder, outer) => folder.startsWith(outer.replace(/\/*$/,'/'));
 
 async function worksOf({folder,kind,files}) {
   const home = join(folder,files),all = await readdir(home,{recursive:true,withFileTypes:true}).catch(() => []);
@@ -56,12 +82,15 @@ async function worksOf({folder,kind,files}) {
 }
 
 /**
- * What the folders have: {home, projects: {folder: the folder of its project}, files: [{tool, name, path, files, folder,
+ * What the folders have: {home, places: {folder: its path as below}, projects: {folder: the folder of its project}, files: [{tool, name, path, files, folder,
  * folders, changed}]}. All paths begin with ~ where they can. folders: those that a work lies in, the outer one first.
- * changed: when its last script changed, in ms.
+ * changed: when its last script changed, in ms. inside: what projectsIn() found in the folders.
  */
-export async function readWorks(folders) {
+export async function readWorks(folders, inside) {
   const found = await Promise.all(folders.map(async folder => [folder,await projectOf(folder)]));
-  const known = found.filter(([,project]) => project),projects = [...new Map(known.map(([,project]) => [project.folder,project])).values()];
-  return {home:HOME,projects:Object.fromEntries(known.map(([folder,project]) => [folder,shown(project.folder)])),files:(await Promise.all(projects.map(worksOf))).flat()};
+  const known = found.filter(([,project]) => project),all = [...known.map(([,project]) => project),...(await Promise.all(inside.map(projectAt))).filter(Boolean)];
+  const projects = [...new Map(all.map(project => [project.folder,project])).values()];
+  return {home:HOME,places:Object.fromEntries(folders.map(folder => [folder,shown(real(folder))])),
+    projects:Object.fromEntries(known.map(([folder,project]) => [folder,shown(project.folder)])),
+    files:(await Promise.all(projects.map(worksOf))).flat()};
 }
