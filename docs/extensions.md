@@ -147,7 +147,7 @@ Each call that adds something also notes how to take it back. So an extension go
 
 The first one is [the browser](../src/built-in/browser/index.js). Settings → Extensions has a switch for it, on by default.
 
-- **Built-in means installed with Circus, nothing more.** The extension has its own folder in `src/built-in` and a `package.json` with the same `circus` key as a package of Pi. [index.json](../src/built-in/index.json) lists the folders. It can move to its own package later.
+- **Built-in means installed with Circus, nothing more.** The extension has its own folder in `src/built-in` and a `package.json` with the same `circus` key as a package of Pi. [index.json](../src/built-in/index.json) lists the folders, in the order of their buttons in the sidebar and of their rows in the settings. It can move to its own package later.
 - **It gets only `circus`.** [bundle.mjs](../src/extensions/bundle.mjs) joins its files into one text with a `require` that knows only these files. [A check](../checks/built-in.test.mjs) refuses an import in either direction.
 - **It starts with the chat**, before the agent host answers and without one. The choice of the user is in the settings of the host, and the window keeps [a copy](../src/extensions/switches.js) for the time without it.
 - **The core can show a web page, and the extension is the whole browser:** tabs, address bar, links, comments on pages and the page of saved passwords. The C# part stays in the core as a service for all extensions. The alternative was an extension with its own DLL. It needs a system to load and update DLLs, and a fault in one can stop the window with all chats.

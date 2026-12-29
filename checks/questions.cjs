@@ -84,7 +84,7 @@ let failed;
   await reloadNative(page);
 
   // The agents know how to ask, and the button counts the groups of all chats.
-  const inbox = page.locator('#projects .head-count');
+  const inbox = page.locator('#projects .head-count[title^=Inbox]');
   await inbox.filter({hasText:'3'}).waitFor();
   assert.equal(await inbox.getAttribute('title'),'Inbox: 1 urgent, 1 waits for you, 1 when you have time');
   assert.equal(await inbox.getAttribute('data-tone'),'urgent');

@@ -95,7 +95,7 @@ let failed = () => {};
   await field.fill('');
 
   // A row goes to the right half of the page.
-  const view = await app.locator('.tab-panes').boundingBox();
+  const view = await app.locator('.tab-panes:visible').boundingBox();
   await page.mouse.move(...await middle(row('One.txt')));
   await page.mouse.down();
   await page.mouse.move(view.x + view.width - 40,view.y + view.height / 2,{steps:8});

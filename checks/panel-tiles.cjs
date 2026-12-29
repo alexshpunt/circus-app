@@ -41,7 +41,7 @@ const {openView} = require('./lib/panel.cjs');
 
   // The lower side of the panel takes the tab. Esc leaves all as it was.
   await drag('Terminal',...await side('.panel-tiles',.5,.9),{drop:false});
-  await at('.drop-preview').waitFor();
+  await at('.drop-preview:visible').waitFor();
   await page.keyboard.press('Escape');
   await page.mouse.up();
   assert.deepEqual(await rows(),['Changes Files Terminals**']);
