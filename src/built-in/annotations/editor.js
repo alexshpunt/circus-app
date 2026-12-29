@@ -1,12 +1,17 @@
-module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts,composerIcon,meaning,draftEditor,collection,
+module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat,targetAt,ownerOf,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
   const createWindow=require('./window'),sendBlock=require('./send-block'),{isAt,isSelecting}=require('./core');
-  let current,original,anchor;
+  // into: the target of the comment, such as an answer. Without one it goes with the message.
+  let current,original,anchor,into;
+  const drafts=()=>inChat().filter(m=>!m.sent);
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
     buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
       {id:'send',label:'Send',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
     comment:()=>current,place,fill,press,
-    submit(ctrl){if(valid()&&commitEdit(ctrl))draftEditor.focus()},
+    submit(ctrl){
+      const own=into;
+      if(valid()&&commitEdit(ctrl&&(!own||own.documents.sends))&&!own)draftEditor.focus();
+    },
     typed(text){current.comment=text;check()},filesChanged:check});
   function check(){
     popup.button('save').disabled=popup.button('send').disabled=!valid();
@@ -15,6 +20,9 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
   function fill(){
     popup.input.value=current.comment||'';
     popup.button('remove').hidden=!original;
+    popup.button('save').textContent=into&&!original?'Add to '+into.documents.name:'Save';
+    popup.button('save').title=into?into.documents.hint:'Save annotation (Enter)';
+    popup.button('send').hidden=!!into&&!into.documents.sends;
     check();
   }
   function place({box,kept}){
@@ -28,10 +36,14 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     popup.show(large);
     lights();
   }
+  function findTarget(){
+    into=original?ownerOf(original):targetAt(places.rootOf(current));
+  }
   function openEditor(mark,origin){
     if(collection.pending()&&!mark.sent)collection.cancelPending();
-    original=marks.includes(mark)?mark:null;
+    original=inChat().includes(mark)?mark:null;
     current={...mark};
+    findTarget();
     anchor=origin;
     getSelection().removeAllRanges();
     open(!mark.sent);
@@ -40,7 +52,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
   }
   function closePanel(){
     popup.hide();
-    current=null;original=null;anchor=null;
+    current=null;original=null;anchor=null;into=undefined;
     getSelection().removeAllRanges();
     lights();
   }
@@ -52,10 +64,21 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     const block=now&&sendBlock();
     if(block){popup.status.textContent=block;popup.focus();return false}
     const m={...current,comment:current.comment?.trim()||'',sent:now};
-    if(original)marks[marks.indexOf(original)]=m;
+    const target=into?.documents,old=original;
+    if(old&&!target)marks[marks.indexOf(old)]=m;
     closePanel();
-    collection.commit(m);
+    if(!target)collection.commit(m);
+    else{
+      if(old)target.remove(old);
+      target.commit(places.asData(m));
+    }
     return true;
+  }
+  function removeEdit(){
+    const target=into?.documents,old=original;
+    if(!target)return collection.remove(old);
+    closePanel();
+    target.remove(old);
   }
   /** Adds what the user wrote and did not save. */
   function keepTyped(){
@@ -71,9 +94,9 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
       return;
     }
     if(id==='save'||id==='send')return commitEdit(id==='send');
-    if(id==='remove')return collection.remove(original);
+    if(id==='remove')return removeEdit();
     const large=popup.isExpanded();
-    if(!large&&current.reaction===id&&!current.comment&&!current.attachments?.length)return collection.remove(original);
+    if(!large&&current.reaction===id&&!current.comment&&!current.attachments?.length)return removeEdit();
     current.reaction=current.reaction===id?'':id;
     if(large){popup.paintTools();check();popup.focus()}else commitEdit();
   }
@@ -122,6 +145,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     const selectedText=getSelection().toString().trim()||q.quote;
     current=old?{...old}:{...q,passage:selectedText};
     original=old||null;
+    findTarget();
     anchor=null;
     open(false);
   }
@@ -131,7 +155,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,drafts
     },{signal});
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
-      const m=marks.find(m=>places.rootOf(m,column)?.contains(e.target)&&isAt(places.rangeOf(m,column),e));
+      const m=inChat().find(m=>places.rootOf(m,column)?.contains(e.target)&&isAt(places.rangeOf(m,column),e));
       if(!m)return;
       // The comment opens where the user pressed.
       places.moveTo(m,column);

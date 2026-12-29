@@ -7,6 +7,7 @@ Circus is a desktop window for coding agents. Choose a machine, a folder, an age
 - **You see what an agent did**: the changes as a diff, the commands with their output, and one line about each finished piece of work.
 - **Comments on everything**: mark a text or draw on a web page, and the agent gets the exact place.
 - **An Inbox** collects the questions of the agents in all chats.
+- **Resources** lists the pictures, files, quotes, links and questions of a chat, and exports them.
 - **Extensions** can change everything in the window.
 
 > **This is early work.** Circus started as a prototype and still changes every day. It runs only on Windows with WSL, there is no ready build, and parts are missing. Do not rely on it for important work yet.

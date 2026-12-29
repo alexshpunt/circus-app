@@ -1,13 +1,17 @@
 // The chat as a content: what the user can comment on in it, where that is now, and its words for the agent.
 // The annotator does not read a place of the chat. A place is {turn, index} for an answer, {turn, own} for the message of the
 // user, or {turn, step, side, title} for a step, see step-places.js. With {from, to, quote} it is on words, with {whole} on a step.
+// A place in a target outside the message is plain data: {message, index}, with the ID of a message of its turn, see asData().
 const {offsetOf,rangeIn,selectedIn} = require('contents/text');
 const sentences = new Intl.Segmenter(undefined,{granularity:'sentence'});
 
 module.exports = function createChatPlaces({chat,history,openStep}) {
   const repliesOf = row => [...row.querySelectorAll('.reply .response')];
   const messageOf = row => row.querySelector(':scope > .u-wrap .bubble');
-  const rowOf = mark => [...chat.children].find(row => row.turn === mark.turn);
+  // A sample has no IDs, and nothing comes before its first turn.
+  const isOf = (mark,row,index) => mark.turn ? row.turn === mark.turn :
+    typeof mark.message === 'number' ? mark.message === index : !!row.turn?.responses?.some(({agentId}) => agentId === mark.message);
+  const rowOf = mark => [...chat.children].find((row,index) => isOf(mark,row,index));
   const steps = require('contents/step-places')({columns:{chat,history},rowFor:rowOf,openStep});
   const isOnStep = mark => mark.step !== undefined;
   // A step stands in both columns. Without a column it is the one where the user commented.
@@ -116,8 +120,12 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
 
   return {
     columns:[chat,history],rowOf,rootOf,rangeOf,selected,quoteRuns,whole:steps.whole,
-    isIn:(mark,row) => mark.turn === row.turn,
-    isSame:(a,b) => ['turn','index','own','step','from','to'].every(name => a[name] === b[name]),
+    isIn:(mark,row) => rowOf(mark) === row,
+    isSame:(a,b) => rowOf(a) === rowOf(b) && ['index','own','step','from','to'].every(name => a[name] === b[name]),
+    /** The place of an answer without its turn, so that it can be stored and shown in another view of the chat. */
+    asData({turn,...mark}) {
+      return turn ? {...mark,message:turn.responses?.find(({agentId}) => agentId)?.agentId ?? [...chat.children].findIndex(row => row.turn === turn)} : mark;
+    },
     columnOf:mark => mark.side ? history : chat,
     /** The user goes on with this comment in another column. */
     moveTo(mark,column) { if (isOnStep(mark)) mark.side = column === history; },

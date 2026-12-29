@@ -3,7 +3,7 @@
 const createTabs = require('extensions/tabs');
 const connectPage = require('extensions/page-comments');
 
-const EVENTS = ['entries','draft','terminals','recording'];
+const EVENTS = ['entries','draft','terminals','recording','answers'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
@@ -305,7 +305,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       document.addEventListener('keydown',take);
       undo(() => document.removeEventListener('keydown',take));
     },
-    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. "recording": the microphone went on or off, see message.isRecording(). */
+    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. "recording": the microphone went on or off, see message.isRecording(). "answers": the chat drew an answer again, also while the agent writes it. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});
@@ -337,6 +337,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       tell:chat.tell,
       /** Returns {data, mimeType} of an attached picture, as an agent takes it. */
       readPicture:chat.readPicture,
+      /** Resolves with a file of the project as a Blob, or with null when it is not there. */
+      readFile:chat.readFile,
       /**
        * What the agent runs in the background, and the terminals of the user. list() returns those that run first, and then
        * the ended ones: [{id, name, command, program, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now. machine:
@@ -360,7 +362,19 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
        * Loads the next older part of the chat. Resolves with true when its blocks are there, and with false when the
        * chat has its start. Fails when the part did not come, and the chat itself tells why.
        */
-      loadOlder:chat.loadOlder
+      loadOlder:chat.loadOlder,
+      /** The texts of the agent that the chat has loaded: [{id, text, time}] in their order. */
+      answers:() => chat.answers().map(({id,text,time}) => ({id,text,time})),
+      /**
+       * Reads one part of the texts before those that the chat has loaded, and does not show it. before: from the last call.
+       * Resolves with {answers, before}, without `before` at the start of the chat.
+       */
+      readOlderAnswers:async before => {
+        const part = await chat.readOlderAnswers(before);
+        return {answers:part.answers.map(({id,text,time}) => ({id,text,time})),before:part.before};
+      },
+      /** Goes to a text of the agent, also in a part that is not loaded. find(row): the element there. Resolves with whether the chat has it. */
+      showAnswer:chat.showAnswer
     }
   };
 };

@@ -152,3 +152,5 @@ module.exports = function addTo(md) {
   };
 };
 module.exports.placeOf = placeOf;
+/** The lines of a file, such as src/pay.js:12-20. */
+module.exports.RANGE = /^(.*\.\w+):(\d+)(?:-(\d+))?(?::\d+)?$/;

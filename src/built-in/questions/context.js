@@ -1,134 +1,102 @@
-// What a question is about: the message of the agent above it and its files. The comments on them belong to the answer.
-const {create,button,drawing,isInside,fileName} = require('./dom');
+// The comments that belong to an answer, and the files that open next to the chat.
+const {create,fileName} = require('./dom');
+const {plain,ownPath} = require('./text');
 
-const MESSAGE = 'Message';
-
-/** getStore(): the store of the window. */
-module.exports = function createContexts(circus, getStore) {
-  const {kit} = circus,comments = circus.addComments();
-  const targets = new Map(),views = new Map();
-  // What the user reads and how far: {key: {name, tops}}. It outlives the view.
-  const reading = new Map();
-  // The files that the user opened from a question, in the side panel: {question and path: {key, tab, viewer}}.
+/** comments: of the extension. getStore(): the store of the window. */
+module.exports = function createContexts(circus, comments, getStore) {
+  const {kit,chat} = circus;
+  const targets = new Map();
+  // The files that the user opened, in the side panel: {path: {tab, goes, viewer}}.
   const opened = new Map();
+  // The files of a question, and those in the text above it: {question: {own, above}}.
+  const files = new WeakMap();
   let fileTabs;
 
   /** The place that collects the comments of an answer. */
-  function targetOf({key}) {
+  function targetOf({key,group}) {
     if (targets.has(key)) return targets.get(key);
     const store = getStore(),save = () => store.find(key) && store.change(store.find(key),{comments:target.marks()});
-    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed:save,
-      // "Send now" sends the whole answer, and the question is over. With other questions open the comment waits for them.
-      send(mark) {
-        mark.sent = false;
-        save();
-        const {group} = store.find(key);
-        if (store.missing(group)) kit.toast('Added to your answer. It goes when the other questions have an answer too');
-        else send(group);
-      }});
+    // With other questions in the form the answers go only together.
+    const send = group.questions.length === 1 && (mark => {
+      mark.sent = false;
+      save();
+      sendAnswers(store.find(key).group);
+    });
+    const target = comments.createTarget({name:'answer',marks:store.answerOf({key}).comments,changed:save,...send && {send}});
     targets.set(key,target);
     return target;
   }
   /** The pictures of the comments are made here, just before the answers go. */
   async function wordsOf(question) {
-    const target = targetOf(question);
+    const target = targetOf(question),words = () => [question.key,target.text()];
     // The user can have written the comments in another chat of the window, or before a restart.
-    if (target.marks().some(({picture}) => picture)) await viewOf(question).ready();
-    return [question.key,target.text()];
+    if (!target.marks().some(({picture}) => picture)) return words();
+    // Files load only in the page.
+    const box = create('div',{className:'ask-context'});
+    document.body.append(box);
+    const viewer = comments.addFiles({box,into:target});
+    try {
+      await viewer.ready();
+      // The pictures go with the viewer.
+      return words();
+    } finally {
+      viewer.close();
+      box.remove();
+    }
   }
-  const send = group => getStore().send(group,async () =>
+  const sendAnswers = group => getStore().send(group,async () =>
     Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length).map(wordsOf))));
 
-  function drop(id) {
-    const {tab,viewer} = opened.get(id);
-    viewer?.close();
-    tab.remove();
-    opened.delete(id);
+  function filesOf(question) {
+    const inProject = path => ownPath(path,chat.folder);
+    if (!files.has(question)) files.set(question,{own:question.files.map(inProject),above:kit.named(question.before).filter(({path}) => path).map(({path}) => inProject(path))});
+    return files.get(question);
   }
-  /** Shows a file that the agent named, next to the question. A comment on it belongs to the answer. */
-  function openFile({key}, {path,line}) {
-    const id = JSON.stringify([key,path]);
-    if (!opened.has(id)) {
-      // The first kind of tabs is Questions, and its place in the stored layout has no number.
-      fileTabs ??= circus.addTabs({name:'File of a question',icon:'file'});
-      const tab = fileTabs.create({label:fileName(path)});
+  /** The open question that a file belongs to: it names the file, or the text above it does. */
+  function questionOf(path) {
+    const store = getStore(),open = (store?.groupsOf(chat.id) ?? []).filter(group => !store.isSending(group)).flatMap(({questions}) => questions);
+    return open.find(question => filesOf(question).own.includes(path)) ?? open.find(question => filesOf(question).above.includes(path));
+  }
+  function paintGoes(path) {
+    const question = questionOf(path);
+    opened.get(path).goes.textContent = question ? `Comments go to your answer: ${plain(question.prompt)}` : 'Comments go with your next message';
+  }
+  /** Shows a file in a tab of its own. */
+  function openFile(named, {line} = {}) {
+    const path = ownPath(named,chat.folder);
+    if (!opened.has(path)) {
+      fileTabs ??= circus.addTabs({name:'File of the chat',icon:'file'});
+      const tab = fileTabs.create({label:fileName(path)}),goes = create('small',{className:'ask-goes'});
       // The view of the file has all the buttons.
       tab.box.classList.add('ask-user-tab');
-      opened.set(id,{key,tab});
+      tab.box.append(goes);
+      opened.set(path,{tab,goes});
     }
-    const own = opened.get(id);
+    const own = opened.get(path);
     own.tab.open();
-    own.viewer ??= comments.addFiles({box:own.tab.box,into:targetOf({key}),bring:own.tab.open});
+    own.viewer ??= comments.addFiles({box:own.tab.box,into() {
+      const question = questionOf(path);
+      return question && targetOf(question);
+    },bring:own.tab.open});
+    paintGoes(path);
     try { own.viewer.open(path,{line}); } catch {
-      drop(id);
+      own.viewer.close();
+      own.tab.remove();
+      opened.delete(path);
       kit.toast(`${fileName(path)} is not in this sample`);
       return;
     }
     return own.viewer;
   }
-
-  function createView(question) {
-    const {key,before,files} = question,names = [...before ? [MESSAGE] : [],...files];
-    if (!reading.has(key)) reading.set(key,{name:names[0],tops:new Map()});
-    const own = reading.get(key),box = create('div',{className:'ask-context'}),steps = create('div',{className:'ask-steps'});
-    const buttons = names.map(name => {
-      const step = button('',name === MESSAGE ? name : fileName(name),() => show(name),name === MESSAGE ? 'What the agent wrote' : name);
-      if (name !== MESSAGE) step.prepend(drawing(kit.icon('file')));
-      return step;
-    });
-    steps.append(...buttons);
-    const page = () => box.querySelector('.review-page:not([hidden])');
-    let viewer;
-    box.addEventListener('scroll',({target}) => {if (target === page()) own.tops.set(own.name,target.scrollTop)},true);
-    function start() {
-      viewer ??= comments.addFiles({box,into:targetOf(question),head:steps,texts:before ? [{name:MESSAGE,text:before}] : [],
-        openFile:target => openFile(question,target),
-        shown(name) {
-          own.name = name;
-          buttons.forEach((step,index) => step.setAttribute('aria-pressed',names[index] === name));
-        }});
-    }
-    function show(name = own.name) {
-      start();
-      const top = own.tops.get(name) ?? 0;
-      try { viewer.open(name); } catch { return kit.toast(`${fileName(name)} is not in this sample`); }
-      requestAnimationFrame(() => page()?.scrollTo(0,top));
-    }
-    return {box,page,show,
-      isBusy:() => !!viewer?.isBusy(),
-      go(by) {
-        const next = names[names.indexOf(own.name) + by];
-        if (next) show(next);
-      },
-      reveal(mark) {
-        // The user commented on a file from the text.
-        if (mark.disk && !files.includes(mark.artifact)) return openFile(question,{path:mark.artifact})?.reveal(mark);
-        start();
-        viewer.reveal(mark);
-      },
-      ready() {
-        // Files load only in the page. The place of the view takes the box from here.
-        if (!box.isConnected) document.body.append(box);
-        start();
-        return viewer.ready();
-      },
-      close() {
-        viewer?.close();
-        if (box.parentElement === document.body) box.remove();
-      }};
-  }
-  /** A view stays while its question is open. */
-  function viewOf(question) {
-    const {key,before} = question;
-    if (!views.has(key)) views.set(key,{before,...createView(question)});
-    return views.get(key);
+  /** Shows the place of a comment: in the chat, or in the file. */
+  function goTo(mark) {
+    if (!comments.reveal(mark)) openFile(mark.artifact)?.reveal(mark);
   }
 
   return {
-    send,viewOf,openFile,
-    shelfOf:(question, jump) => comments.createShelf(targetOf(question),{jump}),
-    hasContext:({before,files}) => !!before || files.length > 0,
-    /** Takes the comments from the other views of the window, and closes what belongs to no open question. */
+    targetOf,openFile,send:sendAnswers,
+    shelfOf:question => comments.createShelf(targetOf(question),{jump:goTo}),
+    /** Takes the comments from the other views of the window, and closes the targets of the questions that are over. */
     sync() {
       for (const [key,target] of targets) {
         const question = getStore().find(key);
@@ -138,31 +106,7 @@ module.exports = function createContexts(circus, getStore) {
           targets.delete(key);
         }
       }
-      for (const [id,{key}] of opened) if (!getStore().find(key)) drop(id);
-      // The same question later in the chat has another message above it.
-      for (const [key,view] of views) if (getStore().find(key)?.before !== view.before) {
-        view.close();
-        views.delete(key);
-        reading.delete(key);
-      }
-    },
-    /** The context above the answer, with a line between them that the user can move. */
-    split:(question, answer, size) => kit.split({top:viewOf(question).box,bottom:answer,label:'Height of the question',size}),
-    /** While the form has the focus, ↑, ↓ and the page keys scroll the context, and Shift with ← or → opens another file. */
-    readByKeys(box, view) {
-      box.addEventListener('keydown',event => {
-        const {key,target,shiftKey} = event;
-        if (!view() || event.ctrlKey || event.altKey || event.metaKey || isInside(box,target,'textarea,input,.sash,.review-frame')) return;
-        const page = view().page(),by = {ArrowLeft:-1,ArrowRight:1}[key];
-        if (shiftKey && by) view().go(by);
-        else {
-          const height = page.clientHeight - 40,way = {ArrowUp:-56,ArrowDown:56,PageUp:-height,PageDown:height,Home:-page.scrollHeight,End:page.scrollHeight}[key];
-          if (!way) return;
-          page.scrollBy(0,way);
-        }
-        event.preventDefault();
-        event.stopPropagation();
-      },true);
+      for (const path of opened.keys()) paintGoes(path);
     }
   };
 };

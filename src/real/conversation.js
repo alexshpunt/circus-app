@@ -191,6 +191,12 @@ module.exports = function createConversation(options) {
       next.addOlder(page);
       show();
     },
+    /** The turns of a part of our history that the chat does not show. */
+    turnsOf(page) {
+      const apart = createReader(options);
+      apart.addOlder(page);
+      return apart.turns;
+    },
     /** A part of our history before this place. */
     addOlder(page, before) {
       if (conversation.gap === before) {
