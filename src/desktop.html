@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><title>/*NAME*/</title>
 <style>
 *{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100dvh;background:#232426;color:#eee;font:12px 'Segoe UI',system-ui,sans-serif}#desktop{flex:1;min-height:0;position:relative;overflow:hidden;display:grid;place-items:center}
 iframe,.window{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -12,7 +12,7 @@ button,select,input{font:inherit;background:#393b3e;color:white;border:1px solid
 <script>
 const html=/*FRAME*/, $=id=>document.getElementById(id),frames=new Map(),historyList=new Map(),cleared=new Set();let seq=0,active;
 // The hosts of the agents keep the extensions of the newest page that is open.
-const PAGE_VERSION=/*VERSION*/;
+const PAGE_VERSION=/*VERSION*/,APP_NAME=document.title;
 /*SANDBOX*/
 const api=(f=active)=>isolated?f?.reviewAPI:f?.contentWindow?.demo;
 // A window with the sidebar is a box around the frames of its chats. The chats are not OS windows
@@ -30,7 +30,7 @@ function sync(){
   }
   reviewBar?.listWindows();
   $('restore').hidden=!!active||!frames.size;
-  document.title=active?.title||require('edition').name;
+  document.title=active?.title||APP_NAME;
   if(isolated)syncCatalog();
 }
 $('restore').onclick=()=>select(windowFrames().at(-1));
@@ -176,7 +176,7 @@ open(session={},simulate,owner){
   const frame=document.createElement('iframe');
   frame.hidden=!!owner;
   frame.projectLayout=!!owner||(!isolated&&!data.review&&(!reviewBar||runner.native||location.hash==='#projects'||reviewSample));
-  frame.title=require('edition').name;
+  frame.title=APP_NAME;
   frames.set(frame,data);
   frame.addEventListener('load',()=>{
     if(isolated)connectReview(frame);
