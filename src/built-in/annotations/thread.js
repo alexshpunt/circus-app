@@ -154,6 +154,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   function send(mode){
     const a=current;
     if(!a||a.job)return;
+    if(mode==='save'&&documents.isLive?.())mode='send';
     a.error='';a.retry=mode;
     if(mode==='explain')return askHere(a,true);
     if(!a.text.trim()&&(mode==='ask'||!a.reaction&&!a.attachments?.length)){
@@ -175,6 +176,15 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     // A window without the side panel has views of extensions too.
     if(!a.pin&&!a.doc.takesMany)panels?.closeIfCompact();
     if(panels?.currentPane())a.doc.page.focus({preventScroll:true});
+  }
+  /** A mark that needs no words, in a conversation. Its lines go as one drawing already, see commit() in collection.js. */
+  function point(a){
+    if(!a.stroke){
+      a.text=a.reaction='';a.attachments=[];
+      remember(a);
+      documents.commit(write(a,true));
+    }
+    refresh();
   }
   function dismiss(){
     const page=current.doc.page;
@@ -209,6 +219,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     else send('save');
   }
   return {
+    point,
     show(a,jump){
       current=a;
       const draft=a.mark&&!a.mark.sent;

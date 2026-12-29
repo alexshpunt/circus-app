@@ -3,7 +3,7 @@
 const createTabs = require('extensions/tabs');
 const connectPage = require('extensions/page-comments');
 
-const EVENTS = ['entries','draft','terminals','recording','answers','commands'];
+const EVENTS = ['entries','draft','terminals','recording','conversation','answers','commands'];
 
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
@@ -251,7 +251,9 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       /** Puts files of any type on the shelf, as a drop of them does. */
       attach:messageTools.attach,
       /** Whether the user records, or talks in a conversation and does not want to hear anybody now. */
-      isRecording:messageTools.isRecording
+      isRecording:messageTools.isRecording,
+      /** Whether the user talks with the agent in a voice conversation. All that the user marks goes to the agent at once then. */
+      isTalking:messageTools.isTalking
     },
     /** Shows the microphone in the message field, for an agent that hears recordings. */
     addVoiceMessages() { undo(messageTools.addVoice()); },
@@ -347,7 +349,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       document.addEventListener('keydown',take);
       undo(() => document.removeEventListener('keydown',take));
     },
-    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. "recording": the microphone went on or off, see message.isRecording(). "answers": the chat drew an answer again, also while the agent writes it. */
+    /** Calls run() after the event. "entries": somebody stored more in the session. "draft": the draft is back after a restart. "terminals": those of the agent or of the user changed. "recording": the microphone went on or off, see message.isRecording(). "conversation": a voice conversation began or ended, see message.isTalking(). "answers": the chat drew an answer again, also while the agent writes it. */
     on(event, run) {
       if (!EVENTS.includes(event)) throw new Error(`There is no event "${event}". Events: ${EVENTS.join(', ')}`);
       own.listeners.push({event,run});

@@ -50,6 +50,10 @@ function answerCall(question,answer){
     say(1);
   },850);
 }
+/** What the user points at, see talk.js. The sample speaks on. */
+function pointInCall(){
+  return value=>value&&submit(false,{value,keepDraft:true});
+}
 function endCall(){
   clock.cancel(call.timer);clock.cancel(call.wave);call=null;
   const turn=turns.at(-1);

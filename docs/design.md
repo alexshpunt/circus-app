@@ -68,6 +68,12 @@ Send becomes a wave while the message field is empty and the agent does not work
 - **The end stops the voice and not the work.** What the user said until then still goes to the agent, because nobody wants to say a long thought again.
 - **It ends when the user leaves the chat**, as a recording does, and after five minutes in which nobody speaks and the agent does not work. So no microphone stays open by mistake.
 - What did not reach the agent ends the conversation, and the recording waits in the row with the reason and **Try again**.
+- **Everything that the user marks goes to the agent at once**, without a word and without a button, because the user talks about it at the same moment. This is the same for an answer, a file, a web page and the tab of an extension. The agent gets the words before the mark, the mark, and the words after it, so it knows what "this one" is.
+  - The mark parts the recording in the last pause between two words, or in the next one within 3 seconds. No word is cut, and each transcriber can read both parts.
+  - A line of a drawing waits 1.2 seconds for the next line, so an arrow and its circle are one drawing. What the user takes back in this time does not go.
+  - Selected words alone send nothing, because people also select what they only read. A reaction or Enter sends them.
+  - Escape first closes the window of the comment, or stops the pen or the choice of an element. The next Escape ends the conversation.
+- **The rules for speech come with the first message of each conversation**, not with the instructions of the session. Other instructions would lose the cache of the whole history. The first message after the conversation tells the agent that the user reads again. An agent that still works hears it at once, and the chat shows this as a message between agents. Outside of a conversation the agent can still say its short messages.
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 

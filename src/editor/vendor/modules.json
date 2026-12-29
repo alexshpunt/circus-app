@@ -344,6 +344,9 @@
   "speech/turns": [
     "../../speech/turns.js"
   ],
+  "speech/talk-rules": [
+    "../../speech/talk-rules.js"
+  ],
   "speech/voice-text": [
     "../../speech/voice-text.js"
   ],
