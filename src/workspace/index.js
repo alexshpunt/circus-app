@@ -116,10 +116,20 @@ function show(id) {
 }
 // The old space stays on the screen until the new chat can replace it.
 let pressed = false;
+// A chat that leaves the screen ends its recording and puts the caret back into its message. That is no choice of the user.
+let isLeaving = false;
+function leaveScreen(frame) {
+  isLeaving = true;
+  try {
+    frame.contentWindow.demo?.leave();
+  } finally {
+    isLeaving = false;
+  }
+}
 function commit() {
   space = wanted;
   wanted = null;
-  if (covered && covered !== space.active) shell.frame(covered).contentWindow.demo.leave();
+  if (covered && covered !== space.active) leaveScreen(shell.frame(covered));
   place();
   shell.activate(space.active,pressed);
   resumePage();
@@ -145,7 +155,7 @@ function loaded(id) {
   doc.getElementById('titlebar').classList.add('with-sidebar');
   // A press or the focus in a chat makes its pane the active one. Neither may move the focus.
   const use = () => {
-    if (!space || space.active === id || frame.hidden) return;
+    if (isLeaving || !space || space.active === id || frame.hidden) return;
     pressed = true;
     chats.select(id,true);
     pressed = false;
@@ -202,7 +212,7 @@ function place() {
   }
   for (const frame of shell.frames()) {
     const hidden = !seen.has(frame);
-    if (hidden && !frame.hidden) frame.contentWindow.demo?.leave();
+    if (hidden && !frame.hidden) leaveScreen(frame);
     frame.hidden = hidden;
     if (!hidden) frame.contentWindow.demo?.comeToFront();
   }
