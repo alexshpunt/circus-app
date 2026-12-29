@@ -11,6 +11,8 @@ button,select,input{font:inherit;background:#393b3e;color:white;border:1px solid
 /*REVIEW_HTML*/
 <script>
 const html=/*FRAME*/, $=id=>document.getElementById(id),frames=new Map(),historyList=new Map(),cleared=new Set();let seq=0,active;
+// The hosts of the agents keep the extensions of the newest page that is open.
+const PAGE_VERSION=/*VERSION*/;
 /*SANDBOX*/
 const api=(f=active)=>isolated?f?.reviewAPI:f?.contentWindow?.demo;
 // A window with the sidebar is a box around the frames of its chats. The chats are not OS windows

@@ -4,6 +4,7 @@ import {Canvas} from './draw.mjs';
 import {Layout} from './layout.mjs';
 import {unpack} from './pack.mjs';
 import {copy, h, Panel, placeOf} from './panel.mjs';
+import {spread} from './spread.mjs';
 import {View} from './state.mjs';
 
 const RESULTS = 50, SLOW_MS = 400, ZOOM_STEP = 1.3, STEP = 60;
@@ -19,17 +20,17 @@ const canvas = new Canvas($('graph'), {
 const panel = new Panel($('panel'), view, (id, fault) => {
   if (fault) view.reveal(undefined, {fault: fault.key}, fault.nodes); else view.reveal(id);
 });
-let tab = 'details', drawing = 0;
+let tab = 'details', drawing = 0, layout, radius = 0;
 
 // The graph
 
 async function redraw({hold, goTo, isNewView, isInstant} = {}) {
   const mine = ++drawing, slow = setTimeout(() => { $('status').textContent = 'Placing the blocks…'; }, SLOW_MS);
   try {
-    const layout = await layouts.of(view);
+    const next = await layouts.of(view);
     if (mine !== drawing) return;
-    if (hold) canvas.hold(hold, () => canvas.draw(view, layout)); else canvas.draw(view, layout);
-    mark();
+    layout = next;
+    if (hold) canvas.hold(hold, draw); else draw();
     $('empty').hidden = layout.places.length > 0;
     if (goTo?.length === 1) canvas.bring(goTo[0]); else if (goTo) canvas.fit(goTo);
     if (view.isFocused || isNewView) canvas.fit(undefined, {isInstant});
@@ -41,7 +42,27 @@ async function redraw({hold, goTo, isNewView, isInstant} = {}) {
   }
 }
 
+function draw() {
+  canvas.draw(view, spread(layout, radius));
+  mark();
+}
+
+/** The whole graph stays whole on the screen. Otherwise the selected block, or the one in the middle, stays in its place. */
+function drawWithRadius() {
+  const {node} = view.selection;
+  if (!layout) return;
+  if (canvas.isWhole) { draw(); canvas.fit(undefined, {isInstant: true}); } else canvas.hold(canvas.boxes.has(node) ? node : canvas.middle(), draw);
+}
+
 const inside = id => [...canvas.boxes.keys()].filter(other => view.index.isInside(other, id));
+
+/** Marks the graph and names the lines that it draws for the selection. */
+function show(marks) {
+  canvas.mark(marks);
+  const ways = new Set(marks.arrows?.map(({way}) => way));
+  $('legend').hidden = !ways.size;
+  for (const item of $('legend').children) item.hidden = !ways.has(item.dataset.way);
+}
 
 function mark() {
   const {node, pair, fault: key} = view.selection, {index} = view;
@@ -54,30 +75,28 @@ function mark() {
       // An owner of the selected node cannot be the end of an arrow.
       if (!index.isInside(node, seen)) isOut ? add(node, seen, 'out') : add(seen, node, 'in');
     }
-    return canvas.mark({chosen: node, arrows: [...arrows.values()], lit: litWith([node, ...[...arrows.values()].flatMap(({from, to}) => [from, to])], [node])});
+    return show({chosen: node, arrows: [...arrows.values()], lit: litWith([node, ...[...arrows.values()].flatMap(({from, to}) => [from, to])], [node])});
   }
   if (pair) {
-    add(...pair);
     for (const {from, to} of linksOfPair(pair)) add(view.standsFor(from), view.standsFor(to));
-    return canvas.mark({arrows: [...arrows.values()], lit: litWith([...pair, ...[...arrows.values()].flatMap(({from, to}) => [from, to])])});
+    return show({arrows: [...arrows.values()], lit: litWith([...pair, ...[...arrows.values()].flatMap(({from, to}) => [from, to])])});
   }
   const fault = index.model.faults.find(other => other.key === key);
-  if (!fault) return canvas.mark({});
+  if (!fault) return show({});
   if (fault.rule === 'cycle') {
     const owner = index.node(fault.nodes[0]).parent, circle = new Set(fault.nodes);
     for (const {from, to} of index.between(owner, link => view.isWanted(link) && index.model.kinds[link.kind].isCode)) if (circle.has(from) && circle.has(to)) add(from, to);
-    return canvas.mark({arrows: [...arrows.values()], lit: litWith(fault.nodes, fault.nodes)});
+    return show({arrows: [...arrows.values()], lit: litWith(fault.nodes, fault.nodes)});
   }
   for (const other of fault.nodes.slice(1)) add(fault.nodes[0], other);
-  canvas.mark({chosen: fault.nodes[0], arrows: [...arrows.values()], lit: litWith(fault.nodes)});
+  show({chosen: fault.nodes[0], arrows: [...arrows.values()], lit: litWith(fault.nodes)});
 }
 
 /** These nodes with all their owners, and the content of the whole ones. */
 function litWith(ids, whole = []) { return new Set([...ids.flatMap(id => view.index.path(id).map(node => node.id)), ...whole.flatMap(inside)]); }
 
 function linksOfPair([from, to]) {
-  const {index} = view, owner = index.node(from).parent;
-  return index.between(owner, view.isWanted).find(pair => pair.from === from && pair.to === to)?.links ?? [];
+  return view.linksOf(from).filter(link => view.index.isInside(link.from, from) && view.index.isInside(link.to, to));
 }
 
 // The panel
@@ -146,14 +165,27 @@ $('copy').addEventListener('click', event => {
 });
 for (const button of document.querySelectorAll('[role=tab]')) button.addEventListener('click', () => showTab(button.dataset.tab));
 
+const remember = (key, value) => { try { localStorage.setItem('circus-architecture-' + key, value); } catch { /* A sandbox has no storage. */ } };
+const recall = key => { try { return localStorage.getItem('circus-architecture-' + key); } catch { return null; } };
+
+let frame;
+$('radius').value = recall('radius') ?? 0;
+radius = $('radius').valueAsNumber;
+$('radius').addEventListener('input', event => {
+  radius = event.target.valueAsNumber;
+  remember('radius', radius);
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(drawWithRadius);
+});
+
 const THEMES = ['light dark', 'light', 'dark'];
 $('theme').addEventListener('change', event => setTheme(event.target.value));
 function setTheme(theme) {
   document.documentElement.style.colorScheme = theme;
   $('theme').value = theme;
-  try { localStorage.setItem('circus-architecture-theme', theme); } catch { /* A sandbox has no storage. */ }
+  remember('theme', theme);
 }
-try { setTheme(THEMES.find(theme => theme === localStorage.getItem('circus-architecture-theme')) ?? THEMES[0]); } catch { setTheme(THEMES[0]); }
+setTheme(THEMES.find(theme => theme === recall('theme')) ?? THEMES[0]);
 
 // Search
 

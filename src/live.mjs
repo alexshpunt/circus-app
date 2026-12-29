@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync, watch } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { CHECKOUT } from './checkout.mjs';
+import { versionOf } from './committed.mjs';
 
 const dir = pathToFileURL(CHECKOUT);
 const local = new URL('.local/session.json', dir);
@@ -12,10 +13,10 @@ export async function preview(validate, root = dir) {
   const fixture = useLocal ? readFileSync(local, 'utf8') : read('example.json');
   return assemble(read, JSON.parse(fixture), useLocal ? 'recording' : 'demo', validate);
 }
-/** The page of the app, for real agents. */
-export async function appPreview(validate, root = dir) {
+/** The page of the app, for real agents. version: that of these sources, see committed.mjs. */
+export async function appPreview(validate, root = dir, version = versionOf()) {
   const { read, assembleApp } = await assembler(root);
-  return assembleApp(read, validate);
+  return assembleApp(read, validate, version);
 }
 async function assembler(root) {
   const src = new URL('src/', root);

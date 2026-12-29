@@ -1,11 +1,12 @@
 // Draws the graph and moves the camera over it.
+import {arcsOf} from './arcs.mjs';
 import {noteOf, sizeOf, widthOf} from './layout.mjs';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const NEAREST = 3, FARTHEST = .01, FIT_NEAREST = 1.1, DRAG_FROM = 4, GLIDE_MS = 180, MARGIN = 32;
 /** Below this many pixels nobody can read a name in its node. */
 const READABLE = 7.5, FAR_FONT = 12;
-/** The name of a closed node can be so much wider than the node on the screen. */
+/** The name of a closed node can be so much wider than the node on the screen. A wider one must not cover another node. */
 const WIDER = 2.6;
 
 function make(name, attributes = {}, ...children) {
@@ -22,24 +23,20 @@ function cut(text, font, weight, width) {
   return text.slice(0, length) + '…';
 }
 
-const pathOf = points => points.map(({x, y}, i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join('');
+const round = ({x, y}) => x.toFixed(1) + ' ' + y.toFixed(1);
+const pathOf = ({start, control, end}) => `M${round(start)}Q${round(control)} ${round(end)}`;
 
-/** A curve from the side of one box to the near side of another one. */
-function curveBetween(from, to) {
-  const fromX = from.x + from.width / 2, toX = to.x + to.width / 2, fromY = from.y + from.height / 2, toY = to.y + to.height / 2;
-  const isAside = to.x >= from.x + from.width || from.x >= to.x + to.width;
-  if (isAside) {
-    const way = toX > fromX ? 1 : -1, startX = way > 0 ? from.x + from.width : from.x, endX = way > 0 ? to.x : to.x + to.width, bend = Math.max(24, Math.abs(endX - startX) / 2) * way;
-    return `M${startX} ${fromY}C${startX + bend} ${fromY} ${endX - bend} ${toY} ${endX} ${toY}`;
-  }
-  const way = toY > fromY ? 1 : -1, startY = way > 0 ? from.y + from.height : from.y, endY = way > 0 ? to.y : to.y + to.height, bend = Math.max(16, Math.abs(endY - startY) / 2) * way;
-  return `M${fromX} ${startY}C${fromX} ${startY + bend} ${toX} ${endY - bend} ${toX} ${endY}`;
+function lineOf(kind, arc, title) {
+  const d = pathOf(arc);
+  return make('g', {class: kind, 'data-from': arc.from, 'data-to': arc.to}, make('path', {class: 'touch', d}), make('path', {class: 'line', d}), make('title', {}, title));
 }
 
 export class Canvas {
   /** The nodes on the screen: {node, x, y, width, height, isOpen, element}. */
   boxes = new Map();
   camera = {x: 0, y: 0, k: 1};
+  /** The camera shows the whole graph, and the user did not move it since. */
+  isWhole = false;
   #svg; #world; #links; #far; #glide; #actions;
 
   /** actions: {select(id), toggle(id), selectPair(from, to), clear()}. */
@@ -47,7 +44,7 @@ export class Canvas {
     this.#svg = svg;
     this.#actions = actions;
     this.#world = make('g');
-    this.#links = make('g', {class: 'exact'});
+    this.#links = make('g');
     this.#far = make('g', {class: 'far-names'});
     svg.append(make('defs', {}, ...['line', 'out', 'in'].map(name => make('marker', {id: 'arrow-' + name, class: 'arrow ' + name, viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto'}, make('path', {d: 'M0 .8 7.5 4 0 7.2z'})))),
       this.#world, this.#far);
@@ -63,12 +60,12 @@ export class Canvas {
     this.#paint();
   }
 
-  #content(view, {places, routes}, left, top) {
-    const lines = routes.map(({from, to, links, points}) => {
-      const count = links.reduce((sum, link) => sum + link.count, 0), d = pathOf(points);
-      const line = make('g', {class: 'link', 'data-from': from, 'data-to': to}, make('path', {class: 'touch', d}), make('path', {class: 'line', d}));
-      line.append(make('title', {}, `${view.index.node(from).name} → ${view.index.node(to).name}: ${count} ${count === 1 ? 'use' : 'uses'}`));
-      return line;
+  #content(view, {places, routes, width, height}, left, top) {
+    const blocks = new Map(places.map(place => [place.node.id, place]));
+    const lines = arcsOf(routes, blocks, {width, height}).map(arc => {
+      const {from, to, links} = arc;
+      const count = links.reduce((sum, link) => sum + link.count, 0);
+      return lineOf('link', arc, `${view.index.node(from).name} → ${view.index.node(to).name}: ${count} ${count === 1 ? 'use' : 'uses'}`);
     });
     return [...lines, ...places.map(place => {
       const {node, x, y, width, height, inner} = place, element = this.#node(view, place);
@@ -95,25 +92,20 @@ export class Canvas {
     return element;
   }
 
-  /** Marks nodes and lines. lit: Set of IDs, or undefined for no marks. chosen: ID. arrows: [{from, to, way}] with way 'out' or 'in'. */
+  /** Marks nodes and draws the links of the selection as arches over the quiet lines. lit: Set of IDs, or undefined for no marks. chosen: ID. arrows: [{from, to, way}] with way 'out' or 'in'. */
   mark({lit, chosen, arrows = []}) {
     this.#svg.classList.toggle('dimmed', Boolean(lit));
     for (const [id, {element}] of this.boxes) {
       element.classList.toggle('lit', Boolean(lit?.has(id)));
       element.classList.toggle('chosen', id === chosen);
     }
-    // Neighbours have a line already, and it goes around the other blocks. All others get a curve.
-    const ways = new Map(arrows.map(({from, to, way}) => [from + '|' + to, way]));
-    for (const line of this.#world.querySelectorAll('.link')) {
-      const key = line.dataset.from + '|' + line.dataset.to, way = ways.get(key);
-      ways.delete(key);
-      line.classList.toggle('lit', Boolean(way));
-      line.classList.toggle('in', way === 'in');
-      if (way) line.parentNode.insertBefore(line, line.parentNode.querySelector(':scope > .node'));
-    }
-    this.#links.replaceChildren(...arrows.flatMap(({from, to, way}) => {
-      const [start, end] = [this.boxes.get(from), this.boxes.get(to)];
-      return start && end && ways.has(from + '|' + to) ? [make('path', {class: way, d: curveBetween(start, end), 'marker-end': `url(#arrow-${way})`})] : [];
+    const drawn = new Set(arrows.map(({from, to}) => from + '|' + to));
+    for (const line of this.#world.querySelectorAll('.link')) line.classList.toggle('replaced', drawn.has(line.dataset.from + '|' + line.dataset.to));
+    const arcs = arcsOf(arrows, this.boxes), crossed = new Set(arcs.flatMap(({crosses}) => crosses));
+    this.#links.replaceChildren(...arcs.map(arc => lineOf('arc ' + arc.way, arc, [arc.from, arc.to].map(id => this.boxes.get(id).node.name).join(' → '))), ...[...crossed].map(id => {
+      // A line cannot go around each block. The names of the others then stand over it.
+      const {x, y, element} = this.boxes.get(id), texts = [...element.querySelectorAll(':scope > :is(.name, .note)')].map(text => text.cloneNode(true));
+      return make('g', {class: 'over ' + element.getAttribute('class'), transform: `translate(${x} ${y})`}, ...texts);
     }));
   }
 
@@ -127,6 +119,7 @@ export class Canvas {
     const left = Math.min(...all.map(box => box.x)), top = Math.min(...all.map(box => box.y));
     const width = Math.max(...all.map(box => box.x + box.width)) - left, height = Math.max(...all.map(box => box.y + box.height)) - top;
     const k = Math.max(FARTHEST, Math.min(nearest, (clientWidth - MARGIN * 2) / width, (clientHeight - MARGIN * 2) / height));
+    this.isWhole = !boxes.length;
     this.#moveTo({k, x: (clientWidth - width * k) / 2 - left * k, y: (clientHeight - height * k) / 2 - top * k}, isInstant);
   }
 
@@ -143,15 +136,27 @@ export class Canvas {
     const before = this.boxes.get(id), {k} = this.camera;
     change();
     const after = this.boxes.get(id);
-    if (before && after) this.#set({k, x: this.camera.x + (before.x - after.x) * k, y: this.camera.y + (before.y - after.y) * k});
+    if (before && after) this.#hold({k, x: this.camera.x + (before.x - after.x) * k, y: this.camera.y + (before.y - after.y) * k});
   }
 
   zoom(factor, x = this.#svg.clientWidth / 2, y = this.#svg.clientHeight / 2) {
     const {camera} = this, k = Math.min(NEAREST, Math.max(FARTHEST, camera.k * factor)), ratio = k / camera.k;
-    this.#set({k, x: x - (x - camera.x) * ratio, y: y - (y - camera.y) * ratio});
+    this.#hold({k, x: x - (x - camera.x) * ratio, y: y - (y - camera.y) * ratio});
   }
 
-  move(x, y) { this.#set({...this.camera, x: this.camera.x + x, y: this.camera.y + y}); }
+  move(x, y) { this.#hold({...this.camera, x: this.camera.x + x, y: this.camera.y + y}); }
+
+  /** The closed node nearest to the middle of the screen. */
+  middle() {
+    const {x, y, k} = this.camera, left = (this.#svg.clientWidth / 2 - x) / k, top = (this.#svg.clientHeight / 2 - y) / k;
+    const far = ({x, y, width, height}) => Math.hypot(x + width / 2 - left, y + height / 2 - top);
+    return [...this.boxes.values()].filter(({isOpen}) => !isOpen).reduce((best, box) => !best || far(box) < far(best) ? box : best, undefined)?.node.id;
+  }
+
+  #hold(camera) {
+    this.isWhole = false;
+    this.#set(camera);
+  }
 
   #set(camera) {
     cancelAnimationFrame(this.#glide);
@@ -185,14 +190,17 @@ export class Canvas {
    */
   #paintFarNames() {
     const {x, y, k} = this.camera, {clientWidth, clientHeight} = this.#svg, taken = [], names = [];
-    const all = 13 * k < READABLE ? [...this.boxes.values()].filter(({node: {kind, parent}}) => kind === 'part' || kind === 'folder' || !parent.includes('/')) : [];
+    const all = 12 * k < READABLE ? [...this.boxes.values()].filter(({node: {kind, parent}}) => kind === 'part' || kind === 'folder' || !parent.includes('/')) : [];
+    const seen = all.filter(({isOpen}) => !isOpen).map(box => ({id: box.node.id, left: box.x * k + x, top: box.y * k + y, width: box.width * k, height: box.height * k}));
+    const meets = ({left, top, width, height}, other) => left < other.left + other.width && other.left < left + width && top < other.top + other.height && other.top < top + height;
     for (const {node, isOpen, ...box} of [...all.filter(({isOpen}) => isOpen), ...all.filter(({isOpen}) => !isOpen)]) {
       const font = isOpen ? FAR_FONT : FAR_FONT - 2, width = widthOf(node.name, font, 600) + 8, height = font + 5, seenWidth = box.width * k, seenHeight = box.height * k;
-      if (width > seenWidth * (isOpen ? 1 : WIDER) || (isOpen && height > seenHeight)) continue;
+      if (isOpen && (width > seenWidth || height > seenHeight)) continue;
       const left = box.x * k + x + (isOpen ? 3 : (seenWidth - width) / 2), top = box.y * k + y + (isOpen ? 3 : (seenHeight - height) / 2);
       if (left > clientWidth || top > clientHeight || left + width < 0 || top + height < 0) continue;
-      if (taken.some(other => left < other.left + other.width && other.left < left + width && top < other.top + other.height && other.top < top + height)) continue;
-      taken.push({left, top, width, height});
+      const place = {left, top, width, height};
+      if (taken.some(other => meets(place, other)) || (!isOpen && width > seenWidth * WIDER && seen.some(other => other.id !== node.id && meets(place, other)))) continue;
+      taken.push(place);
       names.push(make('g', {class: isOpen ? node.kind : 'closed', transform: `translate(${left} ${top})`}, make('rect', {width, height, rx: 4}), make('text', {x: 4, y: font + .5, 'font-size': font}, node.name)));
     }
     this.#far.replaceChildren(...names);
@@ -238,7 +246,7 @@ export class Canvas {
   }
 
   #press(target) {
-    const node = target.closest('.node'), line = target.closest('.link');
+    const node = target.closest('.node'), line = target.closest('.link, .arc');
     if (target.closest('.chevron')) return this.#actions.toggle(node.dataset.id);
     // A line lies in the element of the node that holds it.
     if (line) return this.#actions.selectPair(line.dataset.from, line.dataset.to);

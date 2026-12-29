@@ -13,6 +13,9 @@ const sessionKey = (agent, session) => agent + '\n' + session;
 
 const isPrompt = ({message}) => message?.method === 'session/prompt';
 
+// One object, because a change of the facts is another object.
+const NO_FACTS = Object.freeze({options:[],commands:[],delivers:false,audio:false});
+
 export class JournalIndex {
   /** The first number from which the journal has all lines. The ones before it are what still counts of older ones. */
   first = 1;
@@ -31,7 +34,7 @@ export class JournalIndex {
 
   /** What the last session of an agent told about its options and commands, how it takes messages during work and whether it hears recordings. */
   facts(agent) {
-    return this.#facts.get(agent) ?? {options:[],commands:[],delivers:false,audio:false};
+    return this.#facts.get(agent) ?? NO_FACTS;
   }
   history(agent, session) {
     return this.#sessions.get(sessionKey(agent,session))?.lines ?? [];

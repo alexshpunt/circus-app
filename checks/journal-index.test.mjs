@@ -38,6 +38,13 @@ test('knows the commands that the last session of an agent told',() => {
   assert.deepEqual(index.facts('pi').commands,[fix,look]);
 });
 
+test('a note of a newer host that it does not know is no news',() => {
+  const index = new JournalIndex(),before = index.facts('');
+  const lines = index.take({seq:1,agent:'',direction:'host',message:{method:'_circus/list_changed',params:{rev:5}}},100);
+  assert.deepEqual(lines,[]);
+  assert.equal(index.facts(''),before,'the page would get everything again');
+});
+
 test('keeps the older lines until the agent told all, and after a failure', () => {
   const lines = [request('a'),says('old'),answer('a'),request('b'),says('half')];
   assert.deepEqual(readAll(lines).history('pi','s1'),lines);

@@ -11,7 +11,9 @@ import {findCircles, findFaults, findNew} from '../rules.mjs';
 import {scan} from '../scan/index.mjs';
 import {openRepository} from '../scan/sources.mjs';
 import {Index, toMermaid} from '../tree.mjs';
+import {arcsOf, pointAt} from '../view/arcs.mjs';
 import {pack, unpack} from '../view/pack.mjs';
+import {spread} from '../view/spread.mjs';
 
 const SOUND = {
   'src/assemble.mjs': `const page = (read, take) => take(read('frame.html').replace('FILES', () => ['chat.js', 'list/rows.js', 'list/styles.js', 'extensions/api.js'].map(read).join('\\n')), read('desktop.html'));
@@ -105,4 +107,43 @@ test('only a circle that grew or appeared is new', () => {
 test('Mermaid gets nested blocks and no signs that break it', () => {
   assert.equal(toMermaid([{id: 'a', title: 'One "x"', blocks: [{id: 'b', title: 'b'}]}, {id: 'c', title: 'c'}], [{from: 'b', to: 'c', count: 3}, {from: 'b', to: 'hidden', count: 1}]),
     'flowchart LR\n  subgraph n0["One  x "]\n    n1["b"]\n  end\n  n2["c"]\n  n1 -->|3| n2\n');
+});
+
+test('the arches of a selection never share a path', () => {
+  const box = (x, y) => ({x, y, width: 160, height: 46, isOpen: false}), boxes = new Map([['a', box(0, 0)], ['b', box(0, 100)], ['c', box(0, 200)], ['d', box(400, 100)], ['e', box(400, 0)]]);
+  const arcs = arcsOf([{from: 'c', to: 'a'}, {from: 'a', to: 'c'}, {from: 'b', to: 'c'}, {from: 'c', to: 'b'}, {from: 'd', to: 'c'}, {from: 'c', to: 'e'}, {from: 'c', to: 'hidden'}], boxes);
+  assert.equal(arcs.length, 6);
+  for (const {from, to, start, end} of arcs) {
+    for (const [id, {x, y}] of [[from, start], [to, end]]) {
+      const {x: left, y: top, width, height} = boxes.get(id);
+      assert.ok(x >= left && x <= left + width && y >= top && y <= top + height && (x === left || x === left + width || y === top || y === top + height), `${from} → ${to} starts and ends on the border of ${id}`);
+    }
+  }
+  const middles = arcs.map(arc => pointAt(arc, .5));
+  for (const [i, one] of middles.entries()) for (const other of middles.slice(i + 1)) assert.ok(Math.hypot(one.x - other.x, one.y - other.y) > 8);
+  const ends = arcs.flatMap(({start, end}) => [start, end]);
+  for (const [i, one] of ends.entries()) for (const other of ends.slice(i + 1)) assert.ok(Math.hypot(one.x - other.x, one.y - other.y) > 5);
+});
+
+test('the force field parts all blocks and keeps their order', () => {
+  const place = (id, x, y, width = 100, height = 40, inner) => ({node: {id}, x, y, width, height, inner});
+  const inner = {width: 248, height: 100, direction: 'DOWN', routes: [], places: [place('d1', 16, 44), place('d2', 132, 44)]};
+  const base = {width: 420, height: 292, direction: 'DOWN', routes: [], places: [place('a', 100, 44), place('b', 40, 120), place('c', 156, 120), place('d', 16, 176, 248, 100, inner), place('e', 280, 176)]};
+  assert.equal(spread(base, 0), base);
+  const check = ({places, width, height}, radius) => {
+    for (const [i, one] of places.entries()) {
+      assert.ok(one.x >= 0 && one.y >= 0 && one.x + one.width <= width && one.y + one.height <= height, one.node.id + ' is in its owner');
+      for (const other of places.slice(i + 1)) {
+        const across = Math.max(one.x, other.x) - Math.min(one.x + one.width, other.x + other.width), down = Math.max(one.y, other.y) - Math.min(one.y + one.height, other.y + other.height);
+        assert.ok(Math.max(across, down) >= radius * 2, `${one.node.id} and ${other.node.id} are ${radius * 2} apart`);
+      }
+    }
+  };
+  for (const radius of [10, 80, 160]) {
+    const wide = spread(base, radius), [a, b, c, d, e] = wide.places;
+    check(wide, radius);
+    check(d.inner, radius);
+    assert.ok(d.width >= d.inner.width && d.height >= d.inner.height);
+    assert.ok(a.y < b.y && b.y === c.y && b.x < c.x && c.y < d.y && d.x < e.x);
+  }
 });

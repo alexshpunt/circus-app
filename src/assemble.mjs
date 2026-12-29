@@ -42,14 +42,17 @@ export function assemble(read, fixture, scenario = 'demo', validate) {
   });
 }
 
-/** The app: the same page without all of that. See app/stand-ins.mjs. */
-export function assembleApp(read, validate) {
+/**
+ * The app: the same page without all of that. See app/stand-ins.mjs. version: a number that grows with the page. Without
+ * it the page counts as older than all others, such as the one that the Windows app shows until its watcher works.
+ */
+export function assembleApp(read, validate, version = 0) {
   const readApp = file => {
     const {pathname} = new URL(file, 'file:///');
     const text = standIns[pathname.slice(1)];
     return text === undefined ? read(file) : text.file ? read(text.file) : text;
   };
-  return build(readApp, {samples: readApp('review/samples.js'), kitOf: () => '', validate});
+  return build(readApp, {samples: readApp('review/samples.js'), kitOf: () => '', validate, version});
 }
 
 function fill(source, parts) {
@@ -61,7 +64,7 @@ function fill(source, parts) {
   return source;
 }
 
-function build(read, {samples, kitOf, validate}) {
+function build(read, {samples, kitOf, validate, version = 0}) {
   const editor = fill(read('editor/draft.js'), {
     RESOURCES: ['editor/command-samples.js', 'editor/resources.js'].map(read).join('\n'),
     FORMAT: read('editor/format.js'),
@@ -94,6 +97,7 @@ function build(read, {samples, kitOf, validate}) {
   const frame = fill(session, {KIT: kitOf(session)});
   const desktop = fill(withoutComments(read('desktop.html')), {
     FRAME: embedded(frame),
+    VERSION: String(version),
     REVIEW_CSS: withoutComments(read('review/bar.css')),
     REVIEW_HTML: withoutComments(read('review/bar.html')),
     REVIEW: withoutComments(read('review/bar.js')),

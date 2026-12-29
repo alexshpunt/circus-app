@@ -111,7 +111,7 @@ The tab Resources and the comments on a question in the chat added these on 2026
 - `command` runs a command that the extension added to `hc`.
 - `circus.shared` in `package.json` names the scripts of the extension that both halves use, so the window and `hc` cannot differ. They cannot use the page.
 - `circus.cjs` gives the half for `hc` the parts of `kit` that need no page: `named` and `zip`. The page builds this file and brings it to the core when a file of the extension imports it. See [core-kit.js](../src/extensions/core-kit.js).
-- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions.
+- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions. Two apps of different versions can be open at the same time. So the page also names its own version, the number of commits up to its last change, and the host keeps the extensions of the newest page that is connected. After a restart of the host, [the watcher](../src/real/host.mjs) brings them again.
 
 The spoken messages added these on 2026-12-28:
 

@@ -312,9 +312,13 @@ The user can comment on everything that the side panel or [an answer](#files-and
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
-What was sent stays in its place, pale and read-only. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
+What was sent stays in its place, pale and read-only. Only [a drawing on a live view](#drawings-on-a-live-view) leaves it. The user can take it off the view at any time: each row of the list has a cross, and the window of the comment has **Remove**. The agent keeps what it got. The cross also reaches a drawing without a comment, which opens no window, and one whose place is out of view.
 
-A drawing hides when the content under it changes. Circus cannot look into a frame of another site, such as an embedded editor of diagrams, so it cannot know when that changes. A drawing over such a frame leaves the page when it is sent, or it would lie over other content for good. The list opens it on the picture that the agent got.
+### Drawings on a live view
+
+A drawing on a picture, a film, a sound or a 3D model belongs to the file and stays there. All other views are live, such as a page, a document, a table or a terminal. There a drawing in the draft hides while the content under it is another one, and leaves the view when it is sent. Other drawings on the same screen that are still in the draft stay.
+
+The reason is that Circus cannot always see a change, for example inside a diagram, a canvas or a frame of another site. A sent drawing would lie over other content for good. The list opens it on the picture that the agent got.
 
 ## Look
 

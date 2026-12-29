@@ -8,26 +8,31 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 
-test('an edit reaches the app with its commit',{timeout:10000},async t => {
+/** Returns a checkout with one commit. */
+function createCheckout(t) {
   const checkout = mkdtempSync(join(tmpdir(),'circus-test-'));
   t.after(() => rmSync(checkout,{recursive:true}));
   const git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=t','-c','user.email=t@example.com',...args]);
-  const page = join(checkout,'src/page.js');
+  const write = (file, text) => writeFileSync(join(checkout,file),text);
   for (const folder of ['src','kit']) mkdirSync(join(checkout,folder));
-  writeFileSync(join(checkout,'kit/kit.js'),'');
-  writeFileSync(page,'first');
+  write('kit/kit.js','');
+  write('src/page.js','first');
   for (const file of ['src/checkout.mjs','src/committed.mjs']) cpSync(new URL('../'+file,import.meta.url),join(checkout,file));
   git('init','-q');
   git('add','.');
   git('commit','-qm','first');
+  return {git,write,load:() => import(pathToFileURL(join(checkout,'src/committed.mjs')))};
+}
 
-  const {withCommit,watchCommits} = await import(pathToFileURL(join(checkout,'src/committed.mjs')));
+test('an edit reaches the app with its commit',{timeout:10000},async t => {
+  const {git,write,load} = createCheckout(t);
+  const {withCommit,watchCommits} = await load();
   let folder;
   const read = () => withCommit(root => {
     folder = root;
     return readFileSync(new URL('src/page.js',root),'utf8');
   });
-  writeFileSync(page,'second');
+  write('src/page.js','second');
   assert.equal(await read(),'first');
   assert.equal(existsSync(folder),false);
 
@@ -37,4 +42,24 @@ test('an edit reaches the app with its commit',{timeout:10000},async t => {
   git('commit','-qam','second');
   await committed;
   assert.equal(await read(),'second');
+});
+
+test('the version grows only with the page',async t => {
+  const {git,write,load} = createCheckout(t);
+  const {versionOf,withCommit} = await load();
+  assert.equal(versionOf(),1);
+  write('readme.md','words');
+  git('add','.');
+  git('commit','-qm','words');
+  assert.equal(versionOf(),1);
+  git('checkout','-qb','side','HEAD~1');
+  write('kit/kit.js','side');
+  git('commit','-qam','side');
+  git('checkout','-q','-');
+  write('src/page.js','second');
+  git('commit','-qam','second');
+  assert.equal(versionOf(),3);
+  git('merge','-q','side','-m','merge');
+  assert.equal(versionOf(),5);
+  assert.equal(await withCommit((_,version) => version),5);
 });
