@@ -105,6 +105,7 @@ async function archiveTogether(page) {
 function playAgent() {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
+  window.met = [];
   const send = message => fromApp({type:'agents',message});
   const line = (session,message) =>
     send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}});
@@ -147,7 +148,9 @@ function playAgent() {
       resumed.push(chat);
       line(chat,{method:'session/update',params:{sessionId:chat,update:{sessionUpdate:'replay_complete'}}});
     }
-    line(chat,{id:message.id,result:message.method === 'session/new' ? {sessionId:chat} : {}});
+    const told = line(chat,{id:message.id,result:message.method === 'session/new' ? {sessionId:chat} : {}});
+    // The chats that heard of their agent.
+    if (message.method === 'session/resume') Promise.resolve(told).then(() => met.push(chat));
   }
   webview.postMessage = message => {
     postMessage(message);
@@ -217,6 +220,8 @@ async function closedHelpers(page, {app,tree,row,namesIn}) {
   const frames = () => page.locator('iframe').count();
   const closeHelpers = (...sessions) => page.evaluate(names => closeHelpers(...names),sessions);
   // The user reads the lower one, and the owner takes its place. The archived one goes too.
+  // The archive asks first while a chat is not connected yet.
+  await page.waitForFunction(() => met.includes('Free'));
   await chooseIn(row('Free'),'Archive');
   await row('Free').waitFor({state:'detached'});
   await row('Deeper').locator('.primary').click();

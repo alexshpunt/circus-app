@@ -106,7 +106,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,tellings=0,changing=0,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     // Who needs the host tells the user about the failure. Without anybody it is no error of the page.
     opened.catch(()=>{});
@@ -135,6 +135,7 @@
         const latest=(known,told=[])=>JSON.stringify(told)===JSON.stringify(known)?known:told;
         ({agents,home,extensions=[],settings:told,defaultPrompt}=message);
         // An answer to an earlier change does not know the later ones yet.
+        tellings++;
         if(!changing)settings=told;
         helpers=latest(helpers,message.helpers);
         closed=latest(closed,message.closed);
@@ -212,12 +213,12 @@
       file:(action,request)=>ask({op:'file',file:{action,...request}}),
       // The change shows at once. A failure brings back what the host has.
       changeSettings(changed){
-        const known=told;
+        const before=tellings;
         changing++;
         settings=changed;
         for(const watcher of watchers)watcher();
         return ask({op:'change_settings',settings}).then(()=>{
-          if(told===known)told=changed;
+          if(tellings===before)told=changed;
         }).finally(()=>{
           if(--changing)return;
           settings=told;

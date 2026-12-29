@@ -384,7 +384,7 @@ window.addEventListener('storage',({key})=>{if(key===LAST_LAUNCH)followLastLaunc
     return api;}
   function connectHost(post,heard){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,ready,fail;
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,tellings=0,changing=0,defaultPrompt,opening=0,ready,fail;
     const opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject}),past=Promise.withResolvers();
     opened.catch(()=>{});
     const place=(agent,session)=>agent+'\n'+session;
@@ -406,6 +406,7 @@ window.addEventListener('storage',({key})=>{if(key===LAST_LAUNCH)followLastLaunc
       ready(message){
         const latest=(known,told=[])=>JSON.stringify(told)===JSON.stringify(known)?known:told;
         ({agents,home,extensions=[],settings:told,defaultPrompt}=message);
+        tellings++;
         if(!changing)settings=told;
         helpers=latest(helpers,message.helpers);
         closed=latest(closed,message.closed);
@@ -459,12 +460,12 @@ window.addEventListener('storage',({key})=>{if(key===LAST_LAUNCH)followLastLaunc
       answer(agent,id,result){post({op:'send',agent,message:{id,result}})},
       file:(action,request)=>ask({op:'file',file:{action,...request}}),
       changeSettings(changed){
-        const known=told;
+        const before=tellings;
         changing++;
         settings=changed;
         for(const watcher of watchers)watcher();
         return ask({op:'change_settings',settings}).then(()=>{
-          if(told===known)told=changed;
+          if(tellings===before)told=changed;
         }).finally(()=>{
           if(--changing)return;
           settings=told;
