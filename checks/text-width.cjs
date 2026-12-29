@@ -87,7 +87,8 @@ const {openView} = require('./lib/panel.cjs');
   await page.setViewportSize({width:1800,height:900});
 
   // All chats have it.
-  await open('Website');
+  await open('Product name');
+  assert.equal(await at('#main.split').count(),0,'the sample has no open panel');
   assert.ok(Math.abs(await width() - narrow) <= 1);
   await choose('Wide');
 
@@ -99,8 +100,8 @@ const {openView} = require('./lib/panel.cjs');
   const pressed = () => menu.locator('.button-plate [aria-pressed=true]').first().innerText();
   const LINES = {Wide:1040,Medium:780,Narrow:520},INSETS = 66;
   await openView(app,'Files');
-  assert.ok(Math.abs(await width() - narrow) <= 1,'the text gets narrow with the panel');
   await shot('panel');
+  assert.ok(Math.abs(await width() - narrow) <= 1,`the text gets ${await width()}px with the panel`);
   await dots.click();
   assert.equal(await pressed(),'Narrow');
   assert.match(await menu.innerText(),/all chats, side panel open/);
