@@ -52,7 +52,7 @@ test('a wrong emoji, a wrong message and a person at a shell get a reason',async
   assert.deepEqual(entries,[]);
 });
 
-/** Plays KLIPY for one test. Returns the addresses that were asked. */
+/** Plays KLIPY for one test. Returns the addresses that were asked. Only a search puts its mark at the end of an ID. */
 function playKlipy(context) {
   const asked = [],size = {gif:{url:'https://static.klipy.com/a.gif',width:20,height:10,size:3}};
   const gif = {slug:'happy-1',title:'Happy [dance]',file:{md:{gif:{...size.gif,url:'https://static.klipy.com/large.gif',size:9e6}},sm:size}};
@@ -61,14 +61,15 @@ function playKlipy(context) {
     asked.push(url.pathname + url.search);
     if (url.host === 'static.klipy.com') return new Response('GIF');
     if (!url.pathname.startsWith('/api/v1/good/')) return Response.json({result:false,errors:{message:['The provided API key is invalid']}},{status:404});
-    return Response.json({result:true,data:{data:url.searchParams.get('slugs') === 'none' ? [] : [gif],has_next:true}});
+    const slugs = url.searchParams.get('slugs'),found = slugs ? [gif] : [{...gif,slug:'happy-1--kQd'}];
+    return Response.json({result:true,data:{data:slugs === 'none' ? [] : found,has_next:true}});
   });
   return asked;
 }
 
 test('a search and a download of a GIF',async context => {
   const asked = playKlipy(context),{run} = start({key:'good'});
-  assert.deepEqual((await run('gifs search',{words:['happy','dance']})).json,{items:[{id:'happy-1',title:'Happy [dance]'}],hasMore:true});
+  assert.deepEqual((await run('gifs search',{words:['happy','dance']})).json,{items:[{id:'happy-1--kQd',title:'Happy [dance]'}],hasMore:true});
   assert.equal(asked[0],'/api/v1/good/gifs/search?page=1&per_page=24&q=happy+dance');
   assert.equal((await run('gifs search',{full:true,page:'2'})).json.items[0].url,'https://static.klipy.com/a.gif','a GIF of more than 2 MB');
   assert.equal(asked[1],'/api/v1/good/gifs/trending?page=2&per_page=24');
@@ -81,7 +82,7 @@ test('a search and a download of a GIF',async context => {
   });
   process.env.HOME = own;
   assert.equal(homedir(),own);
-  const {text,json} = await run('gifs save',{id:'happy-1'});
+  const {text,json} = await run('gifs save',{id:'happy-1--kQd'});
   assert.equal(text,`![Happy  dance](<${own}/.circus/gifs/happy-1.gif>)`);
   assert.equal(await readFile(json.path,'utf8'),'GIF');
 });

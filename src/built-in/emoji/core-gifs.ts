@@ -78,14 +78,14 @@ export default function addGifs(core: Core) {
   core.addCommand("gifs save <id>", {
     description: "Download a GIF of the search and print the line that shows it in your answer",
     async run({ id }) {
-      const { gifs } = await ask(await keyOf(), "items", { slugs: id });
-      const gif = gifs.find((gif) => gif.id === id);
+      // The ID of a search ends with a mark of this search, and here KLIPY gives the GIF without it.
+      const [gif] = (await ask(await keyOf(), "items", { slugs: id })).gifs;
       if (!gif) throw refusal("not_found", `KLIPY has no GIF ${id}`, 'see hc gifs search "<words>"');
       const answer = await fetch(gif.url, { signal: AbortSignal.timeout(PATIENCE_MS) }).catch(() => undefined);
       if (!answer?.ok) throw refusal("no_network", "This GIF did not load.");
       // The answer shows it from there, also after a year.
       const folder = join(homedir(), ".circus", "gifs");
-      const path = join(folder, `${id.replace(/[^\w-]/g, "_")}.gif`);
+      const path = join(folder, `${gif.id.replace(/[^\w-]/g, "_")}.gif`);
       await mkdir(folder, { recursive: true });
       await writeFile(path, Buffer.from(await answer.arrayBuffer()));
       const line = `![${gif.title.replace(/[[\]\\\n]/g, " ").trim()}](<${path}>)`;
