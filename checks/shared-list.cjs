@@ -116,7 +116,7 @@ const scenarios = {
   async 'comments, their pictures and questions show in the other app'(circus) {
     const {chat,model,page} = circus,question = words => `\`\`\`question\n${words}\n- Red\n- Blue\n\`\`\``;
     writeFileSync(path.join(circus.folder,'plan.md'),'# The plan\n\nEvery lamp gets a **price tag** today.\n');
-    model.answer('Show the plan',['Here it is.','![Plan](plan.md)',question('Which color?')].join('\n\n'));
+    model.answer('Show the plan',['Here it is.','![Plan](plan.md)'].join('\n\n'));
     await chat.open();
     await chat.send('Show the plan');
     const plan = ({app}) => app.locator('#chat .reply-embed[data-path="plan.md"]'),count = window => plan(window).locator('.review-count').innerText();
@@ -145,6 +145,14 @@ const scenarios = {
     const pictures = ({page}) => page.evaluate(() => [...frames.values()].flatMap(({session = {}, annotations = session.annotations}) => annotations ?? []).map(({anchor}) => anchor?.shot?.url?.length > 1000));
     await becomes(async () => (await pictures(circus)).filter(Boolean).length,1,'the picture');
 
+    // The message takes the comments with it in both apps.
+    model.answer('Look at these','I looked.\n\n' + question('Which color?'));
+    await chat.send('Look at these');
+    await chat.answered('I looked.');
+    await becomes(() => other.app.locator('.annotations:visible').count(),0,'the sent comments');
+    await page.waitForTimeout(1500);
+    assert.equal(await circus.app.locator('.annotations:visible').count(),0);
+
     // An answer that is not sent yet, and the end of a question.
     const inbox = window => projects(window.page).locator('.head-count'),red = ({app}) => app.locator('#chat').getByRole('radio',{name:/Red/});
     for (const window of [circus,other]) await inbox(window).filter({hasText:'1'}).waitFor();
@@ -153,14 +161,6 @@ const scenarios = {
     await inbox(other).click();
     await projects(other.page).getByRole('button',{name:/^Close. The question/}).first().click();
     await inbox(circus).waitFor({state:'hidden'});
-
-    // The message takes the comments with it in both apps.
-    model.answer('Look at these','I looked.');
-    await chat.send('Look at these');
-    await chat.answered('I looked.');
-    await becomes(() => other.app.locator('.annotations:visible').count(),0,'the sent comments');
-    await page.waitForTimeout(1500);
-    assert.equal(await circus.app.locator('.annotations:visible').count(),0);
     await isSame(circus,other);
   },
 
