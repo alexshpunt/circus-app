@@ -27,10 +27,9 @@ const updates = {
   session_info_update:READER,
   config_option_update:READER,
   available_commands_update:READER,
-  // Only the time of a retry and of the end of a model call, so far.
-  notice:{handler:'real/silence',task:'LPT-3508'},
-  plan_update:waitsFor('LPT-3510'),
-  plan_removed:waitsFor('LPT-3510'),
+  notice:READER,
+  plan_update:READER,
+  plan_removed:READER,
   // Also real/subagents. This one keeps the list of what runs in the background.
   subagent_update:READER,
   session_message:{handler:'real/subagents'},

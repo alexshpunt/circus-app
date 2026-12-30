@@ -1,8 +1,8 @@
 // The work of a turn in the chat: the heading and all steps, which make the chat longer. A group is
 // open while the agent works and folds after, unless the reader has set it or reads further up.
-function workGroupHtml({key='',heading,summary='',duration='',rows,live=false,open=false}){
+function workGroupHtml({key='',heading,summary='',duration='',warnings='',rows,live=false,open=false}){
   return `<details class="work-group" data-work="${key}" data-live="${live}" ${open?'open':''}>
-    <summary class="${summary?'summarized':''}">${summary?summaryHeading(summary,duration,historyAction):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="${historyAction}">${ICONS.goto}</button>`}</summary>
+    <summary class="${summary?'summarized':''}">${summary?summaryHeading(summary+(warnings&&' · '+warnings),duration,historyAction):`<span class="work-heading">${heading}${warnings&&' · '+warnings}</span>${chevron()}<button class="work-jump" title="${historyAction}">${ICONS.goto}</button>`}</summary>
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 const workState=new Map();
@@ -13,7 +13,7 @@ function workPreference(key){
 // Work with nothing after it was cut short when the turn stopped. Work before a reply was finished.
 function markLastWork(groups,turn){
   const work=groups.at(-1)?.parts.at(-1);
-  if(work?.kind==='work')Object.assign(work,{last:true,stopped:/^(Stopped|Interrupted)\.$/.test(turn.notice)});
+  if(work?.kind==='work'&&!hasOnlyNotices(work))Object.assign(work,{last:true,stopped:/^(Stopped|Interrupted)\.$/.test(turn.notice)});
   return groups;
 }
 // Unfinished work has the same heading while it runs, waits for the user or has failed.
@@ -26,7 +26,7 @@ function spentTime(turn){
 }
 function nowLine(groups,turn){
   const work=groups.at(-1)?.parts.at(-1);
-  const headed=work?.kind==='work'&&work.memberIds.length;
+  const headed=work?.kind==='work'&&work.memberIds.length&&!hasOnlyNotices(work);
   return agentTurn.now(turn,headed?'':spentTime(turn));
 }
 function workHeading(group,startedAt){
@@ -38,12 +38,13 @@ function workHeading(group,startedAt){
 function workHtml(group,turn,index){
   // Before the first step the line below says it all.
   if(!group.memberIds.length)return '';
-  const live=isUnfinished(group,turn),key=index+'-'+group.id;
+  if(hasOnlyNotices(group))return bareNotices(group.memberIds.map(id=>stepHtml(turn,index,id)).join(''));
+  const live=isUnfinished(group,turn),key=index+'-'+group.id,{failed,warnings}=live?{failed:[]}:noticesOf(group,turn);
   const preference=workPreference(key);
   // Folding must not take the steps away from a reader who does not follow the latest content.
   if(preference.live&&!live&&$('chat').follow===false)preference.open??=true;
   preference.live=live;
-  const rows=stepRows(group,turn,index,id=>{
+  const rows=stepRows({...group,memberIds:group.memberIds.filter(id=>!failed.includes(id))},turn,index,id=>{
     const call=stepIn(turn,id);
     const label=call.progress?`<div class="work-progress"><time>${esc(call.progressAt||call.t)}</time><span>·</span><em>${esc(call.progress)}</em></div>`:'';
     return label+stepHtml(turn,index,id);
@@ -52,7 +53,8 @@ function workHtml(group,turn,index){
   const helpers=live?0:group.memberIds.reduce((sum,id)=>sum+(stepIn(turn,id).subagents?.length??0),0);
   const heading=workHeading(group,turn.started)+(helpers?' · '+counted(helpers,'subagent'):''),summary=live?unfinishedWork:workSummary(turn,group);
   const duration=live?spentTime(turn):workDuration(heading);
-  return workGroupHtml({key,heading,summary,duration,rows,live,open:preference.open??live});
+  return workGroupHtml({key,heading,summary,duration,warnings,rows,live,open:preference.open??live})
+    +(failed.length?bareNotices(failed.map(id=>stepHtml(turn,index,id)).join('')):'');
 }
 const splitParts=require('work-group/parts');
 function workPartHtml({key='',line,duration='',rows,side=false,open=false}){

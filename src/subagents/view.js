@@ -66,7 +66,7 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     if (child.problem) return stateHtml(esc(`Its work did not load: ${child.problem}`),'errc')
       + '<button type="button" class="minibtn" data-subagent-again title="Load the work again">Try again</button>';
     if (!child.isWhole) return stateHtml('Loading its work…');
-    if (child.state === 'works') return stateHtml(time ? `Works for <time data-subagent-spent="${esc(child.id)}">${time}</time>…` : 'Works…');
+    if (child.state === 'works') return stateHtml(time ? `Works for <time>${time}</time>…` : 'Works…');
     if (child.state === 'asks') return stateHtml('Waits for your answer in the chat');
     if (child.state === 'failed') return stateHtml(esc(child.reason ?? 'The subagent failed'),'errc');
     if (child.state === 'stopped') return stateHtml(time ? 'Stopped after ' + time : 'Stopped');
@@ -98,10 +98,12 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
   }
   function say(element, text) { if (element.textContent !== text) element.textContent = text; }
   function tick() {
-    for (const time of main.querySelectorAll('[data-subagent-state],[data-subagent-spent]')) {
-      const {subagentState,subagentSpent} = time.dataset,child = store()?.get(subagentState ?? subagentSpent);
-      if (child && isRunning(child)) say(time,subagentState ? list.stateOf(child) : needs.duration(store().spent(child) ?? 0));
+    for (const time of main.querySelectorAll('[data-subagent-state]')) {
+      const child = store()?.get(time.dataset.subagentState);
+      if (child && isRunning(child)) say(time,list.stateOf(child));
     }
+    // Its time goes on, and also the pause before a next try.
+    for (const view of views.values()) if (isRunning(store()?.get(view.id) ?? {}) && panels()?.shows(view.root.id)) draw(view);
     mark();
   }
   setInterval(tick,1000);

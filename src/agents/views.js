@@ -11,8 +11,8 @@ function nowHtml(agent, {harness,duration = '',wordless = false} = {}) {
 function nowTextHtml({text,code}) {
   return text && `<div class="now-text ${code ? 'now-code' : 'now-thought'}">${esc(text)}</div>`;
 }
-function faultHtml({fault}, retry) {
-  return `<div class="launch-error" role="alert"><strong>${esc(fault)}</strong><span>The work so far is kept.</span><button class="minibtn" data-retry>${retry}</button></div>`;
+function faultHtml({fault,why = 'The work so far is kept.'}, retry) {
+  return `<div class="launch-error" role="alert"><strong>${esc(fault)}</strong><span>${esc(why)}</span><button class="minibtn" data-retry>${retry}</button></div>`;
 }
 const permissions = ['Allow once','Always allow in this chat','Deny'];
 function askHtml({text,answers,command,about,choices:names = permissions}) {

@@ -162,8 +162,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       asleep = false;
       if (turn?.fault) {
         turn.notice = turn.reason ?? faultOf(turn) + '.';
-        delete turn.fault;
-        delete turn.reason;
+        for (const key of ['fault','failure','reason']) delete turn[key];
       }
       return starts;
     },

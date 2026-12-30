@@ -55,9 +55,9 @@ function thoughtHtml(thought,index,id,side=false){
     <strong>Thinking</strong>${chevron()}<time></time><span class="argument">${text.replaceAll("**","")}</span>
     <div class="call-actions">${stepButtons(side)}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
 }
-// A turn has three kinds of steps. The ID tells the kind: a thought is t0, a message of another agent m0, a call 0.
+// A turn has four kinds of steps. The ID tells the kind: a thought is t0, a message of another agent m0, a notice n0, a call 0.
 function stepIn(turn,id){
-  const kind={t:'thoughts',m:'messages'}[id[0]];
+  const kind={t:'thoughts',m:'messages',n:'notices'}[id[0]];
   return kind?turn[kind][id.slice(1)]:turn.tools[id];
 }
 // It draws steps before the later parts of the page are there, so it asks for those only when it needs them.
@@ -65,12 +65,13 @@ function stepIn(turn,id){
 const subagentView=require('subagents/view')({
   main:$('main'),documents:$('documents'),store:()=>real?.subagents,panels:()=>panels,patch:(...given)=>patchContent(...given),
   markdown:text=>draftEditor.renderAnswer(text),stepHtml:(turn,key,id)=>stepHtml(turn,key,id,APART),
-  stepsOf:turn=>[...turn.tools.map(({at,isStart},j)=>({at,isStart,id:String(j)})).filter(({isStart})=>!isStart),...turn.thoughts.map(({at},j)=>({at,id:'t'+j}))],
+  stepsOf:turn=>[...turn.tools.map(({at,isStart},j)=>({at,isStart,id:String(j)})).filter(({isStart})=>!isStart),...turn.thoughts.map(({at},j)=>({at,id:'t'+j})),...(turn.notices??[]).map(({at},j)=>({at,id:'n'+j}))],
   list:{agent:()=>st.harness,duration:ms=>nativeChat.formatWorkDuration(ms),once:(...given)=>stepOnce(...given),buttons:side=>stepButtons(side)}
 });
 function stepHtml(turn,index,id,side=false){
   const step=stepIn(turn,id);
   if(id[0]==='m')return agentMessages.html(step,index,id,side);
+  if(isNotice(id))return noticeHtml(step,index,id,side);
   return (id[0]==='t'?thoughtHtml:callHtml)(step,index,id,side);
 }
 function rowTime(row){return row.startedAt??row.timestamp}
@@ -85,6 +86,8 @@ function workRows(turn){
   for(const [j,thought] of (turn.thinking?thoughts.slice(0,-1):thoughts).entries()){
     rows.push({kind:'reasoning',id:'t'+j,timestamp:thought.at});
   }
+  // They take part in the work like a thought, because they show no result.
+  rows.push(...(turn.notices??[]).map(({at},j)=>({kind:'reasoning',id:'n'+j,timestamp:at})));
   return rows.sort((a,b)=>rowTime(a)-rowTime(b));
 }
 function turnTime(turn,t){return Date.parse(`${turn.date||'2000-01-01'}T${t}Z`)}
@@ -127,8 +130,8 @@ function agentHtml(groups,turn,index){
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
     // The row of a message has its own time.
     const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
-    // The buttons belong to the finished reply, so a compaction after it stands below them.
-    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction')+1;
+    // The buttons belong to the finished reply, so a compaction or a notice after it stands below them.
+    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!hasOnlyNotices(part))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
@@ -141,6 +144,11 @@ $('main').addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-subagent')){event.preventDefault();return subagentView.open(b.dataset.subagent)}
   if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
+  if(b.hasAttribute('data-copy-notice')){
+    event.preventDefault();
+    const {t,j}=b.closest('.call').dataset;
+    return copy(noticeWords(stepIn(turnOf(t),j)).body.filter(Boolean).join('\n'));
+  }
   if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
   if(b.matches('[data-copy-message],[data-open-sender]')){event.preventDefault();return agentMessages.press(b)}
   if(b.hasAttribute('data-edit'))return editButton.press(b.closest('.turn'));
@@ -187,6 +195,7 @@ function tickWork(){
   for(const time of $('main').querySelectorAll(':is(#chat,#activity)>:last-child :is([data-live=true]>summary>time,.now>time)')){
     if(time.textContent!==spent)time.textContent=spent;
   }
+  tickNotices(turn);
   agentTurn.tick(turn);
 }
 // One window for any long text: a step, a file or the shortcuts.

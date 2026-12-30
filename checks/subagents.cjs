@@ -68,6 +68,11 @@ const stored = [call('old-call'),{sessionUpdate:'agent_message',messageId:'old-a
   assert.equal(await row('Reviewer').getAttribute('aria-current'),'true');
   await view.locator('.call summary').first().click();
   await view.getByText('12 tests passed').waitFor();
+  // Its notices show too. The user cannot comment on it, and its steps are in no other column.
+  await tell('review',{sessionUpdate:'notice',severity:'warning',title:'The disk is almost full'});
+  const notice = view.locator('.notice-row');
+  await notice.getByText('The disk is almost full').first().waitFor();
+  assert.deepEqual(await view.locator('.call-actions button').evaluateAll(buttons => [...new Set(buttons.map(({title}) => title))].filter(title => /comment|go to/i.test(title))),[]);
   await looks('works');
   await tell('review',call('c2',{content:[],rawInput:{command:'npm run lint'}}));
   await page.waitForTimeout(300);
