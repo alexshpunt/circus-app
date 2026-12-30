@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const uneven = require('./lib/gaps.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {appOf} = require('./lib/app.cjs');
 const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',time = new Date().toISOString(),shots = process.env.SHOTS;
 const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','chat-gpt'],keepsSecret:true}};
@@ -20,11 +21,8 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
     await page.evaluate(() => {window.needsLogin = true});
     if (isNew) await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'codex',folder}}),FOLDER);
     else await openChat(page,{title:'Shop',session:'shop',folder:FOLDER,agent:'codex'});
-    let app = isNew && page.frames()[1];
-    for (let count = 0; count < 160 && !app; count++) {
-      for (const frame of page.frames()) if (await frame.locator('#chat',{hasText:'I am here.'}).count()) app = frame;
-      if (!app) await page.waitForTimeout(50);
-    }
+    const app = appOf(page);
+    if (!isNew) await app.locator('#chat',{hasText:'I am here.'}).waitFor();
     const card = app.locator('#chat .login-card'),button = name => card.getByRole('button',{name,exact:true});
     return {page,app,card,button,
       sent:() => page.evaluate(() => window.prompts),
@@ -66,14 +64,14 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   assert.deepEqual(await wide.sent(),[]);
   await wide.end({result:{}});
   await wide.card.waitFor({state:'detached'});
-  await wide.app.waitForTimeout(300);
+  await wide.page.waitForTimeout(300);
   assert.deepEqual(await wide.sent(),['Move all dates to the new format.']);
   assert.equal(await wide.app.locator('#chat .bubble',{hasText:'Move all dates'}).count(),1);
   assert.deepEqual(await wide.logins(),Array(3).fill({methodId:'chat-gpt'}));
   await wide.page.close();
 
   // The keyboard: the focus follows the steps, also to the field for the key.
-  const narrow = await open(420),focused = selector => narrow.app.waitForFunction(selector => document.activeElement?.matches(selector),selector);
+  const narrow = await open(420),focused = selector => narrow.app.locator(selector + ':focus').waitFor();
   await narrow.send('Move all dates to the new format.');
   await narrow.says('Codex needs a login');
   await narrow.shot('need');
@@ -98,9 +96,9 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   assert.deepEqual(await narrow.logins(),[{methodId:'api-key',_meta:{'api-key':{apiKey:'sk-example'}}}]);
   await narrow.end({result:{}});
   await narrow.card.waitFor({state:'detached'});
-  await narrow.app.waitForTimeout(300);
+  await narrow.page.waitForTimeout(300);
   assert.deepEqual(await narrow.sent(),['Move all dates to the new format.']);
-  assert.ok(!(await narrow.page.content()).includes('sk-example') && !(await narrow.app.content()).includes('sk-example'));
+  assert.ok(!(await narrow.page.content()).includes('sk-example') && !(await narrow.app.locator('html').innerHTML()).includes('sk-example'));
 
   // A new chat: the message is nowhere else, so it comes back as a draft after a reload.
   const fresh = await open(1200,true);
@@ -108,7 +106,7 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   await fresh.says('Codex needs a login','Your message waits and goes out after the login.');
   await fresh.page.evaluate(() => {runner.keep()});
   await reload(fresh.page);
-  await fresh.page.frames()[1].waitForFunction(() => document.querySelector('#input')?.value === 'Count the mugs.');
+  await fresh.page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(frame => frame.contentDocument?.querySelector('#input')?.value === 'Count the mugs.'));
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('A chat says that its agent needs a login, and its message goes out one time after it.');
