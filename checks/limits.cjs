@@ -45,7 +45,7 @@ const poolsWith = percent => [{poolId:'plan',meters:[
 
   await tellLimits(86);
   await used.and(app.locator('.near')).waitFor();
-  assert.equal((await chip.innerText()).replace(/\s+/g,' ').trim(),'24%· 5 h 86%');
+  assert.equal((await chip.innerText()).replace(/\s+/g,' ').trim(),'24% · 5 h 86%');
   assert.equal(await meters.first().evaluate(el => el.classList.contains('near')),true);
   await shot('near');
 
