@@ -80,7 +80,7 @@ function setRow(item, fields) {
   const whole = shared.get(item.id).fields,before = isChat && shell.placeOf(item);
   for (const [field,name] of Object.entries(names)) {
     if (!(field in fields)) continue;
-    const value = fields[field] ?? withoutValue[name];
+    const told = fields[field] ?? withoutValue[name],value = isChat && field === 'name' ? chatNameOf(told) : told;
     if (value === undefined) delete item[name];
     else item[name] = value;
   }
@@ -95,7 +95,7 @@ function setRow(item, fields) {
 }
 /** What the page of a chat starts with. */
 const storedChat = ({name,harness,folder,machine,model,level,session,fork,choice,named,terminals}) => ({
-  title:name,named,terminals,
+  title:chatNameOf(name),named,terminals,
   state:{harness,folder:folder ?? '~',model,level,...(machine && {machine})},
   ...((session || fork) && {real:{session,fork,choice}})
 });

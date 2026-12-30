@@ -3,7 +3,7 @@ function chatMenu(item) {
   // Nothing was sent from this chat yet, or it is still being made.
   if (isLauncher(item) || item.forking) return;
   const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
-  const noProcess = !item.awake || item.parked || starts || stops;
+  const noProcess = !item.awake || item.parked || starts || stops,noAddress = noProcess || !shell.sessionOf(item);
   return [
     {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:colorValue(item.appearance?.color)},
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
@@ -11,7 +11,7 @@ function chatMenu(item) {
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
-    {name:'Copy Address',icon:actionIcon('address'),off:noProcess || !shell.sessionOf(item),run:() => copyAddress(item)},
+    {name:'Copy Address',icon:actionIcon('address'),off:noAddress,...(!noAddress && {later:() => shell.addressOf(item)}),run:() => copyAddress(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
     ...extensionRows(item),

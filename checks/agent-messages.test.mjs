@@ -14,6 +14,15 @@ test('a quote that ends in the middle of a message still tells who wrote it',() 
   assert.equal(read.readQuote('What does <hc> mean?'),undefined);
 });
 
+test('a chat that is named after its first message has no tag in its name',() => {
+  assert.equal(read.readTitle('<hc from="t7 Reviewer" reach="hc send t7 when done or stuck">Paint the shop'),'Paint the shop');
+  assert.equal(read.readTitle('[2026-12-28T10:00:00Z] <hc from="t7">Paint</hc>'),'Paint');
+  // The host cuts a long title anywhere.
+  assert.equal(read.readTitle('<hc from="t7">Paint the shop</h'),'Paint the shop');
+  assert.equal(read.readTitle('<hc from="t7 Reviewer of the pay'),undefined);
+  for (const title of ['Paint the shop','Why does <hc> show?','',undefined,null]) assert.equal(read.readTitle(title),title);
+});
+
 test('the tags of the core become a sender, what happened and the text',() => {
   assert.deepEqual(read('<hc from="t7 Reviewer of pay">Look at **pay.js**\nand the test</hc>'),
     [{address:'t7',name:'Reviewer of pay',text:'Look at **pay.js**\nand the test'}]);
@@ -102,4 +111,11 @@ test('a chat learns a sender once and keeps its name',async () => {
   chats = [];
   senders.update();
   assert.deepEqual(drawn,['Review','Review of the payment','Review']);
+});
+
+test('a sender that was saved with the tag in its title shows without it',() => {
+  const known = {t7:{agent:'pi',session:'s7',title:'<hc from="t5">Paint the shop'},t8:{agent:'pi',session:'s8',title:'<hc from="t5 Own'}};
+  const senders = createSenders({known,machine:() => undefined,projects:() => undefined});
+  assert.equal(senders.of({address:'t7',name:''}).name,'Paint the shop');
+  assert.equal(senders.of({address:'t8',name:''}).name,'t8');
 });

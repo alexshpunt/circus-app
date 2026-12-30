@@ -24,13 +24,15 @@ function playAgent() {
     'Retry tests':[user('u1',1,'<hc from="t5 owner">Write tests for the retries.</hc>'),reply('a1',4,'They pass.')]
   };
   const chats = {t5:'Backend',t7:'Retry tests'};
+  // The host names a helper after its first message until the agent gives it a title.
+  const titleOf = session => session === 'Retry tests' ? '<hc from="t5 owner">Retry tests' : session;
   window.asked = [];
   const line = (session,message,direction = 'from_agent') =>
     send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
   window.ask = (session,message) => line(session,message,'to_agent');
   window.tell = (session,update) => line(session,{method:'session/update',params:{sessionId:session,update}});
   window.startHelper = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],closed:[],
-    helpers:[{...place('Retry tests'),folder:'~/app',title:'Retry tests',owner:place('Backend'),with_user:false}]});
+    helpers:[{...place('Retry tests'),folder:'~/app',title:titleOf('Retry tests'),owner:place('Backend'),with_user:false}]});
   function playApp({op,id,session,message,terminal}) {
     if (op === 'join') sessionStorage.getItem('restore') ? startHelper() : send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:[],closed:[]});
     if (op === 'history') send({op,agent:'pi',session,lines:[]});
@@ -38,7 +40,7 @@ function playAgent() {
     if (op === 'chat_in') {
       asked.push(terminal);
       if (!chats[terminal]) return send({op:'error',id,message:'The terminal is gone'});
-      send({op:'done',id,result:{...place(chats[terminal]),title:chats[terminal]}});
+      send({op:'done',id,result:{...place(chats[terminal]),title:titleOf(chats[terminal])}});
     }
     if (op !== 'send' || !message.id) return;
     const chat = message.params.sessionId ?? 'empty';
