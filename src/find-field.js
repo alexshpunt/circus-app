@@ -7,6 +7,7 @@ module.exports = require('check-rows')+`
 .find-field input[type=text] {flex:1;width:0;min-width:0;height:100%;margin:0;padding:0 0 1px 2px;border:0;border-radius:0;outline:none;background:none;box-shadow:none;color:var(--text);font:var(--font-body)}
 .find-field input::placeholder {color:var(--muted);opacity:1}
 .find-field :is(kbd,.count) {flex:none;margin-right:4px;font:var(--font-body);color:var(--muted);white-space:nowrap;pointer-events:none}
+.find-field kbd {font:var(--font-small)}
 .find-field .icon-button {--plate-x:0px;--plate-y:0px}
 /* Flat inside the field. The usual plate comes with the pointer. */
 .find-field:not(#_) .icon-button:not(:hover:enabled,:active:enabled,[aria-expanded=true])::before {background:none;box-shadow:none}

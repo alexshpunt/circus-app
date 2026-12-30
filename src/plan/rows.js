@@ -15,7 +15,7 @@ const css = `
 .plan-steps>.step-now {font-weight:600}
 #plans .md>:first-child {margin-top:0}
 #plans .md>:last-child {margin-bottom:0}
-#plans .md {margin:0;padding:0;font:var(--font-body);color:inherit}
+#plans .md {margin:0;padding:0;font:inherit;color:inherit}
 @media (prefers-reduced-motion:no-preference) {
   .plans-move .plan-steps>.step-now svg {animation:plan-now 1.4s ease-in-out infinite}
 }

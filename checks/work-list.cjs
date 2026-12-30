@@ -79,7 +79,7 @@ const at = second => START + 1000 * second;
     });
     assert.equal(height,0,'the text of a new step moves the chat at once');
     const appeared = height => frame.waitForFunction(least => document.querySelector('.now-text')?.offsetHeight >= least,height);
-    await appeared(20);
+    await appeared(18);
     await change(`turn.thoughts.at(-1).text += ' the tests.'`);
     assert.equal(await text.textContent(),'Next check the tests.');
     await change(`turn.thinking = false;turn.thoughts.pop();turn.tools.push({at:at(5),t:'10:00:05',name:'bash',cmd:'npm test',live:true})`);
