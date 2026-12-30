@@ -263,6 +263,48 @@ test('a message of another agent wakes an agent that rests, and the turn before 
   assert.equal(conversation.turns[1].responses[0].text,'Good');
 });
 
+// A window can open a chat between the message and the moment the agent begins with it: the replay lacks the message then.
+test('a message that is on its way during a replay stays in the chat',() => {
+  const {conversation,page,agent,update,prompt} = chat();
+  prompt('circus-terminal/1','Which word?');
+  page(resume);
+  update('replay_complete',{});
+  update('state_update',{state:'idle'});
+  agent({id:'r1',result:{}});
+  assert.deepEqual([conversation.returned,conversation.turns.map(({user}) => user)],[[],['Which word?']]);
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u1',content:[text('Which word?')]});
+  agent({id:'circus-terminal/1',result:{messageId:'u1'}});
+  update('agent_message',{messageId:'a1',content:[text('Pear')]});
+  assert.deepEqual(conversation.turns.map(({user,working,responses}) => [user,working,responses[0].text]),[['Which word?',true,'Pear']]);
+});
+
+test('a message comes back when its agent got lost before it showed the message',() => {
+  const {conversation,page,agent,update,prompt,lose} = chat();
+  prompt('p1','Which word?');
+  lose();
+  page(resume);
+  update('state_update',{state:'idle'});
+  agent({id:'r1',result:{}});
+  assert.deepEqual(conversation.returned.map(({value}) => value),['Which word?']);
+});
+
+test('the task of a helper is never a message of the user',() => {
+  const {conversation,page,agent,update} = chat();
+  const task = '<hc from="t7 Ideas">You are a helper now</hc>';
+  // The owner may write to its helper as the user does, so the core does not mark the request.
+  page({id:'circus-terminal/1',method:'session/prompt',params:{prompt:[text(task)],_meta:{'app.circus/fromCore':false}}});
+  page(resume);
+  update('state_update',{state:'idle'});
+  agent({id:'r1',result:{}});
+  assert.deepEqual(conversation.returned,[]);
+  update('state_update',{state:'running'});
+  update('user_message',{messageId:'u1',content:[text(task)]});
+  agent({id:'circus-terminal/1',result:{messageId:'u1'}});
+  const shown = conversation.turns.map(({user,messages}) => [user,messages.map(({address,name,text}) => [address,name,text])]);
+  assert.deepEqual(shown,[['',[['t7','Ideas','You are a helper now']]]]);
+});
+
 test('a message of another agent that the agent refuses does not go into the message field',() => {
   const {conversation,page,agent,prompt} = chat();
   prompt('p1','First');

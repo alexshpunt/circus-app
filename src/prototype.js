@@ -29,6 +29,7 @@ const agentMenus=require('settings/agent-menus')({
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+    require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });

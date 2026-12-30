@@ -182,3 +182,10 @@ test('finds the lines of a comment again',() => {
   assert.deepEqual([rows,start,end],[[1],10,15]);
   assert.deepEqual([findRows(rowsOf(' a|+pay(total)'),words).start],[4]);
 });
+
+test('says that Git is missing, and passes on another failure',async () => {
+  const fails = async () => { throw new Error('cannot start git: not found'); };
+  const call = run => createChanges({run,look,read,home:() => '/home/ada'})({folder:'/shop'});
+  await assert.rejects(call(fails),/has no Git\. Install it/);
+  await assert.rejects(call(async (folder,argv) => argv.includes('--version') ? {code:0,stdout:'git version 2'} : fails()),/cannot start git/);
+});
