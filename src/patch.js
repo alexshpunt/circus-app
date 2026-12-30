@@ -115,12 +115,20 @@ function patchChildren(parent, next) {
   while (parent.childNodes.length > nodes.length) takeOut(parent.lastChild);
 }
 
+// While nothing is selected, Chromium computes the layout for each read of the selection, whatever the property. So an
+// answer that streams reads it only after a change. The event of a change comes later than the change itself, and a
+// selection of the user begins with selectstart.
+let isSelectionNew = true,hasSelection = false;
+for (const name of ['selectstart','selectionchange']) document.addEventListener(name,() => {isSelectionNew = true},true);
+
 // A selection ending at the edge of a paragraph must not grow with it.
 // Markdown can replace text nodes as a delimiter arrives, so keep text offsets.
 function keepSelection(root) {
+  if (!isSelectionNew && !hasSelection) return;
   const selection = window.getSelection();
-  if (!selection?.rangeCount || selection.isCollapsed ||
-    !(root.contains(selection.anchorNode) || root.contains(selection.focusNode))) return;
+  isSelectionNew = false;
+  hasSelection = !!selection?.rangeCount && !selection.isCollapsed;
+  if (!hasSelection || !(root.contains(selection.anchorNode) || root.contains(selection.focusNode))) return;
   function point(node, offset) {
     if (!root.contains(node)) return () => [node,offset];
     const range = document.createRange();
