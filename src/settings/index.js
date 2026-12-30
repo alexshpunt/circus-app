@@ -1,7 +1,7 @@
 // The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
 // above or next to the chosen one.
 const LOOKS = {
-  Agents:{icon:'Agents',color:'Blue'},
+  Agents:{icon:'Bot',color:'Blue'},
   Chat:{icon:'Chat',color:'Violet'},
   Sidebar:{icon:'Board',color:'Teal'},
   App:{icon:'Laptop',color:'Amber'}

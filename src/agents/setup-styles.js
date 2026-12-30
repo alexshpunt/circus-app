@@ -39,8 +39,11 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font-size:13px;line-height:18px;font-weight:600}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-log pre b {color:var(--text);font-weight:400}
+:is(.setup-command,.setup-log) pre,.setup-question>span {font-variant-ligatures:none}
 .setup-log>p {margin:0;padding:8px 10px}
-.setup-question {display:grid;gap:4px;padding:4px 10px 0;color:var(--text)}
+/* The question and its field stay together at the end of the log, also when the user reads the output above. */
+.setup-log section:has(.setup-question) {padding-bottom:0}
+.setup-question {position:sticky;bottom:0;display:grid;gap:4px;padding:4px 10px 8px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text)}
 .setup-question>span {font:var(--mono-size,11.5px)/19px var(--mono)}
 .setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--mono-size,11.5px)/19px var(--mono);outline:none}
 .setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
@@ -65,6 +68,9 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 @container (max-height:460px) {
   .setup-dialog>.prompt {gap:8px;padding-block:14px}
   .setup-dialog .setup-log:not(.open) {margin-top:-8px}
+  /* The log is only as high as a question of two lines with its field. */
+  .setup-dialog .setup-log:has(.setup-question) h4 {position:static}
+  .setup-dialog .setup-question small {display:none}
 }
 .settings-page .setup-log:not(.open) {display:none}
 .setup-hint {display:grid;justify-items:center;gap:12px;width:100%;max-width:520px;margin-inline:auto;text-align:center}
