@@ -9,6 +9,7 @@ const createInserts = require('embeds/insert');
 const {create,linkTo} = createInserts;
 const drawAttached = require('embeds/attached');
 const pathFrom = require('links/path');
+const {nameOf:lastName,folderOf,shown} = require('links/names');
 const givenFiles = require('embeds/given');
 const {setPlace} = require('links/where');
 const NEAR = '900px';
@@ -85,7 +86,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   /** kind: one of KINDS. facts: what it draws, see kinds.js. */
   function drawingOf(kind,facts,used) {
     const {name,path,first,found,words,place,given} = facts,content = KINDS[kind](facts),{view} = content;
-    const base = path?.split('/').at(-1),folder = given ? '' : path?.split('/').slice(0,-1).join('/');
+    const base = path && lastName(path),folder = path && !given ? shown(folderOf(path)) : '';
     // Files cannot open a file that lies nowhere.
     const file = !given && found;
     return {used,weight:content.weight,draw(box) {

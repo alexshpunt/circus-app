@@ -39,34 +39,14 @@ function projectColorChoice({color,choose,toggled}) {
   choice.show(color);
   return choice;
 }
-const appearanceControls = () => '<div id="appearance"><div id="preview"></div><div id="icons"></div><div id="colors"></div></div>';
+const appearanceControls = () => '<div id="appearance"><div id="icons"></div><div id="colors"></div></div>';
 /** Fills the controls of a new project. Returns a function that tells what the user chose. */
-function previewAppearance(project) {
-  let look = {...projectAppearance(project),custom:true};
-  const nameInput = $('#new-name');
-  const preview = $('#preview');
-  // Stack the same translucent backgrounds under the preview as under the card.
-  const layers = ancestors(project).reverse().filter(p => p.type === 'group').map(p => {
-    const card = tree.querySelector(`[data-id="${p.id}"]`).closest('.project');
-    const fill = view().getComputedStyle(card).backgroundColor;
-    return `linear-gradient(${fill},${fill})`;
-  });
-  preview.classList.toggle('nested',layers.length > 0);
-  preview.style.backgroundImage = layers.join(',');
-  function update() {
-    const name = nameInput.value.trim() || 'New project';
-    preview.innerHTML = `<div class="row group project" ${projectStyle(look)}>${projectIcon(look)}${text('name',name)}</div>`;
-  }
-  function change(part) {
-    look = {...look,...part};
-    update();
-  }
+function chooseAppearance() {
+  const look = {...defaultAppearance,custom:true};
   // Only one of the two panels is open, so the window does not grow too high.
-  const icons = projectIconPicker({icon:look.icon,choose:icon => change({icon}),toggled:open => {if (open) colors.open(false)}});
-  const colors = projectColorChoice({color:look.color,choose:color => change({color}),toggled:open => {if (open) icons.open(false)}});
+  const icons = projectIconPicker({icon:look.icon,choose:icon => {look.icon = icon},toggled:open => {if (open) colors.open(false)}});
+  const colors = projectColorChoice({color:look.color,choose:color => {look.color = color},toggled:open => {if (open) icons.open(false)}});
   $('#icons').replaceWith(icons.element);
   $('#colors').replaceWith(colors.element);
-  nameInput.oninput = update;
-  update();
   return () => look;
 }

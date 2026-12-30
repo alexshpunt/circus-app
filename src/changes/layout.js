@@ -1,9 +1,10 @@
 // Draws the head and the lines of one file, in one column or with the old and the new file side by side.
 const {sizeText} = require('files/formats');
+const {folderOf} = require('links/names');
 
 module.exports = function createLayout({diffParts,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,chevron,esc}) {
   function head({name,diff,changes}) {
-    const fate = fileFate(changes), folder = name.slice(0,name.lastIndexOf('/') + 1).replace(/\/$/,'');
+    const fate = fileFate(changes), folder = folderOf(name);
     const said = fate && fate !== 'rewritten' ? `<span class="fate">${fateWords[fate][0]}${changes.from ? ' from ' + esc(changes.from) : ''}</span>` : '';
     return `<summary title="${esc(name)}"><strong>${esc(fileName(name))}</strong>${chevron()}
       <span class="argument">${[said,esc(folder)].filter(Boolean).join(' · ')}</span>${changes.binary || changes.isSame || changes.unread || changes.large && changes.added === undefined ? '' : changeCount(diff)}</summary>`;

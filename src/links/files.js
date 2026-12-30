@@ -1,10 +1,11 @@
 // Files that the agent names in the chat: a press on a link opens the file in Files, and the right button on a link, on
 // a path in the text or on a step opens the menu of the file.
 const lineOf = require('links/line');
+const {nameOf} = require('links/names');
 const OUTSIDE = /^[a-z][a-z\d+.-]+:/i;
 const EDGES = /^[\s"'`([{<]+|[\s"'`)\]}>,;.!?]+$/g, SPACE = /[\s"'`,;()[\]{}<>|]/;
-// A name with a folder or with an extension. The chat asks for the file itself only then.
-const LIKE_PATH = /^(?:~?[\w@.+-]*\/[^\s]*|[\w@.+-]*\.[a-z]\w{0,9}(?::\d+)*)$/i;
+// A name with a folder or with an extension. The chat asks for the file itself only then. A full path can have spaces.
+const LIKE_PATH = /^(?:~?[\p{L}\p{N}_@.+-]*[\\/]\S*|(?:~|[a-z]:)?[\\/].*\.\w+(?::\d+)*|[a-z]:[\\/]\S*|[\p{L}\p{N}_@.+-]*\.[a-z]\w{0,9}(?::\d+)*)$/iu;
 const TEXT = /\.(md|markdown|txt|csv|tsv|json\w*|ya?ml|toml|ini|cfg|conf|env|log|html?|css|scss|less|svg|xml|sql|diff|patch|lock|[cm]?[jt]sx?|py\w?|rb|pl|php|lua|go|rs|java|kts?|swift|cs|csproj|sln|cpp|cc|c|hpp|h|m|mm|vue|svelte|astro|sh|bash|zsh|fish|ps1|bat|cmd|r|jl|ex|exs|erl|hs|clj|dart|gradle|tf|proto|graphql|drawio)$/i;
 
 function fileLink(target) {
@@ -42,7 +43,7 @@ module.exports = function startFileLinks({boxes,openWith,open,find,toast}) {
   async function targetOf(names) {
     for (const name of names) {
       const found = await find(name);
-      if (found) return {name:found.path.split('/').at(-1),kind:kindOf(found.path),...found};
+      if (found) return {name:nameOf(found.path),kind:kindOf(found.path),...found};
     }
   }
   const missing = link => toast(`No file ${nameOfLink(link)}`);

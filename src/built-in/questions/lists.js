@@ -26,7 +26,7 @@ const markdownOf = parts => parts.map(({kind,name,items}) => (parts.length > 1 ?
 /** isAll: the names of the kinds stay, also when the chat has only one. */
 const jsonOf = (parts, isAll) => JSON.stringify(isAll ? Object.fromEntries(parts.map(({name,items}) => [name.toLowerCase(),items])) : parts[0].items,null,2) + '\n';
 /** A path inside of the archive. A file outside of the project keeps its folders. */
-const nameIn = path => path.split('/').filter(part => part && part !== '.' && part !== '..').join('/');
+const nameIn = path => path.replace(/^([a-z]):/i,'$1').split('/').filter(part => part && part !== '.' && part !== '..').join('/');
 
 /** What a search reads of a thing: all that the user sees of it, and the words of the agent about it. */
 const wordsOf = ({question,answer,title,url,said,path,words}) => [question?.prompt,...question?.options.map(({label}) => label) ?? [],answer,title,url,said,path,words].filter(Boolean).join('\n');

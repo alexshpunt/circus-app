@@ -38,7 +38,7 @@ function createProject(parent) {
     operation('New project');
     render(attach(parent,project));
   });
-  const chosenLook = previewAppearance(draft);
+  const chosenLook = chooseAppearance();
   // The dialog is modal, so the menu stands in it. A press on a row is no press on a button of the dialog.
   const place = $('.folder-place'),pickFolder = createFolderMenu({root:place,page:shell.page,folders}),button = $('#folder');
   place.onclick = event => event.stopPropagation();

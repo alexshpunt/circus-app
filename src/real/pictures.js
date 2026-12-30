@@ -60,7 +60,7 @@ module.exports = function createPictures({assets,save,takesAudio = () => false,t
     /** The text of the composer as the content of a prompt. told({name, share}) hears how a file gets to the machine. */
     async toContent(text, told = () => {}) {
       // An edited message can name a file that the machine of the agent has already.
-      text = attachedFile.toLines(text,path => formatOf(path.split('/').at(-1))?.type ?? UNKNOWN);
+      text = attachedFile.toLines(text,path => formatOf(path)?.type ?? UNKNOWN);
       const content = [];
       let from = 0;
       // The lines of files stand in one text with the words: not every agent puts a break between two texts.

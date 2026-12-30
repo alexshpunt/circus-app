@@ -9,7 +9,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     post(message){post('agents',{message})},
     listen(take){takeAgentMessage=take;post('agents',{message:{op:'join'}})}
   };
-  // The app of a computer without WSL still opens and tells what is missing.
+  // An app from before the agents on Windows still opens and tells what is missing.
   const tellMissing=()=>queueMicrotask(()=>takeAgentMessage({op:'unavailable',message:'Circus runs the agents in WSL and did not find it. Install WSL and start Circus again.'}));
   const noAgents={
     post({op}){if(op==='connect')tellMissing()},
@@ -207,6 +207,8 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       main?.box?.showSize?.(!data.maximized);
     }
     if(data.type==='start'){
+      // Where the agents of this computer run. An older app has them in WSL.
+      runner.system=data.system;
       runner.maximized=data.maximized;
       // The prototype without agents simulates them.
       if(data.agents||!reviewBar)runner.agents=connectAgents(data.agents?agentTransport:noAgents,PAGE_VERSION);

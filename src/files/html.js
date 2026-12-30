@@ -2,6 +2,7 @@
 const createFrame = require('live-page/frame');
 const createPageMarks = require('live-page/marks');
 const {formatOf} = require('files/formats');
+const {isFull} = require('links/names');
 // More than this does not go into one page. What is left out is missing in it.
 const MOST_BYTES = 64 * 1024 * 1024;
 const START_MS = 3000; // a script that hangs does not hold the comments
@@ -13,7 +14,7 @@ const ADDRESSES = [['img,script,audio,video,source,track,input,embed','src'],['l
 const typeOf = path => TYPES[/\.(\w+)$/.exec(path)?.[1].toLowerCase()] ?? formatOf(path)?.type;
 // The scripts of the page can read what stands in it. So a file outside of the project is only there for a page that lies
 // above it, and a file that no page shows, such as a key, is never there.
-const belongsTo = (path,name) => !!typeOf(path) && (!path.startsWith('/') || path.startsWith(name.slice(0,name.lastIndexOf('/') + 1) || '//'));
+const belongsTo = (path,name) => !!typeOf(path) && (!isFull(path) || path.startsWith(name.slice(0,name.lastIndexOf('/') + 1) || '//'));
 
 const within = (promise,ms) => Promise.race([promise,new Promise(resolve => setTimeout(resolve,ms))]);
 const addressOf = (blob,type) => new Promise((resolve,reject) => {
