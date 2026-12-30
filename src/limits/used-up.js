@@ -19,8 +19,7 @@ function waitFor(turn, now, resetOf) {
   if (!limit) return;
   limit.at ??= Date.parse(limit.resetsAt) || resetOf(limit);
   if (!limit.at) return;
-  delete turn.fault;
-  delete turn.reason;
+  for (const key of ['fault','failure','reason']) delete turn[key];
   turn.notice = `Limit until ${timeText(limit.at,limit.since,{short:true})}.`;
   if (now < limit.at) return quietUntil(limit.at,limit.since);
 }

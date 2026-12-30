@@ -3,6 +3,7 @@
 const {agentOf,faultOf,doing} = require('agents/state');
 const {nowHtml,nowTextHtml,faultHtml,askHtml} = require('agents/views');
 const {createTroupe} = require('agents/performers');
+const createAnswerForm = require('agents/answer-form');
 const samples = require('agents/samples');
 
 // A chat with a real agent gives live: what an answer, a restart after an exit and more work after a failure of the
@@ -131,6 +132,10 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       ...(denied ? {cancelled:'Denied'} : {durationMs:640,exit:0,result:'Done.'})});
     goOn(turn);
   }
+  const form = createAnswerForm({changed:() => player.typed(),send(text) {
+    answer(text);
+    player.focus();
+  }});
   ask.addEventListener('click',event => {
     const button = event.target.closest('[data-answer]');
     if (!button) return;
@@ -150,7 +155,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
 
   const troupe = createTroupe(() => [...chat.querySelectorAll('.now.s-working .harness')]);
   return {
-    ready,answer,
+    ready,answer,form,
     asleep:() => asleep,
     // The chat shows its history already, and its agent is on the way. This is no work of the agent.
     connecting:() => !!live?.connecting(),
@@ -162,8 +167,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       asleep = false;
       if (turn?.fault) {
         turn.notice = turn.reason ?? faultOf(turn) + '.';
-        delete turn.fault;
-        delete turn.reason;
+        for (const key of ['fault','failure','reason']) delete turn[key];
       }
       return starts;
     },
@@ -186,10 +190,11 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       return nowHtml(agent,{harness:player.harness(),duration:player.launching() ? '' : duration}) + nowTextHtml(player.text(turn));
     },
     paint() {
-      const waits = last()?.waits,html = waits ? askHtml(waits) : '';
-      if (ask.shown === html) return;
-      ask.shown = html;
+      const waits = last()?.waits,html = waits ? askHtml(waits) : '',field = waits?.field,shown = html + (field?.id ?? '');
+      if (ask.shown === shown) return;
+      ask.shown = shown;
       ask.innerHTML = html;
+      if (field) form.show(ask,field);
     },
     tick(turn) {
       const line = chat.querySelector('.now .doing');

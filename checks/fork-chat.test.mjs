@@ -38,7 +38,8 @@ test('a fork shows the conversation up to its answer and starts no agent',async 
   await chat.restore();
   assert.deepEqual(texts(),['How many mugs?','Twelve.']);
   assert.ok(asked.every(([method]) => method === 'page'),JSON.stringify(asked));
-  assert.deepEqual(chat.save(),{session:undefined,fork:PLACE,unsent:[]});
+  const {session,fork,unsent} = chat.save();
+  assert.deepEqual({session,fork,unsent},{session:undefined,fork:PLACE,unsent:[]});
 });
 
 test('the first message makes the session, and the turns on the screen stay',async () => {

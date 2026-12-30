@@ -384,17 +384,17 @@ function stopped(stopReason, more) {
   return one;
 }
 const stateOf = ({conversation}) => {
-  const {state,fault} = agentOf(conversation.turns.at(-1),{running:conversation.isBusy()});
-  return [state,fault];
+  const {state,fault,why} = agentOf(conversation.turns.at(-1),{running:conversation.isBusy()});
+  return why ? [state,fault,why] : [state,fault];
 };
 
 test('an error of the model is a failure with its text until the work goes on',() => {
   const one = stopped('error',{error}),{conversation,prompt,update} = one;
-  assert.deepEqual(stateOf(one),['failed','The model refused']);
+  assert.deepEqual(stateOf(one),['failed','The model did not answer','The model refused']);
   assert.equal(conversation.turns[0].spent,2);
   // A terminal in the background ended, and the agent tells its state again.
   update('state_update',{state:'idle',stopReason:'error',error,background:[]});
-  assert.deepEqual(stateOf(one),['failed','The model refused']);
+  assert.deepEqual(stateOf(one),['failed','The model did not answer','The model refused']);
 
   prompt('p2','Again');
   assert.deepEqual(stateOf(one),['working',undefined]);
@@ -428,7 +428,7 @@ test('a failure of the model survives a replay, but not when the work went on',(
   };
   const one = stopped('error',{error});
   replay(one);
-  assert.deepEqual(stateOf(one),['failed','The model refused']);
+  assert.deepEqual(stateOf(one),['failed','The model did not answer','The model refused']);
 
   const later = stopped('error',{error});
   replay(later,update => update('user_message',{messageId:'u2',content:[text('Again')]}));

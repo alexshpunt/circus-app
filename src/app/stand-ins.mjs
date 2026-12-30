@@ -21,6 +21,7 @@ export const standIns = {
   'models/catalog.js':{file:'app/models.js'},
   'context/sample-report.js':'function sampleReport(){return {percent:0}}',
   'limits/sample.js':'function sampleLimits(){return {meters:[]}}',
+  'usage/sample-spending.js':'const sampleSpending=()=>undefined;',
   'agents/samples.js':"module.exports={more:{steps:[],reply:''},question:{},permission:{},turns:{},helpers:[]};",
   'sidebar/example.js':{file:'app/projects.js'},
   'document-review/picture-sample.js':'function samplePicture(){}',

@@ -23,25 +23,25 @@ const updates = {
   session_rewound:READER,
   compaction_update:READER,
   compaction_summary_chunk:READER,
-  usage_update:{...READER,task:'LPT-3513'},
+  usage_update:READER,
   session_info_update:READER,
   config_option_update:READER,
   available_commands_update:READER,
-  // Only the time of a retry and of the end of a model call, so far.
-  notice:{handler:'real/silence',task:'LPT-3508'},
-  plan_update:waitsFor('LPT-3510'),
-  plan_removed:waitsFor('LPT-3510'),
+  notice:READER,
+  plan_update:READER,
+  plan_removed:READER,
   subagent_update:{...READER,task:'LPT-3511'},
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
-  token_usage:{handler:'real/silence',task:'LPT-3513'},
+  // The tab Usage has the numbers of the whole chat from usage_update, see real/spending.
+  token_usage:{handler:'real/silence'},
   prompt_suggestions_update:waitsFor('LPT-3514')
 };
 
 const methods = {
   'session/update':READER,
   'session/request_permission':READER,
-  'elicitation/create':{...READER,task:'LPT-3515'},
+  'elicitation/create':READER,
   'elicitation/complete':READER,
   // The agent does not wait for the answer to its question any more.
   '$/cancel_request':READER,
@@ -53,7 +53,7 @@ const methods = {
   '_app.circus/queue':{reason:'The chat knows its own messages that wait, and one from an extension shows when the agent takes it'},
   '_app.circus/status':{handler:'real/extension-lines'},
   '_app.circus/widget':{handler:'real/extension-lines'},
-  '_app.circus/draft':waitsFor('LPT-3515')
+  '_app.circus/draft':{handler:'real/offered-text'}
 };
 
 const isRead = method => !!methods[method]?.handler;

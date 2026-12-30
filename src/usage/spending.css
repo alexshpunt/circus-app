@@ -1,0 +1,7 @@
+/* The section This chat of the tab Usage */
+#usageSpending dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0}
+#usageSpending dt{color:var(--muted)}
+#usageSpending dt.within{padding-left:14px}
+#usageSpending dd{margin:0;text-align:right}
+#usageSpending .sum{font-weight:600;color:var(--text)}
+#usageSpending p{margin:6px 0;color:var(--muted)}

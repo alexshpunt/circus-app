@@ -2,12 +2,13 @@
 // the replay. The chat changes only when the replay is complete, in one step, and keeps the turns that it
 // already shows.
 const createReader = require('real/reader');
+const {join,handOver,hasOnlyNotices} = require('real/notices');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','heard','whole','before','first','cursors'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
-const RUN_STATE = ['working','streaming','thinking','waits','fault','reason','limit','quiet','starting'];
+const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','quiet','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];
@@ -66,15 +67,17 @@ module.exports = function createConversation(options) {
   }
   function update(shown, turn) {
     // The agent does not tell again that the model failed or that a limit ended the work. It stays a failure until the work goes on.
-    const {fault,reason,limit,notice} = shown,isFailed = (fault === 'model' || !!limit) && !turn.working && !turn.waits && !turn.fault;
+    const {fault,failure,reason,limit,notice} = shown,notices = join(shown.notices,turn.notices);
+    const isFailed = (fault === 'model' || !!limit) && !turn.working && !turn.waits && !turn.fault;
     const isOver = isFailed && (turn !== next.turns.at(-1) || countItems(turn) > countItems(shown));
     for (const key of RUN_STATE) delete shown[key];
     if (turn.working || turn.waits) delete shown.notice;
     for (const [key,value] of Object.entries(turn)) {
       if (value !== undefined && value !== '' && !(shown[key] && FIXED.includes(key))) shown[key] = value;
     }
-    if (isOver) shown.notice ??= reason ?? notice;
-    else if (isFailed) Object.assign(shown,fault && {fault,reason},limit && {limit});
+    if (notices.length) shown.notices = notices;
+    if (isOver) shown.notice ??= reason ?? (failure ? failure + '.' : notice);
+    else if (isFailed) Object.assign(shown,fault && {fault,failure,reason},limit && {limit});
   }
 
   // Puts the replay in the place of what the chat shows.
@@ -112,17 +115,23 @@ module.exports = function createConversation(options) {
       redrawn.push(shown);
     }
     const replayed = told.map(turn => pairs.get(turn) ?? turn);
+    const noticed = turns.filter(turn => turn.notices && !older.includes(turn) && !replayed.includes(turn));
+    if (replayed.length) handOver(noticed,replayed);
+    else replayed.push(...noticed.filter(hasOnlyNotices));
     const waiting = current.unanswered(),taken = findNew(known);
     turns.splice(0,Infinity,...older,...replayed);
     next.adopt(turns,pairs);
     next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
-    Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
+    Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage,spent:next.spent ?? current.spent});
     // The page can have heard more than the agent tells again, such as the output of a command.
     next.heard = Math.max(next.heard ?? 0,current.heard ?? 0) || undefined;
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
     next.audio ??= current.audio;
-    if (!isCopy) next.cursors.keep(current.cursors);
+    if (!isCopy) {
+      next.cursors.keep(current.cursors);
+      next.plans.keep(current.plans);
+    }
     isCopy = false;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
@@ -211,6 +220,8 @@ module.exports = function createConversation(options) {
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
       current.audio = past.audio ?? current.audio;
+      past.plans.keep(current.plans);
+      current.plans = past.plans;
     },
     /** The end of the conversation from our own history. */
     takePage(page) {

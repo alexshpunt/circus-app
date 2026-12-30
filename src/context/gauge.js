@@ -1,5 +1,10 @@
 // The ring in the plate below the composer. It opens the tab Usage. Hover or focus shows the exact reading.
-const tokenCount=n=>n<1000?String(n):(n/1000).toFixed(1).replace('.0','')+'k';
+// A long chat counts millions of tokens. The limit is where 999.95k would round to 1000k.
+const tokenCount=n=>{
+  if(n<1000)return String(n);
+  const [size,unit]=n<999950?[1000,'k']:[1e6,'M'];
+  return (n/size).toFixed(1).replace('.0','')+unit;
+};
 const contextGauge=(()=>{
   const group=$('contextUsage');
   group.innerHTML=`<button class="chip" id="contextChip" aria-label="Usage" aria-describedby="contextReading usedLimit" aria-expanded="false">

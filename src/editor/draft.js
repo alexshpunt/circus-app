@@ -164,10 +164,33 @@ const draftEditor=(()=>{
   // The draft from another window, or null. The files that the user added here stay, and the focus stays where it is.
   function take(draft){
     const text=draft?.text??'',at=text.length;
+    keepFocus(()=>{
+      document.body.classList.remove('markdown');source=null;
+      restore({rich:draft?.rich,quoted:draft?.quoted,text,start:at,end:at,attached,refs:files.map(file=>({...file,at:Math.min(file.at,at)}))});
+    });
+  }
+  // The user did not start this change, so the focus stays where it is.
+  function keepFocus(change){
     keepsFocus=!document.hasFocus()||![input,rich].some(each=>each.contains(document.activeElement));
-    document.body.classList.remove('markdown');source=null;
-    try{restore({rich:draft?.rich,quoted:draft?.quoted,text,start:at,end:at,attached,refs:files.map(file=>({...file,at:Math.min(file.at,at)}))})}
-    finally{keepsFocus=false}
+    try{change()}finally{keepsFocus=false}
+  }
+  /** Puts Markdown below everything that the user wrote, in a paragraph of its own. Undo takes it out again. */
+  function append(text){
+    const isShown=!input.disabled&&input.clientWidth&&!$('composer').classList.contains('speaking');
+    keepFocus(()=>{
+      // The plain field forgets its steps when it grows into the editor.
+      if((input.value.trim()||text.includes('\n'))&&!active()&&isShown)open();
+      if(active())return appendBlocks(parse(text).content);
+      remember();
+      input.value+=(input.value.trim()?'\n\n':'')+text;
+      changed();reconcile();
+    });
+  }
+  function appendBlocks(blocks){
+    const {doc,tr}=view.state,end=doc.content.size,{lastChild}=doc;
+    const isEmptyLine=lastChild.type===schema.nodes.paragraph&&!lastChild.content.size;
+    tr.replaceWith(isEmptyLine?end-lastChild.nodeSize:end,end,blocks);
+    view.dispatch(tr.setSelection(TextSelection.atEnd(tr.doc)).scrollIntoView());
   }
   function clear(){const wasActive=active();document.body.classList.remove('markdown');attached=[];files=[];previous=input.value='';source=null;forward.length=back.length=0;draw();if(wasActive)focus()}
   function changed(){
@@ -332,7 +355,7 @@ const draftEditor=(()=>{
     draw();input.setSelectionRange(...selection);focus();
   }
   const quote=replyQuote.create({schema,serializer,input,active,open,getView:()=>view});
-  return {...quote,preview,attachImage,swapImage,attachFile,attachmentId,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,take,clear,changed,expanded,pasteText,insertText,insertFiles:insert,attach,selectAll};
+  return {...quote,preview,attachImage,swapImage,attachFile,attachmentId,attachmentShelf,addMenu,reconcile,active,focus,markdown:message,render,renderAnswer,blocks:null,snapshot,restore,take,clear,changed,expanded,pasteText,insertText,append,insertFiles:insert,attach,selectAll};
 })();
 
 // Change the layout around the same editor so selection, undo and files survive.
