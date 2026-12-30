@@ -62,4 +62,4 @@ function news(agent) {
   }
   return agent.fault || '';
 }
-module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS};
+module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS,SILENCE};

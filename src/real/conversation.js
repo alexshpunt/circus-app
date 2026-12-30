@@ -5,7 +5,7 @@ const createReader = require('real/reader');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','whole','before','first','cursors'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','heard','whole','before','first','cursors'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','reason','quiet','starting'];
 // How a turn began.
@@ -117,6 +117,8 @@ module.exports = function createConversation(options) {
     next.adopt(turns,pairs);
     next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
     Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
+    // The page can have heard more than the agent tells again, such as the output of a command.
+    next.heard = Math.max(next.heard ?? 0,current.heard ?? 0) || undefined;
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
     next.audio ??= current.audio;
@@ -203,6 +205,7 @@ module.exports = function createConversation(options) {
       current.paused = past.paused;
       held.push(...past.unanswered().filter(({isKept}) => !isKept));
       current.exited = past.exited;
+      current.heard = past.heard ?? current.heard;
       current.folder = past.folder;
       current.owed.push(...past.owed);
       if (past.options.length) current.options = past.options;
@@ -266,7 +269,7 @@ module.exports = function createConversation(options) {
       for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
-  for (const name of ['terminals','outputOf','isBusy','showRequest','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
+  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
     conversation[name] = (...given) => current[name](...given);
   }
   for (const name of SHOWN) {

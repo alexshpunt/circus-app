@@ -1,7 +1,7 @@
 // Tool calls of an agent as steps of the work. A call comes in parts, and a command can have its
 // output in a terminal of its own. A script calls tools of its own: they are actions of its step.
 const {editsIn,editAskedIn} = require('real/edits');
-const {shortName,kindOf,describeOther} = require('real/call-names');
+const {shortName,kindOf,describeOther,plannedWait} = require('real/call-names');
 const {resultText,picturesIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
 const {unwrapCommand} = require('real/shell');
 const readUnfinished = require('real/unfinished');
@@ -9,6 +9,9 @@ const createBackground = require('real/background');
 
 const INPUT_CHUNK = 'app.circus/inputChunk';
 const PARENT = 'app.circus/parentToolCallId',DURATION = 'app.circus/durationMs';
+
+// The line about a silent command also has two times.
+const LONGEST_NAME = 60;
 
 const ENDED = ['completed','failed','cancelled'];
 const TERMINAL_CODES = /\x1b(?:\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)/g;
@@ -148,6 +151,16 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     // A tool without a kind can run a command too, so the user sees it. The word in other tools is a name such as "insert".
     return {about:[name,kind === 'other' && command].filter(Boolean).join('\n')};
   }
+  // What runs in this step now: {what, at, wait}. Nothing while the model still writes the call.
+  function runningIn(step) {
+    let call = calls.get(step.agentId);
+    for (let child = call; child; child = child.children?.findLast(({end}) => !end)) call = child;
+    if (!call || call.status === 'pending' && !call.rawInput) return;
+    const action = isScriptOf(call) || call.children ? undefined : call.actions?.at(-1);
+    const name = !action ? 'a script' : action.kind === 'run' ? action.command : [action.name,action.path].filter(Boolean).join(' ');
+    const [line] = name.trim().split('\n'),what = line.length > LONGEST_NAME ? line.slice(0,LONGEST_NAME) + '…' : line;
+    return {what,at:call.at,wait:plannedWait(call.name,action?.command)};
+  }
   const inputOf = call => call.rawInput ?? call.unfinishedInput ?? {};
   // A script says nothing by itself: its step has the actions of its calls.
   function describe(call) {
@@ -208,7 +221,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   return {
-    updateCall,addContent,updateTerminal,addOutput,readWritten,commands,askedBy,background,
+    updateCall,addContent,updateTerminal,addOutput,readWritten,commands,askedBy,runningIn,background,
     /** The step with this call. A call of a script is in the step of the script. */
     find:id => calls.has(id) ? rootOf(calls.get(id)).step : undefined,
     forget() {

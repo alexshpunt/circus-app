@@ -102,6 +102,8 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
       for (const id of listedCalls) knownCalls.add(id);
       for (const id of listedAgents) knowSubagent(id,now);
     },
+    /** Whether an update is about something that runs next to the work of the agent. */
+    isAbout:({terminalId,toolCallId,_meta}) => listed.has(terminalId) || listedCalls.has(toolCallId ?? terminalId) || !!_meta?.[ABOUT],
     /** Without the agent nobody knows what still runs. */
     forget() {
       for (const ids of [listed,listedCalls,listedAgents,known,knownCalls]) ids.clear();
