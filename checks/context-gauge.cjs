@@ -197,7 +197,7 @@ async function checkReal(page) {
   changed.parts[0].items.push({name: 'An extension', tokens: 40, text: 'Be kind', requestOnly: 'added'});
   changed.parts[1].items.push(
     {name: 'thinking', role: 'thinking', tokens: 7000, text: ''},
-    {name: 'weather', tokens: 900, text: 'It rains', requestOnly: 'added'},
+    {name: 'weather', tokens: 1000, text: 'It rains', requestOnly: 'added'},
     {name: 'user', role: 'user', tokens: 800, text: 'Words of a recording', requestOnly: 'changed', source: 'Circus'},
     {name: 'read', tokens: 0, detail: 'src/pay.js', text: '{"path":"src/pay.js"}', requestOnly: 'removed'});
   await page.evaluate(report => {window.contexts = {baker: report}}, changed);
@@ -205,7 +205,7 @@ async function checkReal(page) {
   const row = words => panel.locator('[data-key=talk] .context-item', {hasText: words});
   await row('Text hidden').waitFor();
   assert.equal(await row('Text hidden').evaluate(row => row.matches('details')), false, 'nothing to open');
-  assert.match(await row('weather').innerText(), /^weather\s+Added once\s+It rains\s+900\s+0\.5%$/);
+  assert.match(await row('weather').innerText(), /^weather\s+Added once\s+It rains\s+1(\.0)?k\s+0\.5%$/);
   assert.match(await row('src/pay.js').innerText(), /^read\s+Removed once\s+src\/pay\.js\s+0\s+0\.0%$/);
   await row('Changed once').locator('summary').click();
   await row('Changed once').getByText('Circus changed this only for the last request. The session keeps the old text.').waitFor();
