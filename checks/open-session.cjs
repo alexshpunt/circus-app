@@ -32,7 +32,7 @@ function playHost({LONG}) {
     line('to_agent',message.message);
     function answer() {
       const reason = host.fails[method];
-      if (reason) return line('from_agent',{id:request,error:{code:-32000,message:reason}});
+      if (reason) return line('from_agent',{id:request,error:{code:-32603,message:reason}});
       if (method === 'session/list') return line('from_agent',{id:request,result:{sessions:agent === 'pi' ? host.sessions : []}});
       if (method === 'session/resume') {
         update({sessionUpdate:'user_message',messageId:'q1',content:[{type:'text',text:'Which paint lasts?'}]});

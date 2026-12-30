@@ -60,7 +60,7 @@ function playAgent(MODELS) {
     const {method,params} = message;
     asked.push(method === 'session/prompt' ? params.prompt[0].text : method === 'session/set_config_option' ? params.value : method);
     line('to_agent',message);
-    if (method === 'session/prompt' && window.refuses) line('from_agent',{id:message.id,error:{code:-32000,message:window.refuses}});
+    if (method === 'session/prompt' && window.refuses) line('from_agent',{id:message.id,error:{code:-32603,message:window.refuses}});
     else line('from_agent',{id:message.id,result:answers[method]?.(params) ?? {}});
   };
   webview.postMessage = message => {

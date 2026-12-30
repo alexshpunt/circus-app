@@ -35,7 +35,7 @@ function playAgent({extensions,entries,reply}) {
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message;
     // The chat shows the message before the failure comes.
-    if (window.fails) return setTimeout(message => line('from_agent',{id,error:{code:-32000,message}}),300,window.fails);
+    if (window.fails) return setTimeout(message => line('from_agent',{id,error:{code:-32603,message}}),300,window.fails);
     line('to_agent',message.message);
     if (['_app.circus/session/send','session/prompt'].includes(method)) sent.push(params);
     if (method === 'session/resume') [...updates,{sessionUpdate:'replay_complete'}].forEach(update);

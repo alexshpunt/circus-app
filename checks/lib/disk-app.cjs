@@ -56,7 +56,7 @@ function createDisk(folder,files) {
 }
 
 // Runs in the page. The programs of the user are on this computer only.
-function playApp({reply,extensions,talks:first,part}) {
+function playApp({reply,extensions,talks:first,part,agent}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   window.asked = [];
@@ -74,6 +74,12 @@ function playApp({reply,extensions,talks:first,part}) {
   // The screens of the page that show a terminal: {ID of the screen: ID of the terminal}. And what they sent.
   const screens = new Map();
   window.keys = [];
+  // The logins that the page began: {id, params}. endLogin({result or error}) ends the last one.
+  window.logins = [];
+  window.endLogin = (answer, id = window.logins.at(-1).id) => {
+    if (answer.result) window.needsLogin = false;
+    fromApp({type:'agents',message:{op:'line',agent:agent.id,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',message:{id,...answer}}}});
+  };
   /** The text of each message that the agent got. */
   window.prompts = [];
   const showIn = (id, news) => fromApp({type:'agents',message:{op:'terminal',id,...news}});
@@ -120,7 +126,7 @@ function playApp({reply,extensions,talks:first,part}) {
   window.addEntry = (session, customType, data) => {
     const own = entriesOf(session),entry = {id:'e' + own.length,timestamp:new Date().toISOString(),customType,data};
     sessionStorage.setItem('entries',JSON.stringify({...allEntries(),[session]:[...own,entry]}));
-    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
+    fromApp({type:'agents',message:{op:'line',agent:agent.id,session,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',
       message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});
   };
   let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
@@ -128,8 +134,8 @@ function playApp({reply,extensions,talks:first,part}) {
     const {machine} = message;
     const send = reply => fromApp({type:'agents',message:{...reply,machine}});
     const line = (session,direction,message) =>
-      send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
-    const introduce = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,extensions,shells});
+      send({op:'line',agent:agent.id,session,line:{time:new Date().toISOString(),agent:agent.id,direction,message}});
+    const introduce = () => send({op:'ready',agents:[agent],folders:['~'],settings,extensions,shells});
     const setShells = next => {
       shells = next;
       sessionStorage.setItem('shells',JSON.stringify(shells));
@@ -160,7 +166,7 @@ function playApp({reply,extensions,talks:first,part}) {
       const {error,...result} = message.op !== 'command' ? await window.transcribe?.(message.data,message.by) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
-    if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
+    if (message.op === 'history') send({op:'history',agent:agent.id,session:message.session,lines:[]});
     if (message.op === 'bring') {
       window.brought = message.extensions;
       send({op:'done',id:message.id});
@@ -197,10 +203,13 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.op === 'send' && message.message.method === 'session/cancel') window.cancelled.push(message.message.params.sessionId);
     // An older host does not know the question.
     if (message.op === 'context') send(window.contexts ? {op:'done',id:message.id,result:window.contexts[message.session] ?? null} : {op:'error',id:message.id,message:'404'});
+    if (message.op === 'send' && message.message.method === '$/cancel_request') window.endLogin({error:{code:-32800,message:'Cancelled'}},message.message.params.requestId);
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
+    if (method === 'auth/login') return window.logins.push({id,params});
+    if (window.needsLogin && ['session/new','session/prompt'].includes(method)) return line(session,'from_agent',{id,error:{code:-32000,message:'Authentication required'}});
     // The chat shows the message before the failure comes.
-    if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32000,message}}),300,window.fails);
+    if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32603,message}}),300,window.fails);
     line(session,'to_agent',message.message);
     if (method === 'session/prompt') window.prompts.push(params.prompt.map(({text}) => text ?? '').join('\n'));
     if (['terminal/cancel','tool_call/cancel'].includes(method)) {
@@ -226,9 +235,9 @@ function playApp({reply,extensions,talks:first,part}) {
   /** A message of the agent that is no update, such as a request. */
   window.ask = (session, message) => {
     if (message.id) askers.set(message.id,session);
-    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});
+    fromApp({type:'agents',message:{op:'line',agent:agent.id,session,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',message}}});
   };
-  window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
+  window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:agent.id,session,machine,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});
   window.say = (session, words, machine) => {
     addTo(session,false,words);
@@ -249,13 +258,14 @@ function playApp({reply,extensions,talks:first,part}) {
  * addEntry(session, type, data) stores data of an extension, as an agent or another window does. While window.entryFails has a
  * text, the page cannot store any. runCommand(argv) of the check answers for hc.
  * `part` is how many messages of a talk come at once: the chat asks for the older ones.
+ * `agent` is the agent of all chats. While window.needsLogin is true, it takes no message, see window.logins and endLogin().
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.
  */
-async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},part,session,start}) {
+async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},part,session,start,agent = {id:'pi',name:'Pi',options:[]}}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
-  const played = {reply,talks,part,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
+  const played = {reply,talks,part,agent,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
   await page.exposeFunction('answerDisk',async (machine,request) => {
     if (slowness) await new Promise(resolve => setTimeout(resolve,slowness));
     try {
@@ -270,8 +280,8 @@ async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talk
   await page.addInitScript(playApp,played);
   if (session) await reload(page);
 }
-const openChat = (page,{title,session,folder,machine}) => page.evaluate(({title,session,folder,machine}) =>
-  runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:'pi',folder,...(machine && {machine})}}),
-{title,session,folder,machine});
+const openChat = (page,{title,session,folder,machine,agent = 'pi'}) => page.evaluate(({title,session,folder,machine,agent}) =>
+  runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:agent,folder,...(machine && {machine})}}),
+{title,session,folder,machine,agent});
 
 module.exports = {createDisk,openWithDisks,openChat};
