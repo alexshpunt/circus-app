@@ -16,11 +16,11 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   const [rows] = box.children;
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-setup="${action}" data-agent="${id}" title="${esc(title)}">${label}</button>`;
 
-  function noteOf({step,question,seconds,reason,isIn,account,about}) {
+  function noteOf({step,question,seconds,reason,isIn,version,about}) {
     if (step === 'waits') return 'Waiting';
     if (step === 'installing') return question ? 'Needs your answer' : `Installing ${clock(seconds)}`;
     if (step === 'failed') return `Failed: ${reason}`;
-    if (step === 'ready') return isIn ? `Installed${account ? ' · ' + account : ''}` : 'Installed. Not logged in yet';
+    if (step === 'ready') return isIn === false ? 'Installed. Not logged in yet' : `Installed${version ? ' · ' + version : ''}`;
     return about;
   }
   function actionsOf({id,name,step,isIn,loginStep}) {
@@ -28,12 +28,12 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     if (step === 'waits') return button('cancel',id,'Cancel',`Do not install ${name}`);
     if (step === 'failed') return button('install',id,'Try again',`Install ${name} again`);
     if (step === 'none') return button('install',id,'Install',`Run the command that installs ${name}`);
-    return (isIn ? page ? '' : `<span class="setup-done" title="Ready">${icons.done}</span>` : loginStep ? '' : button('login',id,'Log in',`Log in to ${name}`))
+    return (isIn !== false ? page ? '' : `<span class="setup-done" title="Ready">${icons.done}</span>` : loginStep ? '' : button('login',id,'Log in',`Log in to ${name}`))
       + (page ? button('page',id,'Settings',`Settings of ${name}`) : '');
   }
   function bodyOf(agent) {
-    const {id,step,loginStep,login,name,command,hint} = agent;
-    if (step === 'ready') return loginStep ? loginHtml({step:loginStep,after:'open'},{agent:name,...login}) : '';
+    const {id,step,loginStep,loginReason,login,name,command,hint} = agent;
+    if (step === 'ready') return loginStep ? loginHtml({step:loginStep,after:'page',reason:loginReason},{agent:name,...login}) : '';
     if (!open.has(id)) return '';
     return `${hint ? `<p>${esc(hint)}</p>` : ''}<div class="setup-command"><pre>${esc(command)}</pre><button type="button" class="iconbtn copy-block" data-setup="copy" data-agent="${id}" title="Copy the command">${icons.copy}</button></div>`;
   }
@@ -85,7 +85,7 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   });
   box.addEventListener('submit',event => {
     event.preventDefault();
-    source.login(event.target.closest('[data-row]').dataset.row,'send');
+    source.login(event.target.closest('[data-row]').dataset.row,'send',event.target.elements.key.value.trim());
   });
   return {box,rows,paint,rowOf,hasFocus:id => !!rowOf(id)?.contains(document.activeElement)};
 };

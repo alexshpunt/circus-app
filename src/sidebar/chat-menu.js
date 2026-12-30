@@ -103,8 +103,9 @@ function addFork(item, more) {
   parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
   return fork;
 }
-const forkedChat = ({name}, stored, history) =>
-  ({agent:agentOf(history?.at(-1)),stored:{...stored,title:name,named:true},...(history && {history})});
+// A copy of the chat of a clown is an ordinary chat.
+const forkedChat = ({name}, {state:{clown,...state},...stored}, history) =>
+  ({agent:agentOf(history?.at(-1)),stored:{...stored,state,title:name,named:true},...(history && {history})});
 // A fork from an answer opens at once: its session comes with the first message. stored: what its page starts with.
 function forkFrom(item, {history,...stored}) {
   // A chat of the samples has no agent that sleeps.

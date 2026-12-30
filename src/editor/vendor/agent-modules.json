@@ -89,6 +89,15 @@
   "real/login": [
     "../../real/login.js"
   ],
+  "real/login-ways": [
+    "../../real/login-ways.js"
+  ],
+  "real/agent-logins": [
+    "../../real/agent-logins.js"
+  ],
+  "real/agent-options": [
+    "../../real/agent-options.js"
+  ],
   "real/notices": [
     "../../real/notices.js"
   ],
@@ -142,5 +151,63 @@
   ],
   "real/commands": [
     "../../real/commands.js"
+  ],
+  "agents/words": [
+    "../../agents/words.js"
+  ],
+  "agents/state": [
+    "../../agents/state.js"
+  ],
+  "agents/icon": [
+    "../../sidebar/brands.js",
+    "../../agents/icon.js"
+  ],
+  "agents/performers": [
+    "../../agents/performers.js"
+  ],
+  "agents/login-card": [
+    "../../agents/login-card.js"
+  ],
+  "agents/setup": [
+    "../../agents/setup.js"
+  ],
+  "agents/setup-dialog": [
+    "../../agents/setup-dialog.js"
+  ],
+  "agents/setup-hint": [
+    "../../agents/setup-hint.js"
+  ],
+  "agents/setup-list": [
+    "../../agents/setup-list.js"
+  ],
+  "agents/setup-log": [
+    "../../agents/setup-log.js"
+  ],
+  "agents/setup-source": [
+    "../../agents/setup-source.js"
+  ],
+  "agents/setup-styles": [
+    "../../agents/setup-styles.js"
+  ],
+  "agents/views": [
+    "../../agents/views.js"
+  ],
+  "agents/styles": [
+    "../../agents/styles.js"
+  ],
+  "agents/row-styles": [
+    "../../agents/row-styles.js"
+  ],
+  "agents/answer-form": [
+    "../../agents/answer-form.js"
+  ],
+  "agents/turn": [
+    "../../agents/turn.js"
+  ],
+  "agents/failure-words": [
+    "../../agents/failure-words.js"
+  ],
+  "agents/samples": [
+    "../../agents/samples.js"
   ]
 }

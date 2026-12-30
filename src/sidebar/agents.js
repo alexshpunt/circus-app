@@ -72,6 +72,8 @@ function groupState(item) {
 }
 // A chat has × only while it rests, so a press by mistake stops no work. A project in use closes only from its menu.
 function rowAction(item) {
+  // A clown stays. Its menu archives it.
+  if (isClown(item) && !item.parked) return '';
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
   if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';

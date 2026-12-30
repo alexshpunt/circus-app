@@ -3,7 +3,7 @@
 const PLACE = ['folder','machine','model','level','session','fork','choice','named','terminals'];
 const treeFields = {
   project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',lastLaunch:'lastLaunch'},
-  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden'}
+  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown'}
 };
 // What the code of the sidebar expects where a row has no value.
 const withoutValue = {name:'',path:'',harness:null,parked:false};
@@ -31,6 +31,7 @@ function changeFromOutside(changes) {
   // What the tree cannot show is no change of this window.
   startOperations();
   watchOperation?.({name:'Outside',changes});
+  clowns?.expire();
   render();
   patchAgents();
   openLater(fresh);
@@ -94,9 +95,9 @@ function setRow(item, fields) {
   setPlace(item,whole,fields);
 }
 /** What the page of a chat starts with. */
-const storedChat = ({name,harness,folder,machine,model,level,session,fork,choice,named,terminals}) => ({
+const storedChat = ({name,harness,folder,machine,model,level,session,fork,choice,named,terminals,clown}) => ({
   title:chatNameOf(name),named,terminals,
-  state:{harness,folder:folder ?? '~',model,level,...(machine && {machine})},
+  state:{harness,folder:folder ?? '~',model,level,...(machine && {machine}),...(clown && {clown})},
   ...((session || fork) && {real:{session,fork,choice}})
 });
 // An open page hears the folder, the model and the title of its agent from the session itself.
