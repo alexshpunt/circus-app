@@ -142,6 +142,11 @@ class FakeHost {
       this.entries.push(JSON.parse(body));
       return response.end('{"id":"e1"}');
     }
+    if (request.url.startsWith('/entries?')) {
+      if (!this.entries) return response.writeHead(404).end();
+      const type = new URL(request.url,'http://agents').searchParams.get('type');
+      return response.end(JSON.stringify(this.entries.filter(entry => entry.type === type).map(({data}) => ({customType:type,data}))));
+    }
     if (request.url === '/blocks') {
       const {language,sessions} = JSON.parse(body);
       return response.end(JSON.stringify(sessions.map(place => ({...place,messages:[{from_user:false,id:'a1',text:language}]}))));
@@ -676,6 +681,11 @@ test('an extension stores data on the machine of the chat',async () => {
   far.entries = [];
   await store({at:2});
   assert.deepEqual(far.entries,[{agent:'pi',session:SESSION,type:'mark',data:{at:2}}]);
+  // The search for blocks brings them too.
+  const entriesOf = async () => (await agents.on('far').blocks('notes',[{agent:'pi',session:SESSION}],'mark'))[0].entries;
+  assert.deepEqual(await entriesOf(),[{customType:'mark',data:{at:2}}]);
+  far.entries = undefined;
+  assert.deepEqual(await entriesOf(),[],'an older host has none');
 });
 
 test('the window reads what a terminal printed from the machine of its chat',async () => {

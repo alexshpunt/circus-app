@@ -121,7 +121,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,terminal,search,chat,folder,argv,data,by,transcript,entry,request,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,type,terminal,search,chat,folder,argv,data,by,transcript,entry,request,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -129,7 +129,7 @@ export class AgentHost {
         reply({op,agent,session,lines:this.#index.history(agent,session),since:this.#index.since(agent,session)});
       } else if (op === 'send') await this.#send(agent,message);
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
-      else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
+      else if (op === 'blocks') reply({op:'done',id,result:await this.#blocks({language,sessions},type)});
       else if (op === 'search') reply({op:'done',id,result:await this.#search(search,send)});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'context') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/context?session=${encodeURIComponent(session)}`))});
@@ -334,6 +334,13 @@ export class AgentHost {
   /** A part of our own history. */
   #page(agent, part) {
     return this.#askAgain(() => this.#post(`/agents/${agent}/history`,part));
+  }
+  /** The messages with a code block in these sessions. type: with the data of this type that an extension stored there. */
+  async #blocks(wanted, type) {
+    const found = await this.#askAgain(() => this.#post('/blocks',wanted));
+    if (!type) return found;
+    const entriesOf = ({agent,session}) => this.#askAgain(() => this.#askForList('/entries?' + new URLSearchParams({agent,session,type})));
+    return Promise.all(found.map(async one => ({...one,entries:one.messages.length ? await entriesOf(one) : []})));
   }
   /** Data of an extension in the history of the session. */
   async #keepEntry(entry) {

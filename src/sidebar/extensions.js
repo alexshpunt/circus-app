@@ -40,9 +40,9 @@ function sampleMessages(item) {
 }
 // run(found) runs for each machine, so one that is slow holds up nobody else. After a failure its chats count as changed.
 const TRY_AGAIN = 30000;
-function findBlocks(language, run, ids) {
+function findBlocks(language, run, ids, type) {
   const chats = topics(state.root).filter(({id}) => !ids || ids.includes(id)).map(item => ({item,place:shell.sessionOf(item)}));
-  const samples = chats.filter(({place}) => !place).map(({item}) => ({chat:item.id,messages:sampleMessages(item)}));
+  const samples = chats.filter(({place}) => !place).map(({item}) => ({chat:item.id,messages:sampleMessages(item),entries:[]}));
   if (samples.length) run(samples);
   for (const [machine,own] of Map.groupBy(chats.filter(({place}) => place && shell.agents),({place}) => place.machine)) {
     findOn(machine,own).then(run,error => {
@@ -53,9 +53,12 @@ function findBlocks(language, run, ids) {
   async function findOn(machine, own) {
     const link = shell.agents.on(machine);
     await link.opened;
-    const found = await link.blocks(language,own.map(({place:{agent,session}}) => ({agent,session})));
-    return own.map(({item,place:{agent,session}}) => ({chat:item.id,
-      messages:found.find(chat => chat.agent === agent && chat.session === session)?.messages ?? []}));
+    const found = await link.blocks(language,own.map(({place:{agent,session}}) => ({agent,session})),type);
+    return own.map(({item,place:{agent,session}}) => {
+      // A watcher from before this version tells no entries.
+      const {messages = [],entries = []} = found.find(chat => chat.agent === agent && chat.session === session) ?? {};
+      return {chat:item.id,messages,entries:entries.map(({data}) => data)};
+    });
   }
 }
 

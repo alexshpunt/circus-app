@@ -129,9 +129,10 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
          * Finds the messages with a code block of this language, also in chats that are not open, and the messages of
          * the user after them. run([{chat, messages: [{from_user, text, time}]}]) runs for each machine as soon as it
          * answers, with the messages in the order of the chat. A message that an extension of Pi wrote in the name of
-         * the user is not there. ids: only these chats. The last message can be unfinished.
+         * the user is not there. ids: only these chats. The last message can be unfinished. type: each chat with such a
+         * message also gets `entries`, the data of this type in its history, see addEntry().
          */
-        findBlocks:(language, run, ids) => chats.findBlocks(language,guard(run),ids),
+        findBlocks:(language, run, ids, type) => chats.findBlocks(language,guard(run),ids,type),
         /** Calls run(ids) at most once in a second, after something happened in these chats or a chat left the list. */
         watch(run) {own.undo.push(chats.watch(guard(run)))},
         /** Calls run({chat, id, time, data}) for each entry of this type that comes to the history of a chat, also of one that is not open. */

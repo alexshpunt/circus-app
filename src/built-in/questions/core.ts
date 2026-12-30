@@ -1,9 +1,11 @@
-// The half of the extension that works without a window: an agent lists, searches and exports the resources of a chat.
+// The half of the extension that works without a window: an agent lists, searches and exports the resources of a chat, and
+// closes its questions.
 import { constants, openAsBlob } from "node:fs";
 import { copyFile, mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, join, resolve } from "node:path";
 import circus from "./circus.cjs";
 import lists from "./lists.js";
+import addQuestions from "./core-questions.ts";
 import createResources from "./core-resources.ts";
 import type { Thing } from "./core-resources.ts";
 import { refusal } from "./core-types.ts";
@@ -15,6 +17,7 @@ const isFile = (path: string) => stat(path).then((facts) => facts.isFile(), () =
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function startResources(core: Core) {
+  addQuestions(core);
   const read = createResources(core);
 
   async function choose({ words = [], kind = [], chat }: { words?: string[]; kind?: string[]; chat?: string }, context: any) {

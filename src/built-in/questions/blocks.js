@@ -2,6 +2,7 @@
 const {create,button} = require('./dom');
 const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen} = require('./form');
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten,plain} = require('./text');
+const {closedWords} = require('./asked');
 
 module.exports = function createBlocks(circus, {getStore,contexts}) {
   const {kit,chat} = circus;
@@ -48,7 +49,7 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     box.onkeydown = null;
     // Until the window has read the chat, the question stands as a text.
     text.innerHTML = kit.markdown(answer !== undefined ? shorten(answer) : reply === undefined ? question.options.map(({label}) => '- ' + plain(label)).join('\n') : 'No answer');
-    const actions = unanswered ? [button('minibtn','Answer',() => getStore().reopen(unanswered))] : [];
+    const actions = unanswered ? [button('minibtn','Answer',() => getStore().reopen(unanswered).catch(error => kit.toast(error.message)))] : [];
     box.replaceChildren(create('div',{className:'ask-head'},create('strong',{textContent:plain(question.prompt)}),...actions),text);
   }
   function paintEnd(end, group) {
@@ -62,9 +63,9 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     const store = getStore(),question = isLatest && store?.find(block.key);
     if (!question) {
       const closed = isLatest ? store?.closedOf(chat.id).find(({question:{key}}) => key === block.key) : undefined;
-      const answer = closed ? closed.answer : block.reply === undefined ? undefined : findAnswer(block.question,block.reply);
+      const answer = closed ? closedWords(closed) : block.reply === undefined ? undefined : findAnswer(block.question,block.reply);
       const shown = JSON.stringify([!!store,block.reply === undefined,answer,closed?.question.id]);
-      if (block.shown !== shown) drawText(block,answer,answer === store?.noAnswer ? closed?.question : undefined);
+      if (block.shown !== shown) drawText(block,answer,closed?.answer === store?.noAnswer ? closed?.question : undefined);
       block.shown = shown;
       return;
     }

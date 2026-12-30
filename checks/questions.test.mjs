@@ -17,19 +17,19 @@ function load(name) {
 const {findBlocks,parseQuestion,buildMessage,findAnswer,toRow} = load('text'),createStore = load('store');
 
 const block = (lines, info = '') => ['```question' + info,...[lines].flat(),'```'].join('\n');
-const agent = (text, time = '09:00') => ({from_user:false,text,time}),user = (text, time = '09:05') => ({from_user:true,text,time});
+const agent = (text, time = '09:00') => ({from_user:false,id:'m' + time,text,time}),user = (text, time = '09:05') => ({from_user:true,text,time});
 
 /**
  * Opens the store on these chats: {id: [message]}. Messages can be added later, and tell() says what changed.
- * later: gets the answers of the machine as functions, for a slow one.
+ * later: gets the answers of the machine as functions, for a slow one. entries: what the chats keep about dismissed questions.
  */
-function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later,wayFrom} = {}) {
+function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later,wayFrom,entries = {},addEntry = async (chat, _, data) => {(entries[chat] ??= []).push(data)}} = {}) {
   let tell,changedOutside;
   const store = createStore({changed,wayFrom,storage:{watch(run) {changedOutside = run},get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
-    chats:{list:() => Object.keys(chats),watch(run) {tell = run},write,
+    chats:{list:() => Object.keys(chats),watch(run) {tell = run},write,addEntry,
       describe:id => ({name:id}),
       findBlocks(_, run, ids) {
-        const found = ids.map(chat => ({chat,messages:chats[chat]}));
+        const found = ids.map(chat => ({chat,messages:chats[chat],entries:[...entries[chat] ?? []]}));
         if (later) later.push(() => run(found));
         else run(found);
       }}});
@@ -335,5 +335,33 @@ test('an answer and a clear of another window show at once',() => {
   assert.equal(store.missing(group),1);
   kept.set(JSON.stringify(['cleared','a']),[question.id]);
   changedOutside(JSON.stringify(['cleared','a']));
+  assert.deepEqual(prompts(),[]);
+});
+
+test('a question that its agent dismissed leaves all lists, and the user can still open it with what they began',async () => {
+  const chats = {a:[agent([block('One?'),block('Two?')].join('\n')),agent(block('Later?',' background'),'09:01')]},entries = {};
+  const {store,tell,prompts} = openStore(chats,{entries});
+  store.change(store.groups()[0].questions[0],{text:'Perhaps'});
+  entries.a = [{question:'m09:00#0',reason:'Not used'},{question:'m09:01#0'}];
+  tell(['a']);
+  assert.deepEqual([prompts(),store.listOf('a')],[[['Two?']],[]]);
+  assert.deepEqual(store.closedOf('a').map(({question,answer,dismissal}) => [question.prompt,answer,dismissal.reason]),[['One?','No answer','Not used'],['Later?','No answer',undefined]]);
+  assert.deepEqual(openStore(chats,{entries}).prompts(),[['Two?']],'also after a restart');
+
+  await store.reopen(store.closedOf('a')[0].question);
+  assert.deepEqual([prompts(),store.wordsOf(store.groups()[0].questions[0])],[[['One?','Two?']],'Perhaps']);
+  tell(['a']);
+  assert.deepEqual(prompts(),[['One?','Two?']]);
+  // The same words later are a new question.
+  chats.a.push(agent(block('Later?',' background'),'09:10'));
+  tell(['a']);
+  assert.deepEqual(prompts(),[['One?','Two?'],['Later?']]);
+});
+
+test('an answer wins over a dismissal, and a dismissed question stays closed when the chat does not keep the way back',async () => {
+  const chats = {a:[agent(block('One?')),user('**One?** Yes'),agent(block('Two?'),'09:10')]},entries = {a:[{question:'m09:00#0'},{question:'m09:10#0'}]};
+  const {store,prompts} = openStore(chats,{entries,async addEntry() {throw new Error('No connection')}});
+  assert.deepEqual(store.closedOf('a').map(({answer}) => answer),['Yes','No answer']);
+  await assert.rejects(store.reopen(store.closedOf('a')[1].question),/No connection/);
   assert.deepEqual(prompts(),[]);
 });

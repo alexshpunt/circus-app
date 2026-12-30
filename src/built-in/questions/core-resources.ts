@@ -3,6 +3,7 @@
 import asked from "./asked.js";
 import circus from "./circus.cjs";
 import createFound from "./found.js";
+import { readAsked } from "./core-questions.ts";
 import { refusal } from "./core-types.ts";
 import type { Chat, Context, Core } from "./core-types.ts";
 
@@ -39,11 +40,10 @@ export default function createResources(core: Core) {
   }
 
   async function readQuestions(chat: Chat): Promise<Thing[]> {
-    const [found] = await core.host("POST", "/blocks", { language: "question", sessions: [chat] });
-    const { open, closed } = asked.readQuestions(chat.session, found?.messages ?? []);
+    const { open, closed } = await readAsked(core, chat);
     return [
-      ...open.flat().map((question: any) => ({ kind: "question", question, state: "open" })),
-      ...closed.toReversed().map(({ question, answer }: any) => ({ kind: "question", question, answer, state: "closed" })),
+      ...open.flat().map((question) => ({ kind: "question", question, state: "open" })),
+      ...closed.toReversed().map((one) => ({ kind: "question", question: one.question, answer: asked.closedWords(one), state: "closed" })),
     ];
   }
 
