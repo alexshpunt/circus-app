@@ -77,7 +77,7 @@ const text = value => [{type:'text',text:value}];
   await notice('warning','Trying again in 4 s, 1 of 2',OVERLOADED);
   const retry = row('Trying again'),left = retry.locator('>time').nth(1),line = turn.locator('.now .doing');
   await retry.waitFor();
-  assert.match(await wordsOf(retry),/^Trying again The model is overloaded · try 1 of 2 in [34] s$/);
+  assert.match(await wordsOf(retry),/^Trying again in [34] s The model is overloaded · try 1 of 2$/);
   await page.clock.runFor(2000);
   assert.match(await left.textContent(),/^in [12] s$/);
   assert.match(await line.textContent(),/^Waits for the model · tries again in [12] s$/);

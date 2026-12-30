@@ -57,6 +57,7 @@ test('tries after one failure are one notice, and an answer of the model ends th
   one.retry(8,2,'fetch failed');
   assert.deepEqual(one.rows(),[['Trying again','warned','No connection to the model · try 2 of 3']]);
   assert.equal(countdown(notice,one.now()),'in 8 s');
+  assert.equal(countdown(notice,one.now() - 5),'in 8 s','never more than the pause, also when the clock of the chat stands back');
   assert.deepEqual(notice.retry.tries.map(({attempt}) => attempt),[1,2]);
 
   // News that is not from the model does not end the wait.

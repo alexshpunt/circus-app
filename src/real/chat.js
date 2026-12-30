@@ -47,7 +47,8 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
 module.exports = function createRealChat({links,saved,fork,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
-  const toClock = at => clock.now() - (Date.now() - at);
+  // The clock of another machine can go ahead, but nothing that it tells is in the future.
+  const toClock = at => clock.now() - Math.max(0,Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard});
