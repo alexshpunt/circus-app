@@ -1,6 +1,7 @@
 // Only the layout of the memory. Cards, buttons and rows have the styles of Circus.
 module.exports = `
-.memory-tab {outline:none;display:flex;flex-direction:column;min-height:0}
+.memory-tab {outline:none;flex-direction:column;min-height:0}
+.memory-tab:not([hidden]) {display:flex}
 .memory-tab [hidden][hidden] {display:none}
 .memory-tab .files-toggle>.ico {flex:none}
 .memory-tab .memory-page {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;box-sizing:border-box;height:100%;padding:12px;overflow:auto;outline:none}
@@ -18,6 +19,7 @@ module.exports = `
 .memory-row.view-row {align-items:flex-start;width:100%;height:auto;min-height:36px;padding-block:8px;text-align:left}
 .memory-tab .memory-row.view-row>span:not(.ico) {display:grid;flex:1;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .memory-tab .memory-row.view-row>span:not(.ico)>* {white-space:normal;overflow:visible}
+.memory-row.view-row.is-plain {background:none;box-shadow:none;cursor:default}
 .memory-row>span>span {color:var(--ink-secondary)}
 .memory-row.view-row>small {flex:none}
 .memory-tab .memory-row strong {font-weight:600}

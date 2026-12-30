@@ -25,12 +25,16 @@ function createActions(before) {
         const buttons = [...row.querySelectorAll('button')];
         fault.textContent = '';
         isActing = true;
+        let hasFailed = false;
         for (const one of buttons) one.disabled = true;
         try { await run(); } catch (error) {
           fault.textContent = `Not saved: ${error.message} Try again.`;
-          for (const one of buttons) one.disabled = false;
-          own.focus();
-        } finally { isActing = false; }
+          hasFailed = true;
+        }
+        // Also after success: when the new state does not come, these buttons stay.
+        for (const one of buttons) one.disabled = false;
+        isActing = false;
+        if (hasFailed) own.focus();
       });
       row.append(own);
     }

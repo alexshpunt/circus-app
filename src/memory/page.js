@@ -3,14 +3,14 @@ const {create,button,drawing,createActions} = require('memory/dom');
 const {KINDS,WHATS,LINK,dayOf,dateOf,clockOf,nearDayOf} = require('memory/words');
 const {createCard} = require('cards');
 
-/** go(place). places: see memory/places.js. source(chat, change): shows where it happened. permission(): the switch of the personal part. */
+/** go(place). places: see memory/places.js. source(by, number): shows where this chat changed the record. permission(): the switch of the personal part. */
 module.exports = function createPages({chat,client,places,go,source,permission,needs}) {
   const {to,PERSONAL} = places,{icon} = needs;
   const line = (className, ...inside) => create('p',{className},...inside);
   const link = (text, title, press) => button('memory-link',text,title,press);
-  /** A row that leads to a place: its name, a text below it and a note on the right. */
+  /** A row that leads to a place: its name, a text below it and a note on the right. Without `press` it only tells. */
   function lead({sign,name,text,note,title,press}) {
-    const row = button('view-row memory-row','',title,press),words = create('span',{},create('strong',{textContent:name}));
+    const row = press ? button('view-row memory-row','',title,press) : create('div',{className:'view-row memory-row is-plain',title}),words = create('span',{},create('strong',{textContent:name}));
     if (text) words.append(create('span',{textContent:text}));
     row.append(create('span',{className:'ico'},drawing(sign)),words,create('small',{textContent:note}));
     return row;
@@ -95,7 +95,7 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
     const head = [crumbs(own,true),heading(name,icon('file'))];
     const history = cardOf('History','history',steps.map(({what,by,before,now,time}) => {
       const who = whoIs(by),was = before && before.summary !== now.summary ? 'Before: ' + before.summary : before && before.catalog !== now.catalog ? 'From ' + places.pathOf(before.catalog) : '';
-      return lead({sign:who.sign,name:`${WHATS[what]} by ${who.name}`,text:was,note:dayOf(time),title:!by ? 'You did this' : 'Show where it happened',press:() => by && source(by,number)});
+      return lead({sign:who.sign,name:`${WHATS[what]} by ${who.name}`,text:was,note:dayOf(time),title:!by ? 'You did this' : 'Show where it happened',press:by && (() => source(by,number))});
     }));
     if (isDeleted) {
       if (steps[0].what === 'deleted' || steps[0].what === 'undone') actions.add('minibtn','Undo','Bring the record back',() => client().undo(found));
