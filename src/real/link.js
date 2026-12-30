@@ -4,12 +4,21 @@
     const THIS_COMPUTER='laptop-wsl',far=new Map(),watchers=new Set();
     let machines=[],brought;
     // Those who want to know that something happened in a session, also in one that no chat follows.
-    const sessionWatchers=new Set(),entryWatchers=new Set();
+    const sessionWatchers=new Set(),entryWatchers=new Set(),newsWatchers=new Set(),unread=new Set();
     const hearFrom=machine=>(agent,session,{message})=>{
       for(const watcher of sessionWatchers)watcher({agent,session,machine});
       if(message?.method==='_app.circus/entries')for(const watcher of entryWatchers)watcher({agent,session,machine,entries:message.params.entries});
     };
-    const here=connectHost(post,hearFrom());
+    // isLast: the watcher knows it from before, so it is not new.
+    const hearNewsFrom=machine=>({agent,message,time},isLast)=>{
+      const {method,params}=message,watching=[...newsWatchers].filter(watcher=>watcher.method===method);
+      for(const {watcher} of watching)watcher({agent,machine,params,time});
+      if(watching.length||isLast||unread.has(method))return;
+      // An extension can send the same message many times in a second.
+      unread.add(method);
+      console.warn(`Nothing in Circus reads the message ${method} of ${agent}, which names no session`);
+    };
+    const here=connectHost(post,hearFrom(),hearNewsFrom());
     // Watches the helpers and the terminals of the user on each machine that a chat uses.
     const helperWatchers=new Set(),shellWatchers=new Set(),doneWatchers=new Set();
     function watchListsOf({api:link},machine){
@@ -45,7 +54,7 @@
     function on(machine){
       if(!machine||machine===THIS_COMPUTER)return api;
       if(!far.has(machine)){
-        far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine)));
+        far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine),hearNewsFrom(machine)));
         watchListsOf(far.get(machine),machine);
         watchDoneOf(far.get(machine),machine);
         bringTo(far.get(machine));
@@ -102,6 +111,15 @@
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
       // watcher gets {agent, session, machine} with each line of a session.
       watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
+      // Watches what the agents tell about themselves and not about a session, such as 'quota/status_update'. watcher gets
+      // {agent, machine, params, time} with each message of this method, at first the last one of each agent.
+      watchNews(method,watcher){
+        const entry={method,watcher};
+        newsWatchers.add(entry);
+        for(const [machine,{api:link}] of [[undefined,here],...far])
+          for(const {agent,message,time} of link.news())if(message.method===method)watcher({agent,machine,params:message.params,time});
+        return ()=>newsWatchers.delete(entry);
+      },
       // watcher gets {agent, session, machine, entries} when an extension stored data in the history of a session.
       watchEntries(watcher){entryWatchers.add(watcher);return ()=>entryWatchers.delete(watcher)},
       // Tells the host of each machine which extensions come with Circus: [{name, instructions, files}]. Its agents and hc need them.
@@ -113,8 +131,8 @@
     return api;
   }
   // Each chat follows its own session.
-  function connectHost(post,heard){
-    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set();
+  function connectHost(post,heard,hearNews){
+    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set(),news=new Map();
     let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem;
     const past=Promise.withResolvers();
     function expectHost(){
@@ -142,6 +160,13 @@
       const id=crypto.randomUUID();
       return new Promise((resolve,reject)=>{waiting.set(id,{resolve,reject});post({...request,id})});
     }
+    // The same one comes again with each list of the agents.
+    function takeNews(told,isLast){
+      const key=place(told.agent,told.message.method);
+      if(JSON.stringify(news.get(key))===JSON.stringify(told))return;
+      news.set(key,told);
+      hearNews(told,isLast);
+    }
     const receive={
       ready(message){
         // The same list again is no change.
@@ -158,7 +183,9 @@
         ready();
         if(!message.reading)past.resolve();
         for(const watcher of watchers)watcher();
+        for(const told of message.news??[])takeNews(told,true);
       },
+      news({agent,message,time}){takeNews({agent,message,time})},
       line({agent,session,line}){
         if(session){
           deliver(place(agent,session),line);
@@ -212,6 +239,8 @@
       // The options of the agents are known, unless no agent told them yet.
       learned:past.promise,
       agents:()=>agents,
+      // The last message of each kind that an agent sent about itself: [{agent, message, time}].
+      news:()=>[...news.values()],
       // The home of the user on the machine.
       home:()=>home,
       // The extensions of the machine: their names, titles and the addresses of their scripts.

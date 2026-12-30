@@ -8,7 +8,7 @@ const {withoutAddress,comparable} = require('speech/voice-text');
 // What the chat reads from the reader that it shows.
 const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
-const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','quiet','starting'];
+const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','quiet','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];
@@ -66,8 +66,9 @@ module.exports = function createConversation(options) {
     }
   }
   function update(shown, turn) {
-    // The agent does not tell again that the model failed. It stays a failure until the work goes on.
-    const {failure,reason} = shown,notices = join(shown.notices,turn.notices),isFailed = shown.fault === 'model' && !turn.working && !turn.waits && !turn.fault;
+    // The agent does not tell again that the model failed or that a limit ended the work. It stays a failure until the work goes on.
+    const {fault,failure,reason,limit,notice} = shown,notices = join(shown.notices,turn.notices);
+    const isFailed = (fault === 'model' || !!limit) && !turn.working && !turn.waits && !turn.fault;
     const isOver = isFailed && (turn !== next.turns.at(-1) || countItems(turn) > countItems(shown));
     for (const key of RUN_STATE) delete shown[key];
     if (turn.working || turn.waits) delete shown.notice;
@@ -75,8 +76,8 @@ module.exports = function createConversation(options) {
       if (value !== undefined && value !== '' && !(shown[key] && FIXED.includes(key))) shown[key] = value;
     }
     if (notices.length) shown.notices = notices;
-    if (isOver) shown.notice ??= reason ?? failure + '.';
-    else if (isFailed) Object.assign(shown,{fault:'model',failure,reason});
+    if (isOver) shown.notice ??= reason ?? (failure ? failure + '.' : notice);
+    else if (isFailed) Object.assign(shown,fault && {fault,failure,reason},limit && {limit});
   }
 
   // Puts the replay in the place of what the chat shows.

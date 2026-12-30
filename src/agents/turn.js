@@ -77,7 +77,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
     exit(turn) { fail(turn,'exit'); },
     silent(turn) { silence(turn,{kind:'command',what:'npm test',ran:724,silent:480}); },
     model(turn) { silence(turn,{kind:'model',ran:200,silent:190}); },
-    limit(turn) { silence(turn,{kind:'limit',until:'15:40',ran:0,silent:0}); },
+    limit(turn) { silence(turn,{kind:'limit',until:'15:40',continues:true,ran:0,silent:0}); },
     finish(turn) {
       pause(turn);
       player.drop();

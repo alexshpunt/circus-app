@@ -58,7 +58,7 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
 // The session starts before the constants of this page are there.
-var transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
+var agentLimits,transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
 // A message can be far above the last one.
 function showTranscripts(){
   for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
@@ -109,12 +109,13 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
+  agentLimits=require('limits/source')({agents:host.agents,place:()=>({machine:st.machine,agent:st.harness}),changed(){chat.lookAtSilence();showReal()}});
   const offeredRow=require('real/offered-row')({icon:composerIcon('prompt'),
     add(){addToMessage(chat.offered.waiting());chat.offered.drop();draftEditor.focus()},
     dismiss(){chat.offered.drop();draftEditor.focus()}});
   const showOffered=()=>offeredRow.show(chat.offered.waiting());
   document.querySelector('.compose-stack>.draft-shell').before(offeredRow.element);
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     kept:()=>save(),
@@ -132,10 +133,15 @@ function connectChat(){
   modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
   meetHost(start);
   // The chat shows whole minutes of silence.
-  setInterval(chat.lookAtSilence,5000);
+  setInterval(()=>{
+    chat.lookAtSilence();
+    // Without a session the agent can know nothing about its limits.
+    if(chat.usage()&&!chat.conversation.exited)agentLimits.learn();
+  },5000);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
+  window.addEventListener('pagehide',agentLimits.close);
   return chat;
 }
 // The text of an extension never takes the place of what the user wrote or says.
