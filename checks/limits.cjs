@@ -17,7 +17,7 @@ const poolsWith = percent => [{poolId:'plan',meters:[
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   await page.clock.install({time:NOW});
-  await openWithDisks(page,{talks:{baker:talk},disks:{'':createDisk(FOLDER,{})}});
+  await openWithDisks(page,{talks:{baker:talk,miller:talk},disks:{'':createDisk(FOLDER,{})}});
   await openChat(page,{title:'Baker',session:'baker',folder:FOLDER});
   const app = appOf(page),chip = app.locator('#contextChip'),used = app.locator('#usedLimit'),limits = app.locator('#usageLimits');
   const word = page.locator('#projects .row.topic .word'),meters = limits.locator('.meter');
@@ -48,6 +48,13 @@ const poolsWith = percent => [{poolId:'plan',meters:[
   assert.equal((await chip.innerText()).replace(/\s+/g,' ').trim(),'24%· 5 h 86%');
   assert.equal(await meters.first().evaluate(el => el.classList.contains('near')),true);
   await shot('near');
+
+  // A chat that opens later has the limits at once.
+  await openChat(page,{title:'Miller',session:'miller',folder:FOLDER});
+  await page.evaluate(() => tell('miller',{sessionUpdate:'usage_update',used:2000,size:200000}));
+  await chip.filter({hasText:/1%\s*· 5 h 86%/}).waitFor();
+  await openChat(page,{title:'Baker',session:'baker',folder:FOLDER});
+  await chip.filter({hasText:'24%'}).waitFor();
 
   // The agent names no time, so it comes from its limits.
   await tellLimits(100);

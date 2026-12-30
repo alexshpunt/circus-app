@@ -8,6 +8,7 @@ const MINUTE = 60_000;
 module.exports = function createLimits({agents,place,changed,now = Date.now}) {
   // By machine and agent: {pools, askedAt, isReading}.
   const known = new Map();
+  let isReady = false;
   function stateOf({machine,agent}) {
     const key = (agents.machineOf(machine) ?? '') + '\n' + agent;
     if (!known.has(key)) known.set(key,{});
@@ -34,8 +35,10 @@ module.exports = function createLimits({agents,place,changed,now = Date.now}) {
   }
   const unwatch = agents.watchNews('quota/status_update',({agent,machine,params}) => {
     take(stateOf({machine,agent}),params?.pools);
-    changed();
+    // The last news of each agent comes at once, before the chat is there.
+    if (isReady) changed();
   });
+  isReady = true;
   const limits = {
     /** {meters, isReading}. Without meters the agent told none, so far or at all. */
     now() {

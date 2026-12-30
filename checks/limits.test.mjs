@@ -45,7 +45,7 @@ test('the agent goes on after the last of its used up limits',() => {
   assert.equal(resetOf(readMeters([plan(34)],NOW)),undefined);
 });
 
-function connect(answer) {
+function connect(answer, last) {
   let news;
   const asked = [],link = {async request(agent, method) {
     asked.push([agent,method]);
@@ -53,6 +53,7 @@ function connect(answer) {
   }};
   const agents = {on:() => link,machineOf:machine => machine === 'here' ? undefined : machine,watchNews(method, watcher) {
     news = watcher;
+    if (last) watcher({agent:'claude',params:{pools:last}});
     return () => {};
   }};
   let changes = 0,now = NOW;
@@ -91,6 +92,11 @@ test('an agent without limits is asked once, and an answer without limits does n
   known.limits.refresh();
   await settled();
   assert.deepEqual(percents(known.limits.now()),[34,61]);
+});
+
+test('a chat that opens later has the limits before it is there',() => {
+  const {limits,changes} = connect(() => ({pools:[]}),[plan(34)]);
+  assert.deepEqual([percents(limits.now()),changes()],[[34,61],0]);
 });
 
 const text = value => [{type:'text',text:value}];
