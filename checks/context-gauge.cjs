@@ -1,4 +1,4 @@
-// The line below the composer, the context segment of its plate and the Context panel.
+// The line below the composer, the context segment of its plate and the section Context of the tab Usage.
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('./lib/browser.cjs');
@@ -96,7 +96,7 @@ async function checkGauge(page) {
 async function checkPanel(page) {
   const app = appOf(page);
   const chip = app.locator('#contextChip');
-  const panel = app.locator('#docContext');
+  const panel = app.locator('#usageContext');
   const part = name => panel.locator('[data-key=' + name + ']>summary');
   const open = async title => {
     await app.locator('#projects').getByTitle(new RegExp('^Open ' + title + '( · |$)')).click();
@@ -156,7 +156,7 @@ async function checkReal(page) {
   const app = appOf(page);
   await app.locator('#chat', {hasText: 'Hi'}).waitFor();
   const tellTotal = used => page.evaluate(used => tell('baker', {sessionUpdate: 'usage_update', used, size: 200000}), used);
-  const chip = app.locator('#contextChip'), panel = app.locator('#docContext');
+  const chip = app.locator('#contextChip'), panel = app.locator('#usageContext');
 
   // An older host knows only the total.
   await tellTotal(10000);
