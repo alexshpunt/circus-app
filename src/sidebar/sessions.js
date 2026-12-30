@@ -256,6 +256,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       showAgents();
     },
     chats:() => topics(state.root),
+    /** The names of the chats on this computer whose agent works, or can work already. */
+    working:agent => topics(state.root).filter(chat => chat.harness === agent && !chat.agent?.login && workOf(chat) && !shell.agents?.machineOf(shell.sessionOf(chat)?.machine)).map(({name}) => name),
     // Where the chats of the user run on a machine. A helper is no choice of the user.
     folders:machine => topics(state.root).filter(chat => !ownerOf(chat)).map(shell.sessionOf)
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),

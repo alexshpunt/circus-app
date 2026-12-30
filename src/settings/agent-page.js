@@ -3,44 +3,98 @@ const {loginHtml} = require('agents/login-card');
 const {loginStepOf} = require('agents/setup-list');
 const pickValue = require('settings/pick');
 
-/** agent: one of source.list(). menu(anchor, items, pick): opens a menu. openTools(): goes to Settings → Tools. */
-module.exports = function createAgentPage({source,agent:{id,name},icon,menu,openTools,esc}) {
-  const box = document.createElement('div');
+/**
+ * agent: one of source.list(). menu(anchor, items, pick): opens a menu. openTools(): goes to Settings → Tools.
+ * working(id): the names of the chats whose agent works now.
+ */
+module.exports = function createAgentPage({source,agent:{id,name},menu,openTools,working,toast,esc}) {
+  const box = document.createElement('div'),own = `As in ${name}`;
+  box.className = 'settings-agent-page';
   const row = (label, control) => `<div class="settings-row"><span>${esc(label)}</span><div>${control}</div></div>`;
   const button = (action, label, title) => `<button type="button" class="minibtn" data-do="${action}" title="${esc(title)}">${label}</button>`;
   const now = () => source.list().find(agent => agent.id === id);
-  const valueOf = ({options:chosen},{id,values}) => chosen[id] ?? values[0];
-  let shown = '';
-  function loginPart({isIn,account,login,loginStep}) {
-    if (loginStep) return loginHtml({step:loginStep,after:'open'},{agent:name,...login});
-    if (isIn) return row('Logged in as',`<span>${esc(account)}</span>${button('logout','Log out',`Log out of ${name}`)}`);
-    return row('Not logged in',button('login','Log in',`Log in to ${name}`) + (login.key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : ''));
-  }
   const agentOptions = () => source.options(id);
-  function paint() {
-    const agent = now(),{version,program} = agent;
-    const html = `<h2>${esc(name)}</h2><dl class="settings-facts"><dt>Version</dt><dd>${esc(version)}</dd><dt>Program</dt><dd>${esc(program)}</dd></dl>
-      <h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>
-      ${agentOptions().map(option => row(option.name,`<button type="button" class="minibtn settings-pick" data-option="${option.id}" title="${esc(option.name)}">${pickValue(esc(valueOf(agent,option)),option.values.map(esc))}</button>`)).join('')}
-      <p>An open chat keeps its own values. Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
-    if (html === shown) return;
-    const {do:action,option} = box.contains(document.activeElement) ? document.activeElement.dataset : {};
-    box.innerHTML = shown = html;
-    if (action || option) (box.querySelector(action ? `[data-do=${action}]` : `[data-option=${option}]`) ?? box.querySelector('button')).focus({preventScroll:true});
+  const nameOf = ({options:chosen}, {id,values}) => id in chosen ? values.find(({value}) => value === chosen[id])?.name ?? String(chosen[id]) : own;
+  let shown = '',asks = false;
+  const terminal = ({command,then}) => `run <code>${esc(command)}</code> in a terminal${then ? ` and enter <code>${esc(then)}</code>` : ''}`;
+  function loginButtons({browser,key}) {
+    return (browser ? button('login','Log in',`Log in to ${name}`) : '') + (key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : '');
   }
-  const acts = {logout:() => source.logout(id),key:() => source.login(id,'key'),tools:openTools,
-    login:() => source.login(id,now().login.browser ? 'wait' : 'need')};
+  function logoutCard() {
+    const chats = working(id),count = chats.length === 1 ? '1 chat works' : `${chats.length} chats work`;
+    const names = chats.slice(0,3).map(name => `“${esc(name)}”`).join(', ') + (chats.length > 3 ? ` and ${chats.length - 3} more` : '');
+    return `<div class="launch-error login-card" role="alertdialog" aria-label="Log out of ${esc(name)}"><strong>${count} with ${esc(name)} now</strong>
+      <span>${names}. After the logout ${chats.length === 1 ? 'it stops' : 'they stop'} at the next step and ${chats.length === 1 ? 'asks' : 'ask'} for a login.</span>
+      <div>${button('stay','Cancel','Stay logged in')}${button('leave','Log out',`Log out of ${name}`)}</div></div>`;
+  }
+  function loginPart(agent) {
+    const {isIn,loginAccount,login,loginStep,loginReason,loginProblem,isLoginAsked} = agent;
+    if (loginStep) return loginHtml({step:loginStep,after:'page',reason:loginReason},{agent:name,...login});
+    if (isIn && asks) return logoutCard();
+    const problem = loginProblem ? `<p class="settings-error" role="alert">The logout did not work: ${esc(loginProblem)}</p>` : '';
+    if (isIn) return row('Logged in',`<span>${esc(loginAccount ?? '')}</span>${button('logout','Log out',`Log out of ${name}`)}`) + problem;
+    if (isIn === false) return row('Not logged in',loginButtons(login));
+    if (isLoginAsked) return `<p>Circus asks ${esc(name)} for its login…</p>`;
+    const ways = loginButtons(login);
+    return `<p>${esc(name)} does not tell Circus if it has a login. To change it, ${terminal(login)}.</p>${ways && row('Login',ways)}`;
+  }
+  function optionsPart(agent) {
+    const options = agentOptions();
+    if (!options.length) return `<p>${source.canKeepOptions() ? `The options of ${esc(name)} are here as soon as it tells them, at the latest after its first chat.` : 'This needs a newer Circus Core.'}</p>`;
+    const rows = options.map(option => row(option.name,`<button type="button" class="minibtn settings-pick" data-option="${esc(option.id)}" title="${esc(option.name)}">${
+      pickValue(esc(nameOf(agent,option)),[own,...option.values.map(({name}) => name)].map(esc))}</button>`));
+    return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.</p>`;
+  }
+  function factsPart({version,chatVersion,program}) {
+    const facts = [['Version',chatVersion ?? version],['Program',chatVersion && version && version !== chatVersion ? `${program} (${version}). The chats use the version above, which comes with Circus.` : program]];
+    return `<dl class="settings-facts">${facts.filter(([,text]) => text).map(([label,text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`;
+  }
+  function paint() {
+    const agent = now();
+    // The agents that work can end while the question is open.
+    if (asks && !(agent.isIn && working(id).length)) asks = false;
+    const html = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
+      <p>Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
+    if (html === shown) return;
+    const active = box.contains(document.activeElement) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
+    const typed = active && active.matches('input') ? active.value : undefined;
+    box.innerHTML = shown = html;
+    if (!active) return;
+    const next = box.querySelector('input') ?? (option ? box.querySelector(`[data-option="${CSS.escape(option)}"]`) : action ? box.querySelector(`[data-do=${action}]`) : login && box.querySelector(`[data-login=${login}]`))
+      ?? box.querySelector('.login-card button,[data-do],button');
+    if (typed && next.matches('input')) next.value = typed;
+    next.focus({preventScroll:true});
+  }
+  const acts = {
+    login:() => source.login(id,'wait'),key:() => source.login(id,'key'),tools:openTools,
+    logout() {
+      if (!working(id).length) return source.logout(id);
+      asks = true;
+      paint();
+    },
+    stay() {
+      asks = false;
+      paint();
+    },
+    leave() {
+      asks = false;
+      source.logout(id);
+    }
+  };
+  function choose(button, option) {
+    const current = nameOf(now(),option);
+    menu(button,[{name:own},...option.values].map(({name,value}) => ({name,value,current:name === current})),({value}) =>
+      Promise.resolve(source.setOption(id,option.id,value)).catch(error => toast(`The settings were not saved: ${error.message}`)));
+  }
   box.onclick = ({target}) => {
-    const button = target.closest('button'),{do:action,option:chosen,login} = button?.dataset ?? {};
+    const button = target.closest('button'),{do:action,option,login} = button?.dataset ?? {};
     if (action) return acts[action]();
     if (login) return source.login(id,loginStepOf(login));
-    if (!chosen) return;
-    const option = agentOptions().find(option => option.id === chosen);
-    menu(button,option.values.map(name => ({name,current:name === valueOf(now(),option)})),({name}) => source.setOption(id,chosen,name));
+    if (option) choose(button,agentOptions().find(({id}) => id === option));
   };
   box.onsubmit = event => {
     event.preventDefault();
-    source.login(id,'send');
+    source.login(id,'send',event.target.elements.key.value.trim());
   };
-  return {id:'agent-'+id,group:'Agents',name,agent:id,box,paint,known:() => true};
+  return {id:'agent-'+id,group:'Agents',name,agent:id,box,paint,known:() => true,shown:() => source.open?.(id)};
 };

@@ -392,6 +392,15 @@ A message field without an agent makes no sense. So on a computer without any of
 - One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
 - **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
 
+Each installed agent has a page of its own below **All agents**. It has only what belongs to one agent: the version, the login and the options that no other agent has. The model and the reasoning stay in the chat, and scripts stay in **Tools**.
+
+- **The version is that of the chats.** Claude Code and Codex run inside an adapter, which brings its own version. The program of the user is named beside it only if it differs.
+- **The login is that of the agent**, for all its chats and for its own program. Circus passes a key on and keeps nothing. Pi and OpenCode do not tell their login, so their pages name the command and do not guess.
+- **Circus asks an agent only when its page opens,** because the question can start a process.
+- **A logout asks first if chats of this agent work.** They would stop in the middle.
+- **Nothing chosen means "As in Claude Code"**, and then Circus sends nothing. So an option that the user set in the agent itself keeps its effect.
+- **A choice is for new chats and helpers.** An open chat keeps its values, because a change in the settings must not change the permissions of an agent at work.
+
 ## Archive
 
 **Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.

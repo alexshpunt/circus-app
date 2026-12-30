@@ -5,9 +5,10 @@ const createAgentPage = require('settings/agent-page');
 
 /**
  * settings: see settings/index.js. place: the hint of a new chat comes before it. isHome(): the chat is new. changed(): other
- * agents are there now. start(): the user begins the first chat. menu, esc: for the page of an agent.
+ * agents are there now. start(): the user begins the first chat. menu,
+ * working, toast, esc: for the page of an agent.
  */
-module.exports = function setUpAgents({source,parts,settings,place,isHome,changed,start,menu,esc}) {
+module.exports = function setUpAgents({source,parts,settings,place,isHome,changed,start,menu,working,toast,esc}) {
   const pages = new Map();
   const hint = createHint({source,place,open:() => settings.open('agents')});
   const dialog = createDialog({...parts,start});
@@ -17,7 +18,7 @@ module.exports = function setUpAgents({source,parts,settings,place,isHome,change
       const {id,step} = agent,isReady = step === 'ready';
       if (isReady === pages.has(id)) continue;
       isOther = true;
-      if (isReady) pages.set(id,settings.add(createAgentPage({source,agent,menu,openTools:() => settings.open('codemode'),esc})));
+      if (isReady) pages.set(id,settings.add(createAgentPage({source,agent,menu,working,toast,openTools:() => settings.open('codemode'),esc})));
       else {
         pages.get(id)();
         pages.delete(id);

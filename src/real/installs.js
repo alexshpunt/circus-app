@@ -1,6 +1,9 @@
 // Which agents are on this computer, and the installation of the others in terminals of Circus Core. The core knows the command
 // of each agent for its system, so this module is the same for Windows, WSL and Linux. All chats of a window share it.
 const attachTo = require('real/screens');
+const createAgentLogins = require('real/agent-logins');
+const {createAgentOptions} = require('real/agent-options');
+const learnOptions = require('real/learn-options');
 const ABOUT = {
   claude:{name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key'},
   codex:{name:'Codex',about:'By OpenAI, with a ChatGPT plan or an API key'},
@@ -28,15 +31,16 @@ function connect(link) {
   const change = (id, values) => Object.assign(states.get(id),values);
   const isBusy = id => ['waits','installing'].includes(states.get(id)?.step);
   const active = () => runs.find(({isOver}) => !isOver);
+  const logins = createAgentLogins(link,tell),options = createAgentOptions(here),learning = new Set();
   const isAny = () => [...states.values()].some(({step}) => step === 'ready');
 
   function take(found) {
-    for (const {id,program,version,command} of found) {
+    for (const {id,program,version,chat_version,command} of found) {
       if (!ABOUT[id]) continue;
       if (!states.has(id)) states.set(id,{});
-      change(id,{command,program,...(version && {account:version})});
+      change(id,{command,program,...(version && {version}),...(chat_version && {chatVersion:chat_version})});
       const {step} = states.get(id);
-      if (!isBusy(id) && !(step === 'failed' && !program)) change(id,{step:program ? 'ready' : 'none',isIn:true});
+      if (!isBusy(id) && !(step === 'failed' && !program)) change(id,{step:program ? 'ready' : 'none'});
     }
   }
   /** Only a full answer of the core counts. An older core, a lost connection or a failure is not "no agent". */
@@ -106,6 +110,7 @@ function connect(link) {
       if (found?.version) {
         change(run.agent,{step:'none'});
         take([found]);
+        logins.read(run.agent);
       } else {
         const last = run.lines.findLast(line => line.trim());
         if (problem) run.lines.push(problem);
@@ -156,7 +161,15 @@ function connect(link) {
     await look();
     adopt();
   };
-  link.on('').watch(lookAgain);
+  let toldSettings,toldAgents;
+  link.on('').watch(() => {
+    lookAgain();
+    // The pages of the agents show both.
+    const settings = here().settings(),agents = here().agents();
+    if (settings === toldSettings && agents === toldAgents) return;
+    [toldSettings,toldAgents] = [settings,agents];
+    tell();
+  });
   link.watchShells(adopt);
   lookAgain();
   // The user can install an agent in a terminal of his own.
@@ -165,7 +178,7 @@ function connect(link) {
   const runOf = id => runs.findLast(({agent}) => agent === id);
   return {
     search:() => search,reason:() => reason,runs:() => runs,look,
-    list:() => Object.keys(ABOUT).filter(id => states.has(id)).map(id => ({id,...ABOUT[id],...states.get(id),question:runOf(id)?.question})),
+    list:() => Object.keys(ABOUT).filter(id => states.has(id)).map(id => ({id,...ABOUT[id],...states.get(id),...logins.of(id),options:options.chosen(id),question:runOf(id)?.question})),
     /** Whether the search knows the agents of this machine. */
     knows:machine => search === 'done' && !link.machineOf(machine),
     /** Whether this agent is surely not on this machine. */
@@ -184,6 +197,19 @@ function connect(link) {
       return offered = true;
     },
     skip:() => localStorage.setItem(SKIPPED,new Date().toISOString()),
+    options:options.of,setOption:options.set,canKeepOptions:options.canKeep,
+    login:logins.login,logout:logins.logout,
+    /** The user opened the page of the agent. This can start its process, so nobody asks before. */
+    async open(id) {
+      look(true);
+      await logins.read(id);
+      if (options.of(id).length || !options.canKeep() || logins.of(id).isIn === false || learning.has(id)) return;
+      learning.add(id);
+      await learnOptions(here(),id,here().home() ?? '~',tell).catch(error => {
+        learning.delete(id);
+        console.warn(`${id} does not tell its options:`,error);
+      });
+    },
     install(id) {
       if (isBusy(id)) return;
       change(id,{step:'waits'});

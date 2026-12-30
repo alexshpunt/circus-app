@@ -669,6 +669,7 @@ if(agentSetup){
   agentInstall=require('agents/setup')({
     source:agentSetup,parts:setupParts,settings:appSettings,place:document.querySelector('.compose-stack'),isHome:()=>home,esc,
     menu:(anchor,items,onPick)=>Pop.open({anchor,items,onPick}),start:()=>draftEditor.focus(),
+    working:id=>window.demo.projects?.working(id)??[],toast,
     changed(){
       const offered=offeredAgents(),own=offered.find(({id})=>id===st.harness);
       // The chosen agent tells its models only after its installation.
