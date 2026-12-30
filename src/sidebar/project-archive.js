@@ -68,6 +68,7 @@ function removeProject(project) {
   operation('Delete');
   removed(project);
   const chats = descendants(project).filter(item => item.type === 'topic'),main = chats.find(chat => chat.main);
+  keepDeleted(chats.filter(chat => chat !== main || chat.harness));
   for (const chat of chats) {
     // An empty first chat has nothing to delete.
     if (chat === main && !chat.harness) continue;
@@ -89,7 +90,5 @@ function askToDeleteProject(project) {
   const what = `Delete ${busy ? 'it' : name}${chats.length ? ' with '+chatCount(chats.length) : ''}`;
   ask({item:project,key:busy ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
     run:unlessNewWork(project,askToDeleteProject,() => deleteProject(project)),
-    text:(busy ? workIn(project,busy)+' ' : '') + (chats.some(shell.isReal)
-      ? `${what} from Circus? Its files on the disk stay, and the agents keep their own copies of the sessions.`
-      : `${what} for good? Its files on the disk stay.`)});
+    text:`${busy ? workIn(project,busy)+' ' : ''}${what}? Its files on the disk stay.${chats.length ? ' You can restore the chats in Settings → History.' : ''}`});
 }

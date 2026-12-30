@@ -121,10 +121,12 @@ async function deleteChat(item) {
   if (!item.parked && !await leave(item,archiveChat)) return;
   // The user opened it again while its agent stopped, or an agent closed it for good.
   if (!item.parked || !get(item.id)) return;
+  let kept;
   withoutRow(item,() => {
     forgetMove();
-    removeChat(item);
+    kept = removeChat(item);
   });
+  await kept;
 }
 // Out of sight, until its agents have stopped.
 async function leave(item, close) {
@@ -136,14 +138,16 @@ async function leave(item, close) {
   }
 }
 // The chat leaves the window with the helpers under it. Those that stay move to the project. A helper that works on
-// stays, and the archived ones go with their owner.
-function removeChat(item, stays = helper => !helper.parked) {
+// stays, and the archived ones go with their owner. byAgent: an agent closed it, so the host knows it and all helpers stay.
+// Resolves when the host knows the chats as deleted.
+function removeChat(item, byAgent = false) {
   operation('Delete');
-  for (const helper of item.children.filter(stays)) {
+  for (const helper of item.children.filter(helper => byAgent || !helper.parked)) {
     item.children.splice(item.children.indexOf(helper),1);
     attach(projectOf(item),helper);
   }
-  for (const chat of [...descendants(item),item]) {
+  const chats = [...descendants(item),item],kept = byAgent ? undefined : keepDeleted(chats);
+  for (const chat of chats) {
     windows.delete(chat);
     shell.remove(chat);
     forgetOpening(chat);
@@ -152,6 +156,7 @@ function removeChat(item, stays = helper => !helper.parked) {
   // The first chat holds the sidebar of the window, so it only goes out of sight until the next start.
   if (item.main) Object.assign(item,{children:[],gone:true});
   else item.parent.children.splice(item.parent.children.indexOf(item),1);
+  return kept;
 }
 // An agent closed these helpers for good, and their agents ended already. The focus stays where the user put it.
 function takeAway(chats) {
@@ -169,12 +174,12 @@ function takeAway(chats) {
   for (const chat of chats) Object.assign(chat,{parked:true,awake:false,unread:false});
   if (seen) selectTopic(next ? get(next) : near ?? launcher(state.root),true);
   // The lowest ones first, so that only helpers that stay are left under a chat.
-  for (const chat of descendants(state.root).filter(chat => chats.includes(chat)).reverse()) removeChat(chat,() => true);
+  for (const chat of descendants(state.root).filter(chat => chats.includes(chat)).reverse()) removeChat(chat,true);
   render();
 }
 function askToDelete(item) {
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
   ask({item,key:work ? undefined : 'delete',label:'Delete chat',yes:'Delete',run:unlessNewWork(item,askToDelete,() => deleteChat(item)),
-    text:(work && work+' ') + (shell.isReal(item) ? `Delete ${what} from Circus? The agent keeps its own copy of the session.${endsTerminals ? ' Your terminals in it end.' : ''}` : `Delete ${what} for good?`)});
+    text:(work && work+' ') + `Delete ${what}? You can restore it in Settings → History.${endsTerminals ? ' Your terminals in it end.' : ''}`});
 }
