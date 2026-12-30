@@ -683,6 +683,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/private.js",
     "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",

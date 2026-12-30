@@ -77,8 +77,8 @@ function sharedRows(place = state.root) {
   const parent = place === state.root ? null : place.id;
   return place.children.filter(isShared).flatMap(item => [{id:item.id,parent,...(item.type === 'group' ? projectRow(item) : chatRow(item))},...sharedRows(item)]);
 }
-const projectRow = ({name,path,appearance,parked,closedWith,hidden,lastLaunch}) =>
-  ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,lastLaunch}});
+const projectRow = ({name,path,appearance,parked,closedWith,hidden,private:isPrivate,lastLaunch}) =>
+  ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,private:isPrivate,lastLaunch}});
 function chatRow(item) {
   const {name,harness,appearance,parked,closedWith,hidden,awake,read} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),
