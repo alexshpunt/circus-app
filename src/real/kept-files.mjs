@@ -3,7 +3,7 @@
 import { appendFile, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import names from '../links/names.js';
+import { plain } from './names.mjs';
 
 const FOLDER = ['.local','state','circus','attachments'];
 const ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/;
@@ -33,8 +33,8 @@ export function createKeeper({copy,home,root = homedir()}) {
     if ((await stat(path)).size !== from) throw new Error(`A part of ${name} did not arrive`);
     await appendFile(path,Buffer.from(data,'base64'));
     if (!isLast) return {};
-    if (!copy) return {path:names.plain(path)};
-    const target = [names.plain(home()),...FOLDER,id,file].join('/');
+    if (!copy) return {path:plain(path)};
+    const target = [plain(home()),...FOLDER,id,file].join('/');
     try {
       await copy(path,target);
     } finally {

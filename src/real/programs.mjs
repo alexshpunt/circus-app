@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { realpath } from 'node:fs/promises';
 import { delimiter, join, win32 } from 'node:path';
-import names from '../links/names.js';
+import { shown } from './names.mjs';
 
 // Each of them has a command that also opens a file of WSL.
 const EDITORS = {'VS Code':'code',Cursor:'cursor',Zed:'zed'};
@@ -62,7 +62,7 @@ export function createPrograms({start = launch,read = run,path = process.env.PAT
   const editors = () => findEditors(path,isWindows);
   function edit(editor,{file,line}) {
     // One that is gone meanwhile says so when it starts.
-    const program = editors()[editor] ?? EDITORS[editor],name = names.shown(file);
+    const program = editors()[editor] ?? EDITORS[editor],name = shown(file);
     // Zed takes the line without a word before it.
     return start(program,line ? [...editor === 'Zed' ? [] : ['--goto'],`${name}:${line}`] : [name]);
   }

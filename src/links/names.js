@@ -1,4 +1,4 @@
-// The parts of a path, on Linux and on Windows. The page and the server part both use it.
+// The parts of a path, on Linux and on Windows. The watcher has the two forms in real/names.mjs.
 // Inside of Circus a full path of Windows has forward slashes, such as C:/shop/a.md, so that it compares and joins as each
 // other path. The user, the programs and the agents get it as C:\shop\a.md, see shown().
 const WINDOWS = /^(?:[a-z]:(?=[\\/]|$)|\\\\)/i;

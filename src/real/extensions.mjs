@@ -3,7 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, posix, sep } from 'node:path';
-import names from '../links/names.js';
+import { withHome } from './names.mjs';
 import { fileURLToPath } from 'node:url';
 
 const PI = join(homedir(),'.pi/agent'),BUILT_IN = fileURLToPath(new URL('../built-in/',import.meta.url));
@@ -18,7 +18,7 @@ function folderOf(source, pi) {
   if (source.startsWith('npm:')) return join(pi,'npm/node_modules',source.slice(4).replace(/(?<=.)@.*$/,''));
   const repository = source.match(/^(?:git:|https:\/\/)(?:https:\/\/)?([^@]+?)(?:\.git)?(?:@.*)?$/);
   if (repository) return join(pi,'git',repository[1]);
-  const path = names.withHome(source,homedir());
+  const path = withHome(source,homedir());
   return isAbsolute(path) ? path : join(pi,path);
 }
 function readManifest(folder) {

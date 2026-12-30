@@ -1,7 +1,7 @@
 // The files of one machine for its chats. The agent host there looks at the disk.
 import { createChanges } from './changes.mjs';
 import { Refusal } from './core.mjs';
-import names from '../links/names.js';
+import { plain, withHome } from './names.mjs';
 
 /** The page puts a large file together from parts, so the messages of the chats do not wait for all of it. */
 const PART_BYTES = 1024 * 1024;
@@ -27,7 +27,7 @@ export function createFiles({ask,read,home,programs,machine,keep,run}) {
   const address = (route,path,within) => `${route}?${new URLSearchParams({path,within})}`;
   async function look({path,folder}) {
     const found = await orNothing(ask(address('/files',path,folder)));
-    return found && {...found,path:names.plain(found.path)};
+    return found && {...found,path:plain(found.path)};
   }
 
   /** `name` is a path as the agent wrote it, also with a line. */
@@ -36,7 +36,7 @@ export function createFiles({ask,read,home,programs,machine,keep,run}) {
     for (const [path,at] of line ? [[name],[bare,Number(line)]] : [[name]]) {
       const found = await look({path,folder});
       if (found) return {
-        path:found.path,folder:found.kind === 'folder',size:found.size,modified:found.modified,line:at,project:names.withHome(folder,home()),
+        path:found.path,folder:found.kind === 'folder',size:found.size,modified:found.modified,line:at,project:withHome(folder,home()),
         ...programs?.facts(found.path)
       };
     }

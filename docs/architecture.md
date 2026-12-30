@@ -60,7 +60,7 @@ The app works with the Circus Core in WSL or with the one of Windows. [AgentPlac
 
 On Windows the watcher and the agents need Node.js. The one in `PATH` comes first if it is new enough: 24 for the watcher. If not, the app downloads a fixed version with a checksum into `%LOCALAPPDATA%\Programs\circus-node\<version>`. Circus Core looks there too, and `PATH` stays as it is. An update of Circus with another version in [NodeProgram.cs](../windows/NodeProgram.cs) downloads that one and removes the old ones that nobody uses.
 
-A full path of Windows has one form inside of the page and the watcher, `C:/shop/a.md`, so that it joins and compares as a path of Linux. The user, the programs and the agents get `C:\shop\a.md`. [names.js](../src/links/names.js) changes one form into the other and takes a path apart. Do not split a path in another place. A core of Windows can also be on another machine, so the form of the path decides and not the system of the app.
+A full path of Windows has one form inside of the page and the watcher, `C:/shop/a.md`, so that it joins and compares as a path of Linux. The user, the programs and the agents get `C:\shop\a.md`. [names.js](../src/links/names.js) of the page changes one form into the other and takes a path apart, and [names.mjs](../src/real/names.mjs) does the first for the watcher. Do not split a path in another place. A core of Windows can also be on another machine, so the form of the path decides and not the system of the app.
 
 ### Any machine
 

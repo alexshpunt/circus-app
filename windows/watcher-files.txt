@@ -11,7 +11,6 @@ src/built-in/index.json
 src/checkout.mjs
 src/committed.mjs
 src/follow.mjs
-src/links/names.js
 src/live.mjs
 src/publisher.mjs
 src/real/attachments.mjs
@@ -25,6 +24,7 @@ src/real/hosts.mjs
 src/real/index.mjs
 src/real/kept-files.mjs
 src/real/lasting.mjs
+src/real/names.mjs
 src/real/programs.mjs
 src/real/servers.mjs
 src/windows-agents.mjs

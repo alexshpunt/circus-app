@@ -6,7 +6,7 @@ import { createFiles } from './files.mjs';
 import { isNews,JournalIndex } from './index.mjs';
 import { runCommand,transcribe } from './commands-of-core.mjs';
 import { createKeeper } from './kept-files.mjs';
-import names from '../links/names.js';
+import { plain, shown, withHome } from './names.mjs';
 
 /** Names the journal. Each start of the host has a new one. */
 const JOURNAL_HEADER = 'circus-journal';
@@ -192,7 +192,7 @@ export class AgentHost {
       await this.#connect();
       // The answer also names the folders in the home. The page asks for those of any folder with /files.
       const {home} = await this.#connection.ask('/folders?within=');
-      this.#home = names.plain(home);
+      this.#home = plain(home);
     } catch (error) {
       // The next try has a connection of its own.
       this.#connection?.close();
@@ -314,7 +314,7 @@ export class AgentHost {
     await this.#past.promise;
     // The pages know that this message got lost, and the next host does not know its session yet.
     if (restarts !== this.#restarts) return;
-    const params = message.params?.cwd ? {...message.params,cwd:names.shown(names.withHome(message.params.cwd,this.#home))} : message.params;
+    const params = message.params?.cwd ? {...message.params,cwd:shown(withHome(message.params.cwd,this.#home))} : message.params;
     await this.#post(`/agents/${agent}/messages`,{jsonrpc:'2.0',...message,...(params && {params})});
   }
   /** A part of our own history. */

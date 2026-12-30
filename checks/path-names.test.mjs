@@ -1,6 +1,7 @@
 // The paths of Linux and of Windows in the page and in the server part (src/links/names.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as watcher from '../src/real/names.mjs';
 import { load } from './load-modules.mjs';
 
 const {plain,shown,isFull,nameOf,folderOf,inside,fromHome,withHome} = load('links/names');
@@ -12,6 +13,11 @@ test('a path of Windows has one form inside and its own form outside',() => {
 });
 test('a path of Linux stays as it is, also with a backslash',() => {
   for (const path of ['/srv/a\\b.md','src/a.md','~/a b']) for (const change of [plain,shown]) assert.equal(change(path),path);
+});
+test('the page and the watcher have the same two forms',() => {
+  for (const path of ['c:\\a b\\c','C:/a','C:','\\\\server\\a','/srv/a\\b','~/a','~\\a','c:a','a']) {
+    assert.deepEqual([watcher.plain(path),watcher.shown(path),watcher.withHome(path,'C:/home')],[plain(path),shown(path),withHome(path,'C:/home')]);
+  }
 });
 test('the parts of a path',() => {
   for (const [path,name,folder] of [['/srv/a.md','a.md','/srv'],['a.md','a.md',''],['/a','a',''],['src\\pay.js','pay.js','src'],
