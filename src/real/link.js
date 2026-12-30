@@ -165,7 +165,7 @@
           heard(agent,session,line);
         }
         const {id,method,error,result}=line.message||{};
-        if(line.direction==='from_agent'&&!method)settle(id,error&&(error.data?.message??error.message),result);
+        if(line.direction==='from_agent'&&!method)settle(id,error&&Object.assign(new Error(error.data?.message??error.message),{code:error.code}),result);
       },
       history({agent,session,lines,since}){
         histories.get(place(agent,session))?.({lines,since});

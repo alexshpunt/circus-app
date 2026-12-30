@@ -6,6 +6,8 @@ import { findLasting,isEnd } from './lasting.mjs';
 const LIMIT = 128 * 1024 * 1024;
 const DELIVERY = 'app.circus/delivery';
 const OUTBOX = 'app.circus/outbox';
+/** The agent host keeps the key of a login out of its journal. */
+const SECRET_LOGIN = 'app.circus/secretLogin';
 const WITHDRAW = 'app.circus/withdraw';
 const AUDIO = 'app.circus/audio';
 
@@ -144,7 +146,8 @@ export class JournalIndex {
   #learn(agent, {result}) {
     if (result?.configOptions) this.#know(agent,{options:result.configOptions});
     if (result?.availableCommands) this.#knowCommands(agent,result.availableCommands);
-    const {_meta,session} = result?.capabilities ?? {};
+    const {_meta,session,auth} = result?.capabilities ?? {};
+    if (result?.authMethods) this.#know(agent,{login:{methods:result.authMethods.map(({methodId}) => methodId),keepsSecret:!!auth?._meta?.[SECRET_LOGIN]}});
     if (_meta?.[DELIVERY] || session?._meta?.[DELIVERY]) this.#know(agent,{delivers:true});
     // An older agent host keeps no messages. Codex and Claude Code do not give one back that they have already.
     if (session?._meta?.[OUTBOX]) this.#know(agent,{delivers:true,keeps:true,givesBack:!!session._meta[WITHDRAW]});

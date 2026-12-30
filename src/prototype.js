@@ -50,7 +50,7 @@ let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = f
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
-  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,restart:()=>restart(),goOn:()=>real.goOn()},
+  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
     time:()=>clock.date().toTimeString().slice(0,8),

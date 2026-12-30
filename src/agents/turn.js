@@ -2,6 +2,7 @@
 // turn, so that a saved chat continues from them. The player of the prototype does the simulated work.
 const {agentOf,faultOf,doing} = require('agents/state');
 const {nowHtml,nowTextHtml,faultHtml,askHtml} = require('agents/views');
+const {loginHtml} = require('agents/login-card');
 const {createTroupe} = require('agents/performers');
 const samples = require('agents/samples');
 
@@ -143,6 +144,26 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
     player.focus();
   });
 
+  chat.addEventListener('click',event => {
+    const button = event.target.closest('[data-login]');
+    if (button) logIn(button.dataset.login);
+  });
+  chat.addEventListener('submit',event => {
+    const form = event.target.closest('[data-login-key]');
+    if (!form) return;
+    event.preventDefault();
+    logIn('send-key',form.elements.key.value.trim());
+  });
+  // The card changes with each step, so the focus goes to what comes next in it.
+  function logIn(action, key) {
+    live?.login.act(action,key);
+    setTimeout(() => {
+      const next = chat.querySelector('.login-card :is(input,button)');
+      if (next) next.focus();
+      else player.focus();
+    },100);
+  }
+
   // The block below the current step appears without a new drawing of the chat.
   chat.addEventListener('animationstart',event => {
     if (event.animationName === 'now-text') player.follow();
@@ -180,6 +201,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       if (this.connecting()) return nowHtml({state:'working',step:player.step(turn)},{harness:player.harness()});
       const agent = currentAgent();
       if (turn.streaming) return '';
+      if (agent.login && live) return loginHtml(turn.login,live.login.view());
       if (agent.state === 'failed') return faultHtml(agent,turn.fault === 'exit' ? 'Restart the agent' : 'Try again');
       if (agent.state !== 'working') return '';
       // The time belongs to the work of the turn, not to the start of the agent before it.

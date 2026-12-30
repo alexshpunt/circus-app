@@ -186,6 +186,9 @@
   "agents/performers": [
     "../../agents/performers.js"
   ],
+  "agents/login-card": [
+    "../../agents/login-card.js"
+  ],
   "agents/views": [
     "../../agents/views.js"
   ],
@@ -332,6 +335,12 @@
   ],
   "message/from-agent": [
     "../../message/from-agent.js"
+  ],
+  "real/login-needed": [
+    "../../real/login-needed.js"
+  ],
+  "real/login": [
+    "../../real/login.js"
   ],
   "real/silence": [
     "../../real/silence.js"
