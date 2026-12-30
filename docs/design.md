@@ -49,6 +49,10 @@ The three dots in the header of a chat open a card with the settings that can di
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
 - What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
 
+### The export of a chat
+
+**Export…** in the card of the chat name and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+
 ### A conversation without buttons
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.

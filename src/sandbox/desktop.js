@@ -11,10 +11,10 @@ function syncCatalog(){
   for(const frame of frames.keys())frame.port?.postMessage(['catalog',entries]);
 }
 
-// Mirror the simulated clipboard, exports and attachments, not cross-origin blob URLs.
+// Mirror the simulated clipboard and attachments, not cross-origin blob URLs.
 function share(source,kind,value){
   if(kind==='clip')runner.clip=value;
-  else if(kind==='files'||kind==='images')runner[kind].set(...value);
+  else if(kind==='images')runner.images.set(...value);
   else return;
   for(const frame of frames.keys()){
     if(frame!==source)frame.port?.postMessage(['shared',kind,value]);
@@ -70,6 +70,6 @@ function connectReview(frame){
   };
   // Only the fresh port goes through postMessage. An opaque target requires "*".
   child.postMessage('runner:connect','*',[port2]);
-  const {compact,paused,rate,clip,files,images}=runner;
-  send('start',frames.get(frame),catalog(),{compact,paused,rate,clip,files,images,example,work,machineLabels,shots});
+  const {compact,paused,rate,clip,images}=runner;
+  send('start',frames.get(frame),catalog(),{compact,paused,rate,clip,images,example,work,machineLabels,shots});
 }
