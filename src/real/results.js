@@ -1,3 +1,5 @@
+const {wordsIn,shownIn} = require('real/content');
+
 // The result of a call without what is only for the model: the headers of a harness, the anchors of a search, the colors.
 const TERMINAL_CODES = /\x1b(?:\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)/g;
 // Notes of an agent harness to the model. They are not a part of the result.
@@ -8,19 +10,16 @@ const NUMBERED = /^ *(\d+)\t/;
 const ANCHORED = /^(\S.*?):(\d+):\d+-\d+ SEARCH#/,PLAIN = /^([^\s:][^:]*):(\d+):(.*)$/;
 const SEARCH_HEADER = /^(?:Anchors: |SEARCH#)/;
 
-const isPicture = block => block?.type === 'image' && !!block.data;
+const contentOf = ({content}) => content.filter(({type}) => type === 'content').map(({content}) => content);
 const withoutCodes = text => text.replace(TERMINAL_CODES,'');
 
-function resultText({content,rawOutput}) {
-  const text = content.filter(({type,content}) => type === 'content' && !isPicture(content)).map(({content}) => content.text ?? `[${content.type}]`).join('\n');
+function resultText({rawOutput,...call}) {
+  const text = wordsIn(contentOf(call)).join('\n');
   const clean = typeof rawOutput === 'string' ? rawOutput : text.replace(FENCE,'$1');
   return withoutCodes(clean.replace(HARNESS_NOTES,'')).replace(SCRIPT_HEADER,'') || undefined;
 }
-/** The pictures of a result, as fields of an action or a step. */
-function picturesIn({content}) {
-  const pictures = content.map(({content}) => content).filter(isPicture);
-  return pictures.length ? {pictures} : {};
-}
+/** The pictures and files of a result, as fields of an action or a step. */
+const mediaIn = call => shownIn(contentOf(call));
 /** The output of a command. The text of the result can have a header for the model. */
 function commandOutput(call) {
   const own = call.rawOutput?.output;
@@ -51,4 +50,4 @@ function reasonOf(output) {
   const reason = /^\s*Reason: (.+)$/m.exec(output ?? '')?.[1] ?? /^.*\b\w*Error: .+$/m.exec(output ?? '')?.[0].trim();
   return reason && !output.startsWith(reason) ? reason + '\n\n' + output : output || 'Failed';
 }
-module.exports = {resultText,picturesIn,commandOutput,linesRead,matchesRead,reasonOf};
+module.exports = {resultText,mediaIn,commandOutput,linesRead,matchesRead,reasonOf};

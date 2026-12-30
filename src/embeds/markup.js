@@ -6,6 +6,7 @@ const {isClosed} = require('extensions/blocks');
 const readHtml = require('embeds/read-html');
 const lineOf = require('links/line');
 const {createCache} = require('embeds/memory');
+const {isGiven} = require('embeds/given');
 
 const PLAIN = new Set(('a abbr b blockquote br caption center code col colgroup dd del details dfn div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i ins ' +
   'kbd li mark ol p pre q rp rt ruby s samp small span strong sub summary sup table tbody td tfoot th thead tr u ul var').split(' '));
@@ -123,6 +124,7 @@ module.exports = function addTo(md) {
     image(tokens,i,options,env,engine) {
       const address = tokens[i].attrGet('src'),words = tokens[i].content;
       if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words},'span');
+      if (isGiven(address)) return embed(env,{embed:'given',path:decode(address),words},'span');
       return SCHEME.test(address) && !/^attachment:/.test(address) || WEB.test(address) ? pictureOf(env,address,words) : keep(env,plain.image(tokens,i,options,env,engine),'span');
     },
     fence(tokens,i,options,env,engine) {

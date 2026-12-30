@@ -74,6 +74,11 @@ function pictureUrl(picture){
 function picturesHtml(pictures=[]){
   return pictures.length?`<div class="step-pictures">${pictures.map(picture=>`<img src="${pictureUrl(picture)}" alt="Picture of the result" loading="lazy">`).join('')}</div>`:'';
 }
+// A sound, a file or a resource looks as in an answer, see embeds/index.js.
+function filesHtml(files=[]){
+  return files.length?`<div class="step-files">${files.map(file=>require('embeds/markup').placeOf('div',file,esc)).join('')}</div>`:'';
+}
+const mediaHtml=({pictures,files})=>picturesHtml(pictures)+filesHtml(files);
 // The arguments of a tool that has no look of its own.
 function inputHtml(input){
   const text=value=>typeof value==='string'?value:JSON.stringify(value,null,2);
@@ -85,7 +90,7 @@ function actionBody(action,inside=false){
   return actionBodies.get(action);
 }
 function buildActionBody(action,inside){
-  return (action.input?inputHtml(action.input):'')+actionResult(action,inside)+picturesHtml(action.pictures);
+  return (action.input?inputHtml(action.input):'')+actionResult(action,inside)+mediaHtml(action);
 }
 function actionResult(action,inside){
   const reason=text=>plain(`<span class="errc">${esc(text)}</span>`);
@@ -117,14 +122,14 @@ function actionRow(action,mixed){
 }
 function stepBody(call,actions){
   const script=call.source||(call.name==='codemode'?call.hint:'');
-  if(!script&&actions.length===1)return actionBody(actions[0]);
+  if(!script&&actions.length===1)return actionBody(actions[0])+mediaHtml(call);
   const mixed=actions.some(({kind})=>kind!==actions[0].kind||kind==='other');
   // A failure always has its row.
   const shown=actions.filter((action,at)=>at<MOST_ACTIONS||actionFailed(action)),missing=actions.length-shown.length;
   // First what the agent ran, then what came out of it, part by part.
   return (script?section('Script',scriptHtml(script),!actions.length,'Formatted for reading. Copy gives the original.'):'')+
     (actions.length?`<div class="action-list">${shown.map(action=>actionRow(action,mixed)).join('')}${missing?leftOut(missing,'action'):''}</div>`:'')+
-    (call.result?resultHtml(call.result):call.out?section('Result',plain(call.out)):'')+picturesHtml(call.pictures);
+    (call.result?resultHtml(call.result):call.out?section('Result',plain(call.out)):'')+mediaHtml(call);
 }
 const scriptColors=new Map();
 function scriptHtml(source){

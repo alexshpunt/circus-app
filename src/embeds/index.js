@@ -9,6 +9,7 @@ const createInserts = require('embeds/insert');
 const {create,linkTo} = createInserts;
 const drawAttached = require('embeds/attached');
 const pathFrom = require('links/path');
+const givenFiles = require('embeds/given');
 const {setPlace} = require('links/where');
 const NEAR = '900px';
 // A smaller picture is a sign in the text, such as an icon, and has no room for a header.
@@ -83,8 +84,10 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
 
   /** kind: one of KINDS. facts: what it draws, see kinds.js. */
   function drawingOf(kind,facts,used) {
-    const {name,path,first,found,words,place} = facts,content = KINDS[kind](facts),{view} = content;
-    const folder = path?.split('/').slice(0,-1).join('/');
+    const {name,path,first,found,words,place,given} = facts,content = KINDS[kind](facts),{view} = content;
+    const base = path?.split('/').at(-1),folder = given ? '' : path?.split('/').slice(0,-1).join('/');
+    // Files cannot open a file that lies nowhere.
+    const file = !given && found;
     return {used,weight:content.weight,draw(box) {
       let update = () => {},cover;
       const shown = view?.(box,() => update()),known = nameFor(box);
@@ -93,13 +96,13 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
       box.classList.toggle('framed',!isBare(box,kind));
       if (isBare(box,kind)) put(box,shown?.element ?? note(words || name));
       else {
-        const made = insert({...content,path,line:first,name:words || content.name,note:path && words !== path.split('/').at(-1) && words || folder,
-          view:shown,file:found && !found.folder && {path:found.path,facts:{...found,line:first && Number(first)},source:/markdown|code|page/.test(kind)},
-          openWith:place.openWith?.(),isOpen:opened.has(known),onOpen:isOpen => isOpen ? opened.add(known) : opened.delete(known)});
+        const made = insert({...content,path:given ? undefined : path,line:first,name:given ? base : words || content.name,note:path && words !== base && words || folder,
+          view:shown,file:file && !found.folder && {path:found.path,facts:{...found,line:first && Number(first)},source:/markdown|code|page/.test(kind)},
+          openWith:given ? undefined : place.openWith?.(),isOpen:opened.has(known),onOpen:isOpen => isOpen ? opened.add(known) : opened.delete(known)});
         update = made.update;
         put(box,...made.parts);
         update();
-        cover = comments.start(box,{kind,file:found?.path,folder:place.project(),isOwn:place === files,title:words || content.name || name,rows:content.rows,
+        cover = comments.start(box,{kind,file:file?.path,folder:place.project(),isOwn:place === files,title:words || content.name || given && base || name,rows:content.rows,
           moves:kind === 'film' || /\.gif$/i.test(found?.path),before:made.last});
       }
       shown?.start?.(cover);
@@ -108,7 +111,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
 
   /** Reads what a place shows: {draw(box), used, weight}. used: the files behind it with their stamps. */
   async function readFile({path:named,words,frame,width,height,attached},place,disk) {
-    const name = named.replace(/^\.\//,''),{project} = place;
+    const name = named.replace(/^\.\//,'');
     const only = text => ({draw:box => put(box,note(text)),used:null});
     if (!disk) return only(`${words || name} is not in this sample`);
     let [,path = name,first,last = first] = RANGE.exec(name) ?? [];
@@ -117,11 +120,23 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     if (!found) return only(`No file ${name}`);
     const facts = {name,path,words,frame,found,place,first,last,width,height,steps,render,startPage:(...args) => startPage(place,...args)};
     if (found.folder) return drawingOf('folder',facts,null);
-    const format = formatOf(path),used = new Map([[found.path,await disk.stampOf(found.path)]]);
-    if (attached) return readAttached(found,format?.kind,disk,used);
+    const used = new Map([[found.path,await disk.stampOf(found.path)]]);
+    if (attached) return readAttached(found,formatOf(path)?.kind,disk,used);
+    return readContent(facts,disk,used);
+  }
+  /** A file that the agent gave without a path. It never changes, so `used` has only the files of its page. */
+  async function readGiven({path,words},place) {
+    const {disk} = givenFiles,found = await disk.find(path);
+    if (!found) return {draw:box => put(box,note(words || path)),used:null};
+    return readContent({name:path,path,words,found,place,steps,render,startPage:(...args) => startPage(place,...args),
+      given:{address:() => givenFiles.addressOf(path)}},disk,new Map());
+  }
+  /** What a file shows, see KINDS. disk: where the file is. */
+  async function readContent(facts,disk,used) {
+    const {path,found,first,place,given} = facts,{project} = place,format = formatOf(path);
     if (format?.kind === 'html' && !first) {
       // The files of the page are named as in the project.
-      const own = pathFrom('x',found.path,project()),page = await readPage({name:own,blob:await disk.blob(found.path),disk,project});
+      const own = given ? undefined : pathFrom('x',found.path,project()),page = await readPage({name:own,blob:await disk.blob(found.path),disk:diskFor(place),project});
       return drawingOf('page',{...facts,page:{...page,name:own},source:() => disk.blob(found.path).then(blob => blob.text())},new Map([...used,...page.used]));
     }
     if (format && format.kind !== 'html') {
@@ -168,6 +183,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
   async function read(box) {
     const {embed,html,path,words,frame,height} = box.dataset,place = placeFor(box),disk = diskFor(place);
     if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',frame,place,picture:await readPicture(path)},new Map());
+    if (embed === 'given') return readGiven(box.dataset,place);
     if (embed === 'file') return readFile(box.dataset,place,disk);
     const page = await readPage({blob:new Blob(['<meta charset="utf-8">',html]),disk,project:place.project});
     return drawingOf('page',{page,height,place,source:() => html,startPage:(...args) => startPage(place,...args)},page.used);

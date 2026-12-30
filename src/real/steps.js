@@ -2,7 +2,8 @@
 // output in a terminal of its own. A script calls tools of its own: they are actions of its step.
 const {editsIn,editAskedIn} = require('real/edits');
 const {shortName,kindOf,describeOther} = require('real/call-names');
-const {resultText,picturesIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
+const {resultText,mediaIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
+const {wordsIn,shownIn} = require('real/content');
 const {unwrapCommand} = require('real/shell');
 const readUnfinished = require('real/unfinished');
 const createBackground = require('real/background');
@@ -116,7 +117,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       name:shortName(call.name) ?? call.kind ?? 'tool',args:call.title ?? '',live,actions:call.actions,
       result,exit:own[0]?.exit,input:live ? mainText(input) : undefined,
       ...(isScript && {source:input.code ?? ''}),
-      ...((isScript || call.children) && picturesIn(call)),
+      ...((isScript || call.children) && mediaIn(call)),
       ...(!live && {end:call.end,durationMs}),
       ...(call.status === 'failed' && {fail:true}),
       ...(isScript && call.status === 'failed' && {error:reasonOf(result)}),
@@ -140,9 +141,10 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     if (isScriptOf(call)) return [];
     const input = inputOf(call),kind = kindOf(call);
     if (kind === 'run') return [runAction(call,input)];
-    const output = resultText(call),failed = call.status === 'failed',about = {output,...picturesIn(call),...(failed && {error:reasonOf(output)})};
+    const output = resultText(call),failed = call.status === 'failed',about = {output,...mediaIn(call),...(failed && {error:reasonOf(output)})};
     const changes = failed ? [] : editsIn(call,input);
-    if (changes.length) return changes.map(change => ({...change,path:relative(change.path),...(change.from && {from:relative(change.from)})}));
+    if (changes.length) return changes.map((change, at) => ({...change,path:relative(change.path),...(change.from && {from:relative(change.from)}),
+      ...(at === changes.length - 1 && mediaIn(call))}));
     const name = shortName(call.name) ?? call.title ?? 'Tool';
     if (kind === 'other') return [otherAction(call,input,name,about)];
     const paths = textsOf(input.path ?? input.file_path ?? input.filePath);
@@ -182,7 +184,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     return {
       kind:'run',command:command ? unwrapCommand(command) : shell?.command ?? call.title ?? '',
       output:shell?.output.replace(TERMINAL_CODES,'') || commandOutput(call),
-      exit:shell?.exit ?? raw.exitCode ?? ended,
+      exit:shell?.exit ?? raw.exitCode ?? ended,...mediaIn(call),
       ...(typeof input.description === 'string' && {purpose:input.description})
     };
   }
@@ -205,7 +207,10 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     },
     // A text of an extension to the model stands between the steps: it is no reply of the agent.
     // It is over at once. The chat carries a step without an end into each later group of work.
-    note:(name, text, at) => ({at,end:at,t:stamp(),name,args:'',live:false,actions:[{kind:'other',name,output:text}],result:text}),
+    note(name, content, at) {
+      const text = wordsIn(content).join('');
+      return {at,end:at,t:stamp(),name,args:'',live:false,actions:[{kind:'other',name,output:text,...shownIn(content)}],result:text};
+    },
     deny(id) {
       const call = calls.get(id);
       if (!call) return;
