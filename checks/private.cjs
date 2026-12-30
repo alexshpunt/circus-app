@@ -41,6 +41,11 @@ async function check(browser, native) {
     await shows('Product launch','On');
     await shows('Development','On',true);
     await shows('Marketing','On',true);
+    await open('Development');
+    await row.hover({force:true});
+    await tip.waitFor();
+    assert.match(await tip.innerText(),/^Product launch is private/,'a row that is off says why');
+    await page.keyboard.press('Escape');
     if (native) {
       await reloadNative(page);
       await tree.waitFor();
