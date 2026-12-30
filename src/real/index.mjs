@@ -161,7 +161,9 @@ export class JournalIndex {
     if (result?.configOptions) this.#know(agent,{options:result.configOptions});
     if (result?.availableCommands) this.#knowCommands(agent,result.availableCommands);
     const {_meta,session,auth} = result?.capabilities ?? {};
-    if (result?.authMethods) this.#know(agent,{login:{methods:result.authMethods.map(({methodId}) => methodId),keepsSecret:!!auth?._meta?.[SECRET_LOGIN]}});
+    // An older agent host does not run the logins that are a command, so the chat does not offer them.
+    const methods = result?.authMethods?.filter(({type}) => type !== 'terminal').map(({methodId}) => methodId);
+    if (methods) this.#know(agent,{login:{methods,keepsSecret:!!auth?._meta?.[SECRET_LOGIN]}});
     if (_meta?.[DELIVERY] || session?._meta?.[DELIVERY]) this.#know(agent,{delivers:true});
     // An older agent host keeps no messages. Codex and Claude Code do not give one back that they have already.
     if (session?._meta?.[OUTBOX]) this.#know(agent,{delivers:true,keeps:true,givesBack:!!session._meta[WITHDRAW]});

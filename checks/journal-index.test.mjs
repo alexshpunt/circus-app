@@ -38,6 +38,13 @@ test('knows the commands that the last session of an agent told',() => {
   assert.deepEqual(index.facts('pi').commands,[fix,look]);
 });
 
+test('knows only the logins that work with a request',() => {
+  // An older agent host tells the command of Claude Code. A newer one runs it, and tells an ordinary login.
+  const methods = type => readAll([answer('a',{result:{authMethods:[{methodId:'claude-ai-login',type}]}})]).facts('pi').login.methods;
+  assert.deepEqual(methods('terminal'),[]);
+  assert.deepEqual(methods('agent'),['claude-ai-login']);
+});
+
 test('a note of a newer host that it does not know is no news',() => {
   const index = new JournalIndex(),before = index.facts('');
   const lines = index.take({seq:1,agent:'',direction:'host',message:{method:'_circus/list_changed',params:{rev:5}}},100);
