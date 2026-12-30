@@ -14,7 +14,7 @@ const MOST = 7;
 const WHOLE_PAGE = ['live','app-page'];
 const GENERATED = 'prototype.html';
 // It only registers files. These are in the change themselves, and a wrong entry stops the build.
-const REGISTER = 'src/editor/vendor/modules.json';
+const REGISTERS = ['src/editor/vendor/modules.json','src/editor/vendor/agent-modules.json'];
 const SOURCES = /^(src|kit|checks\/lib)\//;
 const PROGRAM = /\.[cm]?js$/;
 
@@ -119,7 +119,7 @@ export async function selectChecks(root,changes) {
       addNames(namesIn(text),own);
       addWords(wordsOf(file),own);
       const rows = parts.filter(({files}) => files.has(file));
-      if (!own.size && !rows.length && !isGone && file !== REGISTER) {unknown.push(file); continue;}
+      if (!own.size && !rows.length && !isGone && !REGISTERS.includes(file)) {unknown.push(file); continue;}
       inPage.push(file);
       addNames(namesIn(text),lines);
       addWords(wordsOf(file),paths);

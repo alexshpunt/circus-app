@@ -74,6 +74,6 @@
 | Sandboxed reviews | [desktop](../src/sandbox/desktop.js), [session](../src/sandbox/session.js), [browser check](../checks/plannotator.cjs) |
 | Packaging | [assembly](../src/assemble.mjs), [page of the app](../src/app/stand-ins.mjs), [build](../src/build.mjs), [preview server](../src/preview.mjs) |
 
-[packages.json](../src/editor/vendor/packages.json) lists the bundled dependencies of the editor, and [modules.json](../src/editor/vendor/modules.json) the modules of Circus itself. Each package runs in its own CommonJS scope. For larger packages, assembly joins named sections in upstream order before wrapping them. Keep the [dependency lock](../src/editor/package-lock.json) and [third-party notices](../THIRD-PARTY-NOTICES.md) with the sources.
+[packages.json](../src/editor/vendor/packages.json) lists the bundled dependencies of the editor, and [modules.json](../src/editor/vendor/modules.json) the modules of Circus itself, and [agent-modules.json](../src/editor/vendor/agent-modules.json) those of the connection to the agents. Each package runs in its own CommonJS scope. For larger packages, assembly joins named sections in upstream order before wrapping them. Keep the [dependency lock](../src/editor/package-lock.json) and [third-party notices](../THIRD-PARTY-NOTICES.md) with the sources.
 
 The 3D viewer in Files uses a packed copy of [three.js](../src/document-review/vendor/three.js). It unpacks only when a model opens. To add a part of the library or to update it, use [build-three.mjs](../src/document-review/vendor/build-three.mjs).
