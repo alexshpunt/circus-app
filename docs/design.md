@@ -89,6 +89,15 @@ Send becomes a wave while the message field is empty and the agent does not work
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
+### A text from an extension
+
+An extension of Pi can write into the message field, or ask for a long text.
+
+- **An empty field gets the text at once**, and a short note tells who wrote it. The focus stays where it is.
+- **It never takes the place of what the user wrote.** Then it stands in [the row above the field](../src/real/offered-row.js) with **Add to my text** and a cross. It goes below the text of the user, and Ctrl+Z takes it out again. A newer text of an extension takes the place of the one in the row.
+- **Each text comes once.** After a reload only a text that no page saw comes, and only if the user sent no message after it. The row stays over a reload.
+- **A question for a long text has a field of several lines in its card**, because the user edits the text that the agent gave. All other answers in own words go into the message field. Enter makes a new line and Ctrl+Enter sends, as in the questions of an answer. What the user typed stays over a reload.
+
 ### Attachments of a draft
 
 - **A draft of one line has its attachments on a shelf above the text.** With the second line they move to the start of the text, and the shelf goes away. The agent gets them there too. Before, old files stayed on the shelf and new ones went into the text, so one message had its files in two places.
@@ -97,6 +106,13 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 - **A file in the text has the cross of the shelf** under the pointer. Undo brings the file back. Backspace takes a file out too, so Tab does not stop at the cross.
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
 - **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
+
+## Suggestions of the agent
+
+An agent can suggest the next message. The suggestions are raised buttons directly above the message field, in one line each.
+
+- **They come after the end of the work.** During the work the user steers the agent, and the suggestions are for what comes after it. They go away with the next message, also with one from another window.
+- **A press fills the message field and sends nothing.** The user can change the text first. If the field has text, the suggestion comes below it, so a press never costs the user a word.
 
 ## Lines of extensions
 

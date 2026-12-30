@@ -430,6 +430,17 @@ function renderQueue(){
   if(!queued.childElementCount)queued.remove();
   else if(queued.parentNode!==stack)stack.prepend(queued);
 }
+let suggestions;
+function renderSuggestions(){
+  if(!suggestions){
+    suggestions=require('suggestions').create({choose(text){addToMessage(text);draftEditor.focus()}});
+    $('ask').after(suggestions.element);
+  }
+  // The first drawing comes before the page knows its speech mode, and no agent suggested anything then.
+  const texts=real?.conversation.suggestions??[];
+  const canWrite=texts.length&&!home&&!launch&&!st.running&&!connecting&&!disconnected&&!speechMode;
+  suggestions.paint(canWrite?texts:[]);
+}
 const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
@@ -513,6 +524,7 @@ function renderComposer() {
   agentTurn.paint();
   followTries();
   renderQueue();
+  renderSuggestions();
 }
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clock.cancel(el._t); el._t = clock.after(() => el.style.display = "none", 1200); }
 /*PLAYBACK*/

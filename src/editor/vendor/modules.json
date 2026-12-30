@@ -201,6 +201,9 @@
   "agents/row-styles": [
     "../../agents/row-styles.js"
   ],
+  "agents/answer-form": [
+    "../../agents/answer-form.js"
+  ],
   "agents/turn": [
     "../../agents/turn.js"
   ],
@@ -230,6 +233,9 @@
   ],
   "work-group/parts": [
     "../../work-group/parts.js"
+  ],
+  "suggestions": [
+    "../../suggestions.js"
   ],
   "queue/list": [
     "../../queue/list.js"

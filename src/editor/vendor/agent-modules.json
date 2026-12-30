@@ -44,6 +44,9 @@
   "real/queue": [
     "../../real/queue.js"
   ],
+  "real/suggestions": [
+    "../../real/suggestions.js"
+  ],
   "real/waiting": [
     "../../real/waiting.js"
   ],
@@ -52,6 +55,12 @@
   ],
   "real/messages": [
     "../../real/messages.js"
+  ],
+  "real/offered-row": [
+    "../../real/offered-row.js"
+  ],
+  "real/offered-text": [
+    "../../real/offered-text.js"
   ],
   "real/requests": [
     "../../real/requests.js"

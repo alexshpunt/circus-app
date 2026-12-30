@@ -6,7 +6,7 @@ const {join,handOver,hasOnlyNotices} = require('real/notices');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','closing','exited','lost','heard','whole','before','first','cursors','plans'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','quiet','starting'];
 // How a turn began.
@@ -118,6 +118,8 @@ module.exports = function createConversation(options) {
     if (replayed.length) handOver(noticed,replayed);
     else replayed.push(...noticed.filter(hasOnlyNotices));
     const waiting = current.unanswered(),taken = findNew(known);
+    // The agent does not tell its suggestions again. They stay only when nothing came after them.
+    if (pairs.get(told.at(-1)) === turns.at(-1)) next.suggestions ??= current.suggestions;
     turns.splice(0,Infinity,...older,...replayed);
     next.adopt(turns,pairs);
     next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
@@ -219,6 +221,7 @@ module.exports = function createConversation(options) {
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
       current.audio = past.audio ?? current.audio;
+      current.suggestions = past.suggestions;
       past.plans.keep(current.plans);
       current.plans = past.plans;
     },
