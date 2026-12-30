@@ -125,6 +125,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       ...((isScript || call.children) && mediaIn(call)),
       ...(!live && {end,durationMs}),
       ...(call.status === 'failed' && {fail:true}),
+      ...(sessionsOf(call).length && {sessions:sessionsOf(call)}),
       ...(isScript && call.status === 'failed' && {error:reasonOf(result)}),
       ...(call.status === 'cancelled' && {cancelled:true}),
       ...(call.denied && {cancelled:'Denied'})
@@ -132,6 +133,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     background.showCall(call);
     if (call.parent) refresh(call.parent);
   }
+  // The sessions of other agents that the call is about, such as those that it waits for.
+  const sessionsOf = call => call.content.filter(({type}) => type === 'session').map(({sessionId}) => sessionId);
   const isStopped = call => call.denied || call.status === 'cancelled';
   const isScriptOf = call => shortName(call.name) === 'codemode';
   function commands() {

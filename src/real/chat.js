@@ -3,6 +3,7 @@
 const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
+const createSubagents = require('real/subagents');
 const createContext = require('real/context');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
@@ -39,17 +40,25 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * links: the connections of the page to the agent hosts.
  * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
  * fork: the place in the session of another chat where this chat goes on, see forkPlace(). The first message makes the session.
+ * children: the subagents of the agent that save() returned, see subagents.js.
  * state: the choices of the chat, shared with the composer.
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
- * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ * ui: {changed(), terminals(), stored(), kept(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,fork,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
+module.exports = function createRealChat({links,saved,fork,unsent = [],children,state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
   const toClock = at => clock.now() - (Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
-  const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
-    placeWords:transcripts.place,recordingKept:transcripts.heard});
+  const reading = {folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
+    placeWords:transcripts.place,recordingKept:transcripts.heard};
+  const conversation = createConversation(reading);
+  const subagents = createSubagents({saved:children,conversation,options:reading,changed:() => changed(),kept:ui.kept,link:{
+    follow:(id, take) => link().follow(state.harness,id,take),page:(id, before) => link().page(state.harness,id,before),
+    history:id => link().history(state.harness,id)
+  }});
+  // The messages between the agent and its subagents are in no turn.
+  const isBetween = ({message}) => ['session_message','session_message_chunk'].includes(message?.params?.update?.sessionUpdate);
   const context = createContext({usage:() => conversation.usage,changed:ui.changed,
     read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
   // The model and the level that the next session gets, and the choices that the chat started with.
@@ -94,6 +103,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     drawing ??= setTimeout(() => {
       drawing = undefined;
       conversation.readWritten();
+      subagents.settle();
       markQuiet();
       showOptions();
       ui.changed();
@@ -101,7 +111,9 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       showCommands();
     },DRAW_MS);
   }
-  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting);
+  // The agent is silent while it waits for its subagents.
+  const waitsForOthers = () => subagents.working() > 0 && !conversation.turns.at(-1)?.tools.some(({live}) => live);
+  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting || waitsForOthers());
   let shownTerminals = '[]';
   function showTerminals() {
     // Their times are on a clock that runs on, so they are not compared.
@@ -154,7 +166,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       const {lost} = conversation;
       // The clock of another machine can be wrong by minutes.
       behind = Date.now() - Date.parse(line.time);
-      conversation.take(line);
+      if (!isBetween(line)) conversation.take(line);
+      subagents.take(line);
       answerOwed();
       followFolder();
       if (conversation.lost && !lost) resume();
@@ -253,6 +266,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     conversation.beginAgain();
+    subagents.forget();
     // The old conversation is gone from here on. After a failure the message goes back to the composer.
     connect(() => enter(sessionId)).catch(() => {});
   }
@@ -549,6 +563,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     /** Tells the agent something that the user did not write. */
     tell,
     loadOlder,readOlder,countOlder,readPicture:pictures.read,
+    /** What the agent told about its own subagents, see subagents.js. */
+    subagents,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{
       list:() => conversation.terminals().concat(own.list()).sort((a, b) => b.isRunning - a.isRunning),
@@ -584,7 +600,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     usage:() => conversation.usage,
     /** What fills the context, see real/context. */
     context:context.now,
-    save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
+    save:() => shownSession() && {session,children:subagents.save(),fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -675,10 +691,13 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         if (hasHistory) conversation.takePage(page);
         keepEntries(page?.entries);
         conversation.exited = sleeps;
+        subagents.settle();
+        subagents.follow();
         shown?.(hasHistory);
         if (sleeps) return follow();
         const {lines} = await link().history(state.harness,session);
-        conversation.takePast(lines);
+        conversation.takePast(lines.filter(line => !isBetween(line)));
+        subagents.takePast(lines);
         followFolder();
         lines.forEach(keepLine);
         follow();

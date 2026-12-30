@@ -269,7 +269,7 @@ module.exports = function createConversation(options) {
       for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
-  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
+  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','askFor','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
     conversation[name] = (...given) => current[name](...given);
   }
   for (const name of SHOWN) {

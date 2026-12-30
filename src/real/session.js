@@ -57,6 +57,13 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   // A chat that begins with a message of another agent is a helper.
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
+// The steps of a subagent look as those of the chat, and all of them show, also one that runs.
+const subagentView=require('subagents/view')({
+  main:$('main'),documents:$('documents'),store:()=>real?.subagents,panels:()=>panels,patch:patchContent,
+  markdown:text=>draftEditor.renderAnswer(text),stepHtml:(turn,key,id)=>stepHtml(turn,key,id,APART),
+  stepsOf:turn=>[...turn.tools.map(({at,isStart},j)=>({at,isStart,id:String(j)})).filter(({isStart})=>!isStart),...turn.thoughts.map(({at},j)=>({at,id:'t'+j}))],
+  list:{agent:()=>st.harness,duration:ms=>nativeChat.formatWorkDuration(ms),once:stepOnce,buttons:side=>stepButtons(side)}
+});
 // The session starts before the constants of this page are there.
 var transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
 // A message can be far above the last one.
@@ -109,9 +116,10 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
+    kept:()=>save(),
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
@@ -435,6 +443,7 @@ function drawReal(conversation){
   const shown=$('chat').childElementCount;
   redraw(turns.slice(Math.max(0,shown-2),shown-1));
   render();
+  subagentView.draw();
   olderTurns.fill();
 }
 // The replay changed turns that the chat already shows.

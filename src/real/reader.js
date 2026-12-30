@@ -460,6 +460,12 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       turn.working = !isIdle;
     }
   }
+  // A subagent asks the user in this chat, because its own session has no message field.
+  function askFor(request) {
+    if (questions.has(request.id)) return;
+    questions.set(request.id,request);
+    showRequest();
+  }
   // The agent does not wait for the user any more. It still gets an answer, because each request has one.
   function closeRequest(request, result) {
     if (!request) return;
@@ -616,7 +622,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,markQuiet,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
+    prompt,exit,isBusy,markQuiet,showRequest,askFor,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     withdraw,change:waiting.change,
     // The host keeps this message, and another reader knew it.

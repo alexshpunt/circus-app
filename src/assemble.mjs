@@ -90,7 +90,7 @@ function build(read, {samples, kitOf, validate, version = 0}) {
     PANELS_CSS: ['panels/panels.css', 'document-review/review.css', 'document-review/pricing.css', 'document-review/picture.css', 'document-review/player.css'].map(read).join('\n'),
     PANELS_JS: ['panels/classic.js', 'panels/panels.js', 'panels/shot-list.js'].map(read).join('\n'),
     FORMAT_CSS: read('editor/format.css') + read('editor/controls.css') + read('speech/sound-row.css'),
-    CHAT_CSS: ['chat.css', 'message/message.css', 'message/from-agent.css', 'work-group/group.css', 'work-group/summaries.css', 'steps/steps.css', 'compaction/view.css', 'context/context.css'].map(read).join('\n'),
+    CHAT_CSS: ['chat.css', 'message/message.css', 'message/from-agent.css', 'subagents/subagents.css', 'work-group/group.css', 'work-group/summaries.css', 'steps/steps.css', 'compaction/view.css', 'context/context.css'].map(read).join('\n'),
     VENDOR: editorRuntime(read),
     KIT_JS: ['kit.js', 'choice-menu.js', 'models/catalog.js', 'models/picker.js', 'models/levels.js'].map(read).join('\n'),
     CLOCK: read('clock.js'),

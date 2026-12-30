@@ -31,9 +31,10 @@ const updates = {
   notice:{handler:'real/silence',task:'LPT-3508'},
   plan_update:waitsFor('LPT-3510'),
   plan_removed:waitsFor('LPT-3510'),
-  subagent_update:{...READER,task:'LPT-3511'},
-  session_message:waitsFor('LPT-3511'),
-  session_message_chunk:waitsFor('LPT-3511'),
+  // Also real/subagents. This one keeps the list of what runs in the background.
+  subagent_update:READER,
+  session_message:{handler:'real/subagents'},
+  session_message_chunk:{handler:'real/subagents'},
   token_usage:{handler:'real/silence',task:'LPT-3513'},
   prompt_suggestions_update:waitsFor('LPT-3514')
 };

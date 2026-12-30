@@ -1,0 +1,27 @@
+/* The subagents that the agent started are rows in one step. Each row leads to the work of one, so it looks as a button. */
+.subagent-list {padding:2px 0 4px}
+.subagent {
+  display:flex;align-items:baseline;gap:9px;width:100%;min-height:27px;padding:0 9px;border-radius:6.6px;
+  color:var(--muted);line-height:27px;text-align:left;white-space:nowrap;
+}
+.subagent:hover {background:var(--hover)}
+.subagent.on {background:var(--selected)}
+.subagent .sender {display:flex;align-self:center;flex:none}
+.subagent strong {flex:0 1 auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
+.subagent .task {flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.subagent time {flex:none;font-variant-numeric:tabular-nums}
+.subagent.failed time {color:var(--err)}
+#main .call.subagents>.call-content {white-space:normal}
+#main .subagent-link {flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+
+/* Its work in the side panel is a text to read, without a field for a message. */
+.subagent-view {overflow:auto}
+.subagent-work {container:steps/inline-size;padding:14px 18px 18px;user-select:text}
+.subagent-part {margin:0 0 14px}
+.subagent-part h3 {margin:0 0 5px;color:var(--muted);font-size:inherit;font-weight:400}
+.subagent-part .md>:first-child {margin-top:0}
+.subagent-part .md>:last-child {margin-bottom:0}
+.subagent-work .work-list {margin:0 0 14px}
+.subagent-state {margin:0 0 10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.subagent-state.errc {color:var(--err)}
+.subagent-note {margin:14px 0 0;padding-top:10px;border-top:1px solid var(--sidebar-rule);color:var(--muted)}

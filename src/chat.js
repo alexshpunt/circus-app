@@ -24,17 +24,24 @@ function turnStyle(i){
 }
 function elapsed(ms){return ms<1000?ms+' ms':(ms/1000).toFixed(1)+' s'}
 const commentButton=()=>`<button data-comment-call title="Comment">${composerIcon('comment')}</button>`;
+// Where a step stands: in the chat (false), in History (true) or in the work of a subagent.
+const APART='apart';
+const placeOfStep=side=>side===APART?'apart-':side?'side-':'inline-';
+// The work of a subagent is in no other column.
+const jumpButton=side=>side===APART?'':`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
+const stepButtons=side=>side===APART?'':commentButton()+jumpButton(side);
 function callHtml(call,i,j,side=false){
-  const key=`${i}-${j}`,id=(side?'side-':'inline-')+key;
+  const key=`${i}-${j}`,id=placeOfStep(side)+key;
+  if(call.subagents)return subagentView.list.stepHtml(call,{id,turn:i,index:j,side,open:call[side===true?'sideOpen':'open']??side!==true});
   const step=describeStep(call),{actions}=step,failed=call.fail||actions.length===1&&actionFailed(actions[0]);
-  const body=stepBody(call,actions);
+  const body=subagentView.list.referencesHtml(call)+stepBody(call,actions);
   const state=call.cancelled?(call.cancelled===true?'Stopped':call.cancelled):call.live?(call.name==='bash'?'running':''):actionTime(call.durationMs,call.exit);
   const facts=esc([step.target,step.scope].filter(Boolean).join(' · '))+(step.error?` · <span class="errc">${esc(step.error.split('\n')[0])}</span>`:'');
-  const notes=(actions.length>1&&step.failed?`<span class="step-failed">${step.failed} failed</span>`:'')+(step.changed?changeCount(step):'');
-  const open=call[side?'sideOpen':'open']??opensItself(step,call);
+  const notes=(actions.length>1&&step.failed?`<span class="step-failed">${step.failed} failed</span>`:'')+(step.changed?changeCount(step):'')+subagentView.list.linksHtml(call);
+  const open=call[side===true?'sideOpen':'open']??opensItself(step,call);
   // Zoom shows only on a clipped step and keeps its place, so it is first: the other buttons stand together.
   const zoom=side?'':`<button data-zoom-call title="Zoom ${esc(call.name)}"><svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg></button>`;
-  const buttons=zoom+commentButton()+`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
+  const buttons=zoom+stepButtons(side);
   return stepOnce(id,`<details class="call ${failed?'failed':''}" id="${id}" data-t="${i}" data-j="${j}" ${open?'open':''}><summary data-tool title="${esc(call.t+' · '+call.name)}" ${failed?'aria-label="Failed: '+esc(step.verb+' '+step.target)+'"':''}>
     <time class="${call.live?'pending':''}">${esc(call.t)}</time>
     <strong>${esc(step.verb)}</strong>${chevron()}<time>${state}</time><span class="argument">${facts}</span>${notes}
@@ -42,12 +49,11 @@ function callHtml(call,i,j,side=false){
     <div class="call-content">${body||`<span>${state} · ${esc(call.t)}</span>`}</div></details>`);
 }
 function thoughtHtml(thought,index,id,side=false){
-  const key=(side?'side-':'inline-')+index+'-'+id;
+  const key=placeOfStep(side)+index+'-'+id;
   const text=esc(thought.text);
-  const jump=`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
   return stepOnce(key,`<details class="thought" id="${key}"${real?'':' title="Simulated thinking"'}><summary><time>${thought.t??stampFor(thought.at)}</time>
     <strong>Thinking</strong>${chevron()}<time></time><span class="argument">${text.replaceAll("**","")}</span>
-    <div class="call-actions">${commentButton()}${jump}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
+    <div class="call-actions">${stepButtons(side)}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
 }
 // A turn has three kinds of steps. The ID tells the kind: a thought is t0, a message of another agent m0, a call 0.
 function stepIn(turn,id){
@@ -65,7 +71,7 @@ function rowTime(row){return row.startedAt??row.timestamp}
 function workRows(turn){
   const unfinished=agentTurn.unfinished(turn),thoughts=turn.thoughts||[];
   const rows=turn.tools.map((c,j)=>({kind:'tool',id:String(j),startedAt:c.at??turnTime(turn,c.t),durationMs:c.durationMs,resultTimestamp:c.end}))
-    .filter(({id})=>unfinished||!turn.tools[id].live);
+    .filter(({id})=>(unfinished||!turn.tools[id].live)&&!turn.tools[id].isStart);
   // The message that woke the agent came at the same time as its work, or just before.
   rows.unshift(...(turn.messages??[]).map((message,j)=>({kind:'delivery',id:'m'+j,timestamp:message.at,delivery:message})));
   for(const [j,thought] of (turn.thinking?thoughts.slice(0,-1):thoughts).entries()){
@@ -125,6 +131,7 @@ function agentHtml(groups,turn,index){
 }
 $('main').addEventListener('click',event=>{
   const b=event.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-subagent')){event.preventDefault();return subagentView.open(b.dataset.subagent)}
   if(b.hasAttribute('data-copy-thought'))return copy(b.closest('.thought').querySelector('em').textContent);
   if(b.hasAttribute('data-jump-call')){event.preventDefault();return jumpStep(b.closest('.call,.thought'))}
   if(b.matches('[data-copy-message],[data-open-sender]')){event.preventDefault();return agentMessages.press(b)}

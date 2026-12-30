@@ -56,7 +56,7 @@ function createDisk(folder,files) {
 }
 
 // Runs in the page. The programs of the user are on this computer only.
-function playApp({reply,extensions,talks:first,part}) {
+function playApp({reply,extensions,talks:first,part,pages}) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview;
   window.asked = [];
@@ -144,7 +144,7 @@ function playApp({reply,extensions,talks:first,part}) {
     }
     const transcripts = JSON.parse(sessionStorage.getItem('transcripts')) ?? {};
     if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) :
-      {updates:[],before:null,transcripts:Object.values(transcripts[message.session] ?? {}),entries:entriesOf(message.session)}});
+      {updates:pages[message.session] ?? [],before:null,transcripts:Object.values(transcripts[message.session] ?? {}),entries:entriesOf(message.session)}});
     if (message.op === 'entry') {
       if (window.entryFails) return send({op:'error',id:message.id,message:window.entryFails});
       window.addEntry(message.session,message.entry.type,message.entry.data);
@@ -248,14 +248,15 @@ function playApp({reply,extensions,talks:first,part}) {
  * While window.startFails has a text, none starts. playApp({op:'leave_shell',terminal,code}) ends the program of one.
  * addEntry(session, type, data) stores data of an extension, as an agent or another window does. While window.entryFails has a
  * text, the page cannot store any. runCommand(argv) of the check answers for hc.
+ * `pages` has the updates that the host stored for a session by its ID, such as for that of a subagent.
  * `part` is how many messages of a talk come at once: the chat asks for the older ones.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.
  */
-async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},part,session,start}) {
+async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talks = {},part,pages = {},session,start}) {
   await page.route('https://runner.invalid/extensions/**',route =>
     route.fulfill({body:extensions[new URL(route.request().url()).pathname.split('/')[2]],contentType:'text/javascript'}));
-  const played = {reply,talks,part,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
+  const played = {reply,talks,part,pages,extensions:Object.keys(extensions).map(name => ({name,title:name,scripts:[`/extensions/${name}/v1/index.js`]}))};
   await page.exposeFunction('answerDisk',async (machine,request) => {
     if (slowness) await new Promise(resolve => setTimeout(resolve,slowness));
     try {

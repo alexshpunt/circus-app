@@ -207,6 +207,15 @@
   "real/context": [
     "../../real/context.js"
   ],
+  "real/subagents": [
+    "../../real/subagents.js"
+  ],
+  "subagents/list": [
+    "../../subagents/list.js"
+  ],
+  "subagents/view": [
+    "../../subagents/view.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],

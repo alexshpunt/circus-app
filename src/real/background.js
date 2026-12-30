@@ -46,7 +46,8 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
   }
   function agentEntry(id) {
     const {title,capabilities,at} = subagents.get(id);
-    return {id,kind:'subagent',name:title || 'Subagent',command:'',machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:toClock(at)};
+    // The step with the list of the subagents knows it by its session.
+    return {id,call:id,kind:'subagent',name:title || 'Subagent',command:'',machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:toClock(at)};
   }
   function knowSubagent(id, at) {
     if (!subagents.has(id)) subagents.set(id,{at});

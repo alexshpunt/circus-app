@@ -48,7 +48,9 @@ function workHtml(group,turn,index){
     const label=call.progress?`<div class="work-progress"><time>${esc(call.progressAt||call.t)}</time><span>·</span><em>${esc(call.progress)}</em></div>`:'';
     return label+stepHtml(turn,index,id);
   });
-  const heading=workHeading(group,turn.started),summary=live?unfinishedWork:workSummary(turn,group);
+  // The folded work still tells about those that helped.
+  const helpers=live?0:group.memberIds.reduce((sum,id)=>sum+(stepIn(turn,id).subagents?.length??0),0);
+  const heading=workHeading(group,turn.started)+(helpers?' · '+counted(helpers,'subagent'):''),summary=live?unfinishedWork:workSummary(turn,group);
   const duration=live?spentTime(turn):workDuration(heading);
   return workGroupHtml({key,heading,summary,duration,rows,live,open:preference.open??live});
 }

@@ -434,7 +434,7 @@ const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
 const firstTurn=()=>real?.conversation.first??0;
-const turnOf=number=>turns[number-firstTurn()];
+const turnOf=number=>turns[number-firstTurn()]??subagentView.turnOf(number);
 function renderTurn(x,i){
   const chat=$('chat'),act=$('activity');
   if(!chat.children[i]){
