@@ -9,7 +9,7 @@
 #chat { flex: 1 1 auto; min-width: 0; }
 @media (max-width: 680px) { #main #activity, #main .divider, body #main button[title="Go to in Activity"] { display: none; } .dockwrap .chip { min-width: 0; overflow: hidden; } }
 #activity { flex: none; width: 40%; min-width: 280px; padding-top: 8px; }
-.divider { flex: none; width: 24px; position: relative; cursor: col-resize; display: flex; justify-content: center; }
+.divider { flex: none; width: 24px; position: relative; cursor: var(--cursor-column); display: flex; justify-content: center; }
 .divider::before { content: ""; position: absolute; top: 34px; bottom: var(--dock-space); left: 11px; width: 3px; border-radius: 2px; background: var(--divider); }
 .divider:hover::before, .divider.drag::before { background: var(--input); }
 .divider .iconbtn { position: relative; margin-top: 4px; z-index: 1; }
@@ -128,7 +128,7 @@ body:not(.home) .dockwrap{padding-bottom:10px}
   .options .place{flex-basis:100%}
 }
 .launch-error{margin:22px 16px 0 0;display:grid;justify-items:start;gap:8px}
-.launch-error strong{font-weight:600;color:var(--err)}
+.launch-error strong{font-weight:600;color:var(--err);overflow-wrap:anywhere}
 .launch-error .minibtn{border-radius:6px;margin-right:6px}
 .home #sessionInfo{display:none}
 #sessionInfo,.location,.metrics,#sessionInfo span{display:flex;align-items:center}
@@ -173,7 +173,7 @@ body.markdown.editing #rich{max-height:none}
 body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:64px}
 body.markdown:not(.editing) .ProseMirror .resource :is(video,audio){display:none}
 body.editing #rich{flex:1;min-height:0}
-.ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;line-height:1.55;cursor:text}
+.ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;line-height:1.55;cursor:var(--cursor-text)}
 .ProseMirror-selectednode{outline:2px solid var(--text)}
 /* Only the pictures of the text: a row in a reply also has the icon of its agent. :where() keeps the weight of the rule. */
 .ProseMirror img:not(.ProseMirror-separator),.md img:where(:not(.harness)){max-width:min(100%,520px);max-height:300px;object-fit:contain;vertical-align:middle;border-radius:8px;margin-block:5px}

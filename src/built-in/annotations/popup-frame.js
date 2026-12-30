@@ -46,7 +46,7 @@ module.exports=function popupFrame(box,changed){
     const side=near(e.clientX-frame.left,corner)?'left':near(frame.right-e.clientX,corner)?'right':'';
     return [side,(bottom||side&&corner===14)&&'bottom'].filter(Boolean).join(' ');
   }
-  const cursors={left:'ew-resize',right:'ew-resize',bottom:'ns-resize','left bottom':'nesw-resize','right bottom':'nwse-resize'};
+  const cursors={left:'var(--cursor-column)',right:'var(--cursor-column)',bottom:'var(--cursor-row)','left bottom':'var(--cursor-corner-left)','right bottom':'var(--cursor-corner)'};
   box.addEventListener('pointermove',e=>{if(!e.buttons)box.style.cursor=cursors[edgeAt(e)]||''});
   function drag(e){
     const zoom=box.getBoundingClientRect().width/box.offsetWidth,edge=edgeAt(e),run=start()[edge?'resize':'move'];

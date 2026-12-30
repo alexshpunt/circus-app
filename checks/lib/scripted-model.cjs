@@ -9,7 +9,8 @@ const textOf = content => typeof content === 'string' ? content : content.map(pa
  * Returns {address, answer, asked, known, close}.
  * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
  * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
- * parts, which can be promises too. After the command the model says "Done". An answer to an unknown message is "Unknown".
+ * parts, which can be promises too. After the command the model says "Done". The part {refuse: text} fails the request with
+ * this text, and the agent does not try it again. An answer to an unknown message is "Unknown".
  * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
  * known: all messages of the user and of the agent in each request.
  */
@@ -21,6 +22,11 @@ async function startModel() {
     known.push(messages.filter(({role,content}) => content && (role === 'user' || role === 'assistant')).map(({content}) => textOf(content)));
     const isAfterCall = messages.at(-1).role === 'tool';
     const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
+    const {refuse} = parts.find(part => part?.refuse) ?? {};
+    if (refuse) {
+      response.writeHead(400,{'content-type':'application/json'});
+      return response.end(JSON.stringify({error:{message:refuse,type:'invalid_request_error'}}));
+    }
     const send = (delta, finish_reason = null) => response.write(`data: ${JSON.stringify({id:'answer',object:'chat.completion.chunk',created:0,model:'scripted',choices:[{index:0,delta,finish_reason}]})}\n\n`);
     response.writeHead(200,{'content-type':'text/event-stream'});
     send({role:'assistant',content:''});

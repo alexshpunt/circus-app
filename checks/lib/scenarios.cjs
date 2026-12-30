@@ -1,0 +1,38 @@
+// Plays the scenarios of a check with real agents, some of them at the same time: most of their time is a wait for the programs.
+const assert = require('node:assert/strict');
+const {startApp} = require('./real-app.cjs');
+
+// Each scenario has a core, an agent and a page. More of them at once make the machines of CI slower than the waits are long.
+const AT_ONCE = 3;
+
+/**
+ * scenarios: {name: play(circus)}. Each one gets a Circus of its own from startApp(), so they do not meet. All play, also after
+ * a failure, and then the check fails. The first argument of the check plays only the scenarios with these words.
+ * name: of the check, for the pictures of failures. isError(message): the messages of the console that are a failure.
+ */
+module.exports = async function playScenarios(browser,scenarios,{name:check,isError = () => false}) {
+  const [only] = process.argv.slice(2),failed = [];
+  const queue = Object.entries(scenarios).filter(([name]) => !only || name.includes(only));
+  async function playOne(name,play) {
+    const errors = [],start = Date.now();
+    let circus;
+    try {
+      circus = await startApp(browser);
+      circus.page.on('pageerror',error => errors.push(error.stack));
+      circus.page.on('console',message => {if (isError(message)) errors.push(message.text())});
+      await play(circus);
+      assert.deepEqual(errors,[]);
+      console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
+    } catch (error) {
+      failed.push(name);
+      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus?.model.asked)?.slice(0,2000)}\n${error.stack}`);
+      if (process.env.SHOTS) await circus?.page.screenshot({path:`${process.env.SHOTS}/${check}-${name.replaceAll(' ','-')}.png`}).catch(() => {});
+    } finally {
+      await circus?.close();
+    }
+  }
+  await Promise.all(Array.from({length:AT_ONCE},async () => {
+    while (queue.length) await playOne(...queue.shift());
+  }));
+  assert.deepEqual(failed,[],'Some scenarios failed');
+};

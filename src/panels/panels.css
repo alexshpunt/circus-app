@@ -80,7 +80,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 #findPanel {margin-left:auto}
 #findPanel + #expandPanel {margin-left:-4px}
 .compact-pane #expandPanel {display:none}
-#divider {display:block;position:relative;grid-area:1/2/-1/3;background:var(--rule);touch-action:none;cursor:col-resize;z-index:8;user-select:none}
+#divider {display:block;position:relative;grid-area:1/2/-1/3;background:var(--rule);touch-action:none;cursor:var(--cursor-column);z-index:8;user-select:none}
 /* Above the bars, the drawing tools and the file tree of the panel, so that none of them takes the pointer here. */
 #divider::after {content:'';position:absolute;inset:0 calc(var(--grip-room) * -1)}
 #divider:is(:hover,:focus-visible,.drag) {outline:1px solid var(--panel-accent);outline-offset:0;background:var(--panel-accent)}

@@ -20,3 +20,15 @@ The user can describe the kinds of helpers with their models in [Settings → Wo
 - **A fork by the user is no helper.** It stands beside its source, because the user works in both.
 
 A chat with its first helper is folded, because a row that the user reads must not grow by itself. Undo brings the chats back asleep. A helper whose owner is open in another window stays out of this window. One without a known owner stands at the top level.
+
+## Folded projects
+
+A folded project has the same second line, with an icon for each of its chats. Before, its row had only the most urgent state, so the user saw that somebody works there, but not who and how many, and had to unfold the project to open a chat.
+
+- **The next level only.** A chat stands for its helpers, and a project inside is one icon with the most urgent state in it. Hidden and archived chats and projects without chats have no icon. A project without any icon has no line.
+- **A press on a chat opens it, and the project stays folded.** The icon of the open chat is blue. A press in that chat and a new start of the window do not unfold the project either. Every other way to a chat, such as the search, still unfolds it.
+- **A press on a project inside** unfolds the way to it, because a project has no view of its own.
+- **Sleeping chats are gray and go into +5 first.** A project can keep many of them for weeks. A line with only the active chats would come and go, and the list would jump.
+- **The row itself stays plain,** as the row of an owner does. The light, the motion and the words, such as **1 needs you**, are in the line.
+- **Hidden and the archive have no such line,** because what is there is out of the way.
+- **Settings → Projects** has **Second line**, the default, and **Name only**, because the line costs 22 px for each project. Then the row has the light of its most urgent chat. There is no stack of cards: it adds only a number to the plain row. The choice is not that of the helpers, because the user can want one without the other. It holds for all windows.

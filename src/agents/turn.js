@@ -1,11 +1,12 @@
 // The agent of one chat: what it does now, what stops it and how it goes on. The facts stay in the last
 // turn, so that a saved chat continues from them. The player of the prototype does the simulated work.
-const {agentOf,faults,doing} = require('agents/state');
+const {agentOf,faultOf,doing} = require('agents/state');
 const {nowHtml,nowTextHtml,faultHtml,askHtml} = require('agents/views');
 const {createTroupe} = require('agents/performers');
 const samples = require('agents/samples');
 
-// A chat with a real agent gives live: what an answer and a new try do there.
+// A chat with a real agent gives live: what an answer, a restart after an exit and more work after a failure of the
+// model do there.
 module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,asleep:startAsleep,live}) {
   let asleep = !!startAsleep,beat;
   const last = () => player.turns().at(-1);
@@ -105,8 +106,12 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
   }
   function retry() {
     const turn = last();
+    if (live && turn.fault !== 'exit') {
+      asleep = false;
+      return live.goOn();
+    }
     delete turn.fault;
-    if (live) return live.retry();
+    if (live) return live.restart();
     asleep = false;
     if (!turn.idle) return goOn(turn);
     delete turn.idle;
@@ -156,8 +161,9 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       const starts = asleep || turn?.fault === 'exit';
       asleep = false;
       if (turn?.fault) {
-        turn.notice = faults[turn.fault] + '.';
+        turn.notice = turn.reason ?? faultOf(turn) + '.';
         delete turn.fault;
+        delete turn.reason;
       }
       return starts;
     },
@@ -174,7 +180,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       if (this.connecting()) return nowHtml({state:'working',step:player.step(turn)},{harness:player.harness()});
       const agent = currentAgent();
       if (turn.streaming) return '';
-      if (turn.fault) return faultHtml(agent,turn.fault === 'exit' ? 'Restart the agent' : 'Try again');
+      if (agent.state === 'failed') return faultHtml(agent,turn.fault === 'exit' ? 'Restart the agent' : 'Try again');
       if (agent.state !== 'working') return '';
       // The time belongs to the work of the turn, not to the start of the agent before it.
       return nowHtml(agent,{harness:player.harness(),duration:player.launching() ? '' : duration}) + nowTextHtml(player.text(turn));

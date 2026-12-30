@@ -62,7 +62,8 @@ function replace(old, next) {
 
 function patchNode(old, next) {
   // Saved summaries are immutable. Leave lazily rendered Markdown and manual folds intact.
-  if (old.id && old.id === next.id && old.matches('.compact')) return;
+  // Only the button to the first kept message can come later.
+  if (old.id && old.id === next.id && old.matches('.compact')) return patchChildren(old.querySelector('.compact-actions'),next.querySelector('.compact-actions'));
   // The player of several recordings, see speech/pieces.js.
   if (old.matches?.('.joined-sound') && next.matches?.('.joined-sound')) return;
   // They stand between the parts of a message and come back after the change, see speech/transcripts.js.
