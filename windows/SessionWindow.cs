@@ -52,6 +52,9 @@ internal sealed class SessionWindow : WindowFrame
 
     bool Maximized => WindowState == FormWindowState.Maximized;
 
+    static bool IsOwnFile(string address) =>
+        address.StartsWith("blob:" + Home, StringComparison.Ordinal) || address.StartsWith("data:image/", StringComparison.Ordinal);
+
     async void Initialize(object? sender, EventArgs e)
     {
         try
@@ -69,7 +72,8 @@ internal sealed class SessionWindow : WindowFrame
             web.Settings.IsStatusBarEnabled = false;
             web.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
             web.NewWindowRequested += (_, args) => args.Handled = true;
-            web.DownloadStarting += (_, args) => args.Cancel = true;
+            // Our own page saves exports as a blob and pictures as data. WebView2 shows the saved file with a link to its folder.
+            web.DownloadStarting += (_, args) => args.Cancel = !IsOwnFile(args.DownloadOperation.Uri);
             // Only our own page can record a voice message.
             web.PermissionRequested += (_, args) => args.State =
                 args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri.TrimEnd('/') + "/" == Home
