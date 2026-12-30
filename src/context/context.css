@@ -45,6 +45,7 @@
 #usageContext .context-name>b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 #usageContext .context-item .context-name>b{font-weight:400;flex:0 1 auto;min-width:40px}
 #usageContext .context-name>span:not(.chevron){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#usageContext .context-name>small{flex:none;font-size:inherit;color:var(--ink-secondary)}
 #usageContext :is(.context-size,.context-share){flex:none;text-align:right;color:var(--ink-secondary)}
 #usageContext .context-size{min-width:42px}
 #usageContext .context-share{min-width:44px;color:var(--muted)}
@@ -52,3 +53,4 @@
 #usageContext .context-items{margin:0 0 8px 4px;padding-left:12px;border-left:1px solid var(--hairline)}
 #usageContext pre{margin:2px 0 8px;padding:6.6px 8.8px;border-radius:6.6px;overflow-wrap:anywhere;user-select:text;font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none;color:var(--ink-secondary);background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
 #usageContext p{margin:14px 0 0;color:var(--muted)}
+#usageContext .context-item p{margin:2px 0 6.6px}

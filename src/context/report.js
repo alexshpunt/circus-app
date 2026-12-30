@@ -2,8 +2,8 @@
 const contextReport=(()=>{
   const PARTS={prompt:'System prompt',tools:'Tools',files:'Instruction files',skills:'Skills',talk:'Conversation',results:'Tool results'};
   const nameOf=({role,name})=>({user:'You',assistant:HH().name,thinking:'Thinking',summary:'Summary'})[role]??name;
-  // A message has no other short text than its first words.
-  const detailOf=(kind,{detail,text})=>detail??(kind==='talk'?text.slice(0,200):undefined);
+  // A message has no other short text than its first words. A provider can count thinking that it does not show.
+  const detailOf=(kind,{detail,role,text})=>detail??(role==='thinking'&&!text?'Text hidden':kind==='talk'?text.slice(0,200):undefined);
   const total=items=>items.reduce((sum,{tokens})=>sum+tokens,0);
   const bySize=(a,b)=>b.tokens-a.tokens;
   let last,drawn;
