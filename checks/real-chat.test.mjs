@@ -4,6 +4,7 @@ import test from 'node:test';
 import { load } from './load-modules.mjs';
 
 const createRealChat = load('real/chat');
+const {agentOf} = load('agents/state');
 
 const MODEL = {id:'model',category:'model',type:'select',currentValue:'small',options:[{value:'small',name:'Small'}]};
 
@@ -175,6 +176,48 @@ test('a restart ends only the process of its own session',async () => {
   await real.send('Hello');
   await real.restart();
   assert.deepEqual(asked.slice(2),[['session/close','s1'],['session/resume','s1']]);
+});
+
+// A chat whose model failed at the message of the user.
+async function failed() {
+  const one = chat({options:[MODEL]}),{real} = one;
+  const update = (sessionUpdate, fields) => one.tell({method:'session/update',params:{update:{sessionUpdate,...fields}}});
+  await real.send('Count the mugs');
+  update('state_update',{state:'idle',stopReason:'error',error:{message:'The model refused'}});
+  return {...one,
+    takes() {
+      update('state_update',{state:'running'});
+      update('user_message',{messageId:'u2',content:[{type:'text',text:one.prompts.at(-1).text}]});
+    },
+    state:() => agentOf(real.conversation.turns.at(-1),{running:real.conversation.isBusy()}).state};
+}
+
+test('more work after a failure of the model does not send the message of the user again',async () => {
+  const {real,asked,prompts,state,takes} = await failed();
+  assert.equal(state(),'failed');
+  const pressed = Promise.all([real.goOn(),real.goOn()]);
+  assert.equal(state(),'working','the button stays while the agent gets the request');
+  await pressed;
+  takes();
+  assert.equal(state(),'working');
+  assert.deepEqual(asked,[['session/new','s1'],['session/prompt','s1'],['session/prompt','s1']]);
+  const [{text},request] = prompts;
+  assert.equal(text,'Count the mugs');
+  assert.ok(!request.text.includes(text));
+  assert.equal(request._meta['app.circus/fromCore'],true);
+  const [first,second] = real.conversation.turns;
+  assert.deepEqual([first.user,first.notice,second.user,second.messages.length],[text,'The model refused','',1]);
+});
+
+test('a request for more work that does not arrive leaves the failure with its button',async () => {
+  const {real,answers,failures,prompts,state,takes} = await failed(),answer = answers['session/prompt'];
+  answers['session/prompt'] = () => {throw new Error('The agent is busy')};
+  await real.goOn();
+  assert.deepEqual([state(),failures,real.conversation.returned.length],['failed',['The agent is busy'],0]);
+  answers['session/prompt'] = answer;
+  await real.goOn();
+  takes();
+  assert.deepEqual([state(),prompts.length],['working',2]);
 });
 
 test('a message that cannot go out comes back with the reason',async () => {

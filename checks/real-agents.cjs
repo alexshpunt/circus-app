@@ -408,6 +408,34 @@ const scenarios = {
     assert.deepEqual(model.asked,['How many mugs?','And spoons?','And plates?']);
   },
 
+  async 'the work goes on after a failure of the model'({app,chat,model,reload}) {
+    const failure = app.locator('#chat .launch-error'),again = failure.getByRole('button',{name:'Try again'});
+    const failedRow = app.locator('#projects .row.s-failed').filter({hasText:'Failed'});
+    model.answer('How many mugs?',{refuse:'The mugs are too hot for this model.'});
+    model.answer('from="Circus"','There are twelve mugs.');
+    const looks = async () => {
+      await failure.filter({hasText:'The mugs are too hot for this model.'}).waitFor();
+      await failedRow.waitFor();
+      assert.equal(await failure.count(),1);
+    };
+    await chat.open();
+    await chat.send('How many mugs?');
+    await looks();
+    await reload();
+    await looks();
+    if (process.env.SHOTS) await app.locator('body').page().screenshot({path:process.env.SHOTS + '/model-failed.png'});
+    await again.focus();
+    await again.press('Enter');
+    await chat.answered('There are twelve mugs.');
+    assert.equal(await failure.count(),0);
+    await failedRow.waitFor({state:'detached'});
+    if (process.env.SHOTS) await app.locator('body').page().screenshot({path:process.env.SHOTS + '/model-went-on.png'});
+    assert.deepEqual(await app.locator('#chat .bubble:visible').allInnerTexts(),['How many mugs?']);
+    // The agent has the message one time, and the same session.
+    const known = model.known.at(-1);
+    assert.deepEqual([known.filter(text => text.includes('How many mugs?')).length,known.at(-1).includes('from="Circus"'),model.asked.length],[1,true,2]);
+  },
+
   async 'a stop leaves the messages that wait'({app,chat,model}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','I count ',rest.promise,'twelve mugs.');
