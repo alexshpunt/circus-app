@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {openView} = require('./lib/panel.cjs');
 const {chromium} = require('./lib/browser.cjs');
+const {waitForPicking} = require('./lib/live-pages.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {reloadNative} = require('./lib/native.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
@@ -138,6 +139,7 @@ async function main() {
   await until('The text has no mark',async () => await look('#lead') !== clean);
   assert.equal(await count.innerText(),'1');
   await files$('.inspect').click();
+  await waitForPicking(site);
   // A shield over the page takes the press, so the page does not get it.
   const lantern = await site.locator('#lantern').boundingBox();
   await page.mouse.move(lantern.x + 50,lantern.y + 50);

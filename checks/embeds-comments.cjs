@@ -2,6 +2,7 @@
 // a sound. A page keeps the state that the user gave it, and a comment on a file is also in Files.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
+const {waitForPicking} = require('./lib/live-pages.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
@@ -121,6 +122,7 @@ let failed;
   await mockup.locator('#pro').click();
   await isPro();
   await live.locator('.inspect').click();
+  await waitForPicking(mockup);
   const pro = await mockup.locator('#pro').boundingBox();
   await page.mouse.move(pro.x + 6,pro.y + 6);
   await page.mouse.click(pro.x + 6,pro.y + 6);

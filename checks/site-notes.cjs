@@ -2,6 +2,7 @@
 // but its own, and its script looks for the script of the app.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
+const {waitForPicking} = require('./lib/live-pages.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {openNative} = require('./lib/native.cjs');
 const {openView} = require('./lib/panel.cjs');
@@ -118,6 +119,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   // An element can be marked. The site does not get the press.
   const presses = (await site.evaluate(() => seen.length));
   await shown('.inspect').click();
+  await waitForPicking(site);
   const image = await boxOf(site,'img');
   await site.mouse.move(image.x + 50,image.y + 50);
   await shot('pick',site);
