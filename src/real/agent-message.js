@@ -51,7 +51,15 @@ function readQuote(quote) {
   const text = quote.replace(STAMP,''),tag = /^<hc(?: from="([^"]*)")?[^>]*>/.exec(text);
   if (!tag) return undefined;
   const name = tag[1] === undefined ? 'Circus Core' : readSender(tag[1]).name || 'Another agent';
-  return {name,text:text.slice(tag[0].length).replace(/<\/hc>$/,'').trim()};
+  return {name,text:text.slice(tag[0].length).replace(/<\/(?:hc?>?)?$/,'').trim()};
 }
 
-module.exports = Object.assign(readAgentMessages,{readQuote,ADDRESS});
+/**
+ * The title of a chat without the tag. The host names a chat after its first message until the agent gives it a title,
+ * and cuts the name. Nothing if only the tag is left.
+ */
+function readTitle(title) {
+  return /^<hc[ >]/.test(title?.replace(STAMP,'')) ? readQuote(title)?.text || undefined : title;
+}
+
+module.exports = Object.assign(readAgentMessages,{readQuote,readTitle,ADDRESS});

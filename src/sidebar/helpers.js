@@ -1,4 +1,7 @@
 // An agent can start chats for its own work. Such a helper stands under the chat that asked for it, its owner.
+const {readTitle} = require('real/agent-message');
+/** The name of a chat from the host or from an earlier version, which kept the tag of the first message in it. */
+const chatNameOf = title => title && (readTitle(title) ?? 'New helper');
 const ownerOf = chat => chat.parent.type === 'topic' ? chat.parent : null;
 const projectOf = chat => ancestors(chat).findLast(place => place.type !== 'topic');
 // The chats of a project with their helpers, without the projects inside it.
@@ -84,7 +87,8 @@ function attachUnder(owner, chat) {
   attach(owner,chat);
   owner.expanded = expanded;
 }
-function attachHelper(owner, {agent,session,folder,title}, machine) {
+function attachHelper(owner, {agent,session,folder,title:told}, machine) {
+  const title = chatNameOf(told);
   // Without a machine the chat takes its default, this computer.
   const stored = {title,real:{session},state:{...(machine && {machine}),harness:agent,folder}};
   const chat = topic(title ?? 'New helper',folder,{harness:agent,stored});
