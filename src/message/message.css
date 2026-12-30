@@ -11,7 +11,7 @@
 /* The user edits this message: the field stands in its place. */
 #chat .edits>:is(.u-wrap,.acts){display:none}
 .message-edit{display:grid;gap:8.8px;margin-bottom:8.8px}
-.message-edit small{flex:1 1 240px;color:var(--muted);font-size:12px;line-height:17px;overflow-wrap:anywhere}
+.message-edit small{flex:1 1 240px;color:var(--muted);overflow-wrap:anywhere}
 .message-edit small.failed{color:var(--err)}
 .message-edit[inert]{opacity:.65}
 /* What the user said, below the player of a voice message. */

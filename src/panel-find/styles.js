@@ -5,7 +5,7 @@ module.exports = require('find-field')+`
 .panel-search-head {padding:var(--edge-gap)}
 .panel-search-list {flex:1;min-height:0;overflow:auto;padding:0 var(--edge-gap) var(--edge-gap);outline:none}
 .panel-search-list>.fold-card {margin-bottom:8px}
-.panel-search .card-name {font:600 13.2px/18px 'Segoe UI',system-ui,sans-serif}
+.panel-search .card-name {font:var(--font-body);font-weight:600}
 .panel-search-list>.find-note {padding:4px 8px}
 .panel-search-list>.find-note span {white-space:normal}
 .panel-search .card-body {display:grid;gap:4px;padding:0 4px 4px 32px}

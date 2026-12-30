@@ -17,11 +17,11 @@ body:not(.home) #main.split:not(.compact-pane) {
 #main.split:not(.noact) #activity,#main.documents #documents {display:block}
 #main #activity {overflow:auto;overscroll-behavior:contain}
 #documents {padding:0;background:var(--bg)}
-#documents article {height:100%;padding:18px 22px;overflow:auto;scrollbar-width:thin;font:13.2px/1.5 'Segoe UI',system-ui,sans-serif;overflow-wrap:anywhere}
+#documents article {height:100%;padding:18px 22px;overflow:auto;scrollbar-width:thin;font:var(--font-body);overflow-wrap:anywhere}
 #documents article:focus {outline-offset:-2px}
-#documents pre {white-space:pre-wrap;font:13px/1.5 var(--mono)}
+#documents pre {white-space:pre-wrap;font:var(--font-code)}
 #documents h1:not(.answer-page *) {margin:0 0 15px;font-size:18px}
-#documents h2:not(.answer-page *) {margin-top:20px;font-size:14px}
+#documents h2:not(.answer-page *) {margin-top:20px;font:var(--font-title)}
 #chat :is(a[href="#shot-list"],a[href^="#pricing-"]) {color:var(--panel-accent);font-weight:600;text-underline-offset:3px}
 #chat a[href="#shot-list"]:before {content:'';display:inline-block;width:12px;height:14px;vertical-align:-2px;margin-right:5px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 1h6l4 4v10H2zM8 1v4h4M4 8h6M4 11h5'/%3E%3C/svg%3E") center/contain no-repeat}
 
@@ -41,7 +41,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 
 .pane-head {zoom:var(--caption-scale,1);box-sizing:border-box;height:var(--bar-height);display:flex;align-items:center;min-width:0;gap:4px;padding-inline:calc(var(--edge-gap) + 5px) 12px;border-bottom:1px solid var(--head-rule);background:var(--chat-tint,none) var(--head-strip);user-select:none}
 #chatHeader {grid-area:1/1}
-#paneTitle {font:600 14px/20px 'Segoe UI',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+#paneTitle {font:var(--font-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
 #sidebarToggle svg,#main :is(#actToggle,#closePane) svg {
   fill:none;
   stroke:currentColor;

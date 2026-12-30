@@ -17,7 +17,7 @@ module.exports = `
 .queue-ask {color:var(--muted)}
 .queue-text>.queue-ask {flex:0 6 auto;min-width:min(38%,170px);max-width:max-content}
 .queue-text>.queue-say {flex:0 1 auto;min-width:60px}
-.queue-when {flex:none;color:var(--muted);font-size:12.5px}
+.queue-when {flex:none;color:var(--muted);}
 .queue-tools {flex:none;display:flex}
 .queue-row.open {align-items:flex-start}
 .queue-row.open .queue-text {display:block;padding:8.6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -30,7 +30,7 @@ module.exports = `
 .queue-undo:hover {background:var(--raised-hover)}
 .queue-undo:focus-visible {outline:2px solid var(--focus,var(--accent))}
 .queue-edit {flex:1;min-width:0;display:grid;gap:7px;padding:8px 5px 8px 0}
-.queue-edit small {flex:1 1 140px;color:var(--muted);font-size:12.5px;line-height:17px}
+.queue-edit small {flex:1 1 140px;color:var(--muted);}
 .queue-edit[inert] {opacity:.65}
 .queue-row:has(>.queue-edit) {align-items:flex-start}
 @container (max-width:560px) {

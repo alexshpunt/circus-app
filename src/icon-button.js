@@ -27,7 +27,7 @@ ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#c
    in the same place without a plate. */
 :is(.head-name.head-name,.circus-brand.circus-brand) {
   box-sizing:border-box;flex:none;display:flex;align-items:center;gap:8px;height:32px;min-height:0;margin:0 0 0 -8px;padding:var(--named-padding);
-  border:0;background:none;color:var(--text);cursor:pointer;font:600 14px/20px "Segoe UI",system-ui,sans-serif;white-space:nowrap;
+  border:0;background:none;color:var(--text);cursor:pointer;font:var(--font-title);white-space:nowrap;
 }
 .circus-brand.circus-brand {cursor:default}
 .head-name.head-name:focus-visible {outline:none}

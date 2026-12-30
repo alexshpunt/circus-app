@@ -36,7 +36,7 @@ exports.css = `
 .fold-card>summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .fold-card>summary>.card-name {min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .fold-card>summary>.chevron {margin-left:-2px}
-.fold-card>summary>small {flex:1;min-width:64px;overflow:hidden;color:var(--ink-secondary);font-size:12px;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.fold-card>summary>small {flex:1;min-width:64px;overflow:hidden;color:var(--ink-secondary);text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .fold-card>.card-body {padding:4px 12px 12px}
 .fold-card.carrier {background-color:color-mix(in srgb,var(--card-tint,var(--chrome)) var(--card-share,50%),var(--bg));${exports.carrier('36px')}}
 .fold-card.carrier>summary {padding-inline:8px}

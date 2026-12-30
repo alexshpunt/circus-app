@@ -15,7 +15,7 @@
 .film-bar .review-bar {border:0;padding:0 0 4px;gap:0}
 .film-bar button {flex:none}
 .film-bar [data-run] {padding:0}
-.film-time,.film-frame {color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+.film-time,.film-frame {color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .film-time {margin-left:6px}
 .film-frame {margin-left:10px}
 .film-bar b {display:inline-block;font-weight:500;color:var(--text);text-align:right}

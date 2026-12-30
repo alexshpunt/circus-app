@@ -4,7 +4,7 @@
 const css = `
 .field-row {
   margin-bottom:8px;border-radius:6px;overflow:hidden;box-shadow:var(--raised-edge);
-  background:linear-gradient(var(--raised-fill) 0 0) var(--bg);color:var(--text);font:13.2px/19px 'Segoe UI',system-ui,sans-serif;
+  background:linear-gradient(var(--raised-fill) 0 0) var(--bg);color:var(--text);font:var(--font-body);
 }
 .field-row>.view-row {list-style:none;background:none;box-shadow:none}
 .field-row>.view-row::-webkit-details-marker {display:none}

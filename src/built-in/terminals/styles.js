@@ -23,7 +23,7 @@ module.exports = `
 .term-screen.reads-only .term-cursor.term-cursor {background:var(--term-cell-bg,transparent);color:var(--term-cell-fg,inherit);box-shadow:none;outline:1px solid var(--term-cursor);animation:none}
 .term-latest {position:absolute;left:50%;bottom:10px;z-index:5;translate:-50%;height:28px;padding:0 12px;border:0;border-radius:6px;background:color-mix(in srgb,var(--term-fg) 12%,var(--term-bg));color:var(--term-fg);box-shadow:0 0 0 1px color-mix(in srgb,var(--term-fg) 14%,transparent),0 3px 10px #0003;font:inherit;cursor:pointer}
 .term-latest:hover {background:color-mix(in srgb,var(--term-fg) 20%,var(--term-bg))}
-.term-foot {display:flex;flex:none;align-items:baseline;min-height:32px;padding:6px 8px 6px 12px;border-top:1px solid var(--divider);color:var(--ink-secondary);font-size:13.2px;line-height:18.7px;white-space:nowrap}
+.term-foot {display:flex;flex:none;align-items:baseline;min-height:32px;padding:6px 8px 6px 12px;border-top:1px solid var(--divider);color:var(--ink-secondary);font:var(--font-body);white-space:nowrap}
 .term-foot>span {flex:1;margin-right:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .term-foot.failed>span {color:var(--err)}
 /* The plate of an icon button begins 2px inside its box. */
@@ -39,7 +39,7 @@ module.exports = `
 .term-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 16px}
 .term-side {display:grid;gap:6px;min-width:0}
 .term-side>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.term-side small {color:var(--muted);font-size:13px}
+.term-side small {color:var(--muted)}
 .term-side .settings-pick {width:100%;max-width:none}
 .term-side .settings-value>span:first-child {display:flex;align-items:center;gap:8px}
 .term-sample {padding:10px 12px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--divider)}
@@ -48,5 +48,5 @@ module.exports = `
 .term-swatch.term-swatch {flex:none;display:flex;align-items:center;gap:3px;height:18px;padding:0 5px;border-radius:4px;box-shadow:0 0 0 1px color-mix(in srgb,var(--term-fg) 20%,transparent)}
 .term-swatch i {width:6px;height:6px;border-radius:50%}
 .term-size .icon-button[hidden] {display:none}
-.term-size small {color:var(--muted);font-size:13px}
+.term-size small {color:var(--muted)}
 `;

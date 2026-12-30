@@ -9,12 +9,12 @@ nav.on-page :is(.find-options,.find-note,.find-settings) {display:none!important
   background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px}
 #found .row {border-radius:var(--radius)}
 #found .row.topic:hover {background-color:var(--hover)}
-#found .row .word {margin-left:auto;flex:none;font-size:12px;color:var(--muted)}
+#found .row .word {margin-left:auto;flex:none;color:var(--muted)}
 #found .row.plain {gap:6px;padding:0 var(--step)}
 #found .primary {gap:6px}
 #found .lines .name {font-weight:400}
 .hits {display:grid;margin:2px 0 6px 11px;padding-left:9px;border-left:1px solid var(--rule)}
-.hits button,.rest {min-height:0;padding:3px 6px;border-radius:5px;text-align:left;font-size:12px;line-height:16px;color:var(--fg)}
+.hits button,.rest {min-height:0;padding:3px 6px;border-radius:5px;text-align:left;color:var(--fg)}
 .hits button>span {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .hits b {font-weight:600;color:var(--muted)}
 .rest {color:var(--muted)!important}

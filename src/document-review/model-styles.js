@@ -13,7 +13,7 @@ module.exports=`
 .review-bar.model-bar{border:0;padding:8px 0 0;gap:4px;flex:none}
 .model-bar button{flex:none;min-width:28px}
 .model-bar :is([data-run=fit],[data-run=wires],[data-run=grid]){padding:0}
-.model-facts{margin-left:auto;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.model-facts{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .model-page .picture-hint{text-align:center;margin-top:6px}
 @container (max-width:420px){
   .model-bar{flex-wrap:wrap}
