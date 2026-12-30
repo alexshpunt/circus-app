@@ -681,12 +681,15 @@ if(fileParts){
 }
 panels?.restore(home?undefined:cfg.layout);
 if(agentSetup){
+  let lackedAgent=false;
   agentInstall=require('agents/setup')({
     source:agentSetup,parts:setupParts,settings:appSettings,place:document.querySelector('.compose-stack'),isHome:()=>home,esc,
     menu:(anchor,items,onPick)=>Pop.open({anchor,items,onPick}),start:()=>draftEditor.focus(),
     changed(){
-      const offered=offeredAgents();
-      if(home&&!launch&&offered.length&&!offered.some(({id})=>id===st.harness))configure(offered[0]);
+      const offered=offeredAgents(),own=offered.find(({id})=>id===st.harness);
+      // The chosen agent tells its models only after its installation.
+      if(home&&!launch&&offered.length&&(!own||lackedAgent))configure(own??offered[0]);
+      lackedAgent=!own;
     }
   });
   window.addEventListener('pagehide',agentInstall.stop);

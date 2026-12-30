@@ -14,6 +14,10 @@ const READ_PAUSE = 250,QUIET = 900,LOOK_PAUSE = 30000; // ms
 const ASKS = /(\[y\/n\]|\(y\/n\)|\(yes\/no\)|\?|password[^:]*:|\benter\b[^:]*:|\bchoose\b[^:]*:|\bselect\b[^:]*:)\s*$/i;
 // Two installers want to start their agent in this terminal, and then the installation would never end.
 const STARTS_AGENT = /^start (codex|pi) now\?/i;
+// The installer of Pi asks again if the user wants to install Pi. It takes one key, and Enter after it would answer the next question.
+const INSTALLS_PI = /^\s*y\s+Install Pi\b.*\n\s*n\s+Do nothing\s*$/m;
+// The core adds this line when the program moved the cursor.
+const OF_CORE = /\n\[hc\] [^\n]*\s*$/;
 
 function connect(link) {
   const watchers = new Set(),states = new Map(),queue = [],runs = [];
@@ -60,12 +64,13 @@ function connect(link) {
       timer = undefined;
       const text = await here().output(run.terminal).catch(() => undefined);
       if (text === undefined) return;
-      const lines = text.trimEnd().split('\n').map(line => line.trimEnd());
+      const lines = text.replace(OF_CORE,'').trimEnd().split('\n').map(line => line.trimEnd());
       const last = lines.at(-1) ?? '';
       if (run.question && last !== run.question) run.question = '';
       run.lines = run.question ? lines.slice(0,-1) : lines;
       clearTimeout(quiet);
-      if (!run.isOver && !run.question && ASKS.test(last)) quiet = setTimeout(() => ask(last),QUIET);
+      if (!run.isOver && INSTALLS_PI.test(lines.slice(-2).join('\n'))) quiet = setTimeout(() => run.isOver || run.screen.write('y'),QUIET);
+      else if (!run.isOver && !run.question && ASKS.test(last)) quiet = setTimeout(() => ask(last),QUIET);
       tell();
     }
     function ask(line) {
@@ -162,6 +167,11 @@ function connect(link) {
     list:() => Object.keys(ABOUT).filter(id => states.has(id)).map(id => ({id,...ABOUT[id],...states.get(id),question:runOf(id)?.question})),
     /** Whether the search knows the agents of this machine. */
     knows:machine => search === 'done' && !link.machineOf(machine),
+    /** Whether this agent is surely not on this machine. */
+    async lacks(machine, id) {
+      await looking;
+      return this.knows(machine) && !this.isThere(id);
+    },
     isThere:id => states.get(id)?.step === 'ready',
     watch(watcher) {
       watchers.add(watcher);

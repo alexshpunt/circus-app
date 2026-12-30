@@ -62,7 +62,10 @@ const shots = process.env.SHOTS;
   await row('codex').getByRole('button',{name:'Install'}).click();
   await row('codex').getByText('Waiting').waitFor();
   const pi = await first.terminalOf('pi');
-  await first.print(pi,`Pi Installer\n${QUESTION}`);
+  // The menu of its installer takes one key, and the core can add a line of its own.
+  await first.print(pi,'Choose an action:\n\n  y    Install Pi (default)\n  n    Do nothing\n[hc] incomplete: older output may be missing');
+  await page.waitForFunction(() => window.keys.some(([,data]) => data === 'y'));
+  await first.print(pi,`\nWill install Pi.\n${QUESTION}`);
   await row('pi').getByText('Needs your answer').waitFor();
   await dialog.locator('.setup-question').getByText(QUESTION).waitFor();
   await first.shot('question');
