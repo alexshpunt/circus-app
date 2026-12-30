@@ -35,7 +35,7 @@
 .mainbtn:active { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: inset 0 1px 2px #0006, var(--ring); }
 .toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; z-index: 80; display: none; }
 .hello { display:flex; flex-direction:column; align-items:center; min-height:0; text-align:center; }
-.hello .greet { margin:0; font:26px/34px "Segoe UI",system-ui,sans-serif; }
+.hello .greet { margin:0; font:var(--font-large); }
 .circus-stage {
   display:grid; place-items:center; width:244px; height:160px; max-width:100%; min-height:0;
   grid-template: minmax(0,1fr) / minmax(0,1fr); margin-bottom:8px; pointer-events:none;

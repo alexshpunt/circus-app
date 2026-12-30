@@ -11,13 +11,12 @@ const byUrgency = (one, other) => one.level - other.level || isPassed(one.questi
   || String(one.questions[0].at).localeCompare(String(other.questions[0].at));
 
 /**
- * chats, storage: from the half in the window. changed(): runs after each change. wayFrom(question, questions): when the user
- * goes on to another question after the answer to this one, a function that goes there. questions: all that go with it.
+ * chats, storage: from the half in the window. changed(): runs after each change. wayFrom(group, batch): when the user
+ * goes on to another question after this answer, a function that goes there. batch: all groups whose answers go with it.
  */
 module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}) {
   // heard: {messages, dismissals} of each chat as JSON. known: what they say, see readQuestions().
   const known = new Map(),heard = new Map();
-  // sending, faults: by the key of the question.
   const answers = new Map(),sending = new Set(),faults = new Map();
   // An answer is with the agent before the chat has it: {key: {at, answer}}.
   const sent = new Map();
@@ -32,15 +31,14 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
   }
   /** The same objects for the same questions, so that a form stays as it is. */
   function collect() {
-    const sameAs = ({key,at,passed}) => JSON.stringify([key,at,passed]);
-    const before = new Map(openQuestions().map(question => [sameAs(question),question]));
-    function keep(question) {
-      const own = before.get(sameAs(question));
+    const sameAs = questions => JSON.stringify(questions.map(({key,at,passed}) => [key,at,passed]));
+    const before = new Map(groups.map(group => [sameAs(group.questions),group]));
+    groups = [...known].flatMap(([chat,{open}]) => open.map(questions => {
+      const group = before.get(sameAs(questions)),id = questions[0].key;
       // An error belongs to the question as it was.
-      if (!own && !sending.has(question.key)) faults.delete(question.key);
-      return own ?? question;
-    }
-    groups = [...known].flatMap(([chat,{open}]) => open.map(questions => ({id:questions[0].key,chat,level:levelOf(questions),questions:questions.map(keep)}))).sort(byUrgency);
+      if (!group && !sending.has(id)) faults.delete(id);
+      return group ?? {id,chat,level:levelOf(questions),questions};
+    })).sort(byUrgency);
     for (const group of groups) for (const question of group.questions) question.group = group;
     for (const {closed} of known.values()) for (const {question:{key},answer} of closed) {
       if (sending.has(key)) continue;
@@ -50,8 +48,7 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
     }
     changed();
   }
-  const openQuestions = () => groups.flatMap(({questions}) => questions);
-  const findQuestion = key => openQuestions().find(question => question.key === key);
+  const findQuestion = key => groups.flatMap(({questions}) => questions).find(question => question.key === key);
 
   function answerOf({key}) {
     if (!answers.has(key)) answers.set(key,{...emptyAnswer(),...storage.get(key)});
@@ -67,24 +64,26 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
     answers.set(question.key,answer);
     // An attached file does not survive the end of the window.
     storage.set(question.key,isAnswered({...answer,files:[]}) ? {...answer,files:[]} : undefined);
-    faults.delete(question.key);
+    faults.delete(question.group.id);
     changed();
   }
-  const isSending = ({key}) => sending.has(key);
+  const count = group => group.questions.filter(question => isAnswered(answerOf(question))).length;
+  /** How many questions of the group still need an answer. The answers go only together. */
+  const missing = group => group.questions.length - count(group);
   /**
-   * The questions whose answers go together with this one, in their order. These are all open ones of its message when each
-   * has an answer, or else only this one.
+   * The groups whose answers go together with this one: all of its message when each question there has an answer, or else
+   * only this one.
    */
-  function batchOf(question) {
-    const {chat,message} = question;
-    const all = openQuestions().filter(one => one.chat === chat && one.message === message && !isSending(one)).sort((one, other) => one.place - other.place);
-    return all.every(one => isAnswered(answerOf(one))) ? all : [question];
+  function batchOf(group) {
+    const [{chat,message}] = group.questions;
+    const all = groups.filter(({chat:own,questions:[first]}) => own === chat && first.message === message && !sending.has(first.key));
+    return all.every(one => !missing(one)) ? all : [group];
   }
 
-  /** Whether the user still answers questions in this chat after these. A passed one does not count, or it would hold the chat for ever. */
-  function hasMore(chat, questions) {
-    const given = new Set(questions.map(({key}) => key));
-    return known.get(chat).open.flat().some(question => !given.has(question.key) && !question.passed && !isSending(question));
+  /** Whether the user still answers questions in this chat after these groups. A passed one does not count, or it would hold the chat for ever. */
+  function hasMore(chat, batch) {
+    const given = new Set(batch.map(({id}) => id));
+    return known.get(chat).open.some(([{key,passed}]) => !given.has(key) && !passed && !sending.has(key));
   }
 
   const closedOf = chat => known.get(chat)?.closed ?? [];
@@ -136,10 +135,8 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
   });
 
   return {
-    levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,batchOf,isSending,
+    levels:LEVELS,noAnswer:NO_ANSWER,read,answerOf,change,count,missing,batchOf,
     groups:() => groups,
-    /** The questions of a group whose answers are not on their way. */
-    leftOf:({questions}) => questions.filter(question => !isSending(question)),
     /** Whether the questions still call the user. Those that the user passed by do not. */
     calls:({questions}) => !isPassed(questions),
     groupsOf:chat => groups.filter(group => group.chat === chat),
@@ -196,8 +193,9 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
       target = undefined;
       return {key,starts};
     },
-    /** Why the last try to send from this question failed, or undefined. */
-    faultOf:({key}) => faults.get(key),
+    isSending:({id}) => sending.has(id),
+    /** Why the last try to send failed, or undefined. */
+    faultOf:({id}) => faults.get(id),
     wordsOf:question => answerWords(answerOf(question)),
     pick(question, index) {
       const {label} = question.options[index],{picked} = answerOf(question);
@@ -206,24 +204,24 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
     },
     skip:question => change(question,{skip:!answerOf(question).skip}),
     /**
-     * Sends the answer to this question, with those of batchOf(). getWords(questions): {key: the comments of this question as
-     * Markdown}. The answers stay when they do not arrive. isHere(): whether the user still waits at the form. Only then they
-     * go on to the next question.
+     * Sends the answers of this group, with those of batchOf(). getWords(questions): {key: the comments of this
+     * question as Markdown}. The answers stay when they do not arrive. isHere(): whether the user still waits at the form.
+     * Only then they go on to the next question.
      */
-    async send(question, getWords = async () => ({}), isHere = () => true) {
-      const {key,chat} = question;
-      if (isSending(question) || findQuestion(key) !== question || !isAnswered(answerOf(question))) return;
+    async send(group, getWords = async () => ({}), isHere = () => true) {
+      const {id,chat} = group;
+      if (sending.has(id) || !groups.includes(group) || missing(group)) return;
       // A message of the user can end the questions while the pictures of the comments load.
-      const questions = batchOf(question),given = questions.map(answerOf);
-      const goOn = wayFrom(question,questions),stays = !!goOn || hasMore(chat,questions);
+      const batch = batchOf(group),questions = batch.flatMap(({questions}) => questions).sort((one, other) => one.place - other.place);
+      const given = questions.map(answerOf),goOn = wayFrom(group,batch),stays = !!goOn || hasMore(chat,batch);
       let hasArrived = false,isSent = false;
       function arrive() {
         if (!hasArrived && isHere()) goOn?.();
         hasArrived = true;
       }
-      for (const {key} of questions) {
-        sending.add(key);
-        faults.delete(key);
+      for (const {id} of batch) {
+        sending.add(id);
+        faults.delete(id);
       }
       changed();
       try {
@@ -234,9 +232,9 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
         for (const question of questions) sent.set(question.key,{at:question.at,answer:findAnswer(question,message,questions) ?? NO_ANSWER});
         if (heard.has(chat)) known.set(chat,readChat(chat));
       } catch (error) {
-        faults.set(key,error.message);
+        faults.set(id,error.message);
       }
-      for (const {key} of questions) sending.delete(key);
+      for (const {id} of batch) sending.delete(id);
       collect();
       if (isSent) arrive();
     }

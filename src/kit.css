@@ -15,6 +15,7 @@
      show what is more important, and never a size of its own. */
   --font-body: 13.2px/18.7px 'Segoe UI', system-ui, sans-serif;
   --font-title: 600 14px/20px 'Segoe UI', system-ui, sans-serif;
+  --font-large: 26px/34px 'Segoe UI', system-ui, sans-serif;
   --font-small: 12px/18px 'Segoe UI', system-ui, sans-serif;
   --mono: RunnerMono, 'FiraCode NFM', 'Fira Code Retina', 'Fira Code', monospace;
   /* chat.js measures --mono-size, so that the code looks as large as the text. */

@@ -11,7 +11,6 @@ const body = readFileSync(join(src,'kit.css'),'utf8').match(/--font-body: (\S+)/
 // What is not text of the interface keeps its sizes: [file, number of sizes, reason].
 const EXCEPTIONS = [
   ['frame.html',2,'the headings of a written text, as Markdown has them'],
-  ['frame.html',1,'the greeting of a new chat, which stands alone in the window'],
   ['panels/panels.css',1,'the heading of a document'],
   ['export/page.js',2,'the exported file is a page of its own without the UI kit: its body and its heading'],
   ['embeds/page.js',1,'a page in an answer is a frame of its own without the UI kit'],
@@ -37,7 +36,7 @@ test('only what is not text of the interface has a size of its own',() => {
     const sizes = readFileSync(join(src,file),'utf8').match(SIZE);
     if (sizes) found[file] = sizes.length;
   }
-  assert.deepEqual(found,allowed,'Take font:var(--font-body), --font-title or --font-code, see "Text styles" in docs/design.md. If you removed an exception, lower its number here.');
+  assert.deepEqual(found,allowed,'Take font:var(--font-body), --font-title, --font-large or --font-code, see "Text styles" in docs/design.md. If you removed an exception, lower its number here.');
 });
 
 test('a page without the UI kit repeats its text style',() => {
