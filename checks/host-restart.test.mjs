@@ -432,6 +432,18 @@ test('a second reload before the agent is there keeps the message',async () => {
   assert.deepEqual(next.save(),saved);
 });
 
+test('a message that the agent did not begin with goes back to the user when the host ends',async () => {
+  const first = await new FakeHost('full','Hi').listen(),second = new FakeHost('empty','Hi'),{chat} = await openWindow();
+  first.isBusy = true;
+  chat.send('More');
+  await until(() => first.prompts.length);
+  await until(() => !chat.conversation.unsent().length);
+  await first.end();
+  await second.listen();
+  await until(() => chat.conversation.returned.length);
+  assert.deepEqual([questions(chat),chat.conversation.returned.map(({value}) => value)],[['Hello'],['More']]);
+});
+
 test('the messages of a chat keep their order when one is slow or refused, and other chats do not wait',async () => {
   const host = await new FakeHost('order','Hi').listen(),{agents} = await openWindow();
   const slow = Promise.withResolvers(),refused = Promise.withResolvers();

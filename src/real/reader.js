@@ -30,6 +30,8 @@ const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
 const AUDIO = 'app.circus/audio';
 const FROM_CORE = 'app.circus/fromCore';
+// The core writes with such an ID what a terminal sends to the agent.
+const TERMINAL = 'circus-terminal/';
 const COMPACTION_REASON = 'app.circus/compactionReason';
 const TOKENS_BEFORE = 'app.circus/tokensBefore';
 const FIRST_KEPT = 'app.circus/firstKept';
@@ -579,7 +581,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     else if (method === 'session/prompt') {
       const mode = ['follow_up','queue'].includes(params._meta?.[DELIVERY]) ? 'follow-up' : 'steer';
       const given = messageOf(params.prompt),text = placeWords(given,{prompt:id});
-      prompt(id,text,{mode,at:now,talk:voiceText.talkOf(given),told:params._meta?.[FROM_CORE] && readAgentMessages(text)});
+      // The owner of a helper writes to it as the user does: the core does not mark that, but the text names the owner.
+      const isTold = params._meta?.[FROM_CORE] || String(id).startsWith(TERMINAL);
+      prompt(id,text,{mode,at:now,talk:voiceText.talkOf(given),told:isTold ? readAgentMessages(text) : undefined});
     } else if (id !== undefined) {
       requests.set(id,message);
       if (method === 'session/close') close();
@@ -675,10 +679,15 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (session.closing || session.exited) return exit();
     session.lost = true;
     session.whole = false;
+    doubt();
+  }
+  // The agent or its host is gone. Nobody can tell whether the agent still has what it did not show.
+  function doubt() {
+    for (const entry of sent) if (!entry.local) entry.isDoubtful = true;
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,markQuiet,showRequest,askFor,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
+    prompt,exit,doubt,isBusy,markQuiet,showRequest,askFor,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     withdraw,change:waiting.change,
     // The host keeps this message, and another reader knew it.

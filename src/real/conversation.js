@@ -164,8 +164,9 @@ module.exports = function createConversation(options) {
     const place = local ? -1 : taken.indexOf(comparable(value));
     if (place >= 0) return taken.splice(place,1);
     const isBusy = current.isBusy();
-    // The agent does not have it any more.
-    if (!local && !isBusy) return current.returned.push(entry);
+    // A resting agent that was gone meanwhile does not have it any more. Otherwise the message is on its way: the agent
+    // can tell the conversation before it begins with the message.
+    if (entry.isDoubtful && !isBusy) return current.returned.push(entry);
     current.prompt(id,value,{mode,at,local,talk,turn:isBusy ? undefined : entry.turn});
   }
 
@@ -283,7 +284,7 @@ module.exports = function createConversation(options) {
       for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
-  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','askFor','readWritten','commandsNow','reject','needLogin','takeWaiting','giveBack','withdraw','change','interrupt','close','exit']) {
+  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','askFor','readWritten','commandsNow','reject','needLogin','takeWaiting','giveBack','withdraw','change','interrupt','close','exit','doubt']) {
     conversation[name] = (...given) => current[name](...given);
   }
   for (const name of SHOWN) {

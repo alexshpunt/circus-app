@@ -350,7 +350,10 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     if (watched === link()) return;
     unwatch?.();
     watched = link();
-    unwatch = watched.onRestart(resume);
+    unwatch = watched.onRestart(() => {
+      conversation.doubt();
+      resume();
+    });
   }
   watchHost();
 
