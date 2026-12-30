@@ -134,10 +134,15 @@ async function checkPanel(page) {
   await panel.waitFor({state: 'hidden'});
   assert.ok(await chip.evaluate(el => el === document.activeElement));
 
-  // Other agents tell less. The panel shows that much and invents nothing.
+  // Claude Code: the same parts, but not the text of its thinking.
   await open('Backend');
   await part('prompt').click();
-  assert.equal(await panel.locator('[data-key=prompt] details').count(), 0);
+  await part('prompt-0').click();
+  assert.match(await panel.locator('[data-key=prompt-0] pre').innerText(), /^You are a coding assistant/);
+  assert.match(await panel.innerText(), /Claude Code does not show the text of hidden thinking/);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-claude$1')});
+
+  // Other agents tell only the total. The panel shows that much and invents nothing.
   await open('Tax return');
   assert.equal(await panel.locator('.context-part').count(), 0);
   assert.match(await panel.innerText(), /of 272k tokens[^]*Codex reports only the total/);
@@ -186,6 +191,29 @@ async function checkReal(page) {
   if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-real$1')});
   await answer.locator('summary').click();
   await answer.locator('pre').waitFor({state: 'detached'});
+
+  // An extension changed the last request, and the provider hides the thinking.
+  const changed = report(40000, 'Third answer');
+  changed.parts[0].items.push({name: 'An extension', tokens: 40, text: 'Be kind', requestOnly: 'added'});
+  changed.parts[1].items.push(
+    {name: 'thinking', role: 'thinking', tokens: 7000, text: ''},
+    {name: 'weather', tokens: 1000, text: 'It rains', requestOnly: 'added'},
+    {name: 'user', role: 'user', tokens: 800, text: 'Words of a recording', requestOnly: 'changed', source: 'Circus'},
+    {name: 'read', tokens: 0, detail: 'src/pay.js', text: '{"path":"src/pay.js"}', requestOnly: 'removed'});
+  await page.evaluate(report => {window.contexts = {baker: report}}, changed);
+  await tellTotal(40000);
+  const row = words => panel.locator('[data-key=talk] .context-item', {hasText: words});
+  await row('Text hidden').waitFor();
+  assert.equal(await row('Text hidden').evaluate(row => row.matches('details')), false, 'nothing to open');
+  assert.match(await row('weather').innerText(), /^weather\s+Added once\s+It rains\s+1(\.0)?k\s+0\.5%$/);
+  assert.match(await row('src/pay.js').innerText(), /^read\s+Removed once\s+src\/pay\.js\s+0\s+0\.0%$/);
+  await row('Changed once').locator('summary').click();
+  await row('Changed once').getByText('Circus changed this only for the last request. The session keeps the old text.').waitFor();
+  await row('Removed once').locator('summary').press('Enter');
+  await row('Removed once').getByText('An extension left this out of the last request.').waitFor();
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-changes$1')});
+  await row('Changed once').locator('summary').click();
+  await row('Removed once').locator('summary').click();
 
   // After a compaction Pi does not know the total until the next answer.
   await page.evaluate(report => {window.contexts = {baker: {...report, used: null}}}, report(8000, 'Short'));

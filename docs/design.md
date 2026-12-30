@@ -264,11 +264,18 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **The tooltip of a chat says what the agent is about, not which command it runs.** It has the whole name, the last words of the agent in at most two lines, and the state with the time of the work. The current step stood there before, and a script with ten commands filled the height of the window. Even one command tells nothing about the task. So a command is only "Running a command", or the words of the agent if it said what the command is for. An open question or a failure takes the place of the last words. The tooltip stands at the side of the sidebar, because below its row it would cover the next chats.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
 
+## What fills the context
+
+- The section **Context** shows what the model gets, and not only what the chat keeps. An extension can add, change or leave out a text for one request. Such a row says **Added once**, **Changed once** or **Removed once**, and the opened row tells who did it, if the agent knows it.
+- A removed text keeps its row with 0 tokens. Without it the user reads it in the chat and believes that the model has it.
+- Thinking that the provider hides has its size and the words "Text hidden". It can be a large part of the context.
+
 ## Limits of an agent
 
 - The section **Limits** is the first one in the tab **Usage**, because a limit stops the work of all chats. Each limit has its name, its used part, a bar and the time of its reset. A limit counts for the agent on its machine and not for a chat, so the news of one chat changes all of them.
 - From 80 percent on, the line below the message field also shows the limit that is nearest to its end, such as "· 5 h 86%". Before that it would only take room.
-- An agent that tells nothing gets the line "This agent does not report its limits." Pi and OpenCode tell none. Claude Code tells them only while it has an open session.
+- An agent that tells nothing gets the line "This agent does not report its limits." OpenCode tells none. Claude Code tells them only while it has an open session.
+- **Pi has no account of its own, so its chat shows the limits of the provider of its model,** and the heading names the provider. A change of the model changes them at once. Chats with different providers do not mix, so a used up limit stops only those of its provider. A provider without known limits gets the same line. **Settings → Limits** turns this off, because Pi has to ask the provider for it. It is on at first, because the answer costs no tokens and the user sees before the work when it stops.
 - What has no used part, such as the rest of paid credits, does not show.
 
 ## The chat and History

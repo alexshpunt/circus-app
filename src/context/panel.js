@@ -6,7 +6,11 @@ const contextPanel=(()=>{
   const bodies=new Map();
   let painted,shown;
 
-  const share=(tokens,limit)=>tokens/limit<.001?'<0.1%':(tokens/limit*100).toFixed(1)+'%';
+  // An extension can change what the agent sends, and the session does not keep this.
+  const ONCE={added:['Added once','added this only for the last request.'],
+    changed:['Changed once','changed this only for the last request. The session keeps the old text.'],
+    removed:['Removed once','left this out of the last request. The session keeps it.']};
+  const share=(tokens,limit)=>tokens&&tokens/limit<.001?'<0.1%':(tokens/limit*100).toFixed(1)+'%';
   const sizes=(tokens,limit)=>`<span class="context-size">${tokenCount(tokens)}</span><span class="context-share">${esc(share(tokens,limit))}</span>`;
   function fold(key,cls,title,body){
     bodies.set(key,body);
@@ -14,9 +18,11 @@ const contextPanel=(()=>{
   }
   function itemHtml(part,entry,limit){
     const detail=(entry.detail||'').replace(/\s+/g,' ').slice(0,160);
-    const title=mark=>`<span class="context-name"><b>${esc(entry.name)}</b>${mark}${detail?`<span>${esc(detail)}</span>`:''}</span>${sizes(entry.tokens,limit)}`;
+    const [once,done]=ONCE[entry.requestOnly]||[],story=once&&esc(`${entry.source||'An extension'} ${done}`);
+    const label=once?`<small title="${story}">${once}</small>`:'';
+    const title=mark=>`<span class="context-name"><b>${esc(entry.name)}</b>${mark}${label}${detail?`<span>${esc(detail)}</span>`:''}</span>${sizes(entry.tokens,limit)}`;
     if(!entry.text)return `<div class="context-item">${title('')}</div>`;
-    return fold(part.kind+'-'+entry.id,'context-item',title(chevron()),()=>`<pre>${esc(entry.text)}</pre>`);
+    return fold(part.kind+'-'+entry.id,'context-item',title(chevron()),()=>`${once?`<p>${story}</p>`:''}<pre>${esc(entry.text)}</pre>`);
   }
   function partHtml(part,limit){
     const title=`<i class="context-dot" data-part="${part.kind}"></i><span class="context-name"><b>${part.name}</b>${chevron()}</span>${sizes(part.tokens,limit)}`;
@@ -27,8 +33,8 @@ const contextPanel=(()=>{
     const width=part=>parts?part.tokens/limit*100:percent;
     const action=compaction?'<span role="status">Compacting…</span>':sessionIdle()?`<button data-compact>${compactIcon}Compact</button>`:'';
     const free=`<div class="context-part context-free"><i class="context-dot"></i><span class="context-name">Free</span>${sizes(limit-used,limit)}</div>`;
-    const note=!parts&&isReading?'':!parts?`${agent} reports only the total.`:st.harness==='pi'?
-      `${agent} estimates the size of each part.`:`${agent} reports sizes, but not the text of its prompt and tools.`;
+    const note=!parts&&isReading?'':!parts?`${agent} reports only the total.`:st.harness==='claude'?
+      `The size of each part is an estimate. ${agent} does not show the text of hidden thinking.`:`${agent} estimates the size of each part.`;
     return `<header><div><b>${percent.toFixed(1)}% used</b>${limit?`<span>${tokenCount(used)} of ${tokenCount(limit)} tokens</span>`:''}</div>${action}</header>
       <div class="context-bar" aria-hidden="true">${bar.map(part=>`<i data-part="${part.kind}" style="width:${width(part)}%"></i>`).join('')}</div>
       ${parts?parts.map(part=>partHtml(part,limit)).join('')+free:''}<p>${note}</p>`;
