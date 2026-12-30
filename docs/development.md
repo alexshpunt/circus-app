@@ -138,7 +138,7 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 
 - Circus Core has the version that [core.mjs](../src/real/core.mjs) asks for, so the check also shows that this version is new enough. The version of Pi is in [real-tools.cjs](../checks/lib/real-tools.cjs).
 - The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
-- Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
+- Each scenario has a home, a core and a window of its own, so [three play at the same time](../checks/lib/scenarios.cjs). At the end all of its processes stop. It needs Linux.
 
 [core-update](../checks/core-update.cjs) uses the same parts with a Circus Core from before this version. Its release does not come at first. The chats work, and the update comes during the work of an agent. The list of the window goes to the core only after it.
 
