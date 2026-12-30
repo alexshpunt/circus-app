@@ -207,6 +207,57 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await page.keyboard.press('Escape');
   await thread.waitFor({state:'hidden'});
 
+  // A page that grows gets a scrollbar at the right. The layer of the marks does not give it one at the bottom too.
+  await visit(GROWING);
+  await tab('Growing');
+  await shown('[aria-busy=false]').first().waitFor();
+  await until('The tools wait for the growing page',() => shown('.inspect').isEnabled());
+  // After the choice of an element, the layer surely has the size of the short page.
+  const plain = await look(second);
+  await shown('.inspect').click();
+  await second.mouse.move(20,20);
+  await until('The element under the pointer has no mark',async () => await look(second) !== plain);
+  await shown('.inspect').click();
+  await until('The mark under the pointer stays',async () => await look(second) === plain);
+  const bars = () => second.evaluate(() => {
+    const {scrollWidth,scrollHeight,clientWidth,clientHeight} = document.documentElement;
+    return {right:innerWidth - clientWidth,bottom:innerHeight - clientHeight,over:[scrollWidth - clientWidth,scrollHeight - clientHeight]};
+  });
+  const place = second.viewportSize(),none = {right:0,bottom:0,over:[0,0]};
+  assert.deepEqual(await bars(),none,'The short page scrolls');
+  await second.setViewportSize({width:place.width - 100,height:place.height - 100});
+  assert.deepEqual(await bars(),none,'The marks make the page larger than a smaller place');
+  await second.setViewportSize(place);
+  await second.evaluate(() => {document.querySelector('#more').style.height = '3000px';});
+  const grown = await bars();
+  assert.ok(grown.right > 0,'The page has no scrollbar at the right, so the check proves nothing');
+  assert.deepEqual([grown.bottom,grown.over[0]],[0,0],'The page has a scrollbar at the bottom');
+
+  // A drawing goes from edge to edge of the grown page, also at its end.
+  await second.evaluate(() => scrollTo(0,document.documentElement.scrollHeight));
+  // The pen works at the place that the app knows.
+  const end = await second.evaluate(() => scrollY);
+  await until('The app does not follow the page to its end',async () => Math.abs(await shown('.site-page:visible').evaluate(sheet => sheet.scrollTop) - end) < 2);
+  const width = place.width - grown.right,corner = 8;
+  const corners = {left:{x:0,y:0,width:corner,height:corner},right:{x:width - corner,y:place.height - corner,width:corner,height:corner}};
+  const blank = {left:await look(second,corners.left),right:await look(second,corners.right)};
+  await shown('[data-tool=pen]').click();
+  await shown('.site-page.drawing .site-picture').waitFor();
+  await until('The grown page does not give way',() => places.get(2).covers.length === 1);
+  await page.mouse.move(stage.x + 1,stage.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(stage.x + width - 1,stage.y + place.height - 1,{steps:6});
+  await page.mouse.up();
+  await thread.waitFor();
+  await thread.getByRole('button',{name:'Comment',exact:true}).click();
+  await page.keyboard.type('Use the whole page');
+  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.waitFor({state:'hidden'});
+  await shown('[data-tool=pen]').click();
+  await until('The grown page does not come back',() => places.get(2).covers.length === 0);
+  for (const side of ['left','right']) await until(`The drawing does not reach the ${side} edge`,async () => await look(second,corners[side]) !== blank[side]);
+  assert.deepEqual(await bars(),grown,'The drawing makes the page larger');
+
   // A drawing over a frame stays as long as it is in the draft. Sent, it goes from the page, because it can lie over something else.
   await visit(FRAMED);
   await second.frameLocator('iframe').getByText('Diagram').waitFor();
@@ -250,54 +301,6 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   assert.equal(await listed.count(),0);
   if (await shown('.review-list').isVisible()) await count.click();
   await until('The page does not come back after the removal',async () => await look(second) === bare);
-
-  // A page that grows gets a scrollbar at the right. The layer of the marks does not give it one at the bottom too.
-  await visit(GROWING);
-  await tab('Growing');
-  await shown('[aria-busy=false]').first().waitFor();
-  await until('The tools wait for the growing page',() => shown('.inspect').isEnabled());
-  // After the choice of an element, the layer surely has the size of the short page.
-  const plain = await look(second);
-  await shown('.inspect').click();
-  await second.mouse.move(20,20);
-  await until('The element under the pointer has no mark',async () => await look(second) !== plain);
-  await shown('.inspect').click();
-  await until('The mark under the pointer stays',async () => await look(second) === plain);
-  const bars = () => second.evaluate(() => {
-    const {scrollWidth,scrollHeight,clientWidth,clientHeight} = document.documentElement;
-    return {right:innerWidth - clientWidth,bottom:innerHeight - clientHeight,over:[scrollWidth - clientWidth,scrollHeight - clientHeight]};
-  });
-  const place = second.viewportSize(),none = {right:0,bottom:0,over:[0,0]};
-  assert.deepEqual(await bars(),none,'The short page scrolls');
-  await second.setViewportSize({width:place.width - 100,height:place.height - 100});
-  assert.deepEqual(await bars(),none,'The marks make the page larger than a smaller place');
-  await second.setViewportSize(place);
-  await second.evaluate(() => {document.querySelector('#more').style.height = '3000px';});
-  const grown = await bars();
-  assert.ok(grown.right > 0,'The page has no scrollbar at the right, so the check proves nothing');
-  assert.deepEqual([grown.bottom,grown.over[0]],[0,0],'The page has a scrollbar at the bottom');
-
-  // A drawing goes from edge to edge of the grown page, also at its end.
-  await second.evaluate(() => scrollTo(0,document.documentElement.scrollHeight));
-  const width = place.width - grown.right,corner = 8;
-  const corners = {left:{x:0,y:0,width:corner,height:corner},right:{x:width - corner,y:place.height - corner,width:corner,height:corner}};
-  const blank = {left:await look(second,corners.left),right:await look(second,corners.right)};
-  await shown('[data-tool=pen]').click();
-  await shown('.site-page.drawing .site-picture').waitFor();
-  await until('The grown page does not give way',() => places.get(2).covers.length === 1);
-  await page.mouse.move(stage.x + 1,stage.y + 1);
-  await page.mouse.down();
-  await page.mouse.move(stage.x + width - 1,stage.y + place.height - 1,{steps:6});
-  await page.mouse.up();
-  await thread.waitFor();
-  await thread.getByRole('button',{name:'Comment',exact:true}).click();
-  await page.keyboard.type('Use the whole page');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
-  await thread.waitFor({state:'hidden'});
-  await shown('[data-tool=pen]').click();
-  await until('The grown page does not come back',() => places.get(2).covers.length === 0);
-  for (const side of ['left','right']) await until(`The drawing does not reach the ${side} edge`,async () => await look(second,corners[side]) !== blank[side]);
-  assert.deepEqual(await bars(),grown,'The drawing makes the page larger');
 
   assert.deepEqual(errors,[]);
   await browser.close();
