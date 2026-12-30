@@ -56,7 +56,7 @@ function playAgent({SESSION,TURNS,PART}) {
     closed_chats:() => []
   };
   window.changePrompt = () => {
-    const since = new Date().toISOString();
+    const since = timeOf(29,0);
     versions.push({since,changed:[{kind:'skill',name:'write-tests'}],missing:['tools']});
     changes[since] = [{kind:'skill',name:'write-tests',before:null,after:'Use it for tests.'}];
     line('host',{jsonrpc:'2.0',method:'_circus/prompt_changed',params:{sessionId:SESSION}});

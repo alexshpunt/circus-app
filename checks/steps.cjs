@@ -93,14 +93,15 @@ async function main() {
       assert.ok(lines.includes('  try {'));
       assert.match(await code.locator('.code-gap > summary').textContent(),/^\d+ more lines$/);
 
-      // The row of the step stays in view over its parts, and a part that opens stops below it.
+      // The row of the step stays in view over its parts and under the bar of History, and a part that opens stops below it.
       await open(files.nth(0));
       await page.waitForTimeout(400);
       const place = await files.nth(0).evaluate(el => {
         const row = el.closest('.call').firstElementChild,column = el.closest('#chat,#activity');
         const below = el.getBoundingClientRect().top >= row.getBoundingClientRect().bottom-1;
         column.scrollTop += el.getBoundingClientRect().top-column.getBoundingClientRect().top;
-        return {below,gap:Math.round(row.getBoundingClientRect().top-column.getBoundingClientRect().top)};
+        const bar = column.querySelector('.history-bar')?.getBoundingClientRect();
+        return {below,gap:Math.round(row.getBoundingClientRect().top-(bar?.bottom ?? column.getBoundingClientRect().top))};
       });
       assert.deepEqual(place,{below:true,gap:0},block);
 
