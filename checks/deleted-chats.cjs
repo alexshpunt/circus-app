@@ -32,6 +32,10 @@ function playHost() {
       closed = closed.filter(chat => ![session,...named].includes(chat.session));
     }
   };
+  window.closeLate = () => {
+    closed.unshift({...helper('Late'),title:'Late helper',time:'2026-01-10T10:00:00Z'});
+    send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:[],closed:[{agent:'pi',session:'helperLate'}]});
+  };
   window.playApp = message => {
     const done = result => send({op:'done',id:message.id,result});
     if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:[],closed:[]});
@@ -162,6 +166,12 @@ const openSettings = async page => {
     await chatOf('Harbor plan').waitFor({state:'detached'});
     assert.equal(await chatOf('Open fork').count(),0);
     assert.equal(await row('Open fork').count(),0);
+
+    // An agent closes a helper after the first look at the page.
+    await back();
+    await page.evaluate(() => closeLate());
+    settings = await openSettings(page);
+    await chatOf('Late helper').getByText('closed Jan 10 · 2.0 KB').waitFor();
 
     // Restore brings the row back, and its agent starts.
     await press('Kept chat','restore');

@@ -33,15 +33,18 @@ async function keepDeleted(chats) {
   }));
 }
 
+// Agents close more helpers while the window is open, so a chat without a size needs a new count.
 function askForSizes(machine, told) {
-  if (!shell.agents || sizesOn.has(machine)) return;
-  const sizes = new Map();
+  const known = sizesOn.get(machine);
+  if (!shell.agents || known?.isAsked || closedOn.get(machine).every(chat => known?.has(historyKey(shell.sessionOf(chat))))) return;
+  const sizes = Object.assign(new Map(known),{isAsked:true});
   sizesOn.set(machine,sizes);
   tellHost(machine,'GET','/chats/closed/sizes').then(all => {
     for (const one of all) sizes.set(historyKey(one),one.bytes);
+    sizes.isAsked = false;
     told();
   // The list also works without the sizes, and the next look at the page asks again.
-  },() => sizesOn.delete(machine));
+  },() => {sizes.isAsked = false});
 }
 const machineOfClosed = chat => shell.sessionOf(chat)?.machine;
 const sizeOfClosed = chat => sizesOn.get(machineOfClosed(chat))?.get(historyKey(shell.sessionOf(chat) ?? {}));
@@ -60,8 +63,14 @@ function forgetHistories(machine, sessions) {
 const keptHistory = {
   /** The page opens: the hosts tell their chats and the sizes. told: called with each news. */
   ask(told) {
-    askForClosed(ownChats(),told);
-    for (const machine of closedOn.keys()) askForSizes(machine,told);
+    const count = () => {
+      for (const machine of closedOn.keys()) askForSizes(machine,told);
+    };
+    askForClosed(ownChats(),() => {
+      told();
+      count();
+    });
+    count();
   },
   /** The newest first: [{id, name, harness, project, at, isDeleted, size}]. isDeleted: by the user, not by an agent. */
   chats:() => closedChats().filter(hasHistory).sort((a,b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? '')).map(chat => {
