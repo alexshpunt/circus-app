@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { shown, withHome } from './names.mjs';
 
+const NO_GIT = 'Circus shows changes with Git, and the computer of this folder has no Git. Install it from git-scm.com, and the changes appear here.';
 const GIT = ['git','--no-optional-locks','-c','core.quotePath=false','-c','core.fsmonitor=false','-c','diff.autoRefreshIndex=false'];
 const DIFF = ['diff','--relative','--find-renames','--no-ext-diff','--no-textconv','--no-color','--submodule=short','--src-prefix=a/','--dst-prefix=b/','--raw','--no-abbrev','--numstat','--patch','-z'];
 /** Around a change the page can unfold the whole file. A longer one has only the lines next to its changes. */
@@ -113,7 +114,15 @@ export function findRenames(deleted, created) {
  * from}): see files.mjs. home(): the home of the user there.
  */
 export function createChanges({run,look,read,home}) {
-  const git = (folder,...words) => run(folder,[...GIT,...words]);
+  async function git(folder,...words) {
+    try {
+      return await run(folder,[...GIT,...words]);
+    } catch (error) {
+      // The system says the same about a folder that is gone.
+      const isThere = await run(home(),['git','--version']).catch(() => null);
+      throw isThere ? error : new Error(NO_GIT);
+    }
+  }
   async function told(folder,...words) {
     const {code,stdout,stderr,cut} = await git(folder,...words);
     if (code) throw new Error(stderr.trim().split('\n')[0] || `Git ended with ${code}`);
