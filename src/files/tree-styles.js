@@ -4,7 +4,7 @@ module.exports = `
 .changes-view>.review-stage {min-width:0}
 .file-tree {flex:none;display:flex;flex-direction:column;width:clamp(208px,24cqi,300px);padding:8px 4px 0;border-right:1px solid var(--rule)}
 .file-tree[hidden] {display:none}
-:is(#docChanges,#docFiles):not(.tree-beside,.no-file) .file-tree {
+:is(#docChanges,#docFiles,.tree-view):not(.tree-beside,.no-file) .file-tree {
   position:absolute;z-index:6;top:4px;left:4px;width:min(300px,100% - 8px);max-height:calc(100% - 8px);padding:5px;
   border:0;border-radius:9px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift);
 }

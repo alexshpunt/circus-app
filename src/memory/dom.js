@@ -1,0 +1,40 @@
+function create(tag, properties = {}, ...children) {
+  const node = Object.assign(document.createElement(tag),properties);
+  node.append(...children);
+  return node;
+}
+/** title: says what the press does. */
+function button(className, text, title, press) {
+  return create('button',{type:'button',className,textContent:text,title,onclick:press});
+}
+/** markup: an icon of Circus. */
+const drawing = markup => document.createRange().createContextualFragment(markup);
+
+/**
+ * A row of buttons that change the memory, and the place where a failure shows. add(className, label, title, run): run()
+ * resolves when the change is stored. before: the place of a failure from the last drawing, which stays in view.
+ * isActing(): a button works now. It is disabled, so it has lost the focus.
+ */
+function createActions(before) {
+  const fault = before ?? create('p',{className:'memory-problem',role:'alert'}),row = create('div',{className:'memory-actions'});
+  let isActing = false;
+  return {
+    fault,row,isActing:() => isActing,
+    add(className, label, title, run) {
+      const own = button(className,label,title,async () => {
+        const buttons = [...row.querySelectorAll('button')];
+        fault.textContent = '';
+        isActing = true;
+        for (const one of buttons) one.disabled = true;
+        try { await run(); } catch (error) {
+          fault.textContent = `Not saved: ${error.message} Try again.`;
+          for (const one of buttons) one.disabled = false;
+          own.focus();
+        } finally { isActing = false; }
+      });
+      row.append(own);
+    }
+  };
+}
+
+module.exports = {create,button,drawing,createActions};

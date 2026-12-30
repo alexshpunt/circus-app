@@ -1,9 +1,9 @@
 // The look of Files. The frame is that of all views in the side panel, the tree that of Changes.
 module.exports = `
 /* Without a file the tree has the whole panel. */
-#docFiles.no-file .file-tree {width:100%;border:0}
-#docFiles.no-file .review-stage {display:none}
-#docFiles .files-toggle {margin-right:auto}
+:is(#docFiles,.tree-view).no-file .file-tree {width:100%;border:0}
+:is(#docFiles,.tree-view).no-file .review-stage {display:none}
+:is(#docFiles,.tree-view) .files-toggle {margin-right:auto}
 /* In a view of an extension. It takes the box, also one that is a row or a column. */
 .file-view {flex:1;min-width:0}
 .file-view .review-file {padding-inline:8px;overflow:hidden;text-overflow:ellipsis}
