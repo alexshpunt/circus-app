@@ -158,7 +158,9 @@ CI runs all of them on GitHub for each push to `develop`, for each pull request 
 
 ### The Windows program
 
-[windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. It is not a part of the nightly run. You can also start each check by hand:
+The nightly run also calls [release.yml](../.github/workflows/release.yml). It runs all checks on the commit of `main`, builds [a release for Windows](./architecture.md#a-release-for-windows), looks in it for [secrets, private paths and missing notices](../checks/release-content.mjs), and [installs it](../checks/release-install.mjs) with an update from the last release. Then it publishes the release and keeps the last 14. The variable `CIRCUS_RELEASES` of the repository must be `on` for this. For a test, start it by hand with another branch: it publishes only `main`, and the files are an artifact of the run.
+
+[windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. The nightly run has it only as a part of a release. You can also start each check by hand:
 
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads, takes a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks that the app looks for its agents where they were, in WSL or on Windows.
