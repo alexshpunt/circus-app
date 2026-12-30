@@ -436,8 +436,10 @@ function renderSuggestions(){
     suggestions=require('suggestions').create({choose(text){addToMessage(text);draftEditor.focus()}});
     $('ask').after(suggestions.element);
   }
-  const canWrite=!home&&!launch&&!st.running&&!connecting&&!disconnected&&!speechMode;
-  suggestions.paint(canWrite&&real?.conversation.suggestions||[]);
+  // The first drawing comes before the page knows its speech mode, and no agent suggested anything then.
+  const texts=real?.conversation.suggestions??[];
+  const canWrite=texts.length&&!home&&!launch&&!st.running&&!connecting&&!disconnected&&!speechMode;
+  suggestions.paint(canWrite?texts:[]);
 }
 const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
