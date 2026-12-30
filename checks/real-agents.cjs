@@ -326,6 +326,8 @@ const scenarios = {
     await app.locator('[data-fork]').first().click();
     await app.locator('#paneTitle').filter({hasText:'Fork: '}).waitFor();
     const start = ['How many mugs?','There are twelve mugs.'];
+    // The name comes before the messages.
+    await chat.answered('There are twelve mugs.');
     assert.deepEqual(await chat.texts(),start);
     await reload();
     await chat.answered('There are twelve mugs.');
