@@ -20,6 +20,8 @@ const {openView} = require('./lib/panel.cjs');
   await page.keyboard.press('Control+j');
   assert.deepEqual(await tabs(),['New tab']);
   await shot('new');
+  // Tasks and Files stand before it.
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   assert.deepEqual(await tabs(),['Changes'],'The view takes the place of the new tab');

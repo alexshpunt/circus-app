@@ -14,7 +14,7 @@ module.exports = function createPanelFind({area,layer,button,holds,tabs,sources,
   const bar = createBar({layer,viewOf:key => tabOf(key).view,nameOf:key => tabOf(key)?.name ?? '',place:room,leave:focusTab,searchAll:text => openAll(text)});
   const plain = {name:'The open tabs',read:() => tabs().filter(({key}) => ![...sources].some(({owns}) => owns(key)))
     .map(({key,name,icon,view}) => ({name,icon,lines:() => readView(view),open:() => openTab(key)}))};
-  const list = createList({layer,esc,searchAll,leave:focusTab,sources:() => [plain,...sources],openedTab(text) {
+  const list = createList({layer,esc,searchAll,leave:focusTab,sources:() => [plain,...[...sources].map(source => ({...source,isHere:source.owns(current())}))],openedTab(text) {
     if (tabOf(current())) bar.open(current(),text);
   },closed:() => button.setAttribute('aria-expanded',false)});
   // A press on a text gives the focus to nothing, but the user works there.

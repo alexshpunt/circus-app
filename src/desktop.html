@@ -234,6 +234,8 @@ function connectChat(frame){
   };
   demo.meetWindow(owner.projects.extensions);
   demo.showLook();
+  // The page started without its place in the list.
+  demo.tasks?.moved();
 }
 function enableProjects(owner,initial){
   const restore=owner.restoreProjects;

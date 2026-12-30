@@ -145,6 +145,10 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       sessionStorage.setItem('shells',JSON.stringify(shells));
       introduce();
     };
+    window.tellTasks = (steps, status = 200) => {
+      window.taskAnswer = {steps,status};
+      send({op:'work_changed',topic:'tasks'});
+    };
     if (message.op === 'join' || message.op === 'connect') introduce();
     if (message.op === 'change_settings') {
       settings = message.settings;
@@ -169,6 +173,11 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     if (['command','transcribe','transcribe_by'].includes(message.op)) {
       const {error,...result} = message.op !== 'command' ? await window.transcribe?.(message.data,message.by) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
+    }
+    // The tasks of Circus Core, for the check of them: tellTasks(steps of the chat, status).
+    if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
+      const {steps,status} = window.taskAnswer ?? {steps:[],status:200};
+      send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks:[],task:null,todo:steps} : {error:'A fault'}}});
     }
     if (message.op === 'history') send({op:'history',agent:agent.id,session:message.session,lines:JSON.parse(sessionStorage.getItem('drafts')) ?? []});
     if (message.op === 'bring') {

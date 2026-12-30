@@ -506,10 +506,23 @@ function showReal(){
 // the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
-function comeToFront(){if(isBehind)showReal()}
+function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront()}
 const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
+const progressOf=require('plan/progress');
+let agentPlans=[],wasRunning=false,oldSteps='';
+// The steps that the agent keeps in Circus take the place of its own plan. Finished ones leave when new work begins, as a
+// finished plan does.
+function paintPlans(){
+  let own=chatTasks?.plans()??[];
+  const steps=JSON.stringify(own);
+  if(st.running&&!wasRunning&&own.every(plan=>progressOf(plan).isFinished))oldSteps=steps;
+  wasRunning=st.running;
+  if(steps===oldSteps)own=[];
+  planRows.paint(own.length?own:agentPlans,st.running);
+}
 function drawReal(conversation){
-  planRows.paint(conversation.plans.list(),st.running);
+  agentPlans=conversation.plans.list();
+  paintPlans();
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));
@@ -605,4 +618,6 @@ function saveReal(){
   cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
+  // The session can be new.
+  chatTasks?.moved();
 }
