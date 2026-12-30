@@ -92,7 +92,7 @@ function createPanels(){
   };
   const lastUsed=()=>tiles.active();
   // These views keep their state while their tab is closed.
-  const kept=['history','draft','docNew','docChanges','docFiles','docContext'];
+  const kept=['history','draft','docNew','docChanges','docFiles','docUsage'];
 
   function registerPane(key,label,view,icon){
     const tab=createTab(),[button,dismiss]=tab.children;
@@ -194,8 +194,8 @@ function createPanels(){
     $('actToggle').setAttribute('aria-expanded',String(!!key));
     $('actToggle').title=(key?'Close side panel':'Open side panel')+' (Ctrl+J)';
     $('actToggle').setAttribute('aria-label',key?'Close side panel':'Open side panel');
-    $('contextChip').classList.toggle('open',key==='docContext');
-    $('contextChip').setAttribute('aria-expanded',String(key==='docContext'));
+    $('contextChip').classList.toggle('open',key==='docUsage');
+    $('contextChip').setAttribute('aria-expanded',String(key==='docUsage'));
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
     fitPanel();
     tiles.paint(!!key);
@@ -210,7 +210,7 @@ function createPanels(){
     }
     tiles.show(key,place);
     paintPane(key);
-    if(key==='docContext')contextPanel.update(contextReport());
+    if(key==='docUsage')usagePanel.update();
     if(key==='draft')applyDraftLayout('side');
     else {
       if(document.body.matches('.editing')&&!tiles.shown().includes('draft'))applyDraftLayout('bottom',false);
@@ -244,14 +244,15 @@ function createPanels(){
     Object.assign(panelTabs.get(view.id),{source},again&&{again},comesBack&&{comesBack});
     openPane(view.id);
   }
-  function toggleContext(){
-    const {view}=contextPanel;
+  function toggleUsage(){
+    const {view}=usagePanel;
     if(currentPane()===view.id){
       closePane();
       return $('contextChip').focus({preventScroll:true});
     }
     if(!view.isConnected)$('documents').append(view);
-    openReview(view,'','Context','settings',undefined,{by:'context'});
+    // Layouts of a chat have this name from the time when the tab was Context, so an old one opens as Usage.
+    openReview(view,'','Usage','settings',undefined,{by:'context'});
   }
   function openArtifact(name,source,markdown=false){
     let key=[...panelTabs].find(([id,entry])=>!kept.includes(id)&&id.startsWith('doc')&&entry.label===name)?.[0];
@@ -373,7 +374,7 @@ function createPanels(){
       reserveDraftSpace();
     }});
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
-  saved.returns('context',toggleContext);
+  saved.returns('context',toggleUsage);
   saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
   // Views that tell the search of the panel what they have, also while no tab shows it.
   const sources=new Set();
@@ -402,7 +403,7 @@ function createPanels(){
   return {
     tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleContext,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),

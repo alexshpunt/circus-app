@@ -191,12 +191,25 @@ function chooseMachine({id}){
   meetHost();
 }
 const answerField=changed=>require('editor/answer-field')({draftEditor,composerIcon,autoGrow,changed});
-// Fails when the message did not arrive.
-function writeToAgent(text){
+// Fails when the message did not arrive. Until then the chat stays, because the user can need the place of a failed one.
+// stays: also after that. queued(): the agent works, and the message waits for it in the list above the field.
+async function writeToAgent(text,{stays=false,queued}={}){
   if(!cfg.live)return noAgent();
+  const id=crypto.randomUUID();
+  let hasArrived=false;
+  const arrive=()=>{
+    if(!hasArrived&&!stays)followLatest($('chat'));
+    hasArrived=true;
+  };
   restoreChat();
-  agentTurn.wake();followLatest($('chat'));
-  return real.send(text,{returns:false});
+  agentTurn.wake();
+  if(stays)holdPlace($('chat'));
+  await real.send(text,{id,returns:false,sent(){
+    if(!real.conversation.isQueued(id))return;
+    arrive();
+    queued?.();
+  }});
+  arrive();
 }
 const noAgent=async()=>{throw new Error('This chat is a demo without an agent.')};
 // A new chat comes into the sidebar with its first message.

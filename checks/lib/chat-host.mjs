@@ -9,9 +9,10 @@ export const answer = (messageId, value) => ({sessionUpdate:'agent_message',mess
 export const cursor = (cursorId, position, messageId, ability = 'fork') => ({sessionUpdate:'cursor_update',cursorId,anchor:{type:'message',messageId,position},capabilities:{[ability]:{}}});
 /**
  * real: what the chat saved, {session, fork, unsent}. page(before): the updates of a part of the history. replay: what the
- * agent tells again. more: answers to other requests. past: the lines of the journal. facts: what the agent can do. ui: more of what the chat calls. Returns {say(direction, message)} and what the chat did.
+ * agent tells again. past: the lines of the journal from before. changed(): the chat has to be drawn. more: answers to other requests.
+ * facts: what the agent can do. ui: more of what the chat calls. Returns {say(direction, message)} and what the chat did.
  */
-export function openChat(real, {page,replay,past = [],more = {},facts = {},ui = {}}) {
+export function openChat(real, {page,replay,more = {},facts = {},past = [],changed = () => {},ui = {}}) {
   const asked = [],failures = [],problems = [],metas = [],state = {harness:'claude',folder:'~',model:'',level:''},agent = {id:'claude',options:[],...facts};
   let take;
   const say = (direction, message) => take({time:new Date().toISOString(),direction,message});
@@ -49,7 +50,7 @@ export function openChat(real, {page,replay,past = [],more = {},facts = {},ui = 
   };
   const chat = createRealChat({links:link,saved:real.session,fork:real.fork,offered:real.offered,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
     pictures:{toContent:async value => [text(value)]},
-    ui:{changed() {},stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message),...ui}});
+    ui:{changed,stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message),...ui}});
   const texts = () => chat.conversation.turns.flatMap(turn => [turn.user,...turn.responses.map(response => response.text)]);
   return {chat,asked,metas,failures,problems,answers,texts,say};
 }

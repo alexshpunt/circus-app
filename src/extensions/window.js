@@ -58,8 +58,9 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
       /**
        * Adds a list that stands in the sidebar in place of the chats. The rest of the window stays as it is, and a row leads
        * to a chat. rows(): see add() in window-pages/index.js, but without chosen: the row that the user chose last is marked
-       * while its chat is the selected one. choose(id): the user chose a row. Returns {open(), close(), isOpen(), update()}.
-       * update() draws the rows again.
+       * while its chat is the selected one. choose(id): the user chose a row. Returns {open(), close(), isOpen(), update(),
+       * ids(), chosen(), mark(id)}. update() draws the rows again. ids(): the rows of the open list in their order, without
+       * those that the search hides. mark(id): the user goes on to this row without a press on it, so chosen() is this one.
        */
       addList({title,rows,choose}) {
         const list = addList({title,rows:guard(rows),choose:guard(choose)});
@@ -172,7 +173,10 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
         startIn:chats.startIn,
         /** Shows the chat to the user. Resolves when its history is there. */
         open:chats.open,
-        /** Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not arrive. */
+        /**
+         * Sends a message of the user in Markdown, also to a chat that is not open. It wakes the agent. Fails when it did not
+         * arrive. {stays, queued}: see write() in api.js.
+         */
         write:chats.write
       }
     };

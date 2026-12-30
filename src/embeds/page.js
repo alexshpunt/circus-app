@@ -12,14 +12,17 @@ const LOOK = 'html{color-scheme:light;--ground:#f7f2e9}body{margin:0;font:13.2px
 /** The file of an address in a page of the answer. Such a page lies nowhere, and its addresses begin in the project. */
 const OWN = '/answer.html';
 
-/** name, blob: the HTML file. Without a name the page is a part of the answer. disk: the files of the chat, or nothing. */
-async function readPage({name,blob,disk,project}) {
+/**
+ * name, blob: the HTML file. Without a name it lies nowhere. isPart: it is a part of the answer and has the look of its text.
+ * disk: the files of the chat, or nothing.
+ */
+async function readPage({name,isPart = false,blob,disk,project}) {
   const {html,used} = await wholePage(name || OWN,blob,{
     pathOf:(file,href) => pathFrom(file === OWN ? 'answer.html' : file,href,project()),
     read:disk ? disk.blob : async () => null,
     stampOf:disk ? disk.stampOf : async () => null
   });
-  if (!name) html.head.prepend(Object.assign(html.createElement('style'),{textContent:LOOK}));
+  if (isPart) html.head.prepend(Object.assign(html.createElement('style'),{textContent:LOOK}));
   return {html,used,weight:html.documentElement.outerHTML.length};
 }
 

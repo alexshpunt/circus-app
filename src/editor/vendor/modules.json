@@ -207,6 +207,27 @@
   "real/own-terminals": [
     "../../real/own-terminals.js"
   ],
+  "real/extension-lines": [
+    "../../real/extension-lines.js"
+  ],
+  "extension-lines/index": [
+    "../../extension-lines/index.js"
+  ],
+  "extension-lines/hidden": [
+    "../../extension-lines/hidden.js"
+  ],
+  "extension-lines/menu": [
+    "../../extension-lines/menu.js"
+  ],
+  "extension-lines/widgets": [
+    "../../extension-lines/widgets.js"
+  ],
+  "extension-lines/status": [
+    "../../extension-lines/status.js"
+  ],
+  "check-rows": [
+    "../../check-rows.js"
+  ],
   "real/context": [
     "../../real/context.js"
   ],
@@ -221,6 +242,9 @@
   ],
   "real/call-names": [
     "../../real/call-names.js"
+  ],
+  "real/content": [
+    "../../real/content.js"
   ],
   "real/results": [
     "../../real/results.js"
@@ -931,6 +955,9 @@
   ],
   "embeds/read-html": [
     "../../embeds/read-html.js"
+  ],
+  "embeds/given": [
+    "../../embeds/given.js"
   ],
   "embeds/named": [
     "../../embeds/named.js"

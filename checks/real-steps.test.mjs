@@ -123,6 +123,30 @@ test('a picture in a result is a picture',() => {
   assert.deepEqual([pictures,output],[[picture],'a.png']);
 });
 
+test('a sound, a file and a resource in a result show as in an answer',() => {
+  const block = content => ({type:'content',content}),sound = {type:'audio',data:btoa('beep'),mimeType:'audio/wav'};
+  const blocks = [...said('done'),block(sound),block({type:'resource_link',uri:'file:///work/app/my%20plan.md',name:'Plan'}),
+    block({type:'resource',resource:{uri:'shop://notes/today',mimeType:'text/markdown',text:'# Today'}}),block({type:'resource_link',uri:'https://shop.example/a',name:'Shop'})];
+  const wanted = [['given','Sound.wav',undefined],['file','my plan.md','Plan'],['given','today.md',undefined]];
+  const seen = ({files}) => files.map(({embed,path,words}) => [embed,path.split('/').at(-1),words]);
+  for (const call of [{name:'order',kind:'other'},{name:'bash',kind:'execute',rawInput:{command:'make'}},{name:'read',kind:'read',rawInput:{path:'a.md'}}]) {
+    const action = actionOf({...call,content:blocks});
+    assert.deepEqual(seen(action),wanted,call.name);
+    assert.equal(action.output,'done\nShop: https://shop.example/a');
+  }
+  const {call,steps} = chat();
+  call({...script,status:'completed',rawInput:{code:'go()'},content:blocks});
+  assert.deepEqual(seen(steps()[0]),wanted);
+  // An edit shows them below its last file.
+  const edit = actionOf({name:'edit',kind:'edit',rawInput:{path:'a.js'},content:[block(sound)],rawOutput:{results:{path:'/work/app/a.js',before:'a',after:'b'}}});
+  assert.deepEqual([edit.after,seen(edit)],['b\n',wanted.slice(0,1)]);
+});
+
+test('a picture whose data is not in the history says so',() => {
+  const {pictures,output} = actionOf({name:'read',kind:'read',rawInput:{path:'a.png'},content:[{type:'content',content:{type:'image',data:'',mimeType:'image/png'}}]});
+  assert.deepEqual([pictures,output],[undefined,'A picture that the history does not keep']);
+});
+
 test('another tool says what it did, and on what',() => {
   const click = actionOf({name:'computer_click',title:'computer_click',kind:'other',rawInput:{window:'w1',target:"getByRole('button',{name:'Send'})"},
     rawOutput:{metadata:{semanticAction:{dom:{title:'Shop'}}}}});

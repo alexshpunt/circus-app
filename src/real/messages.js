@@ -9,12 +9,12 @@ const waitsFor = task => ({task});
 const updates = {
   user_message:READER,
   user_message_chunk:READER,
-  agent_message:{...READER,task:'LPT-3506'},
-  agent_message_chunk:{...READER,task:'LPT-3506'},
+  agent_message:READER,
+  agent_message_chunk:READER,
   agent_thought:READER,
   agent_thought_chunk:READER,
-  tool_call_update:{...READER,task:'LPT-3506'},
-  tool_call_content_chunk:{...READER,task:'LPT-3506'},
+  tool_call_update:READER,
+  tool_call_content_chunk:READER,
   terminal_update:READER,
   terminal_output_chunk:READER,
   state_update:READER,
@@ -51,8 +51,8 @@ const methods = {
   '_app.circus/outbox':READER,
   '_app.circus/entries':{handler:'real/chat'},
   '_app.circus/queue':{reason:'The chat knows its own messages that wait, and one from an extension shows when the agent takes it'},
-  '_app.circus/status':waitsFor('LPT-3512'),
-  '_app.circus/widget':waitsFor('LPT-3512'),
+  '_app.circus/status':{handler:'real/extension-lines'},
+  '_app.circus/widget':{handler:'real/extension-lines'},
   '_app.circus/draft':{handler:'real/offered-text'}
 };
 

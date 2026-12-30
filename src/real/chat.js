@@ -5,6 +5,7 @@ const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createContext = require('real/context');
 const createOfferedText = require('real/offered-text');
+const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {isRead,logUnread} = require('real/messages');
@@ -62,6 +63,9 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
   let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,behind = 0;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
+
+  const lineWatchers = new Set();
+  const extensionLines = createExtensionLines(() => {for (const run of lineWatchers) run()});
 
   // The entries of extensions by their ID, in the order of the session.
   const stored = new Map();
@@ -152,6 +156,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
     watchHost();
     unfollow?.();
     unfollow = link().follow(state.harness,session,line => {
+      if (extensionLines.take(line)) return;
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
       if (offeredText.isText(line)) return offeredText.take(line);
@@ -244,6 +249,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
   // The chat goes on in a session that has nothing yet.
   async function enter(id) {
     session = id;
+    extensionLines.clear();
     stored.clear();
     ui.stored();
     follow();
@@ -589,6 +595,8 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
     /** The text of an extension that waits next to what the user wrote: {waiting(), drop()}. */
     offered:offeredText,
     usage:() => conversation.usage,
+    /** What extensions show as long as they want, see real/extension-lines. watch(run): run() after each change. */
+    extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
     context:context.now,
     save:() => shownSession() && {session,fork,offered:offeredText.save(),unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
@@ -686,7 +694,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
         shown?.(hasHistory);
         if (sleeps) return follow();
         const {lines} = await link().history(state.harness,session);
-        conversation.takePast(lines.filter(line => !offeredText.isText(line)));
+        conversation.takePast(lines.filter(line => !extensionLines.take(line) && !offeredText.isText(line)));
         offeredText.takePast(lines);
         followFolder();
         lines.forEach(keepLine);
