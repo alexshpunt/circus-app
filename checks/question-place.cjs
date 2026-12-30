@@ -1,5 +1,5 @@
 // The way from the Inbox to a question ends at the question: in a chat that is open, in one that is not open yet, and in
-// a part of a long chat that is not loaded yet.
+// a part of a long chat that is not loaded yet. An answer leads from there to the next question and not to the end of the chat.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -83,9 +83,53 @@ const talks = {
   await find('#chat .ask',{hasText:OLD}).getByText('Blue',{exact:true}).click();
   await page.waitForTimeout(300);
   await isAt(OLD);
+
+  const said = () => page.evaluate(() => talks.house.at(-1).text),marked = page.locator('#sections .row.current .name');
+  const isFocused = prompt => find('#chat .ask',{hasText:prompt}).getByRole('radio').first().evaluate(row => row.matches(':focus'));
+  // An answer that fails keeps the user at its form.
+  await page.evaluate(() => {window.fails = 'No connection'});
+  await find('#chat').getByRole('button',{name:'Send answer'}).first().waitFor();
+  await page.keyboard.press('Control+Enter');
+  await find('#chat .launch-error').waitFor();
+  await isAt(OLD);
+  assert.equal(await marked.textContent(),OLD);
+  await page.evaluate(() => {window.fails = ''});
+  await find('#chat .launch-error').getByRole('button',{name:'Try again'}).click();
+  // Then the next row of the Inbox has the user and the keys.
+  await marked.filter({hasText:MIDDLE}).waitFor();
+  await isAt(MIDDLE);
+  assert.equal(await said(),`**${OLD}** Blue`);
+  assert.ok(await isFocused(MIDDLE),'the keys go to the next question');
+
+  // Without the Inbox the chat stays at its place while another question is open, also when the agent writes.
+  const chat = find('#chat'),topOf = prompt => find('#chat .ask-head',{hasText:prompt}).last().evaluate(head => Math.round(head.getBoundingClientRect().top));
+  const rest = () => chat.evaluate(chat => Math.round(chat.scrollHeight - chat.scrollTop - chat.clientHeight));
+  await page.locator('#projects .back').click();
+  await find('#chat .ask',{hasText:MIDDLE}).getByText('Red',{exact:true}).click();
+  const before = await topOf(MIDDLE);
+  await page.keyboard.press('Control+Enter');
+  await page.waitForFunction(words => talks.house.at(-1).text === words,`**${MIDDLE}** Red`);
+  await page.evaluate(words => say('house',words),paragraphs);
+  await page.waitForTimeout(700);
+  assert.ok(Math.abs(await topOf(MIDDLE) - before) < 20,'the chat moved after an answer');
+  assert.ok(await rest() > 500);
+  // The last one is in sight at the end of the chat, and the text of the agent does not push it away.
+  await find('.ask-call').click();
+  await isAt(LAST);
+  await page.evaluate(words => say('house',words),paragraphs);
+  await isAt(LAST);
+  // After the last answer the chat goes to its end and follows the agent.
+  await find('#chat .ask',{hasText:LAST}).getByText('Blue',{exact:true}).click();
+  await find('#chat').getByRole('button',{name:'Send answer'}).click();
+  await page.waitForFunction(words => talks.house.at(-1).text === words,`**${LAST}** Blue`);
+  await page.waitForTimeout(500);
+  assert.ok(await rest() < 2,'the last answer leads to the end');
+  await page.evaluate(words => say('house',words),paragraphs);
+  await page.waitForTimeout(500);
+  assert.ok(await rest() < 2,'the chat follows again');
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('The way from the Inbox ends at the question in its chat.');
+  console.log('The way from the Inbox ends at the question in its chat, and an answer leads to the next one.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

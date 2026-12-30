@@ -49,9 +49,11 @@ module.exports = function createContexts(circus, comments, getStore) {
       box.remove();
     }
   }
+  /** The form gives the focus away when it sends. So a focus means that the user does something else already. */
+  const isWaiting = () => document.activeElement === document.body || !!document.activeElement.closest('[inert]');
   const sendAnswers = group => getStore().send(group,async () =>
     Object.fromEntries(await Promise.all(group.questions.filter(question => getStore().answerOf(question).comments.length)
-      .map(async question => [question.key,await textOf(targetOf(question))]))));
+      .map(async question => [question.key,await textOf(targetOf(question))]))),isWaiting);
 
   function paintGoes() {
     const question = chosen && getStore().find(chosen);

@@ -6,6 +6,7 @@ const createCursors = require('real/cursors');
 const createPlans = require('real/plans');
 const createWaiting = require('real/waiting');
 const createSilence = require('real/silence');
+const readSpending = require('real/spending');
 const {isRequest,readRequest} = require('real/requests');
 const {logUnread} = require('real/messages');
 const {foldSkill} = require('real/commands');
@@ -435,7 +436,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     plan_removed:update => session.plans.remove(update),
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
-    usage_update({used,size}) { if (size) session.usage = {used:used ?? 0,size}; },
+    usage_update(update) {
+      const {used,size} = update;
+      if (size) session.usage = {used:used ?? 0,size};
+      session.spent = readSpending(session.spent,update);
+    },
     session_info_update({title,_meta}) {
       if (title) session.title = title;
       moveTo(_meta?.[FOLDER]);
