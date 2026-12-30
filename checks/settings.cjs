@@ -249,7 +249,7 @@ async function checkRealChat(browser) {
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.
 async function checkExamples({page,app}) {
-  const EXAMPLES = {'Work summaries':5,Extensions:6,Questions:5,Archive:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
+  const EXAMPLES = {'Work summaries':5,Extensions:6,Questions:5,Archive:2,Projects:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
   await openFromRow({page,app});
   for (const [name,count] of Object.entries(EXAMPLES)) {
     const section = app.locator('#sections button').filter({hasText:new RegExp(`^\\s*${name}\\s*$`)});

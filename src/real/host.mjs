@@ -37,6 +37,8 @@ export class AgentHost {
   #describe;
   #connection;
   #index = new JournalIndex();
+  /** The messages without a session that the log has already. */
+  #logged = new Set();
   #pages = new Set();
   #agents = [];
   #home = '';
@@ -462,6 +464,12 @@ export class AgentHost {
       }
     }
   }
+  /** real/messages.js has the reason for each one. It is a file of the page, so the watcher does not read it. */
+  #logUnread({agent,message:{method}}) {
+    if (this.#logged.has(method)) return;
+    this.#logged.add(method);
+    console.warn(`The message ${method} of ${agent} names no session, so no chat gets it`);
+  }
   #take(line, size) {
     this.#lastSeq = line.seq;
     const before = this.#index.facts(line.agent),lines = this.#index.take(line,size);
@@ -475,6 +483,7 @@ export class AgentHost {
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});
     // A page waits for the answer to its request, also when the answer names no session.
     const answer = line.direction === 'from_agent' && line.message && !line.message.method;
+    if (!lines.length && line.direction === 'from_agent' && line.message?.method) this.#logUnread(line);
     if (!lines.length && answer) this.#broadcast({op:'line',agent:line.agent,line});
     // The host chooses a model for the lines when an agent tells its models for the first time.
     if (learned) this.#tellSettings().catch(() => {});

@@ -249,6 +249,9 @@
   "real/steps": [
     "../../real/steps.js"
   ],
+  "real/messages": [
+    "../../real/messages.js"
+  ],
   "real/requests": [
     "../../real/requests.js"
   ],
@@ -437,6 +440,9 @@
   ],
   "settings/archive": [
     "../../settings/archive.js"
+  ],
+  "settings/projects": [
+    "../../settings/projects.js"
   ],
   "settings/helpers": [
     "../../settings/helpers.js"

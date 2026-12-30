@@ -1,10 +1,12 @@
 // A chat with helpers: folded it is one card with a second line or with a stack under it, open it is a container like a project.
+// A folded project has the same second line.
 module.exports = `
 /* The name is only as wide as its text, so that the chevron stands next to it. A press anywhere else on the row still
    opens the chat: the ::before of the name covers the row, below its other buttons. */
 .owns>.primary {flex:0 1 auto;padding-right:2px;position:static}
-.owns>.primary::before {content:'';position:absolute;inset:0}
-.owns>.primary>* {position:relative}
+.lined>.group>.primary {position:static}
+:is(.owns,.lined>.group)>.primary::before {content:'';position:absolute;inset:0}
+:is(.owns,.lined>.group)>.primary>* {position:relative}
 .owns>.word {position:relative;padding-right:8px;pointer-events:none}
 .owns>.icon-button {margin-left:auto}
 .fold {flex:none;position:relative;width:22px;align-self:stretch;min-height:0;border-radius:6px;display:grid;place-items:center;cursor:pointer}
@@ -21,14 +23,15 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 .calls.s-failed {color:var(--fault-ink);font-weight:600}
 .row.current>.calls {color:inherit}
 
-/* The second line. It is above the row, not in it, so the state of the owner does not reach the icons. */
+/* The second line. It is above the row, not in it, so the state of the row does not reach the icons. */
 .lined>.row {min-height:calc(var(--row) + 22px);padding-bottom:22px}
 .crew {position:absolute;left:28px;right:var(--step);bottom:3px;height:24px;display:flex;align-items:center;gap:8px;pointer-events:none}
 .dots {flex:1;display:flex;align-items:center;gap:2px}
 .crew button {flex:none;min-height:0;height:22px;border-radius:var(--radius);pointer-events:auto}
 .dot {position:relative;width:22px;display:grid;place-items:center}
 .crew button:hover:not(:disabled) {background:var(--raised-hover)}
-.dot .harness {position:relative}
+.dot :is(.harness,.project-icon) {position:relative}
+.dot.asleep .project-icon {filter:grayscale(1);opacity:.5}
 /* A small light has to be stronger than the light of a whole row, and it needs no edge. */
 .crew .dot .light {box-shadow:none}
 .crew .dot.s-needs .light {background:color-mix(in srgb,var(--call) 45%,transparent)}
