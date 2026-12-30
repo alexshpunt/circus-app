@@ -238,7 +238,8 @@ const openSession=require('open-session/index')({
 $('openSession').innerHTML=textIcon('history')+'Open Session…';
 const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
 /*EDITOR*/
-function status(label,buttons=[]){$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
+// After a failed start, the line keeps the reason, see frame.html.
+function status(label,buttons=[]){if(startFault)return;$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
 // A conversation goes on while its first message starts the agent.
 function busy(value){if(value&&speechMode&&!(launch&&speechMode==='voice'))leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();$('input').focus()}}
 let launch=null, hintTimer;

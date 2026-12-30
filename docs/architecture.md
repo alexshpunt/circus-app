@@ -151,6 +151,7 @@ The app names the version of Circus Core that it wants in [core.mjs](../src/real
 - **A failed update comes again by itself**, first after a minute and at last every half an hour. The line below the chat has the reason and **Try again**.
 - **A feature of a newer core must fail alone.** It says that the core is too old, and the chat goes on. The core can also become newer while the page is open.
 - **Without a host, the page tries to connect again by itself**, after one second at first and at last every 30 seconds. The line below the chat has the reason and **Try again**. The first host that answers opens the chats, without a new page.
+- **A start of the page that breaks tells its first error**, with the function where it happened, in the same line. The line keeps it, because the half page causes more errors, and they would hide the cause.
 
 ### All windows and apps of a computer have one list
 
