@@ -465,7 +465,7 @@ function renderTurn(x,i){
     main.style.cssText=side.style.cssText=turnStyle(number);
     main.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
-      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
+      <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}${moreButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);
   }

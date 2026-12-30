@@ -35,7 +35,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     };
   }
   // Questions to a service of the app: the passwords, of which the page gets sites and usernames only, the databases
-  // of the extensions, and the folder dialog of Windows.
+  // of the extensions, the folder dialog of Windows, and the folder for exports.
   function connectService(type){
     const asked=new Map();
     // An answer from before a reload finds no question.
@@ -200,6 +200,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
     if(data.type==='passwords')runner.passwords?.receive(data);
     if(data.type==='databases')runner.databases?.receive(data);
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
+    if(data.type==='exportFolder')runner.exportFolder?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
     if(data.type==='size'){
       runner.maximized=data.maximized;
@@ -216,6 +217,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       if(data.passwords)runner.passwords=connectService('passwords');
       if(data.databases)runner.databases=connectService('databases');
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
+      if(data.exportFolder)runner.exportFolder=connectService('exportFolder');
       if(data.locks)runner.locks=connectService('locks');
       const {id,simulate}=data;
       let {session,restore}=data;

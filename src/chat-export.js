@@ -1,4 +1,5 @@
-// The whole chat as Markdown: the messages, the answers and one line for each step.
+// A chat or a part of it as Markdown and as JSON: the messages, the answers and one line for each step.
+// The same as a page is in export/page.js.
 const {faultOf} = require('agents/state');
 const {wordsOf:noticeWords} = require('notice/words');
 const {withoutGiven} = require('embeds/given');
@@ -33,54 +34,81 @@ function dayAndTime(at) {
 }
 
 /**
- * turns: all turns of the chat. agent: its name. wordsOf(turn): the message of the user. describe(call): what a step did, see
- * steps/describe.js. timeOf(turn, item): the time that orders the parts of a turn. senderOf(message): the name of the agent
- * that sent it.
+ * What a conversation has, in its order: [{type, at, …}]. type: 'message' {from, address, text, turn}, 'step' {action, target,
+ * details, state}, 'notice' {name, words, fact, count}, 'answer' {text} or 'end' {text}. at: the time, or undefined if the agent did not tell it.
+ * turns: the turns of the chat. wordsOf(turn): the message of the user. describe(call): what a step did, see steps/describe.js.
+ * timeOf(turn, item): the time that orders the parts of a turn. senderOf(message): the name of the agent that sent it.
  */
-function markdownOf({title,turns,agent,wordsOf,describe,timeOf,senderOf}) {
-  const parts = ['# ' + title.replace(/\s+/g,' ').trim()];
+function partsOf({turns,wordsOf,describe,timeOf,senderOf}) {
+  const line = text => text?.replace(/\s+/g,' ').trim() || undefined;
+  function stepOf(call) {
+    const {verb,target,scope,failed,error} = describe(call);
+    return {type:'step',action:verb,target:target?.trim() || undefined,details:line(scope),state:call.cancelled ? 'stopped' : error || failed ? 'failed' : undefined};
+  }
+  function noticeOf(notice) {
+    const {name,lead,reason,fact} = noticeWords(notice);
+    return {type:'notice',name,words:line([lead,reason].filter(Boolean).join(' · ')),fact:fact || undefined,count:notice.count > 1 ? notice.count : undefined};
+  }
+  function messageOf(message) {
+    const from = senderOf(message),{address} = message;
+    return {type:'message',from,address:address && address !== from ? address : undefined,text:[message.word,message.text].filter(Boolean).join('\n\n')};
+  }
+  return turns.flatMap(turn => {
+    const text = wordsOf(turn);
+    const rows = [
+      ...(turn.messages ?? []).map(item => ({item,part:messageOf(item)})),
+      ...(turn.tools ?? []).map(item => ({item,part:stepOf(item)})),
+      ...(turn.notices ?? []).map(item => ({item,part:noticeOf(item)})),
+      ...(turn.responses ?? []).map(item => ({item,part:{type:'answer',text:item.text}}))
+    ].map(row => ({...row,time:timeOf(turn,row.item)})).sort((a,b) => a.time - b.time);
+    const end = turn.notice || turn.fault && faultOf(turn);
+    return [
+      // Only some agents tell the times of an old conversation.
+      ...text.trim() ? [{type:'message',from:'user',at:turn.t && turn.at || undefined,text,turn}] : [],
+      ...rows.map(({item,part}) => ({...part,at:item.at})),
+      ...turn.reply === undefined ? [] : [{type:'answer',text:turn.reply}],
+      ...end ? [{type:'end',text:end}] : []
+    ];
+  });
+}
+
+/** The text for a place where nobody has the files that are only in the chat. */
+const withoutFiles = ({type,from,text}) => type === 'answer' ? withoutGiven(text) : from === 'user' ? text.replace(/!\[([^\]]*)\]\(attachment:[^)]*\)/g,'*$1*') : text;
+const senderName = ({from,address}) => 'Message from ' + (address ? `${from} (${address})` : from);
+
+/** agent: its name. isOne: the parts are one message or answer, which stands without the title and the names. */
+function markdownOf({title,parts,agent,isOne}) {
+  if (isOne) return parts.map(part => withoutFiles(part).trim()).join('\n\n') + '\n';
+  const blocks = ['# ' + title.replace(/\s+/g,' ').trim()];
   // The agent goes on under its heading, also when a part of the history begins in the middle of its answer.
   let speaker,isList = false;
   function add(name, text, isStep = false) {
     if (!text.trim()) return;
-    if (speaker !== name) parts.push('## ' + name);
+    if (speaker !== name) blocks.push('## ' + name);
     speaker = name;
-    if (isStep && isList) parts[parts.length - 1] += '\n' + text;
-    else parts.push(isStep ? text : withLowerHeadings(text.trim()));
+    if (isStep && isList) blocks[blocks.length - 1] += '\n' + text;
+    else blocks.push(isStep ? text : withLowerHeadings(text.trim()));
     isList = isStep;
   }
-  function headingOf(message) {
-    const name = senderOf(message),{address} = message;
-    return 'Message from ' + (address && address !== name ? `${name} (${address})` : name);
-  }
-  function lineOf(call) {
-    const {verb,target,scope,failed,error} = describe(call);
-    const end = call.cancelled ? 'stopped' : error || failed ? 'failed' : '';
-    return '- ' + [[verb,code(target ?? '')].filter(Boolean).join(' '),scope?.replace(/\s+/g,' ').trim(),end].filter(Boolean).join(' · ');
-  }
-  function noticeLine(notice) {
-    const {name,lead,reason,fact} = noticeWords(notice);
-    return '- ' + [name + (notice.count > 1 ? ' ×' + notice.count : ''),code([lead,reason].filter(Boolean).join(' · ')),fact].filter(Boolean).join(' · ');
-  }
-  for (const turn of turns) {
-    // Only some agents tell the times of an old conversation.
-    const words = wordsOf(turn).replace(/!\[([^\]]*)\]\(attachment:[^)]*\)/g,'*$1*');
-    if (words.trim()) {
+  const listed = words => '- ' + words.filter(Boolean).join(' · ');
+  for (const part of parts) {
+    const {type,at} = part;
+    if (type === 'step') add(agent,listed([[part.action,code(part.target ?? '')].filter(Boolean).join(' '),part.details,part.state]),true);
+    else if (type === 'notice') add(agent,listed([part.name + (part.count ? ' ×' + part.count : ''),code(part.words ?? ''),part.fact]),true);
+    else if (type === 'end') add(agent,`*${part.text}*`);
+    else if (type === 'answer') add(agent,withoutFiles(part));
+    else if (part.from === 'user') {
       speaker = undefined;
-      add('You' + (turn.t && turn.at ? ' · ' + dayAndTime(turn.at) : ''),words);
-    }
-    const rows = [
-      ...(turn.messages ?? []).map(item => ({item,name:headingOf(item),text:[item.word,item.text].filter(Boolean).join('\n\n')})),
-      ...(turn.tools ?? []).map(item => ({item,name:agent,text:lineOf(item),isStep:true})),
-      ...(turn.notices ?? []).map(item => ({item,name:agent,text:noticeLine(item),isStep:true})),
-      ...(turn.responses ?? []).map(item => ({item,name:agent,text:withoutGiven(item.text)}))
-    ].map(row => ({...row,time:timeOf(turn,row.item)})).sort((a,b) => a.time - b.time);
-    for (const {name,text,isStep} of rows) add(name,text,isStep);
-    if (turn.reply !== undefined) add(agent,turn.reply);
-    const end = turn.notice || turn.fault && faultOf(turn);
-    if (end) add(agent,`*${end}*`);
+      add('You' + (at ? ' · ' + dayAndTime(at) : ''),withoutFiles(part));
+    } else add(senderName(part),part.text);
   }
-  return parts.join('\n\n') + '\n';
+  return blocks.join('\n\n') + '\n';
+}
+
+/** The same for a script. The times are in ISO 8601, and a step has its whole target. */
+function jsonOf({title,parts,agent}) {
+  return JSON.stringify({title,agent,parts:parts.map(({turn,at,...part}) => ({...part,...part.text === undefined ? {} : {text:withoutFiles(part)},
+    at:Number.isFinite(at) ? new Date(at).toISOString() : undefined}))},null,2) + '\n';
 }
 
 /** All turns of a chat. shown: those that it has loaded. before: the place where they begin. readOlder(before): {turns, before}, the part in front of it. */
@@ -94,7 +122,7 @@ async function readAll({shown,before,readOlder}) {
   return turns;
 }
 
-/** A name that Windows takes too. */
-const fileNameOf = title => (title.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'') || 'Chat') + '.md';
+/** A name that Windows takes too, without its ending. */
+const fileNameOf = title => title.replace(/[\\/:*?"<>|\x00-\x1f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'') || 'Chat';
 
-module.exports = {markdownOf,readAll,fileNameOf};
+module.exports = {partsOf,markdownOf,jsonOf,senderName,dayAndTime,readAll,fileNameOf};

@@ -56,9 +56,18 @@ The three dots in the header of a chat open a card with the settings that can di
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
 - What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
 
-### The export of a chat
+### Exports
 
-**Export…** in the card under the three dots and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete. The headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
+The three dots below a message of the user and below an answer save this message or answer, its full turn or the whole chat as a file. **Export…** in the card under the three dots of the chat and **Export Session…** in the commands save the whole chat too. All of them open the same small dialog with a name and a format.
+
+- **A turn is a message with everything that the agent did for it.** An answer is only what the agent said after its last step: its words between the steps tell about the work and do not answer.
+- **There are three formats.** Markdown is for a text, HTML has the look of Circus, and JSON is for a script. The next export begins with the format of the last one, and an ending that the user types into the name chooses the format too. The menu does not copy in these formats, because Copy next to it already takes the text.
+- **All three have the same content**: the messages, the answers and one line for each step, because the results of the steps would hide the conversation. One message or answer stands alone, without the title and the names.
+- **An HTML file needs nothing around it.** Its pictures, its styles, the quoted lines and the live pages are inside, and the pages still run. It is made for other people, so it cannot load anything from the network, and links to files of this machine become plain text. A block of an extension shows its source, because the extension is only in Circus.
+- **A whole chat also has the part that is not loaded.** If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+- In Markdown the headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
+
+**Settings → Export** has the folder for everything that Circus saves, also for the exports of **Resources** and for pictures. At first it is the folder for downloads. The Windows program keeps the choice, because it writes the files, so Circus and Circus Dev each have their own. A new file never replaces an earlier one. If the folder is away, such as on a drive that is not connected, the file goes into the folder for downloads and a message says so, because the export itself must not be lost.
 
 ### A conversation without buttons
 

@@ -124,7 +124,7 @@ const {appOf} = require('./lib/app.cjs');
     await page.keyboard.press('Escape');
     await at('#chatOptions').click();
     await at('.chat-options').getByText('Export…',{exact:true}).click();
-    await at('body').getByText('Export session',{exact:true}).waitFor();
+    await at('body').getByText('Export chat',{exact:true}).waitFor();
     assert.ok(await at('#chatLook').isHidden());
     assert.deepEqual(errors,[]);
     console.log('The header row passed in every layout');

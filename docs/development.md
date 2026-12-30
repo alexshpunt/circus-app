@@ -170,7 +170,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 [windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. The nightly run has it only as a part of a release. You can also start each check by hand:
 
-- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads, takes a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
+- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks that the app looks for its agents where they were, in WSL or on Windows.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.

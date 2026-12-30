@@ -121,6 +121,11 @@ function answerOf(parts,turn,index){
   const texts=ids.map(id=>turn.responses?.[id.slice(1)]);
   return [ids.map((id,i)=>texts[i]?.agentId??`sample-${index}-${id}`),texts.map(text=>text?.text).filter(Boolean).join('\n\n')];
 }
+// The places of the last answer among the texts of the turn. What the agent said between its steps is not the answer.
+function lastTexts(parts){
+  const isText=({id})=>/^r(?:\d+|eply)$/.test(id),end=parts.findLastIndex(isText)+1;
+  return parts.slice(parts.slice(0,end).findLastIndex(part=>!isText(part))+1,end).map(({id})=>id);
+}
 function agentHtml(groups,turn,index){
   return groups.map((g,n)=>{
     // One time serves the message and its reply. The reply gets its own after two quiet minutes, or if the message has none.
@@ -135,7 +140,7 @@ function agentHtml(groups,turn,index){
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(g.parts.slice(0,end),turn,index))??''}</div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${moreButton.markup(lastTexts(g.parts.slice(0,end)))}${messageFooters?.markup(...answerOf(g.parts.slice(0,end),turn,index))??''}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');
@@ -153,6 +158,7 @@ $('main').addEventListener('click',event=>{
   if(b.matches('[data-copy-message],[data-open-sender]')){event.preventDefault();return agentMessages.press(b)}
   if(b.hasAttribute('data-edit'))return editButton.press(b.closest('.turn'));
   if(b.hasAttribute('data-fork'))return forkButton.press(b,b.closest('.turn').turn);
+  if(b.hasAttribute('data-more'))return moreButton.press(b);
   if(b.hasAttribute('data-comment-call')){event.preventDefault();return contents.commentStep(b.closest('.call,.thought'))}
   const call=b.closest('.call');
   // The text of a message has buttons of its own.
