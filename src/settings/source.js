@@ -13,7 +13,7 @@ function createSample() {
     {name:'Scout',description:'Finds something in the code and answers with files and lines. Changes nothing.',agent:'pi',model:'gpt-6-luna',effort:'low'},
     {name:'Reviewer',description:'Looks for mistakes in a finished change.',agent:'claude',model:'claude-opus-5-5',effort:'medium'}
   ];
-  let settings = {summaries:{enabled:true,prompt:null,part_size:10,agents},profiles,provider_limits:true,codemode_agents:['claude'],agent_options:{}};
+  let settings = {summaries:{enabled:true,prompt:null,part_size:10,agents},profiles,provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{}};
   return {
     settings:() => settings,
     defaultPrompt:() => SAMPLE_PROMPT,

@@ -31,8 +31,8 @@ function compactRows(turn){
 function compactHtml(turn,index){
   return compactEntries(turn).map(({at},n)=>at?'':compactEntryHtml(turn,index,n)).join('');
 }
-function compactEntryHtml(turn,index,n){
-  const entries=compactEntries(turn),entry=entries[n],id=`compact-${index}-${n}`;
+function compactEntryHtml(turn,index,n,place=''){
+  const entries=compactEntries(turn),entry=entries[n],id=`${place}compact-${index}-${n}`;
   if(entry.summary)return compactDivider(id,n,entry);
   return compactNotice(id,entry,turn===turns.at(-1)&&n===entries.length-1);
 }
@@ -58,7 +58,7 @@ function compactDivider(id,n,{time,keptId,firstKept,tokensBefore}){
 }
 
 function summaryOf(el){
-  return compactEntries(el.closest('.turn').turn)[el.dataset.entry].summary;
+  return compactEntries(el.closest('.turn,.a-turn').turn)[el.dataset.entry].summary;
 }
 
 function openCompactSummary(el){

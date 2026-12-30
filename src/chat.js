@@ -11,6 +11,11 @@ function matchCodeSize(){
   if(Number.isFinite(ratio))document.documentElement.style.setProperty('--mono-size',13.2*ratio+'px');
 }
 document.fonts.load('13.2px RunnerMono').then(matchCodeSize,matchCodeSize);
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('work-group/filter').css+require('history/search-result').css+require('settings/history').css}));
+const stepFilter=require('work-group/filter')({area:$('activity'),turns:()=>turns??[],actionsOf:stepActions,hasFailed:actionFailed,toneOf:notice=>noticeWords(notice).tone,
+  compactionsOf:compactEntries,open:options=>Pop.open(options),item:(...given)=>item(...given),
+  older:{place:()=>real?.conversation.before,countFailed:()=>real.countFailed()},
+  changed(){turns.forEach(renderTurn);olderTurns&&olderTurns.fill()}});
 const stampFor=ms=>new Date(ms).toTimeString().slice(0,8);
 const localStamp=(turn,t)=>turn.recorded?stampFor(Date.parse(turn.date+'T'+t+'Z')):t;
 function attachMetadata(history){

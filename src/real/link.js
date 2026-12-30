@@ -323,6 +323,9 @@
       output:terminal=>ask({op:'output',terminal}),
       // What fills the context of a session: the parts with their sizes and their text. null if the agent does not tell it.
       context:(agent,session)=>ask({op:'context',agent,session}),
+      // When the system prompt, the tools, the instruction files or the skills of a session changed, and the texts of one change.
+      prompts:(agent,session)=>ask({op:'prompts',agent,session}),
+      promptChanges:(agent,session,since)=>ask({op:'prompt_changes',agent,session,since}),
       // The terminals that a chat shows, see screens.js. id: that of one view of a terminal.
       terminal(message){post({op:'terminal',...message})},
       watchTerminal(id,take){screens.set(id,take)},

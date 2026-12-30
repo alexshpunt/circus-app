@@ -5,6 +5,7 @@ const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createSubagents = require('real/subagents');
 const createContext = require('real/context');
+const createPrompts = require('real/prompts');
 const createOfferedText = require('real/offered-text');
 const createPayer = require('real/payer');
 const createExtensionLines = require('real/extension-lines');
@@ -29,6 +30,8 @@ const BEFORE = 'app.circus/before';
 const KEEP_WAITING = 'app.circus/keepWaiting';
 // The user did not write this message.
 const FROM_CORE = 'app.circus/fromCore';
+// The host has another version of what the agent works with.
+const PROMPT_CHANGED = '_circus/prompt_changed';
 // What extensions stored in the session, and the data for their halves in the agent.
 const ENTRIES = '_app.circus/entries';
 const SEND = '_app.circus/session/send';
@@ -76,6 +79,8 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   const isBetween = ({message}) => ['session_message','session_message_chunk'].includes(message?.params?.update?.sessionUpdate);
   const context = createContext({usage:() => conversation.usage,changed:ui.changed,
     read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
+  const prompts = createPrompts({changed:() => changed(),read:async () => link().prompts(state.harness,session),
+    changesOf:async since => link().promptChanges(state.harness,session,since)});
   // A new chat has no past that it could miss.
   const offeredText = createOfferedText({saved:offered ?? (saved ? {} : {time:''}),place:text => ui.place(text),changed:() => ui.offered()});
   const payer = createPayer({changed:ui.changed,ask:() => link().request(state.harness,'auth/status',{})});
@@ -127,6 +132,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       subagents.settle();
       markQuiet();
       showOptions();
+      conversation.redrawn.push(...prompts.place(conversation.turns,!!conversation.before));
       ui.changed();
       showTerminals();
       showCommands();
@@ -184,6 +190,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
       if (offeredText.isText(line)) return offeredText.take(line);
+      if (line.message?.method === PROMPT_CHANGED) return void prompts.load();
       if (isUnread(line)) return logUnread(line.message.method);
       const {lost} = conversation;
       // The clock of another machine can be wrong by minutes.
@@ -197,6 +204,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       endWait();
       changed();
     });
+    prompts.load();
   }
 
   function answerOwed() {
@@ -280,6 +288,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   // The chat goes on in a session that has nothing yet.
   async function enter(id) {
     session = id;
+    prompts.forget();
     extensionLines.clear();
     stored.clear();
     ui.stored();
@@ -319,6 +328,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     session = result.sessionId;
     fork = undefined;
     conversation.becomeCopy();
+    prompts.forget();
     follow();
   }
   // An agent tells its options with a session. The host knows them from the sessions before.
@@ -418,6 +428,14 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     const id = shownSession();
     const [found] = await link().search({field:'chat '+id,words:[text],...where,limit:1,sessions:[{agent:state.harness,session:id,before}]});
     return found?.places ?? 0;
+  }
+
+  /** How many failed steps are in the part that is not loaded. An older host cannot tell it. */
+  async function countFailed() {
+    const {before} = conversation,id = shownSession();
+    if (!before || !id) return 0;
+    const [found] = await link().search({field:'failed '+id,words:[],messages:false,steps:true,failed:true,limit:1,sessions:[{agent:state.harness,session:id,before}]});
+    return found?.count ?? 0;
   }
 
   const takesAudio = () => conversation.audio ?? !!facts()?.audio;
@@ -636,7 +654,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     },
     /** Tells the agent something that the user did not write. */
     tell,
-    loadOlder,readOlder,countOlder,readPicture:pictures.read,
+    loadOlder,readOlder,countOlder,countFailed,readPicture:pictures.read,
     /** What the agent told about its own subagents, see subagents.js. */
     subagents,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */

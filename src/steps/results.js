@@ -93,6 +93,9 @@ function buildActionBody(action,inside){
   return (action.input?inputHtml(action.input):'')+actionResult(action,inside)+mediaHtml(action);
 }
 function actionResult(action,inside){
+  // Each changed part of a system prompt is a text of its own, so the reader sees which rule or tool changed.
+  if(action.prompt)return action.prompt.map(({name,state,...change})=>section(esc(name)+(state?` <span>${{new:'New',gone:'Removed'}[state]}</span>`:''),diffHtml(change))).join('')+(action.missing?.length?plain(`Not known: ${esc(action.missing.join(', '))}`):'');
+  if(action.hits)return require('history/search-result').html(action.hits,{esc,section,counted});
   const reason=text=>plain(`<span class="errc">${esc(text)}</span>`);
   const isLong=action.error&&rowsOf(action.error.split('\n'))>SHORT;
   const error=!action.error?'':isLong?reason(shortLine(action.error.split('\n')[0]))+resultHtml(action.error):reason(action.error);
@@ -140,6 +143,7 @@ function scriptHtml(source){
 function stepOutput(call){
   const actions=stepActions(call),edits=actions.filter(action=>action.after!==undefined&&!action.error);
   if(edits.length)return edits.map(diffText).join('\n\n');
+  if(actions[0]?.prompt)return actions[0].prompt.map(diffText).join('\n\n');
   const [action]=actions;
   return call.result||call.output||action?.text||action?.matches?.flatMap(({path,lines})=>lines.map(([n,text])=>`${path}:${n}: ${text}`)).join('\n')||'';
 }

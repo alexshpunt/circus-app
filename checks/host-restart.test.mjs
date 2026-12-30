@@ -151,6 +151,7 @@ class FakeHost {
       const {language,sessions} = JSON.parse(body);
       return response.end(JSON.stringify(sessions.map(place => ({...place,messages:[{from_user:false,id:'a1',text:language}]}))));
     }
+    if (request.url.startsWith('/agents/pi/prompts?')) return response.writeHead(404).end();
     if (request.url === '/search') return this.search ? this.search(JSON.parse(body),response) : response.writeHead(404).end();
     if (request.url === '/agents/pi/history') return response.end(JSON.stringify(this.#page(JSON.parse(body))));
     const message = JSON.parse(body);

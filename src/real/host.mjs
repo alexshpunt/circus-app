@@ -123,7 +123,7 @@ export class AgentHost {
     if (request.op === 'terminal') return this.#attachments.receive(request,answer => this.#tell(send,answer));
     return this.#answer(request,send);
   }
-  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,type,terminal,search,chat,folder,argv,data,by,transcript,entry,request,id = message?.id}, send) {
+  async #answer({op,agent,session,before,message,settings,file,extensions,version,language,sessions,type,terminal,search,chat,folder,argv,data,by,transcript,entry,request,since,id = message?.id}, send) {
     const reply = answer => this.#tell(send,answer);
     try {
       if (op === 'history') {
@@ -136,6 +136,10 @@ export class AgentHost {
       else if (op === 'closed_chats') reply({op:'done',id,result:await this.#askAgain(() => this.#askForList('/chats/closed'))});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'context') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/context?session=${encodeURIComponent(session)}`))});
+      else if (op === 'prompts' || op === 'prompt_changes') {
+        const path = op === 'prompts' ? 'prompts' : 'prompts/changes',query = new URLSearchParams({session,...(since && {since})});
+        reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/${path}?${query}`))});
+      }
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
       else if (op === 'start_shell') {
         await this.#startShell({id:terminal,chat,folder});

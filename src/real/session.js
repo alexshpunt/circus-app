@@ -1,6 +1,6 @@
 // How a chat with a real agent uses the window: it starts here, and each change of the session comes here.
 const showOpening=require('real/opening')($('main'));
-const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),load(){
+const olderTurns=cfg.live&&require('real/older-turns')({chat:$('chat'),history:$('activity'),fillsHistory:()=>!!real.conversation.before&&isStartDrawn()&&stepFilter.takesOlder(),load(){
   // The place of the reader is known only when the last part is drawn.
   if(isStartDrawn())real.loadOlder();
 }});
@@ -31,6 +31,39 @@ async function showAnswer(id,find){
   if(row)showPlace(find(row)??row);
   return !!row;
 }
+// Where a turn has the item with this ID of the agent: {step} as in stepIn(), or {response}, or nothing for the message of the user.
+function placeIn(turn,id){
+  const at=kind=>turn[kind].findIndex(({agentId,members})=>agentId===id||members?.includes(id));
+  const call=at('tools'),thought=at('thoughts'),message=at('messages'),response=at('responses');
+  return {step:call>=0?String(call):thought>=0?'t'+thought:message>=0?'m'+message:undefined,response:response>=0?response:undefined};
+}
+// A place that another chat or an answer leads to. A step opens in History, and a message shows in the chat. The chat can
+// still open.
+const OPENING=20_000;
+async function showFound(id){
+  if(!real)return;
+  const row=turn=>[...$('chat').children].find(row=>row.turn===turn);
+  let turn;
+  for(const until=Date.now()+OPENING;;){
+    turn=real.conversation.turnOf(id);
+    if(turn&&row(turn))break;
+    if(!turn&&real.conversation.before){
+      // The chat told already that the part did not come.
+      try{await loadOlderPart()}catch{return}
+    }else if(!turn&&turns.length||Date.now()>until)return toast('This place is not in the chat any more.');
+    else await new Promise(done=>setTimeout(done,100));
+  }
+  const {step,response}=placeIn(turn,id),{number}=row(turn);
+  if(step!==undefined)return showHistoryStep(number,step);
+  const answer=row(turn).querySelectorAll('.response')[response];
+  if(answer)showPlace(answer);
+  else showMessage(row(turn));
+}
+require('history/search-result').watch($('main'),place=>{
+  const sidebar=window.demo.projects;
+  if(sidebar)sidebar.openStep(place,host.agents?.machineOf(st.machine)).catch(error=>toast(error.message));
+  else showFound(place.id);
+});
 // The first message or step that a compaction kept. It can be inside of long work, and in a part that is not loaded.
 async function showKept(id){
   let turn;
@@ -39,9 +72,8 @@ async function showKept(id){
   catch{return}
   const row=turn&&[...$('chat').children].find(row=>row.turn===turn);
   if(!row)return toast('This place is not in the chat any more.');
-  const at=kind=>turn[kind].findIndex(({agentId,members})=>agentId===id||members?.includes(id));
-  const call=at('tools'),thought=at('thoughts'),response=at('responses'),step=call>=0?call:thought>=0&&'t'+thought;
-  const place=step===false?row.querySelectorAll('.response')[response]:$(`inline-${row.number}-${step}`);
+  const {step,response}=placeIn(turn,id);
+  const place=step===undefined?row.querySelectorAll('.response')[response]:$(`inline-${row.number}-${step}`);
   if(place)showPlace(place);
   else showMessage(row);
 }

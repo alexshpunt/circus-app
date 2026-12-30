@@ -35,7 +35,8 @@ function actionTarget(action){
   return (action.kind==='run'?action.command:action.kind==='search'?action.query:action.path)||action.path||action.name||'';
 }
 // How much the agent saw: the lines of a file or the matches of a search.
-function actionScope({matches,text,line=1,range,purpose}){
+function actionScope({matches,text,line=1,range,purpose,scope}){
+  if(scope)return scope;
   if(matches)return counted(matches.reduce((sum,{lines})=>sum+lines.length,0),'match')+' in '+counted(matches.length,'file');
   if(text!==undefined)return `lines ${line}–${line+text.replace(/\n$/,'').split('\n').length-1}`;
   if(range)return `lines ${range.join('–')}`;

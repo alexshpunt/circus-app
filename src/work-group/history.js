@@ -6,7 +6,13 @@ function workBlockHtml({key='',heading,summary='',duration='',rows,live=false,op
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 function historyHtml(groups,turn,index){
-  return groups.flatMap(group=>group.parts).filter(part=>part.kind==='work'&&part.memberIds.length).map(work=>{
+  const isCut=({kind})=>kind==='compaction'&&stepFilter.takesCompactions();
+  return groups.flatMap(group=>group.parts).filter(part=>part.kind==='work'&&part.memberIds.length||isCut(part)).map(work=>{
+    if(isCut(work))return compactEntryHtml(turn,index,work.entry,'side-');
+    if(stepFilter.isOn()){
+      const shown=work.memberIds.filter(id=>stepFilter.takes(stepIn(turn,id),id));
+      return shown.length?bareNotices(shown.map(id=>stepHtml(turn,index,id,true)).join('')):'';
+    }
     if(hasOnlyNotices(work))return bareNotices(work.memberIds.map(id=>stepHtml(turn,index,id,true)).join(''));
     const rows=stepRows(work,turn,index,id=>stepHtml(turn,index,id,true),true);
     const key=index+'-'+work.id;
@@ -69,6 +75,16 @@ function showPlace(element){
   openTargets([element]);
   // Also at the end of the chat, new text of the agent must not take it away.
   holdPlace($('chat'));
+}
+/** Shows a step in History and opens it. index: the number of its turn, below 0 for an older one. id: its ID in the turn. */
+function showHistoryStep(index,id){
+  stepFilter.showAll();
+  revealHistory();
+  const step=stepIn(turnOf(index),id),target=$(`side-${index}-${id}`);
+  if(!step||!target)return toast('This step is not in the history');
+  step.sideOpen=target.open=true;
+  $('activity').follow=false;
+  openTargets([target]);
 }
 // The same step in the other column.
 function peerStep(step){
