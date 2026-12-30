@@ -30,8 +30,8 @@ module.exports = function createLimits({agents,place,changed,now = Date.now}) {
     try {
       take(state,(await agents.on(machine).request(agent,'quota/status',{})).pools);
     } catch {
-      // Not every agent knows the question.
-      take(state,[]);
+      // Not every agent knows the question. A failure says nothing about the limits from before.
+      state.pools ??= [];
     } finally {
       state.isReading = false;
       changed();

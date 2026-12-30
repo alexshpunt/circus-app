@@ -116,6 +116,14 @@ test('a chat has only the limits of the provider of its model',() => {
   assert.deepEqual(look(),[undefined,[],undefined]);
 });
 
+test('a failed question keeps the limits of the provider',async () => {
+  const {limits,tell} = connect(() => { throw new Error('No answer'); },undefined,{agent:'pi',provider:'one'});
+  tell([ofProvider('one',34)],{agent:'pi'});
+  limits.refresh();
+  await settled();
+  assert.deepEqual(percents(limits.now()),[34,61]);
+});
+
 const text = value => [{type:'text',text:value}];
 /** A chat whose turn began at NOW. look(time): what the row, the chat and the line of the turn say at this time. */
 function openTurn() {
