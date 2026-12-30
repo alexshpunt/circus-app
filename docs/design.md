@@ -159,6 +159,15 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
 - A chat alone has only its name, as a button for its settings, because there is nothing to choose.
 
+## Cursors
+
+The cursors of Windows are white with a thin dark line, and on the paper they get lost. So Circus draws the cursor over a text and the cursors that resize: dark, with a white edge that keeps them visible on a dark terminal.
+
+- The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
+- The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
+- The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
+
 ## Gaps and sizes
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.

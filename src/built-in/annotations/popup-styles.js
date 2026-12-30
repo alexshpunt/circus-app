@@ -49,7 +49,7 @@ module.exports=`
 .feedback-popup.wide :is(.tools,header){cursor:grab}
 .feedback-popup.wide:active :is(.tools,header):active{cursor:grabbing}
 /* Two thin lines in the corner, as on other small windows. They stay clear of the last button. */
-.feedback-popup .popup-grip{display:none;position:absolute;right:0;bottom:0;width:9px;height:9px;min-height:0;padding:0;border:0;background:none;box-shadow:none;cursor:nwse-resize;touch-action:none}
+.feedback-popup .popup-grip{display:none;position:absolute;right:0;bottom:0;width:9px;height:9px;min-height:0;padding:0;border:0;background:none;box-shadow:none;cursor:var(--cursor-corner);touch-action:none}
 .feedback-popup.wide .popup-grip{display:block}
 .popup-grip::after{content:"";position:absolute;right:1px;bottom:1px;width:7px;height:7px;clip-path:polygon(100% 0,100% 100%,0 100%);background:repeating-linear-gradient(135deg,transparent 0 2px,var(--muted) 2px 3.2px)}
 .popup-grip:hover::after{background:repeating-linear-gradient(135deg,transparent 0 2px,var(--text) 2px 3.2px)}
