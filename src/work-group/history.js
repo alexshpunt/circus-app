@@ -67,6 +67,8 @@ function showStep(agentId){
 function showPlace(element){
   panels?.showChat();
   openTargets([element]);
+  // Also at the end of the chat, new text of the agent must not take it away.
+  holdPlace($('chat'));
 }
 // The same step in the other column.
 function peerStep(step){

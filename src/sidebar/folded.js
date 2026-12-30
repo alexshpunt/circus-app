@@ -7,8 +7,9 @@ const EDGES = 2,ICON = 22,GAP = 2,REST = 28;
 // active: a project keeps many chats that rest, and they have nothing to tell.
 const crewOf = place => place.type === 'topic' ? helpersOf(place)
   : visibleChildren(place).filter(child => child.type === 'topic' ? child.harness && !child.gone && isActive(child) : chatsBelow(child).length);
-// It works, calls the user, failed or has news, or its agent stopped and something of it still runs in the background. Its helpers count too.
-const isActive = chat => chatsAt(chat).some(each => agentState(each) || runningIn(each).length > 0);
+// It works, calls the user, failed or has news. Its helpers count too. Work in the background counts until the agent says
+// that its task is done: before that the agent waits for it, and after that it is only left there, such as a server.
+const isActive = chat => chatsAt(chat).some(each => agentState(each) || !chat.done && runningIn(each).length > 0);
 const chatsBelow = place => crewOf(place).flatMap(chatsAt);
 const chatsAt = item => item.type === 'topic' ? [item,...workersOf(item)] : chatsBelow(item);
 // Hidden and the archive are out of the way, so a project there stays one low row.

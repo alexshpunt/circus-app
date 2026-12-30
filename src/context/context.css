@@ -20,36 +20,35 @@
 #compactNow:hover{background:var(--selected)}
 #compactNow:active{background:var(--input)}
 
-/* The Context tab */
-#docContext{font-variant-numeric:tabular-nums}
-#docContext header{display:flex;align-items:center;min-height:30px;gap:10px;color:var(--muted)}
-#docContext header>div{flex:1;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
-#docContext header b{color:var(--text);font-size:15px;font-weight:600}
-#docContext [data-compact]{display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
-#docContext [data-compact]:hover{background:var(--raised-hover)}
-#docContext [data-compact]:active{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-#docContext .context-bar{display:flex;gap:1px;height:12px;margin:10px 0 14px;border-radius:6px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
-#docContext .context-bar i{flex:none;min-width:2px}
-#docContext [data-part]{background:var(--part-color)}
-#docContext [data-part=prompt]{--part-color:oklch(.66 .09 255)}
-#docContext [data-part=tools]{--part-color:oklch(.68 .09 150)}
-#docContext [data-part=files]{--part-color:oklch(.74 .1 80)}
-#docContext [data-part=skills]{--part-color:oklch(.66 .09 310)}
-#docContext [data-part=talk]{--part-color:oklch(.66 .11 30)}
-#docContext [data-part=results]{--part-color:oklch(.7 .07 205)}
-#docContext [data-part=total]{--part-color:var(--muted)}
-#docContext :is(.context-part>summary,.context-free,.context-item>summary,div.context-item){display:flex;align-items:center;gap:8px;min-height:30px;border-radius:6.6px}
-#docContext :is(.context-item>summary,div.context-item){min-height:26px}
-#docContext .context-dot{flex:none;width:9px;height:9px;border-radius:3px}
-#docContext .context-free .context-dot{box-shadow:inset 0 0 0 1px var(--muted)}
-#docContext .context-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
-#docContext .context-name>b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
-#docContext .context-item .context-name>b{font-weight:400;flex:0 1 auto;min-width:40px}
-#docContext .context-name>span:not(.chevron){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-#docContext :is(.context-size,.context-share){flex:none;text-align:right;color:var(--ink-secondary)}
-#docContext .context-size{min-width:42px}
-#docContext .context-share{min-width:44px;color:var(--muted)}
+/* The section Context of the tab Usage */
+#usageContext header{display:flex;align-items:center;min-height:30px;gap:10px;color:var(--muted)}
+#usageContext header>div{flex:1;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+#usageContext header b{color:var(--text);font-size:15px;font-weight:600}
+#usageContext [data-compact]{display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
+#usageContext [data-compact]:hover{background:var(--raised-hover)}
+#usageContext [data-compact]:active{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+#usageContext .context-bar{display:flex;gap:1px;height:12px;margin:10px 0 14px;border-radius:6px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+#usageContext .context-bar i{flex:none;min-width:2px}
+#usageContext [data-part]{background:var(--part-color)}
+#usageContext [data-part=prompt]{--part-color:oklch(.66 .09 255)}
+#usageContext [data-part=tools]{--part-color:oklch(.68 .09 150)}
+#usageContext [data-part=files]{--part-color:oklch(.74 .1 80)}
+#usageContext [data-part=skills]{--part-color:oklch(.66 .09 310)}
+#usageContext [data-part=talk]{--part-color:oklch(.66 .11 30)}
+#usageContext [data-part=results]{--part-color:oklch(.7 .07 205)}
+#usageContext [data-part=total]{--part-color:var(--muted)}
+#usageContext :is(.context-part>summary,.context-free,.context-item>summary,div.context-item){display:flex;align-items:center;gap:8px;min-height:30px;border-radius:6.6px}
+#usageContext :is(.context-item>summary,div.context-item){min-height:26px}
+#usageContext .context-dot{flex:none;width:9px;height:9px;border-radius:3px}
+#usageContext .context-free .context-dot{box-shadow:inset 0 0 0 1px var(--muted)}
+#usageContext .context-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
+#usageContext .context-name>b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#usageContext .context-item .context-name>b{font-weight:400;flex:0 1 auto;min-width:40px}
+#usageContext .context-name>span:not(.chevron){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+#usageContext :is(.context-size,.context-share){flex:none;text-align:right;color:var(--ink-secondary)}
+#usageContext .context-size{min-width:42px}
+#usageContext .context-share{min-width:44px;color:var(--muted)}
 /* A thin line shows which items belong to the part, as with the steps in History. */
-#docContext .context-items{margin:0 0 8px 4px;padding-left:12px;border-left:1px solid var(--hairline)}
-#docContext pre{margin:2px 0 8px;padding:6.6px 8.8px;border-radius:6.6px;overflow-wrap:anywhere;user-select:text;font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none;color:var(--ink-secondary);background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
-#docContext p{margin:14px 0 0;color:var(--muted)}
+#usageContext .context-items{margin:0 0 8px 4px;padding-left:12px;border-left:1px solid var(--hairline)}
+#usageContext pre{margin:2px 0 8px;padding:6.6px 8.8px;border-radius:6.6px;overflow-wrap:anywhere;user-select:text;font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none;color:var(--ink-secondary);background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+#usageContext p{margin:14px 0 0;color:var(--muted)}

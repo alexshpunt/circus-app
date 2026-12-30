@@ -23,9 +23,9 @@ const agent = (text, time = '09:00') => ({from_user:false,text,time}),user = (te
  * Opens the store on these chats: {id: [message]}. Messages can be added later, and tell() says what changed.
  * later: gets the answers of the machine as functions, for a slow one.
  */
-function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later} = {}) {
+function openStore(chats, {write = async () => {},kept = new Map(),changed = () => {},later,wayFrom} = {}) {
   let tell,changedOutside;
-  const store = createStore({changed,storage:{watch(run) {changedOutside = run},get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
+  const store = createStore({changed,wayFrom,storage:{watch(run) {changedOutside = run},get:key => kept.get(key),set:(key, value) => value === undefined ? kept.delete(key) : kept.set(key,structuredClone(value))},
     chats:{list:() => Object.keys(chats),watch(run) {tell = run},write,
       describe:id => ({name:id}),
       findBlocks(_, run, ids) {
@@ -111,9 +111,9 @@ test('the urgent ones go first, then those that wait, then the older ones',() =>
 
 test('an answer that did not arrive stays, and the next try sends it',async () => {
   let isBroken = true;
-  const got = [],{store,prompts} = openStore({a:[agent(block(['Which?','- A','- B']))]},{async write(...message) {
+  const got = [],{store,prompts} = openStore({a:[agent(block(['Which?','- A','- B']))]},{async write(chat, text) {
     if (isBroken) throw new Error('No connection');
-    got.push(message);
+    got.push([chat,text]);
   }});
   const [group] = store.groups();
   store.pick(group.questions[0],1);
@@ -125,6 +125,58 @@ test('an answer that did not arrive stays, and the next try sends it',async () =
   // The chat has the question, but not yet the message with the answer.
   store.read();
   assert.deepEqual([prompts(),store.closedOf('a')[0].answer],[[],'B']);
+});
+
+test('the chat stays while the user has other questions in it',async () => {
+  const places = [],chats = {a:[agent([block('Now?'),block('Name?',' background'),block('Color?',' background')].join('\n'))]};
+  const {store,tell} = openStore(chats,{async write(chat, text, {stays}) {
+    places.push([text,stays]);
+    chats[chat].push(user(text));
+  }});
+  async function answer(prompt) {
+    const [question] = store.groups().flatMap(({questions}) => questions).filter(question => question.prompt === prompt);
+    store.change(question,{text:'Yes'});
+    await store.send(question.group);
+    tell(['a']);
+  }
+  await answer('Name?');
+  // The answer before it does not drop the ordinary question.
+  await answer('Color?');
+  await answer('Now?');
+  assert.deepEqual(places,[['**Name?** Yes',true],['**Color?** Yes',true],['**Now?** Yes',false]]);
+  // The user wrote something else, so this question does not hold the chat.
+  chats.a.push(agent([block('Old?'),block('New?',' background')].join('\n')),user('Something else'));
+  tell(['a']);
+  await answer('New?');
+  assert.deepEqual(places.at(-1),['**New?** Yes',false]);
+});
+
+test('the user goes on when the answer arrived or waits for the agent, and only from the form',async () => {
+  let way = [];
+  const chats = {a:[agent([block('One?',' background'),block('Two?',' background'),block('Three?',' background')].join('\n'))]};
+  let write = async () => {};
+  const {store} = openStore(chats,{write:(...message) => write(...message),wayFrom:({questions:[{prompt}]}) => () => way.push(prompt)});
+  const [one,two,three] = store.groups();
+  for (const group of [one,two,three]) store.change(group.questions[0],{text:'Yes'});
+  write = async () => {throw new Error('No connection')};
+  await store.send(one);
+  assert.deepEqual(way,[],'an error keeps the user at the form');
+  const {promise,resolve} = Promise.withResolvers();
+  write = (chat, text, {queued}) => {
+    queued();
+    return promise;
+  };
+  const sending = store.send(one);
+  await new Promise(setImmediate);
+  assert.deepEqual([way,store.isSending(one)],[['One?'],true],'the agent works, and the answer waits');
+  resolve();
+  await sending;
+  assert.deepEqual(way,['One?'],'only once');
+  write = async () => {};
+  await store.send(two,undefined,() => false);
+  assert.deepEqual(way,['One?'],'the user is somewhere else');
+  await store.send(three);
+  assert.deepEqual(way,['One?','Three?']);
 });
 
 test('all answers go also when a message ends the questions meanwhile',async () => {

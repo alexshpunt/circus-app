@@ -23,7 +23,7 @@ const updates = {
   session_rewound:READER,
   compaction_update:READER,
   compaction_summary_chunk:READER,
-  usage_update:{...READER,task:'LPT-3513'},
+  usage_update:READER,
   session_info_update:READER,
   config_option_update:READER,
   available_commands_update:READER,
@@ -33,8 +33,8 @@ const updates = {
   subagent_update:{...READER,task:'LPT-3511'},
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
-  // Only the time of the end of a model call, so far.
-  token_usage:{handler:'real/silence',task:'LPT-3513'},
+  // The tab Usage has the numbers of the whole chat from usage_update, see real/spending.
+  token_usage:{handler:'real/silence'},
   prompt_suggestions_update:waitsFor('LPT-3514')
 };
 
@@ -51,8 +51,8 @@ const methods = {
   '_app.circus/outbox':READER,
   '_app.circus/entries':{handler:'real/chat'},
   '_app.circus/queue':{reason:'The chat knows its own messages that wait, and one from an extension shows when the agent takes it'},
-  '_app.circus/status':waitsFor('LPT-3512'),
-  '_app.circus/widget':waitsFor('LPT-3512'),
+  '_app.circus/status':{handler:'real/extension-lines'},
+  '_app.circus/widget':{handler:'real/extension-lines'},
   '_app.circus/draft':waitsFor('LPT-3515')
 };
 
