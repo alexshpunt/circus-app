@@ -2,11 +2,11 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { access, mkdtemp, rm } from 'node:fs/promises';
 import { connect } from 'node:http2';
 import { connect as connectSocket, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, delimiter, join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -29,6 +29,7 @@ const MOST_OUTPUT = 32 * 1024 * 1024;
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */
 const WINDOW_BYTES = 16 * 1024 * 1024;
 
+const IS_WINDOWS = process.platform === 'win32';
 const run = promisify(execFile);
 
 export class Core {
@@ -99,10 +100,8 @@ export class Core {
   async connect(machine) {
     const program = await this.#prepare();
     const [ours,theirs] = await createPair();
-    const process = spawn(program,['agents','connect',...(machine ? ['--on',machine] : [])],{stdio:[theirs,theirs,'pipe']});
-    // The command has its own copy. The connection ends with it.
-    theirs.destroy();
-    return new Connection(process,ours);
+    const words = ['agents','connect',...(machine ? ['--on',machine] : [])];
+    return new Connection(IS_WINDOWS ? relay(program,words,theirs) : give(program,words,theirs),ours);
   }
 
   /**
@@ -183,13 +182,43 @@ function hasAgents(program) {
   return run(program,['agents','connect','--help']).then(() => true,() => false);
 }
 
+/** Starts a command that reads and writes the socket itself. */
+function give(program, words, socket) {
+  const command = spawn(program,words,{stdio:[socket,socket,'pipe']});
+  // The command has its own copy. The connection ends with it.
+  socket.destroy();
+  return command;
+}
+/** Circus Core cannot read a pipe of Node on Windows: it is open for overlapped calls. So its bytes go through here. */
+function relay(program, words, socket) {
+  const command = spawn(program,words,{stdio:'pipe',windowsHide:true});
+  // The connection reports the end of the command.
+  pipeline(socket,command.stdin).catch(() => {});
+  pipeline(command.stdout,socket).catch(() => {});
+  socket.resume();
+  return command;
+}
+
+const MISSING = 'Circus needs Circus Core. Its command hc is not there.';
+
+/** Its installer puts it into the first folder. A new PATH reaches only the programs that start after it. */
+async function findOnWindows() {
+  const folders = [join(process.env.LOCALAPPDATA,'Programs','herdr-core'),...process.env.PATH.split(delimiter).filter(Boolean)];
+  for (const folder of folders) {
+    const path = join(folder,'hc.exe');
+    if (await access(path).then(() => true,() => false)) return path;
+  }
+  throw new Error(MISSING);
+}
+
 /** The Windows app starts this without the profile of the user. The profile can print a greeting first. */
 async function findProgram() {
+  if (IS_WINDOWS) return findOnWindows();
   // An interactive shell takes the terminal of this program and stops it. In a session of its own it has no terminal.
   const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic','echo; command -v hc'],{detached:true,stdio:['ignore','pipe','ignore']});
   const [output] = await Promise.all([text(shell.stdout),once(shell,'close')]);
   const path = output.trimEnd().split('\n').at(-1);
-  if (!path.startsWith('/')) throw new Error('Circus needs Circus Core. Its command hc is not there.');
+  if (!path.startsWith('/')) throw new Error(MISSING);
   return path;
 }
 
@@ -204,7 +233,9 @@ function reasonOf(output = '') {
  * fail an assertion when the process ends during a write, and that error ends this program.
  */
 async function createPair() {
-  const folder = await mkdtemp(join(tmpdir(),'circus-')),path = join(folder,'pair');
+  const folder = await mkdtemp(join(tmpdir(),'circus-'));
+  // Windows has sockets with a name only there. The name of the folder is a new one.
+  const path = IS_WINDOWS ? `\\\\.\\pipe\\${basename(folder)}` : join(folder,'pair');
   const server = createServer({pauseOnConnect:true}).listen(path);
   try {
     await once(server,'listening');

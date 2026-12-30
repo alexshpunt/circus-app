@@ -168,7 +168,7 @@ internal sealed class SessionWindow : WindowFrame
         locks.Dispose();
         Post(new
         {
-            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = preview.HasAgents,
+            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = true,
             pages = true, passwords = true, databases = true, folderDialog = folderDialog != null, locks = true
         });
         restore = null;

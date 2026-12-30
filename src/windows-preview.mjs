@@ -1,36 +1,15 @@
 import { appPreview } from './live.mjs';
 import { watchCommits, withCommit } from './committed.mjs';
 import { Script } from 'node:vm';
-import { createInterface } from 'node:readline';
 import { FEED, FOLLOWED } from './checkout.mjs';
 import { follow } from './follow.mjs';
-import { AgentHosts } from './real/hosts.mjs';
+import { connectApp } from './app-pipe.mjs';
 import { createPublisher } from './publisher.mjs';
-import { createServers } from './real/servers.mjs';
 
-// A private pipe to the parent process, not a second preview server.
-// A line with a string is the page. A line with an object is a message between the chats and the agents.
-// A line with an array is a message to the app itself: its name and its value.
-createInterface({input:process.stdin}).on('line', receive).on('close', () => process.exit(0));
-process.on('exit', () => servers.end());
-process.stdout.on('error', () => process.exit(1));
-const sendToPages = message => process.stdout.write(JSON.stringify(message) + '\n');
-const sendToApp = (name, value) => process.stdout.write(JSON.stringify([name,value]) + '\n');
-// The app lets the page reach only these addresses, so it gets them first.
-const servers = createServers({tell:addresses => sendToApp('servers',addresses)});
-const agents = new AgentHosts({servers});
-sendToApp('started',true);
+// The program of the app in WSL: it connects the app with the agents, builds the page from the checkout and offers updates.
+const sendToApp = connectApp({checkBuild:() => publisher?.retry()});
 const publisher = FEED && createPublisher({feed:FEED,tell:build => sendToApp('build',build)});
 
-function receive(line) {
-  const message = JSON.parse(line);
-  if (message.op === 'join') agents.open(sendToPages);
-  else if (message.op === 'extension') {
-    agents.readExtension(message.address).then(text => sendToApp('extension',{id:message.id,text:text ?? null}));
-  }
-  else if (message.op === 'check_build') publisher?.retry();
-  else agents.receive(message, sendToPages);
-}
 let previous;
 // Compile, but never execute, both documents before replacing the last working page.
 function validate(...documents) {
