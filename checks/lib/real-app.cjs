@@ -120,8 +120,8 @@ async function openApp(browser, {home,env,storage,beside,window = 55}) {
   try {
     // With `kept` the window stores its list, as in the app.
     await openNative(page,{agents:true,id:window,kept:[55,56]},() => watcher.page);
-    // A draft of several lines has another field.
-    await app.locator('#composer:visible').waitFor();
+    // A draft of several lines has another field. Without an agent there is only the dialog that installs one.
+    await app.locator('#composer:visible,.setup-dialog:visible').first().waitFor();
   } catch (error) {
     await close();
     throw error;
