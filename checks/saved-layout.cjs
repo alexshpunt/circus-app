@@ -194,6 +194,22 @@ const STORED_MS = 1500;
   await window.tab('Terminals').getByRole('tab').click();
   await window.at('.term-names').getByRole('tab',{name:'docs',selected:true}).waitFor();
 
+  // The tab Usage had the name Context before. An old layout opens it under its new name.
+  await open(window,'Five');
+  await window.page.evaluate(() => tell('Five',{sessionUpdate:'usage_update',used:1000,size:2000}));
+  await window.at('#contextChip').click();
+  await window.until(window.rows,['Usage**']);
+  await window.page.waitForTimeout(STORED_MS);
+  assert.ok(await window.page.evaluate(() => {
+    const text = localStorage.getItem('circus.window');
+    localStorage.setItem('circus.window',text.replaceAll('Usage','Context'));
+    return text.includes('docUsage');
+  }),'the layout has the tab');
+  await window.page.close();
+  window = await start();
+  await window.until(window.rows,['Usage**']);
+  await window.at('#usageContext').getByRole('heading',{name:'Context'}).waitFor();
+
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('Each chat has its tabs, panes and pages again after a start, and so have the groups and the windows.');

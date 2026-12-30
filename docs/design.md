@@ -91,6 +91,16 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
 - **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
 
+## Lines of extensions
+
+An extension of the agent can keep lines in its terminal, such as the use of a plan or a search that runs. They stay and change, so they are no messages of the chat.
+
+- **A short line stands below the message field, after the folder.** The folder and the branch keep their room. The button at the end counts the lines that have no room, and its menu has all of them with a checkbox. The order is the one of the names, so a line that comes and goes does not move the others past each other.
+- **A block of lines is a row above the message field.** It is open, because the terminal shows it whole. A row that the user closed shows its first line and stays closed. The cross hides it.
+- **What the user hides stays hidden in all chats**, because an extension says the same kind of thing in each of them. The menu brings it back.
+- **A text for another program does not show**: it is JSON.
+- **An update that changes nothing visible costs nothing.** One extension sent 93,000 updates in two days, up to 4,000 in a second, and all of them removed a line that was not there. The chat itself is never drawn for a line, and the lines are drawn at most ten times in a second.
+
 ## Minimal intervention
 
 The interface moves only as much as the action needs.
@@ -165,6 +175,7 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 
 - The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
 - The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor is as large as the one of Windows at the usual size: with its edge, 9 × 17 px over a text, 23 px long on a line. A larger one covers the text and looks like a fault.
 - A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
 - The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
 
