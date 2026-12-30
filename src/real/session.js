@@ -397,6 +397,7 @@ function showReal(){
   st.paused=conversation.paused;
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
+  chooseAfterCompaction();
   if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
   isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
@@ -439,6 +440,27 @@ function showRealCompaction(active){
   if(compaction?.active===active)return;
   const at=clock.now()-(Date.now()-active.at);
   compaction={active,turn:turns.at(-1),reason:'manual',started:at,time:stampFor(active.at)};
+}
+// The user chose a model that needs a smaller chat: {model, from, turn, before}. It waits for the end of the compaction.
+let modelAfter;
+const lastCompaction=from=>turns.slice(turns.indexOf(from)).findLast(({compactions})=>compactions?.length)?.compactions.at(-1);
+function compactRealFor(model){
+  const turn=turns.at(-1),own=modelAfter={model,from:st.model,turn,before:lastCompaction(turn)};
+  // The agent answers the command before it compacts, so only a failure to send it counts here.
+  real.send('/compact',{returns:false}).catch(error=>{
+    if(modelAfter===own)modelAfter=undefined;
+    toast(error.message);
+  });
+}
+function chooseAfterCompaction(){
+  if(!modelAfter||real.conversation.compaction)return;
+  const {model,from,turn,before}=modelAfter,result=lastCompaction(turn);
+  // Without a result, only a new message or another conversation ends the wait.
+  if(result===before&&turns.at(-1)===turn)return;
+  modelAfter=undefined;
+  const isSmaller=result!==before&&turns.includes(turn)&&!result.error&&!result.cancelled;
+  // The user can choose another model meanwhile.
+  if(isSmaller&&st.model===from)chooseModel(model,false);
 }
 function launchReal(own,turn){
   real.open().then(()=>{
