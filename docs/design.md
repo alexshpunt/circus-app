@@ -50,8 +50,7 @@ What the user said stands in italics below the player, because it is a reading o
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the rows that do something in this chat: those of extensions, and **Export…**. The name of the chat opens another card, only with its name, icon and color.
-
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
