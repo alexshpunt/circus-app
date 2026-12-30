@@ -13,7 +13,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
-export const VERSION = '0.1.23-fork.1038.3005';
+export const VERSION = '0.1.23-fork.1061.3083';
 /** A core with an agent host names it among its features. */
 const FEATURE = 'agents';
 /** The label of a terminal with the session of the agent in it: {session}. The other agents have none. */
