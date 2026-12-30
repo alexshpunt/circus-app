@@ -92,6 +92,13 @@ const keptHistory = {
     const place = projectOf(chat);
     return place === state.root ? '' : place.name;
   },
+  /** Whether pieces of a deleted history can still be in the file of a machine. */
+  async isClearing() {
+    if (!shell.agents) return false;
+    // An older host does not tell it.
+    const states = [...closedOn.keys()].map(machine => tellHost(machine,'GET','/chats/deleted').catch(() => ({clearing:false})));
+    return (await Promise.all(states)).some(({clearing}) => clearing);
+  },
   /** The chats that need the messages of this one: [{agent, session, closed, name}]. */
   async forks(id) {
     const chat = keptChat(id);
