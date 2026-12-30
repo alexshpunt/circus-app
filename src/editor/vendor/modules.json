@@ -402,6 +402,9 @@
   "settings/extensions": [
     "../../settings/extensions.js"
   ],
+  "settings/limits": [
+    "../../settings/limits.js"
+  ],
   "settings/questions": [
     "../../settings/questions.js"
   ],

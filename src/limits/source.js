@@ -1,10 +1,13 @@
 // The limits of the agent that a chat uses. They belong to the account of the agent on its machine, so the news of
-// another chat counts here too. An agent can tell them only while it has an open session.
+// another chat counts here too. An agent can tell them only while it has an open session. Pi has the limits of several
+// providers, and a chat shows those of the provider of its model.
 const {readMeters,resetOf} = require('limits/meters');
 
 const MINUTE = 60_000;
+/** {id, name} of the provider that a pool belongs to. Nothing for an agent with one account. */
+const providerOf = pool => pool._meta?.['app.circus/provider'];
 
-/** agents: the way to the agents, see real/link.js. place(): {machine, agent} of the chat. changed(): the limits are others. */
+/** agents: the way to the agents, see real/link.js. place(): {machine, agent, provider} of the chat, provider: the one of its model. changed(): the limits are others. */
 module.exports = function createLimits({agents,place,changed,now = Date.now}) {
   // By machine and agent: {pools, askedAt, isReading}.
   const known = new Map();
@@ -16,7 +19,8 @@ module.exports = function createLimits({agents,place,changed,now = Date.now}) {
   }
   function take(state, pools = []) {
     // Without a session Claude Code tells none, which says nothing about the ones from before.
-    if (state.pools?.length && !pools.length) return;
+    // Pi knows them without a session, and then nothing means that the user turned them off.
+    if (state.pools?.length && !pools.length && !state.pools.some(providerOf)) return;
     state.pools = pools;
   }
   async function ask() {
@@ -26,8 +30,8 @@ module.exports = function createLimits({agents,place,changed,now = Date.now}) {
     try {
       take(state,(await agents.on(machine).request(agent,'quota/status',{})).pools);
     } catch {
-      // Not every agent knows the question.
-      take(state,[]);
+      // Not every agent knows the question. A failure says nothing about the limits from before.
+      state.pools ??= [];
     } finally {
       state.isReading = false;
       changed();
@@ -40,10 +44,12 @@ module.exports = function createLimits({agents,place,changed,now = Date.now}) {
   });
   isReady = true;
   const limits = {
-    /** {meters, isReading}. Without meters the agent told none, so far or at all. */
+    /** {meters, owner, isReading}. Without meters the agent told none, so far or at all. owner: the name of the provider. */
     now() {
-      const {pools = [],isReading} = stateOf(place());
-      return {meters:readMeters(pools,now()),isReading:!!isReading};
+      const here = place(),{pools = [],isReading} = stateOf(here);
+      const own = pools.filter(pool => !providerOf(pool) || providerOf(pool).id === here.provider);
+      const owner = own.length ? providerOf(own[0])?.name : undefined;
+      return {meters:readMeters(own,now()),isReading:!!isReading,...(owner && {owner})};
     },
     /** Asks the agent if it told nothing yet. */
     learn() { if (!stateOf(place()).pools) ask(); },

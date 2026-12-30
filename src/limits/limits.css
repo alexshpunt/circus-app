@@ -1,13 +1,15 @@
-/* The section Limits of the tab Usage, and the limit in the line below the message field */
-#usageLimits h3 small{margin-left:5px;font-size:12.5px;font-weight:400;color:var(--muted)}
-#usageLimits .meter{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}
-#usageLimits .meter>span:nth-child(2),#usageLimits .meter>small,#usageLimits p{color:var(--muted)}
-#usageLimits .meter>small{grid-column:1/-1;font-size:inherit}
-#usageLimits p{margin:6px 0}
-#usageLimits .track{grid-column:1/-1;height:10px;border-radius:5px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
-#usageLimits .track i{display:block;height:100%;border-radius:5px;background:oklch(.68 .09 255)}
-#usageLimits .near .track i{background:oklch(.75 .13 75)}
-#usageLimits .full .track i{background:var(--err)}
+/* The section Limits of the tab Usage with its example in the settings, and the limit in the line below the message field */
+/* Only the example stands in the chat. */
+#chat .usage-limits h3{margin:0 0 6px}
+.usage-limits h3 small{margin-left:5px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.usage-limits .meter{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}
+.usage-limits .meter>span:nth-child(2),.usage-limits .meter>small,.usage-limits p{color:var(--muted)}
+.usage-limits .meter>small{grid-column:1/-1;font-size:inherit}
+.usage-limits p{margin:6px 0}
+.usage-limits .track{grid-column:1/-1;height:10px;border-radius:5px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+.usage-limits .track i{display:block;height:100%;border-radius:5px;background:oklch(.68 .09 255)}
+.usage-limits .near .track i{background:oklch(.75 .13 75)}
+.usage-limits .full .track i{background:var(--err)}
 #usedLimit{margin-left:-2px;font-variant-numeric:tabular-nums}
 #usedLimit.near{color:var(--call-ink)}
 #usedLimit.full{color:var(--err)}

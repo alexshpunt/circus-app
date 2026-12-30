@@ -134,10 +134,15 @@ async function checkPanel(page) {
   await panel.waitFor({state: 'hidden'});
   assert.ok(await chip.evaluate(el => el === document.activeElement));
 
-  // Other agents tell less. The panel shows that much and invents nothing.
+  // Claude Code: the same parts, but not the text of its thinking.
   await open('Backend');
   await part('prompt').click();
-  assert.equal(await panel.locator('[data-key=prompt] details').count(), 0);
+  await part('prompt-0').click();
+  assert.match(await panel.locator('[data-key=prompt-0] pre').innerText(), /^You are a coding assistant/);
+  assert.match(await panel.innerText(), /Claude Code does not show the text of hidden thinking/);
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-claude$1')});
+
+  // Other agents tell only the total. The panel shows that much and invents nothing.
   await open('Tax return');
   assert.equal(await panel.locator('.context-part').count(), 0);
   assert.match(await panel.innerText(), /of 272k tokens[^]*Codex reports only the total/);
