@@ -45,7 +45,7 @@ test('the agent goes on after the last of its used up limits',() => {
   assert.equal(resetOf(readMeters([plan(34)],NOW)),undefined);
 });
 
-function connect(answer, last) {
+function connect(answer, last, place = {agent:'claude'}) {
   let news;
   const asked = [],link = {async request(agent, method) {
     asked.push([agent,method]);
@@ -57,7 +57,7 @@ function connect(answer, last) {
     return () => {};
   }};
   let changes = 0,now = NOW;
-  const limits = createLimits({agents,place:() => ({machine:'here',agent:'claude'}),changed() { changes++; },now:() => now});
+  const limits = createLimits({agents,place:() => ({machine:'here',...place}),changed() { changes++; },now:() => now});
   return {limits,asked,changes:() => changes,later(ms) { now += ms; },tell:(pools, from = {agent:'claude'}) => news({...from,params:{pools}})};
 }
 const settled = () => new Promise(done => setTimeout(done));
@@ -97,6 +97,23 @@ test('an agent without limits is asked once, and an answer without limits does n
 test('a chat that opens later has the limits before it is there',() => {
   const {limits,changes} = connect(() => ({pools:[]}),[plan(34)]);
   assert.deepEqual([percents(limits.now()),changes()],[[34,61],0]);
+});
+
+const ofProvider = (id, percent) => ({...plan(percent),poolId:id + '/plan',_meta:{'app.circus/provider':{id,name:id.toUpperCase()}}});
+
+test('a chat has only the limits of the provider of its model',() => {
+  const place = {agent:'pi',provider:'one'},{limits,tell} = connect(() => ({pools:[]}),undefined,place),from = {agent:'pi'};
+  const look = () => [limits.now().owner,percents(limits.now()),limits.resetOf()];
+  tell([ofProvider('one',100),ofProvider('two',34)],from);
+  assert.deepEqual(look(),['ONE',[100,61],at(7,18,40)]);
+  place.provider = 'two';
+  assert.deepEqual(look(),['TWO',[34,61],undefined]);
+  place.provider = 'three';
+  assert.deepEqual(look(),[undefined,[],undefined]);
+  // The user turned them off.
+  place.provider = 'one';
+  tell([],from);
+  assert.deepEqual(look(),[undefined,[],undefined]);
 });
 
 const text = value => [{type:'text',text:value}];

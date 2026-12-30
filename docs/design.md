@@ -268,7 +268,8 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - The section **Limits** is the first one in the tab **Usage**, because a limit stops the work of all chats. Each limit has its name, its used part, a bar and the time of its reset. A limit counts for the agent on its machine and not for a chat, so the news of one chat changes all of them.
 - From 80 percent on, the line below the message field also shows the limit that is nearest to its end, such as "· 5 h 86%". Before that it would only take room.
-- An agent that tells nothing gets the line "This agent does not report its limits." Pi and OpenCode tell none. Claude Code tells them only while it has an open session.
+- An agent that tells nothing gets the line "This agent does not report its limits." OpenCode tells none. Claude Code tells them only while it has an open session.
+- **Pi has no account of its own, so its chat shows the limits of the provider of its model,** and the heading names the provider. A change of the model changes them at once. Chats with different providers do not mix, so a used up limit stops only those of its provider. A provider without known limits gets the same line. **Settings → Limits** turns this off, because Pi has to ask the provider for it. It is on at first, because the answer costs no tokens and the user sees before the work when it stops.
 - What has no used part, such as the rest of paid credits, does not show.
 
 ## The chat and History

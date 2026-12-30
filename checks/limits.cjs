@@ -11,6 +11,63 @@ const poolsWith = percent => [{poolId:'plan',meters:[
   {meterId:'seven_day',window:'P7D',usedPercent:61,resetsAt:at(12,9)}
 ]}];
 
+/** Pi knows the limits of several providers. A chat shows those of the provider of its model, also after another choice. */
+async function checkProviders(browser) {
+  const page = await browser.newPage({viewport:{width:1200,height:760}}),errors = [];
+  page.setDefaultTimeout(8000);
+  page.on('pageerror',error => errors.push(error.message));
+  await page.clock.install({time:NOW});
+  await openWithDisks(page,{talks:{baker:talk,miller:[...talk,{from_user:false,text:'I am Miller.',time:NOW.toISOString()}]},disks:{'':createDisk(FOLDER,{})}});
+  const app = appOf(page),limits = app.locator('#usageLimits'),chat = app.locator('#chat');
+  const openBaker = () => openChat(page,{title:'Baker',session:'baker',folder:FOLDER,model:'claude/large'});
+  const poolOf = (id, name, percent) => ({...poolsWith(percent)[0],poolId:`${id}/plan`,_meta:{'app.circus/provider':{id,name}}});
+  const shows = async (name, percent) => {
+    await limits.locator('h3',{hasText:new RegExp(`${name}, for all chats$`)}).waitFor();
+    await limits.locator('.meter').first().filter({hasText:`${percent}%`}).waitFor();
+    assert.equal(await limits.locator('.meter').count(),2,'only the limits of one provider');
+  };
+  const choose = (session, model) => page.evaluate(([session,model]) => tell(session,{sessionUpdate:'config_option_update',configOptions:[
+    {configId:'model',category:'model',type:'select',currentValue:model,options:['claude/large','codex/small','other/one'].map(value => ({value,name:value}))}]}),[session,model]);
+  const failOnLimit = async session => {
+    const tellIt = update => page.evaluate(([session,update]) => tell(session,update),[session,update]);
+    await tellIt({sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Bake'}]});
+    await tellIt({sessionUpdate:'state_update',state:'running'});
+    await tellIt({sessionUpdate:'state_update',state:'idle',stopReason:'error',error:{code:-32003,message:'You reached your limit'}});
+  };
+  await openBaker();
+  await chat.filter({hasText:'Hi'}).waitFor();
+  await page.evaluate(() => tell('baker',{sessionUpdate:'usage_update',used:48000,size:200000}));
+  await app.locator('#contextChip').click();
+  await page.evaluate(pools => tellNews('quota/status_update',{pools}),[poolOf('claude','Claude',100),poolOf('codex','Codex',34)]);
+  await shows('Claude',100);
+  if (shots) await page.screenshot({path:`${shots}/limits-provider.png`});
+  await choose('baker','codex/small');
+  await shows('Codex',34);
+  await choose('baker','other/one');
+  await limits.getByText('This agent does not report its limits.').waitFor();
+  await choose('baker','claude/large');
+  await shows('Claude',100);
+  await failOnLimit('baker');
+  await chat.getByText('Limit until 18:40.',{exact:true}).waitFor();
+
+  // The chat of the other provider has no wait, because nothing there is used up.
+  await openChat(page,{title:'Miller',session:'miller',folder:FOLDER,model:'codex/small'});
+  await chat.filter({hasText:'I am Miller.'}).waitFor();
+  await page.evaluate(() => tell('miller',{sessionUpdate:'usage_update',used:2000,size:200000}));
+  if (!await limits.isVisible()) await app.locator('#contextChip').click();
+  await shows('Codex',34);
+  await failOnLimit('miller');
+  await chat.getByText('You reached your limit').waitFor();
+  assert.equal(await chat.getByText('Limit until').count(),0);
+  await page.locator('#projects .row.topic',{hasText:'Baker'}).locator('.word',{hasText:/^Until 18:40$/}).waitFor();
+
+  // The user turned the limits off.
+  await page.evaluate(() => tellNews('quota/status_update',{pools:[]}));
+  await limits.getByText('This agent does not report its limits.').waitFor();
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const page = await browser.newPage({viewport:{width:1200,height:760}}),errors = [];
@@ -79,6 +136,8 @@ const poolsWith = percent => [{poolId:'plan',meters:[
   await word.filter({hasText:/^Until/}).waitFor({state:'detached'});
   await used.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);
+  await page.close();
+  await checkProviders(browser);
   await browser.close();
   console.log('A chat shows the limits of its agent and until when it waits.');
 })().catch(error => {

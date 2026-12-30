@@ -14,15 +14,15 @@ const limitsSection=(()=>{
   }
   function update(){
     if(real)agentLimits.refresh();
-    const {meters,isReading}=limitsNow();
+    const {meters,owner:provider,isReading}=limitsNow();
     const html=meters.length?meters.map(meterHtml).join(''):isReading?'':'<p>This agent does not report its limits.</p>';
-    const about=meters.length?HH().name+', for all chats':'',next=about+html;
+    const about=meters.length?(provider??HH().name)+', for all chats':'',next=about+html;
     if(next===painted)return;
     painted=next;
     owner.textContent=about;
     body.innerHTML=html;
   }
-  return {view,update};
+  return {view,update,meterHtml};
 })();
 // The limit that is nearest to its end, for the line below the message field. Nothing below 80 percent.
 function nearLimit(){

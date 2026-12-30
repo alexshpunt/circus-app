@@ -109,7 +109,7 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  agentLimits=require('limits/source')({agents:host.agents,place:()=>({machine:st.machine,agent:st.harness}),changed(){chat.lookAtSilence();showReal()}});
+  agentLimits=require('limits/source')({agents:host.agents,place:()=>({machine:st.machine,agent:st.harness,provider:st.model?.split('/')[0]}),changed(){chat.lookAtSilence();showReal()}});
   const offeredRow=require('real/offered-row')({icon:composerIcon('prompt'),
     add(){addToMessage(chat.offered.waiting());chat.offered.drop();draftEditor.focus()},
     dismiss(){chat.offered.drop();draftEditor.focus()}});

@@ -2,7 +2,8 @@
 const NEAR = 80;
 const DAY = 86_400_000;
 /** How long a limit counts, with the name in the tab Usage and the one in the line below the message field. */
-const WINDOWS = {PT5H:['5 hours','5 h'],P7D:['Week','week']};
+const MONTH = ['Month','month'];
+const WINDOWS = {PT5H:['5 hours','5 h'],P7D:['Week','week'],P1M:MONTH,P30D:MONTH};
 
 const time = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'});
 const dayOf = (at, style) => new Intl.DateTimeFormat('en-GB',style).format(at);
