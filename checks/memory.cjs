@@ -226,7 +226,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkApp,undefined,1500]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

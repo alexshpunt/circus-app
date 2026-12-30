@@ -13,6 +13,7 @@ const personalMemory = {
     operation(isOn ? 'Permit the personal memory' : 'Close the personal memory');
     if (isOn) project.personalMemory = true;
     else delete project.personalMemory;
-    render(project);
+    // The switch is outside of the sidebar and keeps the focus.
+    render();
   }
 };

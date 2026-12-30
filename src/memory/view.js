@@ -61,21 +61,23 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     treePlace.chosen(page);
     page.focus({preventScroll:true});
   }
-  function toTree() {
+  /** left: the place that the user comes from. */
+  function toTree(left = current) {
     // The way starts again at the tree, so Back leads no further than to it.
     past.length = 0;
     current = undefined;
     draw(true);
-    tree.focus();
+    tree.focus(left);
   }
   function back() {
+    const left = current;
     current = past.pop();
-    if (!current) return toTree();
+    if (!current) return toTree(left);
     draw(true);
     page.focus({preventScroll:true});
   }
   find('[data-back]').onclick = back;
-  find('[data-home]').onclick = toTree;
+  find('[data-home]').onclick = () => toTree();
 
   // A new drawing during a press would take the pressed button away.
   root.addEventListener('pointerdown',() => {isPressed = true},true);

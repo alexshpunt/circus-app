@@ -226,8 +226,9 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
       if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
     },
     showCurrent:() => paint()?.element.scrollIntoView({block:'nearest'}),
-    focus() {
-      const row = paint() || view().find(({shown}) => shown);
+    /** file: its row gets the focus, or the folder that hides it. Without it, the current row. */
+    focus(file) {
+      const row = seen(file && rowFor(file)) || paint() || view().find(({shown}) => shown);
       row ? focusRow(row) : filter.focus();
     },
     counts(count) {
