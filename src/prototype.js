@@ -28,6 +28,7 @@ const agentMenus=require('settings/agent-menus')({
 });
 // Nothing in an app without the installation of agents.
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
+if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),

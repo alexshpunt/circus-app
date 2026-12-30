@@ -45,9 +45,10 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--mono-size,11.5px)/19px var(--mono);outline:none}
 .setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
 .setup-question small {color:var(--muted);font-size:13px;line-height:18px}
-.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;container-type:size;overflow:hidden}
+.setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;container-type:size;overflow:hidden}
 .setup-dialog::backdrop {background:#3624091c}
 .setup-dialog[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}
+/* The free space below is as high as the log and gives it its place, so the title and the rows stay. */
 .setup-dialog>* {--log:clamp(88px,26cqh,176px)}
 .setup-dialog .setup-log {--log:inherit}
 .setup-rest {flex:0 9999 calc(var(--log) + 12px);pointer-events:none;transition:flex-basis .2s ease-out}

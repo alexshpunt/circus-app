@@ -46,7 +46,8 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   }
   function coreHtml() {
     const {step,loaded,size} = source.core();
-    if (step === 'ready') return '';
+    // The line stays after the download, so that nothing below it moves.
+    if (step === 'ready') return corePlace.shown ? '<div role="status"><span>Circus Core is ready.</span><progress max="1" value="1" aria-hidden="true"></progress></div>' : '';
     if (step === 'failed') return `<div class="failed" role="alert"><span>Circus Core was not downloaded: no connection to github.com.</span>${button('core','','Try again','Download Circus Core again')}</div>`;
     return `<div role="status"><span>Circus gets its own part that runs the agents, one time.</span><span>${loaded} of ${size} MB</span><progress max="${size}" value="${loaded}" aria-label="Download of Circus Core"></progress></div>`;
   }

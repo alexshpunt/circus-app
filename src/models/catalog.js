@@ -19,7 +19,7 @@ const openCodeAgent = {id:"opencode", name:"OpenCode", models:claudeModels, leve
 const HARNESSES = {
   "laptop-wsl":[piAgent,claudeAgent,codexAgent,antigravityAgent],
   "laptop-win":[piAgent,{...claudeAgent,missing:true},codexAgent],
-  "remote-wsl":[piAgent,codexAgent], "vps":[]
+  "remote-wsl":[piAgent,codexAgent], "vps":[], "new-computer":[claudeAgent,codexAgent,piAgent,openCodeAgent]
 };
 function levelsFor(agent,model){
   if(agent.real)return agent.levels;
