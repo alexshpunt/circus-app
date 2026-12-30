@@ -107,6 +107,13 @@ An extension of Pi can write into the message field, or ask for a long text.
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
 - **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
 
+## Suggestions of the agent
+
+An agent can suggest the next message. The suggestions are raised buttons directly above the message field, in one line each.
+
+- **They come after the end of the work.** During the work the user steers the agent, and the suggestions are for what comes after it. They go away with the next message, also with one from another window.
+- **A press fills the message field and sends nothing.** The user can change the text first. If the field has text, the suggestion comes below it, so a press never costs the user a word.
+
 ## Lines of extensions
 
 An extension of the agent can keep lines in its terminal, such as the use of a plan or a search that runs. They stay and change, so they are no messages of the chat.

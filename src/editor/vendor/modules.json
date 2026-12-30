@@ -228,6 +228,9 @@
   "work-group/parts": [
     "../../work-group/parts.js"
   ],
+  "suggestions": [
+    "../../suggestions.js"
+  ],
   "queue/list": [
     "../../queue/list.js"
   ],

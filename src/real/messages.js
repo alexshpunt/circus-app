@@ -35,7 +35,7 @@ const updates = {
   session_message_chunk:waitsFor('LPT-3511'),
   // The tab Usage has the numbers of the whole chat from usage_update, see real/spending.
   token_usage:{handler:'real/silence'},
-  prompt_suggestions_update:waitsFor('LPT-3514')
+  prompt_suggestions_update:READER
 };
 
 const methods = {

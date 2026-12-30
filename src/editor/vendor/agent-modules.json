@@ -44,6 +44,9 @@
   "real/queue": [
     "../../real/queue.js"
   ],
+  "real/suggestions": [
+    "../../real/suggestions.js"
+  ],
   "real/waiting": [
     "../../real/waiting.js"
   ],
