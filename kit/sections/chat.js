@@ -146,7 +146,7 @@ section('chat-blocks','Chat','Messages, work and the composer.',[
         wordsOf:text=>text,draw(){},split:text=>({text,files:[]}),state:()=>({entries:list.map(entry=>[entry]),removed:actions.removed(),isWorking:true}),lost(){},leave(){}});
       queue.paint();
     }},
-  {id:'suggestions',name:'Suggestions of the agent',note:'Buttons directly above the message field, after the end of the work. A press puts the text into the field, below what is there, and sends nothing. A long one has one line. They go away with the next message.',html:()=>'<div class="live"></div>'+composer('Write a message…','wave'),
+  {id:'suggestions',name:'Suggestions of the agent',note:'Buttons directly above the message field, after the end of the work. A press puts the text into the field, below what is there, and sends nothing. A long one has one line. They go away with the next message.',html:()=>'<div style="padding:0 2px"><div class="live"></div>'+composer('Write a message…','wave')+'</div>',
     setup:root=>{
       const field=root.querySelector('#input'),row=require('suggestions').create({choose(text){field.value=[field.value.trim(),text].filter(Boolean).join('\n\n');field.focus()}});
       row.paint(['Show the annual total','Compare it with the brief','Write a check that fails when the yearly total is missing again, also in a narrow window']);
