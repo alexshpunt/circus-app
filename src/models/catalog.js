@@ -14,6 +14,8 @@ const piAgent = {id:"pi", name:"Pi", models:["gpt-6.3-astra","gpt-6.2-astra","gp
 const codexAgent = {id:"codex", name:"Codex", models:codexModels.map(m=>m.id), levels:sharedLevels};
 const claudeAgent = {id:"claude", name:"Claude Code", models:claudeModels, levels:sharedLevels};
 const antigravityAgent = {id:"antigravity", name:"Antigravity", models:["Gemini"], levels:sharedLevels};
+// Only the states of the installation have it, see review/agent-setup.js.
+const openCodeAgent = {id:"opencode", name:"OpenCode", models:claudeModels, levels:sharedLevels};
 const HARNESSES = {
   "laptop-wsl":[piAgent,claudeAgent,codexAgent,antigravityAgent],
   "laptop-win":[piAgent,{...claudeAgent,missing:true},codexAgent],

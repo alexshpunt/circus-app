@@ -174,7 +174,7 @@ open(session={},simulate,owner){
   data.state={machine:'laptop-wsl',folder:START_FOLDER,...data.state,...(empty&&data.state?.from!=='user'&&runner.lastLaunch())};
   const frame=document.createElement('iframe');
   frame.hidden=!!owner;
-  frame.projectLayout=!!owner||(!isolated&&!data.review&&(!reviewBar||runner.native||location.hash==='#projects'||reviewSample));
+  frame.projectLayout=!!owner||(!isolated&&!data.review&&(!reviewBar||runner.native||data.agentSetup||location.hash==='#projects'||reviewSample));
   frame.title=APP_NAME;
   frames.set(frame,data);
   frame.addEventListener('load',()=>{

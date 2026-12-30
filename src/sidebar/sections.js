@@ -12,11 +12,11 @@ const onPage = () => nav.classList.contains('on-page');
 const pageButtons = (buttons = []) => buttons.map(({icon:kind,name},index) =>
   `<button class="icon-button" data-button="${index}" title="${esc(name)}" aria-label="${esc(name)}">${icon(kind)}</button>`).join('');
 
-function pageRow({id,name,about,icon,chat:owner,state:mark,word,title = '',chosen,buttons}) {
+function pageRow({id,name,about,icon,agent,chat:owner,state:mark,word,title = '',chosen,buttons}) {
   const classes = ['row section',about && 'two-lines',chosen && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
   const lines = about ? `<span class="lines">${text('name',name)}<small>${esc(about)}</small></span>` : text('name',name);
   return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
-    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon}})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div></div>`;
+    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div></div>`;
 }
 // A row with rows of its own is a folder: a group inside the group. closed: the user opens it first.
 const met = new Set(),keyOf = ({id,name}) => id ?? name;
