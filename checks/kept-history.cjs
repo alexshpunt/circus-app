@@ -144,7 +144,7 @@ function playAgent({SESSION,TURNS,PART}) {
     assert.equal(await steps.count(),2);
     assert.equal(await count.innerText(),'2 of 33 steps');
     await shoot(page,'failed');
-    await chat.locator('.history-bar [data-all]').click();
+    await chat.locator('.history-bar [data-show-all]').click();
     await count.getByText('33 steps',{exact:true}).waitFor();
 
     // A found step opens its chat, which is closed and in no row.
@@ -154,7 +154,7 @@ function playAgent({SESSION,TURNS,PART}) {
     await shoot(page,'closed-chat');
 
     const sample = await open();
-    await sample.goto(pathToFileURL('prototype.html').href);
+    await sample.goto(pathToFileURL('prototype.html').href+'#projects');
     const window = sample.frameLocator('.window iframe:visible').first();
     await window.locator('#input').waitFor();
     await sample.evaluate(() => {

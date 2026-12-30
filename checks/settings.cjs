@@ -117,8 +117,8 @@ async function checkSidebar({page,app}) {
   await page.keyboard.press('ArrowRight');
   assert.equal(await section.isVisible(),true);
   // The keyboard reaches every group and section.
-  // Work summaries, Tools, Limits, Extensions, the group Sidebar, Questions.
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  // Work summaries, Tools, History, Limits, Extensions, the group Sidebar, Questions.
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   assert.equal(await title.innerText(),'Questions');
   await sections.last().focus();

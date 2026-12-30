@@ -22,9 +22,9 @@ module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneO
   const bar = document.createElement('div');
   bar.className = 'review-bar history-bar';
   bar.innerHTML = `<button data-pick title="Which steps show" aria-haspopup="menu" aria-expanded="false"><span></span>${chevron()}</button>
-    <button data-all title="Show all steps" aria-label="Show all steps">${cross}</button><span class="files-total" role="status"></span>`;
+    <button data-show-all title="Show all steps" aria-label="Show all steps">${cross}</button><span class="history-count" role="status"></span>`;
   area.prepend(bar);
-  const [pick,reset] = bar.querySelectorAll('button'),count = bar.querySelector('.files-total');
+  const [pick,reset] = bar.querySelectorAll('button'),count = bar.querySelector('.history-count');
 
   function fits(which, step, id) {
     if (which === 'all') return true;
@@ -91,7 +91,7 @@ module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneO
 module.exports.css = `
 #main .history-bar {position:sticky;top:-10px;z-index:4;margin:-10px -12px 6px;background:var(--bg)}
 #main .history-bar[hidden] {display:none}
-#main .history-bar .files-total {margin:0 4px 0 auto;color:var(--muted)}
+#main .history-bar .history-count {overflow:hidden;white-space:nowrap;margin:0 4px 0 auto;color:var(--muted)}
 #main #activity>.history-bar~.a-turn :is(.call,.thought)[open]>summary {top:calc(var(--bar-height) - 10px)}
 #main #activity>.a-turn .compact {margin-block:6px}
 `;
