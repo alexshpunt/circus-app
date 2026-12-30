@@ -19,7 +19,7 @@ function toEdit({stamp,patch,created,...file}) {
     if (parts.length) return {...file,before:created ? '' : read[0].before,after:read.at(-1).after,parts};
   }
   // Without a text the view says why.
-  if (patch !== undefined || file.after === '') return {...file,...(created && {before:''}),after:undefined,isSame:true};
+  if (patch !== undefined || file.after === '' || file.after !== undefined && file.after === file.before) return {...file,...(created && {before:''}),after:undefined,isSame:true};
   return {...file,...(created && {before:''})};
 }
 

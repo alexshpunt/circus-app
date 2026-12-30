@@ -33,7 +33,7 @@ function filesIn(folder) {
     .map(({parentPath,name}) => [join(parentPath,name),createHash('sha1').update(readFileSync(join(parentPath,name))).digest('hex')]));
 }
 
-test('tells changed, new, deleted and renamed files, also with odd names',() => within({'edit.js':lines(9),'gone.js':'a\nb\n','old.js':lines(5,'x'),'staged ü".js':lines(5,'y'),'keep.js':'k\n'},async ({folder,git,write,told}) => {
+test('tells changed, new, deleted and renamed files, also with odd names',() => within({'edit.js':lines(9),'gone.js':'a\nb\n','old.js':lines(5,'x'),'staged ü".js':lines(5,'y'),'keep.js':'k\n','plain.js':lines(5,'z')},async ({folder,git,write,told}) => {
   write('edit.js',lines(9).replace('line4','changed'));
   write('sub/new.js','one\ntwo\n');
   write('staged-new.js','s\n');
@@ -42,9 +42,11 @@ test('tells changed, new, deleted and renamed files, also with odd names',() => 
   // Without "git add" Git sees one file that went and one that came.
   renameSync(join(folder,'old.js'),join(folder,'fresh.js'));
   write('fresh.js',lines(5,'x') + 'more\n');
+  renameSync(join(folder,'plain.js'),join(folder,'plain-moved.js'));
   git('mv','staged ü".js','moved ü".js');
   const files = await told();
-  assert.deepEqual(Object.keys(files).sort(),['edit.js','fresh.js','gone.js','moved ü".js','staged-new.js','sub/new.js']);
+  assert.deepEqual(Object.keys(files).sort(),['edit.js','fresh.js','gone.js','moved ü".js','plain-moved.js','staged-new.js','sub/new.js']);
+  assert.ok(toEdit(files['plain-moved.js']).isSame);
   const edit = toEdit(files['edit.js']);
   assert.equal(edit.before,lines(9));
   assert.match(edit.after,/changed/);
