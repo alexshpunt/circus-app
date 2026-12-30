@@ -217,6 +217,9 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 
 - An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - **Only the agent knows that its task is done.** It says so with `hc agents done` before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
+- **Silent means that nothing came from the agent, its model or its commands for 3 minutes.** What extensions and the host tell does not count, and neither does the output of a terminal in the background, because it goes on while the agent hangs. The first news ends the state. It is a fact and not a guess, so Circus does not say that the agent hangs.
+- **A wait that the agent told is not silence**: a question, a compaction, the pause before the next try, a tool that only waits, or a command that begins with `sleep`. After the end of such a pause, the silence counts from there.
+- After a minute without output, the line in the chat has the start of the command, how long it runs and how long it is silent. A command that prints nothing by its nature, such as a long build, also gets **Silent**: only the user can judge this.
 - If the user has to act, a word comes with the color.
 - While an agent [speaks](./extensions.md#spoken-messages), its card says **Speaking** and has a button that stops it. The button stays in sight, because the sound comes without a press and must end with one.
 - A question in a reply counts too, also when the agent sleeps, until the user answers it or writes something else. The question itself stays open.

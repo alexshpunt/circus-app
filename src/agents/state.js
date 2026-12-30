@@ -57,4 +57,4 @@ function news(agent) {
   if (agent.state === 'needs') return agent.waits.command ? 'Asks to run: ' + agent.waits.command : agent.waits.text;
   return agent.fault || '';
 }
-module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS};
+module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS,SILENCE};

@@ -4,6 +4,7 @@
 const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
 const createWaiting = require('real/waiting');
+const createSilence = require('real/silence');
 const {isRequest,readRequest} = require('real/requests');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
@@ -53,6 +54,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     audio:undefined,usage:undefined,compaction:undefined,closing:false,exited:false,
     // The host does not hear the agent any more, but the agent works on.
     lost:false,
+    // The time of the last news from the agent, see real/silence.
+    heard:undefined,
     request:undefined,
     // The steps that got a line and are not drawn with it yet.
     lined:[],
@@ -66,6 +69,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     before:undefined,
     // The number of the first turn. The others keep their numbers when older turns come in front.
     first:0};
+  const silence = createSilence({session,isApart:steps.background.isAbout});
+  // The state after a replay tells again about work that began before.
+  let isStateOld = false;
   const {queue,returned} = session;
   let {turns} = session;
   const prompts = new Map(),questions = new Map(),texts = new Map(),compactions = new Map(),callTurns = new Map();
@@ -93,6 +99,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],messages:[],...(receipt && {receipt})});
     if (last() !== turn) turns.push(turn);
     replied = false;
+    silence.begin(now);
     work(turn);
     return turn;
   }
@@ -106,6 +113,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   function rest(turn) {
     turn.working = turn.streaming = turn.thinking = false;
     delete turn.waits;
+    delete turn.quiet;
   }
   // The chat shows a failure with its button only in the last turn.
   function leave(turn) {
@@ -282,6 +290,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     steps.background.setListed(background);
     // The work ended with the close.
     if (session.closing) return;
+    if (state === 'running' && !isStateOld && !isBusy()) silence.begin(now);
+    isStateOld = false;
     if (state === 'running' && last() && !session.compaction) {
       if (sent.some(({isKept}) => !isKept)) begins = !last().working;
       else work(last());
@@ -344,6 +354,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   function endReplay(update) {
     if (!replaying) return;
     replaying = false;
+    isStateOld = true;
     session.before = update?._meta?.[HISTORY]?.before ?? undefined;
     dated = true;
     cancelling = false;
@@ -436,11 +447,30 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     }
   }
   function requestAnswered(request, result) {
+    silence.begin(now);
     questions.delete(request.id);
     if (request.denied(result ?? {})) steps.deny(request.callId);
     const note = request.note(result ?? {});
     if (note && last()) last().responses.push({at:now,rt:clockText(now),text:note});
     showRequest();
+  }
+
+  // Keeps in the last turn how long the agent is silent. now: on the clock of the journal. isAway: nobody hears the agent
+  // now. Returns whether this changed.
+  function markQuiet(now, isAway) {
+    const turn = last();
+    if (!turn) return false;
+    // A compaction has a line and a time of its own. An agent that starts has not heard of the work yet.
+    const isHeard = isBusy() && !turn.waits && !session.compaction && !turn.starting && !turn.sending
+      && !isAway && !session.exited && !session.lost && !session.closing;
+    const quiet = isHeard ? silence.quietAt(now,() => {
+      const step = turn.tools.findLast(({live}) => live);
+      return step && steps.runningIn(step);
+    }) : undefined;
+    if (JSON.stringify(quiet) === JSON.stringify(turn.quiet)) return false;
+    if (quiet) turn.quiet = quiet;
+    else delete turn.quiet;
+    return true;
   }
 
   // The user takes the message out of the queue, here or in another window.
@@ -482,7 +512,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       const {[WORK_LINE]:line,[WORK_PART]:part} = update._meta ?? {};
       const lines = (line || part) && {...(line && {line}),...(part && {part})};
       // Without anything else the update is only about the lines.
-      if (!lines || update.content || update.status) updates[update.sessionUpdate]?.(update);
+      if (!lines || update.content || update.status) {
+        silence.take(update,now);
+        updates[update.sessionUpdate]?.(update);
+      }
       const step = lines && takeLines(update.toolCallId ?? update.messageId,lines);
       if (step) session.lined.push(step);
       return;
@@ -549,7 +582,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   return Object.assign(session,{
-    prompt,exit,isBusy,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
+    prompt,exit,isBusy,markQuiet,showRequest,readWritten:steps.readWritten,commandsNow:steps.commands,terminals:() => session.exited ? [] : steps.background.list(),outputOf:steps.background.outputOf,attachTo:steps.background.attachTo,addOlder,items,adopt,keep,
     promptOf:id => prompts.get(id),
     withdraw,change:waiting.change,
     // The host keeps this message, and another reader knew it.

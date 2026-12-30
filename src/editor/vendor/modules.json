@@ -321,6 +321,9 @@
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
+  "real/silence": [
+    "../../real/silence.js"
+  ],
   "real/reader": [
     "../../real/reader.js"
   ],

@@ -53,7 +53,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
-  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch;
+  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,behind = 0;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
 
@@ -92,12 +92,14 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     drawing ??= setTimeout(() => {
       drawing = undefined;
       conversation.readWritten();
+      markQuiet();
       showOptions();
       ui.changed();
       showTerminals();
       showCommands();
     },DRAW_MS);
   }
+  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting);
   let shownTerminals = '[]';
   function showTerminals() {
     // Their times are on a clock that runs on, so they are not compared.
@@ -148,6 +150,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       if (line.message?.method === ENTRIES) return;
       if (isNotice(line)) return;
       const {lost} = conversation;
+      // The clock of another machine can be wrong by minutes.
+      behind = Date.now() - Date.parse(line.time);
       conversation.take(line);
       followFolder();
       if (conversation.lost && !lost) resume();
@@ -551,6 +555,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       await connected();
       await ask(SEND,{name,type,data});
     },
+    /** Silence brings no line, so the page asks again and again. */
+    lookAtSilence() { if (markQuiet()) ui.changed(); },
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
     canQueue,takesAudio,queue,

@@ -123,6 +123,8 @@ function connectChat(){
   modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
   modelCatalog.recent=()=>[];
   meetHost(start);
+  // The chat shows whole minutes of silence.
+  setInterval(chat.lookAtSilence,5000);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));

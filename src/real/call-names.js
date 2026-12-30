@@ -24,6 +24,10 @@ const WORDS = {
   skill_search:['Searched the skills for','Searching the skills for',['query']]
 };
 const LONGEST = 160;
+// A command that begins with a pause, and tools that do nothing but wait, such as for another agent.
+const PAUSE = /^\s*sleep\s+(\d+(?:\.\d+)?)([smhd]?)(?=\s|[;&]|$)/;
+const PAUSE_UNITS = {'':1000,s:1000,m:60_000,h:3_600_000,d:86_400_000};
+const WAITS = /^(?:[Ww]ait|[Ss]leep)(?![a-z])/;
 
 /** The name without the MCP server of the tool: mcp__builtin_codemode__codemode is codemode. */
 const shortName = name => name?.replace(/^mcp__.+?__(?=[^_])/,'');
@@ -55,4 +59,10 @@ function describeOther({name,title,rawOutput}, input) {
   if (said.length === 1) return {facts:shorten(said[0][1])};
   return {facts:said.map(([key,value]) => `${key}: ${shorten(value)}`).join(' · ')};
 }
-module.exports = {shortName,kindOf,describeOther};
+/** For how long a call only waits, in ms, because the agent wants a pause. */
+function plannedWait(name, command) {
+  if (WAITS.test(shortName(name) ?? '')) return Infinity;
+  const [,count,unit] = PAUSE.exec(command ?? '') ?? [];
+  return count ? count * PAUSE_UNITS[unit] : 0;
+}
+module.exports = {shortName,kindOf,describeOther,plannedWait};
