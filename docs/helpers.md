@@ -23,12 +23,12 @@ A chat with its first helper is folded, because a row that the user reads must n
 
 ## Folded projects
 
-A folded project has the same second line, with an icon for each of its chats. Before, its row had only the most urgent state, so the user saw that somebody works there, but not who and how many, and had to unfold the project to open a chat.
+A folded project has the same second line, with an icon for each of its active chats. Before, its row had only the most urgent state, so the user saw that somebody works there, but not who and how many, and had to unfold the project to open a chat.
 
-- **The next level only.** A chat stands for its helpers, and a project inside is one icon with the most urgent state in it. Hidden and archived chats and projects without chats have no icon. A project without any icon has no line.
-- **A press on a chat opens it, and the project stays folded.** The icon of the open chat is blue. A press in that chat and a new start of the window do not unfold the project either. Every other way to a chat, such as the search, still unfolds it.
+- **The next level only.** A chat stands for its helpers, and a project inside is one icon with the most urgent state in it. Hidden and archived chats have no icon.
+- **A press on a chat opens it, and the project stays folded.** The icon of the open chat is blue while it is active. A press in that chat and a new start of the window do not unfold the project either. Every other way to a chat, such as the search, still unfolds it.
 - **A press on a project inside** unfolds the way to it, because a project has no view of its own.
-- **Sleeping chats are gray and go into +5 first.** A project can keep many of them for weeks. A line with only the active chats would come and go, and the list would jump.
+- **Only the active chats.** A chat has an icon while it works, is silent, needs the user, failed or has a result that the user did not read, also when this is true only for one of its helpers. A terminal that still runs counts too, because the agent waits for it. A chat that rests or sleeps has none: a project keeps many of them for weeks, and they say nothing. So the line comes with the first active chat and goes with the last one, and the list moves by 22 px then. At first all chats had an icon, to keep the list still, but the gray ones hid those that matter.
 - **The row itself stays plain,** as the row of an owner does. The light, the motion and the words, such as **1 needs you**, are in the line.
 - **Hidden and the archive have no such line,** because what is there is out of the way.
 - **Settings → Projects** has **Second line**, the default, and **Name only**, because the line costs 22 px for each project. Then the row has the light of its most urgent chat. There is no stack of cards: it adds only a number to the plain row. The choice is not that of the helpers, because the user can want one without the other. It holds for all windows.

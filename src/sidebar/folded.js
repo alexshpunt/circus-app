@@ -1,11 +1,14 @@
 // A folded chat with helpers is one card. A line of icons stands under its name, or its helpers lie under it as a stack.
-// A folded project has the same line with its chats and the projects in it. All of them show only the next level.
+// A folded project has the same line with its active chats and the projects in it that have some. All of them show only the next level.
 // The state that an icon has here is the most urgent one of its chat or project and of all below it.
 const EDGES = 2,ICON = 22,GAP = 2,REST = 28;
 
-// What the line of a folded chat or project shows, and all chats below it. An empty project has nothing to tell.
+// What the line of a folded chat or project shows, and all chats below it. A chat of a project counts only while it is
+// active: a project keeps many chats that rest, and they have nothing to tell.
 const crewOf = place => place.type === 'topic' ? helpersOf(place)
-  : visibleChildren(place).filter(child => child.type === 'topic' ? child.harness && !child.gone : chatsBelow(child).length);
+  : visibleChildren(place).filter(child => child.type === 'topic' ? child.harness && !child.gone && isActive(child) : chatsBelow(child).length);
+// It works, calls the user, failed or has news, or its agent stopped and a terminal of it still runs. Its helpers count too.
+const isActive = chat => chatsAt(chat).some(each => agentState(each) || runsTerminal(each));
 const chatsBelow = place => crewOf(place).flatMap(chatsAt);
 const chatsAt = item => item.type === 'topic' ? [item,...workersOf(item)] : chatsBelow(item);
 // Hidden and the archive are out of the way, so a project there stays one low row.
@@ -14,7 +17,7 @@ const showsCrew = project => projectLook() === 'line' && !project.expanded && !p
 // The state of a chat or a project with all below it, and the chat that has this state: a call names the one that calls.
 function signOf(item) {
   const chats = chatsAt(item),mark = mostUrgent(chats.map(agentState));
-  return {item,mark,source:chats.find(chat => agentState(chat) === mark),isOpen:chats.includes(state.selected),isAsleep:!mark && !chats.some(chat => chat.awake)};
+  return {item,mark,source:chats.find(chat => agentState(chat) === mark),isOpen:[item,...descendants(item)].includes(state.selected),isAsleep:!mark && !chats.some(chat => chat.awake)};
 }
 const signsOf = place => crewOf(place).map(signOf);
 // An icon must not go away under the pointer when the user opens its chat, so the open one comes right after the calls.
@@ -22,13 +25,13 @@ const ORDER = ['needs','failed','open','done','frozen','working','','asleep'];
 const urgency = ({mark,isOpen,isAsleep}) => ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : isAsleep ? 'asleep' : mark);
 const mostUrgentOf = (signs, count) => signs.toSorted((a,b) => urgency(a) - urgency(b)).slice(0,count);
 const signClasses = ({mark,source,isAsleep}) => [stateMark(source.id,mark).classes,isAsleep && 'asleep'].filter(Boolean).join(' ');
-// A project whose chats all rest has no fact of its own.
+// A project where only a terminal runs has no fact of its own.
 function signFact({item,source,mark}) {
   if (source === item) return aboutOf(item);
   return mark ? `${source.name}: ${aboutOf(source)}` : '';
 }
 const signTitle = sign => sign.item.type === 'topic' ? openTitle(sign.item,signFact(sign))
-  : [`Show ${chatCount(chatsBelow(sign.item).length)} of ${sign.item.name}`,signFact(sign)].filter(Boolean).join(' · ');
+  : ['Show '+sign.item.name,signFact(sign)].filter(Boolean).join(' · ');
 
 const callText = (mark, count) => mark === 'failed' ? count+' failed' : `${count} need${count === 1 ? 's' : ''} you`;
 // A color never stands alone, so a call has words too. It counts the calls of any depth.
@@ -78,7 +81,7 @@ function foldedEntry(chat, helpers) {
   return `<div class="entry folded lined">${row}${crewLine(chat)}</div>`;
 }
 const crewLine = place => `<div class="crew" data-id="${place.id}"><div class="dots"></div></div>`;
-// A press on an icon opens its chat, and the project stays folded: the line shows which chat is open. A project has no
+// A press on an icon opens its chat, and the project stays folded. A project has no
 // view of its own, so its icon unfolds the way to it.
 function openIcon(item) {
   if (item.type === 'topic') return requestTopic(item,true);
@@ -104,8 +107,24 @@ function redraw(box, html) {
   (box.querySelector(same) ?? box.closest('.entry').querySelector('.primary')).focus();
   return true;
 }
+// The line of a project comes with its first active chat and goes with the last one.
+function patchLines() {
+  for (const row of list.querySelectorAll('.row.group')) {
+    const project = get(row.dataset.id),entry = row.parentElement,line = entry.querySelector(':scope > .crew'),isLined = showsCrew(project);
+    if (isLined === !!line) continue;
+    entry.classList.toggle('lined',isLined);
+    if (isLined) {
+      row.insertAdjacentHTML('afterend',crewLine(project));
+      continue;
+    }
+    const hadFocus = line.contains(root.activeElement);
+    line.remove();
+    if (hadFocus) row.querySelector('.primary').focus();
+  }
+}
 // The words come first, because the icons get the room that is left. All widths are read at once.
 function patchFolded() {
+  patchLines();
   for (const box of tree.querySelectorAll('.edges')) redraw(box,helperEdges(get(box.dataset.id)));
   const lines = [...tree.querySelectorAll('.crew')].map(box => ({place:get(box.dataset.id),box,dots:box.firstElementChild}));
   for (const {place,box} of lines) {
