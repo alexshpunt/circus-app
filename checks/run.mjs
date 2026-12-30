@@ -3,6 +3,8 @@
 //   node checks/run.mjs chat-settings projects  the same, then these checks
 //   node checks/run.mjs all --jobs 8            every check, eight at a time
 //   node checks/run.mjs all --delay 150         every message of the host comes 150 ms later, which shows a check that does not wait
+//   node checks/run.mjs embeds --slow 6          the page gets a sixth of a processor, as on a busy machine
+//   node checks/run.mjs embeds --times 20        twenty times, which shows a check that fails only sometimes
 //   node checks/run.mjs changed                 the checks that your change can break
 //   node checks/run.mjs changed --since HEAD~2  the same for all changes after this commit
 //   node checks/run.mjs changed --list          only their names, also on a machine without the checks
@@ -19,7 +21,7 @@ const root = fileURLToPath(new URL('../',import.meta.url));
 const settings = root+'.local/checks.env';
 if (existsSync(settings)) process.loadEnvFile(settings);
 const available = readdirSync(root+'checks').filter(f => f.endsWith('.cjs')).map(f => f.slice(0,-4));
-const {values,positionals} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'},delay:{type:'string',default:'0'},since:{type:'string'},part:{type:'string'},list:{type:'boolean'}}});
+const {values,positionals} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'},delay:{type:'string',default:'0'},slow:{type:'string',default:'1'},times:{type:'string',default:'1'},since:{type:'string'},part:{type:'string'},list:{type:'boolean'}}});
 const jobs = Number(values.jobs);
 if (!Number.isInteger(jobs) || jobs < 1) {
   console.error('--jobs takes a whole number from 1.');
@@ -32,6 +34,18 @@ if (!Number.isInteger(delay) || delay < 0) {
 }
 // native.cjs reads it.
 process.env.CHECKS_DELAY = delay;
+const slow = Number(values.slow);
+if (!(slow >= 1)) {
+  console.error('--slow takes a number from 1, such as 6 for a sixth of the speed.');
+  process.exit(2);
+}
+// browser.cjs reads it.
+process.env.CHECKS_SLOW = slow;
+const times = Number(values.times);
+if (!Number.isInteger(times) || times < 1) {
+  console.error('--times takes a whole number from 1.');
+  process.exit(2);
+}
 const wantsChanged = positionals.includes('changed');
 if (!wantsChanged && (values.list || values.since)) {
   console.error('--list and --since belong to changed.');
@@ -107,7 +121,8 @@ async function startPreview() {
 
 await run('build','src/build.mjs');
 const {server,address} = await startPreview();
-const queue = [...new Set(['live',...(asked.includes('all') ? available : asked)])];
+const chosen = new Set(asked.includes('all') ? available : asked);
+const queue = [...new Set(['live',...chosen]),...Array(times - 1).fill([...chosen]).flat()];
 await Promise.all(Array.from({length:jobs},async () => {
   while (queue.length) {
     const name = queue.shift();
