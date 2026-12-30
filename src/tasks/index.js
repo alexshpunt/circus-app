@@ -94,7 +94,7 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
       const place = JSON.stringify(chat());
       if (place === lastPlace) return;
       // The projects around the tasks can be other ones too.
-      if (lastPlace) client.refresh();
+      if (lastPlace) client.read();
       lastPlace = place;
       changed();
     },

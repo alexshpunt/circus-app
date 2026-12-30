@@ -69,7 +69,6 @@ module.exports = function createTaskClient({ask,watch}) {
     state:() => state,
     error:() => error,
     all:() => tasks,
-    refresh:() => void read(),
     get:number => byNumber.get(number),
     /** The texts, steps, links and log, or those from before the last change. */
     full:number => texts.get(number),
