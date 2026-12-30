@@ -21,7 +21,7 @@ async function openWork(real = {session:'s1'}, more = {}) {
   own.chat.conversation.exited = false;
   let at = Date.now() - 600_000;
   const say = (session, ...changes) => {
-    for (const change of changes) own.sayIn(session,'from_agent',change.method ? change : update(session,change),new Date(at += 1000).toISOString());
+    for (const change of changes) own.sayIn(session,'from_agent',change.sessionUpdate ? update(session,change) : change,new Date(at += 1000).toISOString());
     own.chat.subagents.settle();
   };
   say('s1',user('u2','Check the shop'),state('running'));
