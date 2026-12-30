@@ -179,7 +179,7 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 
 ## One element for one purpose
 
-Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, the shelf of attachments and the comment window exist once. A second version drifts away from the first, and the user has to learn both.
+Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, the shelf of attachments, the comment window and [the row above the message field](../src/field-row.js) exist once. A second version drifts away from the first, and the user has to learn both.
 
 Every button has a tooltip, because an icon alone does not say what it does.
 
