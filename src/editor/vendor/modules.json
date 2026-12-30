@@ -354,6 +354,15 @@
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
+  "limits/meters": [
+    "../../limits/meters.js"
+  ],
+  "limits/source": [
+    "../../limits/source.js"
+  ],
+  "limits/used-up": [
+    "../../limits/used-up.js"
+  ],
   "real/silence": [
     "../../real/silence.js"
   ],

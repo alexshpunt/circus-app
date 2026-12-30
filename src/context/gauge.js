@@ -2,10 +2,10 @@
 const tokenCount=n=>n<1000?String(n):(n/1000).toFixed(1).replace('.0','')+'k';
 const contextGauge=(()=>{
   const group=$('contextUsage');
-  group.innerHTML=`<button class="chip" id="contextChip" aria-label="Usage" aria-describedby="contextReading" aria-expanded="false">
+  group.innerHTML=`<button class="chip" id="contextChip" aria-label="Usage" aria-describedby="contextReading usedLimit" aria-expanded="false">
       <svg class="ring" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <circle cx="8" cy="8" r="6.5" opacity=".3"/><circle id="usedArc" cx="8" cy="8" r="6.5" pathLength="100"/>
-      </svg><span id="usedValue"></span></button>
+      </svg><span id="usedValue"></span><span id="usedLimit" hidden></span></button>
     <span class="compact-action"><span class="context-details">
       <button type="button" id="compactNow" aria-describedby="contextReading">${compactIcon}Compact</button>
       <span id="contextReading"></span></span></span>`;
@@ -42,6 +42,10 @@ const contextGauge=(()=>{
     $('usedArc').setAttribute('stroke-dasharray',percent+' 100');
     $('usedValue').textContent=Math.round(percent)+'%';
     $('contextReading').textContent=percent.toFixed(1)+'%'+(limit?' of '+tokenCount(limit):' used');
+    const near=nearLimit(),place=$('usedLimit');
+    place.hidden=!near;
+    place.className=near?limitClass(near):'';
+    place.textContent=near?`· ${near.short} ${Math.round(near.percent)}%`:'';
     button.disabled=!sessionIdle();
     usagePanel.update();
   };

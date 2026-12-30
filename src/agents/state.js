@@ -16,10 +16,11 @@ function agentOf(turn, {running = !!(turn?.working || turn?.waits),step = turn?.
   if (turn?.fault && !goesOn) return {state:'failed',fault:faultOf(turn),...words};
   if (turn?.waits) return {state:'needs',waits:turn.waits,...words};
   if (running || goesOn) return {state:'working',step,task,since:turn?.started,...(turn?.quiet && {quiet:turn.quiet}),...words};
+  if (turn?.quiet?.kind === 'limit') return {state:'limited',quiet:turn.quiet,...words};
   return {state:'idle',stopped:turn?.notice === 'Stopped.',...words};
 }
 function isSilent({state,quiet}) {
-  return state === 'working' && !!quiet && (quiet.kind === 'limit' || quiet.silent >= SILENCE);
+  return state === 'limited' || state === 'working' && !!quiet && (quiet.kind === 'limit' || quiet.silent >= SILENCE);
 }
 // Nothing shows for an agent that sleeps, and for a finished reply that the user has seen.
 function shown(agent, {awake = true,unread = false} = {}) {
@@ -39,7 +40,7 @@ function word(state, quiet) {
 }
 // Facts, not guesses: what runs, for how long and since when nothing came.
 function doing({step,quiet}) {
-  if (quiet?.kind === 'limit') return `Limit until ${quiet.until}. Continues by itself.`;
+  if (quiet?.kind === 'limit') return `Limit until ${quiet.until}.${quiet.continues ? ' Continues by itself.' : ''}`;
   if (quiet?.kind === 'model') return 'No response from the model for ' + minutes(quiet.silent);
   if (quiet) return `Running ${quiet.what} · ${minutes(quiet.ran)}`
     + (quiet.silent >= 60 ? `, no output for ${minutes(quiet.silent)}` : '');
@@ -49,6 +50,7 @@ function fact(agent, {awake = true,unread = false} = {}) {
   if (!awake) return 'Asleep. A message wakes the agent.';
   // The sidebar has no room for a command.
   if (agent.state === 'working') return doing({...agent,step:agent.task});
+  if (agent.state === 'limited') return doing(agent);
   if (agent.state === 'needs') return isPermission(agent.waits) ? 'Asks for permission' : ASKS;
   if (agent.state === 'failed') return agent.fault;
   return unread ? 'Finished, not read yet' : '';

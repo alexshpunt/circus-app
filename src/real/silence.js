@@ -17,16 +17,21 @@ const wholeMinutes = ms => Math.floor(ms / MINUTE) * 60;
 
 /**
  * session.heard: the time of the last news, on the clock of the journal. It is in the future while the agent makes a pause
- * that it told. isApart(update): the update is about work in the background, which goes on also when the agent hangs.
+ * that it told. session.retries: the agent said that it tries again, and nothing came since. isApart(update): the update is about work in the background, which goes on also when the agent hangs.
  */
 module.exports = function createSilence({session,isApart}) {
   return {
     /** The agent has something to do since this time. */
-    begin(at) { session.heard = at; },
+    begin(at) {
+      session.heard = at;
+      session.retries = false;
+    },
     take(update, at) {
       const {sessionUpdate:kind,title,_meta} = update,retry = kind === 'notice' && RETRY.exec(title);
+      const isNews = NEWS.has(kind) && !_meta?.[EXTENSION_TEXT] && !isApart(update);
       if (retry) session.heard = at + 1000 * (retry[1] ?? 0);
-      else if (NEWS.has(kind) && !_meta?.[EXTENSION_TEXT] && !isApart(update)) session.heard = at;
+      else if (isNews) session.heard = at;
+      if (retry || isNews) session.retries = !!retry;
     },
     /**
      * The quiet of a turn, see agents/state. Nothing while there is news. findRunning(): the call that runs now, as

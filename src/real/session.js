@@ -58,7 +58,7 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
 // The session starts before the constants of this page are there.
-var transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
+var agentLimits,transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
 // A message can be far above the last one.
 function showTranscripts(){
   for(const row of $('chat').children)if(row.turn)drawTranscripts(row);
@@ -109,7 +109,8 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  agentLimits=require('limits/source')({agents:host.agents,place:()=>({machine:st.machine,agent:st.harness}),changed(){chat.lookAtSilence();showReal()}});
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     commands:()=>extensions.emit('commands'),
@@ -124,10 +125,15 @@ function connectChat(){
   modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
   meetHost(start);
   // The chat shows whole minutes of silence.
-  setInterval(chat.lookAtSilence,5000);
+  setInterval(()=>{
+    chat.lookAtSilence();
+    // Without a session the agent can know nothing about its limits.
+    if(chat.usage()&&!chat.conversation.exited)agentLimits.learn();
+  },5000);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
+  window.addEventListener('pagehide',agentLimits.close);
   return chat;
 }
 // The first entry is this computer. The machine of a saved chat can be unknown to Circus Core by now.

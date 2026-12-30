@@ -5,7 +5,7 @@ const usagePanel=(()=>{
   view.tabIndex=0;
   view.setAttribute('aria-label','Usage');
   // From the top to the bottom.
-  const sections=[contextPanel];
+  const sections=[limitsSection,contextPanel];
   view.append(...sections.map(section=>section.view));
   function update(){
     if(!panels?.shows(view.id))return;

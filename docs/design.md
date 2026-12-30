@@ -230,6 +230,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **Only the agent knows that its task is done.** It says so with `hc agents done` before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
 - **Silent means that nothing came from the agent, its model or its commands for 3 minutes.** What extensions and the host tell does not count, and neither does the output of a terminal in the background, because it goes on while the agent hangs. The first news ends the state. It is a fact and not a guess, so Circus does not say that the agent hangs.
 - **A wait that the agent told is not silence**: a question, a compaction, the pause before the next try, a tool that only waits, or a command that begins with `sleep`. After the end of such a pause, the silence counts from there.
+- **A used up limit is a wait and not a failure.** The row says **Until 18:40** and the chat "Limit until 18:40.", with the day if it is not today. The time comes from the error of the agent, or else from [its limits](#limits-of-an-agent). At this time the state goes away by itself, and the chat rests. If nobody knows the time, the chat shows the failure with the words of the agent. "Continues by itself." comes only after an agent said that it tries again, because Codex and Claude Code end their turn at a limit and need a new message.
 - After a minute without output, the line in the chat has the start of the command, how long it runs and how long it is silent. A command that prints nothing by its nature, such as a long build, also gets **Silent**: only the user can judge this.
 - If the user has to act, a word comes with the color.
 - While an agent [speaks](./extensions.md#spoken-messages), its card says **Speaking** and has a button that stops it. The button stays in sight, because the sound comes without a press and must end with one.
@@ -238,6 +239,13 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - In a folded project, [the icon of each chat](./helpers.md#folded-projects) shows its state. If the user took the icons away, the row of the project has the most urgent state inside. Each icon in a folded chat or project also stands for all below it.
 - **The tooltip of a chat says what the agent is about, not which command it runs.** It has the whole name, the last words of the agent in at most two lines, and the state with the time of the work. The current step stood there before, and a script with ten commands filled the height of the window. Even one command tells nothing about the task. So a command is only "Running a command", or the words of the agent if it said what the command is for. An open question or a failure takes the place of the last words. The tooltip stands at the side of the sidebar, because below its row it would cover the next chats.
 - A notification comes only when an agent needs the user or failed, and only while another window is in front. The prototype draws it in the page. The app has no notification of Windows yet.
+
+## Limits of an agent
+
+- The section **Limits** is the first one in the tab **Usage**, because a limit stops the work of all chats. Each limit has its name, its used part, a bar and the time of its reset. A limit counts for the agent on its machine and not for a chat, so the news of one chat changes all of them.
+- From 80 percent on, the line below the message field also shows the limit that is nearest to its end, such as "· 5 h 86%". Before that it would only take room.
+- An agent that tells nothing gets the line "This agent does not report its limits." Pi and OpenCode tell none. Claude Code tells them only while it has an open session.
+- What has no used part, such as the rest of paid credits, does not show.
 
 ## The chat and History
 
