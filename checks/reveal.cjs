@@ -107,7 +107,8 @@ async function open(page,header) {
     await settle(live.page);
     assert.equal(await running.count(),0,'the work ended');
     assert.ok(await step.isVisible(),'the opened step vanished with its group');
-    assert.ok(Math.abs((await measure(step)).top-top) < 1,'the opened step moved');
+    // The chat scrolls by whole pixels, and the rows above have parts of a pixel. So both ends can round.
+    assert.ok(Math.abs((await measure(step)).top-top) < 2,'the opened step moved');
     await live.page.close();
 
     // The group folds after the work for a reader who follows it, and stays for one who scrolled up.
