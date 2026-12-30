@@ -275,8 +275,8 @@ async function openAgents() {
   await join();
   return agents;
 }
-const openChat = (agents, machine, {unsent,toContent = async text => [{type:'text',text}]} = {}) => createChat({
-  links:agents,saved:SESSION,unsent,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
+const openChat = (agents, machine, {unsent,offered,toContent = async text => [{type:'text',text}]} = {}) => createChat({
+  links:agents,saved:SESSION,unsent,offered,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
   pictures:{toContent},
   ui:{changed() {},failed:assert.fail,connected() {}}
 });

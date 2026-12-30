@@ -258,6 +258,9 @@
   "real/messages": [
     "../../real/messages.js"
   ],
+  "real/offered-row": [
+    "../../real/offered-row.js"
+  ],
   "real/offered-text": [
     "../../real/offered-text.js"
   ],

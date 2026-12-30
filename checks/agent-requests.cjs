@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {reload} = require('./lib/native.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -60,6 +61,41 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
   await ask('$/cancel_request',{requestId:'dialog'});
   await card.waitFor({state:'detached'});
   assert.deepEqual(await answers(),[['dialog',{action:'cancel'}]]);
+  // A long text has a field of several lines, which begins with the text of the agent.
+  const editor = {mode:'form',message:'Notes of the release',requestedSchema:{properties:{answer:{type:'string',default:'New: mugs\nFixed: cups',_meta:{'app.circus/multiline':true}}}}};
+  const field = card.getByRole('textbox',{name:'Your answer'});
+  await ask('elicitation/create',editor,'notes');
+  await field.waitFor();
+  assert.equal(await field.inputValue(),'New: mugs\nFixed: cups');
+  const low = (await field.boundingBox()).height;
+  assert.ok(low >= 90,`it shows several lines: ${low}`);
+  await field.click();
+  await page.keyboard.press('Control+End');
+  for (const name of ['plates','bowls','spoons','forks']) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Gone: ' + name);
+  }
+  assert.ok((await field.boundingBox()).height > low,'it grows with the text');
+  assert.equal(await card.count(),1,'Enter makes a new line');
+  await looks('long');
+  const text = 'New: mugs\nFixed: cups\nGone: plates\nGone: bowls\nGone: spoons\nGone: forks';
+  await page.keyboard.press('Control+Enter');
+  await card.waitFor({state:'detached'});
+  assert.deepEqual(await answers(),[['notes',{action:'accept',content:{answer:text}}]]);
+
+  // The same question again begins anew. What the user types stays over a reload.
+  await ask('elicitation/create',editor,'again');
+  await field.waitFor();
+  assert.equal(await field.inputValue(),'New: mugs\nFixed: cups');
+  await field.fill('My notes\nof today');
+  await reload(page);
+  await app.locator('#chat .reply').first().waitFor();
+  await ask('elicitation/create',editor,'again');
+  await field.waitFor();
+  assert.equal(await field.inputValue(),'My notes\nof today');
+  await card.getByRole('button',{name:'Send answer'}).click();
+  await card.waitFor({state:'detached'});
+  assert.deepEqual(await answers(),[['again',{action:'accept',content:{answer:'My notes\nof today'}}]]);
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('A permission shows what it allows, and a request that the agent ends closes.');
