@@ -435,6 +435,9 @@
   "settings/archive": [
     "../../settings/archive.js"
   ],
+  "settings/projects": [
+    "../../settings/projects.js"
+  ],
   "settings/helpers": [
     "../../settings/helpers.js"
   ],
