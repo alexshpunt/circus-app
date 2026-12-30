@@ -5,6 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {projectRow} = require('./lib/projects.cjs');
 const {followOperations,checkAllOperations} = require('./lib/operations.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const errors = [];
 const shot = (page,name) => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/folded-project-${name}.png`});
@@ -100,6 +101,37 @@ async function callsFromBelow({page,project,card,icons,icon}) {
   await page.locator('#projects').first().evaluate(mount => { mount.style.width = ''; });
 }
 
+// An agent waits for what it runs in the background, until it says that its task is done. A server that it left is no work.
+async function leftInBackground(page) {
+  const folder = '/home/ada/shop',tree = page.locator('#projects').first();
+  await openWithDisks(page,{disks:{'':createDisk(folder,{})},reply:'The shop runs.'});
+  await tree.getByTitle('New project',{exact:true}).click();
+  await tree.locator('#new-name').fill('Garden');
+  await page.keyboard.press('Enter');
+  await tree.getByTitle('New chat in Garden',{exact:true}).click();
+  await openChat(page,{title:'Shop',session:'shop',folder});
+  await tree.locator('.row.topic.current',{hasText:'Shop'}).waitFor();
+  await projectRow(tree,'Garden').click();
+  const icon = projectRow(tree,'Garden').locator('../..').locator('> .crew .dot[title^="Open Shop"]');
+  const runs = state => page.evaluate(state => {
+    tell('shop',{sessionUpdate:'terminal_update',terminalId:'server',command:'node watch.mjs',capabilities:{cancel:{}}});
+    tell('shop',{sessionUpdate:'state_update',state,background:[{type:'terminal',terminalId:'server'}],...(state === 'idle' && {stopReason:'end_turn'})});
+  },state);
+  const markDone = (...times) => page.evaluate(times => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],
+    done:times.map(time => ({agent:'pi',session:'shop',time}))}}),times);
+  await markDone();
+  await runs('running');
+  await icon.and(tree.locator('.s-working')).waitFor();
+  await runs('idle');
+  await icon.and(tree.locator(':not(.s-working)')).waitFor();
+  // The chat is on the screen, so the user sees the result at once.
+  await markDone('2026-01-01T10:00:00.000Z');
+  await icon.waitFor({state:'detached'});
+  // A message of the user takes the mark away, and the agent can wait for the server again.
+  await markDone();
+  await icon.waitFor();
+}
+
 async function nameOnly({page,app,project,card,isOpen}) {
   const choose = async name => {
     await app.locator('#foot button').click();
@@ -129,6 +161,10 @@ async function nameOnly({page,app,project,card,isOpen}) {
     await callsFromBelow(view);
     await checkAllOperations(browser);
     await nameOnly(view);
+    const native = await browser.newPage({viewport:{width:1280,height:900}});
+    native.setDefaultTimeout(8000);
+    native.on('pageerror',error => errors.push(error.stack ?? error.message));
+    await leftInBackground(native);
     assert.deepEqual(errors,[]);
     console.log('A folded project shows its active chats and the projects in it as icons. An icon opens its chat and leaves the project folded, calls rise from any depth, and the settings take the line away.');
   } finally {
