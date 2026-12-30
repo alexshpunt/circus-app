@@ -84,6 +84,11 @@ async function checkWide(page) {
   await isEven(app);
   await shot(page,'recent');
 
+  // Behind another tab it takes no clicks.
+  await openView(app,'Files');
+  await tab.waitFor({state:'hidden'});
+  await openView(app,'Memory');
+
   // A press on the chat of a change opens it.
   await row('Retries').click();
   await lead('Added by Backend').click();
