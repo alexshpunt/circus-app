@@ -448,7 +448,7 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 - **Delete history** removes the messages, the steps, the pictures and the recordings for good. It always asks and has no **Don’t ask again**, because nothing brings them back.
 - **A fork needs the messages of its source.** So the question names all forks, and the only answers are **Delete with its forks** and **Cancel**. If the forks changed in the meantime, nothing goes and the question comes again. A fork that is open stops first.
 - **Only the user can do it.** `hc` has no command for it.
-- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first.
+- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first. Pieces of the text can also stay in unused parts of the history file. No chat and no search shows them.
 - The chat of a deleted clown comes back as an ordinary chat, because the clown itself is gone.
 - A chat without a message is not in the list. A chat that was deleted before this list existed is not in it either.
 
