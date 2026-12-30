@@ -212,6 +212,19 @@ async function checkApp(page) {
   await tab.getByRole('button',{name:'Try again'}).waitFor();
   await page.evaluate(() => tellTasks([]));
   await tab.getByText('This chat has no task').waitFor();
+
+  // A chat that starts in a project knows it, although its page is there before the list of the chats.
+  const tree = page.locator('#projects').first();
+  await tree.getByTitle('New project',{exact:true}).click();
+  await tree.locator('#new-name').fill('Garden');
+  await page.keyboard.press('Enter');
+  await tree.getByTitle('New chat in Garden',{exact:true}).click();
+  await openChat(page,{title:'Plants',session:'plants',folder:'/home/ada/shop'});
+  await tree.locator('.row.topic.current',{hasText:'Plants'}).waitFor();
+  await page.keyboard.press('Control+j');
+  await find('#docNew').getByText('Tasks',{exact:true}).click();
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await tab.getByText('Garden has no tasks yet').waitFor();
 }
 
 (async () => {
