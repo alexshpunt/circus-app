@@ -161,13 +161,15 @@ const choices=new Map(), preference=new Map();
 function remember(){
   choices.set(st.harness,st.model);
   preference.set(st.harness+":"+st.model,st.level);
-  recents.set(st.harness,recentModels());
+  // The app keeps those of a real agent for all windows, see models/recent.js.
+  if(!real)recents.set(st.harness,recentModels());
 }
 // The last models of the agent. The current one is the first.
 const recents=new Map();
 function recentModels(){
   const old=recents.get(st.harness)??modelCatalog.recent(HH());
-  return [st.model,...old.filter(key=>key!==st.model)].slice(0,4);
+  const offered=new Set(modelCatalog.list(HH()).map(({key})=>key));
+  return [st.model,...old.filter(key=>key!==st.model)].filter(key=>offered.has(key)).slice(0,4);
 }
 function chooseModel(model,focus=true){
   st.from='user';
@@ -175,7 +177,10 @@ function chooseModel(model,focus=true){
   const preferred=preference.get(st.harness+":"+model)??st.level;
   st.model=model;
   st.level=next.includes(preferred)?preferred:defaultLevel(HH(),model);
-  if(real)real.choose('model',model);
+  if(real){
+    real.choose('model',model);
+    require('models/recent').use(st.harness,model);
+  }
   remember();renderComposer();save();if(focus)$("modelChip").focus();
 }
 function chooseFolder(folder){

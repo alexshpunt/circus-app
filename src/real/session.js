@@ -107,7 +107,7 @@ function connectChat(){
   }});
   modelCatalog.list=agent=>agent.entries;
   modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
-  modelCatalog.recent=()=>[];
+  modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
   meetHost(start);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));

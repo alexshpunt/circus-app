@@ -1,5 +1,5 @@
-// The model menu of a real agent: the facts that the agent tells about its models, and a switch to a model that is too small
-// for the chat.
+// The model menu of a real agent: the facts that the agent tells about its models, a switch to a model that is too small
+// for the chat, and the last models of the user.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -183,10 +183,41 @@ async function checkNamesOnly(page, shot) {
   await chip.filter({hasText:'tiny'}).waitFor();
 }
 
+// Two windows of one app. Both are open before the first choice.
+async function checkRecent(page, shot) {
+  const own = {A:{one:undefined,two:undefined,three:undefined},Anthropic:{big:undefined}},without = {A:{one:undefined,three:undefined},Anthropic:{big:undefined}};
+  const other = await page.context().newPage();
+  other.setDefaultTimeout(8000);
+  const first = await openChat(page,own),second = await openChat(other,own);
+  const choose = async (chat, name) => {
+    await chat.openGroup('A');
+    await chat.row(name).click();
+    await chat.chip.filter({hasText:name}).waitFor();
+  };
+  const listed = async ({chip,menu}) => {
+    await chip.click();
+    assert.equal(await menu.locator('.tabs .chosen').innerText(),'Recent');
+    return menu.locator('.pop-list .name').allInnerTexts();
+  };
+  await choose(first,'one');
+  await choose(first,'two');
+  await choose(first,'three');
+  // The model of the chat is the first, then the choices of the user in the other window.
+  assert.deepEqual(await listed(second),['big','three','two','one']);
+  await other.keyboard.press('Escape');
+  await choose(second,'one');
+  assert.deepEqual(await listed(first),['three','one','two']);
+  await shot('recent');
+  // The agent has one model less after a new start.
+  const third = await openChat(other,without);
+  assert.deepEqual(await listed(third),['big','one','three']);
+  await other.close();
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),errors = [];
   try {
-    for (const check of [checkFacts,checkSwitch,checkNamesOnly]) {
+    for (const check of [checkFacts,checkSwitch,checkNamesOnly,checkRecent]) {
       const page = await browser.newPage({viewport:{width:1280,height:850}});
       page.setDefaultTimeout(8000);
       page.on('pageerror',error => errors.push(error.message));
@@ -194,6 +225,6 @@ async function checkNamesOnly(page, shot) {
       await page.close();
     }
     assert.deepEqual(errors,[]);
-    console.log('The model menu shows what the agent tells, and a model that is too small waits for the compaction.');
+    console.log('The model menu shows what the agent tells, and a model that is too small waits for the compaction. All windows have the same last models.');
   } finally {await browser.close();}
 })().catch(error => {console.error(error);process.exit(1)});
