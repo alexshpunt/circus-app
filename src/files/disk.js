@@ -28,6 +28,8 @@ module.exports = function createDisk({system,folder,machine}) {
     },
     /** All files of the project, without those that Git ignores. */
     names:() => ask('names',{}),
+    /** The uncommitted changes of the folder, see real/changes.mjs. `known` has the stamps of those that the page has. */
+    changes:known => ask('changes',{known}),
     /** A text that changes with the file. */
     stampOf:path => ask('find',{name:path}).then(stampIn),
     /** The same text for what `find` gave. */

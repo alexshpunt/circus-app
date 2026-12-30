@@ -78,6 +78,7 @@ export class AgentHost {
       ask:path => this.#askAgain(() => this.#connection.ask(path)),
       read:(...part) => this.#askAgain(() => this.#connection.read(...part)),
       home:() => this.#home,programs,machine,
+      run:(folder,argv) => core.exec(machine,folder,argv),
       keep:createKeeper({home:() => this.#home,copy:machine && ((from,to) => core.copy(machine,from,to))})
     });
     this.#describe = describe;

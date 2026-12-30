@@ -1,10 +1,23 @@
 // Draws the head and the lines of one file, in one column or with the old and the new file side by side.
+const {sizeText} = require('files/formats');
+
 module.exports = function createLayout({diffParts,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,chevron,esc}) {
   function head({name,diff,changes}) {
     const fate = fileFate(changes), folder = name.slice(0,name.lastIndexOf('/') + 1).replace(/\/$/,'');
     const said = fate && fate !== 'rewritten' ? `<span class="fate">${fateWords[fate][0]}${changes.from ? ' from ' + esc(changes.from) : ''}</span>` : '';
     return `<summary title="${esc(name)}"><strong>${esc(fileName(name))}</strong>${chevron()}
-      <span class="argument">${[said,esc(folder)].filter(Boolean).join(' · ')}</span>${changeCount(diff)}</summary>`;
+      <span class="argument">${[said,esc(folder)].filter(Boolean).join(' · ')}</span>${changes.binary || changes.unread ? '' : changeCount(diff)}</summary>`;
+  }
+
+  /** What stands in place of the lines, or nothing. */
+  function noteOf({binary,large,unread,held,isSame,mode,deleted,before,from,size}) {
+    if (binary) return `This is a binary file${size === undefined ? '' : ` of ${sizeText(size)}`}. It has no lines to compare.`;
+    if (large) return 'This change is too long to show here.';
+    if (unread) return `This folder has many new files. Only the first ${unread} show their lines.`;
+    if (held) return `<button class="mainbtn" title="Show the lines of this long change">Show ${held} lines</button>`;
+    if (!isSame) return '';
+    if (deleted || before === '') return 'The file is empty.';
+    return mode ? 'Only the permissions of the file changed.' : from ? 'Only the name of the file changed.' : 'The lines are the same.';
   }
 
   // Changes that follow each other without a line between them are one block.
@@ -48,5 +61,5 @@ module.exports = function createLayout({diffParts,codeRow,codeGap,changeCount,fi
     const parts = diffParts(rows).map(part => part.folded ? codeGap(part.rows,'unchanged lines',draw(part.rows)) : draw(part.rows));
     return `<div class="code-rows diff">${parts.join('')}</div>`;
   }
-  return {head,blocksOf,html};
+  return {head,noteOf,blocksOf,html};
 };

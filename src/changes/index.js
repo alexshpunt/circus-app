@@ -1,13 +1,20 @@
 // Changes: the diff of all files in the side panel. A comment belongs to a block of changes, to lines or to words.
 // The comments are those of all views (contents/index.js).
-const {scopeOf} = require('changes/lines');
+const {scopeOf,codeOf} = require('changes/lines');
 const {rowsOf,createTree} = require('files/tree');
 const {findPlace} = require('contents/places');
+const {findRows,settle,waitFor} = require('changes/places');
 const SPLIT_WIDTH = 760;
+// The head of a file stays at the top of the page, over its lines.
+const HEAD_ROOM = 34;
 // The least width of the panel that has room for the tree next to the diff.
 const treeRoom = split => split ? 980 : 660;
 
-module.exports = function startChanges({files,options,save,panels,contents,composerIcon,textIcon,steps,openWith}) {
+// A short wait shows nothing, so the panel does not flicker.
+const PATIENCE_MS = 300;
+
+/** `files` are the changes of the sample project. A real chat has `disk` in their place, and the view follows it (changes/source.js). */
+module.exports = function startChanges({files = [],disk,options,save,panels,contents,composerIcon,textIcon,steps,openWith}) {
   const {editDiff,diffText,changeCount,fileName,counted,fileFate,chevron,esc} = steps;
   const layout = require('changes/layout')(steps);
 
@@ -28,23 +35,26 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     </div>
   </div></div>
   <div class="changes-view"><nav class="file-tree" aria-label="File tree" hidden></nav>
-    <div class="review-stage"><div class="review-page diff-page" tabindex="0" aria-label="Changed files"></div></div></div>`;
+    <div class="review-stage"><div class="review-page diff-page" tabindex="0" aria-label="Changed files"><p class="no-changes" role="status" hidden></p></div></div></div>`;
   const find = selector => root.querySelector(selector);
-  const page = find('.diff-page'), toggle = find('.files-toggle'), stepper = find('.file-steps'), views = find('.diff-view');
+  const page = find('.diff-page'), toggle = find('.files-toggle'), stepper = find('.file-steps'), views = find('.diff-view'),empty = find('.no-changes');
   let split = options.splitDiff === true;
 
   // The diff has the order of the tree.
-  const rows = rowsOf(files);
-  const docs = rows.filter(row => row.file).map(({file:edit}) => {
-    const diff = editDiff(edit);
-    return {name:edit.path,changes:edit,takesMany:true,page,diff,blocks:layout.blocksOf(diff.rows),answer:edit.answer};
-  });
+  let rows = rowsOf([]), docs = [];
   // A drawing belongs to the page as a whole, because the screen can show several files. The lines take the selected text (line-notes.js).
   const sheet = {name:'Changes',page};
   const comments = contents.add({root,stage:find('.review-stage'),current:() => sheet,takesText:false,
     isShown:() => panels.currentPane() === root.id,bring,
-    open() {
+    open(note) {
       if (panels.currentPane() !== root.id) openPanel();
+      if (!note.waiting) return;
+      const {mark} = note;
+      source.look().then(() => {
+        const found = annotations.find(entry => entry.mark === mark && !entry.waiting);
+        if (found) show(found,true);
+      });
+      return false;
     },
     changed() {
       restore();
@@ -54,25 +64,27 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     },
     repaint:count});
   function count() {
-    tree.counts(edit => annotations.filter(note => note.doc.changes === edit).length);
+    tree.counts(edit => annotations.filter(note => note.doc.name === edit.path).length);
   }
   const {notes,drawing} = comments;
   sheet.shots = drawing;
   const {annotations,show,close,refresh} = notes;
   const treeBox = find('.file-tree');
   const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc});
-  openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted');
+  openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted',disk && (row => disk.find(row.path)));
   const docOf = element => docs.find(doc => doc.element === element?.closest('.changed-file'));
-  const {rowsAt,place,noteAt,create} = require('changes/line-notes')({page,docOf,fileName,notes,pressed(event) {
+  const {rowsAt,place,noteAt,create} = require('changes/line-notes')({page,docOf,fileName,notes,anchor:{changes:true},pressed(event) {
     const button = event.target.closest('.change-note'), doc = docOf(button);
     if (button) create(doc,{rows:doc.blocks[button.dataset.block].map(({index}) => index)});
     return !!button;
   }});
 
   function drawFile(doc) {
+    const note = layout.noteOf(doc.changes),box = doc.element.querySelector('.changed-code');
+    if (note) return void (box.innerHTML = `<p class="file-note">${note}</p>`);
     // A new or a deleted file has only one side.
     const twoSides = split && doc.diff.added > 0 && doc.diff.removed > 0 || split && doc.diff.rows.some(row => row.kind === 'same');
-    doc.element.querySelector('.changed-code').innerHTML = layout.html(doc.diff.rows,twoSides);
+    box.innerHTML = layout.html(doc.diff.rows,twoSides);
     doc.blocks.forEach((block,index) => {
       const first = twoSides && block.find(row => row.kind === 'added') || block[0];
       const button = document.createElement('button');
@@ -88,7 +100,7 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     for (const doc of docs) drawFile(doc);
     for (const button of views.children) button.setAttribute('aria-checked',String((button.dataset.view === 'split') === split));
     for (const button of views.children) button.tabIndex = button.getAttribute('aria-checked') === 'true' ? 0 : -1;
-    for (const note of annotations) if (!note.doc.shot) place(note);
+    for (const note of annotations) if (note.place && !note.lost && !note.waiting) place(note);
   }
 
   panels.addToSearch({name:'Changes',owns:key => key === root.id,read:() => !document.getElementById('tab-' + root.id) ? [] : docs.map(doc => ({
@@ -101,10 +113,11 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   // The page holds the view only after it opens, so a chat that never shows its changes pays nothing for them.
   function openPanel() {
     if (!root.isConnected) document.getElementById('documents').append(root);
-    panels.openReview(root,docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes','changes',undefined,{by:'changes'});
+    panels.openReview(root,disk ? '' : docs.map(doc => diffText(doc.changes)).join('\n\n'),'Changes','changes',undefined,{by:'changes'});
     refresh();
   }
-  function bring({doc,target}) {
+  function bring({doc,target,lost}) {
+    if (lost) return;
     if (doc.shot) return target.scrollIntoView({block:'nearest'});
     if (only && only !== doc) showOnly(doc);
     doc.element.open = true;
@@ -156,7 +169,7 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
     const at = docs.indexOf(doc);
     stepper.children[0].disabled = at <= 0;
     stepper.children[1].disabled = at === docs.length - 1;
-    toggle.children[1].textContent = !docs.length ? 'No changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
+    toggle.children[1].textContent = !docs.length ? isRead ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
   }
   function jump(doc) {
     doc.element.open = true;
@@ -208,34 +221,144 @@ module.exports = function startChanges({files,options,save,panels,contents,compo
   page.onpointerover = event => {if (!event.buttons) heat(event.target.closest('.code-row'))};
   page.onpointerleave = () => heat(null);
 
-  for (const doc of docs) {
-    doc.element = document.createElement('details');
-    doc.element.className = 'changed-file action-row';
-    doc.element.open = true;
-    doc.element.innerHTML = layout.head(doc) + '<div class="changed-code"></div>';
-    page.append(doc.element);
+  function addDoc(name) {
+    const element = document.createElement('details');
+    element.className = 'changed-file action-row';
+    element.open = true;
+    return {name,takesMany:true,page,element};
   }
-  setCurrent(docs[0]);
-  toggle.disabled = stepper.hidden = docs.length < 2;
-  toggle.lastElementChild.hidden = docs.length < 2;
-  drawTotal();
-  comments.show();
-  views.hidden = !docs.length;
-  if (!docs.length) page.innerHTML = '<p class="no-changes">The agent has not changed any files yet.</p>';
-  draw();
+  function fillDoc(doc,edit) {
+    const diff = edit.after === undefined ? {rows:[],added:edit.added ?? 0,removed:edit.removed ?? 0} : editDiff(edit);
+    Object.assign(doc,{changes:edit,diff,blocks:layout.blocksOf(diff.rows),answer:edit.answer});
+    doc.element.innerHTML = layout.head(doc) + '<div class="changed-code"></div>';
+    drawFile(doc);
+  }
+  // A row of the tree that says the same as before keeps its element, so the focus and the folded folders stay.
+  function keepRows(next) {
+    const looksOf = row => [row.path,!!row.folder,row.name,row.parents.length,row.file && fileFate(row.file)].join('\n');
+    const old = new Map(rows.map(row => [looksOf(row),row]));
+    for (const row of next) {
+      const {element,open} = old.get(looksOf(row)) ?? {};
+      if (element) Object.assign(row,{element,open});
+    }
+    return next;
+  }
+  /** The place of a line, to find it again in the new diff: {doc, mark}. */
+  const lineAt = element => {
+    const doc = docOf(element),row = doc.diff.rows[element.dataset.row];
+    return {doc,mark:{anchor:{rows:[row.index]},code:codeOf([row]),quote:''}};
+  };
+  function elementAt({doc,mark}) {
+    const spot = docs.includes(doc) && findRows(doc.diff.rows,mark);
+    return spot && rowsAt(doc,spot.rows)[0];
+  }
+  /** Keeps what the user reads at its place, and the unfolded lines open, while run() draws. */
+  function holdPlace(run) {
+    const edge = page.getBoundingClientRect().top + HEAD_ROOM,top = page.scrollTop;
+    const file = top > 0 && docs.find(({element}) => element.getBoundingClientRect().bottom > edge);
+    const row = file && [...file.element.querySelectorAll('.code-row')].find(element => element.getBoundingClientRect().bottom > edge);
+    const line = row && lineAt(row),before = (row || file?.element)?.getBoundingClientRect().top;
+    const open = [...page.querySelectorAll('.code-gap[open]')].map(gap => lineAt(gap.querySelector('.code-row')));
+    run();
+    for (const place of open) {
+      const gap = elementAt(place)?.closest('.code-gap');
+      if (gap) gap.open = true;
+    }
+    const now = line && elementAt(line) || docs.includes(file) && file.element;
+    if (now) page.scrollTop += now.getBoundingClientRect().top - before;
+    if (jumped) jumped = {top:page.scrollTop};
+  }
+  /** Shows these changes. problem: why there are none. */
+  function setFiles(edits,problem) {
+    const known = new Map(docs.map(doc => [doc.name,doc])),changed = new Set();
+    holdPlace(() => {
+      rows = keepRows(rowsOf(edits));
+      docs = rows.filter(row => row.file).map(({file:edit}) => {
+        const doc = known.get(edit.path) ?? addDoc(edit.path);
+        if (doc.changes === edit) return doc;
+        changed.add(doc);
+        fillDoc(doc,edit);
+        return doc;
+      });
+      for (const doc of known.values()) if (!docs.includes(doc)) doc.element.remove();
+      // An element that moves loses its place, so only new ones go in.
+      docs.forEach((doc,index) => {
+        const next = index ? docs[index - 1].element.nextSibling : empty.nextSibling;
+        if (next !== doc.element) page.insertBefore(doc.element,next);
+      });
+      if (!docs.includes(only)) only = null;
+      for (const doc of docs) doc.element.hidden = !!only && doc !== only;
+    });
+    tree.setRows(rows);
+    tree.choose(only?.changes);
+    for (const note of annotations) {
+      const doc = docs.find(({name}) => name === note.doc.name);
+      if (note.waiting || note.lost && !note.lost.shot || note.place && (!doc || changed.has(doc))) settle(note,doc,{noteAt,documents:notes.documents,page});
+    }
+    clearTimeout(slow);
+    isRead = true;
+    empty.hidden = !!docs.length;
+    empty.textContent = problem || (disk ? 'This folder has no uncommitted changes.' : 'The agent has not changed any files yet.');
+    facts.facts = docs.length ? counted(docs.length,'file') : '';
+    refreshHead();
+    refresh();
+  }
+  function refreshHead() {
+    toggle.disabled = stepper.hidden = docs.length < 2;
+    toggle.lastElementChild.hidden = docs.length < 2;
+    views.hidden = !docs.length;
+    find('.files-total').hidden = !docs.length;
+    drawTotal();
+    current = undefined;
+    follow();
+    treePlace.place();
+    comments.show();
+  }
   function restore() {
     for (const mark of notes.documents.entries()) {
       if (mark.artifact === sheet.name) {
         annotations.push(Object.assign(findPlace(sheet,mark),{mark}));
         continue;
       }
+      if (source && mark.anchor?.changes) {
+        const note = waitFor(mark,{page,fileName});
+        annotations.push(isRead ? settle(note,docs.find(({name}) => name === mark.artifact),{noteAt,documents:notes.documents,page}) : note);
+        continue;
+      }
       const doc = mark.anchor?.rows && !mark.anchor.file && docs.find(({name}) => name === mark.artifact);
       if (doc) annotations.push(Object.assign(noteAt(doc,mark.anchor),{mark,text:mark.sent ? '' : mark.comment}));
     }
   }
+  const facts = {name:'Changes',icon:'changes',facts:'',open:openPanel};
+  let isRead = false,slow;
+  // A press can be the start of a comment. The lines must not go away below it.
+  let isPressed = false;
+  page.addEventListener('pointerdown',() => {isPressed = true},true);
+  for (const type of ['pointerup','pointercancel']) window.addEventListener(type,() => {isPressed = false},true);
+  const isShown = () => root.isConnected && panels.currentPane() === root.id;
+  const source = disk && require('changes/source')({disk,isShown,show:setFiles,mayShow:() => !isPressed && !notes.active(),
+    needs:path => annotations.some(note => note.doc.name === path && !note.mark?.sent)});
+  if (source) {
+    page.addEventListener('click',event => {
+      if (event.target.closest('.file-note button')) source.reveal(docOf(event.target).name);
+    });
+    // A hidden view has no size.
+    new ResizeObserver(() => {
+      if (!isShown()) return;
+      if (!isRead) slow ??= setTimeout(() => {
+        empty.textContent = 'Loading…';
+        empty.hidden = false;
+      },PATIENCE_MS);
+      source.look();
+    }).observe(root);
+  } else setFiles(files);
+  for (const button of views.children) {
+    button.setAttribute('aria-checked',String((button.dataset.view === 'split') === split));
+    button.tabIndex = button.getAttribute('aria-checked') === 'true' ? 0 : -1;
+  }
   restore();
   refresh();
-  panels.offer({name:'Changes',icon:'changes',facts:docs.length ? counted(docs.length,'file') : '',open:openPanel});
+  panels.offer(facts);
   panels.returns('changes',openPanel);
   return {...notes,picture:() => null};
 };
