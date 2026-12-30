@@ -53,6 +53,7 @@ async function check(page) {
   await shot(page,'panel');
 
   // The name of another clown is taken.
+  await panel.locator('.history').hover();
   await panel.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('pip');
   await dialog.locator('#new-name').press('Enter');
