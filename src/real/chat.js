@@ -561,7 +561,14 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   }
 
   const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),
-    goOn(after, turn) {
+    async goOn(after, turn, needsStart) {
+      // Pi reads the account only at its start. The message opens the session again.
+      if (needsStart && session) {
+        await ask('session/close').catch(() => {});
+        conversation.exited = true;
+      }
+      // The user can press twice.
+      if (conversation.turns.at(-1) !== turn) return;
       if (after === 'go-on') return goOn(AFTER_LOGIN);
       if (after === 'send') return send(conversation.takeWaiting());
       for (const key of ['fault','reason','login']) delete turn[key];

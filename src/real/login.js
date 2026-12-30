@@ -11,7 +11,7 @@ const LOGINS = {
 };
 
 /**
- * goOn(after): goes on with what waits, see turn.login. agent(): {id, name, login} of the chat, with the facts of real/index.
+ * goOn(after, turn, needsStart): goes on with what waits, see turn.login, if needed with a new process of the agent. agent(): {id, name, login} of the chat, with the facts of real/index.
  * link(): the connection to its host. machine(): the machine of the agent, or nothing for this computer.
  * hasSession(): the agent keeps the chat.
  */
@@ -41,13 +41,14 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
     const {browser,key} = ways(),{command,then} = LOGINS[agent()?.id] ?? {};
     return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,command,then,machine:machine()};
   }
-  function proceed() {
+  // needsStart: the process of the agent did not see the login.
+  function proceed(needsStart = false) {
     const turn = waiting();
     if (!turn) return;
     running = undefined;
     const {after} = turn.login;
     show('need');
-    goOn(after,turn);
+    goOn(after,turn,needsStart);
   }
   async function logIn(params, step) {
     // The user can cancel and begin again before the first answer comes.
@@ -85,7 +86,7 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
       if (action === 'begin') return logIn({methodId:ways().browser},'wait');
       if (action === 'enter-key') return show('key');
       if (action === 'send-key') return key && logIn({methodId:ways().key,_meta:{'api-key':{apiKey:key}}},'send');
-      if (action === 'again') return proceed();
+      if (action === 'again') return proceed(true);
       const own = running;
       running = undefined;
       if (own) link().notify(agent().id,'$/cancel_request',{requestId:own.id});

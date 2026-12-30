@@ -11,13 +11,15 @@ const settled = () => new Promise(resolve => setTimeout(resolve,20));
 
 // An agent whose account the test controls. refuses: where a missing login shows.
 function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,refuses = 'session',machine} = {}) {
-  const prompts = [],logins = [],cancelled = [],returned = [];
+  const prompts = [],logins = [],cancelled = [],returned = [],closed = [];
   const account = {isThere:false},agent = {id,name:'Agent',options:[],login:{methods,keepsSecret}};
   let take,sessions = 0;
   const refuse = () => {throw Object.assign(new Error(NEEDED.message),{code:NEEDED.code})};
   const line = (direction, message) => take?.({time:new Date().toISOString(),direction,message});
   const answers = {
     'session/new':() => refuses === 'session' && !account.isThere ? refuse() : {sessionId:`s${++sessions}`},
+    'session/close':({sessionId}) => {closed.push(sessionId);return {}},
+    'session/resume':() => ({}),
     'session/prompt'({prompt}, id) {
       const [{text}] = prompt;
       if (refuses === 'prompt' && !account.isThere) {
@@ -50,7 +52,7 @@ function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,
     pictures:{toContent:async text => [{type:'text',text}]},
     ui:{changed() {},stored() {},terminals() {},commands() {},failed:text => returned.push(text),connected() {}}});
   const last = () => real.conversation.turns.at(-1);
-  return {real,prompts,logins,cancelled,returned,account,last,step:() => last().login?.step,
+  return {real,closed,prompts,logins,cancelled,returned,account,last,step:() => last().login?.step,
     state:() => agentOf(last(),{running:real.conversation.isBusy()}).state,
     card:() => loginHtml(last().login,real.login.view())};
 }
@@ -126,6 +128,17 @@ test('an agent that only says that it has a login gets no message again and agai
   real.login.heard('authenticated');
   await settled();
   assert.equal(step(),'need');
+});
+
+test('an agent that reads the account only at its start gets a new process',async () => {
+  const {real,closed,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
+  await real.send('Count the mugs');
+  account.isThere = true;
+  real.login.act('again');
+  real.login.act('again');
+  await settled();
+  assert.equal(closed[0],'s1');
+  assert.deepEqual(prompts,['Count the mugs']);
 });
 
 test('a second message before the login goes out with the first one',async () => {
