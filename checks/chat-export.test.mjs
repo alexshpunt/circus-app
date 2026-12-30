@@ -49,6 +49,12 @@ test('messages of other agents, attachments and the end of the work stand in the
   assert.equal(whole,'# Lamps\n\n## You\n\nSee *Plan*\n\n## Message from reviewer (t7)\n\nfinished\n\nAll good.\n\n## Pi\n\nYes.\n\n*Stopped.*\n');
 });
 
+test('a failure at the end of the chat stands in the text',() => {
+  const ending = fault => write([{user:'Count',tools:[],...fault}]);
+  assert.match(ending({fault:'model',reason:'The model refused'}),/\n\*The model refused\*\n$/);
+  assert.match(ending({fault:'exit'}),/\n\*The agent exited unexpectedly\*\n$/);
+});
+
 test('the name of the chat becomes a name for Windows',() => {
   assert.equal(fileNameOf('Fix a/b: "why?"'),'Fix a b why.md');
   assert.equal(fileNameOf('???'),'Chat.md');

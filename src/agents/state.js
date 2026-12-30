@@ -1,17 +1,21 @@
 // What an agent does and what the user sees of it. The chat keeps the facts in its last turn:
-// waits, fault, quiet and working. The sidebar, the chat and the notifications read them here.
+// waits, fault, quiet and working. A failure of the model has its text in reason, and retries tells that the agent
+// gets the request to go on. The sidebar, the chat and the notifications read them here.
 const {lastWords} = require('agents/words');
 const SILENCE = 180,ASKS = 'Asks a question';
 const urgency = ['needs','failed','done','frozen','working'];
 const faults = {link:'Lost the connection to the model',exit:'The agent exited unexpectedly'};
+const faultOf = turn => turn.reason ?? faults[turn.fault];
 const minutes = seconds => Math.floor(seconds / 60) + ' min';
 
 // step: what the agent does now, with the whole command. task: the same in a few words. since: the start of the turn, on the clock of the chat.
 function agentOf(turn, {running = !!(turn?.working || turn?.waits),step = turn?.step,task = step} = {}) {
   const words = lastWords(turn);
-  if (turn?.fault) return {state:'failed',fault:faults[turn.fault],...words};
+  // The agent can be at work again before its first new step.
+  const goesOn = turn?.fault === 'model' && (running || turn.retries);
+  if (turn?.fault && !goesOn) return {state:'failed',fault:faultOf(turn),...words};
   if (turn?.waits) return {state:'needs',waits:turn.waits,...words};
-  if (running) return {state:'working',step,task,since:turn?.started,...(turn?.quiet && {quiet:turn.quiet}),...words};
+  if (running || goesOn) return {state:'working',step,task,since:turn?.started,...(turn?.quiet && {quiet:turn.quiet}),...words};
   return {state:'idle',stopped:turn?.notice === 'Stopped.',...words};
 }
 function isSilent({state,quiet}) {
@@ -58,4 +62,4 @@ function news(agent) {
   }
   return agent.fault || '';
 }
-module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faults,ASKS};
+module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS};

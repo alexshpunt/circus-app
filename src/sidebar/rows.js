@@ -15,10 +15,8 @@ function creationActions(parent) {
   return action('project',creationLabel('New project',parent))
     + action('chat',creationLabel('New chat',parent));
 }
-function rowLabel(item) {
-  const marker = item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
-  return marker + text('name',item.name);
-}
+const markerOf = item => item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
+const rowLabel = item => markerOf(item) + text('name',item.name);
 function topicRow(item,{fold = ''} = {}) {
   const current = item === state.selected;
   const {classes,word,title} = rowState(item);
@@ -51,8 +49,8 @@ function entry(item) {
   const body = item.expanded && !item.parked
     ? `<div class="children">${children.map(entry).join('') + archiveSection(item) || empty}</div>`
     : '';
-  const appearance = projectAppearance(item);
-  return `<div class="entry project" ${projectStyle(appearance)}>${groupRow(item,appearance)}${body}</div>`;
+  const appearance = projectAppearance(item),isLined = showsCrew(item);
+  return `<div class="entry project${isLined ? ' lined' : ''}" ${projectStyle(appearance)}>${groupRow(item,appearance)}${isLined ? crewLine(item) : body}</div>`;
 }
 // Each project keeps the chats and projects that were closed in it, and the top level has an archive of its own.
 function archiveSection(parent) {
@@ -68,7 +66,8 @@ function focusItem(item, action='open') {
   if (item === state.root && action === 'open') action = 'project';
   if (item?.type === 'topic') {
     const project = projectOf(item);
-    const folded = ancestors(item).find(x => x.type !== 'topic' && !x.expanded);
+    const folded = ancestors(item).find(x => x.type !== 'topic' && !x.expanded),icon = folded && iconIn(folded,item);
+    if (icon) return icon.focus();
     item = folded ?? (item.parked && !project.archiveOpen ? archiveRow(project) : item);
   }
   const find = (id, kind) => nav.querySelector(`.row[data-id="${id}"] [data-action="${kind}"],.dot[data-id="${id}"],.sidebar-head[data-id="${id}"] [data-action="${kind}"]`);
@@ -120,7 +119,8 @@ nav.addEventListener('click', event => {
     case 'open':
       if (item.type === 'topic') return requestTopic(item);
       return isClosed(item) ? restoreProject(item) : toggle(item);
-    case 'fold': return toggle(item,'fold');
+    case 'open-icon': return openIcon(item);
+    case 'fold': return toggle(item,item.type === 'topic' ? 'fold' : 'open');
     case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
     case 'park': return dismissChat(item);
     case 'delete':
