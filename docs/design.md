@@ -165,6 +165,7 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 
 - The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
 - The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor is as large as the one of Windows at the usual size: with its edge, 9 × 17 px over a text, 23 px long on a line. A larger one covers the text and looks like a fault.
 - A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
 - The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
 
