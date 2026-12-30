@@ -52,8 +52,8 @@ const methods = {
   '_app.circus/outbox':READER,
   '_app.circus/entries':{handler:'real/chat'},
   '_app.circus/queue':{reason:'The chat knows its own messages that wait, and one from an extension shows when the agent takes it'},
-  '_app.circus/status':waitsFor('LPT-3512'),
-  '_app.circus/widget':waitsFor('LPT-3512'),
+  '_app.circus/status':{handler:'real/extension-lines'},
+  '_app.circus/widget':{handler:'real/extension-lines'},
   '_app.circus/draft':waitsFor('LPT-3515')
 };
 

@@ -5,6 +5,7 @@ const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createContext = require('real/context');
 const createPayer = require('real/payer');
+const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {isRead,logUnread} = require('real/messages');
@@ -60,6 +61,9 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,behind = 0;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
+
+  const lineWatchers = new Set();
+  const extensionLines = createExtensionLines(() => {for (const run of lineWatchers) run()});
 
   // The entries of extensions by their ID, in the order of the session.
   const stored = new Map();
@@ -150,6 +154,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     watchHost();
     unfollow?.();
     unfollow = link().follow(state.harness,session,line => {
+      if (extensionLines.take(line)) return;
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
       if (isUnread(line)) return logUnread(line.message.method);
@@ -241,6 +246,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   // The chat goes on in a session that has nothing yet.
   async function enter(id) {
     session = id;
+    extensionLines.clear();
     stored.clear();
     ui.stored();
     follow();
@@ -586,6 +592,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     usage:() => conversation.usage,
     /** The tokens and the cost of the whole chat, see real/spending. isShown: the user looks at them. */
     spent:isShown => state.harness === 'claude' ? payer(conversation.spent,isShown) : conversation.spent,
+    /** What extensions show as long as they want, see real/extension-lines. watch(run): run() after each change. */
+    extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
     context:context.now,
     save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
@@ -682,7 +690,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         shown?.(hasHistory);
         if (sleeps) return follow();
         const {lines} = await link().history(state.harness,session);
-        conversation.takePast(lines);
+        conversation.takePast(lines.filter(line => !extensionLines.take(line)));
         followFolder();
         lines.forEach(keepLine);
         follow();
