@@ -31,6 +31,27 @@ async function open(browser) {
 }
 const press = async (page,...keys) => {for (const key of keys) await page.keyboard.press(key)};
 
+// A name is whole while its row has room, and the window keeps the room for the buttons.
+async function longName(browser) {
+  const {page,errors,until,shot,app} = await open(browser),title = app.locator('#paneTitle'),name = 'Epic: Circus shows everything that an agent sends to it';
+  await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await title.filter({hasText:'Backend'}).waitFor();
+  await title.click();
+  await page.keyboard.type(name);
+  await page.keyboard.press('Enter');
+  const isCut = () => title.locator('bdi').evaluate(label => label.scrollWidth > label.clientWidth);
+  await title.filter({hasText:name}).waitFor();
+  await until(isCut,false,'the name is cut in a wide window');
+  await shot('long-name');
+  await page.setViewportSize({width:480,height:900});
+  await until(isCut,true,'the name is whole in a narrow window');
+  const [end,button] = [await title.boundingBox(),await app.locator('#findChat').boundingBox()];
+  assert.ok(end.x + end.width <= button.x,'the name lies over the buttons');
+  await shot('long-name-narrow');
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 async function panel(browser) {
   const {page,errors,until,shot,app} = await open(browser);
   const at = selector => app.locator(selector),tab = name => at('.pane-tab').filter({hasText:name});
@@ -165,6 +186,7 @@ async function chats(browser) {
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  await longName(browser);
   await panel(browser);
   await chats(browser);
   await browser.close();

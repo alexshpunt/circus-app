@@ -50,7 +50,7 @@ What the user said stands in italics below the player, because it is a reading o
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -58,7 +58,7 @@ The three dots in the header of a chat open a card with the settings that can di
 
 ### The export of a chat
 
-**Export…** in the card of the chat name and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+**Export…** in the card under the three dots and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete. The headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
 
 ### A conversation without buttons
 
@@ -190,7 +190,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A tab has a cross only when it can close. A terminal of the agent has none.
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
-- In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
+- A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
 - A chat alone has only its name, as a button for its settings, because there is nothing to choose.
 
 ## Cursors

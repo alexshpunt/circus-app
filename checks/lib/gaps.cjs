@@ -58,6 +58,8 @@ function uneven() {
     if (!plates.has(line)) plates.set(line,[]);
     plates.get(line).push({el,a,bar:(isBar(holder) || holder.matches('.feedback-popup')) && b});
     const gap = {top:a.top-b.top,bottom:b.bottom-a.bottom,left:a.left-b.left,right:b.right-a.right};
+    // A scrolled card cuts its content anywhere, so its bottom edge on the screen is not the end of the content.
+    if (holder.scrollHeight - holder.clientHeight - holder.scrollTop > 1) continue;
     // A gap over 24px belongs to the text above or beside the button, not to the edge.
     const near = side => gap[side] >= 0 && gap[side] <= 24;
     if (Object.values(gap).some(value => value < -.5) || !near('bottom')) continue;

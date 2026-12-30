@@ -86,7 +86,6 @@ module.exports=function createChatSettings({$,Pop,session}){
   resetName.onclick=reset;
   const apply=()=>{close();session.focus()};
   $('lookActions').replaceWith(createCardActions({cancel,apply}));
-  $('exportChat').onclick=()=>{close();session.export()};
   panel.onkeydown=event=>{
     event.stopPropagation();
     if(event.isComposing||!['Enter','Escape'].includes(event.key))return;

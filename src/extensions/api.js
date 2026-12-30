@@ -188,7 +188,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /** Gives the side panel all the room that the chat can spare, and the width from before back. */
     stretchPanel:on => panel?.stretch(on),
-    /** Adds rows to the top of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
+    /** Adds buttons to the top of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
     addMenuRows(draw) {
       const own = guard(draw);
       menuRows.chat.add(own);

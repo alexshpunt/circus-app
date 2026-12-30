@@ -11,6 +11,22 @@ function code(text) {
   const space = /^`|`$/.test(short) ? ' ' : '';
   return short && fence + space + short + space + fence;
 }
+/** The headings of a message stand below the one with the name of its writer. */
+function withLowerHeadings(text) {
+  const HEADING = /^ {0,3}(#{1,6})(?=\s|$)/,lines = text.split('\n');
+  let fence;
+  // A line with # in a block of code is no heading.
+  const headings = lines.flatMap((line,at) => {
+    const sign = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (sign && !fence) fence = sign[1];
+    else if (sign && sign[1].startsWith(fence) && !sign[2].trim()) fence = undefined;
+    else if (!fence && HEADING.test(line)) return [{at,level:HEADING.exec(line)[1].length}];
+    return [];
+  });
+  const lower = Math.max(0,3 - Math.min(...headings.map(({level}) => level)));
+  for (const {at,level} of headings) lines[at] = lines[at].replace(HEADING,'#'.repeat(Math.min(6,level + lower)));
+  return lines.join('\n');
+}
 function dayAndTime(at) {
   const two = number => String(number).padStart(2,'0'),day = new Date(at);
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())} ${two(day.getHours())}:${two(day.getMinutes())}`;
@@ -18,9 +34,10 @@ function dayAndTime(at) {
 
 /**
  * turns: all turns of the chat. agent: its name. wordsOf(turn): the message of the user. describe(call): what a step did, see
- * steps/describe.js. timeOf(turn, item): the time that orders the parts of a turn.
+ * steps/describe.js. timeOf(turn, item): the time that orders the parts of a turn. senderOf(message): the name of the agent
+ * that sent it.
  */
-function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
+function markdownOf({title,turns,agent,wordsOf,describe,timeOf,senderOf}) {
   const parts = ['# ' + title.replace(/\s+/g,' ').trim()];
   // The agent goes on under its heading, also when a part of the history begins in the middle of its answer.
   let speaker,isList = false;
@@ -29,8 +46,12 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
     if (speaker !== name) parts.push('## ' + name);
     speaker = name;
     if (isStep && isList) parts[parts.length - 1] += '\n' + text;
-    else parts.push(text.trim());
+    else parts.push(isStep ? text : withLowerHeadings(text.trim()));
     isList = isStep;
+  }
+  function headingOf(message) {
+    const name = senderOf(message),{address} = message;
+    return 'Message from ' + (address && address !== name ? `${name} (${address})` : name);
   }
   function lineOf(call) {
     const {verb,target,scope,failed,error} = describe(call);
@@ -49,7 +70,7 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
       add('You' + (turn.t && turn.at ? ' · ' + dayAndTime(turn.at) : ''),words);
     }
     const rows = [
-      ...(turn.messages ?? []).map(item => ({item,name:'Message from ' + [item.name,item.address && `(${item.address})`].filter(Boolean).join(' '),text:[item.word,item.text].filter(Boolean).join('\n\n')})),
+      ...(turn.messages ?? []).map(item => ({item,name:headingOf(item),text:[item.word,item.text].filter(Boolean).join('\n\n')})),
       ...(turn.tools ?? []).map(item => ({item,name:agent,text:lineOf(item),isStep:true})),
       ...(turn.notices ?? []).map(item => ({item,name:agent,text:noticeLine(item),isStep:true})),
       ...(turn.responses ?? []).map(item => ({item,name:agent,text:withoutGiven(item.text)}))

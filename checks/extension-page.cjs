@@ -111,12 +111,12 @@ let failed = () => {};
   await page.keyboard.press('Escape');
   await rows.waitFor({state:'hidden'});
   await app.locator('#chatOptions').click();
-  // The rows of the extension stand above the settings, and Tab leads to them first.
+  // The buttons of the extension and the export stand above the settings, and Tab leads to them first.
   const card = app.locator('.chat-options');
-  assert.deepEqual(await card.locator('.pop-row').allInnerTexts(),['Begin another chat','Work at the desk']);
-  assert.ok(await card.locator('.pop-row').last().evaluate(node => node.getBoundingClientRect().bottom < node.closest('.chat-options').querySelector('h2').getBoundingClientRect().top));
+  assert.deepEqual(await card.locator('.card-actions button').allInnerTexts(),['Begin another chat','Work at the desk','Export…']);
+  assert.ok(await card.locator('.card-actions button').last().evaluate(node => node.getBoundingClientRect().bottom < node.closest('.chat-options').querySelector('h2').getBoundingClientRect().top));
   await page.keyboard.press('Tab');
-  assert.equal(await card.locator('.pop-row').first().evaluate(node => node === node.getRootNode().activeElement),true);
+  assert.equal(await card.locator('.card-actions button').first().evaluate(node => node === node.getRootNode().activeElement),true);
   await shot('card');
   await app.getByText('Work at the desk').click();
   await card.waitFor({state:'hidden'});

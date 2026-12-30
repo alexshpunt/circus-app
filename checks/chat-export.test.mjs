@@ -23,7 +23,8 @@ function partBefore(end) {
   const all = Array.from({length:TURNS},(_,turn) => turnOf(turn)).flat(),start = Math.max(0,end - PART);
   return {updates:all.slice(start,end),before:start || null};
 }
-const write = (turns, more) => markdownOf({title:'Lamps',turns,agent:'Pi',wordsOf:({user}) => user,describe,timeOf:(turn, {at}) => at,...more});
+const write = (turns, more) => markdownOf({title:'Lamps',turns,agent:'Pi',wordsOf:({user}) => user,describe,timeOf:(turn, {at}) => at,
+  senderOf:({name,address}) => name || address,...more});
 
 test('a long chat is there from its first message, each thing once and in order',async () => {
   const conversation = createConversation({folder:'/work'});
@@ -47,6 +48,16 @@ test('a part of the history that does not come fails the export',async () => {
 test('messages of other agents, attachments and the end of the work stand in the text',() => {
   const whole = write([{user:'See ![Plan](attachment:12)',tools:[],responses:[{at:3,text:'Yes.'}],messages:[{at:2,name:'reviewer',address:'t7',word:'finished',text:'All good.'}],notice:'Stopped.'}]);
   assert.equal(whole,'# Lamps\n\n## You\n\nSee *Plan*\n\n## Message from reviewer (t7)\n\nfinished\n\nAll good.\n\n## Pi\n\nYes.\n\n*Stopped.*\n');
+});
+
+test('a message of an agent without a name has its address',() => {
+  assert.match(write([{user:'Go',tools:[],messages:[{at:1,address:'t7',word:'finished',text:''}]}]),/\n## Message from t7\n/);
+});
+
+test('the headings of a message stand below the name of its writer, and code stays',() => {
+  const answer = '# Result\n\n```sh\n# a comment\n```\n\n## Checks\n\n#5 is open';
+  assert.ok(write([{user:'### Small\n\ntext',tools:[],responses:[{at:1,text:answer}]}])
+    .endsWith('## You\n\n### Small\n\ntext\n\n## Pi\n\n### Result\n\n```sh\n# a comment\n```\n\n#### Checks\n\n#5 is open\n'));
 });
 
 test('a failure at the end of the chat stands in the text',() => {

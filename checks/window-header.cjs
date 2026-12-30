@@ -118,10 +118,12 @@ const {appOf} = require('./lib/app.cjs');
       assert.equal(await at('#titlebar').getAttribute('class'),before,head);
     }
 
-    // The chat menu is gone, so the panel of the chat name exports the chat.
+    // The card of the name and the one under the three dots, which exports the chat.
     await at('#paneTitle').click();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/header-name.png'});
-    await at('#exportChat').click();
+    await page.keyboard.press('Escape');
+    await at('#chatOptions').click();
+    await at('.chat-options').getByText('Export…',{exact:true}).click();
     await at('body').getByText('Export session',{exact:true}).waitFor();
     assert.ok(await at('#chatLook').isHidden());
     assert.deepEqual(errors,[]);
