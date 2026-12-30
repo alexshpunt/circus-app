@@ -16,6 +16,8 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
+// What extensions put into Artifacts of Files.
+const shownFiles=new Set();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
@@ -27,7 +29,7 @@ const agentMenus=require('settings/agent-menus')({
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -48,7 +50,7 @@ let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = f
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
-  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,retry:()=>restart()},
+  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,restart:()=>restart(),goOn:()=>real.goOn()},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
     time:()=>clock.date().toTimeString().slice(0,8),
@@ -161,13 +163,15 @@ const choices=new Map(), preference=new Map();
 function remember(){
   choices.set(st.harness,st.model);
   preference.set(st.harness+":"+st.model,st.level);
-  recents.set(st.harness,recentModels());
+  // The app keeps those of a real agent for all windows, see models/recent.js.
+  if(!real)recents.set(st.harness,recentModels());
 }
 // The last models of the agent. The current one is the first.
 const recents=new Map();
 function recentModels(){
   const old=recents.get(st.harness)??modelCatalog.recent(HH());
-  return [st.model,...old.filter(key=>key!==st.model)].slice(0,4);
+  const offered=new Set(modelCatalog.list(HH()).map(({key})=>key));
+  return [st.model,...old.filter(key=>key!==st.model)].filter(key=>offered.has(key)).slice(0,4);
 }
 function chooseModel(model,focus=true){
   st.from='user';
@@ -175,7 +179,10 @@ function chooseModel(model,focus=true){
   const preferred=preference.get(st.harness+":"+model)??st.level;
   st.model=model;
   st.level=next.includes(preferred)?preferred:defaultLevel(HH(),model);
-  if(real)real.choose('model',model);
+  if(real){
+    real.choose('model',model);
+    require('models/recent').use(st.harness,model);
+  }
   remember();renderComposer();save();if(focus)$("modelChip").focus();
 }
 function chooseFolder(folder){
@@ -306,7 +313,8 @@ function save(){
 }
 function interruptSession(){
   disconnected=true;
-  delete turns.at(-1).fault;
+  // A new process does not finish the work that the model left.
+  if(turns.at(-1).fault!=='model')delete turns.at(-1).fault;
   stop();
   busy(true);
   renderQueue();
@@ -383,13 +391,22 @@ function searchAllSessions(){
     filter:true,placeholder:'Search sessions…',onClose:draftEditor.focus,
     onPick:i=>i.run()});
 }
-function exportSession(){dialog('Export session to a simulated file','session.txt',name=>{host.saveFile(name,$('chat').innerText);files()})}
-function files(){
-  menu($('titlebar'),[...host.files.keys()].map(name=>item(name,()=>{
-    const source=host.files.get(name);
-    if(panels&&!home)return panels.openArtifact(name,source);
-    showText(name,source);
-  })),i=>i.run());
+// The file goes into the folder for downloads, as the exports of Resources do.
+function exportSession(){
+  if(!turns.length)return toast('This chat has no messages yet');
+  const {fileNameOf}=require('chat-export');
+  dialog('Export session',fileNameOf(cfg.title),name=>saveSession(/\.md$/i.test(name)?name:name+'.md').catch(error=>toast(error.message)));
+}
+async function saveSession(name){
+  const {markdownOf,readAll}=require('chat-export'),before=real?.conversation.before;
+  if(before)toast('Reading the earlier part of the chat…');
+  const all=await readAll({shown:turns,before,readOlder:place=>real.readOlder(place)})
+    .catch(()=>{throw new Error('The earlier part of the chat did not come')});
+  const text=markdownOf({title:cfg.title,turns:all,agent:HH().name,describe:describeStep,
+    timeOf:(turn,item)=>item.at??turnTime(turn,item.rt??item.t),
+    wordsOf(turn){const text=messageText(turn);return nameRecordings(transcripts?.withWords(text)??text)}});
+  require('save-file')(name,new Blob([text],{type:'text/markdown'}));
+  toast('Saved '+name);
 }
 // One row for each message of the user. The new chat ends with its answer.
 function fork(){
@@ -429,7 +446,7 @@ function sessionIdle(){
   return !home && !st.running && replayIndex < 0 && !disconnected && !connecting;
 }
 function actions(){const busy=!sessionIdle();return {
-  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},...(real?[]:[item('Export Session…',exportSession,'',home),item('View Exports…',files,'',!host.files.size)]),item('Close Window',closeWindow,'Ctrl+Shift+W')],
+  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},item('Export Session…',exportSession,'',home),item('Close Window',closeWindow,'Ctrl+Shift+W')],
   Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
   View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
@@ -631,7 +648,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows,shownFiles
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk}=fileParts;
@@ -646,7 +663,7 @@ if(fileParts){
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
-    ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
+    ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
     viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
   });
 }

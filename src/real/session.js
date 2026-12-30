@@ -31,6 +31,20 @@ async function showAnswer(id,find){
   if(row)showPlace(find(row)??row);
   return !!row;
 }
+// The first message or step that a compaction kept. It can be inside of long work, and in a part that is not loaded.
+async function showKept(id){
+  let turn;
+  try{while(!(turn=real.conversation.turnOf(id))&&await loadOlderPart());}
+  // The chat told it already.
+  catch{return}
+  const row=turn&&[...$('chat').children].find(row=>row.turn===turn);
+  if(!row)return toast('This place is not in the chat any more.');
+  const at=kind=>turn[kind].findIndex(({agentId,members})=>agentId===id||members?.includes(id));
+  const call=at('tools'),thought=at('thoughts'),response=at('responses'),step=call>=0?call:thought>=0&&'t'+thought;
+  const place=step===false?row.querySelectorAll('.response')[response]:$(`inline-${row.number}-${step}`);
+  if(place)showPlace(place);
+  else showMessage(row);
+}
 // The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
 const senders=require('message/senders')({
   ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
@@ -107,8 +121,10 @@ function connectChat(){
   }});
   modelCatalog.list=agent=>agent.entries;
   modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
-  modelCatalog.recent=()=>[];
+  modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
   meetHost(start);
+  // The chat shows whole minutes of silence.
+  setInterval(chat.lookAtSilence,5000);
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
@@ -397,6 +413,7 @@ function showReal(){
   st.paused=conversation.paused;
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
+  chooseAfterCompaction();
   if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
   isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
@@ -438,7 +455,28 @@ function showRealCompaction(active){
   if(!active){compaction=undefined;return}
   if(compaction?.active===active)return;
   const at=clock.now()-(Date.now()-active.at);
-  compaction={active,turn:turns.at(-1),reason:'manual',started:at,time:stampFor(active.at)};
+  compaction={active,turn:turns.at(-1),reason:active.facts.reason,started:at,time:stampFor(active.at)};
+}
+// The user chose a model that needs a smaller chat: {model, from, turn, before}. It waits for the end of the compaction.
+let modelAfter;
+const lastCompaction=from=>turns.slice(turns.indexOf(from)).findLast(({compactions})=>compactions?.length)?.compactions.at(-1);
+function compactRealFor(model){
+  const turn=turns.at(-1),own=modelAfter={model,from:st.model,turn,before:lastCompaction(turn)};
+  // The agent answers the command before it compacts, so only a failure to send it counts here.
+  real.send('/compact',{returns:false}).catch(error=>{
+    if(modelAfter===own)modelAfter=undefined;
+    toast(error.message);
+  });
+}
+function chooseAfterCompaction(){
+  if(!modelAfter||real.conversation.compaction)return;
+  const {model,from,turn,before}=modelAfter,result=lastCompaction(turn);
+  // Without a result, only a new message or another conversation ends the wait.
+  if(result===before&&turns.at(-1)===turn)return;
+  modelAfter=undefined;
+  const isSmaller=result!==before&&turns.includes(turn)&&!result.error&&!result.cancelled;
+  // The user can choose another model meanwhile.
+  if(isSmaller&&st.model===from)chooseModel(model,false);
 }
 function launchReal(own,turn){
   real.open().then(()=>{

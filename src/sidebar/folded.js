@@ -1,47 +1,59 @@
 // A folded chat with helpers is one card. A line of icons stands under its name, or its helpers lie under it as a stack.
-// Both show only the next level. The state that a helper has here is the most urgent one of itself and of all below it.
+// A folded project has the same line with its chats and the projects in it. All of them show only the next level.
+// The state that an icon has here is the most urgent one of its chat or project and of all below it.
 const EDGES = 2,ICON = 22,GAP = 2,REST = 28;
 
-// The state of a helper with all below it, and the chat that has this state: a call names the one that calls.
-function signOf(helper) {
-  const chats = [helper,...workersOf(helper)],mark = mostUrgent(chats.map(agentState));
-  return {helper,mark,source:chats.find(chat => agentState(chat) === mark),isOpen:chats.includes(state.selected)};
+// What the line of a folded chat or project shows, and all chats below it. An empty project has nothing to tell.
+const crewOf = place => place.type === 'topic' ? helpersOf(place)
+  : visibleChildren(place).filter(child => child.type === 'topic' ? child.harness && !child.gone : chatsBelow(child).length);
+const chatsBelow = place => crewOf(place).flatMap(chatsAt);
+const chatsAt = item => item.type === 'topic' ? [item,...workersOf(item)] : chatsBelow(item);
+// Hidden and the archive are out of the way, so a project there stays one low row.
+const showsCrew = project => projectLook() === 'line' && !project.expanded && !project.parked && !isHidden(project) && crewOf(project).length > 0;
+
+// The state of a chat or a project with all below it, and the chat that has this state: a call names the one that calls.
+function signOf(item) {
+  const chats = chatsAt(item),mark = mostUrgent(chats.map(agentState));
+  return {item,mark,source:chats.find(chat => agentState(chat) === mark),isOpen:chats.includes(state.selected),isAsleep:!mark && !chats.some(chat => chat.awake)};
 }
-const signsOf = chat => helpersOf(chat).map(signOf);
+const signsOf = place => crewOf(place).map(signOf);
 // An icon must not go away under the pointer when the user opens its chat, so the open one comes right after the calls.
-const ORDER = ['needs','failed','open','done','frozen','working'];
-function urgency({mark,isOpen}) {
-  const at = ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : mark);
-  return at < 0 ? ORDER.length : at;
-}
+const ORDER = ['needs','failed','open','done','frozen','working','','asleep'];
+const urgency = ({mark,isOpen,isAsleep}) => ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : isAsleep ? 'asleep' : mark);
 const mostUrgentOf = (signs, count) => signs.toSorted((a,b) => urgency(a) - urgency(b)).slice(0,count);
-const signClasses = ({helper,mark,source}) => [stateMark(source.id,mark).classes,!mark && !helper.awake && 'asleep'].filter(Boolean).join(' ');
-const signFact = ({helper,source}) => source === helper ? aboutOf(helper) : `${source.name}: ${aboutOf(source)}`;
+const signClasses = ({mark,source,isAsleep}) => [stateMark(source.id,mark).classes,isAsleep && 'asleep'].filter(Boolean).join(' ');
+// A project whose chats all rest has no fact of its own.
+function signFact({item,source,mark}) {
+  if (source === item) return aboutOf(item);
+  return mark ? `${source.name}: ${aboutOf(source)}` : '';
+}
+const signTitle = sign => sign.item.type === 'topic' ? openTitle(sign.item,signFact(sign))
+  : [`Show ${chatCount(chatsBelow(sign.item).length)} of ${sign.item.name}`,signFact(sign)].filter(Boolean).join(' · ');
 
 const callText = (mark, count) => mark === 'failed' ? count+' failed' : `${count} need${count === 1 ? 's' : ''} you`;
 // A color never stands alone, so a call has words too. It counts the calls of any depth.
-function callWord(chat) {
-  const marks = workersOf(chat).map(agentState),mark = ['needs','failed'].find(name => marks.includes(name));
+function callWord(place) {
+  const marks = chatsBelow(place).map(agentState),mark = ['needs','failed'].find(name => marks.includes(name));
   return mark ? `<span class="word calls s-${mark}">${callText(mark,marks.filter(name => name === mark).length)}</span>` : '';
 }
 
-function helperIcon(sign) {
-  const {helper,source,isOpen} = sign,title = esc(openTitle(helper,signFact(sign)));
-  return `<button class="dot ${signClasses(sign)}${isOpen ? ' on' : ''}" data-id="${helper.id}" data-moves="${source.id}" data-action="open" title="${title}" aria-label="${title}">${light}${chatIcon(helper)}</button>`;
+function crewIcon(sign) {
+  const {item,source,isOpen} = sign,title = esc(signTitle(sign));
+  return `<button class="dot ${signClasses(sign)}${isOpen ? ' on' : ''}" data-id="${item.id}" data-moves="${source.id}" data-action="open-icon" title="${title}" aria-label="${title}">${light}${markerOf(item)}</button>`;
 }
-// The icons that fit keep the order of the helpers, so that they stay in their places while the states change.
-function helperIcons(chat, width) {
-  const signs = signsOf(chat),places = room => Math.max(1,Math.floor((room + GAP) / (ICON + GAP)));
+// The icons that fit keep the order of the rows, so that they stay in their places while the states change.
+function crewIcons(place, width) {
+  const signs = signsOf(place),places = room => Math.max(1,Math.floor((room + GAP) / (ICON + GAP)));
   const shown = signs.length <= places(width) ? signs : mostUrgentOf(signs,places(width - REST));
-  const rest = signs.length - shown.length,title = esc(foldTitle(chat,signs.length));
-  return signs.filter(sign => shown.includes(sign)).map(helperIcon).join('')
+  const rest = signs.length - shown.length,title = esc(place.type === 'topic' ? foldTitle(place,signs.length) : 'Show all in '+place.name);
+  return signs.filter(sign => shown.includes(sign)).map(crewIcon).join('')
     + (rest ? `<button class="rest" data-action="fold" title="${title}" aria-label="${title}">+${rest}</button>` : '');
 }
 // The edges are for the pointer. The chevron does the same with the keyboard.
 function helperEdges(chat) {
   const signs = signsOf(chat),title = foldTitle(chat,signs.length);
   return mostUrgentOf(signs,EDGES).map((sign,at) => {
-    const fact = signFact(sign),name = sign.source === sign.helper ? sign.helper.name+(fact ? ': '+fact : '') : fact;
+    const fact = signFact(sign),name = sign.source === sign.item ? sign.item.name+(fact ? ': '+fact : '') : fact;
     return `<button class="edge ${signClasses(sign)}" style="--depth:${at + 1}" data-moves="${sign.source.id}" data-action="fold" tabindex="-1" aria-hidden="true" title="${esc(title+' · '+name)}">${light}</button>`;
   }).reverse().join('');
 }
@@ -63,8 +75,20 @@ function foldedEntry(chat, helpers) {
   if (helperLook() === 'stack') {
     return `<div class="entry folded stacked" style="--edges:${Math.min(EDGES,helpers.length)}">${row}<div class="edges" data-id="${chat.id}"></div></div>`;
   }
-  return `<div class="entry folded lined">${row}<div class="crew" data-id="${chat.id}"><div class="dots"></div></div></div>`;
+  return `<div class="entry folded lined">${row}${crewLine(chat)}</div>`;
 }
+const crewLine = place => `<div class="crew" data-id="${place.id}"><div class="dots"></div></div>`;
+// A press on an icon opens its chat, and the project stays folded: the line shows which chat is open. A project has no
+// view of its own, so its icon unfolds the way to it.
+function openIcon(item) {
+  if (item.type === 'topic') return requestTopic(item,true);
+  for (const place of [item,...ancestors(item)]) place.expanded = true;
+  render(item);
+  reveal(nav.querySelector(`.row[data-id="${item.id}"]`).parentElement);
+}
+/** The icon for a chat or a project in the line of a folded project: its own, or that of the row above it. */
+const iconIn = (project, item) => [item,...ancestors(item).reverse()]
+  .map(({id}) => tree.querySelector(`.crew[data-id="${project.id}"] .dot[data-id="${id}"]`)).find(Boolean);
 
 // What each box shows. The light that is on is no change.
 const drawn = new WeakMap();
@@ -83,13 +107,13 @@ function redraw(box, html) {
 // The words come first, because the icons get the room that is left. All widths are read at once.
 function patchFolded() {
   for (const box of tree.querySelectorAll('.edges')) redraw(box,helperEdges(get(box.dataset.id)));
-  const lines = [...tree.querySelectorAll('.crew')].map(box => ({chat:get(box.dataset.id),box,dots:box.firstElementChild}));
-  for (const {chat,box} of lines) {
-    const old = box.querySelector('.calls'),word = callWord(chat);
+  const lines = [...tree.querySelectorAll('.crew')].map(box => ({place:get(box.dataset.id),box,dots:box.firstElementChild}));
+  for (const {place,box} of lines) {
+    const old = box.querySelector('.calls'),word = callWord(place);
     if ((old?.outerHTML ?? '') === word) continue;
     old?.remove();
     box.insertAdjacentHTML('beforeend',word);
   }
   const widths = lines.map(({dots}) => dots.clientWidth);
-  return lines.filter(({chat,dots},at) => redraw(dots,helperIcons(chat,widths[at]))).length > 0;
+  return lines.filter(({place,dots},at) => redraw(dots,crewIcons(place,widths[at]))).length > 0;
 }

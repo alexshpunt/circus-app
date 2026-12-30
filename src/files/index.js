@@ -6,8 +6,9 @@ const {readView} = require('panel-find/parts');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 
-/** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js). */
-module.exports = function startFiles({viewers,files = [],disk,artifacts,options,save,panels,composerIcon,steps,openWith}) {
+/** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js).
+ * `shownFiles()` gives the paths of the files that its answers show, the newest first. */
+module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith}) {
   const {fileName,counted,chevron,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -38,7 +39,12 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
   const {notes,docs,docOf,docAt,fileAt,ready,open} = viewer;
   for (const {file} of rows) if (file) viewer.addDoc(file);
 
-  const source = disk && require('files/disk-tree')({disk,fileOf:fileAt,change:next => tree.setRows(next)});
+  // Artifacts of a real chat, above its project.
+  let shownRows = [],projectRows = [];
+  const source = disk && require('files/disk-tree')({disk,fileOf:fileAt,change(next) {
+    projectRows = next;
+    tree.setRows([...shownRows,...projectRows]);
+  }});
   const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true});
   const paintOpen = openWith.button(find('.open-with'),() => viewer.current()?.file,() => folder);
   openWith.rows(treeBox,tree,undefined,disk && (row => disk.find(row.path)));
@@ -92,7 +98,21 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
       if (note) notes.annotations.push(Object.assign(note,{mark,text:mark.sent ? '' : mark.comment},!note.pin && {source:entry.placeOf(note.scope)}));
     }
   }
+  /** Puts the files of the answers into the tree. Rows that are still there stay as they are. */
+  function showArtifacts() {
+    const own = folder ? folder.path + '/' : '';
+    const paths = [...new Set(shownFiles().map(path => own && path.startsWith(own) ? path.slice(own.length) : path))];
+    const [group,...old] = shownRows;
+    if (paths.length === old.length && paths.every((path,index) => path === old[index].path)) return;
+    const known = new Map(old.map(row => [row.path,row]));
+    const [box,...fresh] = artifactRows(paths.map(fileAt));
+    const parents = [group ?? box];
+    shownRows = !box ? [] : [parents[0],...fresh.map(({path,file}) =>
+      known.get(path) ?? {name:fileName(path),path,within:path.split('/').slice(0,-1).join('/'),file,parents})];
+    tree.setRows([...shownRows,...projectRows]);
+  }
   async function looked() {
+    showArtifacts();
     if (place !== disk.place()) await enter();
     if (!treeBox.hidden) await source.renew();
   }
@@ -105,6 +125,7 @@ module.exports = function startFiles({viewers,files = [],disk,artifacts,options,
     folder = found;
     place = next;
     source.reset();
+    showArtifacts();
     if (viewer.current()) source.reach(viewer.current().file);
     drawHead();
   }

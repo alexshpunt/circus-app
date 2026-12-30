@@ -56,9 +56,9 @@ function topicState(item) {
   return {word:doing ? text('word',doing.word) : word,title:openTitle(item),
     classes:[classes,doing && 'does',asleep && 'asleep',state === 'done' && 'unread'].filter(Boolean).join(' ')};
 }
-// A folded project shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
+// A folded project without a line of icons shows the most urgent state of its chats. The hidden ones show theirs in Hidden.
 function groupState(item) {
-  const chats = item.expanded ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
+  const chats = item.expanded || showsCrew(item) ? [] : topics(item).filter(chat => (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
   const urgent = mostUrgent(chats.map(agentState));
   const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has finished',
     frozen:'A chat is silent',working:'A chat is working'}[urgent];
@@ -142,9 +142,9 @@ function patchRest(item) {
 // The mark in the last line of a chat that is on the screen. While its page opens again with another session, there is none.
 const workMark = id => workspace.shown(id)
   && shell.frame(id)?.contentDocument.querySelector('#chat .now.s-working .harness');
-// The same agent moves alike in the tree, on its tab and in the chat. In a folded chat it moves the icon of the helper above it.
+// The same agent moves alike in the tree, on its tab and in the chat. In a folded chat or project it moves the icon above it.
 function stage(id) {
-  const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs) > .harness`);
+  const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs) > :is(.harness,.project-icon)`);
   const lights = tree.querySelectorAll(`:is(.row[data-id="${id}"],[data-moves="${id}"]).s-needs > .light`),here = workMark(id);
   return [...icons,...lights,...workspace.icons(id),...here ? [here] : []];
 }

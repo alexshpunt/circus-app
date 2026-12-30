@@ -20,6 +20,9 @@
   "copy-block": [
     "../../copy-block.js"
   ],
+  "chat-export": [
+    "../../chat-export.js"
+  ],
   "save-file": [
     "../../save-file.js"
   ],
@@ -198,6 +201,9 @@
   "real/own-terminals": [
     "../../real/own-terminals.js"
   ],
+  "real/context": [
+    "../../real/context.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],
@@ -242,6 +248,9 @@
   ],
   "real/steps": [
     "../../real/steps.js"
+  ],
+  "real/messages": [
+    "../../real/messages.js"
   ],
   "real/requests": [
     "../../real/requests.js"
@@ -318,11 +327,17 @@
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
+  "real/silence": [
+    "../../real/silence.js"
+  ],
   "real/reader": [
     "../../real/reader.js"
   ],
   "real/conversation": [
     "../../real/conversation.js"
+  ],
+  "models/recent": [
+    "../../models/recent.js"
   ],
   "real/options": [
     "../../real/options.js"
@@ -431,6 +446,9 @@
   ],
   "settings/archive": [
     "../../settings/archive.js"
+  ],
+  "settings/projects": [
+    "../../settings/projects.js"
   ],
   "settings/helpers": [
     "../../settings/helpers.js"

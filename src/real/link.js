@@ -281,6 +281,8 @@
       search:search=>ask({op:'search',search}),
       // The end of what a terminal of an agent printed, as text.
       output:terminal=>ask({op:'output',terminal}),
+      // What fills the context of a session: the parts with their sizes and their text. null if the agent does not tell it.
+      context:(agent,session)=>ask({op:'context',agent,session}),
       // The terminals that a chat shows, see screens.js. id: that of one view of a terminal.
       terminal(message){post({op:'terminal',...message})},
       watchTerminal(id,take){screens.set(id,take)},

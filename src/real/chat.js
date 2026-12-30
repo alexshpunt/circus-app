@@ -3,8 +3,10 @@
 const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
+const createContext = require('real/context');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
+const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const readAgentMessages = require('real/agent-message');
@@ -21,12 +23,12 @@ const FROM_CORE = 'app.circus/fromCore';
 // What extensions stored in the session, and the data for their halves in the agent.
 const ENTRIES = '_app.circus/entries';
 const SEND = '_app.circus/session/send';
-// The messages that the host keeps.
-const WAITING = '_app.circus/outbox';
 // A conversation that went on without the chat comes in parts until it meets what the chat shows.
 const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
 const DRAW_MS = 50;
+// The agent has the message of the user already, so Try again only asks for the rest of the work.
+const GO_ON = 'The model failed, so your work stopped before its end. Continue it from where it stopped.';
 const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 // A chat without a page that draws them.
@@ -48,10 +50,12 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard});
+  const context = createContext({usage:() => conversation.usage,changed:ui.changed,
+    read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
-  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch;
+  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,behind = 0;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
 
@@ -75,8 +79,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     ui.stored();
   }
 
-  // The host tells others about the agent too, such as its state for the terminal. Several of these come in a second.
-  const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_') && message.method !== WAITING;
+  // Nothing changes in the chat, so it is not drawn again. Several of these can come in a second, such as the state of an extension.
+  const isUnread = ({direction,message}) => direction === 'from_agent' && !!message?.method && !isRead(message.method);
 
   const link = () => links.on(state.machine);
   const facts = () => link().agents().find(({id}) => id === state.harness);
@@ -90,12 +94,14 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     drawing ??= setTimeout(() => {
       drawing = undefined;
       conversation.readWritten();
+      markQuiet();
       showOptions();
       ui.changed();
       showTerminals();
       showCommands();
     },DRAW_MS);
   }
+  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting);
   let shownTerminals = '[]';
   function showTerminals() {
     // Their times are on a clock that runs on, so they are not compared.
@@ -144,8 +150,10 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     unfollow = link().follow(state.harness,session,line => {
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
-      if (isNotice(line)) return;
+      if (isUnread(line)) return logUnread(line.message.method);
       const {lost} = conversation;
+      // The clock of another machine can be wrong by minutes.
+      behind = Date.now() - Date.parse(line.time);
       conversation.take(line);
       followFolder();
       if (conversation.lost && !lost) resume();
@@ -386,6 +394,11 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error.message);
+      // The agent refused a command, which no turn of the chat shows.
+      if (!returns && !goesBack && text.startsWith('/')) {
+        changed();
+        throw error;
+      }
       // The line below the chat tells why an agent did not come. A chat without a session has no agent that could come.
       if (goesBack && !returns) {
         conversation.returned.pop();
@@ -492,8 +505,27 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     showOptions();
   }
 
+  // The user did not write it, so it stands in the chat as a message of another agent does.
+  function tell(from, text) {
+    const message = `<hc from="${from}">${text}</hc>`;
+    return send(message,{told:readAgentMessages(message)});
+  }
+  // After a failure of the model. Until the agent has the request, the failed turn works. After that a new turn does.
+  async function goOn() {
+    const turn = conversation.turns.at(-1);
+    if (turn.retries) return;
+    turn.retries = true;
+    try {await tell('Circus',GO_ON)}
+    // The line below the chat tells why an agent did not come.
+    catch (error) {if (!error.isUnconnected) ui.failed(error.message)}
+    finally {
+      delete turn.retries;
+      changed();
+    }
+  }
+
   return {
-    conversation,open,send,edit,editPlace,
+    conversation,open,send,edit,editPlace,goOn,
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
      */
@@ -503,11 +535,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       if (place) return {session:shownSession(),...place};
       return {problem:isEnd ? 'The agent gave no place for a fork here' : 'Fork is possible only at the end of the work'};
     },
-    /** Tells the agent something that the user did not write. It stands in the chat as a message of another agent does. */
-    tell(from, text) {
-      const message = `<hc from="${from}">${text}</hc>`;
-      return send(message,{told:readAgentMessages(message)});
-    },
+    /** Tells the agent something that the user did not write. */
+    tell,
     loadOlder,readOlder,countOlder,readPicture:pictures.read,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{
@@ -533,6 +562,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       await connected();
       await ask(SEND,{name,type,data});
     },
+    /** Silence brings no line, so the page asks again and again. */
+    lookAtSilence() { if (markQuiet()) ui.changed(); },
     // An agent that slept or exited starts, and its message says so.
     connecting:() => !!session && !!connecting && !conversation.exited,
     canQueue,takesAudio,queue,
@@ -540,6 +571,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
+    /** What fills the context, see real/context. */
+    context:context.now,
     save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),

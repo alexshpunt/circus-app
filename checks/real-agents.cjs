@@ -6,7 +6,7 @@ const {mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
-const {startApp} = require('./lib/real-app.cjs');
+const playScenarios = require('./lib/scenarios.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
 const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
@@ -408,6 +408,38 @@ const scenarios = {
     assert.deepEqual(model.asked,['How many mugs?','And spoons?','And plates?']);
   },
 
+  async 'the work goes on after a failure of the model'({app,chat,model,reload}) {
+    const failure = app.locator('#chat .launch-error'),again = failure.getByRole('button',{name:'Try again'});
+    const failedRow = app.locator('#projects .row.s-failed').filter({hasText:'Failed'});
+    model.answer('How many mugs?',{refuse:'The mugs are too hot for this model.'});
+    model.answer('from="Circus"','There are twelve mugs.');
+    const looks = async () => {
+      await failure.filter({hasText:'The mugs are too hot for this model.'}).waitFor();
+      await failedRow.waitFor();
+      assert.equal(await failure.count(),1);
+    };
+    await chat.open();
+    await chat.send('How many mugs?');
+    await looks();
+    await reload();
+    await looks();
+    if (process.env.SHOTS) await app.locator('body').page().screenshot({path:process.env.SHOTS + '/model-failed.png'});
+    // A new process of the agent does not finish the work.
+    await app.locator('body').evaluate(() => window.demo.restart());
+    await failure.waitFor({state:'detached'});
+    await looks();
+    await again.focus();
+    await again.press('Enter');
+    await chat.answered('There are twelve mugs.');
+    assert.equal(await failure.count(),0);
+    await failedRow.waitFor({state:'detached'});
+    if (process.env.SHOTS) await app.locator('body').page().screenshot({path:process.env.SHOTS + '/model-went-on.png'});
+    assert.deepEqual(await app.locator('#chat .bubble:visible').allInnerTexts(),['How many mugs?']);
+    // The agent has the message one time, and the same session.
+    const known = model.known.at(-1);
+    assert.deepEqual([known.filter(text => text.includes('How many mugs?')).length,known.at(-1).includes('from="Circus"'),model.asked.length],[1,true,2]);
+  },
+
   async 'a stop leaves the messages that wait'({app,chat,model}) {
     const rest = Promise.withResolvers();
     model.answer('How many mugs?','I count ',rest.promise,'twelve mugs.');
@@ -453,23 +485,7 @@ const scenarios = {
   writeFileSync(sound,microphone(silence(2),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
-  const [only] = process.argv.slice(2);
-  for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
-    const errors = [],start = Date.now();
-    const circus = await startApp(browser);
-    circus.page.on('pageerror',error => errors.push(error.stack));
-    try {
-      await play(circus);
-      assert.deepEqual(errors,[]);
-      console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
-    } catch (error) {
-      if (process.env.SHOTS) await circus.page.screenshot({path:`${process.env.SHOTS}/real-agents-${name.replaceAll(' ','-')}.png`});
-      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked)}`);
-      throw error;
-    } finally {
-      await circus.close();
-    }
-  }
+  await playScenarios(browser,scenarios,{name:'real-agents'});
   await browser.close();
   rmSync(folder,{recursive:true});
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

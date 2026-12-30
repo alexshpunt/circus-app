@@ -49,6 +49,8 @@ module.exports = function createBackground({terminals,callOf,commandOf,toClock})
       listed = new Set((background ?? []).filter(({type}) => type === 'terminal').map(({terminalId}) => terminalId));
       for (const id of listed) known.add(id);
     },
+    /** Whether an update is about a terminal that runs next to the work of the agent. */
+    isAbout:({terminalId,_meta}) => listed.has(terminalId) || !!_meta?.[ABOUT],
     /** Without the agent nobody knows what still runs. */
     forget() {
       listed.clear();
