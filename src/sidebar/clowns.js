@@ -110,6 +110,7 @@ function createClown() {
     chosen = +$('[name=clown-face]:checked').value;
     $('.clown-faces').innerHTML = faceRow();
   }
+  $('#new-name').oninput = () => {$('#validation').textContent = ''};
   $('.clown-agents').onchange = event => {
     agent = event.target.value;
     // The models of another agent are not the same.
