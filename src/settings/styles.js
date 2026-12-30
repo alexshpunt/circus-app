@@ -53,6 +53,8 @@ module.exports = `${require('settings/examples').css}
 .settings-agents {display:grid;gap:12px;padding:0;list-style:none}
 .settings-agents>li {display:grid;gap:8px}
 .settings-agents>li+li {padding-top:12px;border-top:1px solid var(--divider)}
+.settings-codemode {gap:0;margin-bottom:16px}
+.settings-codemode>li+li {padding:0;border:0}
 .settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
 .settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
@@ -67,7 +69,7 @@ module.exports = `${require('settings/examples').css}
 }
 @container (max-width:480px) {
   .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}
-  .settings-agent .who {flex-basis:100%}
+  .settings-agent:not(.settings-switch) .who {flex-basis:100%}
   .settings-with-examples>label {grid-template-columns:16px minmax(0,1fr)}
   .settings-with-examples .example {grid-column:2}
 }

@@ -402,6 +402,9 @@
   "settings/extensions": [
     "../../settings/extensions.js"
   ],
+  "settings/codemode": [
+    "../../settings/codemode.js"
+  ],
   "settings/limits": [
     "../../settings/limits.js"
   ],
