@@ -255,8 +255,9 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   /** Keeps what the user reads at its place, and the unfolded lines open, while run() draws. */
   function holdPlace(run) {
     const edge = page.getBoundingClientRect().top + HEAD_ROOM,top = page.scrollTop;
-    const file = top > 0 && docs.find(({element}) => element.getBoundingClientRect().bottom > edge);
-    const row = file && [...file.element.querySelectorAll('.code-row')].find(element => element.getBoundingClientRect().bottom > edge && element.checkVisibility());
+    const file = top > 0 ? docs.find(({element}) => element.getBoundingClientRect().bottom > edge) : undefined;
+    const row = [...file?.element.querySelectorAll('.code-row') ?? []]
+      .find(element => element.getBoundingClientRect().bottom > edge && element.checkVisibility());
     const line = row && lineAt(row),before = row?.getBoundingClientRect().top,fileTop = file?.element.getBoundingClientRect().top;
     // A change next to a gap takes lines from its edge, so any of three lines tells which one it is.
     const open = [...page.querySelectorAll('.code-gap[open]')].flatMap(gap => {
