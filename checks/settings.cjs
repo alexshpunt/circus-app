@@ -234,6 +234,8 @@ async function checkRealChat(browser) {
 
   const summarize = async on => {
     await page.keyboard.press('Control+,');
+    // The sidebar with the sections can be in the page around this one.
+    await app.locator('#settings [data-section=summaries]').dispatchEvent('click');
     await app.locator('#settings').getByRole('radio',{name:on ? 'With a summary' : 'Without a summary'}).check();
     await page.keyboard.press('Escape');
   };
