@@ -63,7 +63,7 @@ function currentText(turn){
   if(!call)return {text:turn.thinking?turn.thoughts.at(-1).text.replaceAll('**','').trim().slice(-CURRENT_TEXT):''};
   // The calls of a script tell more than its source.
   const now=call.source===undefined?undefined:currentCall(call);
-  const input=(now?now.command:call.input??call.cmd)??'',known=input.length<=CURRENT_LINE&&currentStep(turn).includes(input);
+  const input=(now?now.command:call.input??call.cmd)??'',line=turn.quiet?.what??currentStep(turn),known=input.length<=CURRENT_LINE&&line.includes(input);
   const text=[known?'':input,now?now.output:call.result].filter(Boolean).join('\n').trimEnd();
   return {text:text.slice(-CURRENT_TEXT),code:true};
 }

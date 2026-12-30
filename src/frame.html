@@ -128,7 +128,7 @@ body:not(.home) .dockwrap{padding-bottom:10px}
   .options .place{flex-basis:100%}
 }
 .launch-error{margin:22px 16px 0 0;display:grid;justify-items:start;gap:8px}
-.launch-error strong{font-weight:600;color:var(--err)}
+.launch-error strong{font-weight:600;color:var(--err);overflow-wrap:anywhere}
 .launch-error .minibtn{border-radius:6px;margin-right:6px}
 .home #sessionInfo{display:none}
 #sessionInfo,.location,.metrics,#sessionInfo span{display:flex;align-items:center}
@@ -521,7 +521,7 @@ function pickModel() {
     models: modelCatalog.list(agent), current: st.model, recent: recentModels().map(find),
     used: home ? 0 : (contextReport().used ?? 0) / 1000, canCompact: sessionIdle(),
     pick(model) { remember(); chooseModel(model); },
-    compactAndPick(model) { compact(); if (compaction) compaction.next = model; draftEditor.focus(); },
+    compactAndPick(model) { if (real) compactRealFor(model); else { compact(); if (compaction) compaction.next = model; } draftEditor.focus(); },
   }) });
 }
 function pickLevel() {

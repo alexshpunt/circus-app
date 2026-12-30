@@ -214,6 +214,10 @@ class FakeHost {
   #update(update) {
     this.#add('from_agent',{method:'session/update',params:{sessionId:SESSION,update}});
   }
+  /** The agent tells something that belongs to no session. */
+  tell(method, params) {
+    this.#add('from_agent',{method,params});
+  }
   /** The host loses the agent, which works on. */
   lose() {
     this.#add('host',undefined,`Lost the connection to the keeper (session ${SESSION})`);
@@ -313,6 +317,16 @@ test('our history comes while the past of the journal is still read',async () =>
   await agents.opened;
   const page = await agents.page('pi',SESSION);
   assert.deepEqual([page.updates.map(({messageId}) => messageId),page.before,isPastRead],[['Hello'],null,false]);
+});
+
+test('a message of no session leaves one line in the log, because it reaches no chat',async t => {
+  const host = await new FakeHost('unread','Hi').listen(),{answers} = await openWindow();
+  const {mock} = t.mock.method(console,'warn',() => {});
+  host.tell('_vendor/account',{});
+  host.tell('_vendor/account',{});
+  host.say('a1','Hi again');
+  await until(() => answers() === 'Hi again');
+  assert.equal(mock.calls.filter(({arguments:[line]}) => line.includes('_vendor/account')).length,1);
 });
 
 test('a chat finds its agent again when the host loses it',async () => {

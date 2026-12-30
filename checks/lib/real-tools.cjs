@@ -57,4 +57,4 @@ async function getTools(version) {
   return {hc:path.join(core,'herdr-core'),pi:path.join(pi,'node_modules/.bin/pi')};
 }
 
-module.exports = {getTools,OLDER_CORE};
+module.exports = {getTools,kept,download,OLDER_CORE};

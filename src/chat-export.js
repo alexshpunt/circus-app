@@ -1,4 +1,5 @@
 // The whole chat as Markdown: the messages, the answers and one line for each step.
+const {faultOf} = require('agents/state');
 const MOST_LETTERS = 200;
 
 /** The text in one line of code, also with backticks in it. */
@@ -48,7 +49,8 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
     ].map(row => ({...row,time:timeOf(turn,row.item)})).sort((a,b) => a.time - b.time);
     for (const {name,text,isStep} of rows) add(name,text,isStep);
     if (turn.reply !== undefined) add(agent,turn.reply);
-    if (turn.notice) add(agent,`*${turn.notice}*`);
+    const end = turn.notice || turn.fault && faultOf(turn);
+    if (end) add(agent,`*${end}*`);
   }
   return parts.join('\n\n') + '\n';
 }

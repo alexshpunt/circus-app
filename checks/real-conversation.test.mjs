@@ -389,13 +389,74 @@ test('a chat whose agent got lost needs the whole conversation again, but a clos
   assert.deepEqual([conversation.lost,conversation.exited],[false,true]);
 });
 
-test('work that an error of the model ends says why, and an exit keeps its own note',() => {
-  const failed = chat(),error = {code:-32603,message:'The model refused'};
-  failed.prompt('p1','Work');
-  failed.update('user_message',{messageId:'u1',content:[text('Work')]});
-  failed.update('state_update',{state:'idle',stopReason:'error',error});
-  assert.deepEqual([failed.conversation.turns[0].working,failed.conversation.turns[0].notice],[false,error.message]);
+const {agentOf} = load('agents/state');
+const error = {code:-32603,message:'The model refused'};
+// A chat whose agent stopped during the first message.
+function stopped(stopReason, more) {
+  const one = chat({toClock:at => at});
+  one.prompt('p1','Work');
+  one.update('user_message',{messageId:'u1',content:[text('Work')]});
+  one.update('state_update',{state:'idle',stopReason,...more});
+  return one;
+}
+const stateOf = ({conversation}) => {
+  const {state,fault} = agentOf(conversation.turns.at(-1),{running:conversation.isBusy()});
+  return [state,fault];
+};
 
+test('an error of the model is a failure with its text until the work goes on',() => {
+  const one = stopped('error',{error}),{conversation,prompt,update} = one;
+  assert.deepEqual(stateOf(one),['failed','The model refused']);
+  assert.equal(conversation.turns[0].spent,2);
+  // A terminal in the background ended, and the agent tells its state again.
+  update('state_update',{state:'idle',stopReason:'error',error,background:[]});
+  assert.deepEqual(stateOf(one),['failed','The model refused']);
+
+  prompt('p2','Again');
+  assert.deepEqual(stateOf(one),['working',undefined]);
+  assert.equal(conversation.turns[0].notice,'The model refused');
+  assert.deepEqual(stateOf(stopped('refusal')),['failed','The model refused to continue']);
+  assert.deepEqual(stateOf(stopped('error')),['failed','The agent stopped with an error']);
+});
+
+test('a stop of the user and a reached limit are no failure',() => {
+  for (const [stopReason,notice] of [['cancelled','Stopped.'],['max_tokens','The reply reached the length limit.'],['max_turn_requests','The agent reached the limit of its steps.'],['end_turn',undefined]]) {
+    const one = stopped(stopReason);
+    assert.deepEqual([...stateOf(one),one.conversation.turns[0].notice],['idle',undefined,notice]);
+  }
+  const {conversation,page,prompt,update} = chat();
+  prompt('p1','Work');
+  update('user_message',{messageId:'u1',content:[text('Work')]});
+  page({method:'session/cancel',params:{}});
+  update('state_update',{state:'idle',stopReason:'error',error});
+  assert.deepEqual([conversation.turns[0].fault,conversation.turns[0].notice],[undefined,'Stopped.'],'the broken call is a part of the stop');
+});
+
+// The agent tells the conversation again after a restart of its host, without the failure.
+test('a failure of the model survives a replay, but not when the work went on',() => {
+  const replay = ({page,agent,update}, more = () => {}) => {
+    page({id:'r1',method:'session/resume',params:{replayFrom:{type:'start'}}});
+    update('user_message',{messageId:'u1',content:[text('Work')]});
+    more(update);
+    update('replay_complete');
+    update('state_update',{state:'idle'});
+    agent({id:'r1',result:{}});
+  };
+  const one = stopped('error',{error});
+  replay(one);
+  assert.deepEqual(stateOf(one),['failed','The model refused']);
+
+  const later = stopped('error',{error});
+  replay(later,update => update('user_message',{messageId:'u2',content:[text('Again')]}));
+  assert.deepEqual(stateOf(later),['idle',undefined]);
+  assert.equal(later.conversation.turns[0].notice,'The model refused');
+
+  const longer = stopped('error',{error});
+  replay(longer,update => update('agent_message',{messageId:'a1',content:[text('Done')]}));
+  assert.deepEqual(stateOf(longer),['idle',undefined]);
+});
+
+test('an exit during work keeps its own note when an error comes with it',() => {
   for (const end of ['exit','lose']) {
     const gone = chat();
     gone.prompt('p1','Work');
@@ -680,6 +741,17 @@ test('models keep their provider from a group or from the name',() => {
   const option = (options) => [{configId:'model',category:'model',type:'select',currentValue:'x',options}];
   assert.deepEqual(readOptions(option([{groupId:'o',name:'OpenAI',options:[{value:'o/x',name:'X'}]}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
   assert.deepEqual(readOptions(option([{value:'o/x',name:'OpenAI / X'}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
+});
+
+test('a model has only the facts that its agent tells',() => {
+  const read = facts => {
+    const model = {value:'o/x',name:'X',...(facts && {_meta:{'app.circus/model':facts}})};
+    const [{key,id,from,...rest}] = readOptions([{configId:'model',category:'model',type:'select',currentValue:'o/x',options:[{groupId:'o',name:'OpenAI',options:[model]}]}]).models;
+    return rest;
+  };
+  assert.deepEqual(read({size:272000,input:1.25,output:10,images:true}),{size:272,input:1.25,output:10,images:true});
+  assert.deepEqual(read({images:false}),{images:false});
+  assert.deepEqual(read(),{});
 });
 
 test('work that the agent begins by itself shows while a message still waits',() => {

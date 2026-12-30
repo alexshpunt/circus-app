@@ -132,6 +132,16 @@ The selection is a good guess and not a proof. In the last 200 commits before 20
 
 A record of the lines that each check really runs was not better: it found one check more of 46. Nearly every check runs the common lines of the page, and the record would need a full run after each merge.
 
+### Messages of the agents
+
+[The list of the messages](../src/real/messages.js) names everything that an agent can send. Each entry has the module that reads the message, the task that adds its view, or the reason why the user does not need it. So no message gets lost without a trace:
+
+- [The unit test](../checks/agent-message-list.test.mjs) compares the list with [the names of ACP](../checks/lib/acp-names.json) and with what the reader really reads. When you add a handler, change the entry too.
+- [acp-names](../checks/acp-names.cjs) compares these names with the schema that Circus Core has in the version of [core.mjs](../src/real/core.mjs). It fails when a newer core has another release. Then run `node checks/acp-names.cjs --write`, and the unit test names each new message.
+- A message without a handler leaves one line in the console of the page, or of the watcher if it names no session. Each name comes only once, because an extension can send its state many times in a second.
+
+No file of the schema tells our own additions, so add a new one to the list by hand.
+
 ### Checks with real agents
 
 Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [everything together](../checks/lib/real-app.cjs): the page, the watcher, Circus Core with its agent host, and Pi. It sees the faults between the parts. Only the window of Windows is played, and [the model](../checks/lib/scripted-model.cjs) is a local server with fixed answers, so a run costs nothing and always gives the same result.
