@@ -218,11 +218,11 @@ async function checkRecent(page, shot) {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),errors = [];
   try {
     for (const check of [checkFacts,checkSwitch,checkNamesOnly,checkRecent]) {
-      const page = await browser.newPage({viewport:{width:1280,height:850}});
+      const context = await browser.newContext({viewport:{width:1280,height:850}}),page = await context.newPage();
       page.setDefaultTimeout(8000);
       page.on('pageerror',error => errors.push(error.message));
       await check(page,async name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/model-${name}.png`}));
-      await page.close();
+      await context.close();
     }
     assert.deepEqual(errors,[]);
     console.log('The model menu shows what the agent tells, and a model that is too small waits for the compaction. All windows have the same last models.');
