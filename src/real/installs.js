@@ -32,6 +32,14 @@ function connect(link) {
   const isBusy = id => ['waits','installing'].includes(states.get(id)?.step);
   const active = () => runs.find(({isOver}) => !isOver);
   const logins = createAgentLogins(link,tell),options = createAgentOptions(here),learning = new Set();
+  async function learn(id) {
+    if (options.of(id).length || !options.canKeep() || learning.has(id)) return;
+    learning.add(id);
+    await learnOptions(here(),id,here().home() ?? '~',tell).catch(error => {
+      learning.delete(id);
+      console.warn(`${id} does not tell its options:`,error);
+    });
+  }
   const isAny = () => [...states.values()].some(({step}) => step === 'ready');
 
   function take(found) {
@@ -198,17 +206,18 @@ function connect(link) {
     },
     skip:() => localStorage.setItem(SKIPPED,new Date().toISOString()),
     options:options.of,setOption:options.set,canKeepOptions:options.canKeep,
-    login:logins.login,logout:logins.logout,
+    /** step, key: see real/agent-logins. */
+    async login(id, step, key) {
+      await logins.login(id,step,key);
+      // Codex tells its options only to a user with a login.
+      if (['wait','send'].includes(step) && logins.of(id).isIn) learn(id);
+    },
+    logout:logins.logout,
     /** The user opened the page of the agent. This can start its process, so nobody asks before. */
     async open(id) {
       look(true);
       await logins.read(id);
-      if (options.of(id).length || !options.canKeep() || logins.of(id).isIn === false || learning.has(id)) return;
-      learning.add(id);
-      await learnOptions(here(),id,here().home() ?? '~',tell).catch(error => {
-        learning.delete(id);
-        console.warn(`${id} does not tell its options:`,error);
-      });
+      if (logins.of(id).isIn !== false) learn(id);
     },
     install(id) {
       if (isBusy(id)) return;

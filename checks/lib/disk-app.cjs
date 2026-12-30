@@ -231,6 +231,8 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       window.loginStatus = {state:'unauthenticated',accounts:[]};
       return line(session,'from_agent',{id,result:{}});
     }
+    // window.created: the folder of each new session.
+    if (method === 'session/new') (window.created ??= []).push(params.cwd);
     // window.optionsSet: the options that the page set in a session, when the agent has some.
     if (method === 'session/set_config_option') {
       (window.optionsSet ??= []).push(params);

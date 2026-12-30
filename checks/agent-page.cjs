@@ -138,6 +138,21 @@ const {agent_options:_,...OLD} = NEW;
     await out.page.close();
   }
 
+  // An agent that tells its options only after the login gets the question for them then.
+  const late = await open({status:OUT,options:[]});
+  await late.show();
+  await late.says('Not logged in','The options of Codex are here as soon as it tells them');
+  await late.button('Use an API key…').click();
+  assert.equal(await late.page.evaluate(() => window.created),undefined);
+  await late.page.keyboard.type(KEY);
+  await late.page.keyboard.press('Enter');
+  await late.says('Codex checks the API key');
+  await late.page.evaluate(status => {window.loginStatus = status},IN);
+  await late.end({result:{}});
+  await late.says('Logged in');
+  await late.page.waitForFunction(() => window.created?.length === 1);
+  await late.page.close();
+
   // Pi tells no login, so the page names the command. An older core keeps no options.
   const pi = await open({id:'pi',name:'Pi',status:null,settings:OLD});
   await pi.show();
