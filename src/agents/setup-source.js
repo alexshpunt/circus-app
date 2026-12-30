@@ -11,7 +11,7 @@ const AGENTS = [
     command:'irm https://chatgpt.com/codex/install.ps1 | iex',program:'C:\\Users\\Ada\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe',login:{browser:true,key:true,command:'codex login'},
     lines:['==> Installing Codex CLI','==> Resolved version: 0.180.0','==> Downloading Codex CLI','Codex CLI 0.180.0 installed successfully.','Start Codex now? [y/N] n'],
     options:[{id:'mode',name:'Permissions',values:named('Workspace access','Read-only','Auto review','Full access')},{id:'speed',name:'Speed',values:named('Standard','Fast','Ultrafast')}]},
-  {id:'pi',name:'Pi',about:'Open source, for many providers',version:'1.12.0',loginAccount:'3 providers: Anthropic, OpenAI, OpenRouter',
+  {id:'pi',writesOptions:true,name:'Pi',about:'Open source, for many providers',version:'1.12.0',loginAccount:'3 providers: Anthropic, OpenAI, OpenRouter',
     command:'irm https://pi.dev/install.ps1 | iex',program:'C:\\Users\\Ada\\.pi\\agent\\bin\\pi.cmd',login:{command:'pi',then:'/login'},
     asks:'Pi needs Node.js 22.19.0 or newer and npm. Install standalone Node.js now? [Y/n]',refusal:'Pi needs Node.js',
     lines:['Pi Installer','Downloading Node.js','Verifying Node.js download','Installing Pi','Pi 1.12.0 installed','Start pi now? [Y/n] n'],

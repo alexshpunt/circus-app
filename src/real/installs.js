@@ -4,10 +4,11 @@ const attachTo = require('real/screens');
 const createAgentLogins = require('real/agent-logins');
 const {createAgentOptions} = require('real/agent-options');
 const learnOptions = require('real/learn-options');
+// writesOptions: the agent writes each option of a session into its own settings.
 const ABOUT = {
   claude:{name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key'},
   codex:{name:'Codex',about:'By OpenAI, with a ChatGPT plan or an API key'},
-  pi:{name:'Pi',about:'Open source, for many providers'},
+  pi:{name:'Pi',writesOptions:true,about:'Open source, for many providers'},
   opencode:{name:'OpenCode',about:'Open source, for many providers'}
 };
 const SKIPPED = 'circus.agent-setup.skipped',CHAT = 'install:';

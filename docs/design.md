@@ -400,6 +400,7 @@ Each installed agent has a page of its own below **All agents**. It has only wha
 - **Circus asks an agent only when its page opens,** because the question can start a process.
 - **A logout asks first if chats of this agent work.** They would stop in the middle.
 - **Nothing chosen means "As in Claude Code"**, and then Circus sends nothing. So an option that the user set in the agent itself keeps its effect.
+- **Pi keeps a choice in its own settings,** so it also counts outside of Circus. The page says it, because Circus cannot take it back.
 - **A choice is for new chats and helpers.** An open chat keeps its values, because a change in the settings must not change the permissions of an agent at work.
 
 ## Archive

@@ -154,6 +154,13 @@ const {agent_options:_,...OLD} = NEW;
   await late.page.waitForFunction(before => window.created?.length === before + 1,before);
   await late.page.close();
 
+  // Pi writes the options into its own settings, and the page says so.
+  const writes = await open({id:'pi',name:'Pi',status:null});
+  await writes.show();
+  await writes.says('Pi writes a choice into its own settings');
+  await writes.shot('pi-options');
+  await writes.page.close();
+
   // Pi tells no login, so the page names the command. An older core keeps no options.
   const pi = await open({id:'pi',name:'Pi',status:null,settings:OLD});
   await pi.show();

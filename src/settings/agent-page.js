@@ -43,7 +43,8 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     if (!options.length) return `<p>${source.canKeepOptions() ? `The options of ${esc(name)} are here as soon as it tells them, at the latest after its first chat.` : 'This needs a newer Circus Core.'}</p>`;
     const rows = options.map(option => row(option.name,`<button type="button" class="minibtn settings-pick" data-option="${esc(option.id)}" title="${esc(option.name)}">${
       pickValue(esc(nameOf(agent,option)),[own,...option.values.map(({name}) => name)].map(esc))}</button>`));
-    return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.</p>`;
+    return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.${
+      agent.writesOptions ? ` ${esc(name)} writes a choice into its own settings, so it also counts outside of Circus, and “${esc(own)}” does not take it back.` : ''}</p>`;
   }
   function factsPart({version,chatVersion,program}) {
     const facts = [['Version',chatVersion ?? version],['Program',chatVersion && version && version !== chatVersion ? `${program} (${version}). The chats do not use it: their adapter has the version above.` : program]];
