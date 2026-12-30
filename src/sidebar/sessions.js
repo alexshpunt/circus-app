@@ -19,7 +19,7 @@ function requestTopic(item, staysFolded) {
 }
 // A press inside a chat selects it too, and then the focus stays where the user put it.
 // onlyShow: a chat of the archive stays there until the user restores it or writes in it.
-// staysFolded: a folded project shows the icon of the chat, so a press on it or in the chat does not unfold the project.
+// staysFolded: a folded project shows its active chats, so a press on an icon or in the chat does not unfold the project.
 function selectTopic(item, pressed, onlyShow, staysFolded = pressed && projectLook() === 'line') {
   if (item.parked && !onlyShow) operation('Restore');
   // A folded chat shows the icon of its helper, so it stays folded.

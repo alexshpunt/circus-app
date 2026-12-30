@@ -53,6 +53,15 @@ Claude Code and Codex mark no place before the first message of a session. Nothi
 
 Circus has no address and no port of its own. A chat on another machine uses the SSH connection of the core.
 
+### Git tells the uncommitted changes
+
+The view Changes shows all changes of the folder of the chat since the last commit, also those of the user and of other agents. So it asks Git and not the history of the chat. [changes.mjs](../src/real/changes.mjs) runs `git` with `hc exec` on the machine of the folder, so no machine needs a new version of the core for it.
+
+- **It only reads.** `git diff` normally writes new times of files into the index, and that can stop a Git command of the agent. Circus turns this off, so Git also names files with only a new time, and Circus leaves them out.
+- **It asks again only while the user sees the view**, every two seconds. After a slow answer it waits ten times as long as the answer took. A file without a change does not come again.
+- **A comment follows its lines** by their text. When they are gone, it stays in the list with the old text. While the user writes a comment, the lines wait.
+- **Long files have limits.** A file with more than 2,000 lines comes with only the lines next to its changes. A long diff waits for a press, and a diff with more than 20,000 lines or 1 MB shows only its numbers.
+
 ### Any file goes to the agent
 
 A picture and, for an agent that hears it, a recording go inside the message. The protocol has no place there for a GIF, a film or an archive. Circus copies such a file to the machine of the agent, into `~/.local/state/circus/attachments`, and names it in a line of the message:
