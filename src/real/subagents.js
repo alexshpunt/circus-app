@@ -77,8 +77,9 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
     if (content) own.text = isPart ? own.text + text : text;
     const from = children.get(own.from),to = children.get(own.to);
     if (!own.text) return;
-    if (from && !(to && to.parent === from.id)) from.result = own.text;
-    else if (to) giveTask(to,own);
+    // What a subagent tells the one that started it is its result. All else is work for the one that gets it.
+    if (to && from?.parent !== to.id) giveTask(to,own);
+    else if (from) from.result = own.text;
   }
   function giveTask(child, own) {
     child.taskId ??= child.task === undefined ? own.id : 'earlier';

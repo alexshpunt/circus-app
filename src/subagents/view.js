@@ -16,7 +16,6 @@ const stateHtml = (html, look = '') => `<p class="subagent-state ${look}">${html
  */
 module.exports = function createSubagentView({main,documents,store,panels,stepsOf,stepHtml,markdown,patch,list:needs}) {
   const list = createList({...needs,store}),views = new Map();
-  const viewOf = id => views.get(id) ?? [...views.values()].find(({key}) => key === id);
 
   function createView(child) {
     const key = 's' + (views.size + 1),root = document.createElement('section'),content = document.createElement('div');
@@ -47,7 +46,7 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
   function open(id) {
     const child = store()?.get(id);
     if (!child || !panels()) return;
-    const view = viewOf(id) ?? createView(child);
+    const view = views.get(id) ?? createView(child);
     if (!view.root.isConnected) documents().append(view.root);
     store().load(child);
     draw(view);
@@ -82,7 +81,7 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     const child = store()?.get(id);
     if (!child) return;
     const {turns} = child.reader,atEnd = root.scrollHeight - root.scrollTop - root.clientHeight < NEAR_END && root.scrollTop > 0;
-    const task = child.task ?? child.description,result = child.result?.trim();
+    const task = child.task ?? child.description,result = isRunning(child) ? '' : child.result?.trim();
     const work = child.isWhole ? turns.map((turn,at) => turnHtml(turn,key + '-' + at,!at)).join('') : '';
     const hasTask = child.isWhole && !!turns[0]?.user;
     patch(content,(task && !hasTask ? partHtml('Task from the agent',markdown(task)) : '') + work
@@ -122,7 +121,7 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     },
     /** The turn of a step in such a view, by the key that its element has. */
     turnOf(key) {
-      const [own,at] = String(key).split('-'),view = viewOf(own);
+      const [own,at] = String(key).split('-'),view = [...views.values()].find(({key}) => key === own);
       return view && store()?.get(view.id)?.reader.turns[at];
     },
     /** What the agent of the chat does while it only waits. */

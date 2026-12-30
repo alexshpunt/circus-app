@@ -66,6 +66,13 @@ test('a task that comes late or in parts, and one that the agent only names',asy
   assert.deepEqual(one.reader.turns.map(({user}) => user),['Find the bug']);
 });
 
+test('a message to another subagent is work for that one and not a result',async () => {
+  const {say,chat} = await openWork();
+  say('s1',child('one',running),child('two',running),message('m1','one','two','Check my numbers'));
+  assert.equal(chat.subagents.get('one').result,undefined);
+  assert.equal(chat.subagents.get('two').task,'Check my numbers');
+});
+
 test('a subagent of a subagent stands in the work of that one',async () => {
   const {say,children,chat} = await openWork();
   say('s1',child('one',running));
