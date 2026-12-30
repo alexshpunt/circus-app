@@ -46,7 +46,7 @@ module.exports = function createSource({disk,isShown,show,mayShow,needs}) {
       }
       const {patch,before,after,...facts} = file;
       // Without its text nothing counts the lines or colors them.
-      const edit = held ? toEdit({...facts,held:own,added:file.added ?? linesIn(after)}) : toEdit(file);
+      const edit = held ? toEdit({...facts,held,added:file.added ?? linesIn(after)}) : toEdit(file);
       next.set(file.path,{file,edit,held});
     }
     files = next;

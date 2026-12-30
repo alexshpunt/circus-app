@@ -14,7 +14,7 @@ module.exports = function createLayout({diffParts,codeRow,codeGap,changeCount,fi
     if (binary) return `This is a binary file${size === undefined ? '' : ` of ${sizeText(size)}`}. It has no lines to compare.`;
     if (large) return 'This change is too long to show here.';
     if (unread) return `This folder has many new files. Only the first ${unread} show their lines.`;
-    if (held) return `<button class="mainbtn" title="Show the lines of this long change">Show ${held} lines</button>`;
+    if (held) return `<button class="mainbtn" title="The change is long, so its lines come after a press">Show the lines</button>`;
     if (!isSame) return '';
     if (deleted || before === '') return 'The file is empty.';
     return mode ? 'Only the permissions of the file changed.' : from ? 'Only the name of the file changed.' : 'The lines are the same.';

@@ -169,7 +169,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     const at = docs.indexOf(doc);
     stepper.children[0].disabled = at <= 0;
     stepper.children[1].disabled = at === docs.length - 1;
-    toggle.children[1].textContent = !docs.length ? isRead ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
+    toggle.children[1].textContent = !docs.length ? isKnown ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
   }
   function jump(doc) {
     doc.element.open = true;
@@ -302,6 +302,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     }
     clearTimeout(slow);
     isRead = true;
+    isKnown = !problem;
     empty.hidden = !!docs.length;
     empty.textContent = problem || (disk ? 'This folder has no uncommitted changes.' : 'The agent has not changed any files yet.');
     facts.facts = docs.length ? counted(docs.length,'file') : '';
@@ -335,7 +336,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     }
   }
   const facts = {name:'Changes',icon:'changes',facts:'',open:openPanel};
-  let isRead = false,slow;
+  let isRead = false,isKnown = false,slow;
   // A press can be the start of a comment. The lines must not go away below it.
   let isPressed = false;
   page.addEventListener('pointerdown',() => {isPressed = true},true);

@@ -87,7 +87,7 @@ async function main() {
   await file('logo.png').scrollIntoViewIfNeeded();
   await shot('kinds');
   // A long diff waits for the user, and the keyboard reaches its button.
-  const more = file('long.txt').getByRole('button',{name:/^Show [\d,. ]+ lines$/});
+  const more = file('long.txt').getByRole('button',{name:'Show the lines'});
   await more.focus();
   await page.keyboard.press('Enter');
   await line('long.txt','line3999;').waitFor();
@@ -179,6 +179,7 @@ async function main() {
   await empty.getByText('This folder has no uncommitted changes.').waitFor();
   await open('Plain',plain);
   await empty.getByText('This folder is not in a Git repository').waitFor();
+  assert.equal((await changes('.files-toggle').innerText()).trim(),'Changes');
   await shot('no-git');
   problem = 'The machine is away';
   await open('Broken',clean.folder);
