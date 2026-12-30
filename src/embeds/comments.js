@@ -19,7 +19,6 @@ const LEAST_HIGH = 260,MOST_HIGH = 640;
 /** What a page gets that takes no comments, such as one in a question. */
 const QUIET = {notes:{...EMPTY.notes,annotations:[],thread:{place() {}}},drawing:EMPTY.drawing};
 
-
 /**
  * chat: the column of the chat. room: where the window of a comment can stand. commentIcon: the drawing of its button.
  * nameOf(box): the ID of a place. draw(box): draws a place that is not near the screen yet.

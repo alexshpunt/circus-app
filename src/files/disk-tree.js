@@ -3,7 +3,6 @@
 const {nameOf,folderOf} = require('links/names');
 const MOST_FOUND = 200;
 
-
 /** `fileOf` gives the one object of a file by its path. `change` puts the rows into the tree. */
 module.exports = function createDiskTree({disk,fileOf,change}) {
   let top = {path:'',open:true}, problem = '', names, isCut = false, reading = false, last = {};
