@@ -82,8 +82,8 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
   }
   return {
     paint,
-    /** Goes to a question in the chat, also in a part that is not loaded yet. */
-    async reveal(key) {
+    /** Goes to a question in the chat, also in a part that is not loaded yet. starts: the keys go to its form. */
+    async reveal(key, {starts = false} = {}) {
       const own = ++search,find = () => blocks.findLast(block => block.key === key);
       try {
         while (!find() && await chat.loadOlder()) if (own !== search) return;
@@ -92,8 +92,10 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
         return;
       }
       if (own !== search) return;
-      if (find()) chat.showPlace(find().box);
-      else kit.toast('This question is not in the chat any more');
+      const block = find();
+      if (!block) return kit.toast('This question is not in the chat any more');
+      chat.showPlace(block.box);
+      if (starts) block.form?.start();
     }
   };
 };
