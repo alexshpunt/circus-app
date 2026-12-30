@@ -89,6 +89,8 @@ let failed;
   await openView(app,'Files');
   await group.waitFor();
   const inside = tree.locator('.tree-row[aria-level="2"]'),names = () => inside.locator('bdi').allInnerTexts();
+  // In this width the tree lies over the file and closes after a choice.
+  const showTree = async () => {if (!await tree.isVisible()) await find('#docFiles .files-toggle').click()};
   await inside.filter({hasText:'sketch.png'}).waitFor();
   assert.deepEqual((await names()).toSorted(),['a-file-with-a-name-that-does-not-fit.md','new.png','old.png','plan.md','shop.html','sketch.png']);
   assert.ok((await tree.locator('.tree-row').first().innerText()).includes('Artifacts'));
@@ -100,6 +102,7 @@ let failed;
   assert.deepEqual(await tree.locator('[aria-selected="true"]').evaluateAll(rows => rows.map(row => row.getAttribute('aria-level'))),['2']);
   await shot('artifacts-open');
   // A folded group stays folded, and the keys open it again.
+  await showTree();
   await group.click();
   await page.waitForTimeout(2500);
   assert.equal(await inside.filter({visible:true}).count(),0);
@@ -184,6 +187,7 @@ let failed;
   await rowOf('link','the shop').waitFor();
   assert.equal((await rowsOf('link'))[0],'the shop · example.net');
   await openView(app,'Files');
+  await showTree();
   // A new answer adds its files, also one outside of the project.
   assert.equal(await inside.filter({hasText:'report.pdf'}).count(),0);
   await page.evaluate(() => say('shop','See [the report](/tmp/report.pdf).'));
