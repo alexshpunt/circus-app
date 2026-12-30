@@ -201,15 +201,6 @@
   "agents/turn": [
     "../../agents/turn.js"
   ],
-  "real/screens": [
-    "../../real/screens.js"
-  ],
-  "real/own-terminals": [
-    "../../real/own-terminals.js"
-  ],
-  "real/extension-lines": [
-    "../../real/extension-lines.js"
-  ],
   "extension-lines/index": [
     "../../extension-lines/index.js"
   ],
@@ -228,44 +219,8 @@
   "check-rows": [
     "../../check-rows.js"
   ],
-  "real/context": [
-    "../../real/context.js"
-  ],
-  "real/background": [
-    "../../real/background.js"
-  ],
-  "real/branch": [
-    "../../real/branch.js"
-  ],
-  "real/edits": [
-    "../../real/edits.js"
-  ],
-  "real/call-names": [
-    "../../real/call-names.js"
-  ],
-  "real/content": [
-    "../../real/content.js"
-  ],
-  "real/results": [
-    "../../real/results.js"
-  ],
-  "real/patch": [
-    "../../real/patch.js"
-  ],
-  "real/shell": [
-    "../../real/shell.js"
-  ],
-  "real/unfinished": [
-    "../../real/unfinished.js"
-  ],
   "work-group/parts": [
     "../../work-group/parts.js"
-  ],
-  "real/queue": [
-    "../../real/queue.js"
-  ],
-  "real/waiting": [
-    "../../real/waiting.js"
   ],
   "queue/list": [
     "../../queue/list.js"
@@ -348,56 +303,20 @@
   "message/attached-file": [
     "../../message/attached-file.js"
   ],
-  "real/keep-file": [
-    "../../real/keep-file.js"
-  ],
-  "real/pictures": [
-    "../../real/pictures.js"
-  ],
-  "real/agent-message": [
-    "../../real/agent-message.js"
-  ],
   "message/senders": [
     "../../message/senders.js"
   ],
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
-  "real/silence": [
-    "../../real/silence.js"
-  ],
-  "real/reader": [
-    "../../real/reader.js"
-  ],
-  "real/conversation": [
-    "../../real/conversation.js"
-  ],
   "models/recent": [
     "../../models/recent.js"
-  ],
-  "real/options": [
-    "../../real/options.js"
-  ],
-  "real/session-list": [
-    "../../real/session-list.js"
   ],
   "message/edit": [
     "../../message/edit.js"
   ],
   "message/fork": [
     "../../message/fork.js"
-  ],
-  "real/cursors": [
-    "../../real/cursors.js"
-  ],
-  "real/fork-place": [
-    "../../real/fork-place.js"
-  ],
-  "real/older-turns": [
-    "../../real/older-turns.js"
-  ],
-  "real/earlier-sessions": [
-    "../../real/earlier-sessions.js"
   ],
   "open-session/index": [
     "../../open-session/index.js"
@@ -407,15 +326,6 @@
   ],
   "open-session/samples": [
     "../../open-session/samples.js"
-  ],
-  "real/core-notice": [
-    "../../real/core-notice.js"
-  ],
-  "real/opening": [
-    "../../real/opening.js"
-  ],
-  "real/learn-options": [
-    "../../real/learn-options.js"
   ],
   "settings/source": [
     "../../settings/source.js"
@@ -576,12 +486,6 @@
   ],
   "tabs/chat-keys": [
     "../../tabs/chat-keys.js"
-  ],
-  "real/chat": [
-    "../../real/chat.js"
-  ],
-  "real/commands": [
-    "../../real/commands.js"
   ],
   "agents/samples": [
     "../../agents/samples.js"

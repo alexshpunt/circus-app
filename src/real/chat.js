@@ -5,6 +5,7 @@ const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createContext = require('real/context');
 const createOfferedText = require('real/offered-text');
+const createPayer = require('real/payer');
 const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
@@ -57,6 +58,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
     read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
   // A new chat has no past that it could miss.
   const offeredText = createOfferedText({saved:offered ?? (saved ? {} : {time:''}),place:text => ui.place(text),changed:() => ui.offered()});
+  const payer = createPayer({changed:ui.changed,ask:() => link().request(state.harness,'auth/status',{})});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -595,6 +597,8 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
     /** The text of an extension that waits next to what the user wrote: {waiting(), drop()}. */
     offered:offeredText,
     usage:() => conversation.usage,
+    /** The tokens and the cost of the whole chat, see real/spending. isShown: the user looks at them. */
+    spent:isShown => state.harness === 'claude' ? payer(conversation.spent,isShown) : conversation.spent,
     /** What extensions show as long as they want, see real/extension-lines. watch(run): run() after each change. */
     extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
