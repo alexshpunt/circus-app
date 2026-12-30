@@ -22,7 +22,7 @@ module.exports = function createPlanRows({element,icon,draw}) {
     row.content.append(list);
     // A long plan opens at the step that runs.
     row.element.addEventListener('toggle',() => {
-      const now = list.querySelector('.now');
+      const now = list.querySelector('.step-now');
       if (!row.element.open || !now) return;
       const box = row.content.getBoundingClientRect(),place = now.getBoundingClientRect();
       if (place.bottom > box.bottom) row.content.scrollTop += place.top - box.top - (box.height - place.height) / 2;
@@ -32,7 +32,7 @@ module.exports = function createPlanRows({element,icon,draw}) {
       if (drawn[at] === key) return;
       drawn[at] = key;
       const step = document.createElement('li');
-      step.className = {done:'done',stepNow:'now',stepOff:'off'}[name] ?? '';
+      step.className = {done:'step-done',stepNow:'step-now',stepOff:'step-off'}[name] ?? '';
       step.innerHTML = `<span class="plan-state" role="img" aria-label="${title}" title="${title}">${require('own-colors')(icon(name))}</span>`;
       step.append(draw(entry.content));
       if (list.children[at]) list.children[at].replaceWith(step);

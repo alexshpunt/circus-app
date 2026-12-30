@@ -66,12 +66,12 @@ let failed;
   // The keyboard opens it. It stays open and keeps the focus while the plan goes on.
   await head.focus();
   await page.keyboard.press('Enter');
-  await row.locator('li.now',{hasText:'Measure the gaps'}).waitFor();
-  assert.equal(await row.locator('li.now code').innerText(),'composer');
+  await row.locator('li.step-now',{hasText:'Measure the gaps'}).waitFor();
+  assert.equal(await row.locator('li.step-now code').innerText(),'composer');
   await tell(plan(3));
   await says('3 of 7');
   assert.equal(await row.evaluate(({open,firstElementChild}) => open && firstElementChild === document.activeElement),true);
-  assert.deepEqual([await row.locator('li.done').count(),await row.locator('li.now').count(),await row.locator('li').count()],[3,1,7]);
+  assert.deepEqual([await row.locator('li.step-done').count(),await row.locator('li.step-now').count(),await row.locator('li').count()],[3,1,7]);
   assert.equal(await row.getByRole('img',{name:'Done'}).count(),3);
   assert.equal(await row.locator('.plan-bar').evaluate(bar => Math.round(100 * bar.firstChild.getBoundingClientRect().width / bar.getBoundingClientRect().width)),43);
   await looks('open');
@@ -90,9 +90,9 @@ let failed;
   await tell(plan(24,{planId:'long',names:LONG}));
   const third = rows.nth(2);
   await third.locator('summary').click();
-  await third.locator('li.now').waitFor();
+  await third.locator('li.step-now').waitFor();
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(({contentDocument}) => {
-    const step = contentDocument?.querySelector('#plans .field-row:nth-child(3) li.now'),box = step?.closest('.field-row-content').getBoundingClientRect(),place = step?.getBoundingClientRect();
+    const step = contentDocument?.querySelector('#plans .field-row:nth-child(3) li.step-now'),box = step?.closest('.field-row-content').getBoundingClientRect(),place = step?.getBoundingClientRect();
     return step && place.top >= box.top && place.bottom <= box.bottom;
   }));
   assert.ok((await third.boundingBox()).height < 280,'the long plan keeps the chat in view');
@@ -109,6 +109,7 @@ let failed;
   // The plans are there after a reload.
   await page.evaluate(updates => sessionStorage.setItem('replayed',JSON.stringify(updates)),[plan(3),{sessionUpdate:'plan_update',plan:{type:'markdown',planId:'text',content:TEXT}}]);
   await reload(page);
+  await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
   await says('3 of 7');
   assert.equal(await rows.count(),2);
 
