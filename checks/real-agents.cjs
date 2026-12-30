@@ -424,6 +424,10 @@ const scenarios = {
     await reload();
     await looks();
     if (process.env.SHOTS) await app.locator('body').page().screenshot({path:process.env.SHOTS + '/model-failed.png'});
+    // A new process of the agent does not finish the work.
+    await app.locator('body').evaluate(() => window.demo.restart());
+    await failure.waitFor({state:'detached'});
+    await looks();
     await again.focus();
     await again.press('Enter');
     await chat.answered('There are twelve mugs.');

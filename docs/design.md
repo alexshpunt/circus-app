@@ -49,6 +49,10 @@ The three dots in the header of a chat open a card with the settings that can di
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
 - What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
 
+### The export of a chat
+
+**Export…** in the card of the chat name and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+
 ### A conversation without buttons
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
@@ -155,6 +159,15 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
 - A chat alone has only its name, as a button for its settings, because there is nothing to choose.
 
+## Cursors
+
+The cursors of Windows are white with a thin dark line, and on the paper they get lost. So Circus draws the cursor over a text and the cursors that resize: dark, with a white edge that keeps them visible on a dark terminal.
+
+- The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
+- The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
+- The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
+
 ## Gaps and sizes
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
@@ -220,7 +233,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **A tool that Circus does not know says its name and its arguments**, and the tools that agents use often have a verb, such as "Clicked button “Send”". The table is in [call-names.js](../src/real/call-names.js). A name such as `mcp__shop__order` loses its prefix, because it is for programs.
 - **A result shows without what is only for the model**: headers, anchors and escape codes. A picture shows as a picture. **A short result shows at once, and a long one is folded and says its length**, so an opened step never pushes the chat out of sight. Of a command, the end stays in sight, because it says how the command ended. A very long output shows only a part and says how much is missing, because a script that reads a thousand files stopped the page for seconds.
 - **A message of another agent is a step, not a message of the user.** Only what the user wrote stands on the right. The row has the icon of the agent, the name of its chat, what happened, such as "finished" or "failed", and the start of the text. It opens to the whole text, and its arrow leads to that chat. A message during the work stands between the steps. One that woke the agent always stays in sight before the reply, because it tells why the agent works. The address of the terminal and the tags of Circus Core are only for agents, so the row does not show them.
-- **A failure of the model is a failure of the chat.** The card stands at the end of the turn with the text of the error, and the sidebar says **Failed**, or the user takes the chat for a finished one. **Try again** asks the agent to go on in the same session. The agent has the message of the user already, so it does not go again: the request is a message of Circus, as a step. A stop of the user and a reached limit are no failures and stay a line below the turn. After an exit, the button only restarts the agent.
+- **A failure of the model is a failure of the chat.** The card stands at the end of the turn with the text of the error, and the sidebar says **Failed**, or the user takes the chat for a finished one. **Try again** asks the agent to go on in the same session. The agent has the message of the user already, so it does not go again: the request is a message of Circus, as a step. A stop of the user and a reached limit are no failures and stay a line below the turn. A restart of the agent does not finish the work, so the card stays. After an exit, the button only restarts the agent.
 - **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
 - The chat opens at its end. It never plays its past again.

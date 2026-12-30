@@ -23,7 +23,6 @@ function connectDesktop(event){
     startSession({
       ...options,changed,
       saveAsset:(key,value)=>store('images',key,value),
-      saveFile:(key,value)=>store('files',key,value),
       get clip(){return shared.clip},
       set clip(text){shared.clip=text;send('shared',['clip',text])},
       config:()=>config,
