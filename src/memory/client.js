@@ -4,7 +4,7 @@ const GATHER_MS = 100,LIMIT = 1000;
 
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
- * watch(run): run() after each change of the memory, also when Circus Core comes back.
+ * watch(run): run() after each change of the memory, also when Circus Core comes back. Returns a function that stops it.
  */
 module.exports = function createMemoryClient({ask,watch}) {
   // catalogs also has those that lost their last record, because a deleted record still names its place.
@@ -71,7 +71,7 @@ module.exports = function createMemoryClient({ask,watch}) {
     }
     await read();
   }
-  watch(() => {
+  const stop = watch(() => {
     // An agent often writes several times in a row.
     clearTimeout(timer);
     timer = setTimeout(read,GATHER_MS);
@@ -79,6 +79,10 @@ module.exports = function createMemoryClient({ask,watch}) {
   read();
   return {
     read,get,stepsOf,
+    stop() {
+      stop?.();
+      clearTimeout(timer);
+    },
     /** 'waiting', 'here', 'old' for a Circus Core without a memory, or 'failed'. */
     state:() => state,
     error:() => error,

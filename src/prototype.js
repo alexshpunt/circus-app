@@ -697,6 +697,7 @@ if(panels&&(cfg.synthetic||real)){
 }
 if(panels&&(cfg.synthetic||real)){
   const samples=parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+  // The sidebar comes after the page.
   const projects=()=>window.demo.projects,machineOf=()=>host.agents.machineOf(st.machine),item=()=>window.frameElement?.topic;
   // A sample chat has no session, and a sample project no ID, so their names stand for them.
   const coreId=place=>samples?place.name:projects()?.sharedId(place.id)??place.id;
@@ -705,11 +706,11 @@ if(panels&&(cfg.synthetic||real)){
     for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
     return found;
   };
-  const describe=place=>({id:coreId(place),name:place.name,icon:projects().iconOf(place),isPrivate:false});
+  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:false});
   const alone=()=>settingsSource.settings()?.personal_memory_without_project;
   const access={
     here(){
-      const [home]=around(),giver=home&&projects().personalMemory.giverOf(home),isFar=!samples&&!!machineOf();
+      const [home]=around(),giver=home&&projects()?.personalMemory.giverOf(home),isFar=!samples&&!!machineOf();
       if(isFar||item()?.clown)return {by:'Circus',canChange:false};
       return home?{by:giver?.name,isOwn:giver===home,name:home.name,canChange:alone()!==undefined}:{by:alone()?'Settings':undefined,isOwn:true,name:'chats without a project',canChange:alone()!==undefined};
     },

@@ -15,12 +15,15 @@ const createNotes = require('memory/notes');
  */
 module.exports = function startMemory({shared,source,chat,access,entries,repaint,isHidden,...needs}) {
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('memory/styles')}));
-  const clients = shared.memoryClients ??= new Map(),listeners = new Set();
+  const {clients,chats} = shared.memory ??= {clients:new Map(),chats:new Set()},listeners = new Set(),made = new Set();
   let client,leave,isLate = false;
   // The user can choose another machine before the first message.
   function connect() {
     const {key,...place} = source();
-    if (!clients.has(key)) clients.set(key,createClient(place));
+    if (!clients.has(key)) {
+      clients.set(key,createClient(place));
+      made.add(key);
+    }
     if (client === clients.get(key)) return;
     leave?.();
     client = clients.get(key);
@@ -36,6 +39,7 @@ module.exports = function startMemory({shared,source,chat,access,entries,repaint
   const current = () => client,places = createPlaces({chat,client:current,readsPersonal:() => !!access.here().by,icon:needs.icon});
   const notes = createNotes({...needs,entries,client:current,places,show:number => view.show(number)});
   connect();
+  chats.add(connect);
   const view = createView({...needs,chat,client:current,places,access,subscribe:listener => listeners.add(listener),showHere(number) {
     if (!notes.showHere(number)) needs.toast('This place is not in the loaded part of the chat');
   }});
@@ -43,6 +47,13 @@ module.exports = function startMemory({shared,source,chat,access,entries,repaint
   window.addEventListener('pagehide',() => {
     leave();
     unwatch();
+    chats.delete(connect);
+    // The code of a closed chat stops, so another chat makes a new client.
+    for (const key of made) {
+      clients.get(key).stop();
+      clients.delete(key);
+    }
+    if (made.size) for (const run of chats) run();
   });
   // The other parts of the page start after this one.
   setTimeout(() => {

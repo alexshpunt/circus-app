@@ -44,13 +44,15 @@ async function checkWide(page) {
   await app.locator('#projects').waitFor();
   await open('Website');
   await openView(app,'Memory');
-  await row('Yearly price').waitFor();
+  await row('Pricing').waitFor();
   assert.equal(await tab.locator('.review-head').isVisible(),false,'the tree alone has no way back');
   assert.equal(await tree.locator('.pop-filter').isVisible(),false);
   await isEven(app);
   await shot(page,'tree');
 
   // A record with a link, and with its history.
+  await row('Pricing').click();
+  await title('Pricing').waitFor();
   await row('Trial').click();
   await title('Trial').waitFor();
   assert.equal(await tree.isVisible(),true);
@@ -145,7 +147,6 @@ async function checkNarrow(page) {
   await openView(app,'Memory');
   await row('Pricing').click();
   assert.equal(await content.isVisible(),false,'a press on a folder only folds it');
-  await row('Pricing').click();
   await row('Yearly price').click();
   await title('Yearly price').waitFor();
   assert.equal(await tree.isVisible(),false);
