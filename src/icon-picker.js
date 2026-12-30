@@ -152,7 +152,7 @@ module.exports.css = `
 .icon-picker .find-field {margin-bottom:4px}
 /* Each square shows its part of one picture, see iconDrawing. */
 .library-icon {width:16px;height:16px;background-size:auto 16px}
-.icon-library p {margin:0 0 2px;font-size:12px;line-height:16px;color:var(--muted)}
+.icon-library p {margin:0 0 2px;color:var(--muted)}
 .icon-picker .icon-none {margin:24px 16px;text-align:center;overflow-wrap:anywhere}
 .icon-picker .icon-upload {justify-self:start;height:32px;padding:0 8px;border-radius:6px;color:var(--ink-secondary);cursor:pointer}
 .icon-picker .icon-upload:hover {background:var(--hover)}

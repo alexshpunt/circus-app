@@ -2,7 +2,7 @@
 // shadow root, because those need ids such as #main. Nothing in an example acts or takes the focus.
 const SIDEBAR = `${require('sidebar/styles')}${require('agents/row-styles')}${require('sidebar/helper-styles')}
   nav {position:relative;height:auto;border:0;background:none} nav>#tree#tree {display:block;padding:8px} nav>.confirm {width:100%;max-width:none}`;
-const CHAT = ':host {font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:var(--text)} #main,#chat {display:block;position:static;height:auto;min-height:0;padding:0;overflow:visible;background:none} audio {display:block;width:300px;max-width:100%} #main .summarized>time:empty {display:none}';
+const CHAT = ':host {font:var(--font-body);color:var(--text)} #main,#chat {display:block;position:static;height:auto;min-height:0;padding:0;overflow:visible;background:none} audio {display:block;width:300px;max-width:100%} #main .summarized>time:empty {display:none}';
 const sheets = {};
 // An extension that starts later brings more styles for the chat.
 let chatStyles = () => [...document.querySelectorAll('style')].map(({textContent}) => textContent).join('\n');
@@ -83,7 +83,7 @@ label.example-choice:hover>.example {box-shadow:0 0 0 1px var(--muted)}
 .example-name {display:flex;align-items:center;gap:8px;min-width:0}
 .example-name input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
 #settings .example-name input:focus-visible {outline:none}
-.example-name small {margin-left:auto;color:var(--muted);font-size:13px}
+.example-name small {margin-left:auto;color:var(--muted)}
 .example-choice:not(.chosen) small {visibility:hidden}
 .examples:disabled .example-choice {opacity:.6;cursor:default}
 `;

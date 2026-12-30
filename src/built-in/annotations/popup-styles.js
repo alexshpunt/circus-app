@@ -31,7 +31,7 @@ module.exports=`
 .feedback-popup .emoji-grid{position:fixed;inset:auto;margin:0;border:0;padding:calc(var(--edge-gap) - 2px);color:inherit;border-radius:9px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
 .feedback-popup .emoji-grid:popover-open{display:grid;grid-template-columns:repeat(6,32px);justify-items:center}
 .feedback-popup .emoji-grid .reaction-icon{width:18px;height:18px}
-.feedback-popup textarea{display:block;width:100%;min-height:min(var(--comment-field,51.4px),60vh);margin:0;resize:none;field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;font:13.2px/18.7px 'Segoe UI',sans-serif;color:var(--text);background:var(--sunken-fill);border:0;box-shadow:var(--sunken-edge);border-radius:6px;padding:7px 9px;outline:none}
+.feedback-popup textarea{display:block;width:100%;min-height:min(var(--comment-field,51.4px),60vh);margin:0;resize:none;field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent;font:var(--font-body);color:var(--text);background:var(--sunken-fill);border:0;box-shadow:var(--sunken-edge);border-radius:6px;padding:7px 9px;outline:none}
 .comment-edit.without-field textarea{display:none}
 .feedback-popup:focus{outline:0}
 .feedback-popup textarea::placeholder{color:var(--muted)}

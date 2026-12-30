@@ -13,7 +13,7 @@ module.exports=`
 .attachment-shelf .attachments .attached-file button.remove-image:enabled{top:calc(50% - 12px)}
 .attachment-shelf .resource{flex:none;margin:0;max-width:100%}
 .attachment-shelf .attached-file .resource{padding-right:28px}
-.attachment-shelf .shelf-arrow:not([hidden]){display:grid;place-items:center;width:24px;height:28px;padding:0;flex:none;font-size:20px;line-height:24px;border-radius:6px;color:var(--muted)}
+.attachment-shelf .shelf-arrow:not([hidden]){display:grid;place-items:center;width:24px;height:28px;padding:0;flex:none;border-radius:6px;color:var(--muted)}
 .attachment-shelf .shelf-arrow[hidden]{display:none}
 .attachment-shelf .shelf-arrow:hover{background:var(--hover)}
 .attachment-shelf .shelf-arrow:disabled{opacity:.35;cursor:default}

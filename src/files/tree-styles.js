@@ -8,7 +8,7 @@ module.exports = `
   position:absolute;z-index:6;top:4px;left:4px;width:min(300px,100% - 8px);max-height:calc(100% - 8px);padding:5px;
   border:0;border-radius:9px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift);
 }
-.file-tree .pop-filter {flex:none;font-size:13.2px}
+.file-tree .pop-filter {flex:none}
 .tree-rows {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tree-beside .tree-rows {padding-bottom:8px}
 .tree-row {position:relative;display:flex;align-items:center;gap:7px;width:100%;height:28px;padding:0 8px 0 calc(8px + 16px*var(--level));border-radius:6px;text-align:left;white-space:nowrap}
@@ -24,7 +24,7 @@ module.exports = `
 .file-sign:not(.okc,.errc) {color:var(--muted)}
 .file-sign svg {fill:none;stroke:currentColor;stroke-width:1.300;stroke-linecap:round;stroke-linejoin:round}
 .tree-row small {flex:1 9999 auto;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
-.tree-notes {display:flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tree-notes {display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .tree-notes svg {display:block;width:12px;height:12px}
 .tree-empty {margin:0;padding:6px 8px;color:var(--muted)}
 .tree-empty[hidden] {display:none}

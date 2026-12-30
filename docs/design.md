@@ -227,9 +227,10 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 
 - `--font-body` is for all text: messages, rows, tabs, controls, notes and times.
 - `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
+- `--font-large` is for a short text that stands alone in an empty window, such as the greeting of a new chat.
 - `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
 - Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
-- If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/`.
+- If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
 

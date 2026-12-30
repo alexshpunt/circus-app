@@ -1,5 +1,5 @@
 /* The menu for a choice from many, see choice-menu.js. A menu sets its own sizes under its name. Its height stays while the user types or changes the provider. */
-.pop.choice{--groups:113px;--rows:238px;--foot:28px;container-type:inline-size;font-size:12px}
+.pop.choice{--groups:113px;--rows:238px;--foot:28px;container-type:inline-size}
 .pop.choice.show{display:flex;flex-direction:column}
 .pop.choice .pop-filter{flex:none}
 .pop.choice .pop-list{flex:1 1 auto;min-width:0;min-height:0;max-height:none;padding:1px}
@@ -21,11 +21,11 @@
 .pop.choice .listen:hover{color:var(--text);background:var(--raised-hover)}
 .pop.choice .listen[aria-pressed=true]{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .pop.choice .listen svg{width:9px;height:9px;fill:currentColor}
-.pop.choice .foot{flex:none;min-height:var(--foot);margin-top:5px;padding:6px 8px 3px;border-top:1px solid var(--hairline);color:var(--muted);line-height:17px}
+.pop.choice .foot{flex:none;min-height:var(--foot);margin-top:5px;padding:6px 8px 3px;border-top:1px solid var(--hairline);color:var(--muted)}
 .pop.choice .foot:empty{border-color:transparent}
 .pop.choice .foot b{display:block;font-weight:400;color:var(--text)}
 .pop.choice .foot>div{display:flex;gap:7px;margin:7px 0 3px}
-.pop.choice .foot .minibtn{font-size:12px;color:var(--text)}
+.pop.choice .foot .minibtn{color:var(--text)}
 @container (max-width:360px){
   .pop.choice .tabs{width:min(var(--groups),36cqw)}
   /* The provider and the size stand below the name, so that the name stays readable. */

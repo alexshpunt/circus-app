@@ -2,7 +2,7 @@
 // It is a view for Pop in kit.js.
 const css = require('check-rows')+`
 .pop.extension-lines.show {display:flex;flex-direction:column}
-.pop.extension-lines :is(h2,p) {flex:none;margin:4px 8px;font:12px/18px 'Segoe UI',system-ui,sans-serif;color:var(--muted)}
+.pop.extension-lines :is(h2,p) {flex:none;margin:4px 8px;font:var(--font-small);color:var(--muted)}
 .pop.extension-lines h2 {font-weight:600}
 .pop.extension-lines .check-rows {flex:0 1 auto;min-height:0;overflow:auto}
 .pop.extension-lines .check-rows span {flex:1;min-width:0}

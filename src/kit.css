@@ -11,11 +11,15 @@
   --named-padding: 0 10px 0 7px;
   /* A line that resizes takes the pointer this far on each side. */
   --grip-room: 5px;
-  /* The text styles. All text of the interface takes one of them, and code takes --font-code from chat.css. Weight and color
+  /* The text styles. All text of the interface takes one of them. Weight and color
      show what is more important, and never a size of its own. */
   --font-body: 13.2px/18.7px 'Segoe UI', system-ui, sans-serif;
   --font-title: 600 14px/20px 'Segoe UI', system-ui, sans-serif;
+  --font-large: 26px/34px 'Segoe UI', system-ui, sans-serif;
   --font-small: 12px/18px 'Segoe UI', system-ui, sans-serif;
+  --mono: RunnerMono, 'FiraCode NFM', 'Fira Code Retina', 'Fira Code', monospace;
+  /* chat.js measures --mono-size, so that the code looks as large as the text. */
+  --font-code: var(--mono-size, 11.5px)/18.7px var(--mono);
   --action-icon: 12.8px; /* signs: plus, close, menu, window buttons */
   --icon-size: 16px; /* icons from both sets */
   /* The cursors of Windows are white with a thin line and get lost on the paper. These are dark with a white edge, so they
@@ -75,10 +79,12 @@
 html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg); color: var(--text);
-  font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
+  font: var(--font-body);
   display: flex; flex-direction: column; overflow: hidden;
 }
-.mono { font-family: "Cascadia Mono", "JetBrains Mono", Consolas, monospace; font-size: 15px; }
+/* The browser makes this one smaller. */
+small { font-size: inherit; }
+.mono { font: var(--font-code); }
 .muted { color: var(--muted); }
 .ico { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: middle; }
 .ico svg { width: 100%; height: 100%; display: block; }
@@ -148,12 +154,12 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
 .pop { box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 
 /* Popups: the startup-view list style (filter 28 DIP, rows py 8, muted description, selected fill). */
-.pop { position: fixed; z-index: 50; background: var(--composer); border-radius: 9px;
+.pop { position: fixed; z-index: 50; font: var(--font-small); background: var(--composer); border-radius: 9px;
   padding: 5px; min-width: 260px; max-width: 560px; display: none; }
 .pop.show { display: block; }
 /* The name of a button or the address of a link under the pointer (tooltip.js). It lies above everything, also above a dialog. */
 .tooltip { position: fixed; inset: auto; margin: 0; padding: 3px 8px; border: 0; max-width: 320px; width: max-content; pointer-events: none;
-  border-radius: 6px; background: var(--composer); color: var(--text); font: 12.5px/18px 'Segoe UI', system-ui, sans-serif; white-space: pre-line;
+  border-radius: 6px; background: var(--composer); color: var(--text); font: var(--font-small); white-space: pre-line;
   overflow-wrap: anywhere; box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 .tooltip:has(strong) { max-width: 460px; color: var(--ink-secondary); }
 .tooltip strong { color: var(--text); font-weight: 600; }
@@ -162,15 +168,15 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
 .agent-tip { display: grid; gap: 3px; }
 .agent-tip > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tip-name { font-weight: 600; }
-.tip-state { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip-state { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tip-state.s-needs { color: var(--call-ink); }
 .tip-state.s-failed { color: var(--fault-ink); }
 .tip-state.s-done { color: var(--ok); }
 .pop:focus { outline: none; }
 .pop-filter { width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--sunken-fill);
-  box-shadow: var(--sunken-edge); color: var(--text); font: inherit; font-size: 15px; outline: none; margin-bottom: 5px; }
+  box-shadow: var(--sunken-edge); color: var(--text); font: inherit; outline: none; margin-bottom: 5px; }
 .pop-filter::placeholder { color: var(--muted); }
-.pop-head { font-size: 13px; color: var(--muted); padding: 6px 8px 2px; }
+.pop-head { color: var(--muted); padding: 6px 8px 2px; }
 .pop-list { max-height: 340px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent; }
 .pop-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; cursor: pointer; min-width: 0; }
 .pop-row:hover { background: var(--hover); }
@@ -182,27 +188,24 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
 .pop-row.off:hover { background: none; }
 .pop-row .main { flex: 1; min-width: 0; }
 .pop-row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pop-row .desc { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pop-row .key { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.pop-row .desc { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-row .key { color: var(--muted); white-space: nowrap; }
 .pop-row .check { width: 16px; color: var(--accent); }
 .pop-sep { height: 1px; background: var(--divider); margin: 6px 4px; }
-.pop-empty { padding: 8px; color: var(--muted); font-size: 14px; }
+.pop-empty { padding: 8px; color: var(--muted); }
 
 /* Keep the editor inset independent of the shell's painted edge. */
 .composer { width: 100%; border: 1px solid transparent; display: flex; flex-direction: column; }
 .composer textarea { border: 0; outline: none; resize: none; background: transparent; color: var(--text);
-  font: inherit; line-height: 1.5; min-height: 24px; max-height: 240px; padding: 0; }
+  font: inherit; min-height: 24px; max-height: 240px; padding: 0; }
 .composer textarea::placeholder { color: var(--muted); }
 .crow { display: flex; align-items: center; gap: 6px; margin-left: -10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--text); white-space: nowrap; }
 .chip:hover, .chip.open { background: var(--hover); }
 .chip .ico { color: var(--muted); }
 .chip .dim { color: var(--muted); }
-.rbadge { font-size: 11px; line-height: 14px; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 4px; text-align: center; color: var(--text); }
-.keys { font-size: 13px; color: var(--muted); display: flex; gap: 14px; padding: 6px 4px 0; }
-kbd { font: 12px "Cascadia Mono", Consolas, monospace; border: 1px solid var(--composer-border); border-radius: 4px; padding: 0 4px; background: var(--bg); }
+kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-radius: 4px; padding: 0 4px; background: var(--bg); }
 
-/* 9 pt text at 110% zoom. */
 #chat { font: var(--font-body); overflow-wrap: anywhere; }
 .turn { position: relative; padding: 0; }
 .u-time, .r-meta { display: flex; color: var(--muted); padding: 20px 0 11px; }
@@ -223,7 +226,7 @@ kbd { font: 12px "Cascadia Mono", Consolas, monospace; border: 1px solid var(--c
 .reply li::marker { color: var(--muted); }
 .reply > :last-child { margin-bottom: 0; }
 .reply code { font-family: "Cascadia Mono", Consolas, monospace; background: var(--card-inner); padding: 1px .175em; border-radius: 4px; }
-.notice { color: var(--muted); font-size: 15px; padding: 26px 20px 6px 0; display: flex; align-items: center; gap: 8px; }
+.notice { color: var(--muted); padding: 26px 20px 6px 0; display: flex; align-items: center; gap: 8px; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .caret::after { content: "▍"; color: var(--muted); animation: blink 1s steps(2) infinite; }
@@ -231,7 +234,4 @@ kbd { font: 12px "Cascadia Mono", Consolas, monospace; border: 1px solid var(--c
 
 /* Activity rows. */
 .a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
-.a-sec { background: var(--card-inner); border-radius: 6px; padding: 6px 10px 10px; margin-bottom: 8px; }
-.a-sec .h { color: var(--muted); font-size: 15px; padding: 2px 0 6px; }
-.codeblk { background: var(--code); border-radius: 6px; padding: 10px 12px; white-space: pre; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 1.55; }
 .k { color: var(--kw); font-weight: 600; } .s { color: var(--str); } .okc { color: var(--ok); } .errc { color: var(--err); }

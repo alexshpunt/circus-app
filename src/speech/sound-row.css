@@ -1,5 +1,5 @@
 /* Dictation and voice conversation. One row stands in for the controls of the draft, with its buttons in the same places. */
-.sound-row:not([hidden]){display:flex;align-items:center;gap:8px;margin-left:-11px;font-size:12px}
+.sound-row:not([hidden]){display:flex;align-items:center;gap:8px;margin-left:-11px}
 #main .composer.recording.blank{padding-top:8px}
 .composer.recording :is(.crow,.draft-layout),.composer.recording.blank #input{display:none}
 .sound-row .plate{display:grid;place-items:center;flex:none}

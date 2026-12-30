@@ -29,7 +29,7 @@ module.exports = {
 .extension-view>.view-row>svg:last-child {color:var(--ink-secondary);stroke:currentColor}
 .extension-error {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-bottom:8px;padding:12px 14px;border-radius:11px;
-  background:var(--bg);box-shadow:var(--raised-edge);font:13.2px/19px "Segoe UI",system-ui,sans-serif;
+  background:var(--bg);box-shadow:var(--raised-edge);font:var(--font-body);
 }
 .extension-error strong {font-weight:600;color:var(--err);overflow-wrap:anywhere}
 .extension-error span {grid-row:2;color:var(--ink-secondary);overflow-wrap:anywhere;user-select:text}

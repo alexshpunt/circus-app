@@ -24,7 +24,7 @@ exports.create=(button,back,toast)=>{
 };
 const css=`
 /* The name of the chat keeps its room, so the name of the owner is cut first. */
-:is(#ownerButton,#giveBack,#restoreChat) {height:32px;min-height:0;padding:0 10px;cursor:pointer;font:13px/20px 'Segoe UI',system-ui,sans-serif;color:var(--text);white-space:nowrap}
+:is(#ownerButton,#giveBack,#restoreChat) {height:32px;min-height:0;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
 #ownerButton {flex:0 1 auto;min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis}
 :is(#giveBack,#restoreChat) {flex:none}
 #giveBack:disabled {opacity:.5;cursor:default}

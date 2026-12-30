@@ -4,7 +4,7 @@
 #main summary.summarized{align-items:flex-start;height:auto;padding-right:9px}
 #main .work-mark.summarized{min-height:27px;padding-right:12px}
 #main .work-mark.summarized::after{display:none}
-#main .work-summary{flex:1;min-width:0;padding-block:3.5px;line-height:20px;color:var(--ink-secondary);overflow-wrap:anywhere}
+#main .work-summary{flex:1;min-width:0;padding-block:calc((27px - 1lh)/2);color:var(--ink-secondary);overflow-wrap:anywhere}
 #main .summarized:hover>.work-summary{color:var(--text)}
 #main .work-summary>span{white-space:nowrap}
 #main .work-summary .chevron{display:inline-flex;margin-left:6px;vertical-align:middle}

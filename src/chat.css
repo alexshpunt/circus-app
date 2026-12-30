@@ -1,7 +1,5 @@
 @font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
-/* On the root, because dialogs and the pages of the window stand outside of #main and show code too. */
-:root {--mono:RunnerMono,'FiraCode NFM','Fira Code Retina','Fira Code',monospace}
-#main {--font-code:var(--mono-size,11.5px)/18.7px var(--mono);--part:6.6px}
+#main {--part:6.6px}
 /* Paper chat background. It spans the chat and the side panel, outside their scroll and the composer mask.
    History shows it. Document panels cover it. */
 :root {
@@ -83,7 +81,7 @@
 .call time.pending{background:var(--input);height:9px;color:transparent;border-radius:3px}
 #main .call time{white-space:nowrap;flex:none}
 #main .call-content .tool-section pre{font-family:var(--mono)}
-#toolZoom{padding:0;border:0;background:var(--bg);color:var(--text);border-radius:9px;width:calc(100vw - 79px);max-width:unset;font:13.2px/18.7px 'Segoe UI',sans-serif}
+#toolZoom{padding:0;border:0;background:var(--bg);color:var(--text);border-radius:9px;width:calc(100vw - 79px);max-width:unset;font:var(--font-body)}
 #toolZoom::backdrop{background:#0003}
 #toolZoom header{display:flex;height:40px;padding-inline:13px;align-items:center;gap:8px}
 #toolZoom b{margin-right:auto}
@@ -177,6 +175,6 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 #activity .delivery{min-height:27px}
 #activity .delivery span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-.session-question{width:300px;padding:12px;font-size:13.2px;line-height:18.7px}
+.session-question{width:300px;padding:12px;font:var(--font-body)}
 .session-question p{margin:0 0 10px;overflow-wrap:anywhere}
 .session-question div{display:flex;gap:8px}

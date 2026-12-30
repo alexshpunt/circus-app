@@ -21,7 +21,7 @@ module.exports = `
 .changes-view .md pre code {padding:0;background:none}
 
 .file-message {display:grid;justify-items:center;align-content:center;gap:8px;min-height:100%;padding:24px;text-align:center;color:var(--muted)}
-.file-message h2 {margin:0;font-size:15px;color:var(--text)}
+.file-message h2 {margin:0;font:var(--font-title);color:var(--text)}
 .file-message p {margin:0}
 .file-message button {margin-top:6px}
 .file-cut {margin:0;padding:12px;text-align:center;color:var(--muted)}

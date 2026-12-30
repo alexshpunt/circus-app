@@ -18,7 +18,7 @@ exports.css = `
   --plate-top:3px;--plate-height:26px;
   position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;flex:0 1000 auto;
   min-width:min-content;max-width:100%;height:39px;padding-bottom:6px;border:1px solid transparent;border-bottom:0;
-  color:var(--ink-secondary);font:13.2px/18px 'Segoe UI',system-ui,sans-serif;
+  color:var(--ink-secondary);font:var(--font-body);
 }
 /* A name is whole while the row has room. Then the names of the others get shorter first, and this one after them. */
 .tab${chosen} {
