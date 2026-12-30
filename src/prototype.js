@@ -29,7 +29,7 @@ const agentMenus=require('settings/agent-menus')({
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -50,7 +50,7 @@ let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = f
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
-  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,retry:()=>restart()},
+  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,restart:()=>restart(),goOn:()=>real.goOn()},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
     time:()=>clock.date().toTimeString().slice(0,8),
@@ -308,7 +308,8 @@ function save(){
 }
 function interruptSession(){
   disconnected=true;
-  delete turns.at(-1).fault;
+  // A new process does not finish the work that the model left.
+  if(turns.at(-1).fault!=='model')delete turns.at(-1).fault;
   stop();
   busy(true);
   renderQueue();

@@ -6,18 +6,20 @@
 //   node checks/run.mjs changed                 the checks that your change can break
 //   node checks/run.mjs changed --since HEAD~2  the same for all changes after this commit
 //   node checks/run.mjs changed --list          only their names, also on a machine without the checks
+//   node checks/run.mjs --part 0/6              the first of six parts that take about the same time, for the machines of CI
 // It reads .local/checks.env, see "Checks" in docs/development.md for its variables.
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {existsSync,readdirSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
+import {divide,readTimes} from './lib/parts.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const settings = root+'.local/checks.env';
 if (existsSync(settings)) process.loadEnvFile(settings);
 const available = readdirSync(root+'checks').filter(f => f.endsWith('.cjs')).map(f => f.slice(0,-4));
-const {values,positionals} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'},delay:{type:'string',default:'0'},since:{type:'string'},list:{type:'boolean'}}});
+const {values,positionals} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'1'},delay:{type:'string',default:'0'},since:{type:'string'},part:{type:'string'},list:{type:'boolean'}}});
 const jobs = Number(values.jobs);
 if (!Number.isInteger(jobs) || jobs < 1) {
   console.error('--jobs takes a whole number from 1.');
@@ -35,7 +37,12 @@ if (!wantsChanged && (values.list || values.since)) {
   console.error('--list and --since belong to changed.');
   process.exit(2);
 }
-const asked = [...positionals.filter(name => name !== 'changed'),...(wantsChanged ? await findChanged() : [])];
+const [,part,parts] = values.part?.match(/^(\d+)\/([1-9]\d*)$/)?.map(Number) ?? [];
+if (values.part !== undefined && (positionals.length || !(part < parts))) {
+  console.error('--part takes a part from 0 and the number of the parts, such as 0/6, and no names.');
+  process.exit(2);
+}
+const asked = values.part ? divide(available,parts,readTimes())[part] : [...positionals.filter(name => name !== 'changed'),...(wantsChanged ? await findChanged() : [])];
 const unknown = asked.filter(name => name !== 'all' && !available.includes(name));
 if (unknown.length) {
   console.error('Unknown check: '+unknown.join(', ')+'. Available: '+available.join(', ')+', all, changed.');
