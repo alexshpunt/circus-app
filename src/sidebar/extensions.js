@@ -76,9 +76,9 @@ async function openChat(id, open) {
   if (!openWaiters.has(id)) openWaiters.set(id,Promise.withResolvers());
   await openWaiters.get(id).promise;
 }
-async function writeToChat(id, text) {
+async function writeToChat(id, text, choice) {
   await openChat(id,() => shell.open(id));
-  await shell.frame(id).contentWindow.demo.write(text);
+  await shell.frame(id).contentWindow.demo.write(text,choice);
 }
 
 /** icon: see action-icons.js. */
