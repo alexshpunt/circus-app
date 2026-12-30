@@ -11,7 +11,7 @@ body{margin:0;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:var(--tex
 #chat{max-width:800px;margin:0 auto;padding:32px 20px 64px}
 #chat h1.title{margin:0 0 24px;font-size:20px;line-height:28px}
 #chat .turn{margin:0 0 24px;padding:0} #chat .reply{margin:0 0 12px}
-#chat .from{margin:0 0 4px;font-weight:600} #chat .when{color:var(--muted);font-size:12px;text-align:right}
+#chat .from{margin:0 0 4px;font-weight:600} #chat .when{color:var(--muted);text-align:right}
 #chat .steps{margin:0 0 12px;padding:0;list-style:none;color:var(--muted)} #chat .steps li{overflow-wrap:anywhere}
 #chat .end{margin:0 0 12px;color:var(--muted)}
 #chat img{max-width:100%;height:auto} #chat iframe{display:block;width:100%;height:120px;border:0}

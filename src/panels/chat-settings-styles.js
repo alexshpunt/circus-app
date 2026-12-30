@@ -18,7 +18,7 @@ module.exports=`${require('look-choices')}${require('icon-picker').css}${require
   width:min(352px,calc(100% - 16px));max-height:calc(100vh - 96px);overflow:auto;padding:12px;border-radius:11px;
   background:linear-gradient(var(--rim),transparent 48px) var(--composer);
   box-shadow:var(--composer-shadow),var(--shadow);
-  font:13.2px/19px 'Segoe UI',system-ui,sans-serif;color:var(--text);
+  font:var(--font-body);color:var(--text);
 }
 #chatLook:not([hidden]) {display:grid;gap:12px;--look-columns:10}
 #chatLook [hidden] {display:none}

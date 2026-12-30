@@ -5,7 +5,7 @@ module.exports = `
 .light {position:absolute;inset:0;border-radius:inherit;pointer-events:none}
 .row > .primary {position:relative}
 .word {
-  flex:none;margin-left:auto;font-size:12px;line-height:16px;font-weight:400;color:var(--muted);
+  flex:none;margin-left:auto;font-weight:400;color:var(--muted);
   white-space:nowrap;font-variant-numeric:tabular-nums;
 }
 .row .primary:has(.word) {padding-right:8px}

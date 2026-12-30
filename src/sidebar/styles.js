@@ -18,6 +18,7 @@ module.exports=`
 }
 * {box-sizing:border-box;min-width:0}
 h2,p {margin:0;padding:0}
+small {font-size:inherit}
 button,input,textarea,select {font:inherit;color:inherit;accent-color:var(--focus)}
 button,label,select,input[type=radio],input[type=checkbox] {cursor:pointer}
 input[type=text],textarea {cursor:var(--cursor-text)}
@@ -49,8 +50,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .head-count[data-tone=urgent] {--raised-fill:color-mix(in srgb,#ee6a42 38%,var(--bg));--raised-hover:color-mix(in srgb,#ee6a42 28%,var(--bg))}
 .row.two-lines {min-height:46px}
 .lines {display:grid;flex:1}
-.lines>* {overflow:hidden;line-height:17px;text-overflow:ellipsis;white-space:nowrap}
-.lines small {font-size:12px;color:var(--muted)}
+.lines>* {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lines small {color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
 #list,#sections,#shelf,#foot {

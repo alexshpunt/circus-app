@@ -1,7 +1,7 @@
 // The bar of the browser and the look of its pages.
 module.exports = `
 .browser .address-box {position:relative;display:flex;flex:1;min-width:60px;margin:0 4px}
-.browser .address {height:26px;margin:0;font-size:13.2px}
+.browser .address {height:26px;margin:0;font:var(--font-body)}
 .browser .address-box:has(.bookmark:not([hidden])) .address {padding-right:28px}
 .browser .address-box .bookmark {position:absolute;inset:2px 2px 2px auto;zoom:1;width:22px;min-width:0;height:22px;padding:0;color:var(--icon)}
 .browser .address-box .bookmark:hover {color:var(--icon-hover)}

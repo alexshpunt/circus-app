@@ -25,21 +25,21 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-body>p {margin:0;color:var(--ink-secondary)}
 .setup-body .login-card,.settings-agent-page .login-card {margin:0}
 .setup-command {position:relative}
-.setup-command pre {margin:0;padding:8px 38px 8px 10px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.setup-command pre {margin:0;padding:8px 38px 8px 10px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-command>.copy-block {position:absolute;top:4px;right:4px}
 .setup-log {--log:176px;position:relative;flex:none;height:0;overflow:hidden;visibility:hidden;border-radius:6px;background:var(--sunken-fill);color:var(--ink-secondary);overscroll-behavior:contain;transition:height .2s ease-out,margin-top .2s ease-out}
 .setup-log.open {height:var(--log);overflow:auto;visibility:visible;box-shadow:var(--sunken-edge)}
 .setup-log:focus-visible {outline:2px solid var(--row-focus);outline-offset:0}
 .setup-log section {padding-bottom:8px}
 .setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font:var(--font-body);font-weight:600}
-.setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-log pre b {color:var(--text);font-weight:400}
 :is(.setup-command,.setup-log) pre,.setup-question>span {font-variant-ligatures:none}
 /* The question and its field stay together at the end of the log, also when the user reads the output above. */
 .setup-log section:has(.setup-question) {padding-bottom:0}
 .setup-question {position:sticky;bottom:0;display:grid;gap:4px;padding:4px 10px 8px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text)}
-.setup-question>span {font:var(--mono-size,11.5px)/19px var(--mono)}
-.setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--mono-size,11.5px)/19px var(--mono);outline:none}
+.setup-question>span {font:var(--font-code)}
+.setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--font-code);outline:none}
 .setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
 .setup-question small {color:var(--muted);font:var(--font-body)}
 .setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:var(--font-body);container-type:size;overflow:hidden}

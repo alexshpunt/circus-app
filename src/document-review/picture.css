@@ -16,7 +16,7 @@
   /* The sharp corner is on the point, so the comment does not cover what it is about. */
   position:absolute;width:26px;height:26px;margin-top:-26px;padding:0;border-radius:50% 50% 50% 0;
   background:#2b6fd6;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;
-  font:600 12px/22px 'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:grab;touch-action:none;
+  font:var(--font-body);font-weight:600;line-height:22px;font-variant-numeric:tabular-nums;cursor:grab;touch-action:none;
 }
 .picture-pin.flip {margin-left:-26px;border-radius:50% 50% 0 50%}
 /* The reaction stands next to the number, on its own plate, because it lies over the picture. */
@@ -41,7 +41,7 @@
 .picture-frame.review-target,.picture-frame.review-current {outline:none}
 .no-comments .comment-hint {display:none}
 .no-comments .picture-page:not(.playing) {cursor:default}
-.picture-hint {position:relative;margin:10px 0 0;color:var(--muted);font-size:12px}
+.picture-hint {position:relative;margin:10px 0 0;color:var(--muted)}
 
 /* Three plates: the tools, the steps and the look of the line. A narrow panel puts the last one in a second row.
    The menus lie over the picture. */

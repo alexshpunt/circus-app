@@ -1,4 +1,4 @@
 /* The tab Usage. Each section has its own styles. */
 #docUsage{font-variant-numeric:tabular-nums}
-#docUsage h3{margin:0 0 6px;font-size:15px;line-height:20px;font-weight:600}
+#docUsage h3{margin:0 0 6px;font:var(--font-title)}
 #docUsage section+section{margin-top:26px}

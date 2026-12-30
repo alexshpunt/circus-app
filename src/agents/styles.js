@@ -1,7 +1,7 @@
 // The state of the agent in the chat: the line of the current step, the question above the message
 // field and the glow of the button of a hidden sidebar.
 module.exports = `
-.now {display:flex;align-items:center;gap:8px;min-height:27px;padding:2px 9px 2px 0;color:var(--muted);line-height:20px}
+.now {display:flex;align-items:center;gap:8px;min-height:27px;padding:2px 9px 2px 0;color:var(--muted)}
 :is(.now,.pop-row,.settings-agent,.sender) .harness {flex:none;width:16px;height:16px;transform-origin:50% 100%}
 :is(.now,.pop-row,.settings-agent,.sender) svg.harness {stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 .now .doing {flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -12,7 +12,7 @@ module.exports = `
 /* The end of the text stays in view and the block never scrolls: the whole text is in the step later. */
 .now-text {
   --inset:0px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
-  max-height:calc(6lh + var(--inset)*2);margin:2px 0 6px 24px;padding:var(--inset) 0;color:var(--muted);line-height:20px;
+  max-height:calc(6lh + var(--inset)*2);margin:2px 0 6px 24px;padding:var(--inset) 0;color:var(--muted);
   white-space:pre-wrap;overflow-wrap:anywhere;animation:now-text 1ms steps(1,start) .3s backwards;
 }
 .now-thought {font-style:italic}
@@ -28,13 +28,13 @@ module.exports = `
 .ask {
   --call:#ffb52e;display:grid;gap:12px;margin-bottom:8px;padding:14px;border-radius:11px;box-shadow:var(--raised-edge);
   background:linear-gradient(color-mix(in srgb,var(--call) 13%,transparent) 0 0),var(--bg);
-  font:13.2px/19px "Segoe UI",system-ui,sans-serif;animation:ring 1.1s ease-in-out 3;
+  font:var(--font-body);animation:ring 1.1s ease-in-out 3;
 }
 .ask strong {font-weight:600}
 .ask :is(strong,p) {margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .ask pre {
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);
-  font:13px/19px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;
+  font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;
 }
 /* The own field of the card. The answer field of a question draws its edge itself. */
 .ask>textarea {

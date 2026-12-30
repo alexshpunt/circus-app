@@ -5,14 +5,14 @@ module.exports = `${require('settings/examples').css}
 .sections-outside .settings-body.settings-body {grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .settings-body {flex:1;min-height:0;display:grid;grid-template-columns:clamp(160px,24cqi,220px) minmax(0,1fr)}
 #settings nav {padding:12px 8px;border-right:1px solid var(--divider)}
-#settings nav h2 {margin:0;padding:0 8px 4px;font-size:13px;line-height:18px;font-weight:400;color:var(--muted)}
+#settings nav h2 {margin:0;padding:0 8px 4px;font:var(--font-body);color:var(--muted)}
 #settings nav button+h2 {margin-top:12px}
 #settings nav button {width:100%;height:32px;font:inherit;text-align:left}
 .settings-page {min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:20px 20px 32px}
 .settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
 .settings-page :is(h2,h3,p,ul) {margin:0}
-.settings-page h2 {font-size:18px;line-height:24px;font-weight:600}
-.settings-page h3 {margin-top:12px;font-size:14px;line-height:20px;font-weight:600}
+.settings-page h2 {font:var(--font-title)}
+.settings-page h3 {margin-top:12px;font:var(--font-body);font-weight:600}
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
@@ -35,10 +35,10 @@ module.exports = `${require('settings/examples').css}
 .settings-value>span:first-child {display:block;overflow:hidden;text-overflow:ellipsis}
 .settings-value>[aria-hidden] {display:grid;height:0;overflow:hidden;visibility:hidden}
 .settings-pick>.chevron {margin-left:auto}
-.settings-pick small {margin-left:8px;color:var(--muted);font-size:13px}
+.settings-pick small {margin-left:8px;color:var(--muted)}
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
-.settings-field>span {font-size:13px;line-height:18px;color:var(--muted)}
+.settings-field>span {color:var(--muted)}
 .settings-field :is(textarea,input) {
   display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;

@@ -40,7 +40,7 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 .crew .dot.s-done .light {background:color-mix(in srgb,var(--fresh) 28%,transparent)}
 .crew .dot.on {background:var(--select)}
 .crew .dot.on:not(.s-needs,.s-failed) .light {background:none}
-.rest {padding:0 4px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rest {padding:0 4px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* The stack. The row covers the cards under it, so its own color must not let them through. */
 .stacked {padding-bottom:calc(var(--edges)*6px)}
@@ -54,5 +54,5 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 .edge.s-needs .light {background:color-mix(in srgb,var(--call) 55%,transparent)}
 .edge.s-failed .light {background:color-mix(in srgb,var(--fault) 32%,transparent)}
 .edge.s-done .light {background:color-mix(in srgb,var(--fresh) 32%,transparent)}
-.count {position:relative;flex:none;margin-left:6px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+.count {position:relative;flex:none;margin-left:6px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
 .current>.count {color:inherit}`;

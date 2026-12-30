@@ -15,21 +15,18 @@ module.exports = function createInbox(store) {
   function clear(all) {
     return {text:`Cleared ${all.length} from the Inbox`,restore:store.clearGroups(all)};
   }
-  const isFree = one => !one.questions.some(store.isSending);
-  /** Where the row leads. */
-  const firstOf = one => store.leftOf(one)[0] ?? one.questions[0];
-  const rowButtons = one => !isFree(one) ? [] : [{icon:'park',name:'Close. The question stays in the chat',run:() => close(one)}];
+  const rowButtons = one => store.isSending(one) ? [] : [{icon:'park',name:'Close. The question stays in the chat',run:() => close(one)}];
   function groupButtons(own) {
-    const free = own.filter(isFree);
+    const free = own.filter(one => !store.isSending(one));
     return free.length ? [{icon:'clear',name:`Clear all ${free.length}. The questions stay in the chats`,run:() => clear(free)}] : [];
   }
   function rowOf(one) {
-    const {id,chat} = one,first = firstOf(one),number = store.leftOf(one).length;
+    const {id,chat,questions:[first]} = one,number = one.questions.length;
     const about = [store.describe(chat)?.name,first.urgent ?? (first.now && 'for now: ' + first.now)].filter(Boolean).join(' · ');
-    const hasFailed = one.questions.some(question => store.faultOf(question) !== undefined);
+    const hasFailed = store.faultOf(one) !== undefined;
     return {buttons:rowButtons(one),id,name:plain(first.prompt),about,chat,state:hasFailed ? 'failed' : store.calls(one) ? 'needs' : undefined,title:plain(first.prompt) + '\n' + about,
       search:one.questions.flatMap(({prompt,options = [],urgent,now}) => [prompt,urgent,now,...options.flatMap(({label,about}) => [label,about])]).filter(Boolean).join(' '),
-      word:hasFailed ? 'Failed' : !number ? 'Sending…' : number > 1 ? number + ' questions' : ''};
+      word:hasFailed ? 'Failed' : store.isSending(one) ? 'Sending…' : number > 1 ? number + ' questions' : ''};
   }
   return {
     title:'Inbox',
@@ -42,7 +39,7 @@ module.exports = function createInbox(store) {
     choose(id) {
       const group = store.groups().find(one => one.id === id);
       // A chat that is gone takes its questions out of the list by itself.
-      if (group) store.goTo(firstOf(group)).catch(() => {});
+      if (group) store.goTo(group.questions[0]).catch(() => {});
     }
   };
 };

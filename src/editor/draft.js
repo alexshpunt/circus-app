@@ -39,6 +39,8 @@ const draftEditor=(()=>{
   const active=()=>document.body.classList.contains('markdown');
   function multiline(){
     if(input.value.includes('\n'))return true;
+    // In a narrow window the placeholder can take several lines, but it is no draft.
+    if(!input.value)return false;
     if(!input.clientWidth)return active();
     return input.scrollHeight>parseFloat(getComputedStyle(input).lineHeight)+1;
   }

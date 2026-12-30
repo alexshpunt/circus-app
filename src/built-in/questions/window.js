@@ -2,7 +2,6 @@
 // Without them there is no button. The button opens the Inbox: a list in the sidebar.
 const createStore = require('./store');
 const createInbox = require('./list');
-const {isAnswered} = require('./text');
 
 module.exports = function startInbox({addButton,addList,toChats,chats,storage}) {
   const button = addButton({name:'Inbox',icon:'inbox',press:() => inbox.open()});
@@ -18,28 +17,23 @@ module.exports = function startInbox({addButton,addList,toChats,chats,storage}) 
     toChats(store);
   }
   /**
-   * With an open Inbox, an answer leads to the next question of its row, then to the next row, and from the last one to
-   * the first. Undefined when there is no other. The way ends when the user went somewhere else before the answer arrived.
-   * questions: all whose answers go now.
+   * With an open Inbox, an answer leads to the next question of the list, and from the last one to the first. Undefined
+   * when there is no other. The way ends when the user went somewhere else before the answer arrived. batch: all groups
+   * whose answers go now.
    */
-  function wayFrom(question, questions) {
+  function wayFrom(group, batch) {
     if (!inbox.isOpen()) return;
-    const given = new Set(questions.map(({key}) => key)),leftOf = group => store.leftOf(group).filter(({key}) => !given.has(key));
-    const row = store.groups().find(group => group.questions.includes(question)),own = new Set(row.questions.map(({key}) => key));
-    const ids = inbox.ids(),at = ids.indexOf(row.id),chosen = inbox.chosen();
+    const ids = inbox.ids(),at = ids.indexOf(group.id),chosen = inbox.chosen(),given = new Set(batch.map(({id}) => id));
     function findNext() {
-      const free = new Map(store.groups().filter(group => leftOf(group).length).map(group => [group.id,group]));
-      // The row gets another ID when the answer to its first question went.
-      const rest = [...free.values()].find(group => group.questions.some(({key}) => own.has(key)));
+      const free = new Map(store.groups().filter(one => !given.has(one.id) && !store.isSending(one)).map(one => [one.id,one]));
       // Those that the search hides come last.
-      return rest ?? free.get([...ids.slice(at + 1),...ids.slice(0,Math.max(at,0)),...free.keys()].find(id => free.has(id)));
+      return free.get([...ids.slice(at + 1),...ids.slice(0,Math.max(at,0)),...free.keys()].find(id => free.has(id)));
     }
     if (!findNext()) return;
     return () => {
       const next = findNext();
-      if (!next || !inbox.isOpen() || inbox.chosen() !== chosen || !chats.isShown(question.chat)) return;
-      const left = leftOf(next);
-      store.goTo(left.find(one => !isAnswered(store.answerOf(one))) ?? left[0],{starts:true}).catch(() => {});
+      if (!next || !inbox.isOpen() || inbox.chosen() !== chosen || !chats.isShown(group.chat)) return;
+      store.goTo(next.questions[0],{starts:true}).catch(() => {});
       inbox.mark(next.id);
     };
   }

@@ -1,7 +1,7 @@
 /* The section Limits of the tab Usage with its example in the settings, and the limit in the line below the message field */
 /* Only the example stands in the chat. */
 #chat .usage-limits h3{margin:0 0 6px}
-.usage-limits h3 small{margin-left:5px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.usage-limits h3 small{margin-left:5px;font:var(--font-body);color:var(--muted)}
 .usage-limits .meter{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0}
 .usage-limits .meter>span:nth-child(2),.usage-limits .meter>small,.usage-limits p{color:var(--muted)}
 .usage-limits .meter>small{grid-column:1/-1;font-size:inherit}
