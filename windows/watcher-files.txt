@@ -11,6 +11,7 @@ src/built-in/index.json
 src/checkout.mjs
 src/committed.mjs
 src/follow.mjs
+src/links/names.js
 src/live.mjs
 src/publisher.mjs
 src/real/attachments.mjs

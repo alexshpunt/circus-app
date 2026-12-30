@@ -1,22 +1,32 @@
-// Opens files in the programs of the user. The files are in WSL, the programs are those of Windows. A Linux path gets
-// its Windows form for them.
+// Opens files in the programs of the user, which are those of Windows. A file in WSL gets its Windows path for them.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { realpath } from 'node:fs/promises';
 import { delimiter, join, win32 } from 'node:path';
+import names from '../links/names.js';
 
 // Each of them has a command that also opens a file of WSL.
 const EDITORS = {'VS Code':'code',Cursor:'cursor',Zed:'zed'};
+// On Windows the command is a script, which Node cannot start without a shell. So its program starts, which is above the
+// folder of the script on the PATH.
+const EDITORS_OF_WINDOWS = {'VS Code':['../Code.exe'],Cursor:['../../../Cursor.exe','../Cursor.exe'],Zed:['zed.exe','../Zed.exe']};
 // Windows runs these instead of showing them. An agent can name such a file, so no press may start it.
 const PROGRAMS = /\.(exe|com|bat|cmd|ps1|psm1|js|jse|mjs|vbs|vbe|wsf|wsh|hta|msi|scr|pif|lnk|url|reg|jar|py|pyw|sh|rb|pl|cpl|msc|appref-ms)$/i;
 const START_MS = 10_000;
 
-const isIn = (folder,command) => existsSync(join(folder,command));
-const installed = path => Object.keys(EDITORS).filter(name => path.split(delimiter).some(folder => folder && isIn(folder,EDITORS[name])));
+/** Returns the programs by the names of the editors that are on the PATH. */
+function findEditors(path, isWindows) {
+  const folders = path.split(delimiter).filter(Boolean),find = files => folders.flatMap(folder => files.map(file => join(folder,file))).find(existsSync);
+  return Object.fromEntries(Object.entries(isWindows ? EDITORS_OF_WINDOWS : EDITORS).flatMap(([name,files]) => {
+    const program = find([files].flat());
+    return program ? [[name,isWindows ? program : EDITORS[name]]] : [];
+  }));
+}
 
 const failed = (program, error) => new Error(`Cannot start ${program}: ${error.message}`);
 function run(program, args) {
   return new Promise((done,fail) => {
-    const child = spawn(program,args,{stdio:['ignore','pipe','ignore'],timeout:START_MS});
+    const child = spawn(program,args,{stdio:['ignore','pipe','ignore'],timeout:START_MS,windowsHide:true});
     let output = '';
     child.stdout.on('data',part => {output += part});
     child.on('error',error => fail(failed(program,error)));
@@ -45,10 +55,17 @@ $length = 1024
 $answer = $shell::AssocQueryString($IgnoreUnknown, $ProgId, $extension, $null, (New-Object Text.StringBuilder $length), [ref]$length)
 if ($answer -eq $NoAssociation) { 'none' } else { 'known' }`;
 
-export function createPrograms({start = launch,read = run,path = process.env.PATH ?? ''} = {}) {
+/** isWindows: the files are on Windows too, and not in WSL. */
+export function createPrograms({start = launch,read = run,path = process.env.PATH ?? '',isWindows = process.platform === 'win32'} = {}) {
   // Of a link this is the path of its target.
-  const windowsPath = file => read('wslpath',['-w',file]);
-  const edit = (editor,{file,line}) => start(EDITORS[editor],line ? ['--goto',`${file}:${line}`] : [file]);
+  const windowsPath = file => isWindows ? realpath(file) : read('wslpath',['-w',file]);
+  const editors = () => findEditors(path,isWindows);
+  function edit(editor,{file,line}) {
+    // One that is gone meanwhile says so when it starts.
+    const program = editors()[editor] ?? EDITORS[editor],name = names.shown(file);
+    // Zed takes the line without a word before it.
+    return start(program,line ? [...editor === 'Zed' ? [] : ['--goto'],`${name}:${line}`] : [name]);
+  }
   async function hasProgram(file) {
     const extension = win32.basename(file).match(/\.[^.]+$/)?.[0];
     if (!extension) return false;
@@ -57,7 +74,7 @@ export function createPrograms({start = launch,read = run,path = process.env.PAT
   }
   return {
     /** What the menu of a file has to know about it. */
-    facts:file => ({runs:PROGRAMS.test(file),editors:installed(path)}),
+    facts:file => ({runs:PROGRAMS.test(file),editors:Object.keys(editors())}),
     /** Without `app` the file opens in its program of Windows. `editor` opens it when Windows has none. */
     async open({file,app,line,editor}) {
       if (app) return edit(app,{file,line});

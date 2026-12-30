@@ -112,7 +112,7 @@ function actionResult(action,inside){
 function actionRow(action,mixed){
   const failed=actionFailed(action),body=actionBody(action,true);
   const target=actionTarget(action),file=['edit','write','read'].includes(action.kind);
-  const folder=file&&target.includes('/')?target.slice(0,target.lastIndexOf('/')):'';
+  const folder=file?require('links/names').folderOf(target):'';
   const fate=fileFate(action),said=fate&&`<span class="fate">${fateWords[fate][0]}${fate==='renamed'?' from '+esc(fileName(action.from)):''}</span>`;
   const facts=action.error?`<span class="errc">${esc(action.error.split('\n')[0])}</span>`:[said,esc(folder),esc(actionScope(action))].filter(Boolean).join(' · ');
   const row=`${mixed?`<span class="verb">${esc(actionVerb(action))}</span>`:''}<strong${file&&target?` data-path="${esc(target)}"`:''}>${esc(file?fileName(target):target)}</strong>${body?chevron():''}

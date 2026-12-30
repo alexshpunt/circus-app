@@ -1,9 +1,8 @@
 // The rows of the tree for the files of a real chat. A folder gets its rows when it opens. A search looks at all
 // names of the project and shows the best of them.
+const {nameOf,folderOf} = require('links/names');
 const MOST_FOUND = 200;
 
-const nameOf = path => path.split('/').at(-1);
-const folderOf = path => path.split('/').slice(0,-1).join('/');
 
 /** `fileOf` gives the one object of a file by its path. `change` puts the rows into the tree. */
 module.exports = function createDiskTree({disk,fileOf,change}) {

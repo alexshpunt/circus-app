@@ -1,6 +1,7 @@
 // Open a file or a folder in another program: the button in the bar of Files and the menu of a row in a tree.
 // The examples start no program and say what the product would open. For a file of a real chat, `system` does the work.
 const ownColors = require('own-colors');
+const {nameOf,shown} = require('links/names');
 
 module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,esc,toast,copy,folder,system,more = () => []}) {
   const apps = require('files/apps')();
@@ -13,7 +14,6 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
       else buttons.delete(button);
     }
   }
-  const nameOf = path => path.split(/[\\/]/).filter(Boolean).at(-1) || path;
   // The default app has the sign of the file, because the file chooses it.
   const icon = name => name ? apps.logo(name) || composerIcon('window') : ownColors(composerIcon('file'));
   const row = (name,lead,run,more) => ({name,lead,run,...more});
@@ -45,7 +45,7 @@ module.exports = function createOpenWith({Pop,ico,composerIcon,textIcon,chevron,
     paintAll();
   }
   function fullPath({path,project:found}) {
-    if (found) return path;
+    if (found) return shown(path);
     const base = folder(), slash = base.includes('\\') ? '\\' : '/';
     return path ? base.replace(/[\\/]$/,'') + slash + path.replaceAll('/',slash) : base;
   }

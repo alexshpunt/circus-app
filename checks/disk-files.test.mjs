@@ -98,6 +98,16 @@ test('finds the file that a document names', () => {
   for (const href of ['https://example.com/a.md','//example.com/a.md','#top','mailto:ada@example.com']) assert.equal(from('a.md',href),undefined);
 });
 
+test('finds the file that a document on Windows names', () => {
+  const pathFrom = loadModule('links/path'),from = (name,href) => pathFrom(name,href,'C:/Мои проекты');
+  assert.equal(from('docs/a.md','../план%20работы.md'),'план работы.md');
+  assert.equal(from('docs/a.md','img%5Cb.png'),'docs/img/b.png');
+  assert.equal(from('a.md','c:\\Мои проекты\\src\\a.md'),'src/a.md');
+  assert.equal(from('a.md','D:/lib/b.md'),'D:/lib/b.md');
+  assert.equal(from('C:/lib/b.md','c.md'),'C:/lib/c.md');
+  assert.equal(from('a.md','https://example.com/a.md'),undefined);
+});
+
 test('does not read a file that is too large for its place', async () => {
   const {disk,asked} = diskOf(Buffer.alloc(PART_BYTES * 3));
   assert.equal(await disk.blob('film.mp4',PART_BYTES * 2),null);

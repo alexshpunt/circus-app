@@ -554,7 +554,7 @@ const embeds=require('embeds/index')({
   },
   async openFile(name){
     const found=await filesOf().find(name);
-    if(found)filesReview.openFile({name:found.path.split('/').at(-1),...found});
+    if(found)filesReview.openFile({name:require('links/names').nameOf(found.path),...found});
     else toast(`No file ${name}`);
   },
   fill(values){

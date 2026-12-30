@@ -1,11 +1,12 @@
 // The path that the user types in the dialog for a folder. A machine with Windows has other lines between the names.
+const {shown} = require('links/names');
 const lineOf = path => /^[a-z]:/i.test(path) ? '\\' : '/';
 
 /** The whole path of what the user typed. A name alone is in the home. */
 function wholeOf(text) {
   const typed = text.trim();
   if (!typed || typed === '~') return '~/';
-  return /^(?:[~/]|[a-z]:)/i.test(typed) ? typed : '~/' + typed;
+  return /^(?:[~/]|[a-z]:)/i.test(typed) ? shown(typed) : '~/' + typed;
 }
 /** The folder up to the last line, and the start of the next name. */
 function partsOf(path) {
