@@ -31,6 +31,7 @@ function changeFromOutside(changes) {
   // What the tree cannot show is no change of this window.
   startOperations();
   watchOperation?.({name:'Outside',changes});
+  clowns?.expire();
   render();
   patchAgents();
   openLater(fresh);

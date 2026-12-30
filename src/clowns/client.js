@@ -102,6 +102,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
       });
     }
   }
+  /** The list brought rows of another window. What it brought is late no more, so the user can choose the old value again. */
+  function expire() {
+    for (const row of rows()) for (const key of OWN) isOutdated(row,key);
+  }
   /** The user deleted the clown. Its folder stays. */
   async function remove(id) {
     doomed.add(id);
@@ -114,7 +118,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,remove,isHere:() => isHere,records:() => [...records.values()],
+  return {read,tell,expire,remove,isHere:() => isHere,records:() => [...records.values()],
     async create(about) {
       const record = await request('POST',PATH,about);
       records.set(record.id,record);

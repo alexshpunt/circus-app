@@ -100,7 +100,7 @@ test('a window does not undo what another one changed before the list tells it',
   await settle();
   assert.deepEqual(core.sent,[]);
   row.name = 'Pepe';
-  client.tell();
+  client.expire();
   row.name = 'Pip';
   client.tell();
   await settle();

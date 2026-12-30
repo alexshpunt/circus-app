@@ -105,15 +105,14 @@ function finishDrag(commit) {
   else if (commit && place) workspace.join(item.id,place);
 }
 root.addEventListener('pointerdown',event => {
-  // A clown has no other place.
-  if (event.target.closest?.('#clowns')) return;
   if (drag?.keyboard) finishDrag(false);
   suppressClick = false;
   const button = event.target.closest('#tree .primary:not(.renaming)');
   if (!button || event.button !== 0 || !event.isPrimary) return;
   if (event.pointerType === 'touch' && !event.target.closest('.name,svg,img')) return;
   const item = rowItem(button);
-  if (item.parked || item.type === 'history') return;
+  // A clown has no other place.
+  if (item.parked || isClown(item) || item.type === 'history') return;
   drag = {pointer:event.pointerId,item,x:event.clientX,y:event.clientY};
 });
 root.addEventListener('pointermove',event => {
