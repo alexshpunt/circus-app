@@ -46,6 +46,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   let replaying = false,dated = true;
   // The agent wrote its reply or stopped, so the next message begins something new.
   let replied = false;
+  // The agent told that it rests. An extension can still ask something then.
+  let isIdle = false;
   // The agent began to work while messages wait for it. Either one of them starts a turn, or the last turn goes on.
   let begins = false;
   const stamp = () => dated ? clockText(now) : '';
@@ -60,6 +62,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     request:undefined,
     // The steps that got a line and are not drawn with it yet.
     lined:[],
+    // The answers to requests that ended without the user: {id, result}. The chat sends them, and nobody else does.
+    owed:[],
     // Where the agent can fork the session or take it back.
     cursors:createCursors(),
     // The chat has a replay of the conversation or all of it.
@@ -105,7 +109,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     return turn;
   }
   function work(turn) {
-    begins = false;
+    begins = isIdle = false;
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
@@ -288,7 +292,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     callTurns.set(call.id,last());
   }
   function takeState({state,stopReason,error,background}) {
-    steps.background.setListed(background);
+    steps.background.setListed(background,now);
+    isIdle = state === 'idle';
     // The work ended with the close.
     if (session.closing) return;
     if (state === 'running' && !isStateOld && !isBusy()) silence.begin(now);
@@ -415,6 +420,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     tool_call_content_chunk:update => steps.addContent(update,now),
     terminal_update:update => steps.updateTerminal(update,now),
     terminal_output_chunk:steps.addOutput,
+    subagent_update:update => steps.background.takeSubagent(update,now),
     state_update:takeState,
     replay_complete:endReplay,
     cursor_update:session.cursors.take,
@@ -450,8 +456,16 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       turn.waits = session.request.waits();
     } else if (turn.waits) {
       delete turn.waits;
-      turn.working = true;
+      turn.working = !isIdle;
     }
+  }
+  // The agent does not wait for the user any more. It still gets an answer, because each request has one.
+  function closeRequest(request, result) {
+    if (!request) return;
+    silence.begin(now);
+    questions.delete(request.id);
+    session.owed.push({id:request.id,result});
+    showRequest();
   }
   function requestAnswered(request, result) {
     silence.begin(now);
@@ -471,7 +485,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     const isHeard = isBusy() && !turn.waits && !session.compaction && !turn.starting && !turn.sending
       && !isAway && !session.exited && !session.lost && !session.closing;
     const quiet = isHeard ? silence.quietAt(now,() => {
-      const step = turn.tools.findLast(({live}) => live);
+      const step = turn.tools.findLast(({live,agentId}) => live && !steps.background.has({id:agentId}));
       return step && steps.runningIn(step);
     }) : undefined;
     if (JSON.stringify(quiet) === JSON.stringify(turn.quiet)) return false;
@@ -495,6 +509,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   function fromPage(message) {
     const {id,method,params} = message;
     if (!method) {
+      session.owed = session.owed.filter(own => own.id !== id);
       const request = questions.get(id);
       if (request) requestAnswered(request,message.result);
     } else if (method === 'session/cancel') cancelling = isBusy();
@@ -528,8 +543,18 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       return;
     }
     if (isRequest(method)) {
-      questions.set(id,readRequest(message));
+      // The request can tell more about its call than the updates before it.
+      if (params.subject?.type === 'tool_call') takeCall(params.subject.toolCall);
+      questions.set(id,readRequest(message,{folder,askedBy:steps.askedBy}));
       return showRequest();
+    }
+    if (method === '$/cancel_request') {
+      const request = questions.get(params.requestId);
+      return closeRequest(request,request?.cancelled);
+    }
+    if (method === 'elicitation/complete') {
+      const request = [...questions.values()].find(({link}) => link !== undefined && link === params.elicitationId);
+      return closeRequest(request,request?.completed);
     }
     if (method === '_app.circus/outbox') {
       session.paused = params.isPaused;
@@ -567,6 +592,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (session.replays) session.whole = session.replays = false;
     endReplay();
     const busy = isBusy();
+    session.owed = [];
     session.exited = true;
     steps.background.forget();
     // The work ended with the close. A message from after it waits for the next start of the agent.

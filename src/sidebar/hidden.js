@@ -6,14 +6,19 @@ const holdsHidden = item => !item.parked && (item.hidden || item.type !== 'topic
 const hiddenIn = place => rowsIn(place).filter(holdsHidden);
 // A helper goes with its owner, so only a row of its own can hide and come back.
 const canShow = item => isHidden(item) && !item.parked && standsAlone(item);
-const runsTerminal = chat => !!windows.get(chat)?.demo?.terminals().some(({isRunning}) => isRunning);
+const runningIn = chat => windows.get(chat)?.demo?.terminals().filter(({isRunning}) => isRunning) ?? [];
+// What an agent runs in the background can also be a tool or a subagent. Nothing if nothing runs.
+function backgroundWords(chat) {
+  const running = runningIn(chat);
+  return !running.length ? '' : running.every(({kind}) => kind) ? 'works in the background' : 'runs a terminal';
+}
 
 // Only what rests can go. Answers why a chat or a project must stay in sight.
 function keepsInSight(item) {
   if (item.type === 'group') return topics(item).some(keepsInSight) ? 'Has active agents' : '';
   if (item.launching || item.forking) return 'Starts now';
   return {working:'Works now',needs:'Waits for you'}[asksInReply(item) ? 'needs' : item.agent?.state]
-    ?? (helpersOf(item).length ? 'Has helpers' : runsTerminal(item) ? 'Runs a terminal' : '');
+    ?? (helpersOf(item).length ? 'Has helpers' : backgroundWords(item).replace(/^./,letter => letter.toUpperCase()));
 }
 function hide(item) {
   operation('Hide');

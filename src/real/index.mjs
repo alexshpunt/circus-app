@@ -64,11 +64,9 @@ export class JournalIndex {
     if (isEnd(line)) return this.#keepEnd(line);
     if (!message) return [];
     const opening = message.method === undefined && this.#takeRequest(agent,message.id);
-    const session = opening ? opening.session ?? message.result?.sessionId : message.params?.sessionId;
+    const session = opening ? opening.session ?? message.result?.sessionId : message.params?.sessionId ?? this.#endQuestion(line);
     if (message.method === undefined) this.#learn(agent,message);
     else if (message.id !== undefined) this.#requests.set(sessionKey(agent,message.id),{session,line});
-    // The agent does not wait for the answer any more.
-    if (message.method === '$/cancel_request' && line.direction === 'from_agent') this.#takeRequest(agent,message.params.requestId);
     const update = message.params?.update;
     if (update?.sessionUpdate === 'config_option_update') this.#know(agent,{options:update.configOptions});
     if (update?.sessionUpdate === 'session_info_update') this.#knowAudio(agent,update._meta?.[AUDIO]);
@@ -97,7 +95,10 @@ export class JournalIndex {
   #cut(own, count, stays = () => true) {
     const gone = own.lines.slice(0,count);
     for (const line of gone.slice(own.single)) this.#grow(own,-this.#sizes.get(line));
-    const isOpen = line => this.#requests.get(sessionKey(line.agent,line.message.id))?.line === line;
+    const isOpen = line => {
+      const request = this.#requests.get(sessionKey(line.agent,line.message.id));
+      return request?.line === line && !request.isOver;
+    };
     const lasting = findLasting(gone,isOpen).filter(stays);
     own.lines = lasting.concat(own.lines.slice(count));
     own.single = lasting.length;
@@ -107,6 +108,19 @@ export class JournalIndex {
     this.#size += size;
   }
 
+  /**
+   * The agent ends its own question. Such a line names only the question, so this returns its session. The question stays
+   * here until its answer comes, because the answer names no session either.
+   */
+  #endQuestion({agent,direction,message:{method,params}}) {
+    if (direction !== 'from_agent') return;
+    let request;
+    if (method === '$/cancel_request') request = this.#requests.get(sessionKey(agent,params.requestId));
+    else if (method === 'elicitation/complete') request = [...this.#requests.values()].find(({line}) =>
+      line.agent === agent && line.message.method === 'elicitation/create' && line.message.params.elicitationId === params.elicitationId);
+    if (request) request.isOver = true;
+    return request?.session;
+  }
   #takeRequest(agent, id) {
     const key = sessionKey(agent,id),request = this.#requests.get(key);
     this.#requests.delete(key);

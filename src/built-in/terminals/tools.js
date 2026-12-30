@@ -1,4 +1,5 @@
 // The buttons of one terminal, in its last line.
+const {stopWords} = require('./text');
 
 /** act: {showStep(id), stop(id), moveOut(id)}. moveOut is absent in a tab of its own. Returns {nodes, paint(terminal, state)}. */
 module.exports = function createTools({kit,act}) {
@@ -19,6 +20,8 @@ module.exports = function createTools({kit,act}) {
       step.hidden = !terminal.call;
       stop.hidden = !terminal.isRunning || !terminal.canStop;
       stop.disabled = isStopping;
+      stop.title = stopWords(terminal);
+      stop.setAttribute('aria-label',stop.title);
     }
   };
 };

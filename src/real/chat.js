@@ -155,12 +155,23 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       // The clock of another machine can be wrong by minutes.
       behind = Date.now() - Date.parse(line.time);
       conversation.take(line);
+      answerOwed();
       followFolder();
       if (conversation.lost && !lost) resume();
       meet();
       endWait();
       changed();
     });
+  }
+
+  function answerOwed() {
+    for (const {id,result} of conversation.takeOwed()) link().answer(state.harness,id,result);
+  }
+  // ACP has another way to stop each kind of work in the background.
+  function stopInBackground(id) {
+    const kind = conversation.terminals().find(own => own.id === id)?.kind;
+    if (kind === 'subagent') return link().notify(state.harness,'session/cancel',{sessionId:id});
+    return kind === 'call' ? ask('tool_call/cancel',{toolCallId:id}) : ask('terminal/cancel',{terminalId:id});
   }
 
   function endWait() {
@@ -546,7 +557,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       attach:(id, screen) => own.has(id) ? own.attach(id,screen) : conversation.attachTo(id,screen) ?? attachTo(link(),id,screen,() => conversation.terminals().some(one => one.id === id && one.isRunning)),
       start:own.start,
       look:own.look,
-      stop:id => own.has(id) ? own.stop(id) : ask('terminal/cancel',{terminalId:id})
+      stop:id => own.has(id) ? own.stop(id) : stopInBackground(id)
     },
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
@@ -671,6 +682,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         followFolder();
         lines.forEach(keepLine);
         follow();
+        answerOwed();
         // The agent ended here, and another program continued the session. The journal does not have that part.
         const continued = conversation.exited && Date.parse(updatedAt) > Date.parse(lines.at(-1)?.time);
         if (continued) conversation.whole = false;

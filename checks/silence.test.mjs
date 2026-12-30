@@ -99,6 +99,17 @@ test('what extensions, the host and terminals in the background tell is no news 
   assert.deepEqual(look(),silent(3));
 });
 
+test('a tool in the background is no news of the agent and not the call that runs now',() => {
+  const {after,look,update} = chat();
+  update('tool_call_update',command('c1','npm run watch'));
+  update('state_update',{state:'running',background:[{type:'tool_call',toolCallId:'c1'}]});
+  after(90);
+  update('tool_call_content_chunk',{toolCallId:'c1',content:{type:'content',content:text('Built')[0]}});
+  update('terminal_output_chunk',{terminalId:'c1',data:btoa('Built\n')});
+  assert.deepEqual(after(89).look(),WORKS);
+  assert.deepEqual(after(1).look(),silent(3));
+});
+
 test('a wait that the agent told is not silence',() => {
   const retry = chat();
   retry.update('notice',{severity:'warning',title:'Trying again in 600 s, 1 of 3'});
@@ -124,6 +135,10 @@ test('a wait that the agent told is not silence',() => {
   question.line('to_agent',{id:8,result:{action:'accept',content:{answer:true}}});
   assert.deepEqual(question.after(179).look(),WORKS,'the silence begins with the answer');
   assert.deepEqual(question.after(1).look(),silent(3));
+
+  question.line('from_agent',{id:9,method:'elicitation/create',params:{message:'Sure?',mode:'form',requestedSchema:{type:'object',properties:{answer:{type:'boolean'}}}}});
+  question.after(600).line('from_agent',{method:'$/cancel_request',params:{requestId:9}});
+  assert.deepEqual(question.look(),WORKS,'it begins again when the agent takes its question back');
 });
 
 test('a message of the user does not end the silence, and new work begins without it',() => {

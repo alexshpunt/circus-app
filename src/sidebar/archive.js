@@ -89,7 +89,7 @@ const busyWith = item => ({working:'is still working',needs:'waits for your answ
 function workOf(item) {
   // An agent without a process has stopped. Its last turn can still say that it works, after a restart of the window.
   if (item.parked || !item.awake) return '';
-  const busy = busyWith(item) ?? (asksInReply(item) ? 'waits for your answer' : runsTerminal(item) ? 'runs a terminal' : '');
+  const busy = busyWith(item) ?? (asksInReply(item) ? 'waits for your answer' : backgroundWords(item));
   if (busy) return busy;
   // After a start of the window an agent can work before its chat hears of it.
   return shell.isReal(item) && !openedChats.has(item.id) ? 'is not connected yet and can have work in progress' : '';

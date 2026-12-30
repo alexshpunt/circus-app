@@ -68,7 +68,7 @@ The comments became an extension on 2026-12-28. They need these calls:
 
 The terminals of the agent added these on 2026-12-27:
 
-- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal, shows the terminal itself with `attach` and stops it. The event `terminals` tells about a change.
+- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal, shows the terminal itself with `attach` and stops it. A tool call or a subagent in the background is in the list too, and its `kind` tells it apart. The event `terminals` tells about a change.
 - `chat.showStep` goes to the step of the chat that started something.
 
 Workflow added these on 2026-12-28:

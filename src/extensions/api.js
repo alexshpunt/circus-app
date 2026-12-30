@@ -395,6 +395,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
        * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. readOnly:
        * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
        * with the end of its output, and stop(id) when the agent took it.
+       * kind: absent for a terminal, "call" for a tool call and "subagent" for a subagent in the background. Such work has an
+       * outcome in place of exit: "completed", "failed" or "stopped".
        * isOwn: the user started it, and the agent does not hear of it. start(id) starts one more with this UUID, in the folder and
        * on the machine of the chat, and resolves when it is in the list. It is not there any more after its shell ended without a failure.
        * attach(id, screen) shows the terminal itself. screen: {cols, rows, clear(), show(output), size({cols, rows}),
