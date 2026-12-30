@@ -8,10 +8,10 @@ function workedFor(item) {
 function tipWords(item) {
   const {waits,fault,said,question} = item.agent ?? {};
   if (asksInReply(item)) return question ?? said;
-  return fault ?? (waits && !waits.command ? waits.text : said);
+  return fault ?? (waits?.answers ? waits.text : said);
 }
 function tipState(item) {
-  const mark = agentState(item),isPermission = mark === 'needs' && !!item.agent?.waits?.command;
+  const mark = agentState(item),waits = item.agent?.waits,isPermission = mark === 'needs' && !!waits && !waits.answers;
   return isPermission || !['needs','failed'].includes(mark) ? aboutOf(item) : stateWord(mark);
 }
 /** source: the chat below this one that has the state, for a helper in a folded chat. */

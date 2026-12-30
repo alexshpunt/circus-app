@@ -1,21 +1,29 @@
 // What an agent asks the user: a permission or a form with questions. Each open request gives the
 // text and the buttons for the chat, and turns the choice of the user into the answer of the protocol.
 const CANCELLED = {outcome:{outcome:'cancelled'}};
-const DECLINED = {action:'cancel'};
+const DECLINED = {action:'cancel'},OPENED = {action:'accept'};
 
-function permissionRequest({title,description,subject,options}) {
-  const call = subject?.toolCall ?? {};
-  const command = call.rawInput?.command ?? call.title ?? description ?? title;
-  const nameOf = id => options.find(({optionId}) => optionId === id);
+const trimmed = folder => folder.replace(/(?<=.)\/$/,'');
+// What the user allows: a command, or what another tool does. A subject of a kind that we do not know leaves only the text.
+function subjectOf(subject, {askedBy,folder}) {
+  if (subject?.type === 'tool_call') return askedBy(subject.toolCall.toolCallId) ?? {};
+  if (subject?.type !== 'command') return {};
+  const {command,cwd} = subject;
+  return {command,...(cwd && trimmed(cwd) !== trimmed(folder) && {place:cwd})};
+}
+function permissionRequest({title,description,subject,options}, context) {
+  const {command,about,place} = subjectOf(subject,context);
+  const text = [title,description,place && 'In ' + place].filter(Boolean).join('\n\n');
+  const kindOf = id => options.find(({optionId}) => optionId === id)?.kind;
   return {
-    callId:call.toolCallId,
-    waits:() => ({text:title,command:Array.isArray(command) ? command.join(' ') : command,choices:options.map(({name}) => name)}),
+    callId:subject?.toolCall?.toolCallId ?? subject?.toolCallId,
+    waits:() => ({text,...(command && {command}),...(about && about !== title && {about}),choices:options.map(({name}) => name)}),
     answer(text) {
       const option = options.find(({name}) => name === text);
       return option && {outcome:{outcome:'selected',optionId:option.optionId}};
     },
     cancelled:CANCELLED,
-    denied:({outcome}) => !!nameOf(outcome?.optionId)?.kind.startsWith('reject'),
+    denied:({outcome}) => !!kindOf(outcome?.optionId)?.startsWith('reject'),
     note:() => ''
   };
 }
@@ -53,21 +61,26 @@ function fillField(content, {name,list,choices,number,own}, text) {
   }
 }
 function questionRequest(params) {
-  const fields = params.mode === 'url' ? [] : readFields(params),content = {},said = [];
+  const {mode = 'form'} = params,fields = mode === 'form' ? readFields(params) : [],content = {},said = [];
   let at = 0;
   return {
+    ...(mode === 'url' && {link:params.elicitationId}),
     waits() {
+      // Nobody can fill in a form of a kind that we do not know.
+      if (!['form','url'].includes(mode)) return {text:params.message,answers:['Cancel']};
       if (!fields.length) return {text:[params.message,params.url].filter(Boolean).join(' '),answers:['Continue','Cancel']};
       const {text,choices} = fields[at];
       return {text,answers:choices.map(({label}) => label)};
     },
     // Nothing yet when the form has more questions.
     answer(text) {
-      if (!fields.length) return text === 'Cancel' ? DECLINED : {action:'accept',content};
+      if (!fields.length) return text === 'Cancel' ? DECLINED : mode === 'url' ? OPENED : {action:'accept',content};
       fillField(content,fields[at],text);
       return ++at < fields.length ? undefined : {action:'accept',content};
     },
     cancelled:DECLINED,
+    // The user did at the link what the agent asked for.
+    completed:OPENED,
     denied:() => false,
     // The question and the answer stay in the conversation.
     note({content}) {
@@ -83,5 +96,6 @@ function questionRequest(params) {
 const readers = {'session/request_permission':permissionRequest,'elicitation/create':questionRequest};
 module.exports = {
   isRequest:method => method in readers,
-  readRequest:({id,method,params}) => ({id,...readers[method](params)})
+  /** context: {folder, askedBy(id)}. askedBy: what the call with this ID does, as {command} or {about}. */
+  readRequest:({id,method,params}, context) => ({id,...readers[method](params,context)})
 };

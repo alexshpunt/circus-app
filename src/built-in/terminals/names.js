@@ -1,5 +1,5 @@
 // The bar of the tab Terminals: a name for each terminal that runs, a button for one more, and a menu for those that ended.
-const {nameOf,factsOf} = require('./text');
+const {nameOf,factsOf,hasFailed} = require('./text');
 
 /**
  * act: {choose(id, takesFocus), menuOf(id), clear(), start(), end(id)}. end: the user closes one of their own.
@@ -74,7 +74,7 @@ module.exports = function createNames({kit,act}) {
       drawn = key;
       const hadFocus = names.contains(document.activeElement);
       names.replaceChildren(...shown.map(terminal => {
-        const {id,isRunning,exit,command,isOwn} = terminal,isCurrent = id === current;
+        const {id,isRunning,command,isOwn} = terminal,isCurrent = id === current;
         // The agent still needs its own ones, so only those of the user have a cross.
         const node = createTab({closes:!!isOwn}),[button,dismiss] = node.children;
         nameTab(node,nameOf(terminal),isOwn ? kit.icon('terminal') : '');
@@ -83,7 +83,7 @@ module.exports = function createNames({kit,act}) {
         button.title = isOwn ? 'Your own terminal. The agent does not hear of it.' : command;
         if (dismiss) dismiss.title = isRunning ? 'End this terminal' : 'Close';
         dismiss?.setAttribute('aria-label',dismiss.title);
-        button.setAttribute('aria-label',nameOf(terminal) + (isOwn ? ', yours' : '') + (isRunning ? '' : exit ? ', failed' : ', ended'));
+        button.setAttribute('aria-label',nameOf(terminal) + (isOwn ? ', yours' : '') + (isRunning ? '' : hasFailed(terminal) ? ', failed' : ', ended'));
         return node;
       }));
       ended.hidden = !over.length;

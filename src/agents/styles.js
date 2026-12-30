@@ -30,7 +30,7 @@ module.exports = `
   background:linear-gradient(color-mix(in srgb,var(--call) 13%,transparent) 0 0),var(--bg);
   font:13.2px/19px "Segoe UI",system-ui,sans-serif;animation:ring 1.1s ease-in-out 3;
 }
-.ask strong {font-weight:600;overflow-wrap:anywhere}
+.ask strong {font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
 .ask pre {
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);
   font:13px/19px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;

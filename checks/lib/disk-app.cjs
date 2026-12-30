@@ -63,6 +63,9 @@ function playApp({reply,extensions,talks:first,part}) {
   // The output of each terminal by its ID, and the terminals that the user stopped.
   window.outputs = {};
   window.stopped = [];
+  // The sessions that the page stopped, and its answers to the requests of the agent.
+  window.cancelled = [];
+  window.answers = [];
   // The terminals that the user started: {chat, folder, machine}.
   window.started = [];
   // The terminals of the user. They outlive the page, as those in the core do.
@@ -187,14 +190,16 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
+    if (message.op === 'send' && !message.message.method) window.answers.push(message.message);
+    if (message.op === 'send' && message.message.method === 'session/cancel') window.cancelled.push(message.message.params.sessionId);
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32000,message}}),300,window.fails);
     line(session,'to_agent',message.message);
     if (method === 'session/prompt') window.prompts.push(params.prompt.map(({text}) => text ?? '').join('\n'));
-    if (method === 'terminal/cancel') {
-      window.stopped.push(params.terminalId);
+    if (['terminal/cancel','tool_call/cancel'].includes(method)) {
+      window.stopped.push(params.terminalId ?? params.toolCallId);
       return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
     }
     if (method === 'session/resume') for (const update of [
@@ -212,6 +217,8 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.type === 'agents') setTimeout(answer,0,message.message);
   };
   window.playApp = answer;
+  /** A message of the agent that is no update, such as a request. */
+  window.ask = (session, message) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});
   window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});
   window.say = (session, words, machine) => {

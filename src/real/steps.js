@@ -26,7 +26,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   const written = new Set();
   // The calls that came this way and still run.
   const streamed = new Set();
-  const background = createBackground({terminals,callOf,toClock,commandOf:call => describe(call)[0].command});
+  const background = createBackground({terminals,calls,callOf,toClock,commandOf:call => describe(call)[0]?.command});
 
   function terminal(id) {
     if (!terminals.has(id)) terminals.set(id,{output:'',decoder:new TextDecoder()});
@@ -40,6 +40,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     calls.set(call.id,call);
     if (!known) join(call,calls.get(update._meta?.[PARENT]));
     for (const [name,value] of Object.entries(update)) if (value !== null) call[name] = value;
+    // Nobody can stop it any more.
+    if (update.capabilities === null) call.capabilities = undefined;
     if (ENDED.includes(call.status)) call.end ??= at;
     const chunk = update._meta?.[INPUT_CHUNK];
     if (chunk) {
@@ -104,8 +106,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   function refresh(call) {
-    const live = !call.end,input = inputOf(call),own = call.children ? [] : describe(call);
-    const durationMs = call._meta?.[DURATION] ?? (call.step.t ? call.end - call.at : undefined);
+    const live = !call.end && !call.left,end = call.end ?? call.left,input = inputOf(call),own = call.children ? [] : describe(call);
+    const durationMs = call._meta?.[DURATION] ?? (call.step.t ? end - call.at : undefined);
     call.actions = call.children ? call.children.flatMap(({actions}) => actions) : own;
     // Inside a script, an action has no step that could tell these.
     if (call.parent && !call.children) call.actions = own.map(action => ({
@@ -117,12 +119,13 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       result,exit:own[0]?.exit,input:live ? mainText(input) : undefined,
       ...(isScript && {source:input.code ?? ''}),
       ...((isScript || call.children) && picturesIn(call)),
-      ...(!live && {end:call.end,durationMs}),
+      ...(!live && {end,durationMs}),
       ...(call.status === 'failed' && {fail:true}),
       ...(isScript && call.status === 'failed' && {error:reasonOf(result)}),
       ...(call.status === 'cancelled' && {cancelled:true}),
       ...(call.denied && {cancelled:'Denied'})
     });
+    background.showCall(call);
     if (call.parent) refresh(call.parent);
   }
   const isStopped = call => call.denied || call.status === 'cancelled';
@@ -133,6 +136,17 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       const {command} = inputOf(call);
       return typeof command === 'string' ? [{id:call.id,time:call.at,command,isWhole:!!call.rawInput}] : [];
     });
+  }
+  /** What the user allows with this call: {command}, or {about} for a tool that runs no command. */
+  function askedBy(id) {
+    const call = calls.get(id);
+    if (!call) return;
+    const {title} = call,own = call.rawInput?.command,kind = kindOf(call);
+    const command = Array.isArray(own) ? own.join(' ') : typeof own === 'string' ? own : undefined;
+    if (kind === 'run') return {command:command ?? title};
+    const name = title ?? shortName(call.name);
+    // A tool without a kind can run a command too, so the user sees it. The word in other tools is a name such as "insert".
+    return {about:[name,kind === 'other' && command].filter(Boolean).join('\n')};
   }
   const inputOf = call => call.rawInput ?? call.unfinishedInput ?? {};
   // A script says nothing by itself: its step has the actions of its calls.
@@ -194,7 +208,7 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   }
 
   return {
-    updateCall,addContent,updateTerminal,addOutput,readWritten,commands,background,
+    updateCall,addContent,updateTerminal,addOutput,readWritten,commands,askedBy,background,
     /** The step with this call. A call of a script is in the step of the script. */
     find:id => calls.has(id) ? rootOf(calls.get(id)).step : undefined,
     forget() {
@@ -212,12 +226,14 @@ module.exports = function createSteps({folder,toClock,stamp}) {
       call.denied = true;
       refresh(call);
     },
-    // After the end of the work no call can run, also when the agent did not say how it ended.
+    // After the end of the work no call can run, also when the agent did not say how it ended. One in the background
+    // runs on, and only the turn does not wait for it any more.
     end(at, cancelled) {
       for (const call of calls.values()) {
         if (call.end) continue;
-        call.end = at;
-        if (cancelled) call.status = 'cancelled';
+        const runsOn = background.has(call);
+        call[runsOn ? 'left' : 'end'] ??= at;
+        if (cancelled && !runsOn) call.status = 'cancelled';
         refresh(call);
       }
     }
