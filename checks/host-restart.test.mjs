@@ -319,7 +319,7 @@ test('our history comes while the past of the journal is still read',async () =>
   assert.deepEqual([page.updates.map(({messageId}) => messageId),page.before,isPastRead],[['Hello'],null,false]);
 });
 
-test('a message of no session leaves one line in the log, because it reaches no chat',async t => {
+test('a message of no session that nobody reads leaves one line in the log',async t => {
   const host = await new FakeHost('unread','Hi').listen(),{answers} = await openWindow();
   const {mock} = t.mock.method(console,'warn',() => {});
   host.tell('_vendor/account',{});
@@ -327,6 +327,28 @@ test('a message of no session leaves one line in the log, because it reaches no 
   host.say('a1','Hi again');
   await until(() => answers() === 'Hi again');
   assert.equal(mock.calls.filter(({arguments:[line]}) => line.includes('_vendor/account')).length,1);
+});
+
+test('what an agent tells about itself reaches each page, also one that opens later',async () => {
+  const host = await new FakeHost('news','Hi').listen(),first = connectPage();
+  const watch = agents => {
+    const heard = [];
+    agents.watchNews('_vendor/account',({agent,machine,params}) => heard.push([agent,machine,params.name]));
+    return heard;
+  };
+  const early = watch(first.agents);
+  await first.join();
+  await first.agents.learned;
+  for (const name of ['Ada','Grace']) host.tell('_vendor/account',{name});
+  await until(() => early.length === 2);
+  assert.deepEqual(early,[['pi',undefined,'Ada'],['pi',undefined,'Grace']]);
+
+  const later = await openAgents();
+  assert.deepEqual(watch(later),[['pi',undefined,'Grace']]);
+  // The list of the agents comes again, and it repeats the last one.
+  host.tellShells([]);
+  await until(() => first.agents.shells());
+  assert.equal(early.length,2);
 });
 
 test('a chat finds its agent again when the host loses it',async () => {
