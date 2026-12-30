@@ -55,9 +55,14 @@ function startClowns(agents) {
   clowns = require('clowns/client')({ask:link ? request => link.list(request) : samples(),rows:clownRows,show:showClownLook,
     isChosen:icon => !clownFaces.isFace(icon),changed:render,fault:(...words) => console.error(...words)});
   watchRows = clowns.tell;
+  let retry;
   async function read() {
+    clearTimeout(retry);
     // The rows of this window are right only after the list came.
-    if (link && !isSharing()) return setTimeout(read,LIST_WAIT_MS);
+    if (link && !isSharing()) {
+      retry = setTimeout(read,LIST_WAIT_MS);
+      return;
+    }
     // Circus Core is not there. It tells when it comes back.
     await clowns.read().then(repairClowns).catch(error => {if (error.status) console.error('The clowns were not read:',error)});
   }
@@ -75,7 +80,7 @@ function createClown() {
     <img alt="" draggable="false" src="${clownFaces.appearanceOf(agent,look).icon}"></label>`).join('');
   showDialog('New clown',`<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
     <div class="clown-look"><div class="clown-faces" role="radiogroup" aria-label="Look">${faceRow()}</div>
-      <button type="button" class="clown-button" id="other-faces" value="faces">Other colors</button></div>
+      <button type="button" class="clown-button" id="other-faces" value="faces" title="Show other hats and colors">Other colors</button></div>
     <div class="clown-agents" role="radiogroup" aria-label="Agent">${agents.map(({id,name}) => `<label><input type="radio" name="clown-agent" value="${id}" ${id === agent ? 'checked' : ''}>
       ${harnessIcon(id)}<span>${esc(name)}</span></label>`).join('')}</div>
     ${clownChoiceHtml()}
@@ -135,6 +140,7 @@ function clownMenu(item, rows) {
   return own;
 }
 function askToDeleteClown(item) {
-  ask({item,label:'Delete clown',yes:'Delete',run:() => deleteChat(item),
-    text:`Delete <strong>${esc(item.name)}</strong> with its chat? The folder with its notes stays: ${esc(item.path)}`});
+  const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
+  ask({item,label:'Delete clown',yes:'Delete',run:unlessNewWork(item,askToDeleteClown,() => deleteChat(item)),
+    text:`${work && work+' '}Delete ${what} with its chat? The folder with its notes stays: ${esc(item.path)}`});
 }

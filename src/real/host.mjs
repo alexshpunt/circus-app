@@ -21,7 +21,9 @@ const SHELLS_CHANGED = '_circus/shells_changed';
 /** An agent finished the task of its user, or the user gave it the next one. */
 const DONE_CHANGED = '_circus/done_changed';
 /** Something in the list of projects and chats changed. The note has only the number of the change. */
-const LIST_CHANGED = '_circus/list_changed',WORK_CHANGED = '_circus/work_changed';
+const LIST_CHANGED = '_circus/list_changed';
+/** Something else that Circus Core keeps for all windows changed, such as the clowns. The note names the topic. */
+const WORK_CHANGED = '_circus/work_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 /** The window asks for a server again after a minute, see extensions/window.js. */
