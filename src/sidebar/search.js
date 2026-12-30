@@ -32,7 +32,7 @@ function card({chat,named,hits,count,isOld,address}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
   return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
-    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word',chat.closed ? 'Closed' : 'Archive') : '')+'</button></div>'
+    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word',isDeletedByUser(chat) ? 'Deleted' : chat.closed ? 'Closed' : 'Archive') : '')+'</button></div>'
     +(hits.length ? '<div class="hits">'+shown.map((hit,n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(hit.time ? ' · '+esc(ageOf(hit.time)) : '')+'"><span>'+quoteHtml(hit,words)+'</span></button>').join('')
       +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
 }

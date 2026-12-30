@@ -435,12 +435,22 @@ The archive has a trash of its own, which shows on hover as in any row. It delet
 
 **Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**, and × deletes too. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
 
-- Delete and × stop the agents and remove the chat or the project from Circus, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
+- Delete and × stop the agents and remove the chat or the project from the sidebar, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
 - An agent that does not stop still brings its chat back.
 - The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash.
 
-Circus deletes its own chat and never the session files of the agent.
+### Deleted chats
+
+A deleted chat leaves the sidebar, and its history stays. **Settings → History** lists it with its project, the date and the size of its history. The helpers that agents closed are there too, because they can also hold a secret.
+
+- **Open** shows the chat without a start of its agent. **Restore** starts the agent and brings the chat back to its project: that of its owner, or else that of its folder.
+- **Delete history** removes the messages, the steps, the pictures and the recordings for good. It always asks and has no **Don’t ask again**, because nothing brings them back.
+- **A fork needs the messages of its source.** So the question names all forks, and the only answers are **Delete with its forks** and **Cancel**. If the forks changed in the meantime, nothing goes and the question comes again. A fork that is open stops first.
+- **Only the user can do it.** `hc` has no command for it.
+- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first. Pieces of the text can also stay in unused parts of the history file. No chat and no search shows them.
+- The chat of a deleted clown comes back as an ordinary chat, because the clown itself is gone.
+- A chat without a message is not in the list. A chat that was deleted before this list existed is not in it either.
 
 ## Clowns
 

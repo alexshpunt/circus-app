@@ -687,6 +687,7 @@
     "../../sidebar/search-source.js",
     "../../sidebar/search.js",
     "../../sidebar/found-step.js",
+    "../../sidebar/deleted-chats.js",
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
   ],

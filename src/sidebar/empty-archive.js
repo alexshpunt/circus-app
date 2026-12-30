@@ -21,7 +21,5 @@ function askToEmpty(parent) {
   const what = [projects && (projects === 1 ? '1 project' : projects+' projects'),(chats.length || !projects) && chatCount(chats.length)].filter(Boolean).join(' and ');
   const files = projects ? ' Files on the disk stay.' : '';
   ask({item:archiveRow(parent),key:'emptyArchive',label:'Empty archive',yes:'Delete',run:() => emptyArchive(parent,items),
-    text:chats.some(shell.isReal)
-      ? `Delete <strong>${what}</strong> from Circus?${files} The agents keep their own copies of the sessions.`
-      : `Delete <strong>${what}</strong> for good?${files}`});
+    text:`Delete <strong>${what}</strong>?${files}${chats.length ? ' You can restore the chats in Settings → History.' : ''}`});
 }

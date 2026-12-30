@@ -142,5 +142,5 @@ function clownMenu(item, rows) {
 function askToDeleteClown(item) {
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   ask({item,label:'Delete clown',yes:'Delete',run:unlessNewWork(item,askToDeleteClown,() => deleteChat(item)),
-    text:`${work && work+' '}Delete ${what} with its chat? The folder with its notes stays: ${esc(item.path)}`});
+    text:`${work && work+' '}Delete ${what} with its chat? You can restore the chat in Settings → History. The folder with its notes stays: ${esc(item.path)}`});
 }
