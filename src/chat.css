@@ -20,7 +20,7 @@
 #main{--activity-inset:8px}
 #main #activity{width:21%;padding-inline:var(--activity-inset)}
 #main .divider{width:39.6px;cursor:default}
-#main:not(.noact) .divider{cursor:col-resize}
+#main:not(.noact) .divider{cursor:var(--cursor-column)}
 #main .divider::before{left:18px}
 /* The turns and the composer keep to one column. --line is 160, 120 or 80 characters of 6.5px,
    see docs/text-width.md. */
