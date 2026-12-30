@@ -1,7 +1,7 @@
 // Tool calls of an agent as steps of the work. A call comes in parts, and a command can have its
 // output in a terminal of its own. A script calls tools of its own: they are actions of its step.
 const {editsIn,editAskedIn} = require('real/edits');
-const {shortName,kindOf,describeOther,plannedWait} = require('real/call-names');
+const {shortName,isScript,kindOf,describeOther,plannedWait} = require('real/call-names');
 const {resultText,mediaIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
 const {wordsIn,shownIn} = require('real/content');
 const {unwrapCommand} = require('real/shell');
@@ -117,16 +117,17 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     if (call.parent && !call.children) call.actions = own.map(action => ({
       ...action,...(!live && {ms:durationMs}),...(isStopped(call) && {error:call.denied ? 'Denied' : 'Stopped'})
     }));
-    const isScript = isScriptOf(call),result = isScript || call.children ? resultText(call) : own[0].output;
+    if (call.parent && opensOnly(call)) call.actions = [];
+    const runsScript = isScript(call),result = runsScript || call.children ? resultText(call) : own[0].output;
     Object.assign(call.step,{
-      name:shortName(call.name) ?? call.kind ?? 'tool',args:call.title ?? '',live,actions:call.actions,
+      name:runsScript ? 'codemode' : shortName(call.name) ?? call.kind ?? 'tool',args:call.title ?? '',live,actions:call.actions,
       result,exit:own[0]?.exit,input:live ? mainText(input) : undefined,
-      ...(isScript && {source:input.code ?? ''}),
-      ...((isScript || call.children) && mediaIn(call)),
+      ...(runsScript && {source:input.code ?? ''}),
+      ...((runsScript || call.children) && mediaIn(call)),
       ...(!live && {end,durationMs}),
       ...(call.status === 'failed' && {fail:true}),
       ...(sessionsOf(call).length && {sessions:sessionsOf(call)}),
-      ...(isScript && call.status === 'failed' && {error:reasonOf(result)}),
+      ...(runsScript && call.status === 'failed' && {error:reasonOf(result)}),
       ...(call.status === 'cancelled' && {cancelled:true}),
       ...(call.denied && {cancelled:'Denied'})
     });
@@ -136,7 +137,8 @@ module.exports = function createSteps({folder,toClock,stamp}) {
   // The sessions of other agents that the call is about, such as those that it waits for.
   const sessionsOf = call => call.content.filter(({type}) => type === 'session').map(({sessionId}) => sessionId);
   const isStopped = call => call.denied || call.status === 'cancelled';
-  const isScriptOf = call => shortName(call.name) === 'codemode';
+  // An edit in a script first opens the file, and its next call has the change.
+  const opensOnly = ({status,rawInput}) => status === 'completed' && (rawInput?.open ?? rawInput?.write) !== undefined;
   function commands() {
     for (const call of streamed) if (call.end) streamed.delete(call);
     return [...streamed].filter(call => kindOf(call) === 'run').flatMap(call => {
@@ -160,15 +162,18 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     let call = calls.get(step.agentId);
     for (let child = call; child; child = child.children?.findLast(({end}) => !end)) call = child;
     if (!call || call.status === 'pending' && !call.rawInput) return;
-    const action = isScriptOf(call) || call.children ? undefined : call.actions?.at(-1);
+    const action = isScript(call) || call.children ? undefined : call.actions?.at(-1);
     const name = !action ? 'a script' : action.kind === 'run' ? action.command : [action.name,action.path].filter(Boolean).join(' ');
     const [line] = name.trim().split('\n'),what = line.length > LONGEST_NAME ? line.slice(0,LONGEST_NAME) + '…' : line;
     return {what,at:call.at,wait:plannedWait(call.name,action?.command)};
   }
-  const inputOf = call => call.rawInput ?? call.unfinishedInput ?? {};
+  function inputOf(call) {
+    const input = call.rawInput ?? call.unfinishedInput ?? {};
+    return isScript(call) ? input.arguments ?? input : input;
+  }
   // A script says nothing by itself: its step has the actions of its calls.
   function describe(call) {
-    if (isScriptOf(call)) return [];
+    if (isScript(call)) return [];
     const input = inputOf(call),kind = kindOf(call);
     if (kind === 'run') return [runAction(call,input)];
     const output = resultText(call),failed = call.status === 'failed',about = {output,...mediaIn(call),...(failed && {error:reasonOf(output)})};
