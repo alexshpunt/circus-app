@@ -64,7 +64,7 @@ window.demo={
   // The window shows this chat from now on.
   comeToFront,
   // With what the user typed in the views of extensions.
-  draft:()=>({...(launch?.saved??draftEditor.snapshot()),fields:extensions.snapshot()}),
+  draft:()=>({...(launch?.saved??real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot()}),
   restoreDraft({fields,...draft}){extensions.restore(fields);draftEditor.restore(draft)},startWith,takeDraft:draftEditor.take,
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};

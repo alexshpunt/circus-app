@@ -13,9 +13,10 @@ const LOGINS = {
 /**
  * goOn(after): goes on with what waits, see turn.login. agent(): {id, name, login} of the chat, with the facts of real/index.
  * link(): the connection to its host. machine(): the machine of the agent, or nothing for this computer.
+ * hasSession(): the agent keeps the chat.
  */
-function createLogin({conversation,link,agent,machine,changed,goOn}) {
-  let running,known;
+function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) {
+  let running,known,draft;
   const waiting = () => {
     const turn = conversation.turns.at(-1);
     return turn?.fault === 'login' && !turn.retries ? turn : undefined;
@@ -71,6 +72,9 @@ function createLogin({conversation,link,agent,machine,changed,goOn}) {
   }
   return {
     view,heard,
+    /** Without a session nobody has the message of a new chat, so its draft comes back after a reload. */
+    keepDraft(saved) {draft = saved},
+    draft:() => waiting() && !hasSession() ? draft : undefined,
     /** watchNews: see real/link. */
     watch:watchNews => watchNews('auth/status_update',news => {
       if (news.agent === agent()?.id && news.machine === machine()) heard(news.params.state);

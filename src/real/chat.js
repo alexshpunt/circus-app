@@ -558,7 +558,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     }
   }
 
-  const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),
+  const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),
     goOn(after, turn) {
       if (after === 'go-on') return goOn(AFTER_LOGIN);
       if (after === 'send') return send(conversation.takeWaiting());

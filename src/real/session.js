@@ -487,7 +487,7 @@ function launchReal(own,turn){
   };
   real.open().then(begin,error=>{
     // The chat keeps the message and shows the way to the login.
-    if(require('real/login-needed').isLoginError(error))return begin();
+    if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved);return begin()}
     if(launch!==own)return;
     clearLaunchTimers();
     launch.phase='failed';launch.error=error.message;turn.launch='failed';
