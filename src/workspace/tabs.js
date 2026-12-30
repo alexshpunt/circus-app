@@ -67,7 +67,7 @@ function paintTab(tab, pane, isSplit) {
   if (tab.className !== next) tab.className = next;
   tab.style.setProperty('--tab-fill',fill || 'none');
   nameTab(tab,name,icon);
-  button.title = current ? launcher ? name : 'Settings of this chat: '+title : title;
+  button.title = current ? launcher ? name : 'Name, icon and color: '+title : title;
   button.disabled = launcher && layout.chats(space).length < 2;
   chooseTab(tab,shown);
   dismiss.title = 'Close tab: '+name+'. The agent keeps working.';

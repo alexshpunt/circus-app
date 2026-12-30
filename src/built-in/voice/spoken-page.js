@@ -23,7 +23,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
     <p>An agent can say a short message aloud, for example that the tests passed. The agent decides what to say. The message stays in the chat with its text.</p>
     <div class="voice-sources"><div data-place="on"></div>
       <p data-note></p><p class="settings-error" role="alert"></p>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}
-      <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>. Another voice for one chat is in the card that opens with a press on its name.</p>
+      <p data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>. Another voice for one chat is behind the three dots at its top.</p>
       <div data-place="conversation"></div>
       <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
       <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>

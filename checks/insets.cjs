@@ -142,8 +142,8 @@ function treeGaps(tree) {
     await page.goto('about:blank');
     await page.goto(pathToFileURL('prototype.html').href+'#review');
     await at('#docFiles').waitFor();
-    await at('#paneTitle').click();
-    await look('chat-settings');
+    await at('#chatOptions').click();
+    await look('chat-options');
     await page.keyboard.press('Escape');
     await at('.review-page:visible h1, .review-page:visible h2').first().dblclick();
     await at('.review-thread').waitFor();

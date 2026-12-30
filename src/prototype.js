@@ -644,7 +644,7 @@ if(panels&&(cfg.synthetic||real)){
   fileParts={projectFiles,openWith,openReal,system,disk,diskOf,openWithOf,sampleFile};
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
-const chatOptions=panels&&require('chat-options')({place:$('chatSections'),actions:$('chatActions'),leave:()=>titleSettings.close(),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...menuRows.chat].flatMap(draw=>draw()??[])});
+const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exportSession}]});
 chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,

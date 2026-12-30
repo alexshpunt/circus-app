@@ -20,8 +20,8 @@ const talk = Array.from({length:60},(_,n) => ({from_user:!(n % 2),text:n % 2 ? `
   assert.equal(await find('#chat').getByText('Message 0',{exact:true}).count(),0,'the first part is not loaded');
 
   async function openDialog() {
-    await find('#paneTitle').click();
-    await find('#exportChat').click();
+    await find('#chatOptions').click();
+    await find('.chat-options').getByText('Export…',{exact:true}).click();
     await find('#dialog').getByText('Export session',{exact:true}).waitFor();
   }
   const save = async open => {

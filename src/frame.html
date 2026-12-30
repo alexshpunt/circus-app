@@ -562,12 +562,12 @@ const paneZoom=()=>Number(getComputedStyle(document.body).zoom)||1;
 const textWidth=host.hasProjects?.(window)?require('text-width')({
   chat:$('chat'),choose:(place,width)=>window.demo.chooseTextWidth(place,width),
   resetPanel:()=>panels.resetWidth(),
-  fit(){panels.fit();fitDraftToColumns();followColumns();chatOptions?.paintScopes()}
+  fit(){panels.fit();fitDraftToColumns();followColumns();chatOptions?.place()}
 }):null;
 const panels=textWidth?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
   blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});
-const titleSettings=panels&&require('chat-settings')({$,Pop,options:()=>chatOptions,session:{
+const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   get name(){return {title:cfg.title,named:cfg.named}},
   set name(name){Object.assign(cfg,name);renderCaption()},
   rename(title){chatName.rename(cfg,title);renderCaption()},
@@ -575,7 +575,6 @@ const titleSettings=panels&&require('chat-settings')({$,Pop,options:()=>chatOpti
   defaultName:()=>defaultName(),
   resetIcon:textIcon('undo'),
   unnamed:()=>unnamedSession(),
-  export:exportSession,
   save:()=>save(),
   // The tab of the chat stands for its name in a window with several chats.
   shown:open=>chatLook.shown?.(open),

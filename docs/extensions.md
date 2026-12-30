@@ -37,7 +37,7 @@ The browser needs these calls:
 - `addTabs` adds a kind of tabs with one row in the page of a new tab. `addTab` is one tab of this kind. The tabs come back after a restart if the kind has `reopen(state, label)`. Then `state()` of a tab gives the plain data for it, such as an address. A kind without `open()` has no row, for tabs that only the extension opens, and `remove()` takes such a tab away for good. A tab with a row of its own, such as names or buttons, gives it as `bar` to `create()`. The buttons of the comments then stand at its end, and the tab has no second bar.
 - `addComments` gives a view the comments, drawings and selected passages that all views of Circus have. They go with the message.
 - `addSettings` adds a page to Settings, and `addStyles` adds CSS.
-- `addChatSettings({title, box, paint})` adds a part to the card that opens with a press on the name of the chat. `paint()` runs each time before the card opens.
+- `addChatSettings({title, box, paint})` adds a part to the card **Settings of this chat**, under the three dots. `paint()` runs each time before the card opens. Call `place()` of the result when the height of the box changes.
 - `passwords` gives the sites and usernames of the saved passwords and fills one into a page. Its answers never have a password. But an extension can put a script into its page, and that script can read a filled field. So this call is no protection against an extension that the user does not trust.
 - `database` is a SQLite database of the extension, one file for all chats. The core does not know what is in it. An extension cannot reach the database of another one or another file. It is `null` outside the Windows app.
 - `kit` also has the menu, the short message, the row of a new tab and the time.
@@ -140,7 +140,7 @@ The marks of a conversation added this on 2026-12-29:
 - `addPage` adds a page that takes the place of the chats, with its rows in the sidebar. `openPage` of the window half opens it. With `besidePanel` it takes only the place of the chat, and the side panel stays. A row and a group can have buttons. [The same module](../src/window-pages/index.js) shows Settings.
 - A row of a page with `rows` is a folder. With `keepChat(true)` the page has only these rows: the chat and its side panel stay in place. `stretchPanel` gives the side panel the room that the chat can spare. Such a page belongs to its chat: it goes with the chat, and comes back when the window shows the chat again. A new chat has its greeting there too. Only Back or `close()` ends it, and Esc in the search field leads to the message. After a restart of Circus nothing is open, so the extension stores in `circus.storage` which chats work in this way.
 - `kit.panes` shows views with tabs that the user can move and split, as [the chats of the window](../src/workspace/panes.js). `landing` of `addPage` takes a row of the sidebar by a drag, and `landing` of `addTabs` is the side panel as such a place.
-- `addMenuRows` adds buttons to the end of the same card, next to **Export…**, and `addFileMenuRow` adds one to the menu of a file. `chats.projects` and `chats.startIn` of the window script know the projects of the sidebar.
+- `addMenuRows` adds rows to the top of the card **Settings of this chat**, and `addFileMenuRow` adds one to the menu of a file. `chats.projects` and `chats.startIn` of the window script know the projects of the sidebar.
 - `chats.open` of the window script also opens a new chat, and `chats.describe` gives the name, the icon and the folder of a chat. `chats.write` sends a message to a chat that is not open.
 - `createTarget` keeps comments that wait for a chat. `sent(marks)` takes only these from the list, and `wait(marks)` puts them back when the message did not arrive.
 - `addFileKind` with `picks: false` is for a view that sets marks of its own, as a picture does. Its marks are comments of the file, so the list and the count of Files have them. Circus adds no button to select an element.
@@ -229,7 +229,7 @@ An agent says a short message aloud with `hc voice say`. **Settings → Spoken m
 
 ### The voice of one chat
 
-The card under the name of a chat has **Voice** and **Transcribed by**. See [the design](./design.md#settings-of-one-chat) for the rules of the card.
+The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design.md#settings-of-one-chat) for the rules of the card.
 
 - **The choice is for exactly this chat.** Its helpers use the general settings, because a helper has another task and no own place in the talk.
 - **A sound that the computer has stays**, also after a change of the voice. A second one would cost money again.

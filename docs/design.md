@@ -50,9 +50,8 @@ What the user said stands in italics below the player, because it is a reading o
 
 ### Settings of one chat
 
-A press on the name of a chat opens one card with everything about this chat: its name, icon and color, then its settings, then **Export…** and the actions of extensions. The user asked for one place in place of a second card under three dots. The heading of each setting says if it applies to **this chat** or to **all chats**.
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the rows that do something in this chat: those of extensions, and **Export…**. The name of the chat opens another card, only with its name, icon and color.
 
-- **Cancel** and **Apply** stand right below the color, because they belong to the name, the icon and the color. A setting applies at once and has no way back but another choice.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -60,7 +59,7 @@ A press on the name of a chat opens one card with everything about this chat: it
 
 ### The export of a chat
 
-**Export…** in the card of the chat name and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete. The headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
+**Export…** in the card under the three dots and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete. The headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
 
 ### A conversation without buttons
 

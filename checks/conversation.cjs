@@ -180,11 +180,11 @@ const SPOKEN_SECONDS = 40;
 
   // The pieces for a judge go to the transcriber of this chat too.
   const transcribedBy = async name => {
-    await at('#paneTitle').click();
-    await at('#chatLook').getByRole('button',{name:'Transcribed by',exact:true}).click();
+    await at('#chatOptions').click();
+    await at('.chat-options').getByRole('button',{name:'Transcribed by',exact:true}).click();
     await at('.pop.choice.show .pop-list .name').getByText(name,{exact:true}).click();
     await page.keyboard.press('Escape');
-    await at('#chatLook').waitFor({state:'hidden'});
+    await at('.chat-options').waitFor({state:'hidden'});
   };
   assert.deepEqual([...new Set(core.by)],['settings']);
   await transcribedBy('T');

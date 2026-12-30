@@ -1,4 +1,4 @@
-// The width of the text: the card under the name of a chat sets it for all chats, one width for a chat alone
+// The width of the text: the three dots next to the button of the side panel set it for all chats, one width for a chat alone
 // and one for a chat with its side panel open. The panel takes the room that the text leaves.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
@@ -13,7 +13,7 @@ const {openView} = require('./lib/panel.cjs');
   page.on('pageerror',error => errors.push(error.stack));
   await openNative(page);
   const app = appOf(page),at = selector => app.locator(selector);
-  const title = at('#paneTitle'),menu = at('#chatSections');
+  const dots = at('#chatOptions'),menu = at('.chat-options');
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/text-width-${name}.png`});
   const open = async name => {
     await at('#projects').getByTitle(new RegExp('^Open '+name+'( · |$)')).click();
@@ -34,29 +34,31 @@ const {openView} = require('./lib/panel.cjs');
     return text[1] - text[0];
   };
   const choose = async name => {
-    await title.click();
+    await dots.click();
     await menu.getByRole('button',{name,exact:true}).click();
     await page.keyboard.press('Escape');
     await menu.waitFor({state:'hidden'});
   };
 
   await open('Backend');
-  // The search stands to the left of the button of the side panel, with the gap of all small buttons.
+  // The dots stand to the left of the button of the side panel, with the gap of all small buttons.
   const gap = await at('#chatHeader').evaluate(header => {
     const edge = (id,side) => header.querySelector(id).getBoundingClientRect()[side];
-    return [edge('#actToggle','left') - edge('#findChat','right'),edge('#actToggle','top') - edge('#findChat','top')];
+    return [edge('#actToggle','left') - edge('#chatOptions','right'),edge('#actToggle','top') - edge('#chatOptions','top')];
   });
   assert.deepEqual(gap,[0,0],'the plates have 2px of room each');
 
   const wide = await width();
-  await title.click();
+  await dots.click();
   assert.deepEqual(await menu.locator('[aria-pressed=true]').allInnerTexts(),['Wide']);
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
   await shot('menu');
-  // The keys work, and the focus goes back to the name.
+  const ends = await menu.evaluate(node => node.getBoundingClientRect().right - document.getElementById('chatOptions').getBoundingClientRect().right);
+  assert.ok(Math.abs(ends) <= 1,`the menu ends ${ends}px from the end of its button`);
+  // The keys work, and the focus goes back to the button.
   await menu.getByRole('button',{name:'Medium',exact:true}).press('Enter');
   await page.keyboard.press('Escape');
-  assert.ok(await title.evaluate(node => node === node.getRootNode().activeElement));
+  assert.ok(await dots.evaluate(node => node === node.getRootNode().activeElement));
   const medium = await width();
   await shot('medium');
   await choose('Narrow');
@@ -100,7 +102,7 @@ const {openView} = require('./lib/panel.cjs');
   await openView(app,'Files');
   await shot('panel');
   assert.ok(Math.abs(await width() - narrow) <= 1,`the text gets ${await width()}px with the panel`);
-  await title.click();
+  await dots.click();
   assert.equal(await pressed(),'Narrow');
   assert.match(await menu.innerText(),/all chats, side panel open/);
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
@@ -109,7 +111,7 @@ const {openView} = require('./lib/panel.cjs');
     const {left,right,top,bottom} = row.getBoundingClientRect();
     return row.contains(document.elementFromPoint((left + right)/2,(top + bottom)/2));
   })),'nothing covers the menu next to the panel');
-  // The user tries the widths one after the other, so the open card stays in its place.
+  // The user tries the widths one after the other, so the open card does not run away with its button.
   const cardAt = () => menu.evaluate(node => Math.round(node.getBoundingClientRect().left)),first = await cardAt();
   for (const name of ['Medium','Wide','Narrow']) {
     await menu.getByRole('button',{name,exact:true}).click();
@@ -196,10 +198,16 @@ const {openView} = require('./lib/panel.cjs');
   await grip.dblclick();
   assert.equal(await size(),automatic);
 
+  // The dots stay in the header of the chat. An expanded panel hides the text and its button.
+  await at('#expandPanel').click();
+  await dots.waitFor({state:'hidden'});
+  await at('#expandPanel').click();
+  await dots.waitFor();
+
   // Without the panel the chat has its own width again. The text that the user reads stays in its place both times.
   await at('#closePane').click();
   assert.ok(Math.abs(await width() - wide) <= 1);
-  await title.click();
+  await dots.click();
   assert.equal(await pressed(),'Wide');
   assert.match(await menu.innerText(),/all chats, side panel closed/);
   await page.keyboard.press('Escape');
@@ -229,9 +237,14 @@ const {openView} = require('./lib/panel.cjs');
   assert.equal(await at('html').getAttribute('data-text-width'),'narrow');
   await page.keyboard.press('Control+j');
 
+  // A new chat has no text, so it has no dots.
+  await at('#projects .create').getByTitle('New chat').click();
+  await at('#paneTitle').filter({hasText:'New chat'}).waitFor();
+  await dots.waitFor({state:'hidden'});
+
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('The card under the name of a chat sets the width of the text for all chats, and the side panel takes the rest.');
+  console.log('The three dots next to the button of the side panel set the width of the text for all chats, and the side panel takes the rest.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

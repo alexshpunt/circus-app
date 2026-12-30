@@ -110,10 +110,13 @@ let failed = () => {};
   // The page that keeps the chat: only its rows are in the sidebar, and the panel gets the room.
   await page.keyboard.press('Escape');
   await rows.waitFor({state:'hidden'});
-  await app.locator('#paneTitle').click();
-  // The actions of the extension stand next to the one of Circus, below the settings.
-  const card = app.locator('#chatLook');
-  assert.deepEqual(await card.locator('#chatActions button').allInnerTexts(),['Begin another chat','Work at the desk','Export…']);
+  await app.locator('#chatOptions').click();
+  // The rows of the extension and the export stand above the settings, and Tab leads to them first.
+  const card = app.locator('.chat-options');
+  assert.deepEqual(await card.locator('.pop-row').allInnerTexts(),['Begin another chat','Work at the desk','Export…']);
+  assert.ok(await card.locator('.pop-row').last().evaluate(node => node.getBoundingClientRect().bottom < node.closest('.chat-options').querySelector('h2').getBoundingClientRect().top));
+  await page.keyboard.press('Tab');
+  assert.equal(await card.locator('.pop-row').first().evaluate(node => node === node.getRootNode().activeElement),true);
   await shot('card');
   await app.getByText('Work at the desk').click();
   await card.waitFor({state:'hidden'});
@@ -126,7 +129,7 @@ let failed = () => {};
   // Esc in the search field leads to the chat, and the page stays.
   await page.getByPlaceholder('Filter files…').press('Escape');
   assert.ok(await row('One.txt').isVisible(),'Esc ended the page');
-  await app.locator('#paneTitle').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Leave the desk').click();
   await rows.waitFor({state:'hidden'});
   // Narrow text and its insets need 586px.
@@ -138,7 +141,7 @@ let failed = () => {};
   await row('One.txt').waitFor();
 
   // The page goes with its chat, and comes back with it.
-  await app.locator('#paneTitle').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Begin another chat').click();
   await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click();
@@ -147,7 +150,7 @@ let failed = () => {};
   await shot('back');
 
   // A new chat can begin on the page.
-  await app.locator('#paneTitle').click();
+  await app.locator('#chatOptions').click();
   await app.getByText('Leave the desk').click();
   await row('One.txt').waitFor({state:'hidden'});
   await page.locator('.row.topic, .row[data-id]').filter({hasText:'One'}).first().click({button:'right'});

@@ -143,13 +143,13 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       return {open:() => settings.open(id)};
     },
     /**
-     * Adds a section to the settings of this chat, in the card under its name. It holds only what differs in this
-     * chat, so its first value is that of Settings. box: an element. paint() runs before the user sees it. A page
-     * without chats has no such settings. place() is of earlier versions, where the card did not follow its height.
+     * Adds a section to the settings of this chat, under the three dots of the chat. It holds only what differs in this
+     * chat, so its first value is that of Settings. box: an element. paint() runs before the user sees it. Returns
+     * {place()}: the box has another height. A page without chats has no such settings.
      */
     addChatSettings({title,box,paint}) {
       if (chatOptions) undo(chatOptions.add({title,scope:'this chat',box,paint:guard(paint)}));
-      return {place() {}};
+      return {place:() => chatOptions?.place()};
     },
     /**
      * Adds the page of the extension. It takes the place of all chats of the window, as Settings does. With besidePanel it
@@ -188,7 +188,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /** Gives the side panel all the room that the chat can spare, and the width from before back. */
     stretchPanel:on => panel?.stretch(on),
-    /** Adds buttons to the end of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
+    /** Adds rows to the top of the card with the settings of this chat, for what the extension does in it. draw() returns [{name, run}] each time the card opens. */
     addMenuRows(draw) {
       const own = guard(draw);
       menuRows.chat.add(own);

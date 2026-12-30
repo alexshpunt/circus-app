@@ -97,6 +97,7 @@ module.exports = function addChatVoice(circus, openPage) {
     find('[data-field=voice]').hidden = !speech?.state();
     if (speech?.state()) paintField('voice');
     if (texts) paintField('text');
+    card.place();
   }
 
   const factsOf = ({place,price,about}) => `<b>${esc([place,price].filter(Boolean).join(' · '))}</b>${esc(about ?? '')}`;
@@ -133,7 +134,7 @@ module.exports = function addChatVoice(circus, openPage) {
     const {pick} = button.dataset;
     if ('closed' in button.dataset) openPage[pick](); else openMenu(pick,button);
   };
-  circus.addChatSettings({title:'Voice',box,paint() {
+  const card = circus.addChatSettings({title:'Voice',box,paint() {
     paint();
     // An agent or another window can change the settings meanwhile.
     speech?.read();
