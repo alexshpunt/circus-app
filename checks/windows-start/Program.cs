@@ -1,15 +1,21 @@
-// Starts the built app without agents, waits until its window shows the page, and closes it as a user does.
+// Starts the built app without agents, waits until its window shows the page, saves a file from it, and closes it as a user does.
 // Usage: WindowsStart.exe <Circus.exe> <picture of the window>
 // The app keeps its data next to its file, so give it a build of its own and not the installed app.
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.Json;
 using System.Windows.Automation;
 
 internal static class Check
 {
     // The first start on a new machine also creates the profile of WebView2.
-    static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90), PageLimit = TimeSpan.FromSeconds(30), CloseLimit = TimeSpan.FromSeconds(20);
+    static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90), PageLimit = TimeSpan.FromSeconds(30), CloseLimit = TimeSpan.FromSeconds(20), SaveLimit = TimeSpan.FromSeconds(20);
     // The id of the field in src/frame.html. Its text changes with the state of the chat.
     const string MessageField = "input";
 
@@ -19,15 +25,19 @@ internal static class Check
         // The installer waits for the same event to learn whether a build works.
         var name = "Circus.Started." + Guid.NewGuid().ToString("N");
         using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
-        using var app = Process.Start(new ProcessStartInfo(program, ["--started", name]))!;
+        var port = FreePort();
+        var start = new ProcessStartInfo(program, ["--started", name]);
+        start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = $"--remote-debugging-port={port}";
+        using var app = Process.Start(start)!;
         try
         {
             WaitForStart(app, started);
             var field = WaitForMessageField(app);
             Console.WriteLine($"The page shows its message field at {field}.");
+            SaveFileFromPage(port).GetAwaiter().GetResult();
             SavePicture(picture);
             Close(app);
-            Console.WriteLine("Circus started, showed its page and closed without an error.");
+            Console.WriteLine("Circus started, showed its page, saved a file and closed without an error.");
             return 0;
         }
         catch (Exception error)
@@ -69,6 +79,47 @@ internal static class Check
                 return new((int)place.X, (int)place.Y, (int)place.Width, (int)place.Height);
         }
         throw new TimeoutException("The window does not show the message field of the page.");
+    }
+
+    static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    // Presses a link as src/save-file.js does. A chat to export would need an agent.
+    static async Task SaveFileFromPage(int port)
+    {
+        const string text = "Saved by the page";
+        var name = $"circus-check-{Guid.NewGuid():N}.md";
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", name);
+        using var limit = new CancellationTokenSource(SaveLimit);
+        using var http = new HttpClient();
+        var pages = await http.GetFromJsonAsync<JsonElement>($"http://127.0.0.1:{port}/json/list", limit.Token);
+        var page = pages.EnumerateArray().First(item => item.GetProperty("type").GetString() == "page");
+        using var socket = new ClientWebSocket();
+        await socket.ConnectAsync(new Uri(page.GetProperty("webSocketDebuggerUrl").GetString()!), limit.Token);
+        var press = $"Object.assign(document.createElement('a'),{{href:URL.createObjectURL(new Blob(['{text}'])),download:'{name}'}}).click()";
+        var command = new { id = 1, method = "Runtime.evaluate", @params = new { expression = press, userGesture = true } };
+        await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(command), WebSocketMessageType.Text, true, limit.Token);
+        try
+        {
+            for (var end = DateTime.UtcNow + SaveLimit; DateTime.UtcNow < end; await Task.Delay(200))
+            {
+                // The file gets its name only when it is complete.
+                if (!File.Exists(file)) continue;
+                var saved = await File.ReadAllTextAsync(file, Encoding.UTF8);
+                if (saved != text) throw new InvalidOperationException($"The saved file has other text: {saved}");
+                Console.WriteLine("The page saved a file into the folder for downloads.");
+                return;
+            }
+            throw new TimeoutException("The page did not save a file into the folder for downloads.");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     // The whole screen: a message about an error is a window of its own.
