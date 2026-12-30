@@ -28,19 +28,29 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
       <div>${button('stay','Cancel','Stay logged in')}${button('leave','Log out',`Log out of ${name}`)}</div></div>`;
   }
   function loginPart(agent) {
-    const {isIn,loginAccount,login,loginStep,loginReason,loginProblem,isLoginAsked} = agent;
+    const {isIn,loginAccount,login,loginStep,loginReason,loginProblem,isLoginAsked,loginSilence} = agent;
     if (loginStep) return loginHtml({step:loginStep,after:'page',reason:loginReason},{agent:name,...login});
     if (isIn && asks) return logoutCard();
     const problem = loginProblem ? `<p class="settings-error" role="alert">The logout did not work: ${esc(loginProblem)}</p>` : '';
     if (isIn) return row('Logged in',`<span>${esc(loginAccount ?? '')}</span>${button('logout','Log out',`Log out of ${name}`)}`) + problem;
     if (isIn === false) return row('Not logged in',loginButtons(login));
     if (isLoginAsked) return `<p>Circus asks ${esc(name)} for its login…</p>`;
+    if (loginSilence) return silence('for its login',loginSilence);
     const ways = loginButtons(login);
     return `<p>${esc(name)} does not tell Circus if it has a login. To change it, ${terminal(login)}.</p>${ways && row('Login',ways)}`;
   }
+  const silence = (what, reason) => `<p class="settings-error" role="alert">${esc(name)} did not answer when Circus asked ${what}: ${esc(reason)} ${
+    button('again','Try again',`Ask ${name} again`)}</p>`;
+  function withoutOptions({isIn}) {
+    const {step,reason} = source.optionsAsked(id);
+    if (!source.canKeepOptions()) return '<p>This needs a newer Circus Core.</p>';
+    if (step === 'failed') return silence('for its options',reason);
+    if (step === 'answered') return `<p>${esc(name)} has no options of its own.</p>`;
+    return `<p>${isIn === false ? `${esc(name)} tells its options after the login.` : `Circus asks ${esc(name)} for its options…`}</p>`;
+  }
   function optionsPart(agent) {
     const options = agentOptions();
-    if (!options.length) return `<p>${source.canKeepOptions() ? `The options of ${esc(name)} are here as soon as it tells them, at the latest after its first chat.` : 'This needs a newer Circus Core.'}</p>`;
+    if (!options.length) return withoutOptions(agent);
     const rows = options.map(option => row(option.name,`<button type="button" class="minibtn settings-pick" data-option="${esc(option.id)}" title="${esc(option.name)}">${
       pickValue(esc(nameOf(agent,option)),[own,...option.values.map(({name}) => name)].map(esc))}</button>`));
     return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.${
@@ -67,7 +77,7 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     next.focus({preventScroll:true});
   }
   const acts = {
-    login:() => source.login(id,'wait'),key:() => source.login(id,'key'),tools:openTools,
+    login:() => source.login(id,'wait'),key:() => source.login(id,'key'),tools:openTools,again:() => source.open(id),
     logout() {
       if (!working(id).length) return source.logout(id);
       asks = true;

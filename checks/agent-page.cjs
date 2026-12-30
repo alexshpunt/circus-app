@@ -141,7 +141,7 @@ const {agent_options:_,...OLD} = NEW;
   // An agent that tells its options only after the login gets the question for them then.
   const late = await open({status:OUT,options:[]});
   await late.show();
-  await late.says('Not logged in','The options of Codex are here as soon as it tells them');
+  await late.says('Not logged in','Codex tells its options after the login.');
   await late.button('Use an API key…').click();
   // The message field of a new chat asks too, before the login.
   const before = await late.page.evaluate(() => window.created?.length ?? 0);
@@ -153,6 +153,46 @@ const {agent_options:_,...OLD} = NEW;
   await late.says('Logged in');
   await late.page.waitForFunction(before => window.created?.length === before + 1,before);
   await late.page.close();
+
+  // The agent host restarts while the page waits for the login and the options. The page asks the new host by itself.
+  const asks = method => lost.page.waitForFunction(method => window.unanswered?.at(-1) === method,method);
+  const lost = await open({id:'claude',name:'Claude Code',status:IN,options:[]});
+  // The message field of the first chat asked for the options too, and the page must not live from that.
+  await lost.page.evaluate(options => Object.assign(window,{laterOptions:options,silent:{'auth/status':true,'session/new':true}}),OPTIONS);
+  await lost.show();
+  await lost.says('Circus asks Claude Code for its login…','Circus asks Claude Code for its options…');
+  await asks('auth/status');
+  await lost.page.evaluate(() => {
+    window.silent = {'session/new':true};
+    window.restartHost();
+  });
+  await lost.says('Logged in','Circus asks Claude Code for its options…');
+  await asks('session/new');
+  await lost.shot('asks-options');
+  await lost.page.evaluate(() => {
+    window.silent = {};
+    window.restartHost();
+  });
+  await lost.says('Permissions','Fast answers');
+  await lost.page.close();
+
+  // An agent that refuses says why, and the user asks again with the keyboard.
+  const refused = await open({id:'claude',name:'Claude Code',status:IN,options:[]});
+  await refused.page.evaluate(options => Object.assign(window,{laterOptions:options,silent:{'auth/status':'The disk is full','session/new':'The folder is gone'}}),OPTIONS);
+  await refused.show();
+  await refused.says('did not answer when Circus asked for its login: The disk is full','did not answer when Circus asked for its options: The folder is gone');
+  await refused.shot('refused');
+  await refused.page.evaluate(() => {window.silent = {}});
+  await refused.button('Try again').last().focus();
+  await refused.page.keyboard.press('Enter');
+  await refused.says('Logged in','Permissions','Fast answers');
+  await refused.page.close();
+
+  // An agent without options of its own does not leave the page waiting.
+  const plain = await open({id:'opencode',name:'OpenCode',status:null,options:[]});
+  await plain.show();
+  await plain.says('OpenCode has no options of its own.');
+  await plain.page.close();
 
   // Pi writes the options into its own settings, and the page says so.
   const writes = await open({id:'pi',name:'Pi',status:null});

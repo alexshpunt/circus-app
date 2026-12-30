@@ -16,11 +16,11 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   const [rows] = box.children;
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-setup="${action}" data-agent="${id}" title="${esc(title)}">${label}</button>`;
 
-  function noteOf({step,question,seconds,reason,isIn,version,about}) {
+  function noteOf({step,question,seconds,reason,isIn,version,chatVersion,about}) {
     if (step === 'waits') return 'Waiting';
     if (step === 'installing') return question ? 'Needs your answer' : `Installing ${clock(seconds)}`;
     if (step === 'failed') return `Failed: ${reason}`;
-    if (step === 'ready') return isIn === false ? 'Installed. Not logged in yet' : `Installed${version ? ' · ' + version : ''}`;
+    if (step === 'ready') return isIn === false ? 'Installed. Not logged in yet' : ['Installed',chatVersion ?? version].filter(Boolean).join(' · ');
     return about;
   }
   function actionsOf({id,name,step,isIn,loginStep}) {

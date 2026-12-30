@@ -223,6 +223,18 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     if (message.op === 'send' && message.message.method === '$/cancel_request') window.endLogin({error:{code:-32800,message:'Cancelled'}},message.message.params.requestId);
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
+    // window.silent: {[method]: true for no answer, or the text of an error}. window.restartHost(): the answers never come.
+    window.restartHost = () => send({op:'restarted'});
+    const silent = window.silent?.[method];
+    if (silent) {
+      (window.unanswered ??= []).push(method);
+      return silent === true || line(session,'from_agent',{id,error:{code:-32603,message:silent}});
+    }
+    // window.laterOptions: the options that the agent tells with its first session.
+    if (method === 'session/new' && window.laterOptions) {
+      agent.options = window.laterOptions;
+      introduce();
+    }
     if (method === 'auth/login') return window.logins.push({id,params});
     // window.loginStatus: what the agent tells about its login. window.logoutFails: a text, and then no logout works.
     if (method === 'auth/status') return line(session,'from_agent',{id,...(window.loginStatus ? {result:window.loginStatus} : {error:{code:-32601,message:'Method not found'}})});
