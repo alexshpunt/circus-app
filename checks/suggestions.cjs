@@ -55,10 +55,6 @@ const OFFERS = ['Fix the height of the field','Show me both pictures',LONG];
     assert.ok(await isInField());
     await shot('draft');
 
-    // A draft of several lines keeps its selection.
-    await page.keyboard.press('Control+A');
-    await buttons.first().click();
-    assert.equal(await draft(),'Look at the header too\n\n' + OFFERS[1] + '\n\n' + OFFERS[0]);
     assert.deepEqual(await sent(),[]);
 
     // Nothing stands out of a narrow window, and a long suggestion has one line.
@@ -75,7 +71,7 @@ const OFFERS = ['Fix the height of the field','Show me both pictures',LONG];
     await page.keyboard.press('Enter');
     await group.waitFor({state:'hidden'});
     await page.waitForFunction(() => prompts.length === 1);
-    assert.equal((await sent())[0],'Look at the header too\n\n' + OFFERS[1] + '\n\n' + OFFERS[0]);
+    assert.equal((await sent())[0],'Look at the header too\n\n' + OFFERS[1]);
     await state('idle');
     await at('.now.s-working').waitFor({state:'detached'});
     assert.equal(await group.isVisible(),false,'the old ones do not come back');
@@ -85,6 +81,14 @@ const OFFERS = ['Fix the height of the field','Show me both pictures',LONG];
     await group.waitFor();
     await suggest();
     await group.waitFor({state:'hidden'});
+
+    // A draft of several lines keeps its selection.
+    await input.fill('First line\nSecond line');
+    await at('.ProseMirror').waitFor();
+    await suggest(...OFFERS);
+    await page.keyboard.press('Control+A');
+    await buttons.first().click();
+    assert.equal(await draft(),'First line\nSecond line\n\n' + OFFERS[0]);
     assert.deepEqual(errors,[]);
     console.log('suggestions passed');
   } catch (error) {
