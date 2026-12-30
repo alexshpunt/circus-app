@@ -7,15 +7,17 @@ const css = `
 .plan-bar i {display:block;height:100%;border-radius:3px;background:#22918b;transition:width .25s}
 #plans .field-row-end>small {font-variant-numeric:tabular-nums}
 .plan-steps {list-style:none;margin:0;padding:0}
-.plan-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;padding:3px 0}
-.plan-state {display:grid;place-items:center;height:19px}
+.plan-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:3px 0}
+.plan-state,.plan-state .ico {display:grid;place-items:center}
+.plan-state {height:19px}
 .plan-state svg {display:block;width:14px;height:14px}
 .plan-steps>:is(.step-done,.step-off) {color:var(--ink-secondary)}
 .plan-steps>.step-off .md {text-decoration:line-through}
 .plan-steps>.step-now {font-weight:600}
 #plans .md>:first-child {margin-top:0}
 #plans .md>:last-child {margin-bottom:0}
-#plans .md {margin:0;padding:0;font:inherit;color:inherit}
+#plans .md {margin:0;padding:0;font:var(--font-body);color:inherit}
+#plans .step-now .md {font-weight:600}
 @media (prefers-reduced-motion:no-preference) {
   .plans-move .plan-steps>.step-now svg {animation:plan-now 1.4s ease-in-out infinite}
 }
@@ -59,14 +61,14 @@ module.exports = function createPlanRows({element,icon,draw}) {
       if (list.children[at]) list.children[at].replaceWith(step);
       else list.append(step);
     }
-    return ({entries}) => {
+    return ({entries,name = 'Plan'}) => {
       const {total,done,current,isFinished} = progressOf({entries});
       // Most messages change only a state, and the text is not drawn again for them.
       if (words !== current?.content) {
         words = current?.content;
         note = current ? plain(words) : '';
       }
-      row.show({icon:icon(isFinished ? 'done' : stateOf(current)[0]),name:isFinished ? 'Plan finished' : 'Plan',note});
+      row.show({icon:icon(isFinished ? 'done' : stateOf(current)[0]),name:isFinished ? name + ' finished' : name,note});
       bar.style.width = 100 * done / total + '%';
       count.textContent = `${done} of ${total}`;
       entries.forEach(drawStep);

@@ -474,10 +474,17 @@ function showReal(){
 // the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
-function comeToFront(){if(isBehind)showReal()}
+function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront()}
 const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
+let agentPlans=[];
+// The steps that the agent keeps in Circus take the place of its own plan.
+function paintPlans(){
+  const own=chatTasks?.plans()??[];
+  planRows.paint(own.length?own:agentPlans,st.running);
+}
 function drawReal(conversation){
-  planRows.paint(conversation.plans.list(),st.running);
+  agentPlans=conversation.plans.list();
+  paintPlans();
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));

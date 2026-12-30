@@ -1,0 +1,29 @@
+{
+  "tasks/index": [
+    "../../tasks/index.js"
+  ],
+  "tasks/client": [
+    "../../tasks/client.js"
+  ],
+  "tasks/words": [
+    "../../tasks/words.js"
+  ],
+  "tasks/styles": [
+    "../../tasks/styles.js"
+  ],
+  "tasks/view": [
+    "../../tasks/view.js"
+  ],
+  "tasks/list": [
+    "../../tasks/list.js"
+  ],
+  "tasks/page": [
+    "../../tasks/page.js"
+  ],
+  "tasks/steps": [
+    "../../tasks/steps.js"
+  ],
+  "tasks/samples": [
+    "../../tasks/samples.js"
+  ]
+}

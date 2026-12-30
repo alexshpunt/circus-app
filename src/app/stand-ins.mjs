@@ -27,6 +27,7 @@ export const standIns = {
   'document-review/picture-sample.js':'function samplePicture(){}',
   'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
   'panels/shot-list.js':'function attachShotList(){}',
+  'tasks/samples.js':'module.exports=()=>null;',
   'clowns/samples.js':'module.exports=()=>null;',
   'built-in/browser/samples.js':'module.exports=()=>{};',
   'built-in/emoji/samples.js':'module.exports=[];',
