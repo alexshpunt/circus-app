@@ -1,4 +1,5 @@
-function requestTopic(item) {
+/** staysFolded: the user pressed the icon of the chat in a folded project. */
+function requestTopic(item, staysFolded) {
   if (item.forking) return;
   if (state.selected === item) {
     const {pages} = chat().demo;
@@ -14,15 +15,16 @@ function requestTopic(item) {
     }
     return;
   }
-  selectTopic(item);
+  selectTopic(item,false,false,staysFolded);
 }
 // A press inside a chat selects it too, and then the focus stays where the user put it.
 // onlyShow: a chat of the archive stays there until the user restores it or writes in it.
-function selectTopic(item, pressed, onlyShow) {
+// staysFolded: a folded project shows the icon of the chat, so a press on it or in the chat does not unfold the project.
+function selectTopic(item, pressed, onlyShow, staysFolded = pressed && projectLook() === 'line') {
   if (item.parked && !onlyShow) operation('Restore');
   // A folded chat shows the icon of its helper, so it stays folded.
   if (!onlyShow) {
-    for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
+    if (!staysFolded) for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
     reopenAround(item);
   }
   // Helpers that are in the archive with their owner come back with it.
@@ -258,7 +260,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
     withSession,
-    asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,
     // A stored session of an agent gets its row next to the chat in use.
