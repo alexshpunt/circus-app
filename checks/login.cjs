@@ -5,7 +5,7 @@ const {chromium} = require('./lib/browser.cjs');
 const uneven = require('./lib/gaps.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {reload} = require('./lib/native.cjs');
+const {reloadNative} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',time = new Date().toISOString(),shots = process.env.SHOTS;
 const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','chat-gpt'],keepsSecret:true}};
 
@@ -104,8 +104,7 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   const fresh = await open(1200,true);
   await fresh.send('Count the mugs.');
   await fresh.says('Codex needs a login','Your message waits and goes out after the login.');
-  await fresh.page.evaluate(() => {runner.keep()});
-  await reload(fresh.page);
+  await reloadNative(fresh.page);
   await fresh.page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(frame => frame.contentDocument?.querySelector('#input')?.value === 'Count the mugs.'));
   assert.deepEqual(errors,[]);
   await browser.close();
