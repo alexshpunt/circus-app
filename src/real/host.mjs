@@ -131,6 +131,7 @@ export class AgentHost {
       else if (op === 'page') reply({op:'done',id,result:await this.#page(agent,{session,before})});
       else if (op === 'blocks') reply({op:'done',id,result:await this.#blocks({language,sessions},type)});
       else if (op === 'search') reply({op:'done',id,result:await this.#search(search,send)});
+      else if (op === 'closed_chats') reply({op:'done',id,result:await this.#askAgain(() => this.#askForList('/chats/closed'))});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
       else if (op === 'context') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/context?session=${encodeURIComponent(session)}`))});
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});

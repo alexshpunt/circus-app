@@ -665,6 +665,7 @@
     "../../sidebar/keep-closed.js",
     "../../sidebar/archive.js",
     "../../sidebar/empty-archive.js",
+    "../../sidebar/closed-chats.js",
     "../../sidebar/reconnect.js",
     "../../sidebar/rows.js",
     "../../sidebar/operations.js",
