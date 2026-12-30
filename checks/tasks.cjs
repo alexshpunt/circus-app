@@ -137,8 +137,8 @@ async function checkPlaces(page) {
     await tab.getByRole('radio',{name:'All tasks'}).click();
   };
   await tree.waitFor();
-  await chatRow('Budget').locator('.primary').click();
-  await app.locator('#paneTitle').filter({hasText:'Budget'}).waitFor();
+  await chatRow('Morning photo walk').locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Morning photo walk'}).waitFor();
   await showAll();
   await row('TASK-1').waitFor();
   assert.deepEqual(await tab.locator('[data-key^="row-"]').evaluateAll(all => all.map(({dataset}) => dataset.key)),['row-TASK-1']);
