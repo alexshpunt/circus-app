@@ -61,6 +61,19 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
 - **An older Circus Core has no tasks.** Then only the tab says so.
 
+### The memory of the agents
+
+The agents store in Circus Core what a later chat needs, with `hc memory` and without a question. So the user must see what they wrote and remove what is wrong. The side panel has the tab **Memory** for this.
+
+- **The tab is a tree:** the projects around the chat, the nearest first, then the personal part, each with its catalogs and records. It is the tree of **Files**. In a narrow panel a record opens in its place.
+- **The only button of a record is Delete.** The user asks an agent for each other change. Undo takes the place of the button after it, and a deleted record keeps its history.
+- **Home leads to the tree with one press**, from any depth, and the folders stay as they were. The arrow leads to the place before.
+- **Each change names its chat**, with the icon from the sidebar. A press opens the chat, or shows the place in this one.
+- **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
+- **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
+- **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **An older Circus Core has no memory.** Then only the tab says so.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
