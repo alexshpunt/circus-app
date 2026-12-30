@@ -177,7 +177,6 @@ async function checkBeside(page) {
   });
   await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
   await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
-  await shot(page,'beside');
 }
 
 /** The app with a host that has tasks, one that is too old, and one with a fault. */
