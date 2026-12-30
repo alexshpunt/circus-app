@@ -116,7 +116,7 @@ const shots = process.env.SHOTS;
   await next.set(has('claude'));
   await next.end(claude);
   await next.row('claude').getByText('Installed · 1.2.3').waitFor();
-  assert.equal(await next.app.getByRole('button',{name:'Settings of Claude Code'}).count(),0);
+  await next.app.getByTitle('Settings of Claude Code').waitFor();
   await next.page.close();
 
   // The title and the buttons keep their height in low windows, and the question stays above its field.

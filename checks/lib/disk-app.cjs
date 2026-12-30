@@ -224,6 +224,19 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     if (method === 'auth/login') return window.logins.push({id,params});
+    // window.loginStatus: what the agent tells about its login. window.logoutFails: a text, and then no logout works.
+    if (method === 'auth/status') return line(session,'from_agent',{id,...(window.loginStatus ? {result:window.loginStatus} : {error:{code:-32601,message:'Method not found'}})});
+    if (method === 'auth/logout') {
+      if (window.logoutFails) return line(session,'from_agent',{id,error:{code:-32603,message:window.logoutFails}});
+      window.loginStatus = {state:'unauthenticated',accounts:[]};
+      return line(session,'from_agent',{id,result:{}});
+    }
+    // window.optionsSet: the options that the page set in a session, when the agent has some.
+    if (method === 'session/set_config_option') {
+      (window.optionsSet ??= []).push(params);
+      agent.options = agent.options.map(option => option.configId === params.configId ? {...option,currentValue:params.value} : option);
+      return line(session,'from_agent',{id,result:{configOptions:agent.options}});
+    }
     if (window.needsLogin && ['session/new','session/prompt'].includes(method)) return line(session,'from_agent',{id,error:{code:-32000,message:'Authentication required'}});
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32603,message}}),300,window.fails);
@@ -244,7 +257,7 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       addTo(session,true,params.prompt.filter(({type}) => type === 'text').map(({text}) => text).join(''),params.prompt.map(kept));
       line(session,'from_agent',{method:'session/update',params:{sessionId:session,update:toUpdate(talk.at(-1),talk.length - 1)}});
     }
-    line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty'} : {}});
+    line(session,'from_agent',{id,result:method === 'session/new' ? {sessionId:'empty',...(agent.options.length && {configOptions:agent.options})} : {}});
   }
   webview.postMessage = message => {
     postMessage(message);
