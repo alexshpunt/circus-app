@@ -1,7 +1,7 @@
 // The tasks in one chat: the tab of the side panel, the button in the head of the chat and the steps above the message field.
 const createClient = require('tasks/client');
 const createView = require('tasks/view');
-const {planOf,homeOf} = require('tasks/words');
+const {planOf,wholeOf} = require('tasks/words');
 
 /**
  * shared: an object that all chats of the window have in common. source(): where this chat has its tasks, {key, ask, watch},
@@ -17,8 +17,8 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
   let client,leave,own = [],askedFor,isLate = false,plan = '',lastPlace = '';
 
   function chat() {
-    const {around,...me} = chatOfWindow(),home = homeOf(around,client.linked());
-    return {...me,project:home?.id,projectName:home?.name};
+    const {around,...me} = chatOfWindow(),whole = wholeOf(around);
+    return {...me,project:whole?.id,projectName:whole?.name};
   }
   // The user can choose another machine before the first message.
   function connect() {
@@ -93,6 +93,8 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
       connect();
       const place = JSON.stringify(chat());
       if (place === lastPlace) return;
+      // The projects around the tasks can be other ones too.
+      if (lastPlace) client.refresh();
       lastPlace = place;
       changed();
     },

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load-modules.mjs';
 
-const createClient = load('tasks/client'),{timeOf,dayOf,homeOf} = load('tasks/words');
+const createClient = load('tasks/client'),{timeOf,dayOf,wholeOf} = load('tasks/words');
 const settle = () => new Promise(resolve => setTimeout(resolve,150));
 
 function start(tasks) {
@@ -76,11 +76,11 @@ test('reads a task again when Linear got its copy or refused it',async () => {
   assert.equal(core.client.isFresh('A-1'),false);
 });
 
-test('a chat has the tasks of the project around it that came from Linear, but not out of a private one',() => {
-  const place = (id, isPrivate = false) => ({id,isPrivate}),home = (around, linked) => homeOf(around,linked)?.id;
-  assert.equal(home([place('part'),place('whole')],[]),'part');
-  assert.equal(home([place('part'),place('whole')],['whole']),'whole');
-  assert.equal(home([place('part',true),place('whole')],['whole']),'part');
-  assert.equal(home([place('part'),place('whole',true)],['whole']),'whole');
-  assert.equal(home([],['whole']),undefined);
+test('a chat has the tasks of the outermost project around it, but not out of a private one',() => {
+  const place = (id, isPrivate = false) => ({id,isPrivate}),whole = (...around) => wholeOf(around)?.id;
+  assert.equal(whole(place('part'),place('whole')),'whole');
+  assert.equal(whole(place('part',true),place('whole')),'part');
+  assert.equal(whole(place('part'),place('inner',true),place('whole')),'inner');
+  assert.equal(whole(place('part'),place('whole',true)),'whole');
+  assert.equal(whole(),undefined);
 });
