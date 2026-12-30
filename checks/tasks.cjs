@@ -161,7 +161,10 @@ async function checkBeside(page) {
   const chat = name => page.frameLocator(`iframe[title^="${name}"]`);
   await page.locator('#projects').waitFor();
   await row('Backend').locator('.primary').click();
-  const from = await row('Release notes').locator('.name').boundingBox(),area = await page.locator('.panes').boundingBox();
+  // The tree can draw its rows anew while a chat loads.
+  let from;
+  while (!from) from = await row('Release notes').locator('.name').boundingBox();
+  const area = await page.locator('.panes').boundingBox();
   await page.mouse.move(from.x + 10,from.y + 8);
   await page.mouse.down();
   await page.mouse.move(from.x + 20,from.y + 14);
