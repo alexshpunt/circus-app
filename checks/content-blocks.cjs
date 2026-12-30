@@ -123,6 +123,8 @@ const text = text => ({type:'text',text});
 
   // All of it is there after a reload, and in a narrow window.
   await reload(page);
+  await page.evaluate(() => playApp({op:'join'}));
+  await openChat(page,{title:'Content',session:'content',folder:FOLDER});
   await answer.waitFor();
   await page.setViewportSize(NARROW);
   await compare('narrow');
