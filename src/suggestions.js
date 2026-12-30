@@ -29,7 +29,7 @@ function create({choose}) {
 
 module.exports = {create,css:`
 .suggestions:not([hidden]) {
-  display:flex;flex-wrap:wrap;gap:6px;max-height:min(132px,30vh);margin:-2px -2px 6px;padding:2px;
+  display:flex;flex-wrap:wrap;gap:6px;max-height:min(132px,30vh);margin:-2px 0 6px -2px;padding:2px;
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
 }
 .suggestions .minibtn {max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
