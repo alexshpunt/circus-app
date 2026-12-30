@@ -2,9 +2,9 @@
 module.exports = `
 .sash {position:absolute;z-index:2;touch-action:none;user-select:none;outline:none}
 .sash::before {content:'';position:absolute;background:var(--sidebar-rule)}
-.sash.row {width:calc(var(--grip-room) * 2 + 1px);margin-left:calc(var(--grip-room) * -1);cursor:col-resize}
+.sash.row {width:calc(var(--grip-room) * 2 + 1px);margin-left:calc(var(--grip-room) * -1);cursor:var(--cursor-column)}
 .sash.row::before {inset:0 auto 0 var(--grip-room);width:1px}
-.sash.column {height:calc(var(--grip-room) * 2 + 1px);margin-top:calc(var(--grip-room) * -1);cursor:row-resize}
+.sash.column {height:calc(var(--grip-room) * 2 + 1px);margin-top:calc(var(--grip-room) * -1);cursor:var(--cursor-row)}
 .sash.column::before {inset:var(--grip-room) 0 auto;height:1px}
 .sash:is(:hover,:focus-visible,.resizing)::before {background:var(--row-focus);outline:1px solid var(--row-focus)}
 

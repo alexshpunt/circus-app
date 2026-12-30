@@ -17,6 +17,7 @@ module.exports = `
 .term-command::before {content:'$ ';color:color-mix(in srgb,var(--term-fg) 55%,transparent)}
 .term-stage {position:relative;flex:1;min-height:0}
 .term-stage>.wterm {position:absolute;inset:0;padding:8px 4px 8px 12px;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
+.term-stage>.wterm,.term-stage>.wterm:not(.link-modifier-active) .term-link {cursor:var(--cursor-text)}
 .term-early {position:absolute;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;resize:none}
 .term-screen ::selection {background:var(--term-selection-bg)}
 .term-screen.reads-only .term-cursor.term-cursor {background:var(--term-cell-bg,transparent);color:var(--term-cell-fg,inherit);box-shadow:none;outline:1px solid var(--term-cursor);animation:none}
