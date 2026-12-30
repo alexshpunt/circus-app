@@ -1,13 +1,13 @@
 // Settings → Tools: which agents work with files and commands through one tool for scripts, in place of their own tools.
 const {createExamples} = require('settings/examples');
-const at = '09:16:12',text = lines => lines.join('\n');
-const read = {kind:'read',path:'src/prices.js',text:text(['export const tax = 0.2;'])};
-const test = {kind:'bash',command:'node --test',text:text(['✔ keeps the total','✔ rounds to cents']),exit:0};
-const OWN = [
-  {t:at,name:'read',args:read.path,durationMs:12,actions:[{...read,ms:12}]},
-  {t:'09:16:15',name:'bash',args:test.command,durationMs:640,exit:0,actions:[{...test,ms:640}]}
-];
-const SCRIPT = [{t:at,name:'codemode',durationMs:655,source:"await read('src/prices.js'); return bash('node --test');",actions:[{...read,ms:9},{...test,ms:640}]}];
+const text = lines => lines.join('\n');
+const read = {kind:'read',path:'src/prices.js',text:text(['export const tax = 0.2;','export const rounding = 1;']),ms:9};
+const edit = {kind:'edit',path:'src/prices.js',before:'export const rounding = 1;',after:'export const rounding = 0.01;',ms:14};
+const test = {kind:'run',command:'node --test',output:text(['✔ keeps the total','✔ rounds to cents']),exit:0,ms:640};
+const step = (t, name, action) => ({t,name,durationMs:action.ms,exit:action.exit,actions:[action]});
+const OWN = [step('09:16:12','read',read),step('09:16:15','edit',edit),step('09:16:19','bash',test)];
+const SCRIPT = [{t:'09:16:12',name:'codemode',durationMs:663,actions:[read,edit,test],
+  source:"await edit('src/prices.js', text => text.replace('rounding = 1', 'rounding = 0.01'));\nreturn bash('node --test');"}];
 
 /** agents: gives [{id, name, codemode}] of this machine. codemode: whether the agent can work so. stepHtml: draws a step of the chat. */
 module.exports = function createCodemodeSettings({source,agents,stepHtml,harnessIcon,esc,toast}) {
