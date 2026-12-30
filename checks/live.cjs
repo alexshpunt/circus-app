@@ -64,8 +64,7 @@ async function greeting(page,app) {
       page.on('pageerror',error => errors.push(error.message));
       if (hash==='#projects') await page.clock.install();
       await page.goto(base+hash);
-      // All scenes start at once, and on a slow runner next to another check one of them needs more than 8 seconds.
-      page.setDefaultTimeout(20000);
+      page.setDefaultTimeout(8000);
       const app = appOf(page);
       const ready = app.locator(selector).first().waitFor();
       await ready.catch(() => errors.push(selector+' did not appear'));
