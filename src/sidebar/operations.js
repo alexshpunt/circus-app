@@ -60,6 +60,7 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   takeOperation?.({name,changes});
   watchOperation?.({name,changes});
   watchRows?.();
+  for (const frame of shell.frames()) if (frame.topic && shell.ready(frame.topic.id)) frame.contentWindow.demo.tasks?.moved();
 });
 /** All that changed until now becomes an operation at once. */
 function endOperations() {

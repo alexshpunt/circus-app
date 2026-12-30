@@ -5,6 +5,8 @@ document.querySelector('.compose-stack').before(restarting.view);
 dockObserver.observe(restarting.view);
 Object.assign(st,cfg.state);
 const real=cfg.live?connectChat():null;
+// The parts of the page start one after another, and the tasks come late.
+let chatTasks;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
@@ -662,6 +664,34 @@ if(fileParts){
   filesReview=require('files/index')({
     ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
     viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
+  });
+}
+if(panels&&(cfg.synthetic||real)){
+  const samples=parent.runner.sampleTasks??=require('tasks/samples')();
+  // A sample chat has no session, so its name stands for it.
+  const chatOf=({agent,session})=>{
+    const {projects}=window.demo,found=samples?projects?.chats().find(({name})=>name===session):projects?.withSession({agent,session,machine:host.agents.machineOf(st.machine)});
+    return found&&!found.gone?{name:found.name,open:()=>projects.select(found)}:undefined;
+  };
+  chatTasks=require('tasks/index')({
+    shared:parent.runner,button:$('taskButton'),panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
+    agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
+    source(){
+      if(samples)return samples;
+      const link=host.agents.on(st.machine);
+      return {key:host.agents.machineOf(st.machine)??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='tasks')run()})};
+    },
+    chat(){
+      const item=window.frameElement?.topic;
+      let place=item?.parent;
+      while(place&&place.type!=='group')place=place.parent;
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,
+        project:place&&(samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)),projectName:place?.name};
+      // The holder of a sample task names an agent that the user can change.
+      function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
+    },
+    kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
+    isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });
 }
 panels?.restore(home?undefined:cfg.layout);

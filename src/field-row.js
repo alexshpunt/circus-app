@@ -14,6 +14,7 @@ div.field-row>.view-row:is(:hover,:active) {background:none;box-shadow:none}
 div.field-row>.view-row {cursor:default}
 #main .field-row>summary:focus-visible {outline-offset:-2px}
 .field-row>.view-row>.field-row-name {flex:0 1 auto;max-width:60%}
+:is(.field-row>.view-row,.view-row.term-call),:is(.field-row>.view-row,.view-row.term-call) :is(span,small) {font:var(--font-body)}
 .field-row>.view-row>.chevron {flex:none;margin-left:-3px;overflow:visible}
 .field-row>.view-row>small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .field-row>.view-row>.field-row-end {flex:none;display:flex;align-items:center;gap:4px;overflow:visible}

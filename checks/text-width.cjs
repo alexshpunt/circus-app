@@ -66,13 +66,15 @@ const {openView} = require('./lib/panel.cjs');
   await shot('narrow');
   for (const [seen,line] of [[wide,1040],[medium,780],[narrow,520]]) assert.ok(Math.abs(seen - line) <= 1,`${wide}, ${medium}, ${narrow}`);
 
+  // In a low window the cards above the message field stand in the middle of the chat.
+  const overText = () => at('#chat').hover({position:{x:200,y:20}});
   // At the end of the chat the end stays in view. In the middle the text that the user reads stays.
   const chat = at('#chat'),toEnd = () => chat.evaluate(node => node.scrollHeight - node.scrollTop - node.clientHeight);
   assert.ok(await toEnd() < 2);
   await choose('Wide');
   assert.ok(await toEnd() < 2);
   await page.setViewportSize({width:1800,height:420});
-  await chat.hover();
+  await overText();
   await page.mouse.wheel(0,-150);
   await page.waitForTimeout(300);
   const read = () => chat.evaluate(node => {
@@ -253,7 +255,7 @@ const {openView} = require('./lib/panel.cjs');
   await page.keyboard.press('Escape');
   await open('Backend');
   await page.setViewportSize({width:1920,height:420});
-  await chat.hover();
+  await overText();
   await page.mouse.wheel(0,-150);
   await page.waitForTimeout(300);
   await page.evaluate(() => {for (const frame of document.querySelectorAll('iframe')) delete frame.contentWindow.read});

@@ -47,6 +47,19 @@ What the user said stands in italics below the player, because it is a reading o
 - **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
+- **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
+
+### The tasks of the agents
+
+The agents keep their tasks in Circus Core with `hc tasks`. The user runs many of them and wants to see who works on what, so the side panel has the tab **Tasks**.
+
+- **The tab only shows.** It has no fields and changes no task. The user asks an agent in the chat, as for all other work.
+- **This chat** opens first, with all sections open and the description on top: the user must see at once what the task is about. An empty section does not show. A finished task stays until the chat takes another one. A chat without a task shows its own steps.
+- **All tasks** has the tasks of the project in groups by status. A chat outside of a project has the tasks without one. A clown has those of all projects, in a group for each. A chat on another machine has all tasks of that machine, because the projects are only on the computer of the user.
+- **The chat that works on a task is a button next to it.** A press goes there.
+- **A change of an agent moves nothing under the user.** The focus stays on the same task, also in another group, and the page waits while the user presses a button.
+- **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
+- **An older Circus Core has no tasks.** Then only the tab says so.
 
 ### Settings of one chat
 

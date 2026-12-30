@@ -51,7 +51,7 @@ function createPanels(){
 
   // The views that a new tab offers. History comes last: the chat already shows the same work.
   const offers=[{name:'History',icon:'history',open:()=>openPane('history')}];
-  const places=['Files','Changes','History'];
+  const places=['Tasks','Files','Changes','History'];
   // A view of an extension names the view that it stands before. That can be one of another extension.
   function placeOf({name,before='History'},others=offers){
     if(places.includes(name))return places.indexOf(name);
@@ -92,7 +92,7 @@ function createPanels(){
   };
   const lastUsed=()=>tiles.active();
   // These views keep their state while their tab is closed.
-  const kept=['history','draft','docNew','docChanges','docFiles','docUsage'];
+  const kept=['history','draft','docNew','docChanges','docFiles','docUsage','docTasks'];
 
   function registerPane(key,label,view,icon){
     const tab=createTab(),[button,dismiss]=tab.children;

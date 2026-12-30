@@ -66,7 +66,15 @@ const shots = process.env.SHOTS;
   await first.shot('first');
   assert.equal(await dialog.getByRole('button',{name:'Start a chat'}).isDisabled(),true);
   await row('pi').getByRole('button',{name:'Install'}).click();
-  await row('codex').getByRole('button',{name:'Install'}).click();
+  // The clock of a running installation takes no press away, also not a long one.
+  const held = async (id, name) => {
+    await row(id).getByRole('button',{name}).hover();
+    await page.mouse.down();
+    await page.waitForTimeout(1300);
+    await page.mouse.up();
+  };
+  await row('pi').getByText('Installing 0:0').waitFor();
+  await held('codex','Install');
   await row('codex').getByText('Waiting').waitFor();
   const pi = await first.terminalOf('pi');
   // The menu of its installer takes one key, and the core can add a line of its own.

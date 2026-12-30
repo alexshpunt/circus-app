@@ -20,7 +20,7 @@ Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-o
 - Give each screen, panel, control and state a module of its own. Keep its markup, styles and behavior together. Keep the composition in the parent and shared elements in the kit.
 - No tracked file has more than 1,000 lines, except lock files. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
 - `prototype.html` is built by `node src/build.mjs` and is not in Git. Never edit it by hand.
-- Register a new file in `src/editor/vendor/modules.json`, or in `agent-modules.json` next to it for a file of `src/real/` or `src/agents/`, and update [the list of the files](./docs/source-map.md).
+- Register a new file in `src/editor/vendor/modules.json`, or next to it in `agent-modules.json` for a file of `src/real/` or `src/agents/` and in `work-modules.json` for a view of what the agents keep in Circus Core, and update [the list of the files](./docs/source-map.md).
 - A new file that the watcher imports also goes into `windows/watcher-files.txt`.
 - What the agent must know about Circus is in `circus.instructions`. When you add or change something that an answer can show, change these lines with an example in the same commit. They are in [the guide](./src/built-in/guide/package.json), or in the `package.json` of the extension that draws it.
 - What the agent must know about `hc` is in its manual `hc --skill`. A new or changed command of Circus Core changes the manual in the same commit. The guide has only the start and the end of a helper, and that `hc` can get new commands.
