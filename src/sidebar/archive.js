@@ -84,7 +84,7 @@ function undoArchive(chats, selected) {
   if (chats.includes(selected)) return selectTopic(selected);
   render(chats[0]);
 }
-const busyWith = item => ({working:'is still working',needs:'waits for your answer'}[item.agent?.state]);
+const busyWith = item => item.agent?.login ? 'waits for a login' : ({working:'is still working',needs:'waits for your answer'}[item.agent?.state]);
 // Only an agent that surely rests closes without a question. Answers what a chat still does.
 function workOf(item) {
   // An agent without a process has stopped. Its last turn can still say that it works, after a restart of the window.

@@ -192,6 +192,9 @@
   "agents/performers": [
     "../../agents/performers.js"
   ],
+  "agents/login-card": [
+    "../../agents/login-card.js"
+  ],
   "agents/views": [
     "../../agents/views.js"
   ],

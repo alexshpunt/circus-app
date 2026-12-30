@@ -13,6 +13,8 @@ const learnOptions = require('real/learn-options');
 const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
+const {createLogin} = require('real/login');
+const {isLoginError} = require('real/login-needed');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
 const {hasOnlyNotices} = require('real/notices');
@@ -34,6 +36,8 @@ const MISSED_PARTS = 10;
 const DRAW_MS = 50;
 // The agent has the message of the user already, so Try again only asks for the rest of the work.
 const GO_ON = 'The model failed, so your work stopped before its end. Continue it from where it stopped.';
+// The login came after the agent took the message. The rest is as after a failure of the model.
+const AFTER_LOGIN = 'Your login was missing, so your work stopped before its end. The user logged in now. Continue the work from where it stopped, and answer the last message of the user.';
 const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 // A chat without a page that draws them.
@@ -218,6 +222,12 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     });
     opening = connecting = own;
     const tell = error => {
+      // The card in the chat says it.
+      if (isLoginError(error) && conversation.turns.length) {
+        conversation.needLogin(error.message);
+        changed();
+        error = undefined;
+      }
       if (session && (opening === own || error && !opening)) ui.connected(error);
     };
     own.then(() => tell(),tell);
@@ -275,16 +285,19 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     await setOptions();
   }
   // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
+  // Returns the last message of the old one, also when the user wrote it meanwhile.
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
     const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
+    const text = conversation.turns.at(-1)?.user;
     conversation.beginAgain();
     subagents.forget();
     // The old conversation is gone from here on. After a failure the message goes back to the composer.
     connect(() => enter(sessionId)).catch(() => {});
+    return text;
   }
   // The agent copies the session of the source up to the place. It works on there meanwhile.
   async function makeFork(setup) {
@@ -405,6 +418,9 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   // told: the user did not write the text, see real/reader. Then a message that did not arrive is gone, and send() fails.
   // sent(): runs when the agent has the message, long before its answer.
   async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told,sent,before} = {}) {
+    // The message before it still waits for the login. The agent gets both as one.
+    const waiting = !told && !turn && conversation.takeWaiting();
+    if (waiting) text = `${waiting}\n\n${text}`;
     const waits = conversation.isBusy() && !turn;
     // Codex and Claude Code take each message into the current work. Only the others let the user choose.
     const mode = waits && canQueue() && later ? 'follow-up' : 'steer';
@@ -426,15 +442,19 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       if (outcome?.isGone && !returns) throw Object.assign(new Error('The message was taken back'),{isWithdrawn:true});
       if (outcome || conversation.entryOf(id)?.isWithdrawn) return;
       if (told) {
-        conversation.reject(id,error.message);
+        conversation.reject(id,error);
         changed();
         throw error;
+      }
+      if (isLoginError(error) && returns && !conversation.isQueued(id)) {
+        conversation.reject(id,error);
+        return changed();
       }
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
       const hasOthers = conversation.turns.filter(turn => !hasOnlyNotices(turn)).length > 1 || conversation.isQueued(id);
       const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
-      else conversation.reject(id,error.message);
+      else conversation.reject(id,error);
       // The agent refused a command, which no turn of the chat shows.
       if (!returns && !goesBack && text.startsWith('/')) {
         changed();
@@ -552,11 +572,11 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     return send(message,{told:readAgentMessages(message)});
   }
   // After a failure of the model. Until the agent has the request, the failed turn works. After that a new turn does.
-  async function goOn() {
+  async function goOn(request = GO_ON) {
     const turn = conversation.turns.at(-1);
     if (turn.retries) return;
     turn.retries = true;
-    try {await tell('Circus',GO_ON)}
+    try {await tell('Circus',request)}
     // The line below the chat tells why an agent did not come.
     catch (error) {if (!error.isUnconnected) ui.failed(error.message)}
     finally {
@@ -565,8 +585,30 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     }
   }
 
+  const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),
+    async goOn(after, turn, needsStart) {
+      // Pi reads the account only at its start.
+      if (needsStart && session) {
+        const isFirst = after === 'send' && !conversation.before && conversation.turns.filter(turn => !hasOnlyNotices(turn)).length === 1;
+        if (isFirst) {
+          // Pi keeps a session only after its first answer, so nobody can open this one again.
+          return send(await beginAgain());
+        }
+        await ask('session/close');
+        conversation.exited = true;
+      }
+      // The user can write meanwhile.
+      if (conversation.turns.at(-1) !== turn) return;
+      if (after === 'go-on') return goOn(AFTER_LOGIN);
+      if (after === 'send') return send(conversation.takeWaiting());
+      for (const key of ['fault','reason','login']) delete turn[key];
+      changed();
+      open().catch(() => {});
+    }});
+
   return {
-    conversation,open,send,edit,editPlace,goOn,
+    conversation,open,send,edit,editPlace,login,
+    goOn:() => goOn(),
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
      */

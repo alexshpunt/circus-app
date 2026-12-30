@@ -6,6 +6,7 @@ const createCursors = require('real/cursors');
 const createPlans = require('real/plans');
 const createWaiting = require('real/waiting');
 const createSilence = require('real/silence');
+const {isLoginError,needLogin} = require('real/login-needed');
 const {limitOf,quietUntil,waitFor} = require('limits/used-up');
 const {createNotices} = require('real/notices');
 const readSpending = require('real/spending');
@@ -130,7 +131,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
-    for (const key of ['notice','fault','reason','failure','limit','quiet']) delete turn[key];
+    for (const key of ['notice','fault','reason','failure','limit','login','quiet']) delete turn[key];
   }
   function rest(turn) {
     turn.working = turn.streaming = turn.thinking = false;
@@ -143,7 +144,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     notices.end(turn,'ended');
     if (!turn.fault) return;
     turn.notice = turn.reason ?? (turn.failure ?? 'The agent exited unexpectedly') + '.';
-    for (const key of ['fault','reason','failure']) delete turn[key];
+    for (const key of ['fault','reason','failure','login']) delete turn[key];
   }
   // The agent is still there, but its work ended before its end.
   function fail(turn, {failure,reason}) {
@@ -152,9 +153,14 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     delete turn.notice;
   }
   const isBusy = () => begins || !!last() && (last().working || !!last().waits) || !!session.compaction;
+  // The agent has no login. after: see real/login-needed.
+  function stopForLogin(turn, failure, after) {
+    fail(turn,failure);
+    needLogin(turn,turn.reason,after);
+  }
   // failure: {failure, reason}, the heading of its card and the text of the agent. error: what the agent told about the end.
-  // A used up limit is no failure, see limits/used-up.
-  function finish(notice, failure, error) {
+  // A used up limit is no failure, see limits/used-up. afterLogin: what comes next when the login is missing.
+  function finish(notice, failure, error, afterLogin = 'go-on') {
     const cancelled = cancelling;
     cancelling = begins = false;
     questions.clear();
@@ -164,6 +170,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     rest(last());
     notices.end(last(),failure && !cancelled ? 'failed' : 'ended');
     if (cancelled) last().notice = 'Stopped.';
+    else if (failure && isLoginError(error)) stopForLogin(last(),failure,afterLogin);
     else if (failure) fail(last(),failure);
     else if (notice) last().notice = notice;
     const limit = !cancelled && limitOf(error,now);
@@ -268,7 +275,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     forget(entry);
     if (entry.isWithdrawn) return;
     if (waited) returned.push(entry);
-    else if (entry.turn === last() && !last()?.fault) finish(undefined,{failure:STOPPED,reason:error.message},error);
+    else if (entry.turn === last() && !last()?.fault) finish(undefined,{failure:STOPPED,reason:error.message},error,'send');
   }
 
   // A text comes in parts. Parts of a known text go to its turn, also when a new turn already began.
@@ -690,9 +697,20 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       else if (message) fromAgent(message);
     },
     // The agent did not take the message.
-    reject(id, message) {
+    reject(id, {message,code}) {
       now = Date.now();
-      if (prompts.has(id)) promptAnswered(prompts.get(id),{error:{message}});
+      if (prompts.has(id)) promptAnswered(prompts.get(id),{error:{message,code}});
+    },
+    // The session does not open without a login.
+    needLogin(reason) {
+      if (last() && !last().fault && !isBusy()) needLogin(last(),reason,'open');
+    },
+    // The message that waits for the login. It leaves the chat, because it goes to the agent as a new one.
+    takeWaiting() {
+      const turn = last();
+      if (turn?.fault !== 'login' || turn.login.after !== 'send') return;
+      turns.pop();
+      return turn.user;
     },
     // The user gets the message back, because the agent host never got it.
     giveBack(id) {

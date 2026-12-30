@@ -391,6 +391,11 @@ let failed;
   await needy('Payments');
   await shot('needs');
   await ask(chat,'Now or later?').locator('.answer-input').fill('Later');
+  // The answer field draws the edge and the focus, so its text has no frame, no plate and no empty lines of its own.
+  assert.deepEqual(await ask(chat,'Now or later?').locator('.answer-input').evaluate(field => {
+    const {outlineStyle,boxShadow,backgroundColor} = getComputedStyle(field);
+    return {outlineStyle,boxShadow,backgroundColor,isLow:field.offsetHeight < 40};
+  }),{outlineStyle:'none',boxShadow:'none',backgroundColor:'rgba(0, 0, 0, 0)',isLow:true});
   await find('#input').fill('Something else');
   await find('#input').press('Enter');
   await inbox.and(page.locator('[title="Inbox: 2 when you have time"]')).waitFor();

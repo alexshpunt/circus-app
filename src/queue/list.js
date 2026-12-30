@@ -126,6 +126,9 @@ module.exports = function createQueueList({element,icons,createField,wordsOf,dra
     const canEdit = can.edit && group.length === 1 && !/!\[Voice message\]/.test(value);
     const key = JSON.stringify([value,isOpen,isEdited,whenOf(entry,isBehindEdit),can,canEdit,isWorking,isCompacting,group.length]);
     const known = rows.get(entry.id);
+    // A field that moves to another row loses the focus, and the next keys of the user go nowhere. So its row stays until the
+    // edit ends, whatever the host tells.
+    if (isEdited && known?.row.contains(editing.element)) return known.row;
     // The entry of a row can come again as another object, after a replay.
     if (known?.key === key && known.entry === entry) return known.row;
     const row = make('div',{className:'queue-row'});
@@ -193,7 +196,11 @@ module.exports = function createQueueList({element,icons,createField,wordsOf,dra
     }
     if (wanted.length === element.children.length && wanted.every((row, i) => element.children[i] === row)) return;
     const active = element.contains(document.activeElement) && document.activeElement,scroll = element.scrollTop;
-    element.replaceChildren(...wanted);
+    for (const row of [...element.children]) if (!wanted.includes(row)) row.remove();
+    // Only the rows that are not in their place move, so a field in another row keeps the focus and an unfinished word.
+    wanted.forEach((row, i) => {
+      if (element.children[i] !== row) element.insertBefore(row,element.children[i] ?? null);
+    });
     element.scrollTop = scroll;
     if (active?.isConnected) active.focus({preventScroll:true});
   }

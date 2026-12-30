@@ -141,6 +141,7 @@ function connectChat(){
   // A deleted chat no longer listens.
   window.addEventListener('pagehide',host.agents.watchMachines(showMachines));
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
+  window.addEventListener('pagehide',chat.login.watch(host.agents.watchNews));
   window.addEventListener('pagehide',agentLimits.close);
   return chat;
 }
@@ -515,11 +516,14 @@ function chooseAfterCompaction(){
   if(isSmaller&&st.model===from)chooseModel(model,false);
 }
 function launchReal(own,turn){
-  real.open().then(()=>{
+  const begin=()=>{
     if(launch!==own)return;
     clearLaunchTimers();delete turn.launch;launch=null;busy(false);
     real.send(turn.user,{turn});
-  },error=>{
+  };
+  real.open().then(begin,error=>{
+    // The chat keeps the message and shows the way to the login.
+    if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved);return begin()}
     if(launch!==own)return;
     clearLaunchTimers();
     launch.phase='failed';launch.error=error.message;turn.launch='failed';

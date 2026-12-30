@@ -39,11 +39,13 @@ const text = value => [{type:'text',text:value}];
   await notice('info','Compacted session trimmed: 4 MB → 3 MB');
   await page.clock.runFor(1000);
   await step('c2');
-  await row('Note').waitFor();
+  // The chat draws a moment after the message, and the row of this step is the last of all.
+  const rows = turn.locator('.work-list>details');
+  await rows.nth(4).waitFor();
   assert.equal(await wordsOf(row('Extension failed')),'Extension failed ×3 shop-notes · No open tab.');
   assert.equal(await wordsOf(row('Warning')),'Warning Disk is almost full');
   assert.equal(await wordsOf(row('Note')),'Note Compacted session trimmed: 4 MB → 3 MB');
-  assert.deepEqual(await turn.locator('.work-list>details').evaluateAll(rows => rows.map(one => one.querySelector('strong').textContent)),
+  assert.deepEqual(await rows.evaluateAll(rows => rows.map(one => one.querySelector('strong').textContent)),
     ['Ran','Extension failed','Warning','Note','Ran']);
   await shot('work');
 

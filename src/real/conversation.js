@@ -8,7 +8,7 @@ const {withoutAddress,comparable} = require('speech/voice-text');
 // What the chat reads from the reader that it shows.
 const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
-const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','quiet','starting'];
+const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','login','quiet','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];
@@ -66,9 +66,9 @@ module.exports = function createConversation(options) {
     }
   }
   function update(shown, turn) {
-    // The agent does not tell again that the model failed or that a limit ended the work. It stays a failure until the work goes on.
-    const {fault,failure,reason,limit,notice} = shown,notices = join(shown.notices,turn.notices);
-    const isFailed = (fault === 'model' || !!limit) && !turn.working && !turn.waits && !turn.fault;
+    // The agent does not tell again that the model failed, that a limit ended the work or that a login is missing. It stays so until the work goes on.
+    const {fault,failure,reason,limit,login,notice} = shown,notices = join(shown.notices,turn.notices);
+    const isFailed = (fault === 'model' || !!limit || !!login) && !turn.working && !turn.waits && !turn.fault;
     const isOver = isFailed && (turn !== next.turns.at(-1) || countItems(turn) > countItems(shown));
     for (const key of RUN_STATE) delete shown[key];
     if (turn.working || turn.waits) delete shown.notice;
@@ -77,7 +77,7 @@ module.exports = function createConversation(options) {
     }
     if (notices.length) shown.notices = notices;
     if (isOver) shown.notice ??= reason ?? (failure ? failure + '.' : notice);
-    else if (isFailed) Object.assign(shown,fault && {fault,failure,reason},limit && {limit});
+    else if (isFailed) Object.assign(shown,fault && {fault,failure,reason},limit && {limit},login && {login});
   }
 
   // Puts the replay in the place of what the chat shows.
@@ -283,7 +283,7 @@ module.exports = function createConversation(options) {
       for (const {id} of conversation.unsent()) current.giveBack(id);
     }
   };
-  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','askFor','readWritten','commandsNow','reject','giveBack','withdraw','change','interrupt','close','exit']) {
+  for (const name of ['terminals','outputOf','isBusy','markQuiet','showRequest','askFor','readWritten','commandsNow','reject','needLogin','takeWaiting','giveBack','withdraw','change','interrupt','close','exit']) {
     conversation[name] = (...given) => current[name](...given);
   }
   for (const name of SHOWN) {

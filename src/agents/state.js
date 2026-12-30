@@ -8,13 +8,16 @@ const faults = {model:'The model did not answer',link:'Lost the connection to th
 const headingOf = turn => turn.failure ?? faults[turn.fault];
 const faultOf = turn => turn.reason ?? headingOf(turn);
 const failure = ({fault = '',why}) => [fault,why].filter(Boolean).join(': ');
+// The user has to log in, so this is no failure of the agent.
+const LOGIN = 'Needs a login';
 const minutes = seconds => Math.floor(seconds / 60) + ' min';
 
 // step: what the agent does now, with the whole command. task: the same in a few words. since: the start of the turn, on the clock of the chat.
 function agentOf(turn, {running = !!(turn?.working || turn?.waits),step = turn?.step,task = step} = {}) {
   const words = lastWords(turn);
   // The agent can be at work again before its first new step.
-  const goesOn = turn?.fault === 'model' && (running || turn.retries);
+  const goesOn = ['model','login'].includes(turn?.fault) && (running || turn.retries);
+  if (turn?.fault === 'login' && !goesOn) return {state:'needs',login:true,...words};
   if (turn?.fault && !goesOn) return {state:'failed',fault:headingOf(turn),...(turn.reason && {why:turn.reason}),...words};
   if (turn?.waits) return {state:'needs',waits:turn.waits,...words};
   if (running || goesOn) return {state:'working',step,task,since:turn?.started,...(turn?.quiet && {quiet:turn.quiet}),...words};
@@ -52,6 +55,7 @@ function fact(agent, {awake = true,unread = false} = {}) {
   if (!awake) return 'Asleep. A message wakes the agent.';
   // The sidebar has no room for a command.
   if (agent.state === 'working') return doing({...agent,step:agent.task});
+  if (agent.login) return LOGIN;
   if (agent.state === 'limited') return doing(agent);
   if (agent.state === 'needs') return isPermission(agent.waits) ? 'Asks for permission' : ASKS;
   if (agent.state === 'failed') return failure(agent);
@@ -60,6 +64,7 @@ function fact(agent, {awake = true,unread = false} = {}) {
 /** Any other request of the agent is a question with answers. */
 const isPermission = waits => !waits.answers;
 function news(agent) {
+  if (agent.login) return LOGIN;
   if (agent.state === 'needs') {
     const {text,command,about} = agent.waits;
     return command ? 'Asks to run: ' + command : [text,about].filter(Boolean).join(' · ');

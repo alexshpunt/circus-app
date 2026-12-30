@@ -77,6 +77,12 @@
   "real/agent-message": [
     "../../real/agent-message.js"
   ],
+  "real/login-needed": [
+    "../../real/login-needed.js"
+  ],
+  "real/login": [
+    "../../real/login.js"
+  ],
   "real/notices": [
     "../../real/notices.js"
   ],
