@@ -2,6 +2,8 @@
 const contextReport=(()=>{
   const PARTS={prompt:'System prompt',tools:'Tools',files:'Instruction files',skills:'Skills',talk:'Conversation',results:'Tool results'};
   const nameOf=({role,name})=>({user:'You',assistant:HH().name,thinking:'Thinking',summary:'Summary'})[role]??name;
+  // A message has no other short text than its first words.
+  const detailOf=(kind,{detail,text})=>detail??(kind==='talk'?text.slice(0,200):undefined);
   const total=items=>items.reduce((sum,{tokens})=>sum+tokens,0);
   const bySize=(a,b)=>b.tokens-a.tokens;
   let last,drawn;
@@ -10,7 +12,7 @@ const contextReport=(()=>{
     if(report===last)return drawn;
     last=report;
     drawn=report.parts.filter(({kind})=>PARTS[kind]).map(({kind,items})=>(
-      {kind,name:PARTS[kind],tokens:total(items),items:items.map((item,id)=>({...item,id,name:nameOf(item)})).sort(bySize)})).sort(bySize);
+      {kind,name:PARTS[kind],tokens:total(items),items:items.map((item,id)=>({...item,id,name:nameOf(item),detail:detailOf(kind,item)})).sort(bySize)})).sort(bySize);
     return drawn;
   }
   return function contextReport(){
