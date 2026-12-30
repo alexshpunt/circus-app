@@ -17,7 +17,7 @@ exports.create=(button,back,toast)=>{
     owner=projects()?.ownerOf();
     button.hidden=!owner;
     back.hidden=!owner||!projects().isWithUser();
-    const name=owner?`Helper of ${owner.name}`:'';
+    const name=owner?`${projects().isRun()?'Routine':'Helper'} of ${owner.name}`:'';
     if(button.textContent!==name)button.textContent=button.title=name;
     back.title=back.hidden?'':`${owner.name} hears nothing from this helper while you talk with it. Give it back`;
   };

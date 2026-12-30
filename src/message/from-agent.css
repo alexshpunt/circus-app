@@ -4,6 +4,8 @@
 .hc .sender {display:flex;align-self:center;flex:none}
 .hc .word {flex:none;margin-left:-4px;color:var(--muted)}
 .hc .word.bad {color:var(--err);font-weight:600}
+.hc .word.good {color:var(--ok);font-weight:600}
+.hc .sender .color-icon {width:16px;height:16px}
 #main .hc[open]>summary>.argument {visibility:hidden} /* The full text is right below. */
 .hc-body {padding:9px 12px 11px;color:var(--text);white-space:normal;overflow-wrap:anywhere;user-select:text}
 .hc-body>:first-child {margin-top:0}

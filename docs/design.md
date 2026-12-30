@@ -462,6 +462,18 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
 
+### Routines
+
+A routine is work that a clown does by a schedule. The clown writes and changes it, as the user says in the chat. So nothing in the tab edits its words or its time.
+
+- **The tab Routines has two views.** The timeline shows the results since yesterday, now, and the next starts. **All routines** also has the paused ones. A routine that runs all day has one row for its quiet runs of a day.
+- **The page of a routine tells what it does** and has its last runs. The user can start it, turn it off and delete it there. It asks before it deletes, because nothing brings the routine back.
+- **A change by the clown is visible.** The page tells what the clown changed and why, with **Undo**. For a routine that the clown made without a request, it tells the reason.
+- **A result is one row in the chat of the clown.** It starts no turn, and its buttons open the run and the routine.
+- **A run that goes on, failed or waits has a row below the clown.** The row of a finished run goes, and the timeline still opens its chat.
+- **An important result lights up the clown** until the user looks at its chat. After three failures in a row the routine stops, and the clown needs the user.
+- **Archive asks first** if the clown has routines that start by themselves, because they do not start from the archive.
+
 ## Hidden
 
 **Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.

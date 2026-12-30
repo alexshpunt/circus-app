@@ -231,7 +231,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   attachMenus();
   attachSearch();
   const extensions = connectExtensions(extensionSwitches);
-  return {main,extensions,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
+  return {main,extensions,clowns:routineParts,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);
       // Only the session of a real agent opens later.

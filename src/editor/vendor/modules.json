@@ -206,6 +206,12 @@
   "clowns/face": [
     "../../clowns/face.js"
   ],
+  "clowns/routines": [
+    "../../clowns/routines.js"
+  ],
+  "clowns/schedule": [
+    "../../clowns/schedule.js"
+  ],
   "clowns/samples": [
     "../../clowns/samples.js"
   ],
@@ -674,6 +680,7 @@
     "../../sidebar/last-launch.js",
     "../../sidebar/create.js",
     "../../sidebar/clown-choice.js",
+    "../../sidebar/routines.js",
     "../../sidebar/clowns.js",
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",

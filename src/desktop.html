@@ -230,7 +230,7 @@ const createFrame=runner.open;
 function connectChat(frame){
   const {owner,topic}=frame,demo=api(frame);
   demo.projects={...owner.projects,id:()=>topic.id,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
-    isWithUser:()=>!!topic.withUser,giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
+    isWithUser:()=>!!topic.withUser,isRun:()=>owner.projects.clowns.isRun(topic.id),giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
   demo.onZoom=percent=>{
     owner.projects.zoom(percent);
     for(const f of frames.keys())if(f.owner===owner&&api(f)?.projects&&api(f).zoom.percent!==percent)api(f).zoom.restore(percent);
