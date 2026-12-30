@@ -743,6 +743,17 @@ test('models keep their provider from a group or from the name',() => {
   assert.deepEqual(readOptions(option([{value:'o/x',name:'OpenAI / X'}])).models,[{key:'o/x',id:'X',from:'OpenAI'}]);
 });
 
+test('a model has only the facts that its agent tells',() => {
+  const read = facts => {
+    const model = {value:'o/x',name:'X',...(facts && {_meta:{'app.circus/model':facts}})};
+    const [{key,id,from,...rest}] = readOptions([{configId:'model',category:'model',type:'select',currentValue:'o/x',options:[{groupId:'o',name:'OpenAI',options:[model]}]}]).models;
+    return rest;
+  };
+  assert.deepEqual(read({size:272000,input:1.25,output:10,images:true}),{size:272,input:1.25,output:10,images:true});
+  assert.deepEqual(read({images:false}),{images:false});
+  assert.deepEqual(read(),{});
+});
+
 test('work that the agent begins by itself shows while a message still waits',() => {
   const {conversation,update,prompt} = chat();
   prompt('p1','Start the build');
