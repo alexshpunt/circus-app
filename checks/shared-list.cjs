@@ -201,13 +201,17 @@ const scenarios = {
     await other.page.mouse.up();
     await comment(other,'This one');
     await becomes(() => count(circus),'2','the drawing');
-    const pictures = ({page}) => page.evaluate(() => [...frames.values()].flatMap(({session = {}, annotations = session.annotations}) => annotations ?? []).map(({anchor}) => anchor?.shot?.url?.length > 1000));
-    await becomes(async () => (await pictures(circus)).filter(Boolean).length,1,'the picture');
+    // The drawing comes first, and about a second later its words come as a new comment in its place. A message that goes
+    // between them has only the drawing, and the words stay in the other app for the next message.
+    const comments = ({page}) => page.evaluate(() => [...frames.values()].flatMap(({session = {}, annotations = session.annotations}) => annotations ?? [])
+      .map(({comment,anchor}) => ({comment,hasPicture:anchor?.shot?.url?.length > 1000})));
+    await becomes(() => comments(circus),[{comment:'Which price?',hasPicture:false},{comment:'This one',hasPicture:true}],'the words and the picture');
 
     // The message takes the comments with it in both apps.
     model.answer('Look at these','I looked.\n\n' + question('Which color?'));
     await chat.send('Look at these');
     await chat.answered('I looked.');
+    for (const words of ['Which price?','This one']) assert.ok(model.asked.at(-1).includes(words),'the model did not get: ' + words);
     await becomes(() => other.app.locator('.annotations:visible').count(),0,'the sent comments');
     await page.waitForTimeout(1500);
     assert.equal(await circus.app.locator('.annotations:visible').count(),0);
