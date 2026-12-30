@@ -7,7 +7,7 @@ const AUTH_REQUIRED = -32000;
  */
 function needLogin(turn, reason, after) {
   Object.assign(turn,{fault:'login',reason,login:{step:'need',after}});
-  delete turn.notice;
+  for (const key of ['notice','failure']) delete turn[key];
 }
 const isLoginError = error => error?.code === AUTH_REQUIRED;
 module.exports = {isLoginError,needLogin};

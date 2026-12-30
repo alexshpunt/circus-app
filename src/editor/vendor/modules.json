@@ -119,6 +119,12 @@
   "color-picker": [
     "../../panels/color-picker.js"
   ],
+  "plan/progress": [
+    "../../plan/progress.js"
+  ],
+  "plan/rows": [
+    "../../plan/rows.js"
+  ],
   "field-row": [
     "../../field-row.js"
   ],
@@ -198,6 +204,9 @@
   "agents/row-styles": [
     "../../agents/row-styles.js"
   ],
+  "agents/answer-form": [
+    "../../agents/answer-form.js"
+  ],
   "agents/turn": [
     "../../agents/turn.js"
   ],
@@ -221,6 +230,9 @@
   ],
   "work-group/parts": [
     "../../work-group/parts.js"
+  ],
+  "suggestions": [
+    "../../suggestions.js"
   ],
   "queue/list": [
     "../../queue/list.js"
@@ -293,6 +305,12 @@
   ],
   "message/from-agent": [
     "../../message/from-agent.js"
+  ],
+  "agents/failure-words": [
+    "../../agents/failure-words.js"
+  ],
+  "notice/words": [
+    "../../notice/words.js"
   ],
   "models/recent": [
     "../../models/recent.js"

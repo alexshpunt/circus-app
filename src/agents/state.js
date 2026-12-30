@@ -1,13 +1,15 @@
 // What an agent does and what the user sees of it. The chat keeps the facts in its last turn:
-// waits, fault, quiet and working. A failure of the model has its text in reason, and retries tells that the agent
-// gets the request to go on. The sidebar, the chat and the notifications read them here.
+// waits, fault, quiet and working. A failure of the model has its heading in failure and the text of the provider in
+// reason, and retries tells that the agent gets the request to go on. The sidebar, the chat and the notifications read them here.
 const {lastWords} = require('agents/words');
 const SILENCE = 180,ASKS = 'Asks a question';
 const urgency = ['needs','failed','done','frozen','working'];
-const faults = {link:'Lost the connection to the model',exit:'The agent exited unexpectedly'};
+const faults = {model:'The model did not answer',link:'Lost the connection to the model',exit:'The agent exited unexpectedly'};
+const headingOf = turn => turn.failure ?? faults[turn.fault];
+const faultOf = turn => turn.reason ?? headingOf(turn);
+const failure = ({fault = '',why}) => [fault,why].filter(Boolean).join(': ');
 // The user has to log in, so this is no failure of the agent.
 const LOGIN = 'Needs a login';
-const faultOf = turn => turn.reason ?? faults[turn.fault];
 const minutes = seconds => Math.floor(seconds / 60) + ' min';
 
 // step: what the agent does now, with the whole command. task: the same in a few words. since: the start of the turn, on the clock of the chat.
@@ -16,7 +18,7 @@ function agentOf(turn, {running = !!(turn?.working || turn?.waits),step = turn?.
   // The agent can be at work again before its first new step.
   const goesOn = ['model','login'].includes(turn?.fault) && (running || turn.retries);
   if (turn?.fault === 'login' && !goesOn) return {state:'needs',login:true,...words};
-  if (turn?.fault && !goesOn) return {state:'failed',fault:faultOf(turn),...words};
+  if (turn?.fault && !goesOn) return {state:'failed',fault:headingOf(turn),...(turn.reason && {why:turn.reason}),...words};
   if (turn?.waits) return {state:'needs',waits:turn.waits,...words};
   if (running || goesOn) return {state:'working',step,task,since:turn?.started,...(turn?.quiet && {quiet:turn.quiet}),...words};
   return {state:'idle',stopped:turn?.notice === 'Stopped.',...words};
@@ -54,7 +56,7 @@ function fact(agent, {awake = true,unread = false} = {}) {
   if (agent.state === 'working') return doing({...agent,step:agent.task});
   if (agent.login) return LOGIN;
   if (agent.state === 'needs') return isPermission(agent.waits) ? 'Asks for permission' : ASKS;
-  if (agent.state === 'failed') return agent.fault;
+  if (agent.state === 'failed') return failure(agent);
   return unread ? 'Finished, not read yet' : '';
 }
 /** Any other request of the agent is a question with answers. */
@@ -65,6 +67,6 @@ function news(agent) {
     const {text,command,about} = agent.waits;
     return command ? 'Asks to run: ' + command : [text,about].filter(Boolean).join(' · ');
   }
-  return agent.fault || '';
+  return failure(agent);
 }
 module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS,SILENCE};

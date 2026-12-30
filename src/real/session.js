@@ -109,16 +109,23 @@ function connectChat(){
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
+  const offeredRow=require('real/offered-row')({icon:composerIcon('prompt'),
+    add(){addToMessage(chat.offered.waiting());chat.offered.drop();draftEditor.focus()},
+    dismiss(){chat.offered.drop();draftEditor.focus()}});
+  const showOffered=()=>offeredRow.show(chat.offered.waiting());
+  document.querySelector('.compose-stack>.draft-shell').before(offeredRow.element);
+  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,offered:cfg.real?.offered,unsent:cfg.real?.unsent,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,ui:{
     changed:showReal,
     stored:()=>extensions.emit('entries'),
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
     linesAround:linesOfTalk,talkOf,
+    place:placeOffered,offered(){showOffered();save();host.changed(window)},
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
   }});
+  showOffered();
   modelCatalog.list=agent=>agent.entries;
   modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
   modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
@@ -130,6 +137,16 @@ function connectChat(){
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
   window.addEventListener('pagehide',chat.login.watch(host.agents.watchNews));
   return chat;
+}
+// The text of an extension never takes the place of what the user wrote or says.
+function placeOffered(text){
+  const own=draftEditor.markdown().trim();
+  // Another window of this chat was faster.
+  if(own===text.trim())return true;
+  if(own||speechMode)return false;
+  addToMessage(text);
+  toast('An extension wrote this text');
+  return true;
 }
 // The first entry is this computer. The machine of a saved chat can be unknown to Circus Core by now.
 function showMachines(){
@@ -298,12 +315,8 @@ messageParts.add({has:()=>false,take(){},drawn(){extensions.emit('answers')}});
 messageFooters=extensions.footers;answerEntries=extensions.answerEntries;
 extensionSwitches.watch(extensions.sync);
 if(cfg.live)window.addEventListener('pagehide',host.agents.watch(extensions.sync));
-function addToMessage(text){
-  const added=($('input').value.trim()?'\n\n':'')+text;
-  if(draftEditor.active())return draftEditor.pasteText(added);
-  $('input').value+=added;
-  draftEditor.changed();draftEditor.reconcile();
-}
+// Goes below what the user wrote, wherever the caret stands. The focus stays where it is.
+function addToMessage(text){draftEditor.append(text)}
 // The files at the start of a message and its text.
 function splitFiles(value){
   const files=[];
@@ -441,7 +454,9 @@ function showReal(){
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
 function comeToFront(){if(isBehind)showReal()}
+const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
 function drawReal(conversation){
+  planRows.paint(conversation.plans.list(),st.running);
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));

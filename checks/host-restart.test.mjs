@@ -275,8 +275,8 @@ async function openAgents() {
   await join();
   return agents;
 }
-const openChat = (agents, machine, {unsent,toContent = async text => [{type:'text',text}]} = {}) => createChat({
-  links:agents,saved:SESSION,unsent,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
+const openChat = (agents, machine, {unsent,offered,toContent = async text => [{type:'text',text}]} = {}) => createChat({
+  links:agents,saved:SESSION,unsent,offered,state:{machine,harness:'pi',folder:'~/dev/app'},terminals:{get() {}},clock:{now:Date.now},
   pictures:{toContent},
   ui:{changed() {},failed:assert.fail,connected() {}}
 });
@@ -344,6 +344,7 @@ test('what an agent tells about itself reaches each page, also one that opens la
   assert.deepEqual(early,[['pi',undefined,'Ada'],['pi',undefined,'Grace']]);
 
   const later = await openAgents();
+  await later.learned;
   assert.deepEqual(watch(later),[['pi',undefined,'Grace']]);
   // The list of the agents comes again, and it repeats the last one.
   host.tellShells([]);

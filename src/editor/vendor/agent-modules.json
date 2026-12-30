@@ -41,6 +41,9 @@
   "real/queue": [
     "../../real/queue.js"
   ],
+  "real/suggestions": [
+    "../../real/suggestions.js"
+  ],
   "real/waiting": [
     "../../real/waiting.js"
   ],
@@ -49,6 +52,12 @@
   ],
   "real/messages": [
     "../../real/messages.js"
+  ],
+  "real/offered-row": [
+    "../../real/offered-row.js"
+  ],
+  "real/offered-text": [
+    "../../real/offered-text.js"
   ],
   "real/requests": [
     "../../real/requests.js"
@@ -68,6 +77,9 @@
   "real/login": [
     "../../real/login.js"
   ],
+  "real/notices": [
+    "../../real/notices.js"
+  ],
   "real/silence": [
     "../../real/silence.js"
   ],
@@ -76,6 +88,9 @@
   ],
   "real/spending": [
     "../../real/spending.js"
+  ],
+  "real/plans": [
+    "../../real/plans.js"
   ],
   "real/reader": [
     "../../real/reader.js"

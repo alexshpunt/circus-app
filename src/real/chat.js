@@ -4,6 +4,7 @@ const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createContext = require('real/context');
+const createOfferedText = require('real/offered-text');
 const createPayer = require('real/payer');
 const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
@@ -15,6 +16,7 @@ const {createLogin} = require('real/login');
 const {isLoginError} = require('real/login-needed');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
+const {hasOnlyNotices} = require('real/notices');
 const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
@@ -44,20 +46,24 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
 /**
  * links: the connections of the page to the agent hosts.
  * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
+ * offered: what the page before this one kept about the texts of extensions for the message field, see real/offered-text.
  * fork: the place in the session of another chat where this chat goes on, see forkPlace(). The first message makes the session.
  * state: the choices of the chat, shared with the composer.
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
- * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved()}. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ * ui: {changed(), terminals(), stored(), failed(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,fork,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
-  const toClock = at => clock.now() - (Date.now() - at);
+module.exports = function createRealChat({links,saved,fork,offered,unsent = [],state,terminals,clock,pictures,transcripts = noTranscripts(),ui}) {
+  // The clock of another machine can go ahead, but nothing that it tells is in the future.
+  const toClock = at => clock.now() - Math.max(0,Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard});
   const context = createContext({usage:() => conversation.usage,changed:ui.changed,
     read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
+  // A new chat has no past that it could miss.
+  const offeredText = createOfferedText({saved:offered ?? (saved ? {} : {time:''}),place:text => ui.place(text),changed:() => ui.offered()});
   const payer = createPayer({changed:ui.changed,ask:() => link().request(state.harness,'auth/status',{})});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
@@ -161,6 +167,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       if (extensionLines.take(line)) return;
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
+      if (offeredText.isText(line)) return offeredText.take(line);
       if (isUnread(line)) return logUnread(line.message.method);
       const {lost} = conversation;
       // The clock of another machine can be wrong by minutes.
@@ -426,7 +433,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         return changed();
       }
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
-      const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
+      const hasOthers = conversation.turns.filter(turn => !hasOnlyNotices(turn)).length > 1 || conversation.isQueued(id);
       const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error);
@@ -466,7 +473,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     if (!turn.messageId) return {problem:'Edit is possible when the agent has the message'};
     const cursor = findRewindPlace(conversation,turn);
     if (cursor) return {cursor};
-    const isFirst = conversation.turns[0] === turn && !conversation.before;
+    const isFirst = conversation.turns.find(turn => !hasOnlyNotices(turn)) === turn && !conversation.before;
     return isFirst ? {} : {problem:'The agent cannot go back to this message'};
   }
   // A reload of the page breaks off a message that waits for its agent. The next page sends it.
@@ -562,12 +569,19 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
 
   const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),
     async goOn(after, turn, needsStart) {
-      // Pi reads the account only at its start. The message opens the session again.
+      // Pi reads the account only at its start.
       if (needsStart && session) {
-        await ask('session/close').catch(() => {});
+        const isFirst = after === 'send' && !conversation.before && conversation.turns.filter(turn => !hasOnlyNotices(turn)).length === 1;
+        if (isFirst) {
+          // Pi keeps a session only after its first answer, so nobody can open this one again.
+          const text = turn.user;
+          await beginAgain();
+          return send(text);
+        }
+        await ask('session/close');
         conversation.exited = true;
       }
-      // The user can press twice.
+      // The user can write meanwhile.
       if (conversation.turns.at(-1) !== turn) return;
       if (after === 'go-on') return goOn(AFTER_LOGIN);
       if (after === 'send') return send(conversation.takeWaiting());
@@ -623,6 +637,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     /** Makes the text of a recording for an agent that does not hear. */
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
+    /** The text of an extension that waits next to what the user wrote: {waiting(), drop()}. */
+    offered:offeredText,
     usage:() => conversation.usage,
     /** The tokens and the cost of the whole chat, see real/spending. isShown: the user looks at them. */
     spent:isShown => state.harness === 'claude' ? payer(conversation.spent,isShown) : conversation.spent,
@@ -630,7 +646,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
     context:context.now,
-    save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
+    save:() => shownSession() && {session,fork,offered:offeredText.save(),unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -659,6 +675,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     adopt(id) {
       session = id;
       place = placeOf(state);
+      offeredText.forget();
       usual = {};
       wanted.model = wanted.level = undefined;
       return this.restore();
@@ -724,7 +741,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         shown?.(hasHistory);
         if (sleeps) return follow();
         const {lines} = await link().history(state.harness,session);
-        conversation.takePast(lines.filter(line => !extensionLines.take(line)));
+        conversation.takePast(lines.filter(line => !extensionLines.take(line) && !offeredText.isText(line)));
+        offeredText.takePast(lines);
         followFolder();
         lines.forEach(keepLine);
         follow();

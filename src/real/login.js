@@ -16,7 +16,8 @@ const LOGINS = {
  * hasSession(): the agent keeps the chat.
  */
 function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) {
-  let running,known,draft;
+  // going: the turn that goes on already. The user can press twice.
+  let running,known,draft,going;
   const waiting = () => {
     const turn = conversation.turns.at(-1);
     return turn?.fault === 'login' && !turn.retries ? turn : undefined;
@@ -42,13 +43,16 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
     return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,command,then,machine:machine()};
   }
   // needsStart: the process of the agent did not see the login.
-  function proceed(needsStart = false) {
+  async function proceed(needsStart = false) {
     const turn = waiting();
-    if (!turn) return;
+    if (!turn || turn === going) return;
+    going = turn;
     running = undefined;
     const {after} = turn.login;
     show('need');
-    goOn(after,turn,needsStart);
+    try {await goOn(after,turn,needsStart)}
+    catch (error) {show('failed',error.message)}
+    finally {if (going === turn) going = undefined}
   }
   async function logIn(params, step) {
     // The user can cancel and begin again before the first answer comes.

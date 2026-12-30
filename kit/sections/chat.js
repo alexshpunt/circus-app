@@ -8,6 +8,13 @@ const calls=[
 const thought=product.thoughtHtml({at:at(9,15,1),text:'The brief asks for two plans. Show the monthly rate and the amount due up front.'},0,'t0');
 const fromAgent=(step,message,name,agent,open)=>product.agentMessageHtml({id:'kit-'+step,turn:0,step,message,name,agent,tip:name,open,body:'<p>'+esc(message.text)+'</p>',
   buttons:'<button title="Go to '+name+'">'+ICONS.goto+'</button><button title="Copy">'+ICONS.copy+'</button>'});
+const notices=[
+  {t:'09:15:03',severity:'error',title:'Extension failed: /home/ada/shop-notes/src/index.ts',text:'No open tab.',count:30,last:at(9,15,40)},
+  {t:'09:15:05',severity:'warning',title:'Disk is almost full',text:'',count:1},
+  {t:'09:15:06',severity:'info',title:'Compacted session trimmed: 4 MB → 3 MB',text:'',count:1},
+  {t:'09:15:08',severity:'warning',title:'',text:'529 Overloaded',count:1,durationMs:6100,retry:{attempt:2,limit:3,state:'answered',tries:[{attempt:1,t:'09:15:08'},{attempt:2,t:'09:15:12'}]}},
+  {t:'09:15:20',severity:'warning',title:'',text:'529 Overloaded',count:1,retry:{attempt:3,limit:3,state:'failed',tries:[]}}
+];
 const rows=list=>list.map((c,i)=>product.callHtml(c,0,i)).join('');
 const inChat=html=>`<div id="main" class="flat"><div id="chat" style="padding:0">${html}</div></div>`;
 const reply='<div class="reply md"><div class="response"><p>I built a working preview. Switch to <strong>Yearly</strong> to compare the rates.</p><ul><li>The trial buttons show the next step</li><li>Run <code>npm run check</code> before the release</li></ul><p>See <a href="#">Pricing.html</a>.</p></div></div>';
@@ -73,6 +80,7 @@ section('chat-blocks','Chat','Messages, work and the composer.',[
     }},
   {id:'copy-block',name:'Copy of a block',note:'Every code block and table of a Markdown text has it: in the chat, in the message of the user, in a summary and in Files. A code block gives its code, a table its Markdown. A quote in an answer has it too. It is a line next to text, level with the first line. Next to a table it stands outside, so that the columns keep their alignment.',html:()=>inChat('<div class="reply md"><div class="response">'+markdown.render('Run the checks:\n\n```sh\nnpm install\nnpm run check\n```\n\n| Item | Budget |\n| --- | ---: |\n| Design | $900 |\n| Hosting | $100 |')+'</div></div>')},
   {id:'step-row',name:'Step row',note:'One row for every step in chat and History. Click to expand: the step becomes one box, its row is the top and stays in view while the parts scroll. A running step is only in the line below the work. Shown: thinking, done, failed, and one that waits for the user.',html:()=>inChat('<div class="work-group"><div class="work-list" style="margin:0 6px">'+thought+rows(calls)+'</div></div>')},
+  {id:'notice-row',name:'Notice of the agent',note:'An error, a warning or a note between the steps. The same notice is one row with a count, and new tries of the model are one row that changes. After the work, an error stays in sight, the folded line counts the warnings, and a note is only inside. Click to expand: the whole text.',html:()=>inChat('<div class="work-list" style="margin:0 6px">'+notices.map((notice,i)=>product.noticeHtml(notice,1,'n'+i)).join('')+'</div>')},
   {id:'agent-message',name:'Message of another agent',note:'A step, never a bubble on the side of the user. The icon and the name of the chat that sent it, what happened, and the start of the text. Click to expand: the whole text. Go to opens that chat. During the work it stands between the steps, and one that woke the agent stands before the reply. In code: message/from-agent.js.',html:()=>inChat('<div class="work-group"><div class="work-list" style="margin:0 6px">'+fromAgent('m0',{t:'09:16:40',word:'finished',text:'The retry tests pass. One of them needs a longer timeout.'},'Retry tests','codex')+fromAgent('m1',{t:'09:16:52',word:'failed',bad:true,text:'The connection to the provider was lost.'},'Provider docs','pi')+fromAgent('m2',{t:'09:17:05',text:'The payment logs are ready. The failed charges are in the second half of the file.'},'Payment logs','claude',true)+'</div></div>')},
   {id:'step-results',name:'What a step did',note:'The row says what the agent did, not which tool it called. A script (codemode) comes first, then the list of its actions. Several changed files show at once. A failure shows without a click. Shown: files read, a search, edits by a script with one failure, a failed command and an edit.',html:()=>inChat('<div class="work-group"><div class="work-list" style="margin:0 6px">'+rows(product.paymentSteps.slice(0,5).map((call,i)=>({...call,open:i>0})))+'</div></div>')},
   {id:'file-fate',name:'Fate of a file',note:'New, deleted, renamed and rewritten files say so. An ordinary edit has no mark. Without data from the agent there is no mark either.',html:()=>inChat('<div class="work-group"><div class="work-list" style="margin:0 6px">'+rows([fates])+'</div></div>')},
@@ -137,6 +145,12 @@ section('chat-blocks','Chat','Messages, work and the composer.',[
         icons:{answer:composerIcon('done'),message:composerIcon('prompt'),now:textIcon('send-now'),edit:textIcon('draw-pen')},
         wordsOf:text=>text,draw(){},split:text=>({text,files:[]}),state:()=>({entries:list.map(entry=>[entry]),removed:actions.removed(),isWorking:true}),lost(){},leave(){}});
       queue.paint();
+    }},
+  {id:'suggestions',name:'Suggestions of the agent',note:'Buttons directly above the message field, after the end of the work. A press puts the text into the field, below what is there, and sends nothing. A long one has one line. They go away with the next message.',html:()=>'<div style="padding:0 2px"><div class="live"></div>'+composer('Write a message…','wave')+'</div>',
+    setup:root=>{
+      const field=root.querySelector('#input'),row=require('suggestions').create({choose(text){field.value=[field.value.trim(),text].filter(Boolean).join('\n\n');field.focus()}});
+      row.paint(['Show the annual total','Compare it with the brief','Write a check that fails when the yearly total is missing again, also in a narrow window']);
+      root.querySelector('.live').append(row.element);
     }},
   {id:'delivery',name:'Delivered message',note:'A message that the agent got in the middle of its work.',html:()=>inChat(user('Use euros, please')+'<div class="delivery delivered">'+product.deliveryIcons.check+'Delivered mid-turn</div>')},
   {id:'divider',name:'Divider with details',note:'Marks a point in the chat. Click to read the summary.',html:()=>inChat(product.compactDivider('c1',0,{time:'09:40:12',tokensBefore:182400})),setup:root=>{root.querySelector('.md').innerHTML='<p>The pricing page is ready. Two plans, monthly and yearly billing.</p>'}},

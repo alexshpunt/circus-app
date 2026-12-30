@@ -11,7 +11,7 @@ const settled = () => new Promise(resolve => setTimeout(resolve,20));
 
 // An agent whose account the test controls. refuses: where a missing login shows.
 function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,refuses = 'session',machine} = {}) {
-  const prompts = [],logins = [],cancelled = [],returned = [],closed = [];
+  const prompts = [],logins = [],cancelled = [],returned = [],closed = [],resumed = [];
   const account = {isThere:false},agent = {id,name:'Agent',options:[],login:{methods,keepsSecret}};
   let take,sessions = 0;
   const refuse = () => {throw Object.assign(new Error(NEEDED.message),{code:NEEDED.code})};
@@ -19,7 +19,7 @@ function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,
   const answers = {
     'session/new':() => refuses === 'session' && !account.isThere ? refuse() : {sessionId:`s${++sessions}`},
     'session/close':({sessionId}) => {closed.push(sessionId);return {}},
-    'session/resume':() => ({}),
+    'session/resume':({sessionId}) => {resumed.push(sessionId);return {}},
     'session/prompt'({prompt}, id) {
       const [{text}] = prompt;
       if (refuses === 'prompt' && !account.isThere) {
@@ -52,7 +52,7 @@ function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,
     pictures:{toContent:async text => [{type:'text',text}]},
     ui:{changed() {},stored() {},terminals() {},commands() {},failed:text => returned.push(text),connected() {}}});
   const last = () => real.conversation.turns.at(-1);
-  return {real,closed,prompts,logins,cancelled,returned,account,last,step:() => last().login?.step,
+  return {real,closed,resumed,sessions:() => sessions,line,prompts,logins,cancelled,returned,account,last,step:() => last().login?.step,
     state:() => agentOf(last(),{running:real.conversation.isBusy()}).state,
     card:() => loginHtml(last().login,real.login.view())};
 }
@@ -131,14 +131,25 @@ test('an agent that only says that it has a login gets no message again and agai
 });
 
 test('an agent that reads the account only at its start gets a new process',async () => {
-  const {real,closed,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
+  const {real,closed,resumed,sessions,line,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
   await real.send('Count the mugs');
   account.isThere = true;
   real.login.act('again');
   real.login.act('again');
   await settled();
-  assert.equal(closed[0],'s1');
+  assert.deepEqual([closed,resumed,sessions()],[['s1'],[],2]);
   assert.deepEqual(prompts,['Count the mugs']);
+  assert.equal(real.conversation.turns.length,1);
+
+  // From now on the agent can open the session again.
+  account.isThere = false;
+  line('from_agent',{method:'session/update',params:{update:{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'}}});
+  await real.send('And the plates');
+  account.isThere = true;
+  real.login.act('again');
+  await settled();
+  assert.deepEqual([closed,resumed,sessions()],[['s1','s2'],['s2'],2]);
+  assert.deepEqual(prompts,['Count the mugs','And the plates']);
 });
 
 test('a second message before the login goes out with the first one',async () => {

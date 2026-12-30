@@ -149,7 +149,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   }
   // The files of a draft exist only while the page is open.
   function storedDraft(draft){
-    return hasFiles(draft)?{attached:[],refs:[],text:'',start:0,end:0,fields:draft.fields}:draft;
+    return hasFiles(draft)?{attached:[],refs:[],text:'',start:0,end:0,fields:draft.fields,answer:draft.answer}:draft;
   }
   // The app keeps the state only for a reload of the page. So each window stores a copy in the profile of
   // the app, and its projects and chats come back after a restart. The first window has the name without a number.

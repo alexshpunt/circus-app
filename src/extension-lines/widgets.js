@@ -4,7 +4,6 @@
 const {createFieldRow} = require('field-row');
 const css = `
 .extension-widget .field-row-content {font:12px/18px var(--mono);white-space:pre-wrap;color:var(--ink-secondary)}
-.extension-widget .field-row-end .icon-button {--plate-x:0px;--plate-y:0px}
 `;
 
 /** place: the element for the rows. icon, cross: the HTML of the icons. hide(line): the user pressed the cross. */

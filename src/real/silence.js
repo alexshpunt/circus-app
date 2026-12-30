@@ -1,6 +1,7 @@
 // When nothing came from a working agent, and what it did last. An agent that hangs looks like one that works, so the chat
 // tells since when it is silent. See the states of agents in docs/design.md.
 const {SILENCE} = require('agents/state');
+const {readRetry} = require('notice/words');
 
 const EXTENSION_TEXT = 'app.circus/customType';
 const MINUTE = 60_000;
@@ -9,8 +10,6 @@ const COMMAND_PAUSE = MINUTE;
 // What the agent, its model and its commands do. All other updates come from the host or from extensions.
 const NEWS = new Set(['user_message','user_message_chunk','agent_message','agent_message_chunk','agent_thought','agent_thought_chunk',
   'tool_call_update','tool_call_content_chunk','terminal_update','terminal_output_chunk','compaction_update','compaction_summary_chunk','token_usage']);
-// The host tells the pause before the next try only in these words.
-const RETRY = /^Trying again(?: in (\d+) s)?\b/;
 
 // The chat shows minutes, so the state changes once in a minute.
 const wholeMinutes = ms => Math.floor(ms / MINUTE) * 60;
@@ -24,8 +23,8 @@ module.exports = function createSilence({session,isApart}) {
     /** The agent has something to do since this time. */
     begin(at) { session.heard = at; },
     take(update, at) {
-      const {sessionUpdate:kind,title,_meta} = update,retry = kind === 'notice' && RETRY.exec(title);
-      if (retry) session.heard = at + 1000 * (retry[1] ?? 0);
+      const {sessionUpdate:kind,title,_meta} = update,retry = kind === 'notice' && readRetry(title);
+      if (retry) session.heard = at + 1000 * retry.pause;
       else if (NEWS.has(kind) && !_meta?.[EXTENSION_TEXT] && !isApart(update)) session.heard = at;
     },
     /**

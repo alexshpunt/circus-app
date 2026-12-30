@@ -41,6 +41,13 @@ What the user said stands in italics below the player, because it is a reading o
 - A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
+### The plan of the agent
+
+- **The plan stands above the message field and not in the chat.** It changes during the whole work, and in the chat the steps would push it out of view.
+- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
+- **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
+- **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.
@@ -82,6 +89,15 @@ Send becomes a wave while the message field is empty and the agent does not work
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
+### A text from an extension
+
+An extension of Pi can write into the message field, or ask for a long text.
+
+- **An empty field gets the text at once**, and a short note tells who wrote it. The focus stays where it is.
+- **It never takes the place of what the user wrote.** Then it stands in [the row above the field](../src/real/offered-row.js) with **Add to my text** and a cross. It goes below the text of the user, and Ctrl+Z takes it out again. A newer text of an extension takes the place of the one in the row.
+- **Each text comes once.** After a reload only a text that no page saw comes, and only if the user sent no message after it. The row stays over a reload.
+- **A question for a long text has a field of several lines in its card**, because the user edits the text that the agent gave. All other answers in own words go into the message field. Enter makes a new line and Ctrl+Enter sends, as in the questions of an answer. What the user typed stays over a reload.
+
 ### Attachments of a draft
 
 - **A draft of one line has its attachments on a shelf above the text.** With the second line they move to the start of the text, and the shelf goes away. The agent gets them there too. Before, old files stayed on the shelf and new ones went into the text, so one message had its files in two places.
@@ -90,6 +106,13 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 - **A file in the text has the cross of the shelf** under the pointer. Undo brings the file back. Backspace takes a file out too, so Tab does not stop at the cross.
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
 - **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
+
+## Suggestions of the agent
+
+An agent can suggest the next message. The suggestions are raised buttons directly above the message field, in one line each.
+
+- **They come after the end of the work.** During the work the user steers the agent, and the suggestions are for what comes after it. They go away with the next message, also with one from another window.
+- **A press fills the message field and sends nothing.** The user can change the text first. If the field has text, the suggestion comes below it, so a press never costs the user a word.
 
 ## Lines of extensions
 
@@ -250,7 +273,10 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **A message of another agent is a step, not a message of the user.** Only what the user wrote stands on the right. The row has the icon of the agent, the name of its chat, what happened, such as "finished" or "failed", and the start of the text. It opens to the whole text, and its arrow leads to that chat. A message during the work stands between the steps. One that woke the agent always stays in sight before the reply, because it tells why the agent works. The address of the terminal and the tags of Circus Core are only for agents, so the row does not show them.
 - **A permission shows exactly what the user allows**: the command, and its folder when it is not that of the chat. A tool that runs no command shows its title. When the agent does not say what the permission is about, the card has only its text, because a guess would look like a command. A request that the agent takes back closes by itself.
 - **All work in the background stands under Terminals**, also a tool or a subagent. It goes on after the turn, so the chat does not show the agent at work. **Stop** stands there only when the agent permits it.
-- **A failure of the model is a failure of the chat.** The card stands at the end of the turn with the text of the error, and the sidebar says **Failed**, or the user takes the chat for a finished one. **Try again** asks the agent to go on in the same session. The agent has the message of the user already, so it does not go again: the request is a message of Circus, as a step. A stop of the user and a reached limit are no failures and stay a line below the turn. A restart of the agent does not finish the work, so the card stays. After an exit, the button only restarts the agent.
+- **A notice of the agent is a row like a step**, at its time: an error in red, a warning in the color of a call, a note in grey. Before, the chat showed none, and the reasons for a failure or a long wait were lost. The row has the kind of the notice and its first line, and it opens to the whole text. For an extension that failed, it has the name of the extension. The same notice in one turn is one row with a count, such as ×30, because an extension can fail at every step. After the work, an error stays in sight below the folded work, the folded line counts the warnings, and a note is only inside. A notice without steps around it has nothing to fold under, so it stays as it is. A notice does not mean that the agent works, also before the first message.
+- **New tries of the model are one row that changes**: the reason in a few words, the number of the try and the time until the next one. The line of the current step says that the agent waits for the model, because it looks like an agent that hangs. When the model answers, the row turns grey. When the agent stops trying, the row turns red and says so, and the card of the failure follows. The agent host does not tell that a try worked: the first news of the model shows it.
+- **A notice stays after a replay.** An agent does not tell its notices again, so the chat keeps those that it has and puts them into the same turns. The agent host keeps them in the journal only until the next whole replay, so a page that opens later shows only the newer ones.
+- **A failure of the model is a failure of the chat.** The card stands at the end of the turn. Its heading says in plain words what happened, such as "The model did not answer", and the text of the provider stands below it, without the JSON around it. The heading is for everybody, and the text is what a search or the support needs. The sidebar says **Failed**, or the user takes the chat for a finished one. **Try again** asks the agent to go on in the same session. The agent has the message of the user already, so it does not go again: the request is a message of Circus, as a step. A stop of the user and a reached limit are no failures and stay a line below the turn. A restart of the agent does not finish the work, so the card stays. After an exit, the button only restarts the agent.
 - **A missing login is a question to the user and no failure of the agent.** The card stands where the failure would stand, names the agent and offers only the ways that work: **Log in** opens the browser, **Use an API key…** stands only at an agent that takes a key, and an agent that logs in only in a terminal gets its command. On another machine there is no **Log in**, because the page would open there. The message stays in the chat and goes out one time after the login, also when the user logs in somewhere else. If the agent has the message already, it only gets the request to go on. The key goes to the agent and to no other place. With an older Circus Core the card does not offer a key, because the key would get into its journal. The sidebar says **Needs you**, and its tooltip names the login.
 - **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
