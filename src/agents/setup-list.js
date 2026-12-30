@@ -16,12 +16,13 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   const [rows] = box.children;
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-setup="${action}" data-agent="${id}" title="${esc(title)}">${label}</button>`;
 
-  function noteOf({step,question,seconds,reason,isIn,version,chatVersion,about}) {
+  /** HTML. The clock gets its time later, because a button that is drawn again each second loses a press. */
+  function noteOf({step,question,reason,isIn,version,chatVersion,about}) {
     if (step === 'waits') return 'Waiting';
-    if (step === 'installing') return question ? 'Needs your answer' : `Installing ${clock(seconds)}`;
-    if (step === 'failed') return `Failed: ${reason}`;
-    if (step === 'ready') return isIn === false ? 'Installed. Not logged in yet' : ['Installed',chatVersion ?? version].filter(Boolean).join(' · ');
-    return about;
+    if (step === 'installing') return question ? 'Needs your answer' : 'Installing <span data-clock></span>';
+    if (step === 'failed') return `Failed: ${esc(reason)}`;
+    if (step === 'ready') return isIn === false ? 'Installed. Not logged in yet' : esc(['Installed',chatVersion ?? version].filter(Boolean).join(' · '));
+    return esc(about);
   }
   function actionsOf({id,name,step,isIn,loginStep}) {
     if (step === 'installing') return button('cancel',id,'Cancel',`Stop the installation of ${name}`);
@@ -39,10 +40,10 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
   }
   function rowHtml(agent) {
     const {id,name,step,question} = agent,folds = step !== 'ready',isOpen = open.has(id),body = bodyOf(agent);
-    const who = `${icons.agent(id)}<span class="setup-name"><b>${esc(name)}${folds ? chevron(isOpen ? '' : 'right') : ''}</b><small>${esc(noteOf(agent))}</small></span>`;
-    return `<li data-row="${id}" class="${step === 'failed' ? 'failed' : question ? 'asks' : ''}">${step === 'installing' && !question ? '<div class="setup-progress"></div>' : ''}
+    const who = `${icons.agent(id)}<span class="setup-name"><b>${esc(name)}${folds ? chevron(isOpen ? '' : 'right') : ''}</b><small>${noteOf(agent)}</small></span>`;
+    return `${step === 'installing' && !question ? '<div class="setup-progress"></div>' : ''}
       <div class="setup-row">${folds ? `<button type="button" class="setup-who" data-setup="fold" data-agent="${id}" aria-expanded="${isOpen}" title="${isOpen ? 'Hide the command' : 'Show the command'}">${who}</button>` : `<span class="setup-who">${who}</span>`}${actionsOf(agent)}</div>
-      ${body ? `<div class="setup-body">${body}</div>` : ''}</li>`;
+      ${body ? `<div class="setup-body">${body}</div>` : ''}`;
   }
   // The new markup keeps the focus on the same button, or on the row if the button is gone.
   function put(place, html) {
@@ -55,10 +56,19 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     if (typed) next.value = typed;
     next?.focus({preventScroll:true});
   }
-  function paint() {
-    put(rows,source.list().map(rowHtml).join(''));
-  }
   const rowOf = id => rows.querySelector(`[data-row="${id}"]`);
+  function paint() {
+    const agents = source.list();
+    if (agents.map(({id}) => id).join() !== [...rows.children].map(({dataset}) => dataset.row).join())
+      rows.innerHTML = agents.map(({id}) => `<li data-row="${id}"></li>`).join('');
+    for (const agent of agents) {
+      const row = rowOf(agent.id);
+      row.className = agent.step === 'failed' ? 'failed' : agent.question ? 'asks' : '';
+      put(row,rowHtml(agent));
+      const time = row.querySelector('[data-clock]');
+      if (time) time.textContent = clock(agent.seconds);
+    }
+  }
   const acts = {
     fold(id) {
       const isOpen = !open.delete(id);
