@@ -7,6 +7,7 @@ const {findPlace} = require('contents/places');
 const {EMPTY} = require('contents/index');
 const createLineNotes = require('changes/line-notes');
 const pathFrom = require('links/path');
+const {nameOf:baseName} = require('links/names');
 const {reveal} = require('reveal');
 const {create} = require('embeds/insert');
 
@@ -17,8 +18,6 @@ const LEAST_HIGH = 260,MOST_HIGH = 640;
 
 /** What a page gets that takes no comments, such as one in a question. */
 const QUIET = {notes:{...EMPTY.notes,annotations:[],thread:{place() {}}},drawing:EMPTY.drawing};
-
-const baseName = path => path.split('/').at(-1);
 
 /**
  * chat: the column of the chat. room: where the window of a comment can stand. commentIcon: the drawing of its button.

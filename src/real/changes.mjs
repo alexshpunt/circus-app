@@ -1,6 +1,7 @@
 // The uncommitted changes of a folder. Git tells them on the machine of the folder, and everything here only reads:
 // Git may not even write new times of files into its index, which `git diff` does by itself.
 import { createHash } from 'node:crypto';
+import { shown, withHome } from './names.mjs';
 
 const GIT = ['git','--no-optional-locks','-c','core.quotePath=false','-c','core.fsmonitor=false','-c','diff.autoRefreshIndex=false'];
 const DIFF = ['diff','--relative','--find-renames','--no-ext-diff','--no-textconv','--no-color','--submodule=short','--src-prefix=a/','--dst-prefix=b/','--raw','--no-abbrev','--numstat','--patch','-z'];
@@ -169,7 +170,7 @@ export function createChanges({run,look,read,home}) {
    * {isRepository: false}.
    */
   return async function changes({folder:named,known:stamps = []}) {
-    const folder = named.replace(/^~(?=$|\/)/,home()),known = new Set(stamps);
+    const folder = shown(withHome(named,home())),known = new Set(stamps);
     const base = await baseOf(folder);
     if (!base) return {isRepository:false};
     const [tracked,listed] = await Promise.all([readKnown(folder,base),told(folder,'ls-files','--others','--exclude-standard','-z')]);

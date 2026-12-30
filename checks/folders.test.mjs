@@ -1,9 +1,9 @@
 // The path in the dialog for a folder.
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
 import { test } from 'node:test';
+import { load } from './load-modules.mjs';
 
-const {wholeOf,partsOf,bare,asFolder,above} = createRequire(import.meta.url)('../src/folders/paths.js');
+const {wholeOf,partsOf,bare,asFolder,above} = load('folders/paths');
 
 test('a typed text becomes a whole path',() => {
   const paths = {'':'~/','~':'~/',dev:'~/dev','~/dev':'~/dev',' /srv ':'/srv','C:\\dev':'C:\\dev'};

@@ -66,7 +66,7 @@ export default function startResources(core: Core) {
     options,
     async run({ path: given, ...args }, context) {
       const target = resolve(context.folder, given);
-      const isFolder = given.endsWith("/");
+      const isFolder = /[\\/]$/.test(given);
       const form = isFolder ? "/" : extname(target).toLowerCase();
       if (!["/", ".zip", ".md", ".json"].includes(form)) {
         throw refusal("invalid_params", `${given} has no form of an export`, "end it with .zip, / for a folder, .md or .json");

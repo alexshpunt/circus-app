@@ -2,7 +2,8 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { isAbsolute, join, relative, sep } from 'node:path';
+import { isAbsolute, join, posix, sep } from 'node:path';
+import { withHome } from './names.mjs';
 import { fileURLToPath } from 'node:url';
 
 const PI = join(homedir(),'.pi/agent'),BUILT_IN = fileURLToPath(new URL('../built-in/',import.meta.url));
@@ -17,7 +18,7 @@ function folderOf(source, pi) {
   if (source.startsWith('npm:')) return join(pi,'npm/node_modules',source.slice(4).replace(/(?<=.)@.*$/,''));
   const repository = source.match(/^(?:git:|https:\/\/)(?:https:\/\/)?([^@]+?)(?:\.git)?(?:@.*)?$/);
   if (repository) return join(pi,'git',repository[1]);
-  const path = source.replace(/^~(?=$|\/)/,homedir());
+  const path = withHome(source,homedir());
   return isAbsolute(path) ? path : join(pi,path);
 }
 function readManifest(folder) {
@@ -82,7 +83,7 @@ export function describeExtensions(extensions) {
     if (problem) return {name,title,problem};
     try {
       const version = Math.round(await lastChange(folder)).toString(36);
-      const addressOf = script => ['/extensions',name,version,relative('/',join('/',script))].join('/');
+      const addressOf = script => ['/extensions',name,version,posix.relative('/',posix.join('/',script))].join('/');
       return {name,title,scripts:scripts.map(addressOf),...(window && {window:addressOf(window)})};
     } catch (error) {
       // The folder of a package is gone for a moment during its update.

@@ -4,7 +4,7 @@ const {joinModules,readModules} = await import('../modules.mjs' + search);
 const FOLDER = 'built-in/';
 /** The parts of Circus that the half for hc can import, see core-kit.js. */
 const KIT = 'circus.cjs',ENTRY = 'extensions/core-kit';
-const OF_KIT = [ENTRY,'editor/engine','embeds/markup','embeds/memory','embeds/named','embeds/read-html','extensions/blocks','files/formats','links/line','markdown-it','zip'];
+const OF_KIT = [ENTRY,'editor/engine','embeds/markup','embeds/memory','embeds/named','embeds/read-html','extensions/blocks','files/formats','links/line','links/names','markdown-it','zip'];
 // It protects the page from the HTML of an agent, and it needs a page. In Node.js nothing shows this HTML.
 const NO_PURIFIER = ['dompurify','module.exports={sanitize:html=>html}'];
 const kitOf = read => `// The parts of Circus that need no page.\nmodule.exports=${joinModules([...readModules(read,OF_KIT),NO_PURIFIER])}(${JSON.stringify(ENTRY)});\n`;

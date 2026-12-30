@@ -1,6 +1,7 @@
 // Where a link leads, in full. Its text comes from an agent or a file, and can name another place than its address.
 const pathFrom = require('links/path');
 const lineOf = require('links/line');
+const {plain,shown,isFull,folderOf} = require('links/names');
 const WEB = /^https?:/i,SCHEME = /^[a-z][a-z\d+.-]+:/i;
 // Signs that look like nothing or turn the text around. An address shows them as codes.
 const HIDDEN = /[\p{C}\p{Z}]/gu,HIDDEN_IN_NAME = /(?! )[\p{C}\p{Z}]/gu;
@@ -36,8 +37,9 @@ function whereTo(href,element) {
   if (!address || /^(#|\/\/)/.test(address) || SCHEME.test(path)) return ['',shorten(readable(address)),''];
   const {folder = '',name = ''} = placeOf(element);
   const found = path.startsWith('~') ? path : pathFrom(name || 'x',path,folder) ?? path;
-  const full = (/^[/~]/.test(found) || !folder ? found : folder.replace(/\/$/,'') + '/' + found).replace(HIDDEN_IN_NAME,codeOf);
-  const from = full.replace(/\/$/,'').lastIndexOf('/') + 1;
+  const isWhole = isFull(found) || found.startsWith('~') || !folder;
+  const full = shown(isWhole ? found : plain(folder).replace(/\/$/,'') + '/' + found).replace(HIDDEN_IN_NAME,codeOf);
+  const before = folderOf(full),from = before || isFull(full) ? before.length + 1 : 0;
   return [full.slice(0,from),full.slice(from),line ? ':' + line : ''];
 }
 module.exports = {whereTo,setPlace};

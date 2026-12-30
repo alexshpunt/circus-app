@@ -28,7 +28,7 @@ function callActions(call){
     path:call.path||target,query:call.query||target,command:target,output:call.output??call.result}];
 }
 const counted=(n,word)=>`${n} ${word}${n===1?'':/ch$/.test(word)?'es':'s'}`;
-const fileName=path=>path?.split('/').filter(Boolean).at(-1)||path||'';
+const fileName=path=>path?require('links/names').nameOf(path):'';
 function actionFailed(action){return !!action.error||action.exit>0}
 function actionTarget(action){
   if(action.kind==='other')return action.path||'';

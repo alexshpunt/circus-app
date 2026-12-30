@@ -3,6 +3,7 @@
 const {rowsOf,artifactRows,createTree} = require('files/tree');
 const {findPlace} = require('contents/places');
 const {readView} = require('panel-find/parts');
+const {shown,folderOf,inside} = require('links/names');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 
@@ -69,14 +70,14 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   panels.addToSearch({name:'Files',owns:key => key === root.id,read() {
     const doc = viewer.current();
     if (!doc || !document.getElementById('tab-' + root.id)) return [];
-    return [{name:fileName(doc.name),note:doc.name.split('/').slice(0,-1).join('/'),icon:'file',lines:() => readView(doc.page),open:openView}];
+    return [{name:fileName(doc.name),note:shown(folderOf(doc.name)),icon:'file',lines:() => readView(doc.page),open:openView}];
   }});
   function drawHead() {
     const doc = viewer.current();
     root.classList.toggle('no-file',!doc);
     toggle.disabled = !doc;
     toggle.children[1].textContent = doc ? fileName(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file');
-    toggle.title = doc?.name || 'Project files';
+    toggle.title = doc && shown(doc.name) || 'Project files';
     paintOpen();
     treePlace.place();
   }
@@ -100,15 +101,14 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   }
   /** Puts the files of the answers into the tree. Rows that are still there stay as they are. */
   function showArtifacts() {
-    const own = folder ? folder.path + '/' : '';
-    const paths = [...new Set(shownFiles().map(path => own && path.startsWith(own) ? path.slice(own.length) : path))];
+    const paths = [...new Set(shownFiles().map(path => inside(path,folder?.path)))];
     const [group,...old] = shownRows;
     if (paths.length === old.length && paths.every((path,index) => path === old[index].path)) return;
     const known = new Map(old.map(row => [row.path,row]));
     const [box,...fresh] = artifactRows(paths.map(fileAt));
     const parents = [group ?? box];
     shownRows = !box ? [] : [parents[0],...fresh.map(({path,file}) =>
-      known.get(path) ?? {name:fileName(path),path,within:path.split('/').slice(0,-1).join('/'),file,parents})];
+      known.get(path) ?? {name:fileName(path),path,within:shown(folderOf(path)),file,parents})];
     tree.setRows([...shownRows,...projectRows]);
   }
   async function looked() {
@@ -159,7 +159,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     canTake:mark => !!disk && !!mark.disk,
     /** Opens a file that a link names: `path` in the project, or the full one with `project`. */
     openFile({path,project,line}) {
-      const entry = docAt(project && path.startsWith(project + '/') ? path.slice(project.length + 1) : path);
+      const entry = docAt(inside(path,project));
       if (entry) open(entry,{line});
       return !!entry;
     }

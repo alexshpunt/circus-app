@@ -9,6 +9,7 @@ const createOfferedText = require('real/offered-text');
 const createPayer = require('real/payer');
 const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
+const {fromHome} = require('links/names');
 const learnOptions = require('real/learn-options');
 const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
@@ -166,8 +167,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   function followFolder() {
     const {folder:told} = conversation;
     if (!told || place !== placeOf(state)) return;
-    const home = link().home(),isBelow = home && (told + '/').startsWith(home + '/');
-    const folder = isBelow ? '~' + told.slice(home.length) : told;
+    const folder = fromHome(told,link().home());
     if (folder === state.folder) return;
     state.folder = folder;
     place = placeOf(state);
