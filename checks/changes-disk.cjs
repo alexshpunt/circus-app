@@ -78,7 +78,7 @@ async function main() {
   assert.equal(await line('gone.js','last words;').count(),1);
   const noteOf = name => file(name).locator('.file-note').innerText();
   assert.match(await noteOf('logo.png'),/^This is a binary file\./);
-  assert.match(await noteOf('new-logo.png'),/^This is a binary file of 4 B\./);
+  assert.match(await noteOf('new-logo.png'),/^This is a binary file of 4 bytes\./);
   assert.equal(await noteOf('new-name.js'),'Only the name of the file changed.');
   assert.equal(await noteOf('run.sh'),'Only the permissions of the file changed.');
   assert.equal(await noteOf('empty.txt'),'The file is empty.');
@@ -113,7 +113,7 @@ async function main() {
   own.write('src/pay.js','zero;\nfirst;\nsecond;\n' + PAY.replace('line60;','changed60;').replace('line61;\n','').replace('line100;\n',''));
   await line('pay.js','zero;').waitFor({state:'attached'});
   assert.equal(await line('pay.js','changed100;').count(),0);
-  assert.match(await file('pay.js').locator('.code-row.review-target').allInnerTexts().then(texts => texts.join()),/^\D*63\s+changed60;\s*$/);
+  assert.match(await file('pay.js').locator('.code-row.review-target').allInnerTexts().then(texts => texts.join()),/^\s*63[\s+]+changed60;\s*$/);
   const note = text => changes('.review-list .jump-note').filter({hasText:text});
   const showLost = async () => {
     if (!await changes('.review-list').isVisible()) await count.click();
