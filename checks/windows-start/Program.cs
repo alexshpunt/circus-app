@@ -13,6 +13,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Automation;
+using Microsoft.Win32;
 
 internal static class Check
 {
@@ -20,6 +21,7 @@ internal static class Check
     static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90), PageLimit = TimeSpan.FromSeconds(30), CloseLimit = TimeSpan.FromSeconds(20), SaveLimit = TimeSpan.FromSeconds(20);
     // The id of the field in src/frame.html. Its text changes with the state of the chat.
     const string MessageField = "input";
+    const string BrowserArguments = @"SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments";
 
     static int Main(string[] args)
     {
@@ -29,7 +31,7 @@ internal static class Check
         using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
         var port = FreePort();
         var start = new ProcessStartInfo(program, ["--started", name]);
-        start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = $"--remote-debugging-port={port}";
+        using var debugging = OpenPort(start, port);
         using var app = Process.Start(start)!;
         try
         {
@@ -51,6 +53,7 @@ internal static class Check
         finally
         {
             if (!app.HasExited) app.Kill(entireProcessTree: true);
+            debugging?.DeleteValue(Path.GetFileName(program), throwOnMissingValue: false);
         }
     }
 
@@ -81,6 +84,20 @@ internal static class Check
                 return new((int)place.X, (int)place.Y, (int)place.Width, (int)place.Height);
         }
         throw new TimeoutException("The window does not show the message field of the page.");
+    }
+
+    // An administrator, such as the user of CI, gets no arguments from the environment, only from the policies of the machine.
+    static RegistryKey? OpenPort(ProcessStartInfo start, int port)
+    {
+        var argument = $"--remote-debugging-port={port}";
+        if (!Environment.IsPrivilegedProcess)
+        {
+            start.Environment["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = argument;
+            return null;
+        }
+        var policies = Registry.LocalMachine.CreateSubKey(BrowserArguments);
+        policies.SetValue(Path.GetFileName(start.FileName), argument);
+        return policies;
     }
 
     static int FreePort()
