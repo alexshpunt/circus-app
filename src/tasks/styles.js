@@ -72,6 +72,9 @@ module.exports = require('cards').css + `
 @media (max-width:480px) {
   #taskButton>span:last-child {display:none}
 }
+@media (max-width:380px) {
+  #taskButton {display:none}
+}
 #taskButton:focus-visible {outline:none}
 #taskButton:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
 `;
