@@ -46,7 +46,7 @@ function isDraft(item) {
   return isLauncher(item) && !item.launching;
 }
 function topics(item, parked=false) {
-  return descendants(item).filter(child => child.type === 'topic' && child.harness && !child.gone && child.parked === parked);
+  return descendants(item).filter(child => child.type === 'topic' && child.harness && !child.gone && !isClosedChat(child) && child.parked === parked);
 }
 function get(id, root = state.root) {
   return [root, ...descendants(root)].find(x => x.id === id);

@@ -15,7 +15,13 @@ let shownRows,kept = '';
 const pageHasField = () => !!shownRows?.searches;
 const chatText = () => pageHasField() ? kept : query.value;
 const chatWords = () => wordsOf(chatText());
-const searched = () => [...topics(state.root),...wanted.archive ? topics(state.root,true) : []];
+const ownChats = () => [...topics(state.root),...topics(state.root,true)];
+const searched = () => [...topics(state.root),...wanted.archive ? [...topics(state.root,true),...closedChats()] : []];
+/** A chat of the user in this folder. */
+const chatIn = (folder, machine) => ownChats().find(chat => {
+  const place = shell.sessionOf(chat);
+  return place?.folder === folder && place.machine === machine;
+});
 const again = (name, action) => '<button class="again" data-'+action+'>'+name+'</button>';
 
 function quoteHtml({from,quote}, words) {
@@ -26,7 +32,7 @@ function card({chat,named,hits,count,isOld,address}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
   return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
-    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word','Archive') : '')+'</button></div>'
+    +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word',chat.closed ? 'Closed' : 'Archive') : '')+'</button></div>'
     +(hits.length ? '<div class="hits">'+shown.map((hit,n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(hit.time ? ' · '+esc(ageOf(hit.time)) : '')+'"><span>'+quoteHtml(hit,words)+'</span></button>').join('')
       +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
 }
@@ -35,10 +41,11 @@ function block(name, look, body, count = '') {
   return '<div class="entry project" '+projectStyle(shown)+'><div class="row group plain">'+projectIcon(shown)+text('name',name)+(count ? text('word',count) : '')+'</div><div class="children">'+body+'</div></div>';
 }
 // The projects around the results, in the order of the sidebar. A chat with the words in its name goes first.
-function branch(parent, results, words) {
-  const own = chatsOf(parent).map(chat => results.get(chat)).filter(Boolean).sort((a,b) => b.named-a.named);
+// closed: the results that are closed chats, by their project.
+function branch(parent, results, closed, words) {
+  const own = [...chatsOf(parent).filter(chat => !isClosedChat(chat)).map(chat => results.get(chat)).filter(Boolean),...closed.get(parent) ?? []].sort((a,b) => b.named-a.named);
   const inside = parent.children.filter(({type}) => type !== 'topic').map(child => {
-    const body = branch(child,results,words);
+    const body = branch(child,results,closed,words);
     return body && block(child.name,projectAppearance(child),body);
   });
   return own.map(result => card(result,words)).join('')+inside.join('');
@@ -73,7 +80,7 @@ function drawFound() {
   const {activeElement} = root,buttons = [...found.querySelectorAll('button')],at = buttons.indexOf(activeElement),top = found.scrollTop;
   const results = new Map();
   for (const chat of searched()) {
-    const named = wanted.names && fits(chat.name,words),{hits,count,isOld} = hitsOf(chat,words,wanted);
+    const named = wanted.names && !chat.isNameless && fits(chat.name,words),{hits,count,isOld} = hitsOf(chat,words,wanted);
     if (named || hits.length) results.set(chat,{chat,named,hits,count,isOld});
   }
   // The owner of the address is what the user looks for, so it stands above the chats that only mention it.
@@ -82,7 +89,8 @@ function drawFound() {
     results.delete(chat);
     return card({...result,address},words);
   }).join('');
-  const html = owners+branch(state.root,results,words)+hostNotes()+sessionsBlock(words);
+  const closed = Map.groupBy([...results.values()].filter(({chat}) => isClosedChat(chat)),({chat}) => placeOfClosed(chat));
+  const html = owners+branch(state.root,results,closed,words)+hostNotes()+sessionsBlock(words);
   const off = [...PARTS,...PLACES].filter(([key]) => !wanted[key]).map(([,name]) => name.toLowerCase());
   found.innerHTML = html || '<div class="empty">Nothing found for “'+esc(chatText().trim())+'”.'+(off.length ? ' Not searched: '+off.join(', ')+'. '+again('Search everywhere','everywhere') : '')+'</div>';
   found.scrollTop = top;
@@ -95,6 +103,8 @@ function search() {
   askHosts(searched(),words,wanted,drawFound);
   askForAddress(searched(),words,drawFound);
   if (words.length && wanted.sessions) askForSessions(drawFound);
+  // The hosts search in them too, so their answer begins the search again.
+  if (words.length && wanted.archive) askForClosed(ownChats(),search);
   if (!words.length) shell.current()?.demo?.find?.clear();
   drawFound();
 }
@@ -214,11 +224,12 @@ nav.addEventListener('keydown',event => {
   event.preventDefault();
   event.stopPropagation();
 },true);
+const foundChat = id => get(id) ?? closedChats().find(chat => chat.id === id);
 found.onclick = ({target}) => {
   const {hit,n,stored,more:id,...action} = target.closest('button')?.dataset ?? {},words = chatWords();
   if (id) {
     more.add(id);
-    const own = more,item = get(id);
+    const own = more,item = foundChat(id);
     if (item) askForAll(item,words,wanted).then(drawFound,error => {
       // A new search ended this one.
       if (own !== more) return;
@@ -238,17 +249,15 @@ found.onclick = ({target}) => {
   }
   if (stored) return openStored(storedWith(words).find(({sessionId}) => sessionId === stored));
   if (!hit) return;
-  const chosen = get(hit),place = shownHits.get(hit)?.[n];
+  const chosen = foundChat(hit),place = shownHits.get(hit)?.[n];
+  if (!get(chosen.id)) attachUnder(placeOfClosed(chosen),chosen);
   if (state.selected !== chosen) selectTopic(chosen,false,chosen.parked);
   else if (overlayMode()) showPanel(false);
   if (place) showHit(chosen,place,words,++jump);
 };
 // The session continues in a chat, in the project whose chats have the same folder.
 function openStored({agent,machine,folder,title,sessionId,updatedAt}) {
-  const same = searched().find(chat => {
-    const place = shell.sessionOf(chat);
-    return place?.folder === folder && place.machine === machine;
-  });
+  const same = chatIn(folder,machine);
   const name = title || 'Untitled session',stored = {title:name,real:{session:sessionId,updatedAt},state:{machine:machine ?? folders.here,harness:agent,folder}};
   selectTopic(attach(projectOf(same ?? state.selected),topic(name,folder,{harness:agent,stored})));
 }
