@@ -5,8 +5,8 @@ import {load} from './load-modules.mjs';
 
 const createConversation = load('real/conversation');
 const {disk,addressOf,withoutGiven} = load('embeds/given');
-const {named} = {named:load('embeds/named')(load('embeds/markup')(load('editor/engine')(true)))};
 const render = load('embeds/markup')(load('editor/engine')(true));
+const named = load('embeds/named')(render);
 
 const text = value => ({type:'text',text:value});
 const PICTURE = {type:'image',data:btoa('pixels'),mimeType:'image/png'};

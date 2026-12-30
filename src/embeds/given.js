@@ -3,9 +3,9 @@
 // and index.js shows both the same way. The address comes from the content, so it is the same after a reload.
 const createDisk = require('files/disk');
 const {extensionOf,formatOf} = require('files/formats');
+const {GIVEN} = require('embeds/markup');
 const {nameOf} = require('embeds/memory');
 
-const START = 'content:';
 const PLACE = /!\[([^\]\n]*)\]\(<content:[^>\n]*>\)/g;
 const kept = new Map();
 
@@ -28,7 +28,7 @@ function fullName(name, type) {
 /** Keeps a file and returns its address. data: Base64, or text. uri: the name that the agent has for it. */
 function keep({name,type,data,text,uri}) {
   const own = fullName(name.split(/[\\/]/).filter(Boolean).at(-1) || 'File',type),content = data === undefined ? text : data.replace(/\s+/g,'');
-  const path = `${START}${nameOf(content)}${content.length.toString(36)}/${own}`;
+  const path = `${GIVEN}${nameOf(content)}${content.length.toString(36)}/${own}`;
   if (!kept.has(path)) kept.set(path,{content,isText:data === undefined,type,uri});
   return path;
 }
@@ -54,4 +54,4 @@ const disk = createDisk({system:{file:async (action, request) => actions[action]
 /** The text of an answer for a place outside of the chat, where nobody has these files. */
 const withoutGiven = text => text.replace(PLACE,(_,words) => words && `*${words}*`);
 
-module.exports = {keep,addressOf,disk,withoutGiven,isGiven:address => address.startsWith(START)};
+module.exports = {keep,addressOf,disk,withoutGiven};

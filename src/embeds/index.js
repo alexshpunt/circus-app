@@ -185,7 +185,7 @@ module.exports = function createEmbeds({render,steps,openLink,openFile,icon,give
     if (embed === 'data') return drawingOf('picture',{name:words ?? 'Picture',words:words ?? 'Picture',frame,place,picture:await readPicture(path)},new Map());
     if (embed === 'given') return readGiven(box.dataset,place);
     if (embed === 'file') return readFile(box.dataset,place,disk);
-    const page = await readPage({blob:new Blob(['<meta charset="utf-8">',html]),disk,project:place.project});
+    const page = await readPage({isPart:true,blob:new Blob(['<meta charset="utf-8">',html]),disk,project:place.project});
     return drawingOf('page',{page,height,place,source:() => html,startPage:(...args) => startPage(place,...args)},page.used);
   }
   async function isOld({used},box) {

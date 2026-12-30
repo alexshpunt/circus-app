@@ -6,7 +6,6 @@ const {isClosed} = require('extensions/blocks');
 const readHtml = require('embeds/read-html');
 const lineOf = require('links/line');
 const {createCache} = require('embeds/memory');
-const {isGiven} = require('embeds/given');
 
 const PLAIN = new Set(('a abbr b blockquote br caption center code col colgroup dd del details dfn div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i ins ' +
   'kbd li mark ol p pre q rp rt ruby s samp small span strong sub summary sup table tbody td tfoot th thead tr u ul var').split(' '));
@@ -21,6 +20,8 @@ const LIVE = /^html\s+live(?:\s+(.*))?$/i;
 const WEB = /^(?:https?:)?\/\//i,SCHEME = /^[a-z][a-z\d+.-]+:/i;
 // A name of a file with a line, such as notes.md:12, looks like a scheme.
 const ADDRESS = /^(?:(?:https?|mailto):|[^a-z]|[\w+.-]*(?:[^\w+.:-]|$)|[\w+.-]*\.\w+:\d)/i;
+// A file inside of the message, see given.js.
+const GIVEN = 'content:';
 const RULES = {ALLOWED_TAGS:[...PLAIN,'i'],ALLOWED_ATTR:['href','title','open','colspan','rowspan','align','start','target','rel','data-kept'],
   ALLOW_DATA_ATTR:false,ALLOW_ARIA_ATTR:false,ALLOWED_URI_REGEXP:ADDRESS};
 const SECRET = Math.random().toString(36).slice(2);
@@ -124,7 +125,7 @@ module.exports = function addTo(md) {
     image(tokens,i,options,env,engine) {
       const address = tokens[i].attrGet('src'),words = tokens[i].content;
       if (isFile(address)) return embed(env,{embed:'file',path:decode(address),words},'span');
-      if (isGiven(address)) return embed(env,{embed:'given',path:decode(address),words},'span');
+      if (address?.startsWith(GIVEN)) return embed(env,{embed:'given',path:decode(address),words},'span');
       return SCHEME.test(address) && !/^attachment:/.test(address) || WEB.test(address) ? pictureOf(env,address,words) : keep(env,plain.image(tokens,i,options,env,engine),'span');
     },
     fence(tokens,i,options,env,engine) {
@@ -156,6 +157,6 @@ module.exports = function addTo(md) {
     }).join('');
   };
 };
-module.exports.placeOf = placeOf;
+Object.assign(module.exports,{placeOf,GIVEN});
 /** The lines of a file, such as src/pay.js:12-20. */
 module.exports.RANGE = /^(.*\.\w+):(\d+)(?:-(\d+))?(?::\d+)?$/;
