@@ -14,7 +14,7 @@ module.exports = function showQuestions(circus) {
   const resources = createResources(circus,{getStore,openFile:contexts.openFile,goToQuestion:blocks.reveal});
 
   let last;
-  const open = () => (store?.groupsOf(chat.id) ?? []).filter(group => !store.isSending(group)).flatMap(({questions}) => questions);
+  const open = () => store?.groupsOf(chat.id).flatMap(store.leftOf) ?? [];
   /** Each press goes to the next question without an answer, and after the last one to the first. When all have one, to those that are not sent. */
   function goToNext() {
     const waiting = open().filter(one => !isAnswered(store.answerOf(one))),keys = (waiting.length ? waiting : open()).map(({key}) => key);
