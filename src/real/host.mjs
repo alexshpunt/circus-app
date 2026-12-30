@@ -139,6 +139,12 @@ export class AgentHost {
         await this.#startShell({id:terminal,chat,folder});
         reply({op:'done',id});
       }
+      else if (op === 'installs') reply({op:'done',id,result:await this.#askForInstalls(message.versions)});
+      else if (op === 'install') {
+        await this.#askAgain(() => this.#post(`/installs/${agent}`,{id:terminal,folder:'~'}));
+        await this.#tellShells();
+        reply({op:'done',id});
+      }
       else if (op === 'end_shell') {
         await this.#endShell(terminal);
         reply({op:'done',id});
@@ -267,6 +273,14 @@ export class AgentHost {
     }
     // The window finds it in the list when the answer comes.
     await this.#tellShells();
+  }
+  /** The agents that are on the machine and the commands of the others. Nothing from an older host. */
+  async #askForInstalls(versions) {
+    try {
+      return await this.#askAgain(() => this.#connection.ask(`/installs?versions=${!!versions}`));
+    } catch (error) {
+      if (error.status !== 404) throw error;
+    }
   }
   async #endShell(id) {
     try {

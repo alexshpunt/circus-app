@@ -1,13 +1,15 @@
 // The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
 // above or next to the chosen one.
 const LOOKS = {
+  Agents:{icon:'Bot',color:'Blue'},
   Chat:{icon:'Chat',color:'Violet'},
   Sidebar:{icon:'Board',color:'Teal'},
   App:{icon:'Laptop',color:'Amber'}
 };
 
 /**
- * sections: [{id,group,name,icon,box,paint()}], icon: a name from chat-icons.js.
+ * sections: [{id,group,name,icon,agent,box,paint()}], icon: a name from chat-icons.js. agent: the ID of the agent whose mark the
+ * row has instead.
  * last: the section stays below those that come later.
  * known: whether the settings came from the agent host. A section with a known() of its own does not need that host.
  */
@@ -15,7 +17,7 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
   const sections = [...first];
   const page = pages.add({id:'settings',title:'Settings',choose:open,rows:() => ({
     groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
-      .map(section => ({id:section.id,name:section.name,icon:section.icon,chosen:section === current}))}))
+      .map(section => ({id:section.id,name:section.name,icon:section.icon,agent:section.agent,chosen:section === current}))}))
   })});
   const {view} = page;
   const groups = () => [...new Set(sections.map(({group}) => group))];

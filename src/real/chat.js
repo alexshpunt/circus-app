@@ -56,7 +56,7 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
  * limits: those of the agent, see limits/source. Nothing in a test without them.
- * ui: {changed(), terminals(), stored(), kept(), failed(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
+ * ui: {changed(), terminals(), stored(), kept(), failed(text), unprepared(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
 module.exports = function createRealChat({links,saved,fork,offered,unsent = [],children,state,terminals,clock,pictures,transcripts = noTranscripts(),limits,ui}) {
   // The clock of another machine can go ahead, but nothing that it tells is in the future.
@@ -683,7 +683,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       wanted.model = choice.model;
       wanted.level = choice.level;
       showOptions();
-      learn().catch(error => ui.failed(error.message));
+      learn().catch(error => ui.unprepared(error.message));
     },
     changeAgent(id, choice) {
       state.harness = id;

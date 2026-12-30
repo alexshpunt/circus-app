@@ -12,7 +12,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('chat-options').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -26,9 +26,13 @@ const agentMenus=require('settings/agent-menus')({
     link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
   })
 });
+// Nothing in an app without the installation of agents.
+const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
+if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
+const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
@@ -48,6 +52,7 @@ if(cfg.synthetic && !cfg.state.model && !real)st.model=HH().models[0];
 const examples = turns;
 turns = real ? real.conversation.turns : cfg.history || [];
 if(cfg.history?.[0]?.recorded)attachMetadata(turns.filter(t=>t.recorded));
+let agentInstall=null;
 let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = false, disconnected = false, timer, attachment = '';
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
@@ -144,6 +149,7 @@ function markHome(){
   const {classList}=document.body;
   classList.toggle('home',isHome());
   classList.toggle('greets',home&&windowPages.keepsChat());
+  agentInstall?.hint.paint(home);
 }
 function context(takesFocus=true){
   showConnection();
@@ -207,7 +213,9 @@ $('folder').onclick=()=>{
   pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
     current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
 };
-$('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);
+$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===st.harness})),configure);
+// The menu has only the agents that are on the computer.
+function offeredAgents(){return HARNESSES[st.machine].filter(({id,missing})=>!missing&&(!agentSetup?.knows(st.machine)||agentSetup.isThere(id)))}
 $('attach').onclick=()=>draftEditor.addMenu();
 // On the filled button the icon is a white line. The color set would bring a plate of its own.
 const messageTools=require('editor/message-tools')({
@@ -656,3 +664,18 @@ if(fileParts){
   });
 }
 panels?.restore(home?undefined:cfg.layout);
+if(agentSetup){
+  let lackedAgent=false;
+  agentInstall=require('agents/setup')({
+    source:agentSetup,parts:setupParts,settings:appSettings,place:document.querySelector('.compose-stack'),isHome:()=>home,esc,
+    menu:(anchor,items,onPick)=>Pop.open({anchor,items,onPick}),start:()=>draftEditor.focus(),
+    changed(){
+      const offered=offeredAgents(),own=offered.find(({id})=>id===st.harness);
+      // The chosen agent tells its models only after its installation.
+      if(home&&!launch&&offered.length&&(!own||lackedAgent))configure(own??offered[0]);
+      lackedAgent=!own;
+    }
+  });
+  window.addEventListener('pagehide',agentInstall.stop);
+  if(cfg.agentSetup)require('review/agent-setup')(cfg.agentSetup,{setup:agentInstall,settings:appSettings});
+}

@@ -213,6 +213,27 @@
   "agents/login-card": [
     "../../agents/login-card.js"
   ],
+  "agents/setup": [
+    "../../agents/setup.js"
+  ],
+  "agents/setup-dialog": [
+    "../../agents/setup-dialog.js"
+  ],
+  "agents/setup-hint": [
+    "../../agents/setup-hint.js"
+  ],
+  "agents/setup-list": [
+    "../../agents/setup-list.js"
+  ],
+  "agents/setup-log": [
+    "../../agents/setup-log.js"
+  ],
+  "agents/setup-source": [
+    "../../agents/setup-source.js"
+  ],
+  "agents/setup-styles": [
+    "../../agents/setup-styles.js"
+  ],
   "agents/views": [
     "../../agents/views.js"
   ],
@@ -422,6 +443,15 @@
   ],
   "settings/codemode": [
     "../../settings/codemode.js"
+  ],
+  "settings/agent-page": [
+    "../../settings/agent-page.js"
+  ],
+  "settings/installed-agents": [
+    "../../settings/installed-agents.js"
+  ],
+  "review/agent-setup": [
+    "../../review/agent-setup.js"
   ],
   "settings/limits": [
     "../../settings/limits.js"

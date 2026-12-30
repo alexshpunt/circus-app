@@ -31,6 +31,7 @@ function example(initial) {
   }
   const main = topic(initial.title || 'New chat');
   main.main = true;
+  if (initial.agentSetup) return {root:node('root','top level',[main]),selected:main,answered:{},agents:true};
   const website=topic('Website','/work/website');
   website.harness='codex';
   website.history=[{
