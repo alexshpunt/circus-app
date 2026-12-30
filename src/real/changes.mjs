@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 
 const GIT = ['git','--no-optional-locks','-c','core.quotePath=false','-c','core.fsmonitor=false','-c','diff.autoRefreshIndex=false'];
-const DIFF = ['diff','--relative','--find-renames','--no-ext-diff','--no-textconv','--no-color','--src-prefix=a/','--dst-prefix=b/','--raw','--no-abbrev','--numstat','--patch','-z'];
+const DIFF = ['diff','--relative','--find-renames','--no-ext-diff','--no-textconv','--no-color','--submodule=short','--src-prefix=a/','--dst-prefix=b/','--raw','--no-abbrev','--numstat','--patch','-z'];
 /** Around a change the page can unfold the whole file. A longer one has only the lines next to its changes. */
 const WHOLE_LINES = 2000,ALL = 1_000_000,NEAR = 3;
 /** Nobody reads a longer diff, and the page would wait for it. */

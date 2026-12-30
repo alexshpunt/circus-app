@@ -126,6 +126,16 @@ test('knows only the folder of the chat, and a repository without a commit',() =
   assert.deepEqual(Object.keys(await told()),['added.txt','first.txt']);
 })));
 
+test('keeps each patch at its file, also with the settings of the user for submodules',() => within({'a.txt':'a\n','z.txt':'z\n'},async ({folder,git,write,told}) => {
+  git('config','diff.submodule','log');
+  mkdirSync(join(folder,'part'));
+  git('update-index','--add','--cacheinfo',`160000,${git('rev-parse','HEAD').trim()},part`);
+  write('z.txt','changed\n');
+  const files = await told();
+  assert.match(files.part.patch,/\+Subproject commit/);
+  assert.match(files['z.txt'].patch,/\+changed/);
+}));
+
 test('shows a file with a conflict once',() => within({'a.txt':'a\n','z.txt':'z\n'},async ({write,git,commit,told}) => {
   git('checkout','-qb','other');
   write('a.txt','theirs\n');
