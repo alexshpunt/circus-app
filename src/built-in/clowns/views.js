@@ -1,13 +1,11 @@
 // The two views of the routines: the timeline, and the whole set. Each one gets the tools of the tab and returns elements.
 const {create,button} = require('./dom');
-const {words,sayDay,timeOf,dayStart,away,DAY_MS} = require('clowns/schedule');
-const {liveRun} = require('clowns/routines');
 const capital = text => text.replace(/^./,letter => letter.toUpperCase());
 const titleOf = (name, note, className = '') => create('span',{className:'day-title'},create('b',{textContent:name}),...note ? [create('small',{className,textContent:note})] : []);
 const textOf = text => create('span',{className:'day-text',textContent:text});
 
 /** What the timeline has of a routine: its runs since yesterday, the one that goes on, and the next start. */
-function eventsOf(routine, {now,isLive,isAway,folds}) {
+function eventsOf(routine, {now,store:{isLive,liveRun,schedule:{dayStart}},isAway,folds}) {
   const {id,runs,when,next,paused} = routine,events = [],quiet = {};
   for (const [n,run] of runs.entries()) {
     if (isLive(run) || dayStart(run.at) < dayStart(dayStart(now) - 1)) continue;
@@ -26,7 +24,7 @@ function eventsOf(routine, {now,isLive,isAway,folds}) {
 }
 /** The timeline: what happened, now, and what is planned. */
 exports.time = tools => {
-  const {routines,stateOf,head,openRun,icon,textOf:resultOf,folds,showAll} = tools,now = Date.now();
+  const {routines,stateOf,head,openRun,icon,textOf:resultOf,folds,showAll,store} = tools,{words,sayDay,timeOf,dayStart,away} = store.schedule,now = Date.now();
   const events = routines.flatMap(routine => eventsOf(routine,{...tools,now})).sort((a,b) => a.at - b.at || !!b.live - !!a.live);
   const nodes = [],line = () => create('div',{className:'day-now'},create('time',{textContent:timeOf(now)}),create('span',{textContent:'Now'}));
   let day,isPast = true;
@@ -65,7 +63,7 @@ exports.time = tools => {
 
 const GROUPS = [['Again and again','reload',({when}) => when.kind !== 'once'],['Once','timer',({when}) => when.kind === 'once']];
 /** The whole set, also what is paused or over. */
-exports.all = ({routines,stateOf,head,icon,toggle,group}) => GROUPS.flatMap(([name,sign,belongs]) => {
+exports.all = ({store:{liveRun,schedule:{words}},routines,stateOf,head,icon,toggle,group}) => GROUPS.flatMap(([name,sign,belongs]) => {
   const own = routines.filter(belongs);
   return own.length ? group(name,sign,own.map(routine => {
     const {id,paused,runs} = routine,isBad = paused === 'failures' || runs[0]?.state === 'failed';

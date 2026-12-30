@@ -1,5 +1,4 @@
 // The result of a routine in the chat of its clown: one row that starts no turn. It opens the run and the page of the routine.
-const {rowHtml} = require('message/from-agent');
 const TYPE = 'routine-result';
 const WORDS = {failed:{word:'failed',bad:true},waiting:{word:'needs you'},done:{}};
 
@@ -10,7 +9,7 @@ module.exports = function addResults(circus, {storeOf,show}) {
     const {routine,name,run,agent,session,state,important,text} = data,look = JSON.stringify(data);
     if (box.look === look) return;
     box.look = look;
-    box.innerHTML = rowHtml({id:'routine-' + id,turn:'',step:'',name,icon:'timer',tip:'The result of the routine ' + name,
+    box.innerHTML = kit.messageRow({id:'routine-' + id,turn:'',step:'',name,icon:'timer',tip:'The result of the routine ' + name,
       message:{t:new Date(time).toTimeString().slice(0,8),...(important && state === 'done' ? {word:'important',good:true} : WORDS[state]),text:text ?? ''},
       buttons:`<button data-routine title="Open the routine ${kit.esc(name)}">${kit.textIcon('side')}</button><button data-run title="Open the chat of this run">${kit.goto}</button>`,
       body:text ? kit.markdown(text) : '<p>No text.</p>'});

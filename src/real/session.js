@@ -324,6 +324,8 @@ const extensions=require('extensions/index')({
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,
+    /** The row of a message that came from outside of the turn, and the start of its text, see message/from-agent.js. */
+    messageRow:require('message/from-agent').rowHtml,startOf:require('message/from-agent').startOf,
     /**
      * A text of the agent, drawn as an answer in the chat is. place: {machine, folder} of its chat, when it is another one.
      * open({path, line}): shows a file that a link names. A text in the chat needs none.

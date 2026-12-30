@@ -40,7 +40,7 @@ module.exports = `
 .day-next {border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge);margin-block:2px}
 .day-next>.day-row>.routine-icon::after {display:none}
 .day-next.is-running {background:color-mix(in srgb,var(--accent) 12%,var(--raised-fill))}
-.day-next.is-waiting {background:color-mix(in srgb,var(--warn) 14%,var(--raised-fill))}
+.day-next.is-waiting {background:color-mix(in srgb,var(--call) 14%,var(--raised-fill))}
 .is-past.is-done b {font-weight:400}
 .day-now {display:flex;align-items:center;gap:8px;margin:6px 0 6px 8px;color:var(--panel-accent);font-weight:600;font-variant-numeric:tabular-nums}
 .day-now::after {content:'';flex:1;height:2px;border-radius:1px;background:currentColor}

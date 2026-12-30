@@ -3,9 +3,6 @@
 const {create,button,check} = require('./dom');
 const createPage = require('./page');
 const views = require('./views');
-const {liveRun,isLive} = require('clowns/routines');
-const {say} = require('clowns/schedule');
-const {startOf} = require('message/from-agent');
 
 const VIEWS = {time:'Timeline',all:'All routines'},REDRAW_MS = 30_000;
 const PENDING = {start:'Starting…',undo:'Taking it back…',remove:'Deleting…'};
@@ -13,7 +10,7 @@ const PAUSED = {failures:'Paused after 3 failures',over:'Over',user:'Paused',clo
 
 /** store: see sidebar/routines.js. id: of the row of the clown. */
 module.exports = function createRoutinesTab(circus, store, id) {
-  const {kit} = circus,{createTab,nameTab,chooseTab,followRow} = kit.tabs;
+  const {kit} = circus,{liveRun,schedule} = store,{say} = schedule,{createTab,nameTab,chooseTab,followRow} = kit.tabs;
   let view = 'time',page;
   const unfolded = new Set(),folded = new Set();
   const list = create('div',{className:'clown-list'});
@@ -103,7 +100,7 @@ module.exports = function createRoutinesTab(circus, store, id) {
     setTimeout(() => document.execCommand('insertText',false,words));
   }
   const openRun = run => act(store.open(id,run));
-  const tools = {stateOf,icon,toggle,tellClown,act,openRun,textOf:run => startOf(run.text ?? '')};
+  const tools = {stateOf,icon,toggle,tellClown,act,openRun,textOf:run => kit.startOf(run.text ?? '')};
   const empty = name => create('div',{className:'clown-empty'},create('strong',{textContent:'No routines yet'}),
     create('span',{textContent:'Tell ' + name + ' in the chat what to do and when, such as “every morning, tell me what waits for me”.'}));
   function group(name, sign, rows) {
@@ -120,7 +117,7 @@ module.exports = function createRoutinesTab(circus, store, id) {
     for (const pick of picks) chooseTab(pick,pick.dataset.view === view);
     if (page) return page.paint();
     const now = document.activeElement,held = list.contains(now) && {place:now.closest('[data-routine],[data-key]'),act:now.dataset.act};
-    const nodes = clown.routines.length ? views[view]({...tools,routines:clown.routines,isAway:clown.isAway,head,isLive,group,showAll:() => choose('all'),
+    const nodes = clown.routines.length ? views[view]({...tools,routines:clown.routines,isAway:clown.isAway,head,store,group,showAll:() => choose('all'),
       folds:{has:key => unfolded.has(key),open(key) {
         unfolded.add(key);
         paint();

@@ -1,7 +1,5 @@
 // The page of one routine: its state, what it does and its last runs. Its words come from the clown.
 const {create,button} = require('./dom');
-const {liveRun,changedParts} = require('clowns/routines');
-const {words,say} = require('clowns/schedule');
 const TELL = {all:'Every result',important:'Important results and failures',failures:'Only failures'};
 const STATES = {failed:'Failed',waiting:'Needs you',running:'Running now',opening:'Starting…'};
 const RUNS = 6;
@@ -9,11 +7,12 @@ const listOf = parts => new Intl.ListFormat('en').format(parts);
 
 /** tools: from the tab. close(focus): back to the list, focus: the routine whose row gets the focus. Returns {element, focus(), paint()}. */
 module.exports = function createPage({kit,agents}, store, clownId, {id,tools,close}) {
+  const {liveRun,changedParts,schedule:{words,say}} = store;
   let showsAll = false,isDeleting = false;
   const state = create('span',{className:'page-state'}),origin = create('div',{className:'page-origin'}),changed = create('div',{className:'page-changed',role:'status'});
   const facts = create('dl',{className:'page-facts'}),acts = create('div',{className:'clown-acts'}),runs = create('div',{className:'page-runs'}),toggle = create('span');
   const back = button('icon-button','',() => close(id),'Back to the routines (Esc)'),heading = create('strong');
-  back.innerHTML = require('back-icon');
+  back.innerHTML = kit.textIcon('back');
   back.ariaLabel = 'Back to the routines';
   const element = create('section',{className:'routine-page',onkeydown(event) {
     if (event.key !== 'Escape' || event.defaultPrevented) return;

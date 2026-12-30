@@ -28,4 +28,4 @@ function away(ms) {
   if (minutes < 1440) return 'in ' + Math.floor(minutes / 60) + ' h' + (rest ? ' ' + rest + ' min' : '');
   return 'in ' + days + (days === 1 ? ' day' : ' days');
 }
-module.exports = {words,say,sayDay,timeOf,dayStart,away,DAY_MS};
+module.exports = {words,say,sayDay,timeOf,dayStart,away};

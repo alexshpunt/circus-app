@@ -64,6 +64,7 @@ function showRoutines(clown, routine) {
 }
 /** What the chat of a clown asks for. id: of its row. The actions reject with the reason. */
 const routineParts = {
+  schedule:require('clowns/schedule'),isLive:createRoutines.isLive,liveRun:createRoutines.liveRun,changedParts:createRoutines.changedParts,
   of(id) {
     const item = get(id);
     return item && isClown(item) ? {name:item.name,agent:item.harness,isAway:!!item.parked,routines:routinesOf(item)} : null;
