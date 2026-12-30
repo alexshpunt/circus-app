@@ -7,8 +7,8 @@ const EDGES = 2,ICON = 22,GAP = 2,REST = 28;
 // active: a project keeps many chats that rest, and they have nothing to tell.
 const crewOf = place => place.type === 'topic' ? helpersOf(place)
   : visibleChildren(place).filter(child => child.type === 'topic' ? child.harness && !child.gone && isActive(child) : chatsBelow(child).length);
-// It works, calls the user, failed or has news, or its agent stopped and a terminal of it still runs. Its helpers count too.
-const isActive = chat => chatsAt(chat).some(each => agentState(each) || runsTerminal(each));
+// It works, calls the user, failed or has news, or its agent stopped and something of it still runs in the background. Its helpers count too.
+const isActive = chat => chatsAt(chat).some(each => agentState(each) || runningIn(each).length > 0);
 const chatsBelow = place => crewOf(place).flatMap(chatsAt);
 const chatsAt = item => item.type === 'topic' ? [item,...workersOf(item)] : chatsBelow(item);
 // Hidden and the archive are out of the way, so a project there stays one low row.
@@ -25,7 +25,7 @@ const ORDER = ['needs','failed','open','done','frozen','working','','asleep'];
 const urgency = ({mark,isOpen,isAsleep}) => ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : isAsleep ? 'asleep' : mark);
 const mostUrgentOf = (signs, count) => signs.toSorted((a,b) => urgency(a) - urgency(b)).slice(0,count);
 const signClasses = ({mark,source,isAsleep}) => [stateMark(source.id,mark).classes,isAsleep && 'asleep'].filter(Boolean).join(' ');
-// A project where only a terminal runs has no fact of its own.
+// A project with work only in the background has no fact of its own.
 function signFact({item,source,mark}) {
   if (source === item) return aboutOf(item);
   return mark ? `${source.name}: ${aboutOf(source)}` : '';
