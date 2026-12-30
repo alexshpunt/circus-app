@@ -39,6 +39,25 @@ test('the calls of a script are actions of its step',() => {
   assert.equal(conversation.turnOf('s/2'),conversation.turns[0]);
 });
 
+test('each agent names the tool for scripts in its own way',() => {
+  for (const fields of [{name:'mcp__axi__codemode',rawInput:{code:'await go()'}},{name:'axi_codemode',rawInput:{code:'await go()'}},
+    {title:'axi: codemode',rawInput:{server:'axi',tool:'codemode',arguments:{code:'await go()'}}}]) {
+    const {call,steps} = chat();
+    call({toolCallId:'s',kind:'other',status:'in_progress',...fields});
+    const [{name,source,input,actions}] = steps();
+    assert.deepEqual([name,source,input,actions],['codemode','await go()','await go()',[]]);
+  }
+});
+
+test('an edit in a script is one action, also when it opens the file first',() => {
+  const {call,steps} = chat();
+  call({...script,status:'in_progress',rawInput:{code:'await go()'}});
+  call(inside(1,{name:'edit',kind:'edit',rawInput:{path:'a.js',open:['a.js']}}));
+  call(inside(2,{name:'edit',kind:'edit',rawInput:{path:'a.js'},rawOutput:{results:[{path:'/work/app/a.js',before:'a\n',after:'b\n'}]}}));
+  call(inside(3,{name:'edit',kind:'edit',status:'failed',rawInput:{path:'b.js',open:['b.js']}}));
+  assert.deepEqual(steps()[0].actions.map(({path}) => path),['a.js','b.js']);
+});
+
 test('a call without its script stands alone',() => {
   const {call,steps} = chat();
   call(inside(7,{name:'read',kind:'read',rawInput:{path:'/work/app/a.js'}}));
