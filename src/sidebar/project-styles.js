@@ -1,6 +1,6 @@
 module.exports = `${require('look-choices')}${require('icon-picker').css}${require('color-choice').css}
 .project {border-radius:var(--radius)}
-:is(#list,#sections) > .project, #preview:not(.nested) .project {
+:is(#list,#sections) > .project {
   ${require('cards').carrier('var(--row)')}
 }
 /* A project is a card, open or closed. Its chats are cards on it, so it is never a recess. */
@@ -21,8 +21,6 @@ nav:not(.dragging) .group:hover {background:color-mix(in srgb,var(--surface) 60%
 .confirm.piece :is(p,label) {margin:0}
 .piece .error:empty {display:none}
 #appearance {display:grid;gap:10px}
-#preview {background:var(--paper);padding:10px;border-radius:var(--radius)}
-#preview .group {padding:0 var(--step);gap:var(--step)}
 fieldset,legend {border:0;padding:0;margin:0}
 legend {margin-bottom:4px}
 `;

@@ -133,7 +133,6 @@ async function check(browser, native) {
     // The state of the chats comes after the folder in a closed project.
     assert.match(await settings.getAttribute('title'),/^\/work\/website( · |$)/);
     assert.match(await projectRow(tree,'Marketing').getAttribute('title'),/^Project: Marketing( · |$)/);
-    const preview = tree.locator('#preview');
     const pick = name => tree.getByRole('radio',{name,exact:true});
     const card = name => projectRow(tree,name).locator('../..');
     const iconOf = place => place.locator('.project-icon').getAttribute('src');
@@ -514,9 +513,6 @@ async function check(browser, native) {
     await projectRow(tree,'Marketing').hover();
     await named('New project in Marketing').click();
     assert.ok(await pick('No color').isChecked());
-    assert.equal(await surface(preview.locator('.group')),neutral);
-    const layers = await preview.evaluate(el => el.style.backgroundImage);
-    assert.ok(layers.includes(neutral) && layers.indexOf(neutral) < layers.indexOf(violet));
     await tree.locator('#new-name').fill('Campaign');
     await tree.getByRole('button',{name:'More icons'}).click();
     // The keys of the search neither create the project nor close its window.
@@ -530,7 +526,6 @@ async function check(browser, native) {
     assert.ok(await tree.locator('.icon-library').getByRole('radio',{name:'Trophy',exact:true}).isChecked());
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
-    assert.equal(await preview.innerText(),'Campaign');
     await key('Enter');
     assert.notEqual(await surface(projectRow(tree,'Campaign').locator('../..')),neutral);
     await change('Campaign','Change Color');
