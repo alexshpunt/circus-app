@@ -6,7 +6,7 @@ const {mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
-const {startApp} = require('./lib/real-app.cjs');
+const playScenarios = require('./lib/scenarios.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
 const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
@@ -453,23 +453,7 @@ const scenarios = {
   writeFileSync(sound,microphone(silence(2),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
-  const [only] = process.argv.slice(2);
-  for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
-    const errors = [],start = Date.now();
-    const circus = await startApp(browser);
-    circus.page.on('pageerror',error => errors.push(error.stack));
-    try {
-      await play(circus);
-      assert.deepEqual(errors,[]);
-      console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
-    } catch (error) {
-      if (process.env.SHOTS) await circus.page.screenshot({path:`${process.env.SHOTS}/real-agents-${name.replaceAll(' ','-')}.png`});
-      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked)}`);
-      throw error;
-    } finally {
-      await circus.close();
-    }
-  }
+  await playScenarios(browser,scenarios,{name:'real-agents'});
   await browser.close();
   rmSync(folder,{recursive:true});
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});

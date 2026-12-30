@@ -6,7 +6,7 @@ function compactElapsed(){
 function compactProgress(){
   return `<div class="compact-run">
     <time>${compaction.time}</time><i aria-hidden="true"></i><span role="status">Compacting context…</span>
-    <div class="compact-detail"><span>${compactReasons[compaction.reason]}</span><time id="compactElapsed">${compactElapsed()}</time>
+    <div class="compact-detail"><span>${compactReasons[compaction.reason]??''}</span><time id="compactElapsed">${compactElapsed()}</time>
       <button data-cancel-compact title="Cancel compaction (Esc)">Cancel</button></div></div>`;
 }
 
@@ -45,9 +45,11 @@ function compactNotice(id,{error,cancelled,time},latest){
 }
 
 const compactIcon='<svg class="compact-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h10M3 13.5h10M8 4.5v3M6 6l2 2 2-2M8 11.5v-3M6 10l2-2 2 2"/></svg>';
-function compactDivider(id,n,{time,firstKept,tokensBefore}){
+// The first message that stays: keptId is its ID from the agent, and firstKept the number of its turn in a sample.
+function compactDivider(id,n,{time,keptId,firstKept,tokensBefore}){
   const count=tokensBefore==null?'':`· ${tokensBefore.toLocaleString('en-US')} tokens summarized `;
-  const jump=turns[firstKept]?`<button class="iconbtn" data-kept="${firstKept}" title="Go to first kept message">${ICONS.goto}</button>`:'';
+  const kept=keptId??(turns[firstKept]&&firstKept);
+  const jump=kept!==undefined?`<button class="iconbtn" data-kept="${esc(String(kept))}" title="Go to first kept message">${ICONS.goto}</button>`:'';
   return `<details class="compact" id="${id}" data-entry="${n}">
     <summary aria-labelledby="${id}-label">
       <span class="compact-label" id="${id}-label">${compactIcon}<span><b>Context compacted</b> ${count}· <time>${esc(time)}</time></span>${chevron()}</span>
@@ -73,12 +75,17 @@ $('main').addEventListener('click',event=>{
   if(!result)return;
   event.preventDefault();
   if(button.hasAttribute('data-copy-summary'))return copy(summaryOf(result));
-  const target=$('chat').children[button.dataset.kept]?.querySelector('.u-wrap');
-  if(target){
-    $('chat').follow=false;
-    target.tabIndex=-1;target.focus({preventScroll:true});
-    target.scrollIntoView({block:'center'});
-    target.animate([{background:'var(--selected)'},{background:'transparent'}],700);
-    updateJump();
-  }
+  const {kept}=button.dataset;
+  if(kept===undefined)return;
+  if(real)showKept(kept);
+  else showMessage($('chat').children[kept]);
 });
+function showMessage(row){
+  const target=row?.querySelector('.u-wrap');
+  if(!target)return;
+  $('chat').follow=false;
+  target.tabIndex=-1;target.focus({preventScroll:true});
+  target.scrollIntoView({block:'center'});
+  target.animate([{background:'var(--selected)'},{background:'transparent'}],700);
+  updateJump();
+}

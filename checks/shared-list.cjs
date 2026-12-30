@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {writeFileSync} = require('node:fs');
 const {chromium} = require('./lib/browser.cjs');
-const {startApp} = require('./lib/real-app.cjs');
+const playScenarios = require('./lib/scenarios.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
 
 const LIMIT_MS = 15000;
@@ -386,26 +386,6 @@ const scenarios = {
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  const [only] = process.argv.slice(2);
-  let failed = 0;
-  for (const [name,play] of Object.entries(scenarios).filter(([name]) => !only || name.includes(only))) {
-    const errors = [],start = Date.now(),circus = await startApp(browser);
-    const listen = page => {
-      page.on('pageerror',error => errors.push(error.stack));
-      page.on('console',message => {if (message.type() === 'error' && !isProbe(message)) errors.push(message.text())});
-    };
-    browser.contexts().forEach(context => context.pages().forEach(listen));
-    try {
-      await play(circus);
-      assert.deepEqual(errors,[]);
-      console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
-    } catch (error) {
-      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus.model.asked).slice(0,2000)}\n${error.stack.slice(0,1500)}`);
-      failed++;
-    } finally {
-      await circus.close();
-    }
-  }
+  await playScenarios(browser,scenarios,{name:'shared-list',isError:message => message.type() === 'error' && !isProbe(message)});
   await browser.close();
-  assert.equal(failed,0,failed + ' scenarios failed');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});
