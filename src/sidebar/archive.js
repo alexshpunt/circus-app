@@ -6,7 +6,7 @@ const stopping = new Map();
 // What goes for good as soon as its agents have stopped. Until then no archive shows it.
 const leaving = new Set();
 const archiveRow = parent => ({id:'past:'+parent.id,type:'history',name:'Archive',parent});
-const isArchived = chat => chat.harness && chat.parked && !chat.gone && !leaving.has(chat) && standsAlone(chat);
+const isArchived = chat => chat.harness && chat.parked && !chat.gone && !isClosedChat(chat) && !leaving.has(chat) && standsAlone(chat);
 const archived = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(isArchived) : isClosed(child) && !leaving.has(child) ? child : []);
 
 function stopAgent(item) {
