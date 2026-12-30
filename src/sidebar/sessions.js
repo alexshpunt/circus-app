@@ -138,7 +138,7 @@ function withSession(session) {
   return bySession.get(sessionKey(session));
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source,agents}) {
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
@@ -202,7 +202,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real;
       item.harness = started
         ? saved?.state.harness ?? item.stored?.state.harness ?? item.harness ?? sample?.harness ?? 'pi'
-        : null;
+        : isClown(item) ? item.harness : null;
       item.awake ??= true;
       // Work that ran in an opened chat stopped with the old window.
       const turn = (saved ?? item).history?.at(-1);
@@ -257,6 +257,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       showAgents();
     },
     chats:() => topics(state.root),
+    /** The names of the chats on this computer whose agent works, or can work already. */
+    working:agent => topics(state.root).filter(chat => chat.harness === agent && !chat.agent?.login && workOf(chat) && !shell.agents?.machineOf(shell.sessionOf(chat)?.machine)).map(({name}) => name),
     // Where the chats of the user run on a machine. A helper is no choice of the user.
     folders:machine => topics(state.root).filter(chat => !ownerOf(chat)).map(shell.sessionOf)
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
@@ -280,6 +282,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     start(reviewSample) {
       startOperations();
       if (shell.agents) startSharing();
+      startClowns(agents);
       const current = reviewSample
         ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main
         : state.selected;

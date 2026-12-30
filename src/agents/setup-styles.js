@@ -23,7 +23,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 @keyframes setup-progress {from {background-position:100% 0} to {background-position:-100% 0}}
 .setup-body {display:grid;gap:6px;padding:0 0 12px 30px}
 .setup-body>p {margin:0;color:var(--ink-secondary)}
-.setup-body .login-card {margin:0}
+.setup-body .login-card,.settings-agent-page .login-card {margin:0}
 .setup-command {position:relative}
 .setup-command pre {margin:0;padding:8px 38px 8px 10px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-command>.copy-block {position:absolute;top:4px;right:4px}

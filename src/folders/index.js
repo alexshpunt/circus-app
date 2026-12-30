@@ -3,17 +3,7 @@
 // other machines.
 const createRowMenu = require('row-menu');
 const createDialog = require('folders/dialog');
-const GAP = 4,EDGE = 8;
-
-// Below the element. Without room there, above it.
-function placeAt(element, page) {
-  return menu => {
-    const scale = menu.currentCSSZoom || 1,at = element.getBoundingClientRect(),{width,height} = menu.getBoundingClientRect();
-    const below = at.bottom + GAP + height <= page.innerHeight - EDGE || at.top < height + GAP + EDGE;
-    menu.style.left = Math.max(EDGE,Math.min(at.left,page.innerWidth - width - EDGE)) / scale + 'px';
-    menu.style.top = (below ? at.bottom + GAP : at.top - GAP - height) / scale + 'px';
-  };
-}
+const belowButton = require('below-button');
 
 /**
  * root: the place of the menu and the dialog. page: its window. folders: see folders/source.
@@ -52,7 +42,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
       ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
       ...(automatic || recent.length ? [{}] : []),
       {name:'Choose Folder…',run:() => findOther({machine,start:current || start,choose:take})}
-    ],placeAt(at,page),button);
+    ],belowButton(at,page),button);
   };
 };
 module.exports.css = require('folders/styles');

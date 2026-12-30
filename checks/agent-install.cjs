@@ -47,6 +47,13 @@ const shots = process.env.SHOTS;
     await page.waitForTimeout(700);
     assert.equal(await dialog.isVisible(),false);
     assert.equal(await app.locator('.setup-hint').isVisible(),false);
+    // Without an answer the settings say why, and no button does nothing.
+    if (!installs.list) {
+      await app.locator('body').press('Control+Comma');
+      const reason = installs.fails ?? 'This computer needs a newer Circus Core.';
+      await app.locator('.setup-search:visible',{hasText:`Circus cannot look for the agents: ${reason}`}).waitFor();
+      assert.equal(await app.locator('[data-row]:visible').count(),0);
+    }
     await page.close();
   }
 
@@ -127,7 +134,7 @@ const shots = process.env.SHOTS;
   await next.set(has('claude'));
   await next.end(claude);
   await next.row('claude').getByText('Installed · 1.2.3').waitFor();
-  assert.equal(await next.app.getByRole('button',{name:'Settings of Claude Code'}).count(),0);
+  await next.app.getByTitle('Settings of Claude Code').waitFor();
   await next.page.close();
 
   // The title and the buttons keep their height in low windows, and the question stays above its field.

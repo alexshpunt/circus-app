@@ -15,6 +15,7 @@ const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const {createLogin} = require('real/login');
+const {nextChoice} = require('real/agent-options');
 const {isLoginError} = require('real/login-needed');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
@@ -43,6 +44,8 @@ const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 // A chat without a page that draws them.
 const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
+// Circus Core adds what a clown knows about itself to its session.
+const clownOf = ({clown}) => clown && {_meta:{'app.circus/clown':clown}};
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -265,7 +268,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
       wanted.model = state.model || wanted.model;
       wanted.level = state.level || wanted.level;
-      const result = await link().request(harness,'session/new',setup);
+      const result = await link().request(harness,'session/new',{...setup,...clownOf(state)});
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
       await enter(result.sessionId);
@@ -283,13 +286,23 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     follow();
     conversation.exited = false;
     await setOptions();
+    await setOwnOptions();
+  }
+  // What the user chose on the page of the agent. Only a new session gets it, so an open chat keeps its values.
+  async function setOwnOptions() {
+    const chosen = link().settings?.()?.agent_options?.[state.harness],done = new Set();
+    for (let next; (next = nextChoice(chosen,conversation.options,done)); done.add(next.configId)) {
+      // The chat works also without it.
+      const result = await ask('session/set_config_option',next).catch(error => console.warn('The agent did not take an option:',error));
+      if (result) conversation.options = result.configOptions;
+    }
   }
   // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
   // Returns the last message of the old one, also when the user wrote it meanwhile.
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
-    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
+    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...clownOf(state)});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     const text = conversation.turns.at(-1)?.user;
