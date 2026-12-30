@@ -21,13 +21,18 @@ on:
       - .github/workflows/windows.yml
   pull_request:
     paths: *paths
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to check. By default it is the one of the event.
+        type: string
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.event_name }}-${{ github.ref }}
+  group: windows-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -47,6 +52,8 @@ jobs:
       # The user gets a build from a checkout with the line ends of Linux.
       - run: git config --global core.autocrlf false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.ref }}
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"

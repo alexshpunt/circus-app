@@ -43,6 +43,10 @@ internal static class InstallFolder
 
     public static void MarkFailed(Build build) => Write(FailureNote, build);
 
+    /// <summary>The user went back to an older release with get.ps1, so the build did not fail.</summary>
+    public static bool LeftByUser() =>
+        File.Exists(FailureNote) && JsonSerializer.Deserialize<JsonElement>(File.ReadAllBytes(FailureNote)).TryGetProperty("left", out _);
+
     public static void ForgetFailure() => File.Delete(FailureNote);
 
     /// <summary>A program that still runs from the folder keeps its files there until a later call.</summary>
