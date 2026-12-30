@@ -34,7 +34,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-command>.copy-block {position:absolute;top:4px;right:4px}
 .setup-log {--log:176px;position:relative;flex:none;height:0;overflow:hidden;visibility:hidden;border-radius:6px;background:var(--sunken-fill);color:var(--ink-secondary);overscroll-behavior:contain;transition:height .2s ease-out,margin-top .2s ease-out}
 .setup-log.open {height:var(--log);overflow:auto;visibility:visible;box-shadow:var(--sunken-edge)}
-.setup-log:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.setup-log:focus-visible {outline:2px solid var(--row-focus);outline-offset:0}
 .setup-log section {padding-bottom:8px}
 .setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font-size:13px;line-height:18px;font-weight:600}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
@@ -67,7 +67,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
   .setup-dialog .setup-log:not(.open) {margin-top:-8px}
 }
 .settings-page .setup-log:not(.open) {display:none}
-.setup-hint {display:grid;justify-items:start;gap:12px;width:100%;max-width:520px;margin-inline:auto;text-align:left}
+.setup-hint {display:grid;justify-items:center;gap:12px;width:100%;max-width:520px;margin-inline:auto;text-align:center}
 .setup-hint[hidden],.without-agent.home :is(.compose-stack,.greet) {display:none}
 .setup-hint b {font-size:18px;line-height:24px;font-weight:600}
 .setup-hint p {margin:0;color:var(--ink-secondary)}

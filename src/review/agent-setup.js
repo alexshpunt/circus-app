@@ -5,5 +5,6 @@ const PAGES = {skipped:null,none:'agents',two:'agents',agent:'agent-codex'};
 /** setup: see agents/setup.js. settings: see settings/index.js. */
 module.exports = function showScene(name, {setup,settings}) {
   if (!(name in PAGES)) setup.openDialog();
-  else if (PAGES[name]) settings.open(PAGES[name]);
+  // The sidebar comes when the window has loaded, and it has the rows of the settings.
+  else if (PAGES[name]) window.addEventListener('load',() => setTimeout(() => settings.open(PAGES[name])),{once:true});
 };
