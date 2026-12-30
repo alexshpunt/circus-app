@@ -22,7 +22,7 @@ module.exports = function createStepPlaces({columns:{chat,history},rowFor,openSt
   return {
     /** The content of the step with this node, and where it is. */
     at(node) {
-      const step = node.closest('.call,.thought'),root = step && contentOf(step);
+      const step = node.closest('.call[id],.thought'),root = step && contentOf(step);
       return root?.contains(node) ? {root,place:placeOf(step)} : undefined;
     },
     /** A comment on the step itself, not on words in it. */

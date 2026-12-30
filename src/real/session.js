@@ -506,7 +506,7 @@ function showReal(){
 // the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
-function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront()}
+function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront();chatMemory?.comeToFront()}
 const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
 const progressOf=require('plan/progress');
 let agentPlans=[],wasRunning=false,oldSteps='';
@@ -619,5 +619,5 @@ function saveReal(){
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
   // The session can be new.
-  chatTasks?.moved();
+  chatTasks?.moved();chatMemory?.moved();
 }

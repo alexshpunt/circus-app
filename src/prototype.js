@@ -6,7 +6,7 @@ dockObserver.observe(restarting.view);
 Object.assign(st,cfg.state);
 const real=cfg.live?connectChat():null;
 // The parts of the page start one after another, and the tasks come late.
-let chatTasks;
+let chatTasks,chatMemory;
 const settingsSource=require('settings/source')(host);
 const updates=require('updates/source')(host);
 const passwords=require('passwords/source')(host);
@@ -30,11 +30,12 @@ const agentMenus=require('settings/agent-menus')({Pop,pickers:{model:modelPicker
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
+const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,esc,toast});
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
-    require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),
+    require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
@@ -693,6 +694,58 @@ if(panels&&(cfg.synthetic||real)){
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });
+}
+if(panels&&(cfg.synthetic||real)){
+  const samples=parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+  const projects=()=>window.demo.projects,machineOf=()=>host.agents.machineOf(st.machine),item=()=>window.frameElement?.topic;
+  // A sample chat has no session, and a sample project no ID, so their names stand for them.
+  const coreId=place=>samples?place.name:projects()?.sharedId(place.id)??place.id;
+  const around=()=>{
+    const found=[];
+    for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
+    return found;
+  };
+  const describe=place=>({id:coreId(place),name:place.name,icon:projects().iconOf(place),isPrivate:false});
+  const alone=()=>settingsSource.settings()?.personal_memory_without_project;
+  const access={
+    here(){
+      const [home]=around(),giver=home&&projects().personalMemory.giverOf(home),isFar=!samples&&!!machineOf();
+      if(isFar||item()?.clown)return {by:'Circus',canChange:false};
+      return home?{by:giver?.name,isOwn:giver===home,name:home.name,canChange:alone()!==undefined}:{by:alone()?'Settings':undefined,isOwn:true,name:'chats without a project',canChange:alone()!==undefined};
+    },
+    allowHere(isOn){
+      const [home]=around();
+      if(!home)return memorySettings.allowAlone(isOn);
+      projects().personalMemory.allow(home.id,isOn);
+    },
+    openSettings:()=>appSettings.open('memory'),watch:run=>settingsSource.watch(run)
+  };
+  chatMemory=require('memory/index')({
+    shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,esc,toast,markdown:drawAnswer,access,entries:extensions.answerEntries,showPlace,
+    repaint:()=>extensions.emit('entries'),agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
+    chatOf({agent,session}){
+      const found=samples?projects()?.chats().find(({name})=>name===session):projects()?.withSession({agent,session,machine:machineOf()});
+      return found&&!found.gone?{name:found.name,icon:projects().iconOf(found),open:()=>projects().select(found)}:undefined;
+    },
+    source(){
+      if(samples)return samples;
+      const link=host.agents.on(st.machine);
+      return {key:machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
+    },
+    chat(){
+      const own=around();
+      return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,
+        projects:own.map((place,at)=>({...describe(place),isPrivate:own.slice(at).some(place=>place.private)})),
+        allProjects:()=>projects()?.personalMemory.all().map(({project})=>describe(project))??[],clownIcon:id=>projects()?.clownIcon(id)};
+    },
+    isHidden:()=>!!window.frameElement?.hidden
+  });
+  if(samples){
+    let count=0;
+    const put=()=>{for(const {data} of (samples.entries[item()?.name]??[]).slice(count)){count++;demoEntries.addEntry('memory',data)}};
+    window.addEventListener('pagehide',samples.watch(put));
+    setTimeout(put);
+  }
 }
 panels?.restore(home?undefined:cfg.layout);
 if(agentSetup){
