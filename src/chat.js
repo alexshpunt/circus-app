@@ -140,8 +140,8 @@ function agentHtml(groups,turn,index){
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
     // The row of a message has its own time.
     const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
-    // The buttons belong to the finished reply, so a compaction or a notice after it stands below them.
-    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!hasOnlyNotices(part))+1;
+    // The buttons belong to the finished reply, so a compaction, a notice or a change of the system prompt after it stands below them.
+    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!standsAlone(part,turn))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
