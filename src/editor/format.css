@@ -114,7 +114,7 @@ body:not(.markdown) .draft-layout,.home #sideDraft{display:none}
   --lane:clamp(320px,var(--editor-width,40%),100% - 360px);
 }
 .side-edit #main .dockwrap{position:static;flex:none;width:var(--lane);padding:10px 12px 0 0}
-.side-edit #main .divider{cursor:col-resize}
+.side-edit #main .divider{cursor:var(--cursor-column)}
 .side-edit #main .divider::before{display:block;bottom:10px}
 .side-edit #main #jump{
   position:absolute;
