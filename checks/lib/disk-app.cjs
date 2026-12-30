@@ -210,6 +210,7 @@ function playApp({reply,extensions,talks:first,part,agent}) {
     if (window.needsLogin && ['session/new','session/prompt'].includes(method)) return line(session,'from_agent',{id,error:{code:-32000,message:'Authentication required'}});
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32603,message}}),300,window.fails);
+    if (method === 'quota/status') return line(session,'from_agent',{id,result:{pools:window.pools}});
     line(session,'to_agent',message.message);
     if (method === 'session/prompt') window.prompts.push(params.prompt.map(({text}) => text ?? '').join('\n'));
     if (['terminal/cancel','tool_call/cancel'].includes(method)) {
@@ -244,8 +245,11 @@ function playApp({reply,extensions,talks:first,part,agent}) {
   };
   window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:agent.id,session,machine,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});
-  /** What the agent tells about itself and not about a session, such as its limits. */
-  window.tellNews = (method, params) => fromApp({type:'agents',message:{op:'news',agent:'pi',time:new Date().toISOString(),message:{method,params}}});
+  /** What the agent tells about itself and not about a session, such as its limits. Asked for them, it tells the last ones. */
+  window.tellNews = (method, params) => {
+    if (method === 'quota/status_update') window.pools = params.pools;
+    fromApp({type:'agents',message:{op:'news',agent:'pi',time:new Date().toISOString(),message:{method,params}}});
+  };
   window.say = (session, words, machine) => {
     addTo(session,false,words);
     tell(session,toUpdate(talks[session].at(-1),talks[session].length - 1),machine);

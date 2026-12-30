@@ -117,8 +117,8 @@ async function checkSidebar({page,app}) {
   await page.keyboard.press('ArrowRight');
   assert.equal(await section.isVisible(),true);
   // The keyboard reaches every group and section.
-  // Work summaries, Extensions, the group Sidebar, Questions.
-  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowDown');
+  // Work summaries, Limits, Extensions, the group Sidebar, Questions.
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   assert.equal(await title.innerText(),'Questions');
   await sections.last().focus();
@@ -249,7 +249,7 @@ async function checkRealChat(browser) {
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.
 async function checkExamples({page,app}) {
-  const EXAMPLES = {'Work summaries':5,Extensions:6,Questions:5,Archive:2,Projects:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
+  const EXAMPLES = {'Work summaries':5,Limits:2,Extensions:6,Questions:5,Archive:2,Projects:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
   await openFromRow({page,app});
   for (const [name,count] of Object.entries(EXAMPLES)) {
     const section = app.locator('#sections button').filter({hasText:new RegExp(`^\\s*${name}\\s*$`)});
