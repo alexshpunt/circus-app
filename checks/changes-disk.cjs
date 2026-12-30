@@ -35,6 +35,7 @@ async function main() {
   rmSync(join(own.folder,'gone.js'));
   chmodSync(join(own.folder,'run.sh'),0o755);
   own.write('logo.png',Buffer.from([1,0,3,4]));
+  own.write('new-logo.png',Buffer.from([1,0,3,4]));
   own.write('empty.txt','');
   own.write('long.txt',linesOf(4000));
   own.write('huge.txt',linesOf(30_000));
@@ -76,7 +77,8 @@ async function main() {
   assert.equal(await line('pay.js','changed60;').count(),1);
   assert.equal(await line('gone.js','last words;').count(),1);
   const noteOf = name => file(name).locator('.file-note').innerText();
-  assert.match(await noteOf('logo.png'),/^This is a binary file of 4 B/);
+  assert.match(await noteOf('logo.png'),/^This is a binary file\./);
+  assert.match(await noteOf('new-logo.png'),/^This is a binary file of 4 B\./);
   assert.equal(await noteOf('new-name.js'),'Only the name of the file changed.');
   assert.equal(await noteOf('run.sh'),'Only the permissions of the file changed.');
   assert.equal(await noteOf('empty.txt'),'The file is empty.');

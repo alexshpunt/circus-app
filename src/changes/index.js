@@ -337,7 +337,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   for (const type of ['pointerup','pointercancel']) window.addEventListener(type,() => {isPressed = false},true);
   const isShown = () => root.isConnected && panels.currentPane() === root.id;
   const source = disk && require('changes/source')({disk,isShown,show:setFiles,mayShow:() => !isPressed && !notes.active(),
-    needs:path => annotations.some(note => note.doc.name === path && !note.mark?.sent)});
+    needs:path => annotations.some(note => note.doc.name === path)});
   if (source) {
     page.addEventListener('click',event => {
       if (event.target.closest('.file-note button')) source.reveal(docOf(event.target).name);
