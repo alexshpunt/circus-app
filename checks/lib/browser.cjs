@@ -22,6 +22,9 @@ chromium.launch = async options => {
   return browser;
 };
 async function slowDown(context,page) {
+  // The limits of the checks are for a page with a whole processor.
+  const {setDefaultTimeout} = page;
+  page.setDefaultTimeout = limit => setDefaultTimeout.call(page,limit * SLOW);
   try {
     await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate',{rate:SLOW});
   } catch (error) {
