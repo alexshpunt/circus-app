@@ -4,6 +4,7 @@ const attachTo = require('real/screens');
 const createAgentLogins = require('real/agent-logins');
 const {createAgentOptions} = require('real/agent-options');
 const learnOptions = require('real/learn-options');
+const createQuestions = require('real/agent-questions');
 // writesOptions: the agent writes each option of a session into its own settings.
 const ABOUT = {
   claude:{name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key'},
@@ -32,14 +33,22 @@ function connect(link) {
   const change = (id, values) => Object.assign(states.get(id),values);
   const isBusy = id => ['waits','installing'].includes(states.get(id)?.step);
   const active = () => runs.find(({isOver}) => !isOver);
-  const logins = createAgentLogins(link,tell),options = createAgentOptions(here),learning = new Set();
+  const options = createAgentOptions(here),learning = createQuestions(tell),waiting = new Set();
+  // The last one: it tells at once what the agents said about their login before.
+  const logins = createAgentLogins(link,() => {
+    tell();
+    learnAfterLogin();
+  });
   async function learn(id) {
-    if (options.of(id).length || !options.canKeep() || learning.has(id)) return;
-    learning.add(id);
-    await learnOptions(here(),id,here().home() ?? '~',tell).catch(error => {
-      learning.delete(id);
-      console.warn(`${id} does not tell its options:`,error);
-    });
+    if (options.of(id).length || !options.canKeep()) return;
+    await learning.ask(id,() => learnOptions(here(),id,here().home() ?? '~',tell));
+  }
+  // Codex tells its options only to a user with a login. The login can come from a terminal too.
+  function learnAfterLogin() {
+    for (const id of waiting) if (logins.of(id).isIn) {
+      waiting.delete(id);
+      learn(id);
+    }
   }
   const isAny = () => [...states.values()].some(({step}) => step === 'ready');
 
@@ -53,7 +62,9 @@ function connect(link) {
     }
   }
   /** Only a full answer of the core counts. An older core, a lost connection or a failure is not "no agent". */
-  function look(withVersions = false) {
+  async function look(withVersions = false) {
+    // A search that runs already can be one without the versions.
+    if (withVersions && looking) await looking;
     looking ??= (async () => {
       try {
         const found = await here().installs(withVersions);
@@ -206,19 +217,16 @@ function connect(link) {
       return offered = true;
     },
     skip:() => localStorage.setItem(SKIPPED,new Date().toISOString()),
-    options:options.of,setOption:options.set,canKeepOptions:options.canKeep,
+    options:options.of,optionsAsked:learning.of,setOption:options.set,canKeepOptions:options.canKeep,
     /** step, key: see real/agent-logins. */
-    async login(id, step, key) {
-      await logins.login(id,step,key);
-      // Codex tells its options only to a user with a login.
-      if (['wait','send'].includes(step) && logins.of(id).isIn) learn(id);
-    },
+    login:logins.login,
     logout:logins.logout,
     /** The user opened the page of the agent. This can start its process, so nobody asks before. */
     async open(id) {
       look(true);
       await logins.read(id);
-      if (logins.of(id).isIn !== false) learn(id);
+      if (logins.of(id).isIn === false) waiting.add(id);
+      else learn(id);
     },
     install(id) {
       if (isBusy(id)) return;

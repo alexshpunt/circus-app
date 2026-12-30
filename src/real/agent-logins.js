@@ -1,5 +1,6 @@
 // The logins of the agents on this computer, for their pages in the settings and for the list of all agents. The login of a
 // chat is in login.js. The key of the user goes only to the agent, and nothing here keeps it.
+const createQuestions = require('real/agent-questions');
 const {waysOf,commandOf,browserLogin,keyLogin,tellsLogin,REQUEST_CANCELLED} = require('real/login-ways');
 
 /** 'ada@example.com · Claude Max' */
@@ -10,8 +11,8 @@ function accountText(accounts = []) {
 
 /** link: see real/link. tell(): something changed. */
 module.exports = function createAgentLogins(link, tell) {
-  // {state, account, step, reason, running, isReading, problem}. state: that of ACP, or nothing before the first answer.
-  const known = new Map();
+  // {state, account, step, reason, running, problem}. state: that of ACP, or nothing before the first answer.
+  const known = new Map(),questions = createQuestions(tell);
   const here = () => link.on('');
   const at = id => known.get(id) ?? known.set(id,{}).get(id);
   const factsOf = id => here().agents().find(agent => agent.id === id);
@@ -25,17 +26,9 @@ module.exports = function createAgentLogins(link, tell) {
     if (!machine) hear(agent,params);
   });
   async function read(id) {
-    if (!tellsLogin(id) || at(id).isReading) return;
-    change(id,{isReading:true});
-    try {
-      hear(id,await here().request(id,'auth/status',{}));
-    } catch (error) {
-      // The page still has the command.
-      change(id,{state:'unknown'});
-      console.warn(`${id} does not tell its login:`,error);
-    } finally {
-      change(id,{isReading:false});
-    }
+    if (!tellsLogin(id)) return;
+    const status = await questions.ask(id,() => here().request(id,'auth/status',{}));
+    if (status) hear(id,status);
   }
   async function logIn(id, params, step) {
     // The user can cancel and begin again before the first answer comes.
@@ -61,9 +54,9 @@ module.exports = function createAgentLogins(link, tell) {
     read,
     /** isIn: nothing while nobody knows it. */
     of(id) {
-      const {state,account,step,reason,isReading,problem} = at(id),{browser,key} = waysOf(id,factsOf(id)?.login);
+      const {state,account,step,reason,problem} = at(id),asked = questions.of(id),{browser,key} = waysOf(id,factsOf(id)?.login);
       return {isIn:{authenticated:true,unauthenticated:false}[state],loginAccount:account,loginStep:step,loginReason:reason,loginProblem:problem,
-        isLoginAsked:!!isReading,login:{browser:!!browser,key:!!key,...commandOf(id)}};
+        isLoginAsked:asked.step === 'asks',loginSilence:asked.step === 'failed' ? asked.reason : undefined,login:{browser:!!browser,key:!!key,...commandOf(id)}};
     },
     /** step: that of agents/login-card, or nothing to stop. key: only for 'send'. */
     login(id, step, key) {

@@ -46,7 +46,7 @@ The build downloads these packages and puts them next to the app. They are not i
 
 | Package | License |
 | --- | --- |
-| [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2), with `WebView2Loader` | The license of Microsoft in the package |
+| [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2): `Microsoft.Web.WebView2.Core`, `Microsoft.Web.WebView2.WinForms`, `WebView2Loader` | The license of Microsoft in the package |
 | [.NET Runtime and Windows Forms](https://github.com/dotnet/runtime), `Microsoft.NETCore.App` and `Microsoft.WindowsDesktop.App` | MIT |
 | [Microsoft.Data.Sqlite](https://www.nuget.org/packages/Microsoft.Data.Sqlite) | MIT |
 | [SQLitePCLRaw](https://www.nuget.org/packages/SQLitePCLRaw.core): `SQLitePCLRaw.core`, `SQLitePCLRaw.batteries_v2`, `SQLitePCLRaw.provider.e_sqlite3`. Copyright SourceGear, LLC | Apache-2.0 |
