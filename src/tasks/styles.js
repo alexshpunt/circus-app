@@ -31,7 +31,7 @@ module.exports = require('cards').css + `
 .tasks-page .view-row .num {margin-right:6px;color:var(--ink-secondary)}
 .tasks-page .view-row.off {color:var(--ink-secondary)}
 .tasks-page .fold-card>summary>.ico,.tasks-page .fold-card>summary>.ico>svg {display:block;flex:none;width:16px;height:16px}
-.task-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+.task-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .task-line>.view-row {min-width:0}
 .tasks-view .task-agent {justify-content:start;width:122px;height:100%;padding:0 8px}
 .task-agent>.ico,.task-agent .harness {display:block;flex:none;width:16px;height:16px}
@@ -64,7 +64,8 @@ module.exports = require('cards').css + `
 .tasks-page .card-empty {margin:0}
 .tasks-view button:disabled {cursor:default}
 
-#taskButton {display:flex;align-items:center;gap:6px;height:32px;min-width:0;min-height:0;flex:0 1 auto;max-width:45%;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
+/* In a narrow window it gives its room to the name of the chat, down to its icon. */
+#taskButton {display:flex;align-items:center;gap:6px;height:32px;min-width:36px;min-height:0;flex:0 1000 auto;max-width:45%;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
 #taskButton[hidden] {display:none}
 #taskButton>.ico,#taskButton>.ico>svg {display:block;flex:none;width:16px;height:16px}
 #taskButton>span:last-child {overflow:hidden;text-overflow:ellipsis}
