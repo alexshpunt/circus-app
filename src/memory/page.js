@@ -73,7 +73,7 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
   function scope({scope:id}) {
     const isPersonal = id === PERSONAL,own = places.scopes().find(scope => scope.id === id),catalogs = places.catalogsOf(id);
     const about = isPersonal ? 'What is true about you in each project. An agent reads it only where you permit it.'
-      : own?.isClown ? 'This clown has no access to your personal records, so it stores its own here. No other agent reads them.'
+      : own?.isClown ? 'What this clown stores for itself. Only you and this clown can read it.'
       : own?.isPrivate ? 'This project is private, so only its own agents read these records. The menu of the project in the sidebar changes this.' : 'The agents of this project write here. Agents of other projects can read it.';
     return [heading(places.nameOf(id),own?.icon ?? icon('folder')),line('memory-quiet',about),...isPersonal ? permission() : [],
       ...catalogs.length ? catalogs.map(catalog => lead({sign:icon('folder'),name:catalog.name,text:catalog.description,note:String(places.recordsOf(catalog.id).length),title:'Open this catalog',press:() => go(to.catalog(catalog))}))
