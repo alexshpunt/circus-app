@@ -582,6 +582,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
+    /** The tokens and the cost of the whole chat, see real/spending. */
+    spent:() => conversation.spent,
     /** What fills the context, see real/context. */
     context:context.now,
     save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
