@@ -76,12 +76,11 @@ function showPlace(element){
   // Also at the end of the chat, new text of the agent must not take it away.
   holdPlace($('chat'));
 }
-/** Shows a step in History and opens it. place: the number of its turn and its ID in the turn, such as 0-2. */
-function showHistoryStep(place){
-  const [index,id]=place.split('-');
+/** Shows a step in History and opens it. index: the number of its turn, below 0 for an older one. id: its ID in the turn. */
+function showHistoryStep(index,id){
   stepFilter.showAll();
   revealHistory();
-  const step=stepIn(turnOf(index),id),target=$('side-'+place);
+  const step=stepIn(turnOf(index),id),target=$(`side-${index}-${id}`);
   if(!step||!target)return toast('This step is not in the history');
   step.sideOpen=target.open=true;
   $('activity').follow=false;
