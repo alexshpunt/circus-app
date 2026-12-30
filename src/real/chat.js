@@ -5,6 +5,7 @@ const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
+const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const readAgentMessages = require('real/agent-message');
@@ -21,8 +22,6 @@ const FROM_CORE = 'app.circus/fromCore';
 // What extensions stored in the session, and the data for their halves in the agent.
 const ENTRIES = '_app.circus/entries';
 const SEND = '_app.circus/session/send';
-// The messages that the host keeps.
-const WAITING = '_app.circus/outbox';
 // A conversation that went on without the chat comes in parts until it meets what the chat shows.
 const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
@@ -77,8 +76,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     ui.stored();
   }
 
-  // The host tells others about the agent too, such as its state for the terminal. Several of these come in a second.
-  const isNotice = ({direction,message}) => direction === 'from_agent' && message?.id === undefined && message?.method?.startsWith('_') && message.method !== WAITING;
+  // Nothing changes in the chat, so it is not drawn again. Several of these can come in a second, such as the state of an extension.
+  const isUnread = ({direction,message}) => direction === 'from_agent' && !!message?.method && !isRead(message.method);
 
   const link = () => links.on(state.machine);
   const facts = () => link().agents().find(({id}) => id === state.harness);
@@ -148,7 +147,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     unfollow = link().follow(state.harness,session,line => {
       keepLine(line);
       if (line.message?.method === ENTRIES) return;
-      if (isNotice(line)) return;
+      if (isUnread(line)) return logUnread(line.message.method);
       const {lost} = conversation;
       // The clock of another machine can be wrong by minutes.
       behind = Date.now() - Date.parse(line.time);
