@@ -306,6 +306,12 @@
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
+  "limits/meters": [
+    "../../limits/meters.js"
+  ],
+  "limits/used-up": [
+    "../../limits/used-up.js"
+  ],
   "agents/failure-words": [
     "../../agents/failure-words.js"
   ],

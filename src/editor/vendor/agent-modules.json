@@ -1,4 +1,7 @@
 {
+  "limits/source": [
+    "../../limits/source.js"
+  ],
   "real/screens": [
     "../../real/screens.js"
   ],

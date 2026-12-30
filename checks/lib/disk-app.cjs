@@ -244,6 +244,8 @@ function playApp({reply,extensions,talks:first,part,agent}) {
   };
   window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:agent.id,session,machine,line:{time:new Date().toISOString(),agent:agent.id,direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});
+  /** What the agent tells about itself and not about a session, such as its limits. */
+  window.tellNews = (method, params) => fromApp({type:'agents',message:{op:'news',agent:'pi',time:new Date().toISOString(),message:{method,params}}});
   window.say = (session, words, machine) => {
     addTo(session,false,words);
     tell(session,toUpdate(talks[session].at(-1),talks[session].length - 1),machine);

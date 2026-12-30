@@ -46,7 +46,7 @@ const methods = {
   // The agent does not wait for the answer to its question any more.
   '$/cancel_request':READER,
   'auth/status_update':{handler:'real/login'},
-  'quota/status_update':waitsFor('LPT-3509'),
+  'quota/status_update':{handler:'limits/source'},
   'mcp/message':{reason:'Circus offers no MCP server over ACP, so there is nobody to talk to'},
   '_app.circus/outbox':READER,
   '_app.circus/entries':{handler:'real/chat'},
