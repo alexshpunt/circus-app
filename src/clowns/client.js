@@ -14,10 +14,15 @@ const isOther = (row, record, key) => (row[key] ?? null) !== (record[key] ?? nul
  * isChosen(icon): the user took this icon, so the clown must not change it.
  * changed(): the records are others, or Circus Core turned out to have no clowns. fault(text, error) logs.
  */
-module.exports = function createClownClient({ask,rows,show,isChosen,changed,fault}) {
+module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,changed,fault}) {
   // The last known record of each clown, which is what the row and the record had in common.
   const records = new Map(),telling = new Set(),waiting = new Set(),doomed = new Set();
+  // By clown: the values of its row that another window changed in the record. The list brings them into the row later. To tell
+  // them would undo that change, and two windows would do so in turn without an end.
+  const outdated = new Map();
   let isHere = false;
+  // Circus Core stores a name with single spaces.
+  const rows = () => shownRows().map(row => ({...row,name:row.name.trim().replace(/\s+/g,' ')}));
 
   async function request(method, path, body) {
     const answer = await ask({method,path,body});
@@ -29,6 +34,10 @@ module.exports = function createClownClient({ask,rows,show,isChosen,changed,faul
     if (known?.version >= record.version) return;
     records.set(record.id,record);
     const row = rows().find(({id}) => id === record.id);
+    if (row && known) {
+      const late = OWN.filter(key => isOther(record,known,key) && !isOther(row,known,key));
+      outdated.set(record.id,{...outdated.get(record.id),...Object.fromEntries(late.map(key => [key,row[key]]))});
+    }
     // What the user changed here and Circus Core does not know yet stays.
     if (!row || !LOOK.some(key => isOther(row,record,key)) || known && LOOK.some(key => isOther(row,known,key))) return;
     show(record.id,{icon:record.icon ?? undefined,color:record.color ?? undefined});
@@ -50,9 +59,16 @@ module.exports = function createClownClient({ask,rows,show,isChosen,changed,faul
     await Promise.all([...doomed].map(remove));
     tell();
   }
+  function isOutdated(row, key) {
+    const late = outdated.get(row.id);
+    if (!late || !(key in late)) return false;
+    if (late[key] === row[key]) return true;
+    delete late[key];
+    return false;
+  }
   function changesOf(row, record) {
     // A row does not know its session and its model before its chat starts.
-    const own = OWN.filter(key => row[key] !== undefined && isOther(row,record,key));
+    const own = OWN.filter(key => row[key] !== undefined && !isOutdated(row,key) && isOther(row,record,key));
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
     return 'icon' in changes ? {...changes,chosen:!!row.icon && isChosen(row.icon)} : changes;
   }
@@ -65,7 +81,7 @@ module.exports = function createClownClient({ask,rows,show,isChosen,changed,faul
       if (!Object.keys(changes).length) return;
       try {
         take(await request('PATCH',`${PATH}/${id}`,{version:record.version,changes}));
-        isAgain = false;
+        return;
       } catch (error) {
         if (error.status !== 409 || isAgain) throw error;
         isAgain = true;

@@ -12,6 +12,7 @@ function createCore() {
     change(id, changes) {
       const clown = core.clowns.get(id);
       core.clowns.set(id,{...clown,...changes,version:clown.version + 1});
+      core.clowns.get(id).name = core.clowns.get(id).name.trim().replace(/\s+/g,' ');
       return core.clowns.get(id);
     },
     async ask({method,path,body}) {
@@ -87,6 +88,34 @@ test('two windows with the same change store it once and do not fail',async () =
   await settle();
   assert.equal(core.clowns.get('pip').version,2);
   assert.deepEqual(windows.flatMap(({faults}) => faults),[]);
+});
+test('a window does not undo what another one changed before the list tells it',async () => {
+  const core = createCore(),{row,client} = createWindow(core,{model:'m1'});
+  await client.read();
+  await settle();
+  core.sent.length = 0;
+  core.change('pip',{name:'Pepe',model:'m2'});
+  await client.read();
+  client.tell();
+  await settle();
+  assert.deepEqual(core.sent,[]);
+  row.name = 'Pepe';
+  client.tell();
+  row.name = 'Pip';
+  client.tell();
+  await settle();
+  assert.deepEqual(core.sent.map(({changes}) => changes),[{name:'Pip'}],'the user can take the old name again');
+});
+test('a name with two spaces is stored once',async () => {
+  const core = createCore(),{row,client} = createWindow(core);
+  await client.read();
+  row.name = 'Pepe  the Great';
+  client.tell();
+  await settle();
+  await client.read();
+  await settle();
+  assert.equal(core.clowns.get('pip').name,'Pepe the Great');
+  assert.equal(core.sent.length,1);
 });
 test('a change and a deletion without a connection are told when Circus Core is back',async () => {
   const core = createCore(),{row,client,faults} = createWindow(core);
