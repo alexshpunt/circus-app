@@ -164,7 +164,7 @@ async function checkPlaces(page) {
   await shot(page,'clown');
 }
 
-/** Two chats of one group: both show a change at once. */
+/** Two chats of one group: both show a change at once, also the second one after the first one closed. */
 async function checkBeside(page) {
   const row = name => page.locator('#projects .row.topic').filter({has:page.getByText(name,{exact:true})});
   const chat = name => page.frameLocator(`iframe[title^="${name}"]`);
@@ -186,6 +186,11 @@ async function checkBeside(page) {
   });
   await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
   await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
+  await page.evaluate(() => {
+    document.querySelector('iframe[title^="Backend"]').remove();
+    window.runner.sampleTasks.changed('DEV-12',{title:'Prices for a year'});
+  });
+  await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Prices for a year'}).waitFor();
 }
 
 /** The app with a host that has tasks, one that is too old, and one with a fault. */

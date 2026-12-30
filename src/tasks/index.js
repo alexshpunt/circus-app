@@ -12,8 +12,8 @@ const {planOf,wholeOf} = require('tasks/words');
  * For the other needs see tasks/view.js.
  */
 module.exports = function startTasks({shared,source,chat:chatOfWindow,button,paintSteps,kept,isHidden,...needs}) {
-  const clients = shared.taskClients ??= new Map();
-  const listeners = new Set();
+  const {clients,chats} = shared.tasks ??= {clients:new Map(),chats:new Set()};
+  const listeners = new Set(),made = new Set();
   let client,leave,own = [],askedFor,isLate = false,plan = '',lastPlace = '';
 
   function chat() {
@@ -23,7 +23,10 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
   // The user can choose another machine before the first message.
   function connect() {
     const {key,...place} = source();
-    if (!clients.has(key)) clients.set(key,createClient(place));
+    if (!clients.has(key)) {
+      clients.set(key,createClient(place));
+      made.add(key);
+    }
     if (client === clients.get(key)) return;
     leave?.();
     client = clients.get(key);
@@ -79,9 +82,19 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
     tell();
   }
   connect();
+  chats.add(connect);
   const view = createView({...needs,chat,client:() => client,mine,ownSteps:() => own,subscribe:listener => listeners.add(listener)});
   button.onclick = () => view.show();
-  window.addEventListener('pagehide',() => leave());
+  window.addEventListener('pagehide',() => {
+    leave();
+    chats.delete(connect);
+    // The code of a closed chat stops, so another chat makes a new client.
+    for (const key of made) {
+      clients.get(key).stop();
+      clients.delete(key);
+    }
+    if (made.size) for (const run of chats) run();
+  });
   // The other parts of the page start after this one.
   setTimeout(changed);
   return {

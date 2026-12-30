@@ -4,7 +4,7 @@ const OPEN = ['working','next','backlog'],GATHER_MS = 100,READERS = 6;
 
 /**
  * ask({method, path}): resolves with {status, body}, and rejects when Circus Core is not there.
- * watch(run): run() after each change of the tasks, also when Circus Core comes back.
+ * watch(run): run() after each change of the tasks, also when Circus Core comes back. Returns a function that stops it.
  */
 module.exports = function createTaskClient({ask,watch}) {
   const listeners = new Set(),texts = new Map(),reading = new Map(),queue = [];
@@ -57,7 +57,7 @@ module.exports = function createTaskClient({ask,watch}) {
     }));
     return reading.get(number);
   }
-  watch(() => {
+  const stop = watch(() => {
     // An agent often writes several times in a row.
     clearTimeout(timer);
     timer = setTimeout(read,GATHER_MS);
@@ -65,6 +65,10 @@ module.exports = function createTaskClient({ask,watch}) {
   read();
   return {
     read,load,isFresh,
+    stop() {
+      stop?.();
+      clearTimeout(timer);
+    },
     /** 'waiting', 'here', 'old' for a Circus Core without tasks, or 'failed'. */
     state:() => state,
     error:() => error,
