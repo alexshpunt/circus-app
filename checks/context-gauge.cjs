@@ -152,7 +152,9 @@ async function checkReal(page) {
   ]});
   await page.setViewportSize({width: 1280, height: 800});
   await openWithDisks(page, {talks: {baker: [{from_user: true, text: 'Hello', time}, {from_user: false, text: 'Hi', time}]}, disks: {'': createDisk(folder, {})}});
-  const app = await openChat(page, {title: 'Baker', session: 'baker', folder});
+  await openChat(page, {title: 'Baker', session: 'baker', folder});
+  const app = appOf(page);
+  await app.locator('#chat', {hasText: 'Hi'}).waitFor();
   const tellTotal = used => page.evaluate(used => tell('baker', {sessionUpdate: 'usage_update', used, size: 200000}), used);
   const chip = app.locator('#contextChip'), panel = app.locator('#docContext');
 
