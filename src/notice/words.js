@@ -28,8 +28,7 @@ function extensionOf(path) {
 const isWaiting = notice => notice.retry?.state === 'waits';
 /** How long until the next try, as text. now: on the clock of the chat. */
 function countdown({retry}, now) {
-  // The clock of the chat stands some milliseconds back while it draws, so rounding up could give more than the pause.
-  const seconds = Math.min(retry.pause,Math.ceil((retry.until - now) / 1000));
+  const seconds = Math.ceil((retry.until - now) / 1000);
   return seconds > 0 ? `in ${seconds} s` : 'now';
 }
 /** What the agent does while it waits for the next try. Nothing when it does not wait. */

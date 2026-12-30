@@ -23,6 +23,13 @@ function noticesOf(work,turn){
   const failed=tones.filter(([,tone])=>tone==='failed').map(([id])=>id),warned=tones.filter(([,tone])=>tone==='warned').length;
   return {failed,warnings:warned?countedNotices(warned,'warning'):''};
 }
+// The clock ticks only while it has a job, and during a pause nothing else gives it one.
+let tryBeat;
+function followTries(){
+  const isPaused=()=>st.running&&turns.at(-1)?.notices?.findLast(waitsForTry)?.retry.until>clock.now();
+  if(!isPaused())return;
+  tryBeat??=clock.every(1000,()=>{if(!isPaused()){clock.cancel(tryBeat);tryBeat=undefined}});
+}
 // The pause before the next try gets shorter while nothing is drawn.
 function tickNotices(turn){
   const at=turn.notices?.findLastIndex(waitsForTry)??-1;

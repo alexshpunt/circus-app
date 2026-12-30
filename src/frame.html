@@ -511,6 +511,7 @@ function renderComposer() {
   else if (agentTurn.asleep()) $("input").placeholder = 'Write a message to wake the agent…';
   document.body.classList.toggle('asleep',agentTurn.asleep() || home);
   agentTurn.paint();
+  followTries();
   renderQueue();
 }
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clock.cancel(el._t); el._t = clock.after(() => el.style.display = "none", 1200); }

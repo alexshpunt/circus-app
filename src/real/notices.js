@@ -3,7 +3,7 @@
 // that comes many times in one turn.
 //
 // A notice: {at, t, severity, title, text, count, last}. last: the time of the latest one. The one of new tries also has
-// retry: {attempt, limit, pause, until, tries, state}. pause: in seconds. until: on the clock of the chat. state: waits, answered, failed or ended.
+// retry: {attempt, limit, until, tries, state}. until: on the clock of the chat. state: waits, answered, failed or ended.
 const {readRetry,isWaiting} = require('notice/words');
 
 const EXTENSION_TEXT = 'app.circus/customType';
@@ -18,7 +18,7 @@ function createNotices({toClock,stamp}) {
     const known = list.findLast(({retry}) => retry),own = known?.retry;
     const goesOn = own && !['failed','ended'].includes(own.state) && (attempt === undefined ? own.state === 'waits' : attempt > own.attempt);
     const number = attempt ?? (goesOn ? own.attempt + 1 : 1);
-    const next = {attempt:number,limit,pause,until:toClock(notice.at) + 1000 * pause,state:'waits',
+    const next = {attempt:number,limit,until:toClock(notice.at) + 1000 * pause,state:'waits',
       tries:[...(goesOn ? own.tries : []),{attempt:number,t:notice.t}]};
     if (!goesOn) return list.push({...notice,retry:next});
     known.text = notice.text || known.text;
