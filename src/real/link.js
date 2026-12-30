@@ -132,7 +132,7 @@
   }
   // Each chat follows its own session.
   function connectHost(post,heard,hearNews){
-    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set(),news=new Map();
+    const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set(),workWatchers=new Set(),news=new Map();
     let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem;
     const past=Promise.withResolvers();
     function expectHost(){
@@ -203,6 +203,7 @@
         for(const id of [...waiting.keys()])settle(id,Object.assign(new Error('The agent host restarted'),{isRestart:true}));
         for(const resume of resumers)resume();
       },
+      work_changed({topic}){for(const watcher of workWatchers)watcher(topic)},
       list_changed(){for(const watcher of listWatchers)watcher()},
       // The host can come later.
       unavailable({message}){
@@ -265,6 +266,8 @@
       giveBack:session=>ask({op:'give_back',session}),
       // The list of projects and chats that all windows share. request: {method, path, body}. Resolves with {status, body}.
       list:request=>ask({op:'list',request}),
+      // What else Circus Core keeps for all windows changed, such as the clowns. watcher(topic): without a topic, all of it can be others.
+      watchWork(watcher){workWatchers.add(watcher);return ()=>workWatchers.delete(watcher)},
       watchList(watcher){listWatchers.add(watcher);return ()=>listWatchers.delete(watcher)},
       settings:()=>settings,defaultPrompt:()=>defaultPrompt,
       watch(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},

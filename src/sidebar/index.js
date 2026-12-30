@@ -13,7 +13,7 @@ root.innerHTML = `<style>${require('sidebar/styles')}${require('agents/row-style
       <button class="icon-button find-options" title="What to search" aria-label="What to search" aria-expanded="false">${require('find-icons').sliders}</button></div>
       <div class="find-note" hidden></div><div class="find-settings" role="group" aria-label="What to search" hidden></div></div>
     <div id="found" aria-label="Found chats"></div>
-    <div id="tree"><div id="list"></div><div id="shelf" hidden></div></div>
+    <div id="tree"><div id="clowns" hidden></div><div id="list"></div><div id="shelf" hidden></div></div>
     <div id="sections"></div>
     <div id="drag-status" role="status" class="sr-only"></div>
     <div id="news" role="status" class="sr-only"></div>

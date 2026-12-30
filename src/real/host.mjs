@@ -22,6 +22,8 @@ const SHELLS_CHANGED = '_circus/shells_changed';
 const DONE_CHANGED = '_circus/done_changed';
 /** Something in the list of projects and chats changed. The note has only the number of the change. */
 const LIST_CHANGED = '_circus/list_changed';
+/** Something else that Circus Core keeps for all windows changed, such as the clowns. The note names the topic. */
+const WORK_CHANGED = '_circus/work_changed';
 const RETRY_MS = 100;
 const RECONNECT_MS = 1000;
 /** The window asks for a server again after a minute, see extensions/window.js. */
@@ -435,7 +437,7 @@ export class AgentHost {
       this.#past = Promise.withResolvers();
       await pause(RECONNECT_MS);
       // The notes of the time without a connection can be gone.
-      await this.#connect().then(() => this.#broadcast({op:'list_changed'}),() => {});
+      await this.#connect().then(() => this.#tellAll(),() => {});
     }
   }
   #catchUp() {
@@ -445,9 +447,13 @@ export class AgentHost {
     // The host can tell about them in its past, which the windows do not follow.
     if (isNew) {
       this.#tellShells().catch(() => {});
-      this.#broadcast({op:'list_changed'});
+      this.#tellAll();
     }
     if (isNews) this.#broadcast(this.#introduction());
+  }
+  #tellAll() {
+    this.#broadcast({op:'list_changed'});
+    this.#broadcast({op:'work_changed'});
   }
   #endPast() {
     this.#past.resolve();
@@ -498,6 +504,7 @@ export class AgentHost {
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
     if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
     if (line.direction === 'host' && line.message?.method === LIST_CHANGED) return this.#broadcast({op:'list_changed'});
+    if (line.direction === 'host' && line.message?.method === WORK_CHANGED) return this.#broadcast({op:'work_changed',topic:line.message.params?.topic});
     const learned = this.#index.facts(line.agent) !== before;
     if (learned) this.#broadcast(this.#introduction());
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});

@@ -37,7 +37,7 @@ function groupRow(item,appearance) {
 // The projects and chats that have a row of their own in a project. A helper without its owner is one of them.
 const rowsIn = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
 function visibleChildren(parent) {
-  return rowsIn(parent).filter(child => isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent)));
+  return rowsIn(parent).filter(child => !isClown(child) && (isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent))));
 }
 function entry(item) {
   if (item.type === 'topic') {
@@ -87,6 +87,7 @@ function render(focus, action) {
   keepRename(() => {
     list.innerHTML = visibleChildren(state.root).map(entry).join('') + archiveSection(state.root);
     drawShelf();
+    drawClowns();
   });
   patchFolded();
   list.scrollTop = scroll;
@@ -108,6 +109,7 @@ function toggle(item,action) {
 function rowItem(button) {
   const id = button.closest('[data-id]')?.dataset.id;
   if (id === 'hidden:') return shelfRow();
+  if (id === 'clowns:') return clownsRow();
   if (id?.startsWith('around:')) return aroundRow(get(id.slice(7)));
   return id?.startsWith('past:') ? archiveRow(get(id.slice(5))) : get(id);
 }
@@ -123,6 +125,7 @@ nav.addEventListener('click', event => {
     case 'fold': return toggle(item,item.type === 'topic' ? 'fold' : 'open');
     case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
     case 'park': return dismissChat(item);
+    case 'clown': return createClown();
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
       return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
@@ -155,7 +158,7 @@ nav.addEventListener('keydown', event => {
     if (folds && right !== (folds.getAttribute('aria-expanded') === 'true')) return toggle(item);
     const entry = event.target.closest('.entry');
     if (right) entry?.querySelector(':scope > .children .primary')?.focus();
-    else if ([list,shelf].includes(entry?.parentElement)) focusItem(state.root);
+    else if ([list,shelf,clownBox].includes(entry?.parentElement)) focusItem(state.root);
     else entry?.parentElement.closest('.entry')?.querySelector('.primary').focus();
   }
 });

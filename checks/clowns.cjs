@@ -1,0 +1,129 @@
+// The clowns stand in a panel above the projects: creation, look, name, archive and deletion.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {followOperations,checkOperations} = require('./lib/operations.cjs');
+
+const errors = [];
+async function shot(page, name) {
+  if (!process.env.SHOTS) return;
+  const paint = theme => Promise.all([page,appOf(page)].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+  for (const [look,theme] of [['dark','ink'],['light','paper']]) {
+    await paint(theme);
+    await page.waitForTimeout(500);
+    await page.screenshot({path:`${process.env.SHOTS}/clowns-${name}-${look}.png`});
+  }
+}
+async function check(page) {
+  const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');
+  const rows = panel.locator('.children .row'),named = name => rows.filter({has:page.locator('.name').getByText(name,{exact:true})});
+  const create = tree.getByRole('button',{name:'New clown',exact:true}),menu = app.locator('.sidebar-menu.show');
+  const choose = async (row, name) => {
+    await row.click({button:'right'});
+    await menu.getByRole('menuitem',{name,exact:true}).click();
+  };
+  const iconOf = name => named(name).locator('.primary img').first().getAttribute('src');
+  await tree.waitFor();
+  await followOperations(page);
+
+  // Without a clown there is only the button in the header.
+  await create.waitFor();
+  assert.equal(await panel.isVisible(),false);
+  await create.click();
+  await dialog.getByRole('button',{name:'Create'}).click();
+  assert.equal(await dialog.locator('#validation').textContent(),'Enter a name.');
+  await dialog.locator('#new-name').fill('Pip');
+  assert.equal(await dialog.locator('#validation').textContent(),'','a new name takes the fault away');
+  const faces = () => dialog.locator('.clown-faces img').evaluateAll(all => all.map(({src}) => src).join());
+  const before = await faces();
+  await dialog.locator('.clown-agents label').last().click();
+  assert.notEqual(await faces(),before,'the shape tells the agent');
+  for (const agent of await dialog.locator('.clown-agents label').all()) {
+    await agent.click();
+    await shot(page,'faces-'+(await agent.innerText()).trim().toLowerCase().replaceAll(' ','-'));
+  }
+  await dialog.locator('.clown-agents label').first().click();
+  await dialog.locator('#clown-model').click();
+  const models = dialog.locator('.clown-menu.show');
+  await models.waitFor();
+  await shot(page,'models');
+  await page.keyboard.press('Escape');
+  assert.equal(await dialog.isVisible(),true,'Escape closes only the menu');
+  await dialog.locator('#new-task').fill('Look after my notes');
+  await shot(page,'dialog');
+  await dialog.getByRole('button',{name:'Create'}).click();
+
+  await named('Pip').waitFor();
+  await app.locator('#chat').getByText('Look after my notes').waitFor();
+  assert.equal(await tree.locator('#list .name').getByText('Pip',{exact:true}).count(),0,'a clown stands only in its panel');
+  assert.equal(await tree.locator('.sidebar-head [data-action=clown]').count(),0,'the panel has the button now');
+  assert.ok((await iconOf('Pip')).startsWith('data:image/svg+xml,'));
+  await shot(page,'panel');
+
+  // The name of another clown is taken.
+  await panel.locator('.history').hover();
+  await panel.getByRole('button',{name:'New clown',exact:true}).click();
+  await dialog.locator('#new-name').fill('pip');
+  await dialog.locator('#new-name').press('Enter');
+  assert.match(await dialog.locator('#validation').textContent(),/here already/);
+  await dialog.locator('#new-name').fill('Coco');
+  await dialog.locator('#new-name').press('Enter');
+  await named('Coco').waitFor();
+  assert.deepEqual(await rows.locator('.name').allTextContents(),['Pip','Coco']);
+
+  await named('Pip').click({button:'right'});
+  const items = await menu.getByRole('menuitem').locator('.name').allTextContents();
+  for (const name of ['Hide','Sleep','Fork','Reset to Default Name']) assert.ok(!items.includes(name),name);
+  await page.keyboard.press('Escape');
+  const old = await iconOf('Pip');
+  await choose(named('Pip'),'New Clown Colors');
+  assert.notEqual(await iconOf('Pip'),old);
+  await named('Pip').locator('.primary').press('F2');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Pepe');
+  await page.keyboard.press('Enter');
+  await named('Pepe').waitFor();
+
+  // The panel folds, and the last clown takes it away.
+  await panel.locator('.history .primary').click();
+  assert.equal(await rows.count(),0);
+  await panel.locator('.history .primary').click();
+  // While an agent starts, its chat cannot go to the archive.
+  await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
+  await choose(named('Coco'),'Archive');
+  const confirm = tree.getByRole('button',{name:'Stop and archive'});
+  await Promise.race([confirm.waitFor(),named('Coco').waitFor({state:'detached'})]);
+  if (await confirm.isVisible()) await confirm.click();
+  await named('Coco').waitFor({state:'detached'});
+  await choose(named('Pepe'),'Delete');
+  await tree.getByText(/The folder with its notes stays: ~\/\.circus\/clowns\/pip/).waitFor();
+  await shot(page,'delete');
+  await tree.getByRole('button',{name:'Delete',exact:true}).last().click();
+  await panel.waitFor({state:'hidden'});
+  await create.waitFor();
+  await checkOperations(page);
+}
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:1280,height:1000}});
+    page.setDefaultTimeout(8000);
+    page.on('pageerror',error => errors.push(error.stack ?? error.message));
+    await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    try {
+      await check(page);
+    } catch (error) {
+      await shot(page,'failed');
+      throw error;
+    }
+    await page.close();
+    assert.deepEqual(errors,[]);
+    console.log('A clown gets its panel, its look and its name, and leaves by the archive or for good.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error,errors.join('\n'));
+  process.exitCode = 1;
+});

@@ -6,7 +6,8 @@ const LATER_MS = 1000;
 let pending = null,later = 0;
 // takeOperation: the shared list. watchOperation: whoever follows all changes of the tree, also those from outside.
 // moreChanges(): what changed in the chats besides their rows, see shared-parts.js.
-let takeOperation,watchOperation,moreChanges;
+// watchRows(): the clowns look at their rows again.
+let takeOperation,watchOperation,moreChanges,watchRows;
 
 /** All changes of the list in this turn are one operation. The first name in the turn counts, because one action can be a
  * part of another one. Without a name the list changes by itself, such as with a new title from an agent. */
@@ -58,6 +59,7 @@ const collect = (name = 'Update',removed = []) => guarded(() => {
   if (!changes.length) return;
   takeOperation?.({name,changes});
   watchOperation?.({name,changes});
+  watchRows?.();
 });
 /** All that changed until now becomes an operation at once. */
 function endOperations() {
@@ -80,9 +82,9 @@ function sharedRows(place = state.root) {
 const projectRow = ({name,path,appearance,parked,closedWith,hidden,private:isPrivate,lastLaunch}) =>
   ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,private:isPrivate,lastLaunch}});
 function chatRow(item) {
-  const {name,harness,appearance,parked,closedWith,hidden,awake,read} = item,session = shell.sessionOf(item);
+  const {name,harness,appearance,parked,closedWith,hidden,awake,read,clown} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),
-    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,...(harness && placeOf(item))}};
+    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,clown,...(harness && placeOf(item))}};
 }
 // Until its first message a chat follows the last launch of its window. After it, the page can clear a model or a level that its
 // agent does not offer here. Another window can have it, so the list keeps it for this session.

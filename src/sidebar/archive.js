@@ -148,6 +148,7 @@ function removeChat(item, byAgent = false) {
   }
   const chats = [...descendants(item),item],kept = byAgent ? undefined : keepDeleted(chats);
   for (const chat of chats) {
+    if (isClown(chat)) clowns?.remove(chat.clown);
     windows.delete(chat);
     shell.remove(chat);
     forgetOpening(chat);
@@ -178,6 +179,7 @@ function takeAway(chats) {
   render();
 }
 function askToDelete(item) {
+  if (isClown(item)) return askToDeleteClown(item);
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
   ask({item,key:work ? undefined : 'delete',label:'Delete chat',yes:'Delete',run:unlessNewWork(item,askToDelete,() => deleteChat(item)),

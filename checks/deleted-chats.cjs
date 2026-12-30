@@ -181,9 +181,10 @@ const openSettings = async page => {
     await settings.locator('[data-do=restore]:focus').waitFor();
 
     await page.evaluate(() => {window.isOld = true});
-    await press('Helper 1','erase').catch(() => {});
-    await page.waitForTimeout(200);
-    assert.equal(await dialog().isVisible(),false,'an older host cannot delete');
+    await press('Helper 5','erase');
+    const isTold = () => Promise.all(page.frames().map(frame => frame.locator('#toast').filter({hasText:'This needs a newer Circus Core.'}).isVisible().catch(() => false)));
+    for (const end = Date.now() + 8000; !(await isTold()).includes(true); await page.waitForTimeout(50)) assert.ok(Date.now() < end,'an older host cannot delete');
+    assert.equal(await dialog().isVisible(),false);
     await page.setViewportSize({width:560,height:800});
     await shoot(page,'narrow');
     await page.close();

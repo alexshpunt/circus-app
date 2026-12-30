@@ -1,6 +1,6 @@
 function keyboardDrag(event) {
   const item = drag?.item || rowItem(event.target);
-  if (!drag && (item.parked || item.type === 'history')) return;
+  if (!drag && (item.parked || isClown(item) || item.type === 'history')) return;
   event.preventDefault();
   event.stopPropagation();
   const status = $('#drag-status');
@@ -16,7 +16,7 @@ function keyboardDrag(event) {
   if (!event.key.startsWith('Arrow')) return;
   const rows = [...tree.querySelectorAll('.row')].filter(row => {
     const target = rowItem(row);
-    return !target.parked && !isHidden(target) && target.type !== 'history' && !ancestors(target).includes(item);
+    return !target.parked && !isClown(target) && !isHidden(target) && target.type !== 'history' && !ancestors(target).includes(item);
   });
   const index = rows.indexOf(drag.row);
   if (event.key === 'ArrowUp') drag.row = (index < 0 ? rows.at(-1) : rows[index-1]) || drag.row;

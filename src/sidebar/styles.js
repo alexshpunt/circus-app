@@ -54,7 +54,31 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines small {color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
-#list,#sections,#shelf,#foot {
+#clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
+#clowns>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
+#clowns>.entry>.row {flex:none}
+#clowns>.entry>.children {overflow:auto;scrollbar-gutter:stable;margin-right:-4px;padding-bottom:2px}
+.clown-look {display:flex;align-items:center;gap:var(--step)}
+.clown-button {display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 12px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge);white-space:nowrap}
+.clown-button:hover {background:var(--raised-hover)}
+.clown-button:is(:active,[aria-expanded=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.clown-faces {display:flex;flex:1;gap:4px}
+.clown-faces label {position:relative;display:grid;place-items:center;width:40px;min-height:40px;border-radius:var(--radius)}
+.clown-faces img {width:36px;height:36px}
+.clown-faces input,.clown-agents input {position:absolute;opacity:0;pointer-events:none}
+.clown-faces label:hover,.clown-agents label:hover {background:var(--raised-hover)}
+.clown-faces label:has(:checked),.clown-agents label:has(:checked) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.clown-faces label:has(:focus-visible),.clown-agents label:has(:focus-visible) {outline:2px solid var(--row-focus)}
+.clown-agents {display:flex;flex-wrap:wrap;gap:4px}
+.clown-agents label {position:relative;gap:6px;min-height:32px;padding:0 10px;border-radius:var(--radius)}
+.clown-choice {display:flex;gap:var(--step)}
+.clown-button>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clown-button[hidden] {display:none}
+.clown-menu {max-height:min(420px,60vh);overflow-y:auto}
+.clown-task {display:grid;gap:4px}
+.clown-task small {color:var(--muted)}
+.clown-task textarea {box-sizing:border-box;width:100%;padding:8px;border:0;border-radius:var(--radius);resize:none;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
+#list,#sections,#shelf,#clowns,#foot {
   /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
   background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
 }
