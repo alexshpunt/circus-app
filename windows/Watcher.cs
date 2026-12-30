@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Circus;
 
@@ -9,7 +10,7 @@ namespace Circus;
 /// The program of Circus that talks to Circus Core: in WSL, where it also builds the page from the checkout, or on
 /// Windows. When it does not start, the pages learn why, and one of them can start it again.
 /// </summary>
-internal sealed class Watcher : IDisposable
+internal sealed partial class Watcher : IDisposable
 {
     // A distribution that starts first needs some seconds, and more on a busy computer.
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(60), EndLimit = TimeSpan.FromSeconds(2);
@@ -70,12 +71,14 @@ internal sealed class Watcher : IDisposable
     async Task Follow(Process running)
     {
         var words = new Queue<string>();
+        string? cause = null;
         void Keep(string? line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
             if (line.Contains('\0')) line = NoWsl;
             lock (words)
             {
+                if (Cause().IsMatch(line)) cause ??= line.Trim();
                 if (words.Contains(line)) return;
                 words.Enqueue(line.Trim());
                 if (words.Count > KeptWords) words.Dequeue();
@@ -113,8 +116,12 @@ internal sealed class Watcher : IDisposable
             try { await running.WaitForExitAsync(limit.Token); }
             catch (OperationCanceledException) { }
         }
-        lock (words) Report(Explain(string.Join('\n', words)));
+        lock (words) Report(Explain(cause ?? string.Join('\n', words)));
     }
+
+    // Node.js prints the code, the error and its stack. Only the error helps the user.
+    [GeneratedRegex(@"^\s*\w*Error( \[\w+\])?: ")]
+    private static partial Regex Cause();
 
     async Task TellDelay(Task started)
     {
