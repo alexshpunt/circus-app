@@ -61,10 +61,10 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
         child.state = state === 'running' ? 'works' : 'asks';
       }
     } else if (state === 'idle') {
-      // The session and its parent tell the same end.
-      if (isOver(child) && (!stopReason || child.end !== undefined)) return;
+      // The session and its parent tell the same end, and only one of them can know the reason.
+      if (isOver(child) && !stopReason) return;
       const next = ENDS[stopReason] ?? 'done';
-      Object.assign(child,{state:next,end:child.end ?? at,reason:next === 'failed' ? error?.message || FAILED[stopReason] : undefined});
+      Object.assign(child,{state:next,end:child.end ?? at,reason:next === 'failed' ? error?.message || child.reason || FAILED[stopReason] : undefined});
     } else if (!isOver(child)) child.state = 'unknown';
   }
 

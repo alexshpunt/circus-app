@@ -46,6 +46,15 @@ test('subagents that start together stand in one step with their task, state and
   assert.ok(chat.subagents.spent(one) > 0);
 });
 
+test('the reason of an end counts, whichever session tells it',async () => {
+  const {say,chat} = await openWork();
+  say('s1',child('one',running),child('two',running));
+  say('one',state('running'),state('idle'));
+  say('two',state('running'),state('idle',{stopReason:'error',error:{message:'No answer'}}));
+  say('s1',child('one',{state:'idle',stopReason:'error',error:{message:'No connection'}}),child('two',{state:'idle',stopReason:'error'}));
+  assert.deepEqual(['one','two'].map(id => chat.subagents.get(id)).map(({state,reason}) => [state,reason]),[['failed','No connection'],['failed','No answer']]);
+});
+
 test('a later subagent has a step of its own, and a call only leads to a known one',async () => {
   const {say,turn,children} = await openWork();
   say('s1',call('start',{status:'in_progress',content:[{type:'session',sessionId:'one'}]}),child('one',running));
