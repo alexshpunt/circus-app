@@ -23,7 +23,7 @@ const updates = {
   session_rewound:READER,
   compaction_update:READER,
   compaction_summary_chunk:READER,
-  usage_update:{...READER,task:'LPT-3513'},
+  usage_update:READER,
   session_info_update:READER,
   config_option_update:READER,
   available_commands_update:READER,
@@ -34,7 +34,8 @@ const updates = {
   subagent_update:{...READER,task:'LPT-3511'},
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
-  token_usage:{handler:'real/silence',task:'LPT-3513'},
+  // The tab Usage has the numbers of the whole chat from usage_update, see real/spending.
+  token_usage:{handler:'real/silence'},
   prompt_suggestions_update:READER
 };
 

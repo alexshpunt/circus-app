@@ -67,7 +67,7 @@ test('the list names the reader for exactly the messages that it reads',t => {
 });
 
 test('another module that reads a message has its name',() => {
-  const files = JSON.parse(readFileSync(new URL('../src/editor/vendor/modules.json',import.meta.url),'utf8'));
+  const files = JSON.parse(readFileSync(new URL('../src/editor/vendor/agent-modules.json',import.meta.url),'utf8'));
   for (const [name,{handler}] of Object.entries({...updates,...methods})) {
     if (!handler || handler === 'real/reader') continue;
     const source = files[handler].map(file => readFileSync(new URL('../src/editor/vendor/' + file,import.meta.url),'utf8')).join('');

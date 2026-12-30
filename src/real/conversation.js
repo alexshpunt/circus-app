@@ -5,7 +5,7 @@ const createReader = require('real/reader');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','reason','quiet','starting'];
 // How a turn began.
@@ -118,7 +118,7 @@ module.exports = function createConversation(options) {
     turns.splice(0,Infinity,...older,...replayed);
     next.adopt(turns,pairs);
     next.keep([...known].filter(([,{turn}]) => turns.includes(turn)));
-    Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage});
+    Object.assign(next,{first,before,title:next.title || current.title,folder:next.folder ?? current.folder,usage:next.usage ?? current.usage,spent:next.spent ?? current.spent});
     // The page can have heard more than the agent tells again, such as the output of a command.
     next.heard = Math.max(next.heard ?? 0,current.heard ?? 0) || undefined;
     if (!next.options.length) next.options = current.options;
