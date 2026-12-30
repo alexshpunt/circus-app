@@ -12,8 +12,7 @@ const MODELS = {
 const COMPLETED = {status:'completed',summary:[{type:'text',text:'Twelve orders.'}]};
 
 // Plays the app with one Pi and one session. window.beginCompaction() and window.endCompaction(end) are the two sides of a
-// compaction, and window.refuses is the reason why
-// Pi does not take the command.
+// compaction, and window.refuses is the reason why Pi does not take the command.
 function playAgent(MODELS) {
   if (window !== top) return;
   const {webview} = chrome,{postMessage} = webview,session = 'orders';
@@ -154,7 +153,7 @@ async function checkSwitch(page, shot) {
   // The agent does not take the command. A later compaction is not the one that the switch waited for.
   await page.evaluate(() => {window.refuses = 'Pi compacts only an idle session'});
   await compactAndSwitch();
-  await page.getByText('Pi compacts only an idle session').or(app.getByText('Pi compacts only an idle session')).first().waitFor();
+  await app.locator('#toast').getByText('Pi compacts only an idle session').waitFor();
   await page.evaluate(() => {window.refuses = undefined;beginCompaction()});
   await compacting.waitFor();
   await end(COMPLETED);
