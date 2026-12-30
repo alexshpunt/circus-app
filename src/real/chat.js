@@ -391,6 +391,11 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error.message);
+      // The agent refused a command, which no turn of the chat shows.
+      if (!returns && !goesBack && text.startsWith('/')) {
+        changed();
+        throw error;
+      }
       // The line below the chat tells why an agent did not come. A chat without a session has no agent that could come.
       if (goesBack && !returns) {
         conversation.returned.pop();
