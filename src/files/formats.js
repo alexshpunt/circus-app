@@ -15,6 +15,15 @@ function formatOf(path) {
   const extension = /\.(\w+)$/.exec(path)?.[1].toLowerCase();
   for (const [kind,types] of Object.entries(FORMATS)) if (Object.hasOwn(types,extension)) return {kind,type:types[extension]};
 }
+// Names of a type that are not in the table.
+const TYPES = {'image/jpg':'jpg','audio/mp3':'mp3','audio/wave':'wav','audio/x-wav':'wav','audio/vnd.wave':'wav','audio/m4a':'m4a','audio/x-m4a':'m4a','audio/webm':'weba',
+  'video/quicktime':'mov','text/markdown':'md','application/json':'json','application/pdf':'pdf','text/plain':'txt'};
+/** The extension for a type of content, such as png for image/png. */
+function extensionOf(type) {
+  const [name] = (type ?? '').toLowerCase().split(/[;\s]/);
+  if (Object.hasOwn(TYPES,name)) return TYPES[name];
+  for (const types of Object.values(FORMATS)) for (const [extension,own] of Object.entries(types)) if (own === name) return extension;
+}
 const textKind = path => /\.(md|markdown)$/i.test(path) ? 'markdown' : 'text';
 
 /** The encoding of a text, or nothing when the bytes are no text. `whole` says that no more bytes follow. */
@@ -35,4 +44,4 @@ function sizeText(bytes) {
   return `${unit && bytes < 10 ? bytes.toFixed(1) : Math.round(bytes)} ${UNITS[unit]}`;
 }
 
-module.exports = {formatOf,textKind,encodingOf,sizeText,MOVING};
+module.exports = {formatOf,extensionOf,textKind,encodingOf,sizeText,MOVING};

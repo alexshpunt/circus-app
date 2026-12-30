@@ -465,7 +465,7 @@ function renderTurn(x,i){
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
   drawFooters(main);answerEntries?.paint(main);
-  embeds.paint(main,{isRunning});
+  for(const row of [main,side])embeds.paint(row,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }

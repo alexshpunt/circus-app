@@ -175,6 +175,7 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 
 - The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
 - The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor is as large as the one of Windows at the usual size: with its edge, 9 × 17 px over a text, 23 px long on a line. A larger one covers the text and looks like a fault.
 - A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
 - The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
 
@@ -259,6 +260,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **An answer shows the real thing in place**: a picture, a film, a sound, a page, Markdown or lines of code. The file is read from the machine of the chat. The name in its header opens it in Files, at the line that the agent named.
 - **Everything in an answer can be copied and expanded**, because a thing that the user sees but cannot take or read whole is only half there. One element frames all of it, [insert.js](../src/embeds/insert.js), and owns the buttons: the name, the lines or the size, the folder or the words of the agent, then **Expand**, **Open** and **Copy**. The bar is the one of Files. Copy is always the last on the right.
 - **Copy gives the source** and not what the box shows: all lines of the range, the Markdown, the HTML, the picture itself. A film, a sound, a folder and an unknown file give their path. If the clipboard is blocked, a message says so.
+- **A file that comes as content looks the same.** An agent can send a picture, a sound, a link to a file or a resource as a block of its message or of a result, and not as a path in its text. The user need not know the difference. The box has the name of the file, and no **Open**, because the content is in no file. Copy gives the picture or the text, and the address of a sound or an unknown file. In a step such a file stands below the result, and a picture there keeps the look of the pictures of a step.
 - **Expand opens the content in its place**, at its full height and without a scroll bar inside. It is there only when the box hides a part. The header stays at the top of the chat meanwhile, and does not move when the content closes. What is open stays open while the agent goes on.
 - **Everything in an answer takes comments and drawings**, with the buttons and the window of Files, in the header before Copy. The user need not open a file or a mockup elsewhere to say what is wrong with it. A text, a code and a page take them where they stand. A page keeps what the user did in it, so a comment can be about the second step of a mockup.
 - A picture, a film and a sound first open and play as usual. **Comment** in the header puts the viewer of Files into their place, and the second press takes it away.

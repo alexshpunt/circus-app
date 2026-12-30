@@ -240,6 +240,9 @@
   "real/call-names": [
     "../../real/call-names.js"
   ],
+  "real/content": [
+    "../../real/content.js"
+  ],
   "real/results": [
     "../../real/results.js"
   ],
@@ -943,6 +946,9 @@
   ],
   "embeds/read-html": [
     "../../embeds/read-html.js"
+  ],
+  "embeds/given": [
+    "../../embeds/given.js"
   ],
   "embeds/named": [
     "../../embeds/named.js"
