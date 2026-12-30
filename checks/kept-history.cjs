@@ -15,7 +15,8 @@ function playAgent({SESSION,TURNS,PART}) {
   const timeOf = (turn, second) => new Date(2026,0,5,9,turn,second).toISOString();
   const chat = (session, name, gone) => ({agent:'pi',session,name,project:'Shop',gone});
   const found = {count:3,chats:2,notes:[],hits:[
-    {id:'pi/closed/x1',chat:chat('closed','Payment tests','closed'),from:'step',title:'Ran npm test',quote:'Port 5432 is busy',time:new Date(2025,11,12,9).toISOString(),failed:true},
+    // The core writes the pipe of an ID like this, because an agent copies the ID into a shell.
+    {id:'pi/closed/x%7C1',chat:chat('closed','Payment tests','closed'),from:'step',title:'Ran npm test',quote:'Port 5432 is busy',time:new Date(2025,11,12,9).toISOString(),failed:true},
     {id:'pi/closed/xu',chat:chat('closed','Payment tests','closed'),from:'user',title:null,quote:'Why is the port busy?',time:new Date(2025,11,12,8).toISOString()},
     {id:`pi/${SESSION}/t22`,chat:chat(SESSION,'Kept chat',null),from:'step',title:'Ran docker ps',quote:'port 5432',time:timeOf(22,1),failed:true}
   ]};
@@ -37,7 +38,7 @@ function playAgent({SESSION,TURNS,PART}) {
     return {updates:Array.from({length:end - start},(_,n) => turnOf(start + n)).flat(),before:start ? `messageId/u${start}` : null};
   };
   const closed = {before:null,updates:[
-    {sessionUpdate:'user_message',messageId:'xu',content:text('Why is the port busy?')},step('x1',['npm test','Port 5432 is busy','failed']),
+    {sessionUpdate:'user_message',messageId:'xu',content:text('Why is the port busy?')},step('x|1',['npm test','Port 5432 is busy','failed']),
     {sessionUpdate:'agent_message',messageId:'xa',content:text('A container has it.')}
   ].map((update,second) => ({...update,_meta:{'app.circus/time':new Date(2025,11,12,9,0,second).toISOString()}}))};
 
