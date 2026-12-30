@@ -57,13 +57,15 @@ const poolsWith = percent => [{poolId:'plan',meters:[
   await openChat(page,{title:'Baker',session:'baker',folder:FOLDER});
   await chip.filter({hasText:'24%'}).waitFor();
 
-  // The agent names no time, so it comes from its limits.
+  // The agent names no time, so it comes from its limits. The row shows its buttons and not its word while it has the focus.
+  await app.locator('#input').click();
   await tellLimits(100);
   await tell({sessionUpdate:'user_message',messageId:'u1',content:[{type:'text',text:'Bake'}]});
   await tell({sessionUpdate:'state_update',state:'running'});
   await tell({sessionUpdate:'state_update',state:'idle',stopReason:'error',error:{code:-32003,message:'You reached your limit'}});
-  await word.filter({hasText:/^Until 18:40$/}).waitFor();
   await app.locator('#chat').getByText('Limit until 18:40.',{exact:true}).waitFor();
+  await shot('used-up');
+  await word.filter({hasText:/^Until 18:40$/}).waitFor();
   await used.and(app.locator('.full')).waitFor();
   assert.equal(await app.locator('#chat').getByText('Try again').count(),0,'a used up limit is no failure');
   await shot('used-up');
