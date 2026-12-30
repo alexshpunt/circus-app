@@ -333,19 +333,19 @@ let failed;
   const {text:first} = await lastOf('site');
   for (const words of [`**${OLD}**`,'Not even a robot?','On phones too?','Of which year?','notes.md','log.md']) assert.ok(first.includes(words),`${words} is not in:\n${first}`);
 
-  // The row goes, and the user stays in the chat. The way back takes the place of the button while the list is open.
+  // The row goes, and the user is at the next one, in the other chat. The way back takes the place of the button while the list is open.
   await rows.filter({hasText:OLD}).waitFor({state:'detached'});
   assert.deepEqual(await names(),[PAY,NAME]);
-  assert.equal(await inUse(),'Old site');
+  await marked.filter({hasText:PAY}).waitFor();
+  assert.equal(await inUse(),'Payments');
   await inbox.filter({hasText:'2'}).waitFor({state:'attached'});
   assert.equal(await inbox.getAttribute('data-tone'),'calls');
-  assert.equal(await goes.innerText(),'Comments go with your next message');
   // The next one has what the user chose before, and the background question stays.
-  await go(PAY);
   assert.equal(await ask(chat,PAY).getByRole('radio',{name:/Ledger/}).getAttribute('aria-checked'),'true');
   await ask(chat,PAY).getByRole('radio',{name:/Webhook/}).click();
   await chat.getByRole('button',{name:'Send 2 answers'}).click();
   await answered('shop',PAY);
+  await marked.filter({hasText:NAME}).waitFor();
   await back.click();
   // The background question still calls the user.
   await needy('Payments');
@@ -354,19 +354,21 @@ let failed;
   await go(NAME);
   await inbox.filter({hasText:/^1$/}).waitFor({state:'attached'});
 
-  // "Not needed" goes to the agent. Another agent asks meanwhile, and the user stays in this chat.
+  // "Not needed" goes to the agent. Another agent asks meanwhile, and only the answer leads there.
   await page.evaluate(([words]) => say('site',words,'far'),['Done.\n\n' + block('','Shall I tell the team?','Context: notes.md')]);
   await rows.filter({hasText:'Shall I tell the team?'}).waitFor();
   assert.equal(await marked.textContent(),NAME);
   await ask(chat,NAME).getByRole('button',{name:'Not needed'}).click();
   await chat.getByRole('button',{name:'Send answer'}).click();
   await answered('shop',NAME);
-  assert.equal(await inUse(),'Payments');
+  await marked.filter({hasText:'Shall I tell the team?'}).waitFor();
+  assert.equal(await inUse(),'Old site');
   assert.equal((await lastOf('shop')).text,`**${NAME}** Not needed`);
 
   // "Send now" sends only the comment, also from the chosen field, and the question stays open.
   await go('Shall I tell the team?');
   await openFileOf('Shall I tell the team?','notes.md');
+  assert.equal(await goes.innerText(),'Comments go with your next message');
   await comment(file,'Nobody opened it','Tell them this','Send now');
   await answered('site','Tell them this');
   assert.doesNotMatch((await lastOf('site')).text,/Shall I tell the team/);

@@ -378,7 +378,11 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       addEntry:chat.addEntry,
       /** Gives data to the half in the agent. Resolves when it is there, and starts an agent that sleeps. */
       send:(type, data) => chat.send(name,type,data),
-      /** Sends a message of the user in Markdown, also to an agent without a half of the extension. Fails when it did not arrive. */
+      /**
+       * write(text, {stays, queued}) sends a message of the user in Markdown, also to an agent without a half of the extension.
+       * Fails when it did not arrive. Then the chat goes to its end. stays: it keeps its place, for a user who is not ready
+       * there. queued() runs when the agent works, so the message waits for it, perhaps for minutes.
+       */
       write:chat.write,
       /**
        * Tells the agent something that the user did not write, and wakes it. The chat shows it as a step with the name
