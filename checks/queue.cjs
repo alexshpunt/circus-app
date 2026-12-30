@@ -61,8 +61,10 @@ const ANSWER = '**How does the stamina come back?** While walking and standing, 
     assert.equal(await rows.nth(2).locator('.queue-when').textContent(),'After your edit');
     await even();
     await shot('edit');
-    await field.fill('Changed');
-    await field.press('Enter');
+    // The keys go where the focus is. A key that the check sends to the field itself would bring the focus back.
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('Changed');
+    await page.keyboard.press('Enter');
     await field.waitFor({state:'detached'});
     assert.equal((await said())[1],'Changed');
     assert.equal(await input.inputValue(),'My draft');
@@ -97,6 +99,27 @@ const ANSWER = '**How does the stamina come back?** While walking and standing, 
     await press(1,'Send now');
     await bubbles.last().getByText('More').waitFor();
     assert.equal(await rows.count(),1,'the work stops for the message, and the queue stays');
+
+    // The work stops during an edit, and the field keeps the focus all the time.
+    await start();
+    await write('Third','Alt+Enter');
+    await write('Fourth','Alt+Enter');
+    await press(0,'Edit');
+    await field.evaluate(node => {
+      window.lostFocus = 0;
+      node.addEventListener('blur',() => window.lostFocus++);
+    });
+    await page.keyboard.type(' and');
+    await at('body').evaluate(body => new Promise(resolve => {
+      new MutationObserver(resolve).observe(body.querySelector('#queued'),{childList:true});
+      // A press of the mouse would take the focus itself.
+      body.querySelector('#send').click();
+    }));
+    await page.keyboard.type(' more');
+    assert.equal(await field.inputValue(),'Third and more');
+    assert.equal(await field.evaluate(() => window.lostFocus),0);
+    await page.keyboard.press('Enter');
+    await bubbles.getByText('Third and more').waitFor();
 
     // A narrow window keeps the words and the buttons.
     await write(ANSWER,'Alt+Enter');
