@@ -107,7 +107,7 @@ module.exports = function createList({layer,esc,sources,openedTab,searchAll,leav
       card.body.append(...rows);
       parts.push(card.element);
     }
-    if (!words.length) parts.push(note('Finds words in the open tabs, the terminals, the tasks of the project and all that this chat has shown.'));
+    if (!words.length) parts.push(note('Finds words in the open tabs, the terminals, the tasks of the project, the memory and all that this chat has shown.'));
     else {
       if (waiting) parts.push(note('Searching…'));
       else if (!parts.length) parts.push(note('Nothing in this panel.',['Search all chats','Search the names and messages of all chats',() => {hide();searchAll(query.value.trim())}]));

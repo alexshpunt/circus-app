@@ -10,7 +10,7 @@ let calls = new Set();
 const asksInReply = item => calls.has(item.id) && !item.parked && !['needs','failed'].includes(item.agent?.state);
 function agentState(item) {
   if (isLauncher(item)) return '';
-  return asksInReply(item) ? 'needs' : shown(item.agent ?? {state:'idle'},item);
+  return asksInReply(item) || pausedByFailures(item) && !item.parked ? 'needs' : shown(item.agent ?? {state:'idle'},item);
 }
 /** ids: all chats that have such a question now. */
 function callUser(ids) {
@@ -43,7 +43,7 @@ function stateMark(id, state, quiet) {
   };
 }
 // What the agent does, in words.
-const aboutOf = item => !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : fact(item.agent ?? {state:'idle'},item)) || '';
+const aboutOf = item => !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : pausedByFailures(item) ? `The routine ${pausedByFailures(item).name} is paused after its failures` : fact(item.agent ?? {state:'idle'},item)) || '';
 function openTitle(item, about = aboutOf(item)) {
   const others = workspace.others(item.id).map(id => get(id).name).join(', ');
   return `${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`;
@@ -211,16 +211,20 @@ function updateAgent(session, item) {
 // the time. The times of each machine, by the session. A machine with an older host has none.
 const doneOn = new Map();
 const doneTimes = item => shell.isReal(item) ? doneOn.get(shell.sessionOf(item).machine) : undefined;
-const doneTime = item => doneTimes(item)?.get(sessionKey(shell.sessionOf(item)));
+// A routine of a clown can end with an important result, and the clown itself did nothing then.
+const doneTime = item => [doneTimes(item)?.get(sessionKey(shell.sessionOf(item))) ?? '',importantTime(item)].sort().at(-1) || undefined;
+function followDone(item) {
+  const time = doneTime(item);
+  if (item.done === time) return;
+  item.done = time;
+  item.unread = isUnread(item);
+}
 function showDone(done, machine) {
   if (!done) return doneOn.delete(machine);
   doneOn.set(machine,new Map(done.map(({agent,session,time}) => [sessionKey({agent,session,machine}),time])));
   for (const item of [...topics(state.root),...topics(state.root,true)]) {
     if (!shell.isReal(item) || shell.sessionOf(item).machine !== machine) continue;
-    const time = doneTime(item);
-    if (item.done === time) continue;
-    item.done = time;
-    item.unread = isUnread(item);
+    followDone(item);
   }
   readChat();
 }

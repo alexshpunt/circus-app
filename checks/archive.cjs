@@ -220,7 +220,7 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
   await archive().hover();
   await shot(page,'trash');
   await empty();
-  await question.getByText(/Delete 1 project and \d+ chats for good/).waitFor();
+  await question.getByText(/Delete 1 project and \d+ chats\?/).waitFor();
   await shot(page,'empty');
   await page.keyboard.press('Escape');
   assert.equal(await archive().count(),1);
@@ -236,7 +236,7 @@ async function emptyArchives({page,tree,row,press,archive,isGone,question}) {
   await archive('Development').focus();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await question.getByText('Delete 1 chat for good').waitFor();
+  await question.getByText('Delete 1 chat?').waitFor();
   await question.getByText('Don’t ask again').click();
   await question.getByRole('button',{name:'Delete'}).click();
   await archive('Development').waitFor({state:'detached'});
@@ -282,7 +282,7 @@ async function deleteWhileAgentStops(browser) {
     await row('Marketing').click({button:'right'});
     await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Delete'}).click();
     // The chat is out of sight, so the question does not count it.
-    await question.getByText(/^Delete Marketing for good/).waitFor();
+    await question.getByText(/^Delete Marketing\?/).waitFor();
     await question.getByRole('button',{name:'Delete'}).click();
     assert.ok(await isGone('Marketing'));
   };

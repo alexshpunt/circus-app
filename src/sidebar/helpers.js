@@ -26,9 +26,14 @@ function showOwners() {
 
 // The owners that the hosts told last, by machine and helper.
 const toldOwners = new Map();
+// The sessions that an agent, a routine or the user closed for good, by machine.
+const toldClosed = new Map();
+/** Those of this computer. In the prototype none, and nothing before the host told them. */
+const closedHere = () => shell.agents ? toldClosed.get(undefined) : new Set();
 // The host tells which helpers run and which ones an agent closed. The rows of the others stay as they are.
 function showHelpers(helpers, machine, closed) {
   forgetClosed(machine);
+  toldClosed.set(machine,new Set(closed.map(({session}) => session)));
   const place = chat => chat && `${chat.agent}\n${chat.session}`;
   const known = new Map(),gone = new Set(closed.map(place)),leaving = [];
   for (const chat of descendants(state.root)) {
@@ -66,6 +71,7 @@ function showHelpers(helpers, machine, closed) {
   for (const [key,chat] of known) chat.withUser = talks.has(key);
   showOwners();
   if (fresh.length || isMoved) render();
+  showRuns();
   if (!fresh.length) return;
   // Each one connects to its agent, so that its row shows the state.
   openLater(fresh);

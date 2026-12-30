@@ -63,6 +63,19 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
 - **An older Circus Core has no tasks.** Then only the tab says so.
 
+### The memory of the agents
+
+The agents store in Circus Core what a later chat needs, with `hc memory` and without a question. So the user must see what they wrote and remove what is wrong. The side panel has the tab **Memory** for this.
+
+- **The tab is a tree:** the projects around the chat, the nearest first, then the personal part, each with its catalogs and records. It is the tree of **Files**. In a narrow panel a record opens in its place.
+- **The only button of a record is Delete.** The user asks an agent for each other change. Undo takes the place of the button after it, and a deleted record keeps its history.
+- **Home leads to the tree with one press**, from any depth, and the folders stay as they were. The arrow leads to the place before.
+- **Each change names its chat**, with the icon from the sidebar. A press opens the chat, or shows the place in this one.
+- **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
+- **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
+- **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **An older Circus Core has no memory.** Then only the tab says so.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
@@ -437,12 +450,22 @@ The archive has a trash of its own, which shows on hover as in any row. It delet
 
 **Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**, and × deletes too. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
 
-- Delete and × stop the agents and remove the chat or the project from Circus, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
+- Delete and × stop the agents and remove the chat or the project from the sidebar, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
 - An agent that does not stop still brings its chat back.
 - The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash.
 
-Circus deletes its own chat and never the session files of the agent.
+### Deleted chats
+
+A deleted chat leaves the sidebar, and its history stays. **Settings → History** lists it with its project, the date and the size of its history. The helpers that agents closed are there too, because they can also hold a secret.
+
+- **Open** shows the chat without a start of its agent. **Restore** starts the agent and brings the chat back to its project: that of its owner, or else that of its folder.
+- **Delete history** removes the messages, the steps, the pictures and the recordings for good. It always asks and has no **Don’t ask again**, because nothing brings them back.
+- **A fork needs the messages of its source.** So the question names all forks, and the only answers are **Delete with its forks** and **Cancel**. If the forks changed in the meantime, nothing goes and the question comes again. A fork that is open stops first.
+- **Only the user can do it.** `hc` has no command for it.
+- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first. Pieces of the text can also stay in unused parts of the history file. No chat and no search shows them.
+- The chat of a deleted clown comes back as an ordinary chat, because the clown itself is gone.
+- A chat without a message is not in the list. A chat that was deleted before this list existed is not in it either.
 
 ## Clowns
 
@@ -453,6 +476,18 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
+
+### Routines
+
+A routine is work that a clown does by a schedule. The clown writes and changes it, as the user says in the chat. So nothing in the tab edits its words or its time.
+
+- **The tab Routines has two views.** The timeline shows the results since yesterday, now, and the next starts. **All routines** also has the paused ones. A routine that runs all day has one row for its quiet runs of a day.
+- **The page of a routine tells what it does** and has its last runs. The user can start it, turn it off and delete it there. It asks before it deletes, because nothing brings the routine back.
+- **A change by the clown is visible.** The page tells what the clown changed and why, with **Undo**. For a routine that the clown made without a request, it tells the reason.
+- **A result is one row in the chat of the clown.** It starts no turn, and its buttons open the run and the routine.
+- **A run that goes on, failed or waits has a row below the clown.** The row of a finished run goes, and the timeline still opens its chat.
+- **An important result lights up the clown** until the user looks at its chat. After three failures in a row the routine stops, and the clown needs the user.
+- **Archive asks first** if the clown has routines that start by themselves, because they do not start from the archive.
 
 ## Hidden
 

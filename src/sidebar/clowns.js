@@ -50,11 +50,13 @@ function repairClowns() {
   render();
 }
 function startClowns(agents) {
-  const link = shell.agents?.on(),samples = require('clowns/samples');
+  const link = shell.agents?.on(),sample = link ? undefined : require('clowns/samples')({changed:() => readRoutines(),
+    tell:(clown, result) => tellRoutines({clown,result})}),ask = link ? request => link.list(request) : sample?.ask;
   clownAgents = agents;
-  clowns = require('clowns/client')({ask:link ? request => link.list(request) : samples(),rows:clownRows,show:showClownLook,
+  clowns = require('clowns/client')({ask,rows:clownRows,show:showClownLook,
     isChosen:icon => !clownFaces.isFace(icon),changed:render,fault:(...words) => console.error(...words)});
   watchRows = clowns.tell;
+  startRoutines(ask,sample?.historyOf);
   let retry;
   async function read() {
     clearTimeout(retry);
@@ -65,8 +67,12 @@ function startClowns(agents) {
     }
     // Circus Core is not there. It tells when it comes back.
     await clowns.read().then(repairClowns).catch(error => {if (error.status) console.error('The clowns were not read:',error)});
+    await readRoutines();
   }
-  link?.watchWork(topic => {if (!topic || topic === 'clowns') read()});
+  link?.watchWork(topic => {
+    if (!topic || topic === 'clowns') read();
+    else if (topic === 'routines') readRoutines();
+  });
   read();
 }
 
@@ -136,11 +142,18 @@ function recolorClown(item) {
 /** The menu of a clown: that of its chat, without what would take it out of its panel or end what makes it stay. */
 function clownMenu(item, rows) {
   const own = rows.filter(({name}) => !['Hide','Sleep','Fork','Reset to Default Name'].includes(name));
+  own.splice(1,0,{name:'Routines',icon:actionIcon('timer'),run:() => showRoutines(item)});
+  for (const row of own) if (row.name === 'Archive' && activeRoutines(item)) row.run = () => askToArchiveClown(item);
   own.splice(own.findIndex(({name}) => name === 'Change Icon') + 1,0,{name:'New Clown Colors',icon:actionIcon('palette'),run:() => recolorClown(item)});
   return own;
+}
+function askToArchiveClown(item) {
+  const work = workText(item),count = activeRoutines(item);
+  ask({item,label:'Archive clown',yes:work ? 'Stop and archive' : 'Archive',run:unlessNewWork(item,askToArchiveClown,() => archiveChat(item)),
+    text:`${work && work+' '}Archive <strong>${esc(item.name)}</strong>? ${count === 1 ? 'Its routine does' : `Its ${count} routines do`} not start until you restore it.`});
 }
 function askToDeleteClown(item) {
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   ask({item,label:'Delete clown',yes:'Delete',run:unlessNewWork(item,askToDeleteClown,() => deleteChat(item)),
-    text:`${work && work+' '}Delete ${what} with its chat? The folder with its notes stays: ${esc(item.path)}`});
+    text:`${work && work+' '}Delete ${what} with its chat${routinesOf(item).length ? ' and its routines' : ''}? You can restore the chat in Settings → History. The folder with its notes stays: ${esc(item.path)}`});
 }

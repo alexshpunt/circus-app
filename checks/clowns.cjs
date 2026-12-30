@@ -89,10 +89,10 @@ async function check(page) {
   await panel.locator('.history .primary').click();
   assert.equal(await rows.count(),0);
   await panel.locator('.history .primary').click();
-  // While an agent starts, its chat cannot go to the archive.
+  // It asks first, because its routines do not start in the archive.
   await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
   await choose(named('Coco'),'Archive');
-  const confirm = tree.getByRole('button',{name:'Stop and archive'});
+  const confirm = tree.locator('.confirm').getByRole('button',{name:/^(Stop and archive|Archive)$/});
   await Promise.race([confirm.waitFor(),named('Coco').waitFor({state:'detached'})]);
   if (await confirm.isVisible()) await confirm.click();
   await named('Coco').waitFor({state:'detached'});
