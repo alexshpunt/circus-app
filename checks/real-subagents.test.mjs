@@ -150,3 +150,27 @@ test('the list goes with the work that the agent took back',async () => {
   say('s1',{sessionUpdate:'session_rewound',cursorId:'k1'});
   assert.equal(chat.subagents.get('one'),undefined);
 });
+
+test('a rewind of later work keeps the subagents of a subagent, and they go with it',async () => {
+  const {say,chat} = await openWork();
+  const place = (cursorId, messageId) => ({sessionUpdate:'cursor_update',cursorId,anchor:{type:'message',messageId,position:'before'},capabilities:{rewind:{}}});
+  say('s1',place('k1','u2'),child('one',running));
+  say('one',user('t1','Split it'),child('deep',running));
+  say('s1',child('one',done),state('idle'),user('u3','And now?'),place('k2','u3'));
+  say('s1',{sessionUpdate:'session_rewound',cursorId:'k2'});
+  assert.ok(chat.subagents.get('deep'));
+  say('s1',{sessionUpdate:'session_rewound',cursorId:'k1'});
+  assert.equal(chat.subagents.get('deep'),undefined);
+});
+
+test('what a subagent does while its long history loads is not lost',async () => {
+  const older = Promise.withResolvers(),children = [{id:'one',title:'Reviewer',task:'Read the diff',state:'works',at:Date.now() - 60_000}];
+  const {say,chat} = await openWork({session:'s1',children},{page:(before, session) => session === 's1' ? {updates:asked}
+    : before ? older.promise : {updates:[call('c2')],before:'p1'}});
+  const one = chat.subagents.get('one'),loaded = chat.subagents.load(one);
+  await new Promise(resolve => setTimeout(resolve));
+  say('one',call('c3'));
+  older.resolve({updates:[user('t1','Read the diff'),call('c1')]});
+  await loaded;
+  assert.deepEqual(one.reader.turns.flatMap(({tools}) => tools.map(({agentId}) => agentId)),['c1','c2','c3']);
+});

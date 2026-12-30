@@ -26,7 +26,7 @@ const lastAnswer = ({turns}) => turns.at(-1)?.responses.at(-1)?.text.trim() ?? '
 module.exports = function createSubagents({saved = [],conversation,options,link,changed,kept}) {
   // A subagent of another subagent has a parent. The others belong to the agent of the chat.
   const children = new Map(),messages = new Map(),steps = new Map(),unfollow = new Map();
-  let now = Date.now(),behind = 0,replay,isPast = false,known = '';
+  let now = Date.now(),behind = 0,replay,isPast = false,known;
   for (const own of saved) children.set(own.id,{...own,reader:createReader(options),isWhole:false});
 
   // The agent tells again what was before. Only what our history has can tell when that was.
@@ -117,7 +117,7 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
     if (message && !message.method && message.id === replay || update?.sessionUpdate === 'replay_complete') endReplay();
     // The agent went back to before the start of these.
     if (update?.sessionUpdate === 'session_rewound') {
-      for (const [id,{turn}] of children) if (turn && !conversation.turns.includes(turn)) forget(id);
+      for (const {id,parent,turn} of children.values()) if (parent === undefined && turn && !conversation.turns.includes(turn)) forget(id);
     }
     updates[update?.sessionUpdate]?.(update);
   }
@@ -129,6 +129,7 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
   function takeOwn(child, line) {
     const {direction,message} = line,update = message?.params?.update,kind = update?.sessionUpdate;
     hear(line);
+    if (!isTold() && !updates[kind]) child.late?.push(line);
     if (updates[kind]) updates[kind](update,child.id);
     else if (update) {
       if (kind === 'state_update') setState(child,update,timeOf(update));
@@ -148,11 +149,13 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
     unfollow.get(id)?.();
     unfollow.delete(id);
     children.delete(id);
+    for (const child of children.values()) if (child.parent === id) forget(child.id);
   }
 
-  // Reads its work from our history. What came meanwhile is in there too.
+  // Reads its work from our history. What came before the answer is in there too, and what comes after it waits.
   async function read(child) {
     const page = await link.page(child.id),reader = createReader(options),time = new Date().toISOString();
+    child.late = [];
     if (page?.updates.length) {
       const asks = {method:'session/resume',params:{replayFrom:{type:'start'}}};
       reader.take({time,direction:'to_agent',message:{id:0,...asks}});
@@ -163,6 +166,7 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
         reader.addOlder(older);
         ({before} = older);
       }
+      for (const line of child.late) reader.take(line);
     } else {
       const {lines} = await link.history(child.id);
       for (const line of lines) if (!updates[line.message?.params?.update?.sessionUpdate]) reader.take(line);
@@ -188,7 +192,7 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
       const stopReason = {failed:'error',stopped:'cancelled'}[child.state];
       feed(child,{sessionUpdate:'state_update',...(isRunning(child) ? {state:'running'} : {state:'idle',stopReason,...(child.reason && {error:{message:child.reason}})})});
     },error => {child.problem = error.message;}).finally(() => {
-      child.loading = undefined;
+      child.loading = child.late = undefined;
       changed();
     });
   }
@@ -253,7 +257,7 @@ module.exports = function createSubagents({saved = [],conversation,options,link,
       if (reader.request) conversation.askFor(reader.request);
     }
     const next = JSON.stringify(save());
-    if (known && known !== next) kept?.();
+    if (known !== next) kept?.();
     known = next;
   }
   const save = () => [...children.values()].slice(-MOST_KEPT).map(({id,parent,title,description,task,state,reason,began,end,at}) =>

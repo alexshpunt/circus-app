@@ -718,9 +718,9 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
         shown?.(hasHistory);
         if (sleeps) return follow();
         const {lines} = await link().history(state.harness,session);
-        const own = lines.filter(line => !extensionLines.take(line) && !offeredText.isText(line));
-        conversation.takePast(own.filter(line => !isBetween(line)));
-        subagents.takePast(own);
+        const told = lines.filter(line => !extensionLines.take(line) && !offeredText.isText(line));
+        conversation.takePast(told.filter(line => !isBetween(line)));
+        subagents.takePast(told);
         offeredText.takePast(lines);
         followFolder();
         lines.forEach(keepLine);
