@@ -26,6 +26,8 @@ const SEND = '_app.circus/session/send';
 const MISSED_PARTS = 10;
 // A text can come faster than the chat can draw it.
 const DRAW_MS = 50;
+// The agent has the message of the user already, so Try again only asks for the rest of the work.
+const GO_ON = 'The model failed, so your work stopped before its end. Continue it from where it stopped.';
 const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 // A chat without a page that draws them.
@@ -491,8 +493,27 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     showOptions();
   }
 
+  // The user did not write it, so it stands in the chat as a message of another agent does.
+  function tell(from, text) {
+    const message = `<hc from="${from}">${text}</hc>`;
+    return send(message,{told:readAgentMessages(message)});
+  }
+  // After a failure of the model. Until the agent has the request, the failed turn works. After that a new turn does.
+  async function goOn() {
+    const turn = conversation.turns.at(-1);
+    if (turn.retries) return;
+    turn.retries = true;
+    try {await tell('Circus',GO_ON)}
+    // The line below the chat tells why an agent did not come.
+    catch (error) {if (!error.isUnconnected) ui.failed(error.message)}
+    finally {
+      delete turn.retries;
+      changed();
+    }
+  }
+
   return {
-    conversation,open,send,edit,editPlace,
+    conversation,open,send,edit,editPlace,goOn,
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
      */
@@ -502,11 +523,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
       if (place) return {session:shownSession(),...place};
       return {problem:isEnd ? 'The agent gave no place for a fork here' : 'Fork is possible only at the end of the work'};
     },
-    /** Tells the agent something that the user did not write. It stands in the chat as a message of another agent does. */
-    tell(from, text) {
-      const message = `<hc from="${from}">${text}</hc>`;
-      return send(message,{told:readAgentMessages(message)});
-    },
+    /** Tells the agent something that the user did not write. */
+    tell,
     loadOlder,readOlder,countOlder,readPicture:pictures.read,
     /** What the agent runs in the background, see real/background, and the terminals of the user. */
     terminals:{

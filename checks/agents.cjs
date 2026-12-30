@@ -34,7 +34,7 @@ const {chooseIn} = require('./lib/projects.cjs');
     assert.equal(await word('Competitor research').textContent(),'Silent 8 min');
     assert.equal(await word('Release notes').count(),0);
     assert.match(await row('Release notes').locator('.primary').getAttribute('title'),/Reading CHANGELOG\.md/);
-    assert.match(await row('Renovation').getAttribute('class'),/s-done/,'a folded project shows the state inside');
+    await row('Renovation').locator('..').locator('.crew .dot.s-done').waitFor();
     assert.match(await row('Tax return').getAttribute('class'),/asleep/);
     const moving = name => row(name).locator('.harness').evaluate(el => el.getAnimations().length);
     // A performer rests between two acts for up to 400 ms.
