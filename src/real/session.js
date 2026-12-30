@@ -31,6 +31,20 @@ async function showAnswer(id,find){
   if(row)showPlace(find(row)??row);
   return !!row;
 }
+// The first message or step that a compaction kept. It can be inside of long work, and in a part that is not loaded.
+async function showKept(id){
+  let turn;
+  try{while(!(turn=real.conversation.turnOf(id))&&await loadOlderPart());}
+  // The chat told it already.
+  catch{return}
+  const row=turn&&[...$('chat').children].find(row=>row.turn===turn);
+  if(!row)return toast('This place is not in the chat any more.');
+  const at=kind=>turn[kind].findIndex(({agentId,members})=>agentId===id||members?.includes(id));
+  const call=at('tools'),thought=at('thoughts'),response=at('responses'),step=call>=0?call:thought>=0&&'t'+thought;
+  const place=step===false?row.querySelectorAll('.response')[response]:$(`inline-${row.number}-${step}`);
+  if(place)showPlace(place);
+  else showMessage(row);
+}
 // The messages of other agents, with the chats behind their addresses. The host can forget a closed helper.
 const senders=require('message/senders')({
   ask:address=>host.agents.on(st.machine).chatIn(address),known:cfg.senders??={},keep:()=>save(),
@@ -438,7 +452,7 @@ function showRealCompaction(active){
   if(!active){compaction=undefined;return}
   if(compaction?.active===active)return;
   const at=clock.now()-(Date.now()-active.at);
-  compaction={active,turn:turns.at(-1),reason:'manual',started:at,time:stampFor(active.at)};
+  compaction={active,turn:turns.at(-1),reason:active.facts.reason,started:at,time:stampFor(active.at)};
 }
 function launchReal(own,turn){
   real.open().then(()=>{

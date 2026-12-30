@@ -1,7 +1,7 @@
 // The field of a search with its buttons: over the list of the chats and in a chat.
 module.exports = `
 /* The field is as tall as the row of a chat, and its buttons have the same gap to the edges as in a row. */
-.find-field {display:flex;align-items:center;gap:4px;box-sizing:border-box;height:34px;padding:0 4px 0 8px;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);cursor:text}
+.find-field {display:flex;align-items:center;gap:4px;box-sizing:border-box;height:34px;padding:0 4px 0 8px;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);cursor:var(--cursor-text)}
 .find-field:has(input:focus) {outline:2px solid var(--row-focus);outline-offset:-1px}
 .find-field>svg {flex:none;width:16px;height:16px;pointer-events:none}
 .find-field input[type=text] {flex:1;width:0;min-width:0;height:100%;margin:0;padding:0 0 1px 2px;border:0;border-radius:0;outline:none;background:none;box-shadow:none;color:var(--text);font:13.2px/18px 'Segoe UI',system-ui,sans-serif}

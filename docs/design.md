@@ -49,6 +49,10 @@ The three dots in the header of a chat open a card with the settings that can di
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
 - What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
 
+### The export of a chat
+
+**Export…** in the card of the chat name and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+
 ### A conversation without buttons
 
 Send becomes a wave while the message field is empty and the agent does not work. It is there only when the recordings reach the agent and the agents can speak. A press opens the microphone, and the user only ends the conversation, with **Stop** or Escape.
@@ -154,6 +158,15 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A choice moves nothing: each name keeps the room of its bold form.
 - In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
 - A chat alone has only its name, as a button for its settings, because there is nothing to choose.
+
+## Cursors
+
+The cursors of Windows are white with a thin dark line, and on the paper they get lost. So Circus draws the cursor over a text and the cursors that resize: dark, with a white edge that keeps them visible on a dark terminal.
+
+- The pictures are the tokens `--cursor-…` in [kit.css](../src/kit.css). Take the token, not the word `text` or `col-resize`.
+- The browser cannot use a picture where it chooses the cursor itself. So [kit.css](../src/kit.css) names each kind of text to read or to select. Add a new kind there.
+- A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
+- The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
 
 ## Gaps and sizes
 

@@ -20,6 +20,7 @@ module.exports=`
 h2,p {margin:0;padding:0}
 button,input,textarea,select {font:inherit;color:inherit;accent-color:var(--focus)}
 button,label,select,input[type=radio],input[type=checkbox] {cursor:pointer}
+input[type=text],textarea {cursor:var(--cursor-text)}
 button {background:transparent;border:none;padding:0;min-height:var(--hit)}
 button:disabled {cursor:default;opacity:.65}
 button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
@@ -27,7 +28,7 @@ button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hove
 nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
 #sidebarEdge {
   position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
-  cursor:col-resize;touch-action:none;user-select:none;outline:none;
+  cursor:var(--cursor-column);touch-action:none;user-select:none;outline:none;
 }
 #sidebarEdge:is(:hover,:focus-visible,.resizing)::after {
   content:'';position:absolute;inset:0 3px 0 2px;background:var(--edge);

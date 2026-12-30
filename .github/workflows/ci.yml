@@ -77,6 +77,4 @@ jobs:
       - name: Run this part of the checks
         env:
           PART: ${{ matrix.part }}
-        run: |
-          names=$(ls checks/*.cjs | xargs -n1 basename -s .cjs | awk -v part="$PART" 'NR % 6 == part')
-          node checks/run.mjs $names --jobs 2
+        run: node checks/run.mjs --part "$PART/6" --jobs 2

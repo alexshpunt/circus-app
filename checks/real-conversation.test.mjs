@@ -317,6 +317,26 @@ test('a compaction during the work has its place between the steps',() => {
   assert.ok(tools[0].at < compactions[0].at && compactions[0].at < tools[1].at);
 });
 
+test('a compaction shows what its agent tells about it, and nothing else',() => {
+  const {conversation,update,prompt} = chat();
+  prompt('p1','Run the tests');
+  for (const reason of ['manual','threshold','overflow']) {
+    update('compaction_update',{compactionId:reason,status:'in_progress',_meta:{'app.circus/compactionReason':reason}});
+    assert.equal(conversation.compaction.facts.reason,reason);
+    update('compaction_update',{compactionId:reason,status:'completed',summary:[text('## Goal')],_meta:{'app.circus/tokensBefore':1200}});
+    // The agent names the message some moments later.
+    update('compaction_update',{compactionId:reason,_meta:{'app.circus/firstKept':'u1'}});
+    const {summary,tokensBefore,keptId} = conversation.turns[0].compactions.at(-1);
+    assert.deepEqual([summary,tokensBefore,keptId],['## Goal',1200,'u1']);
+  }
+  update('compaction_update',{compactionId:'silent',status:'in_progress'});
+  assert.deepEqual(conversation.compaction.facts,{});
+  update('compaction_update',{compactionId:'silent',status:'completed',summary:[text('## Goal')]});
+  assert.equal(conversation.compaction,undefined);
+  assert.equal(conversation.turns[0].compactions.length,4);
+  assert.deepEqual(Object.keys(conversation.turns[0].compactions.at(-1)).sort(),['at','summary','time']);
+});
+
 test('a closed session stays closed until the agent resumes it',() => {
   const {conversation,page,agent,exit} = chat();
   page({id:'r1',method:'session/close',params:{}});

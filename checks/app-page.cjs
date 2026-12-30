@@ -36,11 +36,11 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   });
   assert.equal(inside[0],inside[1],'Send has another gap at the right than below: ' + inside);
 
-  // The commands have nothing of the prototype.
+  // The commands have only what works now.
   await page.keyboard.press('Control+Shift+P');
   await at('.pop.show').first().waitFor();
   await shot(page,'commands');
-  for (const name of ['Export Session','View Exports']) assert.equal(await app.getByText(name).count(),0,name + ' is in the commands');
+  assert.equal(await app.getByText('Export Session').count(),0,'a chat without messages has nothing to export');
   await page.keyboard.press('Escape');
 
   // A computer without WSL: the app opens and tells what is missing.
