@@ -218,8 +218,11 @@ async function main() {
     for (let left = 40; left && await colors() < 3; left--) await page.waitForTimeout(100);
     assert.ok(await colors() > 2,'The film shows a picture');
   };
+  // A busy window skips frames of a film that plays, but the film still has each of them.
+  await page.evaluate(() => {window.busy = setInterval(() => {for (const end = performance.now() + 250; performance.now() < end;);},10)});
   await openFile('media/film.webm');
   await bar.waitFor();
+  await page.evaluate(() => clearInterval(busy));
   await shows();
   assert.match(await bar.locator('.film-frame').innerText(),/^1 \/ 20$/);
   await bar.locator('input').fill('9');
