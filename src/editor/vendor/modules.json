@@ -201,6 +201,9 @@
   "real/own-terminals": [
     "../../real/own-terminals.js"
   ],
+  "real/context": [
+    "../../real/context.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],
@@ -329,6 +332,9 @@
   ],
   "real/conversation": [
     "../../real/conversation.js"
+  ],
+  "models/recent": [
+    "../../models/recent.js"
   ],
   "real/options": [
     "../../real/options.js"

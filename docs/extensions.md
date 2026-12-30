@@ -103,6 +103,7 @@ The reactions added these on 2026-12-28:
 The tab Resources and the comments on a question in the chat added these on 2026-12-29:
 
 - `chat.answers` has the texts of the agent that the chat has loaded, and the event `answers` tells that one changed. `chat.readOlderAnswers` reads the earlier ones part by part. The chat does not show them, so it does not grow under the user.
+- `addArtifacts` fills the group **Artifacts** of Files with the pictures and files of the answers. Resources gives the list, so both show the same. If the extension is off, the group is gone.
 - `chat.showAnswer` goes to a text of the agent, or to an element in it, also in a part that is not loaded.
 - `kit.named(text)` lists the pictures, files, quotes and links in a text of the agent. It reads the same HTML that the chat draws, so both find the same things. It works without a page.
 - `addComments().reveal` goes to a comment.

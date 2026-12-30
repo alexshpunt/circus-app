@@ -72,7 +72,8 @@ async function main() {
 
   const app = appOf(page), at = selector => app.locator(selector), files$ = selector => at('#docFiles ' + selector);
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/disk-${name}.png`})};
-  const row = name => files$('.tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)});
+  // A file of the answer stands in Artifacts too, above its row in the project.
+  const row = name => files$('.tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)}).last();
   const popup = files$('.review-thread'), count = files$('.review-count'), sheet = files$('.review-page:not([hidden])'), gone = files$('.gone-text');
   const notes = files$('.review-list .jump-note');
   const title = async () => (await files$('.files-toggle').innerText()).trim();
@@ -81,7 +82,7 @@ async function main() {
   const openFile = async path => {
     await showTree();
     await files$('.file-tree input').fill(path);
-    await row(path.split('/').at(-1)).first().click();
+    await row(path.split('/').at(-1)).click();
     if (await files$('.file-tree').isVisible()) await files$('.file-tree input').fill('');
     assert.equal(await title(),path.split('/').at(-1));
   };
@@ -111,7 +112,7 @@ async function main() {
   // The tree reads a folder when it opens.
   await showTree();
   await row('README.md').waitFor();
-  assert.deepEqual((await names()).filter(name => !['pay.js','deep'].includes(name)),['bin','docs','media','src','locked.txt','long.log','README.md']);
+  assert.deepEqual((await names()).filter(name => !['pay.js','deep'].includes(name)),['Artifacts','README.md','bin','docs','media','src','locked.txt','long.log','README.md']);
   const looked = () => page.evaluate(() => asked.filter(({action}) => action === 'look').map(({path}) => path));
   assert.ok(!(await looked()).includes('docs'),'A closed folder is not read');
   await row('docs').click();

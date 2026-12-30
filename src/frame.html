@@ -521,7 +521,7 @@ function pickModel() {
     models: modelCatalog.list(agent), current: st.model, recent: recentModels().map(find),
     used: home ? 0 : (contextReport().used ?? 0) / 1000, canCompact: sessionIdle(),
     pick(model) { remember(); chooseModel(model); },
-    compactAndPick(model) { compact(); if (compaction) compaction.next = model; draftEditor.focus(); },
+    compactAndPick(model) { if (real) compactRealFor(model); else { compact(); if (compaction) compaction.next = model; } draftEditor.focus(); },
   }) });
 }
 function pickLevel() {

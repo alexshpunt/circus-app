@@ -195,6 +195,8 @@ function playApp({reply,extensions,talks:first,part}) {
       return line(askers.get(message.message.id),'to_agent',message.message);
     }
     if (message.op === 'send' && message.message.method === 'session/cancel') window.cancelled.push(message.message.params.sessionId);
+    // An older host does not know the question.
+    if (message.op === 'context') send(window.contexts ? {op:'done',id:message.id,result:window.contexts[message.session] ?? null} : {op:'error',id:message.id,message:'404'});
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     // The chat shows the message before the failure comes.
@@ -220,8 +222,8 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.type === 'agents') setTimeout(answer,0,message.message);
   };
   window.playApp = answer;
-  /** A message of the agent that is no update, such as a request. */
   const askers = new Map();
+  /** A message of the agent that is no update, such as a request. */
   window.ask = (session, message) => {
     if (message.id) askers.set(message.id,session);
     fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});

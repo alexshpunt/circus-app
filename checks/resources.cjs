@@ -43,6 +43,13 @@ let failed;
   const list = find('.ask-list');
   await list.getByText('Nothing yet.').waitFor();
   await shot('empty');
+  // Without such files, Files has only the project.
+  await openView(app,'Files');
+  const tree = find('#docFiles .file-tree'),group = tree.locator('.tree-row').filter({hasText:'Artifacts'});
+  await tree.getByText('plan.md').waitFor();
+  // Longer than the time between two looks of Files.
+  await page.waitForTimeout(2500);
+  assert.equal(await group.count(),0,'a chat without files has no artifacts');
 
   await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
   await find('#chat .ask').waitFor();
@@ -77,6 +84,32 @@ let failed;
   await fits();
   await shot('list-narrow');
   await page.setViewportSize({width:1500,height:950});
+
+  // Artifacts in Files has the same pictures and files, above the project.
+  await openView(app,'Files');
+  await group.waitFor();
+  const inside = tree.locator('.tree-row[aria-level="2"]'),names = () => inside.locator('bdi').allInnerTexts();
+  // In this width the tree lies over the file and closes after a choice.
+  const showTree = async () => {if (!await tree.isVisible()) await find('#docFiles .files-toggle').click()};
+  await inside.filter({hasText:'sketch.png'}).waitFor();
+  assert.deepEqual((await names()).toSorted(),['a-file-with-a-name-that-does-not-fit.md','new.png','old.png','plan.md','shop.html','sketch.png']);
+  assert.ok((await tree.locator('.tree-row').first().innerText()).includes('Artifacts'));
+  await shot('artifacts');
+  // A press opens the file and marks this row, not that of the project. A look at the disk keeps it.
+  await inside.filter({hasText:'plan.md'}).click();
+  await find('#docFiles .review-page:not([hidden])').getByText('Sell lamps.').waitFor();
+  await page.waitForTimeout(2500);
+  assert.deepEqual(await tree.locator('[aria-selected="true"]').evaluateAll(rows => rows.map(row => row.getAttribute('aria-level'))),['2']);
+  await shot('artifacts-open');
+  // A folded group stays folded, and the keys open it again.
+  await showTree();
+  await group.click();
+  await page.waitForTimeout(2500);
+  assert.equal(await inside.filter({visible:true}).count(),0);
+  await group.focus();
+  await page.keyboard.press('ArrowRight');
+  await inside.filter({hasText:'plan.md',visible:true}).waitFor();
+  await openView(app,'Resources');
 
   // The way to the place in the chat, also in a part that is not loaded.
   const isInChat = async element => {
@@ -137,8 +170,8 @@ let failed;
   const whole = await save('Export everything of this chat','Save the files as ZIP');
   await find('body').getByText('Saved resources.zip without 1 file that Circus cannot read').waitFor();
   assert.equal(whole.name,'resources.zip');
-  const names = execFileSync('python3',['-c','import io,sys,zipfile\nz=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))\nassert z.testzip() is None\nprint("\\n".join(z.namelist()))'],{input:whole.bytes,encoding:'utf8'}).trim().split('\n');
-  assert.deepEqual(names.toSorted(),[LONG,'new.png','plan.md','resources.json','resources.md','sketch.png','src/shop.html'].toSorted());
+  const packed = execFileSync('python3',['-c','import io,sys,zipfile\nz=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))\nassert z.testzip() is None\nprint("\\n".join(z.namelist()))'],{input:whole.bytes,encoding:'utf8'}).trim().split('\n');
+  assert.deepEqual(packed.toSorted(),[LONG,'new.png','plan.md','resources.json','resources.md','sketch.png','src/shop.html'].toSorted());
   assert.equal(await list.locator('.fold-card[open]').count(),5,'the button of a card does not fold it');
 
   // In a narrow window the way to the place shows the chat.
@@ -153,6 +186,14 @@ let failed;
   await page.evaluate(() => say('shop','One more: [the shop](https://example.net/shop)'));
   await rowOf('link','the shop').waitFor();
   assert.equal((await rowsOf('link'))[0],'the shop · example.net');
+  await openView(app,'Files');
+  await showTree();
+  // A new answer adds its files, also one outside of the project.
+  assert.equal(await inside.filter({hasText:'report.pdf'}).count(),0);
+  await page.evaluate(() => say('shop','See [the report](/tmp/report.pdf).'));
+  await inside.filter({hasText:'report.pdf'}).waitFor();
+  assert.deepEqual([(await names())[0],await inside.first().locator('small').innerText()],['report.pdf','/tmp']);
+  await openView(app,'Resources');
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('Resources has all that the agent showed and named, and each row leads to it.');

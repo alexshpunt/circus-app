@@ -8,11 +8,11 @@ const EVENTS = ['entries','draft','terminals','recording','conversation','answer
 /**
  * own: {extension, views, listeners, undo}, what a running extension has added.
  * host: what the chat gives, see createExtensions(). showView(own, place, draw), blocks, footers, answerEntries, draft, followWindow(own, run): from the same place.
- * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator, menuRows}.
+ * parts: the services that need the whole chat: {panel, webPages, links, settings, chatOptions, pages, comments, fileKinds, messageParts, messageTools, passwords, transcription, agents, profiles, databases, isSample, addAnnotator, menuRows, shownFiles}.
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows} = parts;
+  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows,shownFiles} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -199,6 +199,12 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       const own = guard(draw);
       menuRows.file.add(own);
       undo(() => menuRows.file.delete(own));
+    },
+    /** Fills the group Artifacts of Files. list() returns the paths of the files, the newest first. Files asks again and again while the user sees it. */
+    addArtifacts(list) {
+      const own = guard(list);
+      shownFiles.add(own);
+      undo(() => shownFiles.delete(own));
     },
     /** Adds CSS to the chat. */
     addStyles(text) {

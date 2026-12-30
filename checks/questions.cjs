@@ -166,7 +166,7 @@ let failed;
   assert.deepEqual(await names(),[OLD,PAY,NAME]);
   await find('.dockwrap :focus').waitFor();
   await openView(app,'Files');
-  await files.locator('.tree-row').getByText('log.md',{exact:true}).waitFor({state:'attached'});
+  await files.locator('.tree-row').getByText('log.md',{exact:true}).last().waitFor({state:'attached'});
   await shot('inbox-chat');
   await go(PAY);
   assert.equal(await inUse(),'Payments');
