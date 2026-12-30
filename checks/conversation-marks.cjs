@@ -1,9 +1,6 @@
 // During a voice conversation everything that the user marks goes to the agent at once: between the words before and the words
-// after it, from an answer, a file, an extension and a web page. Chromium plays a recorded microphone, and Circus Core is a fake.
+// after it, from an answer, a file, an extension and a web page. The check speaks into the microphone, and Circus Core is a fake.
 const assert = require('node:assert/strict');
-const {writeFileSync,mkdtempSync,rmSync} = require('node:fs');
-const {tmpdir} = require('node:os');
-const {join} = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
@@ -11,11 +8,12 @@ const {openView,openFile} = require('./lib/panel.cjs');
 const watchVoiceAnswers = require('./lib/voice-answers.cjs');
 const hostSites = require('./lib/site-host.cjs');
 const readTalk = require('./lib/talk-lines.cjs');
-const {wav,phrase,silence,microphone} = require('./lib/wav.cjs');
+const giveVoice = require('./lib/user-voice.cjs');
+const {wav,phrase,silence,joined:join} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',SHOP = 'https://shop.example/',time = '2026-12-29T09:00:00.000Z';
 const WHOLE = '<voice-conversation answer-with="hc voice say"/>',PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
-// When the user begins to speak, how long the three phrases are together, and when all is quiet again.
-const SPEAKS_AT = 4,SPOKEN = 6.9,QUIET_AT = SPEAKS_AT + SPOKEN + 1.5;
+// Three phrases without a pause that ends them, and how long they are together.
+const SENTENCE = join([phrase(),silence(.15),phrase(),silence(.15),phrase()]),SPOKEN = 6.9;
 // The page waits this long for the next line of a drawing.
 const DRAWN_MS = 1200;
 
@@ -31,10 +29,7 @@ const REPLY = ['The lamp stands in the hall.','![](lamp.svg)','```html live\n' +
 
 let failed;
 (async () => {
-  const folder = mkdtempSync(join(tmpdir(),'conversation-marks-')),sound = join(folder,'microphone.wav');
-  writeFileSync(sound,microphone(silence(SPEAKS_AT),phrase(),silence(.15),phrase(),silence(.15),phrase(),silence(600)));
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',
-    `--use-file-for-fake-audio-capture=${sound}%noloop`]});
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const context = await browser.newContext({viewport:{width:1500,height:900},permissions:['microphone','clipboard-read','clipboard-write'],reducedMotion:'reduce'});
   await context.route(SHOP + '**',route => route.fulfill({contentType:'text/html',body:'<!doctype html><title>Lantern Shop</title><h1>Lantern Shop</h1><p id="lead">Every lantern is made by hand.</p><button>Buy now</button>'}));
   const page = await context.newPage(),errors = [];
@@ -96,14 +91,13 @@ let failed;
   async function begin() {
     await start.click();
     await row.locator('.note').getByText('Listening',{exact:true}).waitFor({state:'attached'});
-    return Date.now();
   }
-  const quiet = async began => page.waitForTimeout(Math.max(0,began + QUIET_AT * 1000 - Date.now()));
   const end = async () => {
     await row.locator('#endCall').click();
     await row.waitFor({state:'hidden'});
   };
   await chat.getByText('The last words stand here.').waitFor();
+  const speak = await giveVoice(app);
   await openView(app,'Plan');
   const tab = at('#docExtension-plan'),talk = tab.locator('.talk');
 
@@ -117,10 +111,12 @@ let failed;
   ]) {
     await page.evaluate(audio => tell('talk',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':audio}}),hears);
     await settings(change);
-    const first = await count(),shown = await chat.locator('.bubble:visible').count(),began = await begin();
+    const first = await count(),shown = await chat.locator('.bubble:visible').count();
+    await begin();
     if (name === 'a recording') assert.equal(await talk.innerText(),'Talking','the extension does not know of the conversation');
     await tab.locator('.inspect').click();
-    await page.waitForTimeout(began + (SPEAKS_AT + SPOKEN / 2) * 1000 - Date.now());
+    await speak(SENTENCE);
+    await page.waitForTimeout(SPOKEN / 2 * 1000);
     await tab.locator('li',{hasText:'Rent a van'}).click();
     await until(`${name}: the three parts did not go`,async () => await count() === first + 3);
     const parts = (await talked()).slice(first),texts = parts.map(textOf);
@@ -170,8 +166,10 @@ let failed;
 
   // From now on nobody speaks after the first words. Each mark goes alone, and nobody presses a button for it.
   await settings({used:'openai',judge:undefined,words:['Look.']});
-  const began = await begin();
-  await quiet(began);
+  const silent = await count();
+  await begin();
+  await speak();
+  await until('the first words did not go',async () => await count() === silent + 1);
   const sent = async (what, act, ...words) => {
     const before = await count();
     await act();
@@ -316,7 +314,6 @@ let failed;
   assert.equal(await count(),after);
   assert.deepEqual(errors,[]);
   await browser.close();
-  rmSync(folder,{recursive:true});
   console.log('During a conversation each mark goes at once, between the words around it, from the chat, files, extensions and web pages.');
 })().catch(async error => {
   console.error(error);

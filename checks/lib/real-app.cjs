@@ -2,7 +2,7 @@
 // window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
 const {execFile,execFileSync,spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {copyFileSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const {copyFileSync,cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {promisify} = require('node:util');
@@ -38,11 +38,13 @@ async function createHome(model, own, {core,variables} = {}) {
   return {home,folder,hc,env};
 }
 
-/** The watcher shows only commits. So it gets a repository with the sources as they are now. */
-function commitSources(home) {
-  const checkout = path.join(home,'checkout'),git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=Check','-c','user.email=check@example.com',...args]);
-  // Another app of this home did it.
-  if (existsSync(checkout)) return checkout;
+let checkout;
+/** The watcher shows only commits. So it gets a repository with the sources as they are now, one for all homes of this check. */
+function commitSources() {
+  if (checkout) return checkout;
+  checkout = mkdtempSync('/tmp/circus-sources-');
+  process.on('exit',() => rmSync(checkout,{recursive:true,force:true}));
+  const git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=Check','-c','user.email=check@example.com',...args]);
   for (const part of ['src','kit']) cpSync(part,path.join(checkout,part),{recursive:true});
   git('init','-q');
   git('add','.');
@@ -60,7 +62,7 @@ function processesOf(home) {
 /** The watcher, started as an installed app does it. page: the text of the page. take(message) gets what it tells the page. */
 function startWatcher({home,env}, take) {
   const program = path.resolve('src/windows-preview.mjs'),page = Promise.withResolvers();
-  const watcher = spawn(process.execPath,[program],{cwd:commitSources(home),env:{...env,CIRCUS_APP:path.dirname(program)},stdio:['pipe','pipe','inherit']});
+  const watcher = spawn(process.execPath,[program],{cwd:commitSources(),env:{...env,CIRCUS_APP:path.dirname(program)},stdio:['pipe','pipe','inherit']});
   watcher.on('exit',() => page.reject(new Error('The watcher ended without a page')));
   page.promise.catch(() => {});
   const readings = new Map();

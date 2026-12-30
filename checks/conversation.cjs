@@ -1,5 +1,6 @@
 // A conversation without buttons: a pause or a judge sends what the user said, the agent answers aloud, and nobody
-// interrupts the other. Chromium plays a recorded microphone, and Circus Core is a fake.
+// interrupts the other. In the first conversation Chromium plays a recorded microphone, and in the others the check speaks into one.
+// Circus Core is a fake.
 const assert = require('node:assert/strict');
 const {writeFileSync,mkdtempSync,rmSync} = require('node:fs');
 const {tmpdir} = require('node:os');
@@ -10,6 +11,7 @@ const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
 const watchVoiceAnswers = require('./lib/voice-answers.cjs');
 const readTalk = require('./lib/talk-lines.cjs');
+const giveVoice = require('./lib/user-voice.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
 const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
@@ -136,18 +138,24 @@ const SPOKEN_SECONDS = 40;
   await became('the agent speaks after the end',async () => !await plays('The first answer.') && !await plays('An old thought.'));
   await start.waitFor().catch(async error => {await shot('failed');console.error(JSON.stringify((await talked()).slice(1)).slice(-900));throw error});
 
+  let speak = await giveVoice(app);
+  const listens = async () => {
+    await start.click();
+    await state('Listening');
+  };
   // An agent that does not hear gets the words. A sound without words is no message, and the agent speaks on after it.
   await hears(false);
   // The button goes, because nobody writes the words down yet, and it comes back with the settings.
   await start.waitFor({state:'detached'});
   await settings({used:'openai',words:[{text:''},{text:'Look at the errors'}]});
-  await start.click();
-  await state('Listening');
+  await listens();
   await say('A long story.');
   await became('the agent does not speak in the second conversation',() => plays('A long story.'));
+  await speak();
   await became('nobody read the sound',() => core.transcribed === 1);
   assert.equal(await plays('A long story.'),true,'a sound interrupted the agent');
   assert.equal((await prompts()).length,2,'a sound without words went to the agent');
+  await speak();
   await became('the words did not go',async () => (await prompts()).length === 3);
   assert.deepEqual((await prompts())[2],[{type:'text',text:MARK + '\n\nLook at the errors'}]);
   await rests();
@@ -160,7 +168,8 @@ const SPOKEN_SECONDS = 40;
 
   // What did not arrive stays in the row of the recording, with the reason, and Try again sends it.
   await settings({words:[{error:'The service is away'},{text:'Again'}]});
-  await start.click();
+  await listens();
+  await speak();
   await at('#dictation').getByText('The service is away').waitFor();
   assert.equal(await row.isVisible(),false);
   await shot('failed');
@@ -183,10 +192,12 @@ const SPOKEN_SECONDS = 40;
 
   // With a judge a pause for thought sends nothing. The complete thought goes in one message with both pieces.
   await settings({judge:{judge:'typesafe'},words:[{text:'Look at'},{text:'the errors'}]});
-  await start.click();
+  await listens();
+  await speak();
   await became('nobody asked the judge',() => core.judged.length === 1);
   await page.waitForTimeout(1500);
   assert.equal((await prompts()).length,4,'a pause for thought sent a message');
+  await speak();
   await became('the complete thought did not go',async () => (await prompts()).length === 5);
   assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
   assert.deepEqual(core.by,Array(2).fill({source:'openai',model:'t'}));
@@ -198,8 +209,10 @@ const SPOKEN_SECONDS = 40;
   const visible = () => at('#chat .bubble:visible').count(),before = await visible();
   await settings({judge:{chime:false},words:[{text:'Look at'},{text:'the errors'}]});
   const tones = await page.evaluate(() => window.tones);
-  await start.click();
+  await listens();
+  await speak();
   await became('the first piece waited',async () => (await prompts()).length === 6);
+  await speak();
   await became('the second piece did not go',async () => (await prompts()).length === 7);
   assert.deepEqual((await prompts()).slice(5).map(([{text}]) => text),['Look at','the errors'].map(words => PIECE + '\n\n' + words));
   assert.equal(await at('#chat').getByText('voice-conversation').count(),0,'the user sees the line for the agent');
@@ -226,7 +239,8 @@ const SPOKEN_SECONDS = 40;
     audio.playbackRate = .1;
     return audio.play();
   });
-  await start.click();
+  await listens();
+  await speak();
   const longer = at('#chat .bubble:visible',{hasText:'Look at the errors and fix them.'});
   await longer.waitFor();
   const player = longer.locator('.joined-sound audio');
@@ -235,6 +249,8 @@ const SPOKEN_SECONDS = 40;
   await player.evaluate(audio => audio.pause());
   await became('the player lacks the new piece',() => player.evaluate((audio,short) => audio.duration > short + 1 && audio.currentTime > 0,short));
   await say('I look at them.');
+  await became('the agent does not speak between the pieces',() => plays('I look at them.'));
+  await speak();
   await at('#chat .bubble:visible',{hasText:'Now the tests.'}).waitFor();
   assert.equal(await visible(),before + 2,'the answer does not part the messages');
   await shot('parted');
@@ -242,12 +258,10 @@ const SPOKEN_SECONDS = 40;
   await page.keyboard.press('Escape');
   // An answer that comes while the user speaks waits. The words of the user make it too early: it does not sound, it does not
   // part the message, and the agent hears of it.
-  await settings({words:[{text:'And now the mugs.'},{text:'Also the plates.'}]});
+  await settings({words:[{text:'And now the mugs.'}]});
   const sent = (await prompts()).length,shown = await visible();
-  await start.click();
-  await state('Listening');
-  // The breath comes before.
-  await page.waitForTimeout(4200);
+  await listens();
+  await speak();
   await became('the user does not speak',() => row.evaluate(row => Number(row.style.getPropertyValue('--voice')) > .3));
   await page.waitForTimeout(300);
   await say('I look at the mugs.');
@@ -286,12 +300,15 @@ const SPOKEN_SECONDS = 40;
   await page.evaluate(() => playApp({op:'join'}));
   await page.evaluate(() => fromApp({type:'agents',message:{op:'ready',agents:[{id:'pi',name:'Pi',options:[],audio:true}],folders:['~'],
     settings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]},extensions:[]}}));
-  await start.click();
+  speak = await giveVoice(app);
+  await listens();
+  await speak();
   await became('the first message of a chat did not go',async () => (await prompts()).length === 1);
   await at('#chat .bubble audio').waitFor();
   assert.equal(await row.isVisible(),true,'the conversation ended with the start of the agent');
   await page.evaluate(() => window.addEntry('empty','speech',{id:'new',text:'Here I am.'}));
   await state('Speaking');
+  await speak();
   await became('the conversation stopped after the first message',async () => (await prompts()).length === 2);
   await shot('new-chat');
   assert.deepEqual(errors,[]);
