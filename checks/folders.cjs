@@ -126,7 +126,7 @@ const {openNative} = require('./lib/native.cjs');
     await key('Enter');
     await fresh.dialog.waitFor({state:'hidden'});
     assert.equal(await tree.locator('#folder-name').innerText(),'/work/api');
-    assert.equal(await tree.locator('#folder-path').innerText(),'','the folder of Automatic stayed');
+    assert.ok(!await tree.locator('#folder-path').isVisible(),'the folder of Automatic stayed');
     await shot(page,'new-project');
     await tree.locator('#folder').click();
     await key('Escape');
