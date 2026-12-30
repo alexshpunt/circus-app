@@ -23,13 +23,13 @@ const iconGrid=(names,draw)=>'<div class="icons">'+names.map(n=>icon(n,draw(n)))
 section('foundations','Foundations','Values that every block takes. Change them in one place and the product and this page follow.',[
   {id:'colors',name:'Colors',note:'Token names from kit.css.',html:()=>swatchCss+Object.entries(colors).map(([name,tokens])=>`<h4>${name}</h4><div class="swatches">${tokens.map(t=>`<div><i style="background:var(${t})"></i>${t.slice(2)}<small>${getComputedStyle(document.documentElement).getPropertyValue(t)}</small></div>`).join('')}</div>`).join('')},
   {id:'chat-colors',name:'Chat and project colors',note:'Eight ready colors. A chat takes 12% over its card, a project 14%.',html:()=>swatchCss+`<div class="swatches" style="color-scheme:light">${Object.entries(sidebar.projectColors).map(([name,c])=>`<div><i style="background:${c}"></i>${name}</div>`).join('')}</div>`},
-  {id:'type',name:'Type',note:'Weight and color show the hierarchy. Size changes rarely.',html:()=>`
-    <div class="kit-stack"><div style="font-size:14px;line-height:20px;font-weight:600">Panel title, 14/20 semibold</div>
-    <div>Body text, 13.2/18.7. Messages, rows, tabs and controls all use it.</div>
-    <div style="font-weight:600">Name in a row, 13.2 semibold</div>
-    <div style="color:var(--muted)">Secondary text, 13.2 muted</div>
-    <div style="font-size:12px;line-height:18px;color:var(--muted)">Small text, 12/18. Session details, menus and hints.</div>
-    <div id="main"><span class="mono">Code: npm run build</span></div></div>`},
+  {id:'type',name:'Type',note:'All text takes one of these styles, as font:var(--font-body). Weight and color show the hierarchy. Do not write a size of your own.',html:()=>`
+    <div class="kit-stack"><div style="font:var(--font-title)">--font-title: title of a panel or a page in it, 14/20 semibold</div>
+    <div style="font:var(--font-body)">--font-body: all other text, 13.2/18.7. Messages, rows, tabs and controls.</div>
+    <div style="font:var(--font-body);font-weight:600">Name in a row: --font-body, semibold</div>
+    <div style="font:var(--font-body);color:var(--muted)">Secondary text, notes and times: --font-body, muted</div>
+    <div style="font:var(--font-small);color:var(--muted)">--font-small: only in tooltips, menus and hints that have it today, 12/18. Not for a new view.</div>
+    <div id="main"><span style="font:var(--font-code)">--font-code: npm run build</span></div></div>`},
   {id:'elevation',name:'Edges and shadows',html:()=>swatchCss+row(
     state('Row and card: raised-edge','<div class="lift" style="box-shadow:var(--raised-edge)"></div>'),
     state('Panel: composer-shadow','<div class="lift" style="box-shadow:var(--composer-shadow)"></div>'),

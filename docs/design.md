@@ -221,6 +221,16 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 - A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
 - The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
 
+## Text styles
+
+All text of the interface takes one of the styles of [kit.css](../src/kit.css), which **Type** in the UI kit shows. A view with sizes of its own looks foreign next to the chat.
+
+- `--font-body` is for all text: messages, rows, tabs, controls, notes and times.
+- `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
+- `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
+- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/`.
+
 ## Gaps and sizes
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.

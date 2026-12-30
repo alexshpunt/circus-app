@@ -13,6 +13,11 @@
   --named-padding: 0 10px 0 7px;
   /* A line that resizes takes the pointer this far on each side. */
   --grip-room: 5px;
+  /* The text styles. All text of the interface takes one of them, and code takes --font-code from chat.css. Weight and color
+     show what is more important, and never a size of its own. */
+  --font-body: 13.2px/18.7px 'Segoe UI', system-ui, sans-serif;
+  --font-title: 600 14px/20px 'Segoe UI', system-ui, sans-serif;
+  --font-small: 12px/18px 'Segoe UI', system-ui, sans-serif;
   --action-icon: 12.8px; /* signs: plus, close, menu, window buttons */
   --icon-size: 16px; /* icons from both sets */
   /* The cursors of Windows are white with a thin line and get lost on the paper. These are dark with a white edge, so they
@@ -200,7 +205,7 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
 kbd { font: 12px "Cascadia Mono", Consolas, monospace; border: 1px solid var(--composer-border); border-radius: 4px; padding: 0 4px; background: var(--bg); }
 
 /* 9 pt text at 110% zoom. */
-#chat { font: 13.2px/18.7px "Segoe UI", system-ui, sans-serif; overflow-wrap: anywhere; }
+#chat { font: var(--font-body); overflow-wrap: anywhere; }
 .turn { position: relative; padding: 0; }
 .u-time, .r-meta { display: flex; color: var(--muted); padding: 20px 0 11px; }
 .u-time { justify-content: flex-end; padding-right: 16px; }

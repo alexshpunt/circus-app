@@ -111,7 +111,7 @@ module.exports.css = `
 .row-menu .path {direction:rtl;text-align:left}
 .row-menu .pop-sep {height:1px;background:var(--divider)}
 .row-menu {width:max-content;min-width:216px;max-width:min(320px,calc(100vw - 12px));padding:4px;border-radius:10px;
-  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text);animation:menu-in 90ms ease-out}
+  font:var(--font-body);color:var(--text);animation:menu-in 90ms ease-out}
 @keyframes menu-in {from {opacity:0}}
 @media (prefers-reduced-motion:reduce) {.row-menu {animation:none}}
 /* The band reaches the edges of the menu and takes the color of the object. Its name never makes the menu wider. */

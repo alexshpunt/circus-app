@@ -19,7 +19,7 @@ module.exports = `
 .drag-ghost {
   position:fixed;z-index:9;pointer-events:none;display:flex;align-items:center;gap:8px;max-width:min(320px,74vw);
   padding:6px 12px;border-radius:6px;background:var(--composer);color:var(--text);
-  box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;
+  box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift);font:var(--font-body);
 }
 .drag-ghost .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .drag-ghost svg {flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}

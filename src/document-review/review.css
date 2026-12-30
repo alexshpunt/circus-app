@@ -1,7 +1,7 @@
 /* Review, Changes, Files and each browser have the same frame. */
 :is(#docChanges,#docFiles,.review-frame) {
   height:100%; min-height:0; container-type:inline-size;
-  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;
+  font:var(--font-body);
 }
 :is(#docChanges,#docFiles,.review-frame):not([hidden]) {display:flex;flex-direction:column}
 .review-bar,.review-bar button {display:flex;align-items:center;gap:6px;white-space:nowrap}
