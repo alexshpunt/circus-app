@@ -64,6 +64,7 @@ module.exports = function startTasks({shared,source,chat,button,paintSteps,kept,
       button.innerHTML = needs.icon('task') + '<span></span>';
       button.lastChild.textContent = name;
       button.title = 'Task of this chat: ' + name;
+      button.setAttribute('aria-label',button.title);
     }
     const next = JSON.stringify(steps());
     if (next !== plan) {

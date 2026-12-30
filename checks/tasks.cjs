@@ -141,7 +141,7 @@ async function checkApp(page) {
   await tell([]);
   await plan.filter({hasText:'Plan of the agent'}).waitFor();
   await page.evaluate(() => tellTasks([],404));
-  await find('#addPane').click();
+  await page.keyboard.press('Control+j');
   await find('#docNew').getByText('Tasks',{exact:true}).click();
   await tab.getByText('has no tasks yet. They show here after its update').waitFor();
   await page.evaluate(() => tellTasks([],500));

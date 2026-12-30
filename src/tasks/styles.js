@@ -64,11 +64,14 @@ module.exports = require('cards').css + `
 .tasks-page .card-empty {margin:0}
 .tasks-view button:disabled {cursor:default}
 
-/* In a narrow window it gives its room to the name of the chat, down to its icon. */
-#taskButton {display:flex;align-items:center;gap:6px;height:32px;min-width:36px;min-height:0;flex:0 1000 auto;max-width:45%;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
+#taskButton {display:flex;align-items:center;gap:6px;height:32px;min-width:0;min-height:0;flex:0 1 auto;max-width:45%;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
 #taskButton[hidden] {display:none}
 #taskButton>.ico,#taskButton>.ico>svg {display:block;flex:none;width:16px;height:16px}
 #taskButton>span:last-child {overflow:hidden;text-overflow:ellipsis}
+/* The tabs of the chats need the room. The name is in the tooltip. */
+@media (max-width:480px) {
+  #taskButton>span:last-child {display:none}
+}
 #taskButton:focus-visible {outline:none}
 #taskButton:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
 `;
