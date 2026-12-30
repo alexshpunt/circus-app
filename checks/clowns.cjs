@@ -8,8 +8,12 @@ const {followOperations,checkOperations} = require('./lib/operations.cjs');
 const errors = [];
 async function shot(page, name) {
   if (!process.env.SHOTS) return;
-  await page.waitForTimeout(500);
-  await page.screenshot({path:`${process.env.SHOTS}/clowns-${name}.png`});
+  const paint = theme => Promise.all([page,appOf(page)].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+  for (const [look,theme] of [['dark','ink'],['light','paper']]) {
+    await paint(theme);
+    await page.waitForTimeout(500);
+    await page.screenshot({path:`${process.env.SHOTS}/clowns-${name}-${look}.png`});
+  }
 }
 async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');
@@ -35,6 +39,10 @@ async function check(page) {
   const before = await faces();
   await dialog.locator('.clown-agents label').last().click();
   assert.notEqual(await faces(),before,'the shape tells the agent');
+  for (const agent of await dialog.locator('.clown-agents label').all()) {
+    await agent.click();
+    await shot(page,'faces-'+(await agent.innerText()).trim().toLowerCase().replaceAll(' ','-'));
+  }
   await dialog.locator('.clown-agents label').first().click();
   await dialog.locator('#clown-model').click();
   const models = dialog.locator('.clown-menu.show');
@@ -99,19 +107,17 @@ async function check(page) {
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const colorScheme of ['light','dark']) {
-      const page = await browser.newPage({viewport:{width:1280,height:1000},colorScheme});
-      page.setDefaultTimeout(8000);
-      page.on('pageerror',error => errors.push(error.stack ?? error.message));
-      await page.goto(pathToFileURL('prototype.html').href+'#projects');
-      try {
-        await check(page);
-      } catch (error) {
-        await shot(page,'failed');
-        throw error;
-      }
-      await page.close();
+    const page = await browser.newPage({viewport:{width:1280,height:1000}});
+    page.setDefaultTimeout(8000);
+    page.on('pageerror',error => errors.push(error.stack ?? error.message));
+    await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    try {
+      await check(page);
+    } catch (error) {
+      await shot(page,'failed');
+      throw error;
     }
+    await page.close();
     assert.deepEqual(errors,[]);
     console.log('A clown gets its panel, its look and its name, and leaves by the archive or for good.');
   } finally {
