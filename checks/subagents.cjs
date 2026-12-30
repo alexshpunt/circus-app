@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const uneven = require('./lib/gaps.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -25,6 +26,7 @@ const stored = [call('old-call'),{sessionUpdate:'agent_message',messageId:'old-a
   const row = name => list.locator('.subagent').filter({hasText:name});
   const tell = (session, ...updates) => page.evaluate(([session,updates]) => updates.forEach(update => window.tell(session,update)),[session,updates]);
   async function looks(name) {
+    assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[]);
     if (!shots) return;
     const take = look => page.screenshot({path:[shots,'subagents-' + name + '-' + look + '.png'].join('/')});
     await take('light');
