@@ -13,6 +13,8 @@ const TELLING_LINE = 50;
 
 // The text of the chats is a string in the page, so a line of a source stands there as part of JSON.
 const embedded = text => JSON.stringify(text).slice(1,-1).replaceAll('<','\\u003c');
+/** The longest piece of a line that is the same in each form. The page has some MB, so one search for it comes before the others. */
+const pieceOf = line => line.match(/[^"\\<\p{Cc}\p{Cs}]+/gu)?.reduce((longest, piece) => piece.length > longest.length ? piece : longest) ?? '';
 const has = (page, line) => [line, embedded(line), embedded(embedded(line))].some(text => page.includes(text));
 
 let documents;
@@ -23,7 +25,7 @@ test('the app has no line of a file with samples', () => {
   const files = readdirSync(new URL('../src/', import.meta.url), {recursive: true}).filter(file => /\.(?:js|css|html)$/.test(file));
   const own = files.filter(file => !Object.hasOwn(standIns, file)).map(read).join('\n');
   const found = Object.keys(standIns).flatMap(file => read(file).split('\n').map(line => line.trim())
-    .filter(line => line.length > TELLING_LINE && !own.includes(line) && has(app,line)).map(line => file + ': ' + line.slice(0,100)));
+    .filter(line => line.length > TELLING_LINE && app.includes(pieceOf(line)) && !own.includes(line) && has(app,line)).map(line => file + ': ' + line.slice(0,100)));
   assert.deepEqual(found, []);
 });
 
