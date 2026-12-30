@@ -46,6 +46,7 @@ function restoreChat(id) {
   if (!item?.parked) return;
   operation('Restore');
   for (const each of [item,...workersOf(item)]) each.parked = false;
+  if (item.closed) takeBack(item);
   reopenAround(item);
   render();
 }
@@ -102,8 +103,8 @@ function updateSession(session, item) {
 function snapshot() {
   if (shell.agents) keepShared();
   function copy({parent,children,...item}) {
-    // A reload would leave a fork without a session.
-    return {...item,children:children.filter(child => !child.forking).map(copy)};
+    // A reload would leave a fork without a session. A closed chat is only a result of the search.
+    return {...item,children:children.filter(child => !child.forking && !child.closed).map(copy)};
   }
   return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
     answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,width:mount.style.width};

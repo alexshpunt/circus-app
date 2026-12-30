@@ -70,15 +70,15 @@ function currentRows() {
   return structuredClone(sharedRows());
 }
 
-// An empty new chat and a fork that has no session yet stay in this window. A launch that failed keeps its row, and so does a
-// new chat that had a draft.
-const isShared = item => !item.gone && (item.type === 'group' || !item.forking && (item.harness || shared.has(item.id) || shell.agents && sharedDraft(item)));
+// An empty new chat, a fork that has no session yet and a chat that the host still calls closed stay in this window. A launch
+// that failed keeps its row, and so does a new chat that had a draft.
+const isShared = item => !item.gone && (item.type === 'group' || !item.forking && !item.closed && (item.harness || shared.has(item.id) || shell.agents && sharedDraft(item)));
 function sharedRows(place = state.root) {
   const parent = place === state.root ? null : place.id;
   return place.children.filter(isShared).flatMap(item => [{id:item.id,parent,...(item.type === 'group' ? projectRow(item) : chatRow(item))},...sharedRows(item)]);
 }
-const projectRow = ({name,path,appearance,parked,closedWith,hidden,lastLaunch}) =>
-  ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,lastLaunch}});
+const projectRow = ({name,path,appearance,parked,closedWith,hidden,private:isPrivate,lastLaunch}) =>
+  ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,private:isPrivate,lastLaunch}});
 function chatRow(item) {
   const {name,harness,appearance,parked,closedWith,hidden,awake,read} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),

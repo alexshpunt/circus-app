@@ -107,21 +107,26 @@ let failed;
   await resumes('shop');
   assert.deepEqual(await resumed(),['shop'],'the agent on the other machine sleeps');
 
-  // The questions stand in the text of the agent. One button sends those that belong together.
+  // The questions stand in the text of the agent. Each has its own button. When all have an answer, each button sends all.
   const chat = find('#chat'),ask = (place, words) => place.locator('.ask',{hasText:words});
   await ask(chat,PAY).waitFor();
   assert.equal(await chat.locator('.ask').count(),3);
   assert.match(await ask(chat,NAME).innerText(),/Until you answer:\s*I write Team/);
-  const both = chat.getByRole('button',{name:'Send 2 answers'});
-  assert.ok(await both.isDisabled());
+  const sendOf = question => ask(chat,question).locator('..').getByRole('button',{name:/^Send/});
+  const sends = async () => (await Promise.all([PAY,PLANS,NAME].map(async question => await sendOf(question).innerText() + (await sendOf(question).isEnabled() ? '' : ' (off)')))).join(', ');
+  assert.equal(await sends(),'Send answer (off), Send answer (off), Send answer (off)');
   await ask(chat,PAY).getByRole('radio',{name:/Ledger/}).click();
-  await chat.locator('button[title="1 question without answer"]').waitFor();
-  assert.ok(await both.isDisabled(),'the answers go only together');
+  assert.equal(await sends(),'Send answer, Send answer (off), Send answer (off)');
   await ask(chat,PLANS).getByRole('checkbox',{name:/Start/}).click();
   await ask(chat,PLANS).getByRole('checkbox',{name:/Pair/}).click();
-  assert.ok(await both.isEnabled());
+  assert.equal(await sends(),'Send answer, Send answer, Send answer (off)');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await looks('chat');
+  await ask(chat,NAME).locator('.answer-input').fill('Trio');
+  assert.equal(await sends(),'Send all 3 answers, Send all 3 answers, Send all 3 answers');
+  await looks('chat-all');
+  await ask(chat,NAME).locator('.answer-input').fill('');
+  assert.equal(await sends(),'Send answer, Send answer, Send answer (off)');
   await keepsAll('#chat');
 
   // The row over the message field goes to the question without an answer.
@@ -343,14 +348,20 @@ let failed;
   // The next one has what the user chose before, and the background question stays.
   assert.equal(await ask(chat,PAY).getByRole('radio',{name:/Ledger/}).getAttribute('aria-checked'),'true');
   await ask(chat,PAY).getByRole('radio',{name:/Webhook/}).click();
-  await chat.getByRole('button',{name:'Send 2 answers'}).click();
+  // The rest of its row comes first.
+  await sendOf(PAY).click();
   await answered('shop',PAY);
+  await marked.filter({hasText:PLANS}).waitFor();
+  assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook`);
+  assert.equal(await inbox.getAttribute('title'),'Inbox: 1 waits for you, 1 when you have time');
+  await sendOf(PLANS).click();
+  await answered('shop',PLANS);
   await marked.filter({hasText:NAME}).waitFor();
   await back.click();
   // The background question still calls the user.
   await needy('Payments');
   await inbox.click();
-  assert.equal((await lastOf('shop')).text,`**${PAY}** Webhook\n\n**${PLANS}** Start, Pair`);
+  assert.equal((await lastOf('shop')).text,`**${PLANS}** Start, Pair`);
   await go(NAME);
   await inbox.filter({hasText:/^1$/}).waitFor({state:'attached'});
 
@@ -534,16 +545,17 @@ let failed;
   await page.keyboard.press('Control+Enter');
   await answered('shop','Wait a day');
   assert.doesNotMatch((await lastOf('shop')).text,/gate/);
-  // The answers of a group go only together. While one is missing, the key goes to its question.
-  const last = () => lastOf('shop').then(({from_user:isUser}) => isUser);
-  await asks('Which lock?','Which key?');
+  // Of several questions, the key sends the one of the user, and all when each has an answer.
+  await asks('Which lock?','Which key?','Which bolt?');
   await choose('Which key?','Blue');
   await page.keyboard.press('Control+Enter');
-  await ask(chat,'Which lock?').locator('[role=radio]:focus').waitFor();
-  assert.equal(await last(),false);
+  await answered('shop','**Which key?** Blue');
+  assert.equal((await lastOf('shop')).text,'**Which key?** Blue');
+  await ask(chat,'Which lock?').getByRole('radio').first().focus();
   await page.keyboard.press('0');
+  await choose('Which bolt?','Red');
   await page.keyboard.press('Control+Enter');
-  await answered('shop','**Which lock?** Not needed\n\n**Which key?** Blue');
+  await answered('shop','**Which lock?** Not needed\n\n**Which bolt?** Red');
 
   // The agent dismisses a question. It leaves the Inbox and the row above the field, and the chat shows why. The user can
   // still answer it, with what they began.

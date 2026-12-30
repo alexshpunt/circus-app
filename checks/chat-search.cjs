@@ -18,6 +18,9 @@ function playHost({TURNS,PART}) {
   const longTurn = n => [`Question ${n}`,`Answer ${n}${n === 3 ? ' about the lighthouse keeper' : ''}${n === 27 ? ' about the **light**house door' : ''}\n\n${filler}`,n === 28 ? BUOY : `Content ${n}${n === 5 ? ' of the rope locker' : ''}`];
   const talks = {
     long:Array.from({length:TURNS},(_,n) => longTurn(n)),
+    // Agents closed these two. The second one closed on an older host.
+    scout:[['Look for a lamp','The harbor shop has a lantern.','catalog']],
+    nameless:[['Count the ropes','There are nine lanterns too.','stock']],
     short:[['When does the ferry go?','At nine, next to the lighthouse.','timetable']]
   };
   const updatesOf = (session, from, to) => talks[session].slice(from,to).flatMap(([user,agent,output],index) => {
@@ -53,8 +56,13 @@ function playHost({TURNS,PART}) {
   const send = message => fromApp({type:'agents',message});
   window.asked = [];
   window.answered = [];
+  window.resumed = [];
+  // The list of the host and the news about it.
+  let closed = [{agent:'pi',session:'scout',time:'2026-01-05T10:00:00Z',title:'Lamp scout',folder:'~',owner:{agent:'pi',session:'long'}},{agent:'pi',session:'nameless',time:'2026-01-04T10:00:00Z',title:null,folder:null,owner:null}];
+  const tellClosed = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],helpers:[],closed:closed.map(({agent,session}) => ({agent,session}))});
   window.playApp = message => {
-    if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~']});
+    if (message.op === 'join') tellClosed();
+    if (message.op === 'closed_chats') send({op:'done',id:message.id,result:closed});
     if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
     if (message.op === 'page') send(window.pageFails ? {op:'error',id:message.id,message:window.pageFails} : {op:'done',id:message.id,result:talks[message.session] ? partOf(message.session,message.before) : {updates:[],before:null}});
     if (message.op === 'chat_in') {
@@ -75,6 +83,11 @@ function playHost({TURNS,PART}) {
     if (method === 'session/list') return line('from_agent',window.listFails ? {id,error:{code:-32000,message:window.listFails}}
       : {id,result:{sessions:[{sessionId:'stored',title:'Lighthouse paint',cwd:params.cwd,updatedAt:'2026-01-04T10:00:00.000Z'},{sessionId:'long',title:'Lighthouse twice',cwd:params.cwd}]}});
     if (method === 'session/resume') {
+      resumed.push(session);
+      if (closed.some(chat => chat.session === session)) {
+        closed = closed.filter(chat => chat.session !== session);
+        tellClosed();
+      }
       const {updates,before} = talks[session] ? partOf(session) : {updates:[],before:null};
       updates.forEach(update);
       update({sessionUpdate:'replay_complete',_meta:{'app.circus/history':{before}}});
@@ -306,6 +319,56 @@ let failed;
     assert.equal(await $('#found [data-again]').count(),0);
     await field.fill('');
 
+    await page.close();
+  }
+  // The chats that agents closed. A look at one starts no agent, and Restore does.
+  {
+    const {page,$,at,field,shot,openChat} = await openPlayed();
+    await openChat(LONG,'long','Question 29');
+    const words = $('#found .word'),results = $('#found .row.topic .name'),quotes = $('#found .hits [data-hit]');
+    const resumed = () => page.evaluate(() => resumed.filter(session => session !== 'long'));
+    await field.fill('lantern');
+    await quotes.nth(1).waitFor();
+    assert.deepEqual(await results.allTextContents(),['Lamp scout','Closed chat']);
+    assert.deepEqual(await words.allTextContents(),['Closed','Closed']);
+    await quotes.first().click();
+    await at('#chat').getByText('The harbor shop').waitFor();
+    assert.equal((await current(at)).text,'lantern');
+    await at('#restoreChat').waitFor();
+    await shot('closed');
+    // The name finds one, but not the word that stands for a name.
+    await field.fill('closed chat');
+    await $('#found .empty').first().waitFor();
+    assert.equal(await results.count(),0);
+    await field.fill('lamp scout');
+    await results.first().waitFor();
+    assert.deepEqual(await results.allTextContents(),['Lamp scout']);
+
+    // It has no row, also not in the archive.
+    await field.fill('');
+    await $('#tree .row',{hasText:LONG}).first().waitFor();
+    assert.equal(await $('#tree .row').filter({hasText:/Lamp scout|Archive/}).count(),0);
+    assert.equal(await page.evaluate(() => JSON.stringify(document.querySelector('iframe').contentWindow.demo.projects.rows()).includes('Lamp scout')),false,'other windows do not get it');
+    assert.deepEqual(await resumed(),[],'a look starts no agent');
+
+    await at('#restoreChat').click();
+    await $('#tree .row').filter({hasText:'Lamp scout'}).waitFor();
+    await page.waitForFunction(() => resumed.includes('scout'));
+    await page.waitForFunction(() => JSON.stringify(document.querySelector('iframe').contentWindow.demo.projects.rows()).includes('Lamp scout'));
+    assert.equal(await at('#chat').getByText('The harbor shop').count(),1);
+
+    // A message brings back the other one.
+    await field.fill('lantern');
+    await quotes.nth(1).waitFor();
+    assert.deepEqual(await words.allTextContents(),['Closed']);
+    await quotes.filter({hasText:'nine lanterns'}).click();
+    await at('#chat').getByText('nine lanterns').waitFor();
+    await at('#input').fill('And now?');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => answered.includes('And now?'));
+    await field.fill('');
+    await $('#tree .row').filter({hasText:'Closed chat'}).waitFor();
+    assert.deepEqual(await resumed(),['scout','nameless'],'each agent starts once');
     await page.close();
   }
   // The address of an agent, from the menu of its chat into the search. Another chat mentions it.

@@ -142,7 +142,10 @@ async function askForSessions(drawn, again = false) {
 }
 /** The sessions with these words in the name or the folder, without those of the chats. The newest is the first. */
 function storedWith(words) {
-  const known = new Set(descendants(state.root).map(item => item.type === 'topic' && shell.sessionOf(item)?.session));
+  const chats = descendants(state.root).filter(({type}) => type === 'topic');
+  // The name of a closed chat finds the chat itself.
+  if (wanted.archive) chats.push(...closedChats().filter(({isNameless}) => !isNameless));
+  const known = new Set(chats.map(chat => shell.sessionOf(chat)?.session));
   return [...lists.values()].flatMap(({sessions}) => sessions)
     .filter(({sessionId,title,folder}) => !known.has(sessionId) && fits((title || 'Untitled session')+' '+folder,words))
     .sort((a,b) => (Date.parse(b.updatedAt) || 0)-(Date.parse(a.updatedAt) || 0));

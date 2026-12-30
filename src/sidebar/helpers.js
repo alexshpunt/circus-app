@@ -28,13 +28,21 @@ function showOwners() {
 const toldOwners = new Map();
 // The host tells which helpers run and which ones an agent closed. The rows of the others stay as they are.
 function showHelpers(helpers, machine, closed) {
+  forgetClosed(machine);
   const place = chat => chat && `${chat.agent}\n${chat.session}`;
   const known = new Map(),gone = new Set(closed.map(place)),leaving = [];
   for (const chat of descendants(state.root)) {
     const session = chat.type === 'topic' && shell.sessionOf(chat);
     if (!session || session.machine !== machine) continue;
-    if (gone.has(place(session)) && !chat.gone) leaving.push(chat);
-    else known.set(place(session),chat);
+    if (chat.closed) {
+      if (isClosedChat(chat)) continue;
+      // Its agent runs again, so the host does not call it closed any more.
+      if (!gone.has(place(session))) shareAgain(chat);
+    } else if (gone.has(place(session)) && !chat.gone) {
+      leaving.push(chat);
+      continue;
+    }
+    known.set(place(session),chat);
   }
   if (leaving.length) takeAway(leaving);
   const isMoved = followOwners(helpers,machine,known,place);

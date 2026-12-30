@@ -313,6 +313,9 @@
       // The stored messages and steps with all these words in sessions: [{agent, session, before}]: [{agent, session, count,
       // places, hits: [{id, from, quote, time}]}], see the README of the host. field: a new search of the same field stops the last one.
       search:search=>ask({op:'search',search}),
+      // All helpers that agents closed, the newest first: [{agent, session, time, title, folder, owner: {agent, session}}]. An
+      // older host does not tell them.
+      closedChats:()=>ask({op:'closed_chats'}),
       // The end of what a terminal of an agent printed, as text.
       output:terminal=>ask({op:'output',terminal}),
       // What fills the context of a session: the parts with their sizes and their text. null if the agent does not tell it.
