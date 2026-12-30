@@ -209,6 +209,8 @@ async function checkReal(page) {
   await tellSpent({_meta: {'app.circus/subscription': true}});
   await shows('At API prices', 'Your subscription covers this. You do not pay this sum.');
   if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-spending$1')});
+  await tellSpent({cumulativeUsage: {...spent.cumulativeUsage, inputTokens: 3657745, cachedReadTokens: 999960}});
+  await shows('3.7M', '1M');
   await tellSpent({cost: {amount: .001, currency: 'USD'}});
   await shows('< $0.01');
   await tellSpent({cost: null});
