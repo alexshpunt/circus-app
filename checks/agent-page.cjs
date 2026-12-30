@@ -22,7 +22,7 @@ const {agent_options:_,...OLD} = NEW;
     page.setDefaultTimeout(8000);
     page.on('pageerror',error => errors.push(error.stack));
     await page.addInitScript(([id,status,settings,news]) => {
-      window.toldNews = news;
+      window.told = {news};
       sessionStorage.setItem('settings',sessionStorage.getItem('settings') ?? JSON.stringify(settings));
       window.loginStatus = status;
       window.installs = {list:['claude','codex','pi','opencode'].map(other => ({id:other,command:'get it',program:other === id ? '/home/ada/bin/' + id : null,version:other === id ? '1.2.3' : null,

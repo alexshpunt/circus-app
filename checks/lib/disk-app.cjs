@@ -138,8 +138,8 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     const send = reply => fromApp({type:'agents',message:{...reply,machine}});
     const line = (session,direction,message) =>
       send({op:'line',agent:agent.id,session,line:{time:new Date().toISOString(),agent:agent.id,direction,message}});
-    // window.toldNews: what the agents said about themselves before the page came.
-    const introduce = () => send({op:'ready',agents:[agent],news:window.toldNews,folders:['~'],settings,extensions,shells});
+    // window.told: what the host knew before the page came, such as {news, helpers}.
+    const introduce = () => send({op:'ready',agents:[agent],folders:['~'],settings,extensions,shells,...window.told});
     const setShells = next => {
       shells = next;
       sessionStorage.setItem('shells',JSON.stringify(shells));
