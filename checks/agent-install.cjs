@@ -88,7 +88,8 @@ const shots = process.env.SHOTS;
   await first.terminalOf('codex');
   await row('codex').getByRole('button',{name:'Cancel'}).click();
   await row('codex').getByRole('button',{name:'Install'}).waitFor();
-  assert.deepEqual(await first.running(),[]);
+  // The row changes first, and the host takes the terminal away after it.
+  await page.waitForFunction(() => !JSON.parse(sessionStorage.getItem('shells')).length);
   await dialog.getByRole('button',{name:'Start a chat'}).click();
   await dialog.waitFor({state:'hidden'});
   // The menu has only what is there.
