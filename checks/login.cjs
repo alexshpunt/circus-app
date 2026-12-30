@@ -48,7 +48,8 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   const wide = await open(1200);
   await wide.send('Move all dates to the new format.');
   await wide.says('Codex needs a login','Your message waits and goes out after the login.');
-  await wide.page.locator('#projects .row.topic .word',{hasText:/^Needs a login$/}).waitFor();
+  await wide.page.locator('#projects .row.topic.s-needs .word',{hasText:/^Needs you$/}).waitFor();
+  await wide.page.locator('#projects .row.topic.s-needs [title$="Needs a login"]').first().waitFor({state:'attached'});
   await wide.shot('need');
   await wide.button('Log in').click();
   await wide.says('Waits for the login in your browser','The page of Codex is open.');
