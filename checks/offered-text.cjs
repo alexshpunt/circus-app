@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {reloadNative} = require('./lib/native.cjs');
+const uneven = require('./lib/gaps.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -66,6 +67,7 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
   await give(TEXT);
   await row.waitFor();
   assert.equal(await value(),OWN);
+  assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[]);
   await looks('own');
   const add = row.getByRole('button',{name:'Add to my text'});
   await add.focus();
