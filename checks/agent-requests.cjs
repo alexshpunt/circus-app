@@ -14,7 +14,10 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
   page.on('pageerror',error => errors.push(error.stack));
   const app = appOf(page),card = app.locator('.ask');
   const ask = (method, params, id) => page.evaluate(message => window.ask('shop',message),{id,method,params:{...(id && {sessionId:'shop'}),...params}});
-  const answers = () => page.evaluate(() => window.answers.splice(0).map(({id,result}) => [id,result]));
+  async function answers() {
+    await page.waitForFunction(() => window.answers.length > 0);
+    return page.evaluate(() => window.answers.splice(0).map(({id,result}) => [id,result]));
+  }
   async function looks(name) {
     if (!shots) return;
     await page.screenshot({path:`${shots}/requests-${name}.png`});

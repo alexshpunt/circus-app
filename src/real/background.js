@@ -39,15 +39,14 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
   function callEntry(id) {
     const call = calls.get(id),command = commandOf(call),name = call.title ?? shortName(call.name) ?? 'Tool';
     return {
-      id,kind:'call',name:command ? '' : name,command:command || name,machine:'',program:'',call:id,
+      id,kind:'call',name:command ? '' : name,command:command ?? '',machine:'',program:'',call:id,
       canStop:!call.end && !!call.capabilities?.cancel,isRunning:!call.end,readOnly:true,began:toClock(call.at),
       ...(call.end && {end:toClock(call.end),outcome:OUTCOMES[call.status] ?? 'stopped'})
     };
   }
   function agentEntry(id) {
-    const {title,description,capabilities,at} = subagents.get(id);
-    const name = title || 'Subagent';
-    return {id,kind:'subagent',name,command:description || name,machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:toClock(at)};
+    const {title,capabilities,at} = subagents.get(id);
+    return {id,kind:'subagent',name:title || 'Subagent',command:'',machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:toClock(at)};
   }
   function knowSubagent(id, at) {
     if (!subagents.has(id)) subagents.set(id,{at});

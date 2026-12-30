@@ -80,7 +80,7 @@ module.exports = function createNames({kit,act}) {
         nameTab(node,nameOf(terminal),isOwn ? kit.icon('terminal') : '');
         chooseTab(node,isCurrent);
         node.dataset.id = id;
-        button.title = isOwn ? 'Your own terminal. The agent does not hear of it.' : command;
+        button.title = isOwn ? 'Your own terminal. The agent does not hear of it.' : command || nameOf(terminal);
         if (dismiss) dismiss.title = isRunning ? 'End this terminal' : 'Close';
         dismiss?.setAttribute('aria-label',dismiss.title);
         button.setAttribute('aria-label',nameOf(terminal) + (isOwn ? ', yours' : '') + (isRunning ? '' : hasFailed(terminal) ? ', failed' : ', ended'));

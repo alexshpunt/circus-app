@@ -190,7 +190,10 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
-    if (message.op === 'send' && !message.message.method) window.answers.push(message.message);
+    if (message.op === 'send' && !message.message.method) {
+      window.answers.push(message.message);
+      return line(askers.get(message.message.id),'to_agent',message.message);
+    }
     if (message.op === 'send' && message.message.method === 'session/cancel') window.cancelled.push(message.message.params.sessionId);
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
@@ -218,7 +221,11 @@ function playApp({reply,extensions,talks:first,part}) {
   };
   window.playApp = answer;
   /** A message of the agent that is no update, such as a request. */
-  window.ask = (session, message) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});
+  const askers = new Map();
+  window.ask = (session, message) => {
+    if (message.id) askers.set(message.id,session);
+    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});
+  };
   window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});
   window.say = (session, words, machine) => {
