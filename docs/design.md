@@ -155,6 +155,8 @@ A menu, a popup or a dialog has a shadow and lies above all other content, also 
 - [modal.js](../src/modal.js) does this for each dialog, and `node src/build.mjs --check` refuses a dialog that opens without it.
 - A card that shows each choice at once, such as the color of a project, keeps the choice, see [the menu of a project](./project-menu.md). [A recording](#comments-on-everything) goes on.
 
+In a row of buttons, the three dots stand after all others, also after those of extensions. A button that acts comes first, and the last one holds what has no button of its own.
+
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
 A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
