@@ -4,7 +4,7 @@ import test from 'node:test';
 import {load} from './load-modules.mjs';
 
 const createConversation = load('real/conversation');
-const {wordsOf,retryStep,countdown} = load('notices/words');
+const {wordsOf,retryStep,countdown} = load('notice/words');
 const {agentOf,fact} = load('agents/state');
 
 const START = Date.parse('2026-01-01T10:00:00Z');

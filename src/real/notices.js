@@ -4,7 +4,7 @@
 //
 // A notice: {at, t, severity, title, text, count, last}. last: the time of the latest one. The one of new tries also has
 // retry: {attempt, limit, until, tries, state}. until: on the clock of the chat. state: waits, answered, failed or ended.
-const {readRetry,isWaiting} = require('notices/words');
+const {readRetry,isWaiting} = require('notice/words');
 
 const EXTENSION_TEXT = 'app.circus/customType';
 const ANSWERS = new Set(['agent_message','agent_message_chunk','agent_thought','agent_thought_chunk','tool_call_update']);

@@ -1,6 +1,6 @@
 // The whole chat as Markdown: the messages, the answers and one line for each step.
 const {faultOf} = require('agents/state');
-const {wordsOf:noticeWords} = require('notices/words');
+const {wordsOf:noticeWords} = require('notice/words');
 const MOST_LETTERS = 200;
 
 /** The text in one line of code, also with backticks in it. */

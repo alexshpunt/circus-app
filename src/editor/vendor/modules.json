@@ -330,8 +330,8 @@
   "agents/failure-words": [
     "../../agents/failure-words.js"
   ],
-  "notices/words": [
-    "../../notices/words.js"
+  "notice/words": [
+    "../../notice/words.js"
   ],
   "real/notices": [
     "../../real/notices.js"

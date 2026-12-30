@@ -1,5 +1,5 @@
 // The row of a notice from the agent, in the chat and in History. It looks like the row of a step, see call-row-styles.js.
-const {wordsOf:noticeWords,isWaiting:waitsForTry,countdown:tryCountdown,counted:countedNotices,retryStep}=require('notices/words');
+const {wordsOf:noticeWords,isWaiting:waitsForTry,countdown:tryCountdown,counted:countedNotices,retryStep}=require('notice/words');
 const isNotice=id=>id[0]==='n';
 const hasOnlyNotices=part=>part.kind==='work'&&part.memberIds.length>0&&part.memberIds.every(isNotice);
 function noticeHtml(notice,index,id,side=false){

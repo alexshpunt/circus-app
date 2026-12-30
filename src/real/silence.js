@@ -1,7 +1,7 @@
 // When nothing came from a working agent, and what it did last. An agent that hangs looks like one that works, so the chat
 // tells since when it is silent. See the states of agents in docs/design.md.
 const {SILENCE} = require('agents/state');
-const {readRetry} = require('notices/words');
+const {readRetry} = require('notice/words');
 
 const EXTENSION_TEXT = 'app.circus/customType';
 const MINUTE = 60_000;
