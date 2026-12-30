@@ -6,7 +6,7 @@ const edit = {kind:'edit',path:'src/prices.js',before:'export const rounding = 1
 const test = {kind:'run',command:'node --test',output:text(['✔ keeps the total','✔ rounds to cents']),exit:0,ms:640};
 const step = (t, name, action) => ({t,name,durationMs:action.ms,exit:action.exit,actions:[action]});
 const OWN = [step('09:16:12','read',read),step('09:16:15','edit',edit),step('09:16:19','bash',test)];
-const SCRIPT = [{t:'09:16:12',name:'codemode',durationMs:663,actions:[read,edit,test],
+const SCRIPT = [{t:'09:16:12',name:'codemode',durationMs:663,open:true,actions:[read,edit,test],
   source:"await edit('src/prices.js', text => text.replace('rounding = 1', 'rounding = 0.01'));\nreturn bash('node --test');"}];
 
 /** agents: gives [{id, name, codemode}] of this machine. codemode: whether the agent can work so. stepHtml: draws a step of the chat. */
@@ -20,7 +20,7 @@ module.exports = function createCodemodeSettings({source,agents,stepHtml,harness
     <p class="nowhere"></p>`;
   const rows = box.querySelector('ul'),place = box.querySelector('[data-place]'),nowhere = box.querySelector('.nowhere');
   const steps = (name, list) => `<div class="work-list">${list.map((step,index) => stepHtml(step,'sample-'+name,index)).join('')}</div>`;
-  const looks = createExamples({label:'The same work in the chat',place:'chat',width:300,options:() => [
+  const looks = createExamples({label:'The same work in the chat',place:'chat',width:400,options:() => [
     {value:false,name:'Own tools',html:steps('own',OWN)},
     {value:true,name:'Scripts',html:steps('script',SCRIPT)}
   ]});
@@ -39,7 +39,7 @@ module.exports = function createCodemodeSettings({source,agents,stepHtml,harness
     rows.hidden = place.hidden = !isThere;
     nowhere.textContent = isThere ? '' : isOld ? 'This needs a newer Circus Core.' : 'No agent on this machine can work with scripts. They need Linux or WSL.';
     if (!isThere) return;
-    const html = able.map(({id,name}) => `<li><label class="settings-switch"><input type="checkbox" data-agent="${esc(id)}"><span class="who">${harnessIcon(id)}<span>${esc(name)}</span></span></label></li>`).join('');
+    const html = able.map(({id,name}) => `<li><label class="settings-switch settings-agent"><input type="checkbox" data-agent="${esc(id)}"><span class="who">${harnessIcon(id)}<span>${esc(name)}</span></span></label></li>`).join('');
     if (rows.shown !== html) rows.innerHTML = rows.shown = html;
     const on = able.filter(({id}) => chosen.includes(id));
     for (const field of rows.querySelectorAll('input')) field.checked = chosen.includes(field.dataset.agent);
