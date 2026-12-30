@@ -1,6 +1,7 @@
 // The journal of a session becomes the turns of the chat. Run: node --test checks/real-conversation.test.mjs
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { chat,text } from './lib/told-chat.mjs';
 import { load } from './load-modules.mjs';
 
 const createConversation = load('real/conversation');
@@ -8,23 +9,6 @@ const {readPatch} = load('real/patch');
 const {readOptions} = load('real/options');
 const {unwrapCommand} = load('real/shell');
 const splitParts = load('work-group/parts');
-
-const START = Date.parse('2026-01-01T10:00:00Z');
-const text = value => ({type:'text',text:value});
-function chat(options) {
-  const conversation = createConversation({folder:'/work/app',...options});
-  let seconds = 0;
-  const line = (direction, message) => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction,message});
-  return {
-    conversation,
-    page:message => line('to_agent',message),
-    agent:message => line('from_agent',message),
-    update:(sessionUpdate, fields) => line('from_agent',{method:'session/update',params:{update:{sessionUpdate,...fields}}}),
-    prompt:(id, value, mode) => line('to_agent',{id,method:'session/prompt',params:{prompt:[text(value)],...(mode && {_meta:{'app.circus/delivery':mode}})}}),
-    exit:() => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction:'host',text:'Exited: exit status: 1'}),
-    lose:() => conversation.take({time:new Date(START + 1000 * seconds++).toISOString(),direction:'host',text:'Lost the connection to the keeper (session s1)'})
-  };
-}
 
 test('a message, a command and the reply make one turn',() => {
   const {conversation,update,prompt} = chat();
@@ -505,7 +489,7 @@ test('a picture goes to the agent as a block and comes back as the same attachme
   assert.deepEqual(await pictures.toContent('No picture'),[text('No picture')]);
 
   const conversation = createConversation({showPicture:pictures.show});
-  conversation.take({time:new Date(START).toISOString(),direction:'to_agent',message:{id:'p1',method:'session/prompt',params:{prompt}}});
+  conversation.take({time:'2026-01-01T10:00:00Z',direction:'to_agent',message:{id:'p1',method:'session/prompt',params:{prompt}}});
   assert.equal(conversation.turns[0].user,message);
   // A page that did not send the picture gets an attachment for it.
   const other = new Map(),shown = load('real/pictures')({assets:other,save:(key,asset) => other.set(key,asset)}).show(prompt[0]);

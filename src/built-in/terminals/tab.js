@@ -6,7 +6,7 @@ const createOwnTabs = require('./own-tabs');
 const createNames = require('./names');
 const createWork = require('./work');
 const createTyped = require('./typed');
-const {nameOf} = require('./text');
+const {nameOf,countText} = require('./text');
 
 const TICK = 1000;
 // The colors and other signs of the program in its output.
@@ -189,7 +189,7 @@ module.exports = function createTab(circus, look) {
       if (!all.length) return;
       const list = all.map(nameOf).join(', '),row = Object.assign(document.createElement('button'),{type:'button',className:'view-row term-call',title:'Open Terminals: ' + list});
       row.innerHTML = kit.icon('terminal') + '<span></span><small></small>' + kit.goto;
-      row.querySelector('span:not(.ico)').textContent = all.length === 1 ? '1 terminal' : all.length + ' terminals';
+      row.querySelector('span:not(.ico)').textContent = countText(all);
       row.querySelector('small').textContent = list;
       row.addEventListener('click',show);
       place.append(row);

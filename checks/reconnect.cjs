@@ -35,7 +35,7 @@ function playAgent() {
     update({sessionUpdate:'replay_complete'});
     if (['Busy','Asks'].includes(session)) update({sessionUpdate:'state_update',state:'running'});
     if (session === 'Asks') line(session,'from_agent',{id:'ask',method:'session/request_permission',params:{sessionId:session,
-      title:'Run a command?',subject:{toolCall:{toolCallId:'c1',title:'npm test'}},options:[{optionId:'yes',name:'Allow',kind:'allow_once'}]}});
+      title:'Run a command?',subject:{type:'tool_call',toolCall:{toolCallId:'c1',title:'npm test',kind:'execute'}},options:[{optionId:'yes',name:'Allow',kind:'allow_once'}]}});
   }
   function playApp(message) {
     if (message.op === 'join') send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~']});

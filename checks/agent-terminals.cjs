@@ -298,6 +298,38 @@ let failed;
   assert.deepEqual(await keys(),[]);
   await say('one more\n');
   await printed(screen,'one more');
+  // Tools and subagents run on in the background too. Only the agent knows which of them it can stop.
+  const watch = {sessionUpdate:'tool_call_update',toolCallId:'watch',name:'watch_build',title:'Watch the build',kind:'other'};
+  const list = [{type:'terminal',terminalId:'tests'},{type:'tool_call',toolCallId:'watch'},{type:'subagent',sessionId:'review'}];
+  const works = (...items) => ({sessionUpdate:'state_update',state:'running',background:items});
+  const output = text => ({type:'content',content:{type:'text',text}});
+  await tell({...watch,status:'in_progress',content:[output('Step 1 passed')]},
+    {sessionUpdate:'subagent_update',sessionId:'review',title:'Reviewer',description:'Reads the diff',capabilities:{cancel:{}}},works(...list));
+  await names.getByRole('tab',{name:'Watch the build'}).click();
+  await printed(screen,'Step 1 passed');
+  assert.match(await row.innerText(),/3 in the background\s*npm test, Watch the build, Reviewer/);
+  const halt = foot.getByRole('button',{name:'Stop',exact:true});
+  assert.equal(await halt.count(),0,'the agent permits no stop');
+  await tell({...watch,capabilities:{cancel:{}}},{sessionUpdate:'tool_call_content_chunk',toolCallId:'watch',content:output('Step 2 passed')});
+  await printed(screen,'Step 2 passed');
+  await halt.waitFor();
+  assert.ok(await screen.locator('.term-command').isHidden(),'a tool without a command shows none');
+  await looks('background');
+  const {length:stops} = await page.evaluate(() => stopped);
+  await halt.focus();
+  await page.keyboard.press('Enter');
+  await foot.getByText(/^Stopping…/).waitFor();
+  await page.waitForFunction(stops => stopped.length > stops,stops);
+  assert.deepEqual((await page.evaluate(() => stopped)).slice(stops),['watch']);
+  await tell({...watch,status:'cancelled'},works(list[0],list[2]));
+  await foot.getByText(/^stopped · /).waitFor();
+  await foot.getByRole('button',{name:'Clear'}).click();
+  await names.getByRole('tab',{name:'Reviewer'}).click();
+  await halt.click();
+  await page.waitForFunction(() => cancelled.length > 0);
+  assert.deepEqual(await page.evaluate(() => cancelled),['review']);
+  await tell(works(list[0]));
+  await names.getByRole('tab',{name:'Reviewer'}).waitFor({state:'detached'});
   // With free room next to them all names show in full, also one that is only a little longer than a short one.
   await tell(terminal('final','node listen.mjs',{name:'listen-final'}),terminal('lantern','node listen.mjs',{name:'listen-lantern9'}),runs('running','tests','final','lantern'));
   await names.getByRole('tab',{name:'listen-lantern9'}).click();

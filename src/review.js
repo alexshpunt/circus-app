@@ -7,7 +7,7 @@ function phase(){
   if(connecting)return statusText.startsWith('Connected')?'Sending':'Connecting';
   if(home)return statusText.startsWith('Connection timed')?'Launch failed':$('input').value?'Draft':'Start';
   if(t?.fault)return t.fault==='exit'?'Agent exited':'Connection lost';
-  if(t?.waits)return t.waits.command?'Waiting for permission':'Waiting for answer';
+  if(t?.waits)return t.waits.answers?'Waiting for answer':'Waiting for permission';
   if(t?.quiet)return 'Silent';
   if(compaction)return 'Compacting';
   if(t?.notice==='Stopped.'&&!t.compactions?.length)return 'Stopped';

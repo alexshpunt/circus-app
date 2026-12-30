@@ -163,6 +163,8 @@ module.exports = function createConversation(options) {
     /** The place before the replay when it does not meet what the chat shows. */
     get gap() { return next && !next.replays ? next.before : undefined; },
     isReplaying:() => !!next,
+    /** Returns each answer once that the agent must get without the user: {id, result}. */
+    takeOwed:() => [next,current].flatMap(reader => reader?.owed.splice(0) ?? []),
     /** The turn of a message or a step. Nothing when its part is not loaded. */
     turnOf:id => current.items().find(([known]) => known === id)?.[1].turn,
     /** Where the agent works, as it told last. */
@@ -205,6 +207,7 @@ module.exports = function createConversation(options) {
       current.exited = past.exited;
       current.heard = past.heard ?? current.heard;
       current.folder = past.folder;
+      current.owed.push(...past.owed);
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
       current.audio = past.audio ?? current.audio;

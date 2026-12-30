@@ -7,7 +7,8 @@ function toDuration(ms) {
   return minutes ? minutes + ' min' : seconds + ' s';
 }
 /** A terminal that somebody stopped has no exit code. One of the user leaves the list then, so there it is a crash. */
-const outcomeOf = ({exit,isOwn}) => exit !== undefined ? 'exit ' + exit : isOwn ? 'failed' : 'stopped';
+const outcomeOf = ({exit,isOwn,outcome}) => outcome ?? (exit !== undefined ? 'exit ' + exit : isOwn ? 'failed' : 'stopped');
+const hasFailed = ({exit,outcome}) => !!exit || outcome === 'failed';
 
 /** now: the time of the chat. isStopping: the user pressed Stop, and the terminal still runs. */
 function factsOf(terminal, now, isStopping) {
@@ -16,4 +17,8 @@ function factsOf(terminal, now, isStopping) {
   return [isOwn && 'Yours',state,machine,toDuration((isRunning ? now : end) - began)].filter(Boolean).join(' · ');
 }
 
-module.exports = {nameOf,factsOf};
+/** Not all work in the background is a terminal: kind names the other work. */
+const stopWords = ({kind}) => kind ? 'Stop' : 'Stop this terminal';
+const countText = list => list.some(({kind}) => kind) ? list.length + ' in the background' : list.length === 1 ? '1 terminal' : list.length + ' terminals';
+
+module.exports = {nameOf,factsOf,hasFailed,stopWords,countText};

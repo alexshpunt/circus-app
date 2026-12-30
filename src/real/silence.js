@@ -17,7 +17,7 @@ const wholeMinutes = ms => Math.floor(ms / MINUTE) * 60;
 
 /**
  * session.heard: the time of the last news, on the clock of the journal. It is in the future while the agent makes a pause
- * that it told. isApart(update): the update is about a terminal in the background, which runs also when the agent hangs.
+ * that it told. isApart(update): the update is about work in the background, which goes on also when the agent hangs.
  */
 module.exports = function createSilence({session,isApart}) {
   return {

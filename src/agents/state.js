@@ -49,12 +49,17 @@ function fact(agent, {awake = true,unread = false} = {}) {
   if (!awake) return 'Asleep. A message wakes the agent.';
   // The sidebar has no room for a command.
   if (agent.state === 'working') return doing({...agent,step:agent.task});
-  if (agent.state === 'needs') return agent.waits.command ? 'Asks for permission' : ASKS;
+  if (agent.state === 'needs') return isPermission(agent.waits) ? 'Asks for permission' : ASKS;
   if (agent.state === 'failed') return agent.fault;
   return unread ? 'Finished, not read yet' : '';
 }
+/** Any other request of the agent is a question with answers. */
+const isPermission = waits => !waits.answers;
 function news(agent) {
-  if (agent.state === 'needs') return agent.waits.command ? 'Asks to run: ' + agent.waits.command : agent.waits.text;
+  if (agent.state === 'needs') {
+    const {text,command,about} = agent.waits;
+    return command ? 'Asks to run: ' + command : [text,about].filter(Boolean).join(' · ');
+  }
   return agent.fault || '';
 }
 module.exports = {agentOf,isSilent,shown,mostUrgent,word,doing,fact,news,minutes,faultOf,ASKS,SILENCE};
