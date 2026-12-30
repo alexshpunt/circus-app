@@ -191,6 +191,8 @@ async function checkApp(page) {
   await openChat(page,{title:'Shop',session:'shop',folder:'/home/ada/shop'});
   await app.locator('#chat .reply').first().waitFor();
   const tell = (...facts) => page.evaluate(facts => tellMemory(...facts),facts);
+  // The stand-in is not there yet when the page asks for the first time.
+  await tell({catalogs:[],records:[]});
   await openView(app,'Memory');
   await row('Personal').waitFor();
   assert.deepEqual(await tree.locator('bdi').allTextContents(),['Recent changes','Personal']);
