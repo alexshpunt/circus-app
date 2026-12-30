@@ -10,8 +10,11 @@ const levelOf = questions => isPassed(questions) ? 2 : questions.some(({urgent})
 const byUrgency = (one, other) => one.level - other.level || isPassed(one.questions) - isPassed(other.questions)
   || String(one.questions[0].at).localeCompare(String(other.questions[0].at));
 
-/** chats, storage: from the half in the window. changed(): runs after each change. */
-module.exports = function createStore({chats,storage,changed}) {
+/**
+ * chats, storage: from the half in the window. changed(): runs after each change. wayFrom(group): when the user goes on to
+ * another question after this answer, a function that goes there.
+ */
+module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}) {
   // heard: the messages of each chat as JSON. known: what they say, {open: [[question]], closed: [{question, answer}]}.
   const known = new Map(),heard = new Map();
   const answers = new Map(),sending = new Set(),faults = new Map();
@@ -67,6 +70,9 @@ module.exports = function createStore({chats,storage,changed}) {
   const count = group => group.questions.filter(question => isAnswered(answerOf(question))).length;
   /** How many questions of the group still need an answer. The answers go only together. */
   const missing = group => group.questions.length - count(group);
+
+  /** Whether the user still answers questions in this chat. A dropped one does not count, or it would hold the chat for ever. */
+  const hasMore = ({id,chat}) => known.get(chat).open.some(([{key,isDropped}]) => key !== id && !isDropped && !sending.has(key));
 
   const closedOf = chat => known.get(chat)?.closed ?? [];
   const clearedKey = chat => JSON.stringify(['cleared',chat]);
@@ -147,19 +153,19 @@ module.exports = function createStore({chats,storage,changed}) {
       setCleared(chat,clearedOf(chat).filter(one => one !== id));
     },
     describe:chats.describe,
-    /** Shows the question in its chat, also when that chat is not open yet. */
-    async goTo({chat,key}) {
+    /** Shows the question in its chat, also when that chat is not open yet. starts: the keys go to its form. */
+    async goTo({chat,key}, {starts = false} = {}) {
       await chats.open(chat);
-      target = {chat,key};
+      target = {chat,key,starts};
       changed();
     },
-    /** The key of the question where this chat must go now. Only once. */
+    /** The question where this chat must go now, as {key, starts}. Only once. */
     takeTarget(chat) {
       // A new chat has no ID yet, and it is not the target when there is none.
       if (!target || target.chat !== chat) return;
-      const {key} = target;
+      const {key,starts} = target;
       target = undefined;
-      return key;
+      return {key,starts};
     },
     isSending:({id}) => sending.has(id),
     /** Why the last try to send failed, or undefined. */
@@ -171,19 +177,28 @@ module.exports = function createStore({chats,storage,changed}) {
       change(question,{skip:false,picked:picked.includes(label) ? others : question.options.map(option => option.label).filter(item => item === label || others.includes(item))});
     },
     skip:question => change(question,{skip:!answerOf(question).skip}),
-    /** getWords(): {key: the comments of this question as Markdown}. The answers stay when they do not arrive. */
-    async send(group, getWords = async () => ({})) {
+    /**
+     * getWords(): {key: the comments of this question as Markdown}. The answers stay when they do not arrive. isHere():
+     * whether the user still waits at the form. Only then they go on to the next question.
+     */
+    async send(group, getWords = async () => ({}), isHere = () => true) {
       const {id,chat,questions} = group;
       if (sending.has(id) || !groups.includes(group) || missing(group)) return;
       // A message of the user can end the questions while the pictures of the comments load.
-      const given = questions.map(answerOf);
+      const given = questions.map(answerOf),goOn = wayFrom(group),stays = !!goOn || hasMore(group);
+      let hasArrived = false,isSent = false;
+      function arrive() {
+        if (!hasArrived && isHere()) goOn?.();
+        hasArrived = true;
+      }
       sending.add(id);
       faults.delete(id);
       changed();
       try {
         const words = await getWords();
         const message = buildMessage(questions,questions.map(({key},index) => ({...given[index],words:words[key]})));
-        await chats.write(chat,message);
+        await chats.write(chat,message,{stays,queued:arrive});
+        isSent = true;
         for (const question of questions) sent.set(question.key,{at:question.at,answer:findAnswer(question,message,questions) ?? NO_ANSWER});
         if (heard.has(chat)) known.set(chat,readChat(chat));
       } catch (error) {
@@ -191,6 +206,7 @@ module.exports = function createStore({chats,storage,changed}) {
       }
       sending.delete(id);
       collect();
+      if (isSent) arrive();
     }
   };
 };

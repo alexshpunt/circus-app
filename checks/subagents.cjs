@@ -28,9 +28,10 @@ const stored = [call('old-call'),{sessionUpdate:'agent_message',messageId:'old-a
     if (!shots) return;
     const take = look => page.screenshot({path:[shots,'subagents-' + name + '-' + look + '.png'].join('/')});
     await take('light');
-    await page.emulateMedia({colorScheme:'dark'});
+    const paint = theme => Promise.all([page,app].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+    await paint('ink');
     await take('dark');
-    await page.emulateMedia({colorScheme:'light'});
+    await paint('paper');
     await page.setViewportSize({width:480,height:850});
     await take('narrow');
     await page.setViewportSize({width:1280,height:850});

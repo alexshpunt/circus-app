@@ -1,4 +1,4 @@
-// The line below the composer, the context segment of its plate and the Context panel.
+// The line below the composer, the context segment of its plate and the section Context of the tab Usage.
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('./lib/browser.cjs');
@@ -96,7 +96,7 @@ async function checkGauge(page) {
 async function checkPanel(page) {
   const app = appOf(page);
   const chip = app.locator('#contextChip');
-  const panel = app.locator('#docContext');
+  const panel = app.locator('#usageContext');
   const part = name => panel.locator('[data-key=' + name + ']>summary');
   const open = async title => {
     await app.locator('#projects').getByTitle(new RegExp('^Open ' + title + '( · |$)')).click();
@@ -156,7 +156,7 @@ async function checkReal(page) {
   const app = appOf(page);
   await app.locator('#chat', {hasText: 'Hi'}).waitFor();
   const tellTotal = used => page.evaluate(used => tell('baker', {sessionUpdate: 'usage_update', used, size: 200000}), used);
-  const chip = app.locator('#contextChip'), panel = app.locator('#docContext');
+  const chip = app.locator('#contextChip'), panel = app.locator('#usageContext');
 
   // An older host knows only the total.
   await tellTotal(10000);
@@ -193,8 +193,33 @@ async function checkReal(page) {
   await panel.getByText('4.0% used').waitFor();
   assert.equal(await chip.innerText(), '4%');
 
+  // The tokens and the sum of the whole chat. Only with an API key the sum is a cost.
+  const spending = app.locator('#usageSpending');
+  const spent = {cost: {amount: .264, currency: 'USD'}, cumulativeUsage: {totalTokens: 117500, inputTokens: 116300, cachedReadTokens: 72500, outputTokens: 1200}};
+  const tellSpent = fields => page.evaluate(fields => tell('baker', {sessionUpdate: 'usage_update', used: 8000, size: 200000, ...fields}), fields);
+  const shows = async (...lines) => {
+    for (const line of lines) await spending.getByText(line, {exact: true}).waitFor();
+  };
+  await shows('Pi does not report the tokens and the cost of a chat.');
+  await tellSpent(spent);
+  await shows('At API prices', 'Pi does not say if a subscription covers this sum.');
+  assert.match(await spending.innerText(), /Input\s+116\.3k\s+of it from the cache\s+72\.5k\s+Output\s+1\.2k\s+At API prices\s+\$0\.26/);
+  await tellSpent({_meta: {'app.circus/subscription': false}});
+  await shows('Cost', 'The agent reports this sum. The account of the API key pays it.');
+  await tellSpent({_meta: {'app.circus/subscription': true}});
+  await shows('At API prices', 'Your subscription covers this. You do not pay this sum.');
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-spending$1')});
+  await tellSpent({cumulativeUsage: {...spent.cumulativeUsage, inputTokens: 3657745, cachedReadTokens: 999960}});
+  await shows('3.7M', '1M');
+  await tellSpent({cost: {amount: .001, currency: 'USD'}});
+  await shows('< $0.01');
+  await tellSpent({cost: null});
+  await shows('Pi does not report the cost.');
+  await tellSpent(spent);
+
   await page.setViewportSize({width: 420, height: 800});
   await panel.waitFor();
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-narrow$1')});
   assert.ok(await panel.evaluate(view => view.scrollWidth <= view.clientWidth), 'the rows are wider than the tab');
 }
 

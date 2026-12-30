@@ -9,10 +9,10 @@ export const answer = (messageId, value) => ({sessionUpdate:'agent_message',mess
 export const cursor = (cursorId, position, messageId, ability = 'fork') => ({sessionUpdate:'cursor_update',cursorId,anchor:{type:'message',messageId,position},capabilities:{[ability]:{}}});
 /**
  * real: what the chat saved, {session, fork, unsent}. page(before): the updates of a part of the history. replay: what the
- * agent tells again. journal(session): the lines from before the page. more: answers to other requests. facts: what the agent can do. Returns what the chat did,
+ * agent tells again. past: the lines of the journal from before. changed(): the chat has to be drawn. more: answers to other requests. facts: what the agent can do. Returns what the chat did,
  * say(direction, message) and sayIn(session, direction, message, time), which also speaks for a subagent.
  */
-export function openChat(real, {page,replay,more = {},facts = {},journal = () => []}) {
+export function openChat(real, {page,replay,more = {},facts = {},past = [],changed = () => {}}) {
   const asked = [],failures = [],problems = [],metas = [],state = {harness:'claude',folder:'~',model:'',level:''},agent = {id:'claude',options:[],...facts};
   const listeners = new Map();
   let chat;
@@ -42,7 +42,7 @@ export function openChat(real, {page,replay,more = {},facts = {},journal = () =>
       return page(before,session);
     },
     notify:(harness, method, params) => asked.push([method,params]),
-    history:async (harness, session) => ({lines:journal(session),since:new Date().toISOString()}),
+    history:async (harness, session) => ({lines:session === real.session ? past : [],since:new Date().toISOString()}),
     async request(harness, method, params) {
       await undefined;
       if (params._meta) metas.push(params._meta);
@@ -52,7 +52,7 @@ export function openChat(real, {page,replay,more = {},facts = {},journal = () =>
   };
   chat = createRealChat({links:link,saved:real.session,children:real.children,fork:real.fork,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
     pictures:{toContent:async value => [text(value)]},
-    ui:{changed() {},stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message)}});
+    ui:{changed,stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message)}});
   const texts = () => chat.conversation.turns.flatMap(turn => [turn.user,...turn.responses.map(response => response.text)]);
   return {chat,asked,metas,failures,problems,answers,texts,say,sayIn};
 }
