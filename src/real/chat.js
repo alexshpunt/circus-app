@@ -271,15 +271,18 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
     await setOptions();
   }
   // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
+  // Returns the last message of the old one, also when the user wrote it meanwhile.
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
     const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
+    const text = conversation.turns.at(-1)?.user;
     conversation.beginAgain();
     // The old conversation is gone from here on. After a failure the message goes back to the composer.
     connect(() => enter(sessionId)).catch(() => {});
+    return text;
   }
   // The agent copies the session of the source up to the place. It works on there meanwhile.
   async function makeFork(setup) {
@@ -574,9 +577,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],s
         const isFirst = after === 'send' && !conversation.before && conversation.turns.filter(turn => !hasOnlyNotices(turn)).length === 1;
         if (isFirst) {
           // Pi keeps a session only after its first answer, so nobody can open this one again.
-          const text = turn.user;
-          await beginAgain();
-          return send(text);
+          return send(await beginAgain());
         }
         await ask('session/close');
         conversation.exited = true;

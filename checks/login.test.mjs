@@ -152,6 +152,18 @@ test('an agent that reads the account only at its start gets a new process',asyn
   assert.deepEqual(prompts,['Count the mugs','And the plates']);
 });
 
+test('a message from the start of the new process is not lost',async () => {
+  const {real,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
+  await real.send('Count the mugs');
+  real.login.act('again');
+  const sent = real.send('And the plates');
+  account.isThere = true;
+  await sent;
+  await settled();
+  assert.equal(prompts.at(-1),'Count the mugs\n\nAnd the plates');
+  assert.equal(real.conversation.turns.length,1);
+});
+
 test('a second message before the login goes out with the first one',async () => {
   const {real,prompts,account} = chat();
   await real.send('Count the mugs');
