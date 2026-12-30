@@ -138,13 +138,13 @@ Most checks play the agent. [real-agents](../checks/real-agents.cjs) runs [every
 
 - Circus Core has the version that [core.mjs](../src/real/core.mjs) asks for, so the check also shows that this version is new enough. The version of Pi is in [real-tools.cjs](../checks/lib/real-tools.cjs).
 - The first run on a machine downloads both into `~/.cache/circus-checks`. `CHECKS_TOOLS` names another folder.
-- Each scenario has a home, a core and a window of its own. At the end all of its processes stop. It needs Linux.
+- Each scenario has a home, a core and a window of its own, so [three play at the same time](../checks/lib/scenarios.cjs). At the end all of its processes stop. It needs Linux.
 
 [core-update](../checks/core-update.cjs) uses the same parts with a Circus Core from before this version. Its release does not come at first. The chats work, and the update comes during the work of an agent. The list of the window goes to the core only after it.
 
 [shared-list](../checks/shared-list.cjs) uses the same parts with a second app: another page with a watcher and a profile of its own on the same core. It checks that both show the same projects, chats, drafts, comments and questions.
 
-CI runs all of them on GitHub for each push to `develop`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). There the font is Selawik, which has the letter widths of Segoe UI. The browser, the packages of the system, the font, Circus Core and Pi come from the cache of GitHub, see [checks-tools](../.github/actions/checks-tools/action.yml). Only the first run after a change of a version or of the machine image downloads them, because a download can hang or fail. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
+CI runs all of them on GitHub for each push to `develop`, for each pull request and every night, see [ci.yml](../.github/workflows/ci.yml). Six machines share the browser checks. [parts.mjs](../checks/lib/parts.mjs) divides them by the times in `checks/lib/times.json`, so that all machines end at about the same time. A new check needs no entry. When one part takes much longer than the others, read the times of the last green run again with `node checks/times.mjs`. There the font is Selawik, which has the letter widths of Segoe UI. The browser, the packages of the system, the font, Circus Core and Pi come from the cache of GitHub, see [checks-tools](../.github/actions/checks-tools/action.yml). Only the first run after a change of a version or of the machine image downloads them, because a download can hang or fail. If a night fails, [nightly.yml](../.github/workflows/nightly.yml) opens an issue with the label `nightly`, and the GitHub intake service of the owner sends an email, also for a night without a run. The next night that passes closes the issue. The same report reads the nightly run of Circus Core.
 
 ### The Windows program
 
