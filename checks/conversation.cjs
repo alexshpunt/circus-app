@@ -306,6 +306,9 @@ const SPOKEN_SECONDS = 40;
   await became('the first message of a chat did not go',async () => (await prompts()).length === 1);
   await at('#chat .bubble audio').waitFor();
   assert.equal(await row.isVisible(),true,'the conversation ended with the start of the agent');
+  // An agent needs seconds for its first answer. An answer in the moment before the sidebar knows the new session stays silent.
+  await became('the sidebar does not know the session of the new chat',() => page.evaluate(() =>
+    [...frames.keys()].find(frame => frame.projects).projects.rows().some(({fields}) => fields.session === 'empty')));
   await page.evaluate(() => window.addEntry('empty','speech',{id:'new',text:'Here I am.'}));
   await state('Speaking');
   await speak();
