@@ -10,6 +10,7 @@ const {isRequest,readRequest} = require('real/requests');
 const {logUnread} = require('real/messages');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
+const {writeMarkdown} = require('real/content');
 const attachedFile = require('message/attached-file');
 const voiceText = require('speech/voice-text');
 
@@ -262,7 +263,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       texts.set(id,entry = {turn,item});
       replied = kind === 'responses';
     }
-    const text = textOf(content);
+    const text = (kind === 'responses' ? writeMarkdown : textOf)(content);
     entry.item.text = whole ? text : entry.item.text + text;
     // A last part can come after the end of the work.
     if (begins && entry.turn === last()) work(last());
@@ -280,9 +281,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     for (const [name,line] of Object.entries(lines)) if (!isInside || !step[name]) step[name] = line;
     return step;
   }
-  function takeNote(name, text) {
+  function takeNote(name, content) {
     if (!last()) startTurn('');
-    last().tools.push(steps.note(name,text,now));
+    last().tools.push(steps.note(name,content,now));
   }
   function takeCall(update) {
     const call = steps.updateCall(update,now);
@@ -414,7 +415,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     user_message_chunk:({messageId,content}) => takeUserMessage(messageId,messageOf(content)),
     agent_message({messageId,content,_meta}) {
       const extension = _meta?.[EXTENSION_TEXT];
-      if (extension) takeNote(extension,textOf(content ?? []));
+      if (extension) takeNote(extension,content ?? []);
       else takeText('responses',messageId,content ?? [],true);
     },
     agent_message_chunk:({messageId,content}) => takeText('responses',messageId,content),
@@ -429,8 +430,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     replay_complete:endReplay,
     cursor_update:session.cursors.take,
     session_rewound:rewind,
-    plan_update:session.plans.take,
-    plan_removed:session.plans.remove,
+    // The plans of the journal can take the place of these.
+    plan_update:update => session.plans.take(update),
+    plan_removed:update => session.plans.remove(update),
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
     usage_update({used,size}) { if (size) session.usage = {used:used ?? 0,size}; },

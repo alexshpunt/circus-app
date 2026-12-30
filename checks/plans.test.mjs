@@ -73,8 +73,13 @@ test('a reload reads the plans from the journal',() => {
   const isNew = [line({id:'n1',method:'session/new',params:{cwd:'/work/app'}},'to_agent'),line({id:'n1',result:{sessionId:'s1'}})];
   // The journal can also begin in the middle of the session.
   for (const lines of [[...isNew,...work],work]) {
-    const {conversation} = chat();
+    const {conversation,update} = chat();
     conversation.takePast(lines);
     assert.deepEqual(shown(conversation),[['a','ci']]);
+    // The work goes on in the chat.
+    update('plan_update',items('a','completed','completed'));
+    assert.deepEqual(shown(conversation),[['a','cc']]);
+    update('plan_removed',{planId:'a'});
+    assert.deepEqual(shown(conversation),[]);
   }
 });

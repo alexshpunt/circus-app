@@ -2,7 +2,7 @@
 // the agent, so only this one sees a fault between the parts.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
@@ -459,6 +459,39 @@ const scenarios = {
     await app.locator('#queued').getByRole('button',{name:'Send now'}).click();
     await chat.answered('I count nine plates.');
     assert.deepEqual(model.asked,['How many mugs?','And plates?']);
+  },
+
+  async 'the lines of an extension stay after a reload, and a removed one does not come back'({page,app,chat,model,home,reload}) {
+    const place = path.join(home,'.pi/agent/extensions');
+    mkdirSync(place,{recursive:true});
+    writeFileSync(path.join(place,'lines.ts'),`export default pi => {
+      pi.on('session_start',(event, {ui}) => {
+        ui.setStatus('stock','Stock: 12 mugs');
+        ui.setStatus('door','Door: open');
+        ui.setWidget('boxes',['Boxes · 2 found','  the red one']);
+        ui.setWidget('labels',['Labels']);
+      });
+      pi.on('agent_end',(event, {ui}) => {
+        ui.setStatus('door',undefined);
+        ui.setWidget('labels',undefined);
+        ui.setStatus('stock','Stock: 11 mugs');
+      });
+    };`);
+    model.answer('How many mugs?','There are twelve mugs.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const looks = async () => {
+      await app.locator('.extension-status button',{hasText:'Stock: 11 mugs'}).waitFor();
+      await app.locator('.extension-widget',{hasText:'the red one'}).waitFor();
+      assert.equal(await app.locator('.extension-status button',{hasText:'Door'}).count(),0);
+      assert.equal(await app.locator('.extension-widget').count(),1);
+    };
+    await looks();
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-lines.png'});
+    await reload();
+    await chat.answered('There are twelve mugs.');
+    await looks();
   },
 
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {

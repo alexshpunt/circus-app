@@ -14,13 +14,17 @@ function isLow(media,width,height) {
   return !!width && wide * height / width > MOST_HIGH + 1;
 }
 
+// The agent can give a file without a path, see given.js.
+const addressOf = ({found,given}) => given ? {copies:'Copy the address',copy:() => given.address()} : {copies:'Copy the path',copy:() => found.path};
+
 /**
- * `found` is the file, `name` what the agent calls it, `words` what the agent says about it. steps, render: see index.js.
+ * `found` is the file, `name` what the agent calls it, `words` what the agent says about it.
+ * given: only for a file without a path, {address()}. steps, render: see index.js.
  * A kind gives {range, note, copies, copy(), weight, view(box)}. For the view see insert.js. rows: the lines of the whole file.
  */
 const KINDS = {
-  folder:({found}) => ({copies:'Copy the path',copy:() => found.path}),
-  unknown:({found,size}) => ({range:sizeText(size),copies:'Copy the path',copy:() => found.path}),
+  folder:addressOf,
+  unknown:facts => ({range:sizeText(facts.size),...addressOf(facts)}),
 
   picture({url,words,name,frame,width,picture}) {
     picture.alt = words || name.split('/').at(-1);
@@ -33,11 +37,11 @@ const KINDS = {
       return {element:create('div',{className:'embed-media'},image),isCut:() => isLow(image,image.naturalWidth,image.naturalHeight)};
     }};
   },
-  film:({url,words,name,found}) => ({copies:'Copy the path',copy:() => found.path,view() {
+  film:({url,words,name,...file}) => ({...addressOf(file),view() {
     const film = create('video',{controls:true,preload:'metadata',src:url,ariaLabel:words || name});
     return {element:create('div',{className:'embed-media'},film),isCut:() => isLow(film,film.videoWidth,film.videoHeight)};
   }}),
-  sound:({url,words,name,found}) => ({copies:'Copy the path',copy:() => found.path,view:() =>
+  sound:({url,words,name,...file}) => ({...addressOf(file),view:() =>
     ({element:create('div',{className:'embed-media'},create('audio',{controls:true,preload:'metadata',src:url,ariaLabel:words || name})),isCut:() => false})}),
 
   markdown({text,all,render}) {

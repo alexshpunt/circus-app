@@ -214,6 +214,7 @@ module.exports = function createConversation(options) {
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
       current.audio = past.audio ?? current.audio;
+      past.plans.keep(current.plans);
       current.plans = past.plans;
     },
     /** The end of the conversation from our own history. */

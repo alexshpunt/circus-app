@@ -17,7 +17,7 @@ const contextReport=(()=>{
   }
   return function contextReport(){
     if(!real)return sampleReport();
-    const {report,isReading}=real.context(!!panels?.shows('docContext')),usage=real.usage()??{used:0};
+    const {report,isReading}=real.context(!!panels?.shows('docUsage')),usage=real.usage()??{used:0};
     const parts=report&&readParts(report),limit=report?.size??usage.size;
     // Pi does not know the total between a compaction and its next answer.
     const used=report?report.used??total(parts):usage.used;
