@@ -7,7 +7,7 @@ const limitsSection=(()=>{
   const owner=view.querySelector('h3 small');
   let painted;
   function meterHtml(meter){
-    const {name,percent,resetsAt}=meter,now=clock.now(),time=resetsAt&&timeText(resetsAt,now);
+    const {name,percent,resetsAt}=meter,time=resetsAt&&timeText(resetsAt,Date.now());
     const reset=time?`<small>Resets ${time.includes(',')?'on':'at'} ${time}</small>`:'';
     return `<div class="meter ${limitClass(meter)}"><span id="limit-${esc(meter.poolId+'-'+meter.meterId)}">${esc(name)}</span><span>${Math.round(percent)}%</span>
       <div class="track" aria-hidden="true"><i style="width:${Math.min(100,percent)}%"></i></div>${reset}</div>`;
