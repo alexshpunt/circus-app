@@ -287,8 +287,8 @@ async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talk
   await page.addInitScript(playApp,played);
   if (session) await reload(page);
 }
-const openChat = (page,{title,session,folder,machine,model,agent = 'pi'}) => page.evaluate(({title,session,folder,machine,model,agent}) =>
-  runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:agent,folder,...(machine && {machine}),...(model && {model})}}),
-{title,session,folder,machine,model,agent});
+const openChat = (page,{title,session,folder,machine,agent = 'pi'}) => page.evaluate(({title,session,folder,machine,agent}) =>
+  runner.openStored(document.querySelector('iframe').contentWindow,{title,real:{session},state:{harness:agent,folder,...(machine && {machine})}}),
+{title,session,folder,machine,agent});
 
 module.exports = {createDisk,openWithDisks,openChat};

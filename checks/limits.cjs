@@ -19,7 +19,7 @@ async function checkProviders(browser) {
   await page.clock.install({time:NOW});
   await openWithDisks(page,{talks:{baker:talk,miller:[...talk,{from_user:false,text:'I am Miller.',time:NOW.toISOString()}]},disks:{'':createDisk(FOLDER,{})}});
   const app = appOf(page),limits = app.locator('#usageLimits'),chat = app.locator('#chat');
-  const openBaker = () => openChat(page,{title:'Baker',session:'baker',folder:FOLDER,model:'claude/large'});
+  const openBaker = () => openChat(page,{title:'Baker',session:'baker',folder:FOLDER});
   const poolOf = (id, name, percent) => ({...poolsWith(percent)[0],poolId:`${id}/plan`,_meta:{'app.circus/provider':{id,name}}});
   const shows = async (name, percent) => {
     await limits.locator('h3',{hasText:new RegExp(`${name}, for all chats$`)}).waitFor();
@@ -37,7 +37,9 @@ async function checkProviders(browser) {
   await openBaker();
   await chat.filter({hasText:'Hi'}).waitFor();
   await page.evaluate(() => tell('baker',{sessionUpdate:'usage_update',used:48000,size:200000}));
+  await choose('baker','claude/large');
   await app.locator('#contextChip').click();
+  await limits.getByText('This agent does not report its limits.').waitFor();
   await page.evaluate(pools => tellNews('quota/status_update',{pools}),[poolOf('claude','Claude',100),poolOf('codex','Codex',34)]);
   await shows('Claude',100);
   if (shots) await page.screenshot({path:`${shots}/limits-provider.png`});
@@ -51,9 +53,10 @@ async function checkProviders(browser) {
   await chat.getByText('Limit until 18:40.',{exact:true}).waitFor();
 
   // The chat of the other provider has no wait, because nothing there is used up.
-  await openChat(page,{title:'Miller',session:'miller',folder:FOLDER,model:'codex/small'});
+  await openChat(page,{title:'Miller',session:'miller',folder:FOLDER});
   await chat.filter({hasText:'I am Miller.'}).waitFor();
   await page.evaluate(() => tell('miller',{sessionUpdate:'usage_update',used:2000,size:200000}));
+  await choose('miller','codex/small');
   if (!await limits.isVisible()) await app.locator('#contextChip').click();
   await shows('Codex',34);
   await failOnLimit('miller');
