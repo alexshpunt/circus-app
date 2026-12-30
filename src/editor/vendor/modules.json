@@ -119,6 +119,9 @@
   "color-picker": [
     "../../panels/color-picker.js"
   ],
+  "field-row": [
+    "../../field-row.js"
+  ],
   "chevron": [
     "../../chevron.js"
   ],
