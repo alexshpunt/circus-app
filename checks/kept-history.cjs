@@ -42,10 +42,10 @@ function playAgent({SESSION,TURNS,PART}) {
     {sessionUpdate:'agent_message',messageId:'xa',content:text('A container has it.')}
   ].map((update,second) => ({...update,_meta:{'app.circus/time':new Date(2025,11,12,9,0,second).toISOString()}}))};
 
-  const versions = [{since:timeOf(0,0),changed:[],missing:[]},{since:timeOf(5,0),changed:[{kind:'tool',name:'browser'}],missing:[]},{since:timeOf(27,0),changed:[{kind:'file',name:'AGENTS.md'},{kind:'tool',name:'history'}],missing:[]}];
+  const versions = [{since:timeOf(0,0),changed:[],missing:[]},{since:timeOf(5,0),changed:[{kind:'tools',name:'browser'}],missing:[]},{since:timeOf(27,0),changed:[{kind:'files',name:'AGENTS.md'},{kind:'tools',name:'history'}],missing:[]}];
   const changes = {
-    [timeOf(5,0)]:[{kind:'tool',name:'browser',before:'Opens pages',after:null}],
-    [timeOf(27,0)]:[{kind:'file',name:'AGENTS.md',before:'The database uses port 1.',after:'The database uses port 5432.'},{kind:'tool',name:'history',before:null,after:'Searches the chats.'}]
+    [timeOf(5,0)]:[{kind:'tools',name:'browser',before:'Opens pages',after:null}],
+    [timeOf(27,0)]:[{kind:'files',name:'AGENTS.md',before:'The database uses port 1.',after:'The database uses port 5432.'},{kind:'tools',name:'history',before:null,after:'Searches the chats.'}]
   };
   const send = message => fromApp({type:'agents',message});
   const line = (direction, message) => send({op:'line',agent:'pi',session:SESSION,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
@@ -58,8 +58,8 @@ function playAgent({SESSION,TURNS,PART}) {
   };
   window.changePrompt = () => {
     const since = timeOf(29,0);
-    versions.push({since,changed:[{kind:'skill',name:'write-tests'}],missing:['tools']});
-    changes[since] = [{kind:'skill',name:'write-tests',before:null,after:'Use it for tests.'}];
+    versions.push({since,changed:[{kind:'skills',name:'write-tests'}],missing:['tools']});
+    changes[since] = [{kind:'skills',name:'write-tests',before:null,after:'Use it for tests.'}];
     line('host',{jsonrpc:'2.0',method:'_circus/prompt_changed',params:{sessionId:SESSION}});
   };
   window.playApp = message => {
@@ -147,6 +147,10 @@ function playAgent({SESSION,TURNS,PART}) {
     await shoot(page,'failed');
     await chat.locator('.history-bar [data-show-all]').click();
     await count.getByText('33 steps',{exact:true}).waitFor();
+
+    // The turns that came later stand before the first number.
+    await chat.locator('#chat a',{hasText:'an older one'}).click();
+    await step('make old').and(chat.locator('[open]')).waitFor();
 
     // A found step opens its chat, which is closed and in no row.
     await searched.locator('.history-hit',{hasText:'npm test'}).click();

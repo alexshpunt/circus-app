@@ -35,14 +35,14 @@ function start(versions) {
   const told = {versions,asked:[],drawn:0};
   const prompts = createPrompts({read:async () => ({versions:told.versions}),changed:() => {told.drawn++},async changesOf(since) {
     told.asked.push(since);
-    return [{kind:'file',name:'AGENTS.md',before:'port 1',after:'port 2'},{kind:'tool',name:'history',before:null,after:'Searches'}];
+    return [{kind:'files',name:'AGENTS.md',before:'port 1',after:'port 2'},{kind:'tools',name:'history',before:null,after:'Searches'}];
   }});
   return {told,prompts};
 }
 const turnAt = number => ({at:AT+number*60_000,tools:[]});
 
 test('a change stands once in the turn that had it',async () => {
-  const {told,prompts} = start([{since:minute(0),changed:[]},{since:minute(5),changed:[{kind:'file',name:'AGENTS.md'}]}]);
+  const {told,prompts} = start([{since:minute(0),changed:[]},{since:minute(5),changed:[{kind:'files',name:'AGENTS.md'}]}]);
   await prompts.load();
   const turns = [turnAt(0),turnAt(4),turnAt(9)];
   assert.deepEqual(prompts.place(turns,false),[turns[1]]);
@@ -57,7 +57,7 @@ test('a change stands once in the turn that had it',async () => {
   assert.deepEqual([told.asked.length,told.drawn],[1,1],'the host was asked again for the same change');
 });
 test('a change before the loaded part waits for its turn',async () => {
-  const {prompts} = start([{since:minute(1),changed:[{kind:'file',name:'AGENTS.md'}]}]);
+  const {prompts} = start([{since:minute(1),changed:[{kind:'files',name:'AGENTS.md'}]}]);
   await prompts.load();
   const turns = [turnAt(4)];
   assert.deepEqual(prompts.place(turns,true),[]);

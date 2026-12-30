@@ -54,7 +54,7 @@ async function showFound(id){
     else await new Promise(done=>setTimeout(done,100));
   }
   const {step,response}=placeIn(turn,id),{number}=row(turn);
-  if(step!==undefined)return showHistoryStep(number+'-'+step);
+  if(step!==undefined)return showHistoryStep(number,step);
   const answer=row(turn).querySelectorAll('.response')[response];
   if(answer)showPlace(answer);
   else showMessage(row(turn));
