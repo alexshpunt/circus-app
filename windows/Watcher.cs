@@ -46,8 +46,8 @@ internal sealed partial class Watcher : IDisposable
             var info = place switch
             {
                 AgentPlace.Wsl wsl => InWsl(wsl),
-                AgentPlace.Windows => OnWindows(await NodeProgram.Find(() =>
-                    Report("Circus downloads Node.js, which the agents need. This happens only once."))),
+                AgentPlace.Windows => OnWindows(await Task.Run(() => NodeProgram.Find(() =>
+                    Report("Circus downloads Node.js, which the agents need. This happens only once.")))),
                 _ => throw new InvalidOperationException("The chats of this Circus are in WSL, but it does not know where. Start it with its shortcut on the desktop, or install it again.")
             };
             var next = Process.Start(info)!;
@@ -151,7 +151,7 @@ internal sealed partial class Watcher : IDisposable
         lock (gate)
         {
             if (op == "join") isJoined = true;
-            if (process != null) Write(JsonSerializer.Serialize(message));
+            if (process != null && !disposed) Write(JsonSerializer.Serialize(message));
             known = problem;
         }
         if (known == null) return;
