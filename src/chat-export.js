@@ -1,5 +1,6 @@
 // The whole chat as Markdown: the messages, the answers and one line for each step.
 const {faultOf} = require('agents/state');
+const {withoutGiven} = require('embeds/given');
 const MOST_LETTERS = 200;
 
 /** The text in one line of code, also with backticks in it. */
@@ -45,7 +46,7 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
     const rows = [
       ...(turn.messages ?? []).map(item => ({item,name:'Message from ' + [item.name,item.address && `(${item.address})`].filter(Boolean).join(' '),text:[item.word,item.text].filter(Boolean).join('\n\n')})),
       ...(turn.tools ?? []).map(item => ({item,name:agent,text:lineOf(item),isStep:true})),
-      ...(turn.responses ?? []).map(item => ({item,name:agent,text:item.text}))
+      ...(turn.responses ?? []).map(item => ({item,name:agent,text:withoutGiven(item.text)}))
     ].map(row => ({...row,time:timeOf(turn,row.item)})).sort((a,b) => a.time - b.time);
     for (const {name,text,isStep} of rows) add(name,text,isStep);
     if (turn.reply !== undefined) add(agent,turn.reply);
