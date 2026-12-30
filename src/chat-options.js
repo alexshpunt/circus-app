@@ -1,80 +1,30 @@
-// The three dots next to the button of the side panel: the card with the settings of this chat. Each section belongs to a
-// part of Circus: the width of the text, or an extension such as the voice. Extensions also add rows above them, which do
-// something in this chat.
+// The parts of the card under the name of a chat that Circus and its extensions add: the width of the text, the voice, and
+// actions such as Export…. The card itself is panels/chat-settings.js.
 
 /**
- * button: opens the card. isMenu(node): whether the node is in a menu that a section opened, which lies outside the card.
- * closeMenus(): closes them. rows(): [{name, run}], the rows of extensions, each time the card opens. Returns {add(section), place()}. A section is {title, scope, box, paint}. scope: which
- * chats it changes, or a function that tells it. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
+ * place: the element for the settings. actions: the one for the buttons, with the own ones of Circus. rows(): [{name, run}],
+ * the actions of extensions, each time the card opens. leave(): closes the card.
+ * isMenu(node): whether the node is in a menu that a section opened, which lies outside the card. closeMenus(): closes them.
+ * Returns {add(section), paint(), paintScopes(), isMenu, closeMenus}. A section is {title, scope, box, paint}. scope: which chats it
+ * changes, or a function that tells it. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
  */
-module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
-  const card = document.createElement('section'),actions = document.createElement('div'),sections = new Map();
-  // The right edge of the open card.
-  let end;
-  card.className = 'chat-options';
-  card.hidden = true;
-  card.tabIndex = -1;
-  card.setAttribute('role','dialog');
-  card.setAttribute('aria-label',button.title);
-  card.append(actions);
-  document.body.append(card);
-  button.innerHTML = require('more-icon');
+module.exports = function createChatOptions({place,actions,rows,leave,isMenu,closeMenus}) {
+  const sections = new Map();
+  let shown = [];
 
-  /**
-   * Ends with its button, so it stays over the chat. A real web page in the side panel would cover it. A width of the text
-   * can move the button to the right. The card stays then, because the user tries the widths one after the other.
-   */
-  function place() {
-    if (card.hidden) return;
-    for (const {name} of sections.values()) name();
-    const {right,bottom} = button.getBoundingClientRect(),{width} = card.getBoundingClientRect();
-    end = Math.min(end,right);
-    require('at-pointer')(card,{x:end - width,y:bottom});
-  }
   function paintActions() {
-    actions.replaceChildren(...rows().map(({name,run}) => {
-      const row = Object.assign(document.createElement('button'),{type:'button',className:'pop-row',title:name});
-      row.append(Object.assign(document.createElement('span'),{className:'name',textContent:name}));
-      row.onclick = () => {
+    for (const button of shown) button.remove();
+    shown = rows().map(({name,run}) => {
+      const button = Object.assign(document.createElement('button'),{type:'button',title:name,textContent:name});
+      button.onclick = () => {
         leave();
         run();
       };
-      return row;
-    }));
-    actions.hidden = !actions.children.length;
+      return button;
+    });
+    actions.prepend(...shown);
   }
-  function open() {
-    paintActions();
-    for (const {paint} of sections.values()) paint?.();
-    card.hidden = false;
-    end = Infinity;
-    button.setAttribute('aria-expanded','true');
-    place();
-    card.focus({preventScroll:true});
-  }
-  function close() {
-    if (card.hidden) return;
-    card.hidden = true;
-    button.setAttribute('aria-expanded','false');
-    closeMenus();
-  }
-  function leave() {
-    close();
-    button.focus();
-  }
-  button.onclick = () => {if (card.hidden) open(); else close()};
-  document.addEventListener('pointerdown',({target}) => {
-    if (!card.contains(target) && !button.contains(target) && !isMenu(target)) close();
-  });
-  // A press in another page of the window, such as the sidebar.
-  window.addEventListener('blur',close);
-  window.addEventListener('resize',place);
-  card.addEventListener('keydown',event => {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    event.stopPropagation();
-    leave();
-  });
+  const paintScopes = () => {for (const {name} of sections.values()) name()};
   return {
     add({title,scope,box,paint}) {
       const part = document.createElement('div');
@@ -83,25 +33,32 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
       part.firstChild.append(title,chats);
       name();
       part.append(box);
-      actions.after(part);
+      place.prepend(part);
       sections.set(part,{paint,name});
       return () => {
         sections.delete(part);
         part.remove();
-        place();
       };
     },
-    place
+    paint() {
+      paintActions();
+      paintScopes();
+      for (const {paint} of sections.values()) paint?.();
+    },
+    paintScopes,isMenu,closeMenus
   };
 };
 module.exports.css = `
-.chat-options {position:fixed;z-index:40;box-sizing:border-box;width:336px;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;padding:12px;border-radius:11px;
-  background:linear-gradient(var(--rim),transparent 48px) var(--composer);box-shadow:var(--composer-shadow),var(--shadow);font-size:13.2px;line-height:19px;outline:none}
-.chat-options>:not([hidden])~div {margin-top:12px;padding-top:12px;border-top:1px solid var(--divider)}
-.chat-options>div>.pop-row {width:calc(100% + 16px);height:30px;margin:0 -8px}
-.chat-options h2 {margin:0 0 10px;font-size:13.2px;line-height:19px;font-weight:600}
-.chat-options h2 span {font-weight:400;color:var(--muted)}
-.chat-options .button-plate {--plate-gap:0px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
-.chat-options .button-plate>button {height:32px}
-.chat-options .button-plate>[aria-pressed=true] {font-weight:600}
+#chatSections>div,#chatActions {padding-top:12px;border-top:1px solid var(--divider)}
+#chatSections {display:grid;gap:12px}
+#chatSections:empty {display:none}
+#chatSections h2 {margin:0 0 10px;font-size:13.2px;line-height:19px;font-weight:600}
+#chatSections h2 span {font-weight:400;color:var(--muted)}
+#chatSections .button-plate {--plate-gap:0px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#chatSections .button-plate>button {height:32px}
+#chatSections .button-plate>[aria-pressed=true] {font-weight:600}
+#chatActions {display:flex;flex-wrap:wrap;gap:8px}
+#chatActions>button {min-height:32px;padding:0 12px;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge);cursor:pointer}
+#chatActions>button:hover {background:var(--raised-hover)}
+#chatActions>button:active {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 `;

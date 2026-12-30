@@ -1,7 +1,7 @@
-// Click the chat title to rename the chat or give it an icon and a color.
-// Changes show in the header and the sidebar at once. Cancel restores them.
+// The card under the name of the chat: its name, its icon and its color, then the settings of chat-options.js.
+// Changes show in the header and the sidebar at once. Cancel restores the name, the icon and the color.
 const createIconPicker=require('icon-picker'),createColorChoice=require('color-choice'),createCardActions=require('card-actions');
-module.exports=function createChatSettings({$,Pop,session}){
+module.exports=function createChatSettings({$,Pop,session,options}){
   const style=document.createElement('style');
   style.textContent=require('chat-settings/styles');
   document.head.append(style);
@@ -42,7 +42,9 @@ module.exports=function createChatSettings({$,Pop,session}){
     update();
     name.value=kept.title||session.unnamed();
     resetName.disabled=!kept.named;
+    options().paint();
     panel.hidden=false;
+    panel.scrollTop=0;
     button.setAttribute('aria-expanded','true');
     session.shown(true);
     name.focus();
@@ -52,6 +54,7 @@ module.exports=function createChatSettings({$,Pop,session}){
     if(panel.hidden)return;
     panel.hidden=true;
     button.setAttribute('aria-expanded','false');
+    options().closeMenus();
     session.shown(false);
     session.save();
   }
@@ -95,11 +98,9 @@ module.exports=function createChatSettings({$,Pop,session}){
     if(event.key==='Escape')cancel();
     else apply();
   };
-  document.addEventListener('pointerdown',event=>{
-    if(!panel.contains(event.target)&&!button.contains(event.target))close();
-  },true);
-  document.addEventListener('focusin',event=>{
-    if(!panel.contains(event.target)&&event.target!==button)close();
-  });
-  return {open,paint,toggle,available:()=>button.getClientRects().length>0};
+  // A menu of a setting lies outside of the card.
+  const isOutside=node=>!panel.hidden&&!panel.contains(node)&&!button.contains(node)&&!options().isMenu(node);
+  document.addEventListener('pointerdown',({target})=>{if(isOutside(target))close()},true);
+  document.addEventListener('focusin',({target})=>{if(isOutside(target))close()});
+  return {open,close,paint,toggle,available:()=>button.getClientRects().length>0};
 };

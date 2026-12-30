@@ -16,13 +16,13 @@ exports.css = `
 .tab-row::-webkit-scrollbar {display:none}
 .tab {
   --plate-top:3px;--plate-height:26px;
-  position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;flex:0 1 auto;
+  position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;flex:0 1000 auto;
   min-width:min-content;max-width:100%;height:39px;padding-bottom:6px;border:1px solid transparent;border-bottom:0;
   color:var(--ink-secondary);font:13.2px/18px 'Segoe UI',system-ui,sans-serif;
 }
-/* In a short row the names of the others get shorter. This one does only when it is longer than the row. */
+/* A name is whole while the row has room. Then the names of the others get shorter first, and this one after them. */
 .tab${chosen} {
-  flex-shrink:0;border-color:var(--sidebar-rule);border-radius:8px 8px 0 0;
+  flex-shrink:1;border-color:var(--sidebar-rule);border-radius:8px 8px 0 0;
   background:var(--tab-under,var(--bg));box-shadow:inset 0 1px var(--rim);color:var(--tab-ink,var(--text));
 }
 /* With several panes only one tab has the keys. */
@@ -44,9 +44,10 @@ exports.css = `
 .tab.tab>[role=tab]:disabled {cursor:default}
 .tab :is(.ico,svg,img) {display:block;flex:none;width:16px;height:16px}
 .tab bdi {flex:0 1 auto;min-width:max-content;overflow:hidden;text-align:left;text-overflow:ellipsis}
-.tab bdi.long {min-width:0;max-width:150px}
+.tab bdi.long {min-width:0}
 /* Never wider than the name needs. The row does not count such a minimum in its own width, and would scroll next to free room. */
 .tab:has(.long) {min-width:calc-size(max-content,min(size,112px,100%))}
+.tab${chosen}:has(.long) {min-width:calc-size(max-content,min(size,216px,100%))}
 /* The name keeps the width of its bold form, so that a choice moves nothing. */
 .tab bdi::after {content:attr(data-name);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .tab${chosen} bdi {font-weight:600}

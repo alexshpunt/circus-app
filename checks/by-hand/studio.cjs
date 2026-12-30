@@ -111,7 +111,7 @@ let circus;
     assert.equal(await view.locator('.card-empty').count(),0,'the view shows a fault');
   };
   const menu = async name => {
-    await app.locator('#chatOptions').click();
+    await app.locator('#paneTitle').click();
     if (name) await app.getByText(name).click();
   };
   const popup = app.locator('.review-thread:visible');

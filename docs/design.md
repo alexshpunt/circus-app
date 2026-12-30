@@ -50,7 +50,9 @@ What the user said stands in italics below the player, because it is a reading o
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.
+A press on the name of a chat opens one card with everything about this chat: its name, icon and color, then its settings, then **Export…** and the actions of extensions. The user asked for one place in place of a second card under three dots. The heading of each setting says if it applies to **this chat** or to **all chats**.
+
+- **Cancel** and **Apply** stand right below the color, because they belong to the name, the icon and the color. A setting applies at once and has no way back but another choice.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -190,7 +192,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A tab has a cross only when it can close. A terminal of the agent has none.
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
-- In a short row the long names of the other tabs get shorter. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
+- A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
 - A chat alone has only its name, as a button for its settings, because there is nothing to choose.
 
 ## Cursors

@@ -1,4 +1,4 @@
-// The three dots of a chat: its own voice and its own transcriber, which leave the other chats as they are.
+// The card under the name of a chat: its own voice and its own transcriber, which leave the other chats as they are.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -53,7 +53,7 @@ function createVoice() {
   await openChat(page,{title:'News',session:'news',folder:FOLDER});
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),side = page.locator('#projects');
-  const dots = at('#chatOptions'),card = at('.chat-options'),menu = at('.pop.choice.show'),rows = menu.locator('.pop-list .pop-row');
+  const title = at('#paneTitle'),card = at('#chatSections'),menu = at('.pop.choice.show'),rows = menu.locator('.pop-list .pop-row');
   const field = name => card.getByRole('button',{name,exact:true}),note = name => card.locator('.chat-field').filter({hasText:name}).locator('small');
   const until = async (what, test) => {
     for (let tries = 0; tries < 60; tries++) {
@@ -85,7 +85,7 @@ function createVoice() {
   // Until the chat is loaded, the window shows the one before it with the same buttons.
   await at('#paneTitle').filter({hasText:'Shop'}).waitFor();
   // A chat without a choice of its own follows the settings.
-  await dots.click();
+  await title.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
   await shows('Transcribed by','GPT Transcribe','As in Settings · $0.27 per hour');
   await shot('card');
@@ -94,15 +94,15 @@ function createVoice() {
   await answered();
   Object.assign(voice.speech,{voice:'olga'}).models[1].isOpen = true;
   voice.texts.services[0].model = 'gpt-next';
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await shows('Voice','olga','As in Settings · $0.03 per minute');
   await shows('Transcribed by','gpt-next','As in Settings');
   await answered();
   voice.speech.voice = 'nikolay';
   voice.texts.services[0].model = 'gpt';
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
   await shows('Transcribed by','GPT Transcribe','As in Settings · $0.27 per hour');
   await saysWith('shop',undefined,undefined);
@@ -151,10 +151,10 @@ function createVoice() {
   await shows('Voice','Nobody speaks','Only this chat');
   await page.keyboard.press('Escape');
   await card.waitFor({state:'hidden'});
-  assert.ok(await dots.evaluate(node => node === node.getRootNode().activeElement));
+  assert.ok(await title.evaluate(node => node === node.getRootNode().activeElement));
   await side.locator('.row.topic').filter({hasText:'Shop'}).locator('.primary').click({button:'right'});
   await page.getByRole('menuitem',{name:'Turn On Speech'}).click();
-  await dots.click();
+  await title.click();
   await shows('Voice','Female 1','Only this chat · free');
 
   // The recordings of this chat go only to its own transcriber.
@@ -185,7 +185,7 @@ function createVoice() {
   textComes = undefined;
   text.resolve();
   assert.equal(await record(),'settings');
-  await dots.click();
+  await title.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
   await field('Transcribed by').click();
   await row('Nobody').click();
@@ -194,8 +194,8 @@ function createVoice() {
 
   // Another choice in the settings moves only the chats without an own one.
   Object.assign(voice.speech,{model:'local',voice:'male 1'});
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await shows('Voice','Male 1','As in Settings · free');
   await field('Voice').click();
   await page.keyboard.press('Tab');
@@ -204,14 +204,14 @@ function createVoice() {
   await at('#settings').getByRole('heading',{name:'Spoken messages'}).waitFor();
   await page.keyboard.press('Escape');
   await open('Shop');
-  await dots.click();
+  await title.click();
   await shows('Voice','Female 1','Only this chat · free');
 
   // A model that is gone: nobody else takes its place without a word.
   voice.speech.models.shift();
   Object.assign(voice.speech,{model:'turbo',voice:'nikolay'});
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await shows('Voice','female 1','Only this chat · not set up any more');
   await field('Voice').click();
   await row('As in Settings').click();
@@ -220,8 +220,8 @@ function createVoice() {
   // The same for a transcriber, also when no other one is left.
   voice.texts.used = 'nobody';
   for (const source of [...voice.texts.models,...voice.texts.services]) source.isReady = false;
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await shows('Transcribed by','small','Only this chat · not set up any more');
   await field('Transcribed by').click();
   await row('As in Settings').click();
@@ -229,16 +229,16 @@ function createVoice() {
 
   // Without speech in the settings no single chat can have it.
   voice.speech.isOn = false;
-  await dots.click();
-  await dots.click();
+  await title.click();
+  await title.click();
   await field('Voice').filter({hasText:'Turn on in Settings…'}).waitFor();
 
   // A narrow window in the dark: the card and the menu stay inside.
   voice.speech.isOn = true;
   await page.setViewportSize({width:420,height:620});
   await Promise.all(page.frames().map(frame => frame.evaluate(() => {document.documentElement.dataset.theme = 'ink'})));
-  if (await card.isVisible()) await dots.click();
-  await dots.click();
+  if (await card.isVisible()) await title.click();
+  await title.click();
   await shows('Voice','Nikolay','As in Settings · $0.03 per minute');
   await shot('narrow-card');
   await field('Voice').click();
