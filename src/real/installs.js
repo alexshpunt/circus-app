@@ -11,7 +11,8 @@ const SKIPPED = 'circus.agent-setup.skipped',CHAT = 'install:';
 const SIZE = {cols:110,rows:40};
 // The output comes in small pieces, and each look at it is a request.
 const READ_PAUSE = 250,QUIET = 900,LOOK_PAUSE = 30000; // ms
-const ASKS = /(\[y\/n\]|\(y\/n\)|\(yes\/no\)|\?|password[^:]*:|\benter\b[^:]*:|\bchoose\b[^:]*:|\bselect\b[^:]*:)\s*$/i;
+// PowerShell writes a colon after each question.
+const ASKS = /(\[[a-z](\/[a-z])+\]|\([a-z](\/[a-z])+\)|\(yes\/no\)|\?|password[^:]*:|\benter\b[^:]*:|\bchoose\b[^:]*:|\bselect\b[^:]*:)\s*:?\s*$/i;
 // Two installers want to start their agent in this terminal, and then the installation would never end.
 const STARTS_AGENT = /^start (codex|pi) now\?/i;
 // The installer of Pi asks again if the user wants to install Pi. It takes one key, and Enter after it would answer the next question.

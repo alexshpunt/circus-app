@@ -72,7 +72,7 @@ const shots = process.env.SHOTS;
   await dialog.locator('[data-answer]').fill('y');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.keys.some(([,data]) => data === 'y\r'));
-  await first.print(pi,' y\nPi 1.2.3 installed\nStart pi now? [Y/n]');
+  await first.print(pi,' y\nPi 1.2.3 installed\nStart pi now? [Y/n]: ');
   await page.waitForFunction(() => window.keys.some(([,data]) => data === 'n\r'));
   await first.set(has('pi'));
   await first.end(pi);
