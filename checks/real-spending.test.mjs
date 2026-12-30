@@ -4,6 +4,7 @@ import test from 'node:test';
 import { load } from './load-modules.mjs';
 
 const createConversation = load('real/conversation');
+const createPayer = load('real/payer');
 const time = '2026-01-01T10:00:00Z';
 
 function start() {
@@ -50,4 +51,34 @@ test('the numbers stay when the agent tells the conversation again without them'
   send('from_agent',{method:'session/update',params:{sessionId:'s1',update:{sessionUpdate:'replay_complete'}}});
   send('from_agent',{id:'r1',result:{}});
   assert.deepEqual(conversation.spent.tokens,tokens);
+});
+
+test('Claude Code says after each reply who pays, and only while the user looks',async () => {
+  const settled = () => new Promise(resolve => setImmediate(resolve));
+  let kind = 'account',asked = 0,drawings = 0;
+  const now = createPayer({changed:() => {drawings++},ask:async () => {
+    asked++;
+    if (!kind) throw new Error('The agent is gone');
+    return {state:'authenticated',accounts:[{label:'ada@example.com',active:true,_meta:{claudeCode:{kind}}}]};
+  }});
+  assert.equal(now(undefined,true),undefined);
+  now({cost},false);
+  assert.equal(asked,0);
+  const shows = async wanted => {
+    const spent = {cost:{...cost}};
+    now(spent,true);
+    await settled();
+    assert.deepEqual(now(spent,true),{...spent,subscription:wanted});
+  };
+  await shows(true);
+  await shows(true);
+  assert.deepEqual([asked,drawings],[2,1]);
+  kind = 'api_key';
+  await shows(false);
+  kind = 'gateway';
+  await shows(undefined);
+  kind = 'account';
+  await shows(true);
+  kind = undefined;
+  await shows(undefined);
 });

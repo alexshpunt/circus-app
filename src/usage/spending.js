@@ -23,7 +23,7 @@ const spendingSection=(()=>{
     return `<dl>${counts}${sum?sum.row:''}</dl><p>${sum?sum.note:agent+' does not report the cost.'}</p>`;
   }
   function update(){
-    const next=html((real?real.spent():sampleSpending())??{});
+    const next=html((real?real.spent(true):sampleSpending())??{});
     if(next===painted)return;
     painted=next;
     body.innerHTML=next;

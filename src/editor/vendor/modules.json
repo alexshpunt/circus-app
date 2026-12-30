@@ -336,6 +336,9 @@
   "real/silence": [
     "../../real/silence.js"
   ],
+  "real/payer": [
+    "../../real/payer.js"
+  ],
   "real/spending": [
     "../../real/spending.js"
   ],
