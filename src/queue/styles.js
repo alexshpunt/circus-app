@@ -2,7 +2,7 @@
 module.exports = `
 #queued {
   margin-bottom:8px;max-height:min(216px,30vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-  border-radius:8px;background:var(--card);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;container-type:inline-size;
+  border-radius:8px;background:var(--card);font:var(--font-body);container-type:inline-size;
 }
 .queue-row {display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:36px;padding:0 3px 0 12px}
 .queue-row+.queue-row {border-top:1px solid var(--hairline)}

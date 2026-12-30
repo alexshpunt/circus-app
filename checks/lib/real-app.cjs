@@ -52,11 +52,17 @@ function commitSources() {
   return checkout;
 }
 
-/** The processes of this home. All of them have it in their environment. */
+/** The processes of this home: [{pid, words}]. All of them have it in their environment. */
 function processesOf(home) {
-  return readdirSync('/proc').filter(name => /^\d+$/.test(name)).filter(pid => {
-    try { return readFileSync(`/proc/${pid}/environ`,'utf8').split('\0').includes('HOME=' + home); } catch { return false; }
-  }).map(Number);
+  return readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
+    try {
+      const [environ,words] = ['environ','cmdline'].map(name => readFileSync(`/proc/${pid}/${name}`,'utf8').split('\0'));
+      return environ.includes('HOME=' + home) ? [{pid:Number(pid),words}] : [];
+    } catch {
+      // It ended meanwhile.
+      return [];
+    }
+  });
 }
 
 /** The watcher, started as an installed app does it. page: the text of the page. take(message) gets what it tells the page. */
@@ -148,7 +154,7 @@ async function startApp(browser, settings, other) {
   async function close() {
     for (const each of [...others,first]) await each?.close();
     await run(hc,['server','stop'],{env}).catch(() => {});
-    for (const pid of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
+    for (const {pid} of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
     model.close();
     rmSync(home,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
@@ -195,9 +201,9 @@ async function startApp(browser, settings, other) {
     },
     /** Kills the agent host as a crash does. Circus Core starts the next one. */
     killHost() {
-      const hosts = processesOf(home).filter(pid => readFileSync(`/proc/${pid}/cmdline`,'utf8').split('\0')[1] === 'agent-host');
+      const hosts = processesOf(home).filter(({words}) => words[1] === 'agent-host');
       if (hosts.length !== 1) throw new Error(`${hosts.length} agent hosts run`);
-      process.kill(hosts[0],'SIGKILL');
+      process.kill(hosts[0].pid,'SIGKILL');
     },
     close
   };

@@ -14,6 +14,10 @@ Build a mockup of Circus from its real interface: the real screens, rows, button
 - Write the new part as modules of the product on a branch, with a stand-in for its data. Build [the prototype](../../../docs/prototype.md) from that branch: this page is the mockup. The code goes into the product after the user accepts it.
 - Look at the present screen first. Do not leave out its other parts, and do not show a setting again that has a place already.
 
+## Text styles
+
+Take each text style from [the UI kit](../../../docs/design.md#text-styles), also in a mockup: `font:var(--font-body)`, `--font-title` or `--font-code`. Do not write a size, a line height or a font of your own. Show a secondary text in the muted color, not in a smaller size.
+
 ## Icons
 
 The color set is the default. The line set is the exception.

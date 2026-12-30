@@ -1,7 +1,7 @@
 @font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
 /* On the root, because dialogs and the pages of the window stand outside of #main and show code too. */
 :root {--mono:RunnerMono,'FiraCode NFM','Fira Code Retina','Fira Code',monospace}
-#main {--part:6.6px}
+#main {--font-code:var(--mono-size,11.5px)/18.7px var(--mono);--part:6.6px}
 /* Paper chat background. It spans the chat and the side panel, outside their scroll and the composer mask.
    History shows it. Document panels cover it. */
 :root {
@@ -18,7 +18,7 @@
     var(--chat-gradient-top) var(--chat-gradient-start), var(--chat-gradient-bottom) 100%);
 }
 
-#chat,#activity,#main .notice,#projects {font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif}
+#chat,#activity,#main .notice,#projects {font:var(--font-body)}
 #main{--activity-inset:8px}
 #main #activity{width:21%;padding-inline:var(--activity-inset)}
 #main .divider{width:39.6px;cursor:default}
@@ -37,7 +37,7 @@
 #chat :is(.r-meta,.u-time){padding-block:6.6px;min-height:39.6px;align-items:center;font-variant-numeric:tabular-nums}
 #chat :is(.r-meta,.u-time) span{padding:2px 4px}
 /* A text of the agent outside of the chat, such as the message above a question, has the same column and look. */
-.answer-page{box-sizing:border-box;padding:12px var(--chat-inset);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif}
+.answer-page{box-sizing:border-box;padding:12px var(--chat-inset);font:var(--font-body)}
 .answer-page>.reply{box-sizing:border-box;width:min(100%,var(--most));margin:auto;padding-inline:var(--turn-inset)}
 :is(#chat,.answer-page) .reply{display:flex;flex-direction:column;gap:var(--part)}
 :is(#chat,.answer-page) .response>:first-child{margin-top:0}
@@ -45,7 +45,7 @@
 :is(#chat,.answer-page) :is(h1,h2,h3,h4,h5,h6){font-size:inherit;line-height:inherit;font-weight:600}
 #chat .history-shots{flex-direction:column;align-items:flex-start;margin:6.6px 0 0}
 #chat .history-shots img{width:auto;height:auto;max-width:min(100%,220px);max-height:154px;border:0;border-radius:6.6px;cursor:zoom-in}
-:is(#main,.window-page) :is(.md,.call) :is(pre,code),#main .mono{font:var(--mono-size,11.5px)/18.7px var(--mono);font-variant-ligatures:none}
+:is(#main,.window-page) :is(.md,.call) :is(pre,code),#main .mono{font:var(--font-code);font-variant-ligatures:none}
 :is(#chat,.answer-page) .md code{background:var(--card-inner)}
 :is(#chat,.answer-page) .md pre code{padding:0;background:transparent}
 #main summary{cursor:pointer;user-select:none;list-style:none}
@@ -140,7 +140,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 .clown-wait button{margin-top:12px}
 #opening{grid-area:2/1;place-self:center}
 /* While the agent restarts, the conversation stays in view and ends above the clown. */
-#restarting{flex:none;padding-bottom:12px;font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;pointer-events:none}
+#restarting{flex:none;padding-bottom:12px;font:var(--font-body);pointer-events:none}
 #restarting .circus-stage{width:98px;height:64px;margin-bottom:4px}
 #main:has(#restarting:not([hidden])){--cutoff-fade:16px}
 #main.opening #chat{visibility:hidden}
@@ -156,7 +156,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
   margin:0 0 10px;
   height:29px;
   padding-inline:13.2px;
-  font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;
+  font:var(--font-body);
   border-radius:16px;
   border:1px solid var(--composer-border);
   background:var(--bubble);

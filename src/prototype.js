@@ -12,7 +12,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -35,7 +35,7 @@ const appSettings=require('settings/index')({
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -347,7 +347,8 @@ function simulate(mode){
   if(mode==='exit'&&launch){clearLaunchTimers();fail=false;launch.phase='failed';turns.at(-1).launch='failed';render();return}
   if(mode==='exit'&&!home)agentTurn.simulate('exit');
 }
-function dialog(title,value,accept){const d=$('dialog');d.returnValue='';$('label').textContent=title;$('answer').value=value;d.querySelector('[type=button]').onclick=()=>d.close();require('modal')(d);$('answer').select();d.onclose=()=>{if(d.returnValue==='ok'&&$('answer').value.trim())accept($('answer').value.trim());$('input').focus()}}
+// more: what stands below the field, such as another choice.
+function dialog(title,value,accept,more){const d=$('dialog');d.returnValue='';d.querySelector('.more')?.remove();if(more){more.classList.add('more');$('answer').after(more)}$('label').textContent=title;$('answer').value=value;d.querySelector('.actions [type=button]').onclick=()=>d.close();require('modal')(d);$('answer').select();d.onclose=()=>{if(d.returnValue==='ok'&&$('answer').value.trim())accept($('answer').value.trim());$('input').focus()}}
 async function copy(text){
   host.clip=text;
   try{
@@ -369,7 +370,7 @@ function messageActions(){
 }
 $('chat').addEventListener('click',e=>{
   const control=e.target.closest('.acts>button');
-  if(!control)return;
+  if(!control||control.hasAttribute('data-more'))return;
   const turn=control.closest('.turn'),reply=control.closest('.reply-wrap');
   if(control.title==='Copy'){
     copy(reply?[...reply.querySelectorAll('.response')].map(e=>e.innerText).join('\n\n'):wordsOf(turn));
@@ -402,23 +403,6 @@ function searchAllSessions(){
   Pop.open({anchor:$('titlebar'),align:'center',width:440,items:host.list().map(sessionItem),
     filter:true,placeholder:'Search sessions…',onClose:draftEditor.focus,
     onPick:i=>i.run()});
-}
-// The file goes into the folder for downloads, as the exports of Resources do.
-function exportSession(){
-  if(!turns.length)return toast('This chat has no messages yet');
-  const {fileNameOf}=require('chat-export');
-  dialog('Export session',fileNameOf(cfg.title),name=>saveSession(/\.md$/i.test(name)?name:name+'.md').catch(error=>toast(error.message)));
-}
-async function saveSession(name){
-  const {markdownOf,readAll}=require('chat-export'),before=real?.conversation.before;
-  if(before)toast('Reading the earlier part of the chat…');
-  const all=await readAll({shown:turns,before,readOlder:place=>real.readOlder(place)})
-    .catch(()=>{throw new Error('The earlier part of the chat did not come')});
-  const text=markdownOf({title:cfg.title,turns:all,agent:HH().name,describe:describeStep,senderOf:message=>senders.of(message).name,
-    timeOf:(turn,item)=>item.at??turnTime(turn,item.rt??item.t),
-    wordsOf(turn){const text=messageText(turn);return nameRecordings(transcripts?.withWords(text)??text)}});
-  require('save-file')(name,new Blob([text],{type:'text/markdown'}));
-  toast('Saved '+name);
 }
 // One row for each message of the user. The new chat ends with its answer.
 function fork(){
@@ -458,7 +442,7 @@ function sessionIdle(){
   return !home && !st.running && replayIndex < 0 && !disconnected && !connecting;
 }
 function actions(){const busy=!sessionIdle();return {
-  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},item('Export Session…',exportSession,'',home),item('Close Window',closeWindow,'Ctrl+Shift+W')],
+  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},item('Export Session…',exports.chat,'',home),item('Close Window',closeWindow,'Ctrl+Shift+W')],
   Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
   View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
   Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
@@ -653,7 +637,7 @@ if(panels&&(cfg.synthetic||real)){
   fileParts={projectFiles,openWith,openReal,system,disk,diskOf,openWithOf,sampleFile};
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
-const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exportSession}]});
+const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
 chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,

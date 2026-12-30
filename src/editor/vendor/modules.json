@@ -23,6 +23,24 @@
   "chat-export": [
     "../../chat-export.js"
   ],
+  "export/index": [
+    "../../export/index.js"
+  ],
+  "export/page": [
+    "../../export/page.js"
+  ],
+  "export/freeze": [
+    "../../export/freeze.js"
+  ],
+  "export/used-styles": [
+    "../../export/used-styles.js"
+  ],
+  "message/more": [
+    "../../message/more.js"
+  ],
+  "settings/export": [
+    "../../settings/export.js"
+  ],
   "save-file": [
     "../../save-file.js"
   ],

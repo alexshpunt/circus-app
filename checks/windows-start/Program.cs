@@ -38,7 +38,7 @@ internal static class Check
             WaitForStart(app, started);
             var field = WaitForMessageField(app);
             Console.WriteLine($"The page shows its message field at {field}.");
-            SaveFileFromPage(port).GetAwaiter().GetResult();
+            SaveFiles(port, Path.GetDirectoryName(Path.GetFullPath(program))!).GetAwaiter().GetResult();
             SavePicture(picture);
             Close(app);
             Console.WriteLine("Circus started, showed its page, saved a file and closed without an error.");
@@ -107,12 +107,33 @@ internal static class Check
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
+    static async Task SaveFiles(int port, string app)
+    {
+        var id = Guid.NewGuid().ToString("N");
+        string name = $"circus-check-{id}.md", store = Path.Combine(app, "WebView2", "export-folder.txt");
+        await SaveFileFromPage(port, name, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", name));
+        // The settings keep the folder that the user chose in this file.
+        var chosen = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "circus-check-" + id)).FullName;
+        try
+        {
+            var folder = Path.Combine(chosen, "Exports");
+            await File.WriteAllTextAsync(store, folder);
+            Directory.CreateDirectory(folder);
+            await File.WriteAllTextAsync(Path.Combine(folder, name), "An earlier export");
+            await SaveFileFromPage(port, name, Path.Combine(folder, $"circus-check-{id} (1).md"));
+            if (await File.ReadAllTextAsync(Path.Combine(folder, name)) != "An earlier export") throw new InvalidOperationException("The export replaced an earlier file.");
+        }
+        finally
+        {
+            File.Delete(store);
+            Directory.Delete(chosen, recursive: true);
+        }
+    }
+
     // Presses a link as src/save-file.js does. A chat to export would need an agent.
-    static async Task SaveFileFromPage(int port)
+    static async Task SaveFileFromPage(int port, string name, string file)
     {
         const string text = "Saved by the page";
-        var name = $"circus-check-{Guid.NewGuid():N}.md";
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", name);
         using var limit = new CancellationTokenSource(SaveLimit);
         using var http = new HttpClient();
         var pages = await http.GetFromJsonAsync<JsonElement>($"http://127.0.0.1:{port}/json/list", limit.Token);
@@ -130,10 +151,10 @@ internal static class Check
                 if (!File.Exists(file)) continue;
                 var saved = await File.ReadAllTextAsync(file, Encoding.UTF8);
                 if (saved != text) throw new InvalidOperationException($"The saved file has other text: {saved}");
-                Console.WriteLine("The page saved a file into the folder for downloads.");
+                Console.WriteLine($"The page saved {file}.");
                 return;
             }
-            throw new TimeoutException("The page did not save a file into the folder for downloads.");
+            throw new TimeoutException($"The page did not save {file}.");
         }
         finally
         {

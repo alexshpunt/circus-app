@@ -18,7 +18,7 @@ module.exports = `
 .now-thought {font-style:italic}
 .now-code {
   --inset:6.6px;padding-inline:8.8px;border-radius:6.6px;background:var(--quiet-fill);
-  font:var(--mono-size,11.5px)/18.7px var(--mono);
+  font:var(--font-code);
 }
 /* A step that ends at once must not move the chat. */
 @keyframes now-text {from {max-height:0;margin-block:0;padding-block:0}}

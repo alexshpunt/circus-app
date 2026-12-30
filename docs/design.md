@@ -56,9 +56,18 @@ The three dots in the header of a chat open a card with the settings that can di
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
 - What is gone does not change to something else silently. The card says **not set up any more**, and a message fails with the reason. Another service could cost money or get a private recording.
 
-### The export of a chat
+### Exports
 
-**Export…** in the card under the three dots and **Export Session…** in the commands save the whole chat as Markdown, also the part that is not loaded. The file goes into the folder for downloads, as the exports of **Resources** do. It has the messages, the answers and one line for each step, because the results of the steps would hide the conversation. If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete. The headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
+The three dots below a message of the user and below an answer save this message or answer, its full turn or the whole chat as a file. **Export…** in the card under the three dots of the chat and **Export Session…** in the commands save the whole chat too. All of them open the same small dialog with a name and a format.
+
+- **A turn is a message with everything that the agent did for it.** An answer is only what the agent said after its last step: its words between the steps tell about the work and do not answer.
+- **There are three formats.** Markdown is for a text, HTML has the look of Circus, and JSON is for a script. The next export begins with the format of the last one, and an ending that the user types into the name chooses the format too. The menu does not copy in these formats, because Copy next to it already takes the text.
+- **All three have the same content**: the messages, the answers and one line for each step, because the results of the steps would hide the conversation. One message or answer stands alone, without the title and the names.
+- **An HTML file needs nothing around it.** Its pictures, its styles, the quoted lines and the live pages are inside, and the pages still run. It is made for other people, so it cannot load anything from the network, and links to files of this machine become plain text. A block of an extension shows its source, because the extension is only in Circus.
+- **A whole chat also has the part that is not loaded.** If an earlier part does not come, nothing is saved and Circus says so: a file with a hole looks complete.
+- In Markdown the headings inside a message go below the heading with the name of its writer, so that they do not look like a new message.
+
+**Settings → Export** has the folder for everything that Circus saves, also for the exports of **Resources** and for pictures. At first it is the folder for downloads. The Windows program keeps the choice, because it writes the files, so Circus and Circus Dev each have their own. A new file never replaces an earlier one. If the folder is away, such as on a drive that is not connected, the file goes into the folder for downloads and a message says so, because the export itself must not be lost.
 
 ### A conversation without buttons
 
@@ -146,6 +155,8 @@ A menu, a popup or a dialog has a shadow and lies above all other content, also 
 - [modal.js](../src/modal.js) does this for each dialog, and `node src/build.mjs --check` refuses a dialog that opens without it.
 - A card that shows each choice at once, such as the color of a project, keeps the choice, see [the menu of a project](./project-menu.md). [A recording](#comments-on-everything) goes on.
 
+In a row of buttons, the three dots stand after all others, also after those of extensions. A button that acts comes first, and the last one holds what has no button of its own.
+
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
 A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
@@ -209,6 +220,16 @@ The cursors of Windows are white with a thin dark line, and on the paper they ge
 - A drawn cursor is as large as the one of Windows at the usual size: with its edge, 9 × 17 px over a text, 23 px long on a line. A larger one covers the text and looks like a fault.
 - A drawn cursor does not follow the size and the color from the settings of Windows. The arrow and the hand stay those of Windows.
 - The edges of the window, web pages and the HTML pages of an answer keep their own cursors.
+
+## Text styles
+
+All text of the interface takes one of the styles of [kit.css](../src/kit.css), which **Type** in the UI kit shows. A view with sizes of its own looks foreign next to the chat.
+
+- `--font-body` is for all text: messages, rows, tabs, controls, notes and times.
+- `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
+- `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
+- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/`.
 
 ## Gaps and sizes
 

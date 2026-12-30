@@ -307,7 +307,7 @@ const extensions=require('extensions/index')({
     named:require('embeds/named')(draftEditor.renderAnswer),
     fileName:file=>host.images?.get(file)?.name,
     copy,
-    /** save(name, blob): saves a file into the folder for downloads, see save-file.js. */
+    /** save(name, blob): saves a file into the folder for exports, see save-file.js. */
     save:require('save-file'),
     /** zip([{name, content}]): resolves with an archive, see zip.js. */
     zip:require('zip'),
@@ -431,6 +431,18 @@ function createQueueList(){
 const editButton=require('message/edit')({icon:textIcon('draw-pen'),createField:answerField,
   find:row=>real?real.editPlace(messagesOf(row)[0]):{},read:readMessage,
   send:editMessage,shown:element=>require('reveal').reveal(element,element,{hold:true})});
+const exports=require('export/index')({
+  ask:dialog,toast,chat:()=>({title:cfg.title,agent:HH().name}),
+  read:{describe:call=>describeStep(call),senderOf:message=>senders.of(message).name,timeOf:(turn,item)=>item.at??turnTime(turn,item.rt??item.t),wordsOf:exportedWords},
+  shown:()=>({turns,before:real?.conversation.before}),readOlder:place=>real.readOlder(place),
+  writePage:require('export/page')({
+    drawMessage:(text,turn)=>draftEditor.render(text)+historyShots(turn),drawAnswer:text=>draftEditor.renderAnswer(text),
+    files:()=>({disk:fileParts?.disk,project:st.folder})
+  })
+});
+function exportedWords(turn){const text=messageText(turn);return nameRecordings(transcripts?.withWords(text)??text)}
+const moreButton=require('message/more')({turnsOf:messagesOf,exports,
+  textsOf:(turn,places)=>places.map(place=>place==='reply'?turn.reply:turn.responses[place.slice(1)]?.text).filter(Boolean)});
 function startRealWith(choice){
   real.changeAgent(st.harness,choice);
 }

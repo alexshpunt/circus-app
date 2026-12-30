@@ -9,7 +9,7 @@ module.exports = `
 .reply-block.reply-embed.framed {margin-bottom:12px}
 :is(.reply-embed.framed,.reply-block.reply-embed):last-child {margin-bottom:0}
 /* The bar is the one of Files, and the words stand 12px from its edge, as the text below them. */
-.embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text)}
+.embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:var(--font-body);color:var(--text)}
 .embed-top:last-child>.embed-head {border-bottom:0;border-radius:6.6px}
 /* The way back stays in view while the user reads a long content. */
 .is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--bg))}

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { load } from './load-modules.mjs';
 
-const {markdownOf,readAll,fileNameOf} = load('chat-export');
+const {partsOf,markdownOf,jsonOf,readAll,fileNameOf} = load('chat-export');
 const createConversation = load('real/conversation');
 const source = name => readFileSync(new URL(`../src/steps/${name}.js`,import.meta.url),'utf8');
 const describe = new Function(`${source('describe')}\nconst editDiff=()=>({rows:[],added:1,removed:1});return describeStep`)();
@@ -23,8 +23,8 @@ function partBefore(end) {
   const all = Array.from({length:TURNS},(_,turn) => turnOf(turn)).flat(),start = Math.max(0,end - PART);
   return {updates:all.slice(start,end),before:start || null};
 }
-const write = (turns, more) => markdownOf({title:'Lamps',turns,agent:'Pi',wordsOf:({user}) => user,describe,timeOf:(turn, {at}) => at,
-  senderOf:({name,address}) => name || address,...more});
+const partsIn = turns => partsOf({turns,wordsOf:({user}) => user,describe,timeOf:(turn, {at}) => at,senderOf:({name,address}) => name || address});
+const write = turns => markdownOf({title:'Lamps',parts:partsIn(turns),agent:'Pi'});
 
 test('a long chat is there from its first message, each thing once and in order',async () => {
   const conversation = createConversation({folder:'/work'});
@@ -72,6 +72,21 @@ test('a notice is a line with its count',() => {
 });
 
 test('the name of the chat becomes a name for Windows',() => {
-  assert.equal(fileNameOf('Fix a/b: "why?"'),'Fix a b why.md');
-  assert.equal(fileNameOf('???'),'Chat.md');
+  assert.equal(fileNameOf('Fix a/b: "why?"'),'Fix a b why');
+  assert.equal(fileNameOf('???'),'Chat');
+});
+
+test('one message or answer stands without a title and a name',() => {
+  assert.equal(markdownOf({title:'Lamps',agent:'Pi',isOne:true,parts:[{type:'answer',text:'# Done\n\nAll *good*.\n'}]}),'# Done\n\nAll *good*.\n');
+});
+
+test('JSON has the parts with their times and the whole target of a step',() => {
+  const command = 'echo ' + 'long '.repeat(80) + 'end',at = Date.UTC(2026,0,5,9);
+  const {title,agent,parts} = JSON.parse(jsonOf({title:'Lamps',agent:'Pi',parts:partsIn([{user:'See ![Plan](attachment:12)',t:'09:00:00',at,
+    tools:[{name:'bash',cmd:command,args:{command},at:at + 1000,fail:true}],responses:[{at:at + 2000,text:'Yes.'}]}])}));
+  assert.deepEqual([title,agent],['Lamps','Pi']);
+  assert.deepEqual(parts[0],{type:'message',from:'user',at:'2026-01-05T09:00:00.000Z',text:'See *Plan*'});
+  assert.equal(parts[1].type,'step');
+  assert.ok(parts[1].target.endsWith('end'),parts[1].target);
+  assert.deepEqual(parts[2],{type:'answer',text:'Yes.',at:'2026-01-05T09:00:02.000Z'});
 });

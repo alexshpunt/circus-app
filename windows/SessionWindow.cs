@@ -16,7 +16,8 @@ internal sealed class SessionWindow : WindowFrame
     WebPages? pages;
     PasswordDesk? passwords;
     readonly MachineLocks locks = new();
-    readonly FolderDialog folderDialog;
+    readonly FolderDialog folderDialog, exportDialog;
+    static readonly ExportFolder exportFolder = new(Path.Combine(InstallFolder.Data, "export-folder.txt"));
     // One for all windows, so that they wait for each other and not for a lock of the file.
     static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
     JsonElement? restore;
@@ -37,6 +38,8 @@ internal sealed class SessionWindow : WindowFrame
     {
         this.preview = preview;
         folderDialog = new FolderDialog(this, preview.Distribution);
+        // Windows saves the exports, so their folder keeps the path of Windows.
+        exportDialog = new FolderDialog(this, null);
         Controls.Add(view);
         preview.Changed += OnPageChanged;
         preview.AgentMessage += OnAgentMessage;
@@ -73,10 +76,10 @@ internal sealed class SessionWindow : WindowFrame
             web.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
             web.NewWindowRequested += (_, args) => args.Handled = true;
             // Our own page saves exports as a blob and pictures as data. WebView2 shows the saved file with a link to its folder.
-            web.DownloadStarting += (_, args) => args.Cancel = !IsOwnFile(args.DownloadOperation.Uri);
-            // Only our own page can record a voice message.
+            web.DownloadStarting += SaveFile;
+            // Only our own page can record a voice message, and save a file a while after the press or several in a row.
             web.PermissionRequested += (_, args) => args.State =
-                args.PermissionKind == CoreWebView2PermissionKind.Microphone && args.Uri.TrimEnd('/') + "/" == Home
+                args.PermissionKind is CoreWebView2PermissionKind.Microphone or CoreWebView2PermissionKind.MultipleAutomaticDownloads && args.Uri.TrimEnd('/') + "/" == Home
                     ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
             web.DocumentTitleChanged += (_, _) => Text = web.DocumentTitle;
             web.WebMessageReceived += Receive;
@@ -152,6 +155,7 @@ internal sealed class SessionWindow : WindowFrame
             case "passwords": passwords!.Receive(message); break;
             case "databases": AnswerFromDatabase(message); break;
             case "folderDialog": AnswerFromFolderDialog(message); break;
+            case "exportFolder": AnswerFromExportFolder(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
             case "outside": WebPages.OpenOutside(message.GetProperty("url").GetString()); break;
             default: Command?.Invoke(message); break;
@@ -169,7 +173,7 @@ internal sealed class SessionWindow : WindowFrame
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = true,
-            pages = true, passwords = true, databases = true, folderDialog = true, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            pages = true, passwords = true, databases = true, folderDialog = true, exportFolder = true, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged();
@@ -202,6 +206,46 @@ internal sealed class SessionWindow : WindowFrame
             error = e.Message;
         }
         Post(new { type = "folderDialog", id, result, error });
+    }
+
+    async void AnswerFromExportFolder(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        await Task.Yield();
+        object? result = null;
+        string? error = null;
+        try
+        {
+            switch (message.GetProperty("op").GetString())
+            {
+                case "choose":
+                    if (await exportDialog.Choose(exportFolder.Chosen ?? "") is { } path) exportFolder.Choose(path);
+                    break;
+                case "reset": exportFolder.Choose(null); break;
+            }
+            result = exportFolder.State;
+        }
+        catch (Exception e) when (e is ExternalException or IOException or UnauthorizedAccessException)
+        {
+            error = e.Message;
+        }
+        Post(new { type = "exportFolder", id, result, error });
+    }
+
+    void SaveFile(object? sender, CoreWebView2DownloadStartingEventArgs args)
+    {
+        args.Cancel = !IsOwnFile(args.DownloadOperation.Uri);
+        if (args.Cancel) return;
+        try
+        {
+            args.ResultFilePath = exportFolder.PathFor(args.ResultFilePath);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // The drive can be away. The file is still saved, and the user learns where.
+            BeginInvoke(() => MessageBox.Show(this, $"Circus cannot write into the folder for exports:\n{exportFolder.Chosen}\n\n{e.Message}\n\nThe file goes into the folder for downloads.",
+                "Export", MessageBoxButtons.OK, MessageBoxIcon.Warning));
+        }
     }
 
     public void FocusApp() => view.Focus();
