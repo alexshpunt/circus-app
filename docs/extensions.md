@@ -68,7 +68,7 @@ The comments became an extension on 2026-12-28. They need these calls:
 
 The terminals of the agent added these on 2026-12-27:
 
-- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal, shows the terminal itself with `attach` and stops it. The event `terminals` tells about a change.
+- `chat.terminals` lists what the agent runs in the background, reads the output of a terminal, shows the terminal itself with `attach` and stops it. A tool call or a subagent in the background is in the list too, and its `kind` tells it apart. The event `terminals` tells about a change.
 - `chat.showStep` goes to the step of the chat that started something.
 
 Workflow added these on 2026-12-28:
@@ -103,6 +103,7 @@ The reactions added these on 2026-12-28:
 The tab Resources and the comments on a question in the chat added these on 2026-12-29:
 
 - `chat.answers` has the texts of the agent that the chat has loaded, and the event `answers` tells that one changed. `chat.readOlderAnswers` reads the earlier ones part by part. The chat does not show them, so it does not grow under the user.
+- `addArtifacts` fills the group **Artifacts** of Files with the pictures and files of the answers. Resources gives the list, so both show the same. If the extension is off, the group is gone.
 - `chat.showAnswer` goes to a text of the agent, or to an element in it, also in a part that is not loaded.
 - `kit.named(text)` lists the pictures, files, quotes and links in a text of the agent. It reads the same HTML that the chat draws, so both find the same things. It works without a page.
 - `addComments().reveal` goes to a comment.

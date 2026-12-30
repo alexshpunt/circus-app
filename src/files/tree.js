@@ -72,7 +72,13 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
   // The rows of a search on the disk stand in place of the tree.
   let found = null, search;
   const view = () => found || rows;
-  const rowFor = file => view().find(row => file ? row.file === file : row.all);
+  // A file can stand in Artifacts and in the project. The row that the user pressed stands for it, else that of the project.
+  let pressed;
+  const inArtifacts = row => !!(row?.group || row?.parents[0]?.group);
+  function rowFor(file) {
+    if (!file) return view().find(row => row.all);
+    return pressed?.file === file && view().includes(pressed) ? pressed : view().findLast(row => row.file === file);
+  }
   const query = () => filter.value.trim().toLowerCase();
 
   /** Puts the rows of the tree or of the search into the list. Rows that were there keep their elements. */
@@ -113,7 +119,8 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     }
     if (text) for (const row of rows) if (row.file && row.shown) for (const parent of row.parents) parent.shown = true;
     for (const row of rows) row.element.hidden = !row.shown;
-    finish(rows.some(({shown}) => shown) ? '' : text ? 'No files match' : source?.note());
+    // The rows of Artifacts do not tell how the folder on the disk is.
+    finish(rows.some(row => row.shown && !(source && inArtifacts(row))) ? '' : text ? 'No files match' : source?.note());
   }
   function finish(note) {
     empty.textContent = note || '';
@@ -153,6 +160,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
   list.onclick = event => {
     const row = rowOf(event.target);
     if (!row) return;
+    if (row.file) pressed = row;
     if (row.all) show();
     // A second click on the chosen file brings all files back. A double click is one click.
     else if (row.file) event.detail > 1 || show(row.file === chosenFile && rows[0]?.all ? undefined : row.file);
@@ -204,9 +212,10 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     },
     choose(file) {
       chosenFile = file;
-      if (folded) for (const parent of rows.find(row => row.file === file)?.parents || []) parent.open = true;
+      const row = file && rowFor(file);
+      if (folded) for (const parent of row?.parents || []) parent.open = true;
       draw();
-      if (file) source?.reach(file);
+      if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
     },
     showCurrent:() => paint()?.element.scrollIntoView({block:'nearest'}),
     focus() {

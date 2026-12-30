@@ -29,6 +29,7 @@ exports.openFile = async function openFile(app, name) {
   if (!await tree.isVisible()) await app.locator('#docFiles .files-toggle').click();
   const isModel = name.endsWith('.glb');
   // The first picture of a 3D file can begin before the click ends, and then the click waits for it too.
-  await tree.locator('.tree-row').getByText(name,{exact:true}).click(isModel ? {timeout:MODEL_MS} : {});
+  // A file of an answer stands in Artifacts too, above its row in the project.
+  await tree.locator('.tree-row').getByText(name,{exact:true}).last().click(isModel ? {timeout:MODEL_MS} : {});
   if (isModel) await exports.modelDrawn(app);
 };

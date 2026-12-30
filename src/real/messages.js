@@ -17,7 +17,7 @@ const updates = {
   tool_call_content_chunk:READER,
   terminal_update:READER,
   terminal_output_chunk:READER,
-  state_update:{...READER,task:'LPT-3507'},
+  state_update:READER,
   replay_complete:READER,
   cursor_update:READER,
   session_rewound:READER,
@@ -27,23 +27,24 @@ const updates = {
   session_info_update:READER,
   config_option_update:READER,
   available_commands_update:READER,
-  notice:waitsFor('LPT-3508'),
+  // Only the time of a retry and of the end of a model call, so far.
+  notice:{handler:'real/silence',task:'LPT-3508'},
   plan_update:waitsFor('LPT-3510'),
   plan_removed:waitsFor('LPT-3510'),
-  subagent_update:waitsFor('LPT-3511'),
+  subagent_update:{...READER,task:'LPT-3511'},
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
-  token_usage:waitsFor('LPT-3513'),
+  token_usage:{handler:'real/silence',task:'LPT-3513'},
   prompt_suggestions_update:waitsFor('LPT-3514')
 };
 
 const methods = {
   'session/update':READER,
-  'session/request_permission':{...READER,task:'LPT-3507'},
+  'session/request_permission':READER,
   'elicitation/create':{...READER,task:'LPT-3515'},
-  'elicitation/complete':waitsFor('LPT-3507'),
+  'elicitation/complete':READER,
   // The agent does not wait for the answer to its question any more.
-  '$/cancel_request':waitsFor('LPT-3507'),
+  '$/cancel_request':READER,
   'auth/status_update':waitsFor('LPT-3516'),
   'quota/status_update':waitsFor('LPT-3509'),
   'mcp/message':{reason:'Circus offers no MCP server over ACP, so there is nobody to talk to'},

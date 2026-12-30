@@ -19,7 +19,8 @@ function treeGaps(tree) {
     const edge = row.getBoundingClientRect(),buttons = [...row.querySelectorAll('.icon-button')].filter(el => el.checkVisibility()).map(plate);
     buttons.forEach((button,i) => {
       add('above a button',button.top-edge.top);
-      add('below a button',edge.bottom-button.bottom);
+      // The buttons stand in the first line. The line with the icons is in the padding below it.
+      add('below a button',edge.bottom-parseFloat(getComputedStyle(row).paddingBottom)-button.bottom);
       add('right of a button',(buttons[i+1]?.left ?? edge.right)-button.right);
     });
   }

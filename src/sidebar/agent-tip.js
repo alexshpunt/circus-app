@@ -8,10 +8,10 @@ function workedFor(item) {
 function tipWords(item) {
   const {waits,fault,said,question} = item.agent ?? {};
   if (asksInReply(item)) return question ?? said;
-  return fault ?? (waits && !waits.command ? waits.text : said);
+  return fault ?? (waits?.answers ? waits.text : said);
 }
 function tipState(item) {
-  const mark = agentState(item),isPermission = mark === 'needs' && !!item.agent?.waits?.command;
+  const mark = agentState(item),waits = item.agent?.waits,isPermission = mark === 'needs' && !!waits && !waits.answers;
   return isPermission || !['needs','failed'].includes(mark) ? aboutOf(item) : stateWord(mark);
 }
 /** source: the chat below this one that has the state, for an icon in a folded chat or project. */
@@ -29,7 +29,7 @@ root.addEventListener('tooltip',({target,detail}) => {
   const place = target.closest('.dot,.row.topic > .primary')?.closest('[data-id]'),item = place && get(place.dataset.id);
   if (!item || isLauncher(item)) return;
   const source = place.dataset.moves ? get(place.dataset.moves) : item;
-  // The words of one chat tell nothing about a project whose chats all rest.
+  // The words of one chat tell nothing about a project with work only in the background.
   if (item.type === 'group' && !agentState(source)) return;
   detail.content = agentTip(item,source);
   detail.beside = mount;

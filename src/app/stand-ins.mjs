@@ -7,12 +7,9 @@ const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js
   'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js',
   // Only the UI kit shows both. The development app has it as edition.js.
   'edition-development.js'];
-const noView = 'module.exports=()=>null;';
 
 export const standIns = {
   ...Object.fromEntries(empty.map(file => [file,''])),
-  // Views without real content yet.
-  'changes/index.js':noView,
   'changes/example.js':'module.exports=[];',
   'files/example.js':'module.exports=()=>[];',
   // In the app a recording is a message, not a draft.

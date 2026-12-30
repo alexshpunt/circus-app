@@ -101,6 +101,19 @@ test('the largest session loses its oldest lines at the limit, but not what stil
   assert.ok(lines.length < 11,`${lines.length} lines`);
 });
 
+test('the end of a question goes to the session that asked, and so does the answer after it',() => {
+  const index = new JournalIndex(),line = (method, params) => ({agent:'pi',direction:'from_agent',message:{method,params}});
+  const link = {...asks('l'),message:{id:'l',method:'elicitation/create',params:{sessionId:'s2',mode:'url',elicitationId:'e1'}}};
+  const ends = [line('$/cancel_request',{requestId:'q'}),line('elicitation/complete',{elicitationId:'e1'})];
+  for (const question of [asks('q'),link]) index.take(question);
+  assert.deepEqual(ends.map(end => index.take(end)),[[{session:'s1',line:ends[0]}],[{session:'s2',line:ends[1]}]]);
+  const answers = ['q','l'].map(id => ({agent:'pi',direction:'to_agent',message:{id,result:{action:'cancel'}}}));
+  assert.deepEqual(answers.map(answer => index.take(answer)[0].session),['s1','s2']);
+  assert.deepEqual(ends.map(end => index.take(end)),[[],[]],'nobody asks any more');
+  // The user takes a message back. Its request belongs to the page.
+  assert.deepEqual(index.take({...line('$/cancel_request',{requestId:'q'}),direction:'to_agent'}),[]);
+});
+
 test('the end of a session counts until the session works again',() => {
   const readSmall = lines => {
     const index = new JournalIndex({limit:7});

@@ -1,5 +1,6 @@
 // One real terminal: the engine draws what the program prints and gives it the keys. Its first line is the command.
 // The line does not scroll and is not a part of the output, so a full-screen program keeps the whole screen below it.
+const {nameOf} = require('./text');
 const {WTerm,GhosttyCore} = require('./engine');
 
 // What the engine tells the program by itself: answers to its questions, and that the terminal has the focus or lost it.
@@ -16,7 +17,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
   // Takes the text that the user types before the engine is there.
   const early = document.createElement('textarea');
   box.className = 'term-screen';
-  host.setAttribute('aria-label',terminal.isOwn ? terminal.name : 'Terminal ' + terminal.command);
+  host.setAttribute('aria-label',terminal.isOwn ? terminal.name : terminal.kind ? nameOf(terminal) : 'Terminal ' + terminal.command);
   Object.assign(latest,{type:'button',className:'term-latest',textContent:'Jump to latest',title:'Follow the output again',hidden:true});
   stage.className = 'term-stage';
   Object.assign(early,{className:'term-early',spellcheck:false,ariaLabel:host.ariaLabel});

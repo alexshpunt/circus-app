@@ -186,7 +186,10 @@ function updateAgent(session, item) {
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
     // A background terminal does not change the state of its agent.
     if (canShow(item) && keepsInSight(item)) render();
-    else patchRest(item);
+    else {
+      patchRest(item);
+      patchFolded();
+    }
     return;
   }
   item.agent = next;

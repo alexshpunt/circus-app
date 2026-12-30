@@ -6,6 +6,8 @@ const {KINDS} = require('./lists');
 const {isAnswered,plain,toRow} = require('./text');
 
 const ICONS = {question:'prompt',picture:'picture',file:'file',quote:'quote',link:'browser'};
+// Files asks for its list every two seconds. After a failure the next try waits.
+const RETRY_MS = 10_000;
 const linesOf = ({line,last}) => line === last ? `line ${line}` : `lines ${line}–${last}`;
 
 /** Puts these nodes into the box. A node that stays does not move, so it keeps its focus. */
@@ -174,6 +176,16 @@ module.exports = function createResources(circus, {getStore,openFile,goToQuestio
       return {group,name:fileName(path),note:thing.kind === 'quote' ? `${linesOf(thing)} · ${path}` : path.split('/').slice(0,-1).join('/'),open:() => openFile(path,{line})};
     });
   }
+  // Files shows the same pictures and files as this tab, so it needs the earlier part of the chat too.
+  let triedAt = 0;
+  circus.addArtifacts(() => {
+    if (!older.isWhole && !older.reading && Date.now() - triedAt > RETRY_MS) {
+      triedAt = Date.now();
+      older.isAsked = true;
+      readOlder();
+    }
+    return find(answers()).filter(({kind}) => kind === 'picture' || kind === 'file').map(({path}) => path);
+  });
   // An agent that writes changes its answer many times each second.
   circus.on('answers',() => {
     if (isPlanned || !tab.isOpen()) return;
