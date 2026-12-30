@@ -14,13 +14,13 @@ const styles = `
 .view-rows {display:flex;flex-direction:column;gap:6px;width:100%;max-width:320px}
 .view-row {
   display:flex;align-items:center;gap:10px;flex:none;height:36px;padding:0 12px;border-radius:6px;cursor:pointer;
-  background:var(--raised-fill);box-shadow:var(--raised-edge);color:var(--text);font:13.2px/19px 'Segoe UI',system-ui,sans-serif;
+  background:var(--raised-fill);box-shadow:var(--raised-edge);color:var(--text);font:var(--font-body);
 }
 .view-row:hover {background:var(--raised-hover)}
 .view-row:is(:active,[aria-checked=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .view-row span:not(.ico) {flex:1;min-width:0;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
 .view-row .ico,.view-row svg {display:block;flex:none;width:16px;height:16px}
-.view-row small {flex:none;color:var(--ink-secondary);font-size:12px}
+.view-row small {flex:none;color:var(--ink-secondary)}
 `;
 
 // The offers can change, so it draws them each time it shows, and with paint().

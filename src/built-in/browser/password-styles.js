@@ -9,6 +9,6 @@ module.exports = `
 .password-list .settings-switch {flex:1;min-width:0;min-height:44px}
 .password-list .account {display:grid;flex:1;min-width:0;padding-block:4px}
 .password-list .account>span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.password-list .account>:not(.origin) {font-size:13px;line-height:18px;color:var(--muted)}
+.password-list .account>:not(.origin) {color:var(--muted)}
 .password-review>.settings-switch {padding-inline:8px}
 `;

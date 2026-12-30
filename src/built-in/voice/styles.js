@@ -4,7 +4,7 @@ module.exports = `
 .voice [hidden] {display:none}
 .voice h3+p {margin-top:-8px}
 .talk-rows:not([hidden]) {display:contents}
-.voice :is(.facts,small,[data-note]) {font-size:13px;line-height:18px;color:var(--muted)}
+.voice :is(.facts,small,[data-note]) {color:var(--muted)}
 .voice .facts a {color:var(--panel-accent);text-underline-offset:3px}
 .voice .credit-problem {color:var(--err)}
 .voice .who small {font-weight:400;font-variant-numeric:tabular-nums}
@@ -17,9 +17,9 @@ module.exports = `
 .chat-field {display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;column-gap:8px}
 .chat-voice [hidden] {display:none}
 .chat-field>span {white-space:nowrap}
-.chat-field .settings-pick {max-width:none;font-size:13.2px}
+.chat-field .settings-pick {max-width:none}
 .chat-field .own {font-weight:600}
-.chat-field small {grid-column:2;margin-top:3px;font-size:12px;line-height:16px;color:var(--muted)}
+.chat-field small {grid-column:2;margin-top:3px;color:var(--muted)}
 .chat-voice small:empty {display:none}
 .pop.choice.chat-voices {--groups:156px;--rows:272px;--foot:64px}
 .pop.choice.chat-texts {--rows:166px;--foot:46px}

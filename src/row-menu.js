@@ -130,7 +130,7 @@ module.exports.css = `
 .row-menu .pop-row.off {color:var(--muted);cursor:default}
 .row-menu .pop-row.danger:enabled {color:var(--err)}
 .row-menu .value {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
-.row-menu :is(.value,.key) {font-size:12px}
+.row-menu :is(.value,.key) {font:var(--font-small)}
 .row-menu .value:empty,.row-menu .key:empty {display:none}
 .row-menu .pop-sep {margin:4px}
 /* An icon can come from any set. It always has the box of 16px. */

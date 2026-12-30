@@ -1,15 +1,15 @@
-.format-menu{position:fixed;z-index:200;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--hairline);box-shadow:var(--shadow);border-radius:10px;padding:4px;width:210px;font:13px/18px 'Segoe UI',sans-serif;user-select:none;overscroll-behavior:contain}
+.format-menu{position:fixed;z-index:200;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;background:var(--bg);color:var(--text);border:1px solid var(--hairline);box-shadow:var(--shadow);border-radius:10px;padding:4px;width:210px;font:var(--font-body);user-select:none;overscroll-behavior:contain}
 .format-menu[hidden]{display:none}
 .format-menu button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:5px 9px;border-radius:6px;min-height:28px;gap:12px;white-space:nowrap}
 .format-menu button:is(:hover,:focus-visible):not(:disabled){background:var(--hover)}
 .format-menu button.chosen{color:var(--str);background:var(--selected)}
 .format-menu button:disabled{opacity:.42;cursor:default}
 .format-menu kbd:empty{display:none}
-.format-menu kbd{padding:0;border:0;background:none;color:var(--muted);font:12px 'Segoe UI',sans-serif}
+.format-menu kbd{padding:0;border:0;background:none;color:var(--muted);font:var(--font-small)}
 .format-menu [data-id=formats] kbd{font-size:18px;line-height:15px}
 .format-menu hr{border:0;border-top:1px solid var(--hairline);margin:4px}
 .format-bar{display:flex;align-items:center;gap:2px;width:auto;padding:3px;border-radius:9px}
-.format-bar button{justify-content:center;padding:0;width:28px;height:28px;font-size:14px}
+.format-bar button{justify-content:center;padding:0;width:28px;height:28px}
 .format-bar i{font:italic 600 16px Georgia,serif}
 .format-bar [data-id=code]{font:600 12px monospace;letter-spacing:-1px}
 .format-bar [data-id=more]{font-size:12px;letter-spacing:1px}
@@ -129,16 +129,16 @@ body:not(.markdown) .draft-layout,.home #sideDraft{display:none}
 .resource{display:inline-flex;flex-direction:column;vertical-align:middle;align-items:stretch;max-width:100%;border-radius:9px;background:var(--card);border:1px solid var(--hairline);margin:3px 2px;overflow:hidden}
 .resource video{width:min(380px,65vw);max-width:100%;max-height:260px;align-self:center;background:#111}
 .resource audio{width:min(320px,65vw);max-width:100%;height:44px}
-.resource .filename{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 10px;color:inherit;font:12px/18px 'Segoe UI',sans-serif;text-decoration:none}
+.resource .filename{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 10px;color:inherit;font:var(--font-body);text-decoration:none}
 .resource .filename span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .resource .filename small{font:inherit;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .resource .filename svg{color:var(--muted)}
 #rich img[src],.bubble img[src]{cursor:zoom-in}
 #imageViewer{inset:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:hidden;padding:0;border:none;color:white;border-radius:0;margin:0}
 #imageViewer::backdrop{background:rgba(12,13,16,.91)}
-#imageViewer header{display:flex;align-items:center;gap:14px;padding:8px 14px 8px 22px;font:13px/20px "Segoe UI",sans-serif}
+#imageViewer header{display:flex;align-items:center;gap:14px;padding:8px 14px 8px 22px;font:var(--font-body)}
 #imageViewer header span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#imageViewer small{color:#ddd;white-space:nowrap;font:12px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#imageViewer small{color:#ddd;white-space:nowrap;font-variant-numeric:tabular-nums}
 #imageViewer>button,#imageViewer header>button{margin:0;width:34px;height:34px;border-radius:50%;flex:none;color:white;background:#ffffff14}
 #imageViewer>button:hover,#imageViewer header>button:hover{background:#ffffff30}
 #imageViewer>button svg,#imageViewer header>button svg{width:19px;height:19px;vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}

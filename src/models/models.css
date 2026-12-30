@@ -1,5 +1,5 @@
 /* The scale of reasoning levels */
-.pop.levels{padding:9px 13px 8px;font-size:12px;line-height:17px}
+.pop.levels{padding:9px 13px 8px}
 .pop.levels :is(.now,.ends){display:flex;justify-content:space-between;color:var(--muted)}
 .pop.levels .now b{font-weight:600;color:var(--text)}
 .pop.levels .track{position:relative;height:24px;margin:7px 0 4px;border-radius:12px;cursor:pointer;touch-action:none;background:var(--sunken-fill);box-shadow:var(--sunken-edge)}

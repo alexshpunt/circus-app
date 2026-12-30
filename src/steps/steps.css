@@ -71,7 +71,7 @@
 #main .step-pictures {display:flex;flex-wrap:wrap;gap:9px;padding:9px}
 #main .step-pictures img {max-width:100%;max-height:320px;border-radius:6px;box-shadow:var(--raised-edge);cursor:zoom-in}
 #main .step-files {padding:9px}
-#main .step-input {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:0;padding:7px 9px;line-height:1.5}
+#main .step-input {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;margin:0;padding:7px 9px}
 #main .step-input dt {color:var(--muted)}
 #main .step-input dd {margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
 #main .left-out {padding:5px 9px;color:var(--muted)}

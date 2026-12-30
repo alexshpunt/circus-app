@@ -21,7 +21,7 @@ module.exports=require('./popup-styles')+`
 .quote-tag:focus-visible,.annotations button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .annotations header,.annotations header button,.feedback-item{display:flex;align-items:center}
 .remove-note{color:var(--muted)}
-.annotations{margin:0 12px;border-bottom:1px solid var(--hairline);padding-block:5px;font:13px/18px "Segoe UI",sans-serif}
+.annotations{margin:0 12px;border-bottom:1px solid var(--hairline);padding-block:5px;font:var(--font-body)}
 .annotations header{justify-content:space-between;flex-wrap:wrap}
 .annotations header button{gap:6px;padding:4px 6px}
 .annotations button{border-radius:6px;min-height:26px}

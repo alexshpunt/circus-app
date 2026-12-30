@@ -6,7 +6,7 @@ module.exports = function createZoom(menu) {
       position:fixed; top:4px; right:154px; z-index:60;
       width:182px; height:44px; border:1px solid var(--composer-border); border-radius:20px;
       background:var(--card); box-shadow:0 7px 16px #00000019;
-      color:var(--text); font:13px/18px "Segoe UI",system-ui,sans-serif; user-select:none;
+      color:var(--text); font:var(--font-body); user-select:none;
     }
     #zoomPanel:not([hidden]) {display:flex; align-items:center}
     #zoomPanel output {width:60px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums}

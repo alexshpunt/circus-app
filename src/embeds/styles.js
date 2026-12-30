@@ -17,8 +17,8 @@ module.exports = `
 .ask .embed-text pre {max-height:none}
 .embed-name.embed-name {flex:0 1 auto;min-width:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
 a.embed-name:not(:hover) {text-decoration:none}
-.embed-range {flex:none;margin-left:8px;color:var(--ink-secondary);font-size:12px;font-variant-numeric:tabular-nums}
-.embed-head small {flex:1 1 0;min-width:0;margin-inline:8px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.embed-range {flex:none;margin-left:8px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
+.embed-head small {flex:1 1 0;min-width:0;margin-inline:8px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .embed-note {color:var(--ink-secondary)}
 .embed-body {border-radius:0 0 6.6px 6.6px;overflow:hidden}
 .embed-body:has(>.embed-text) {max-height:320px;overflow:auto}

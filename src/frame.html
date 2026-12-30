@@ -22,39 +22,18 @@
 .dockwrap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding: 0 24px 22px;
   pointer-events: none; }
 .dockwrap > * { pointer-events: auto; }
-.palette { position: fixed; left: 50%; top: 52px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); z-index: 60;
-  background: var(--bg); border-radius: 8px; box-shadow: var(--shadow); padding: 8px; display: none; }
-.palette.show { display: block; }
-.palette .pop-list { max-height: min(224px, calc(100dvh - 128px)); }
-.palette .pop-row { font-size: 13.2px; line-height: 20px; padding: 4px 8px; }
-.pop .pop-row { line-height: 19px; padding: 3px 8px; }
-.palette .pop-row { height: 28px; }
-.palette .pop-filter { font-size: 13.2px; }
-.palette .key { font-size: 12px; }
-.sheet-back { position: fixed; inset: 36px 0 0 0; background: rgba(0,0,0,.18); z-index: 40; display: none; }
-.sheet-back.show { display: block; }
-.sheet { position: fixed; top: 48px; left: 50%; transform: translateX(-50%); width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 80px);
-  background: var(--bg); border-radius: 10px; box-shadow: var(--shadow); z-index: 45; display: none; flex-direction: column; padding: 12px; }
-.sheet.show { display: flex; }
-.sheet h3 { margin: 4px 6px 10px; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-.rec { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 6px; cursor: pointer; }
-.rec:hover, .rec.sel { background: var(--hover); }
-.rec .main { flex: 1; min-width: 0; }
-.rec .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec .desc { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rec .act { display: none; gap: 4px; }
-.rec:hover .act, .rec.sel .act { display: flex; }
-.minibtn { height: 26px; padding: 0 8px; border-radius: 6px; font-size: 13px; background: var(--raised-fill); box-shadow: var(--raised-edge); white-space: nowrap; }
+.pop .pop-row { padding: 3px 8px; }
+.minibtn { height: 26px; padding: 0 8px; border-radius: 6px; background: var(--raised-fill); box-shadow: var(--raised-edge); white-space: nowrap; }
 .minibtn:hover { background: var(--raised-hover); }
 .minibtn:is(:active,[aria-pressed=true]) { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
 /* The main button with a label. It is darker than the icon button of the composer, because small letters need more contrast. */
 .mainbtn { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) .54 calc(c * .54 / max(l, .54)) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
-  height: 26px; padding: 0 10px; border-radius: 6px; font-size: 13px; font-weight: 600; white-space: nowrap;
+  height: 26px; padding: 0 10px; border-radius: 6px; font-weight: 600; white-space: nowrap;
   background: var(--fill); box-shadow: inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring); color: var(--bg); }
 .mainbtn:hover { background: var(--fill-hover); }
 .mainbtn:active { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: inset 0 1px 2px #0006, var(--ring); }
-.toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; font-size: 14px; z-index: 80; display: none; }
+.toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; z-index: 80; display: none; }
 .hello { display:flex; flex-direction:column; align-items:center; min-height:0; text-align:center; }
 .hello .greet { margin:0; font:26px/34px "Segoe UI",system-ui,sans-serif; }
 .circus-stage {
@@ -74,14 +53,14 @@
 .home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello){display:none!important}
 .home .dockwrap{top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 .crow{flex-wrap:wrap}.chip{max-width:100%;overflow:hidden}
-#status{background:var(--bg);padding:10px;font-size:14px}
+#status{background:var(--bg);padding:10px}
 .pop.commands{left:50%!important;transform:translateX(-50%);top:48px!important}
 .commands .pop-list{max-height:224px}
 .pop{max-width:calc(100vw - 16px)}
 button:disabled{opacity:.5;cursor:default}
 /* Desktop menu metrics follow the 9 pt UI font, not the composer controls. */
-.pop.desktop {min-width:0;width:max-content!important;padding:2px;border-radius:3px;border:1px solid var(--hairline);box-shadow:0 3px 9px #0002;font:12px/16px "Segoe UI",sans-serif}
-.desktop .pop-row{font:inherit;line-height:16px;padding:3px 10px 3px 20px;gap:24px;height:22px;border-radius:2px}
+.pop.desktop {min-width:0;width:max-content!important;padding:2px;border-radius:3px;border:1px solid var(--hairline);box-shadow:0 3px 9px #0002;font:var(--font-small)}
+.desktop .pop-row{font:inherit;padding:3px 10px 3px 20px;gap:24px;height:22px;border-radius:2px}
 .desktop .pop-row .name{overflow:visible}
 .desktop .pop-row .key{font:inherit}
 .desktop .pop-row:hover:not(.sel){background:none}
@@ -92,12 +71,12 @@ button:disabled{opacity:.5;cursor:default}
 .desktop .pop-row.off{opacity:.57}
 .submenu .pop-row.off{opacity:1}
 .pop.commands{min-width:0;width:min(440px,calc(100vw - 20px))!important;padding:4px}
-.commands .pop-row{height:22px;padding:2px 6px;font:12px/18px "Segoe UI",sans-serif}
+.commands .pop-row{height:22px;padding:2px 6px}
 .commands .pop-list{max-height:176px}
-.commands .pop-filter{height:24px;font-size:12px;margin-bottom:3px}
-.composer{font:13.2px/19px "Segoe UI",sans-serif}
-.composer textarea{min-height:19px;line-height:19px}
-.composer .crow{gap:4px;margin-left:-6px;font-size:12px}
+.commands .pop-filter{height:24px;margin-bottom:3px}
+.composer{font:var(--font-body)}
+.composer textarea{min-height:19px}
+.composer .crow{gap:4px;margin-left:-6px}
 .compose-stack :is(.iconbtn,.sendbtn,.chip){height:24px;min-width:24px}
 .composer :is(.iconbtn,.sendbtn){width:24px}
 .compose-stack .chip{padding-inline:6px;gap:5px}
@@ -105,7 +84,6 @@ button:disabled{opacity:.5;cursor:default}
 .composer :is(#attach,.attach),.compose-stack .chip .ico{color:var(--text)}
 .composer :is(#attach,.attach) .ico{width:18px;height:18px}
 .compose-stack .chip svg{flex:none}
-.pop .pop-filter,.pop .pop-row,.pop .pop-head,.pop .desc{font-size:12px}
 @media(max-width:680px){.dockwrap{padding-inline:10px}.crow>div{display:none}.compose-stack .chip{padding-inline:3px}.home .dockwrap{overflow:auto;justify-content:safe center}}
 #modelChip span:first-child{overflow:hidden;text-overflow:ellipsis}
 .pop-list{max-height:min(300px,43vh)}
@@ -114,7 +92,7 @@ button:disabled{opacity:.5;cursor:default}
 :is(#attach,.attach){margin-right:auto}
 .composer .voice-action .ico{width:var(--icon-size);height:var(--icon-size)}
 
-.options{margin:6px 0 0;padding:0 12px;gap:4px;font:12px/18px "Segoe UI",sans-serif;justify-content:flex-end}
+.options{margin:6px 0 0;padding:0 12px;gap:4px;font:var(--font-body);justify-content:flex-end}
 .options .chip{min-width:0;color:var(--ink-secondary)}
 .options .chip .ico{flex:none}
 /* The place takes the room that the agent leaves, and a long path gets shorter in it. */
@@ -138,7 +116,7 @@ body:not(.home) .dockwrap{padding-bottom:10px}
 .login-card input{width:100%;height:32px;margin:0;padding:0 9px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none}
 .home #sessionInfo{display:none}
 #sessionInfo,.location,.metrics,#sessionInfo span{display:flex;align-items:center}
-#sessionInfo{flex:1;min-width:0;margin:0 10px 0 6px;gap:4px;min-height:20px;font:12px/18px "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;user-select:text}
+#sessionInfo{flex:1;min-width:0;margin:0 10px 0 6px;gap:4px;min-height:20px;font:var(--font-body);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;user-select:text}
 #sessionInfo span{gap:5px}
 #sessionInfo .location{min-width:0;gap:9px}
 #sessionInfo .metrics{position:relative;flex:none;min-width:24px;height:24px;justify-content:center;outline-offset:1px;border-radius:5px}
@@ -179,7 +157,7 @@ body.markdown.editing #rich{max-height:none}
 body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:64px}
 body.markdown:not(.editing) .ProseMirror .resource :is(video,audio){display:none}
 body.editing #rich{flex:1;min-height:0}
-.ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;line-height:1.55;cursor:var(--cursor-text)}
+.ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;cursor:var(--cursor-text)}
 .ProseMirror-selectednode{outline:2px solid var(--text)}
 /* Only the pictures of the text: a row in a reply also has the icon of its agent. :where() keeps the weight of the rule. */
 .ProseMirror img:not(.ProseMirror-separator),.md img:where(:not(.harness)){max-width:min(100%,520px);max-height:300px;object-fit:contain;vertical-align:middle;border-radius:8px;margin-block:5px}
@@ -193,7 +171,7 @@ body.editing #rich{flex:1;min-height:0}
 :is(.md,.ProseMirror) li p{margin:0}
 :is(.md,.ProseMirror) a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 :is(.md,.ProseMirror) blockquote{padding-left:12px;border-left:3px solid var(--composer-border);color:var(--muted)}
-:is(.md,.ProseMirror) :is(code,pre){font: .95em/1.5 monospace;background:var(--bubble);border-radius:5px;padding:2px 4px}
+:is(.md,.ProseMirror) :is(code,pre){font:var(--font-code);background:var(--bubble);border-radius:5px;padding:2px 4px}
 :is(.md,.ProseMirror) pre{padding:10px 12px;white-space:pre-wrap}
 :is(.md,.ProseMirror)>:first-child{margin-top:0}
 :is(.md,.ProseMirror)>:last-child{margin-bottom:0}
@@ -205,11 +183,10 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 .pop .attach-icon{display:inline-flex;color:var(--muted)}
 .attach-icon .ico{width:16px;height:16px}
 .pop .pop-row:has(.attach-icon){min-height:32px;gap:10px}
-.pop .pop-row:has(.attach-icon) .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:11.5px;line-height:16px;white-space:normal}
-.pop .pop-row:has(.attach-icon) .key{font-size:16px}
+.pop .pop-row:has(.attach-icon) .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 #dropHint{position:fixed;inset:10px;display:grid;place-items:center;z-index:90;pointer-events:none;border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--bg) 68%,transparent)}
 #dropHint[hidden]{display:none}
-#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:500 14px/20px "Segoe UI",sans-serif}
+#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:var(--font-body);font-weight:600}
 #dropHint.inline{background:transparent;align-items:start;padding-top:22px}
 .resource .filename .ico{height:16px;width:16px}
 .picker-search{display:flex;gap:5px;align-items:center;margin-bottom:6px}

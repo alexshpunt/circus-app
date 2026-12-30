@@ -4,7 +4,7 @@ module.exports = `
 :host([hidden]) {display:none}
 .shell {
   position:relative;display:flex;flex-direction:column;height:100%;overflow:hidden;
-  background:var(--bg);color:var(--text);font:16px/1.5 'Segoe UI',system-ui,sans-serif;
+  background:var(--bg);color:var(--text);font:var(--font-body);
 }
 .shell-body {position:relative;display:flex;flex:1;min-height:0}
 /* The sidebar stays above the workspace: a dragged card and the edge reach over it. */
@@ -20,7 +20,7 @@ module.exports = `
 .chat-tab .harness {fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 /* A chat alone has only its name, on the plate of a button: a press opens its settings. */
 .shell:not(.grouped) .chat-tab {
-  align-self:center;height:var(--action-hit);max-width:100%;margin-bottom:1px;padding:0;border:0;background:none;box-shadow:none;color:var(--text);font-size:14px;
+  align-self:center;height:var(--action-hit);max-width:100%;margin-bottom:1px;padding:0;border:0;background:none;box-shadow:none;color:var(--text);
 }
 .shell:not(.grouped) .chat-tab::before {
   content:'';position:absolute;inset:3px 2px;height:auto;z-index:-1;border-radius:6px;pointer-events:none;

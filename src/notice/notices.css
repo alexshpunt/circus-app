@@ -6,9 +6,9 @@
 #main .notice-row>summary{--actions:76px}
 #main .notice-row .times{
   flex:none;margin-left:-3px;padding:0 6px;border-radius:8px;background:var(--quiet-fill);box-shadow:var(--quiet-edge);
-  color:var(--muted);font-size:.86em;line-height:18px;font-variant-numeric:tabular-nums;
+  color:var(--muted);line-height:18px;font-variant-numeric:tabular-nums;
 }
-#main .notice-text{padding:6.6px 9px;color:var(--ink-secondary);line-height:20px;overflow-wrap:anywhere;user-select:text}
+#main .notice-text{padding:6.6px 9px;color:var(--ink-secondary);overflow-wrap:anywhere;user-select:text}
 #main .notice-text p{margin:0;white-space:pre-line}
 #main .notice-text p+p{margin-top:6.6px}
 #main .notice-text :is(p+p,ol){color:var(--muted)}
