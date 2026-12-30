@@ -1,4 +1,4 @@
-// Starts the built app without agents, waits until its window shows the page, saves a file from it, and closes it as a user does.
+// Starts the built app as on a computer without WSL, waits until its window shows the page, saves a file from it, and closes it as a user does.
 // Usage: WindowsStart.exe <Circus.exe> <picture of the window>
 // The app keeps its data next to its file, so give it a build of its own and not the installed app.
 using System.Diagnostics;

@@ -26,7 +26,7 @@ internal sealed class UpdateControl : IDisposable
         this.preview = preview;
         this.findWindows = findWindows;
         startedEvent = options.StartedEvent;
-        watcherStarted = !preview.HasAgents;
+        watcherStarted = !preview.HasWatcher;
         var ui = SynchronizationContext.Current!;
         preview.AppMessage += (name, value) => ui.Post(_ => TakeAppMessage(name, value), null);
 

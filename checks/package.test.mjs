@@ -25,12 +25,14 @@ async function until(check) {
 
 test('the package has every file that the watcher imports or runs',() => {
   const found = new Set();
-  (function visit(file) {
+  function visit(file) {
     if (found.has(file)) return;
     found.add(file);
     const imports = readFileSync(source(file),'utf8').matchAll(/^import\s(?:[^'"]*from\s*)?['"](\.[^'"]+)['"]/gm);
     for (const [,path] of imports) visit(new URL(path,'file:///' + file).pathname.slice(1));
-  })('src/windows-preview.mjs');
+  }
+  visit('src/windows-preview.mjs');
+  visit('src/windows-agents.mjs');
   // The programs of the built-in extensions, and what the watcher reads to find them.
   const readJson = file => JSON.parse(readFileSync(source(file),'utf8')),folder = 'src/built-in/';
   found.add(folder + 'index.json');

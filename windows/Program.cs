@@ -32,12 +32,13 @@ internal sealed class Program : ApplicationContext
         }
 
         ApplicationConfiguration.Initialize();
-        var options = StartOptions.Parse(args);
+        // Before an update, so that the new build starts in the same place.
+        var (place, options) = AgentPlace.Choose(StartOptions.Parse(args));
         // The installer starts this build to see whether it works, so it must not install anything itself.
         if (options.StartedEvent == null && Installer.InstallReady(options)) return;
 
         string? restartPlace;
-        using (var app = new Program(options))
+        using (var app = new Program(options, place))
         {
             Application.Run(app);
             restartPlace = app.updates.RestartPlace;
@@ -45,12 +46,12 @@ internal sealed class Program : ApplicationContext
         if (restartPlace != null) Installer.Restart(options with { StartedEvent = null, Placement = restartPlace });
     }
 
-    Program(StartOptions options)
+    Program(StartOptions options, AgentPlace place)
     {
         this.options = options;
         // The updates finish their waits on this thread, also before the first window opens.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
-        preview = new Preview(options);
+        preview = new Preview(options, place);
         updates = new UpdateControl(options, preview, () => windows.OrderBy(entry => entry.Key).Select(entry => entry.Value));
         open = new OpenWindows(() => windows);
         Open(0);

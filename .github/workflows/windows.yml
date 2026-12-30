@@ -6,7 +6,12 @@ on:
     branches: [develop]
     paths: &paths
       - windows/**
+      # The program that runs with Node.js next to it.
+      - src/app-pipe.mjs
+      - src/windows-agents.mjs
+      - src/real/core.mjs
       - checks/windows-start/**
+      - checks/agent-place/**
       - checks/passwords/**
       - checks/extension-databases/**
       - checks/folder-dialog/**
@@ -67,6 +72,11 @@ jobs:
           python3 -m pip install --disable-pip-version-check pillow==13.0.0
           node src/build.mjs
           dotnet publish windows/Circus.csproj -c Release -o "$env:RUNNER_TEMP/circus"
+          foreach ($file in Get-Content windows/watcher-files.txt) {
+            $target = "$env:RUNNER_TEMP/circus/wsl/$file"
+            New-Item (Split-Path $target) -ItemType Directory -Force | Out-Null
+            Copy-Item $file $target
+          }
 
       # A failed check does not hide the result of the others.
       - name: The program starts, shows its page and closes
@@ -78,6 +88,10 @@ jobs:
           name: windows-start
           path: ${{ runner.temp }}/windows-start.png
           retention-days: 7
+
+      - name: The place of the agents
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet run --project checks/agent-place
 
       - name: Passwords
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

@@ -1,3 +1,4 @@
+src/app-pipe.mjs
 src/built-in/creative-studio/package.json
 src/built-in/creative-studio/server/assets.mjs
 src/built-in/creative-studio/server/parts/circus.css
@@ -25,4 +26,5 @@ src/real/kept-files.mjs
 src/real/lasting.mjs
 src/real/programs.mjs
 src/real/servers.mjs
+src/windows-agents.mjs
 src/windows-preview.mjs

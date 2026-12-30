@@ -5,7 +5,7 @@ Circus has two parts. This repository has the app for Windows with its interface
 ```mermaid
 flowchart LR
   page["Interface<br/>JavaScript in WebView2"] --- shell["Windows app<br/>C#"]
-  shell --- watcher["Watcher<br/>Node.js in WSL"]
+  shell --- watcher["Watcher<br/>Node.js in WSL or on Windows"]
   watcher --- core["Circus Core<br/>hc"]
   core --- host["Agent host"]
   host --- agents["Codex, Claude Code,<br/>Pi, OpenCode"]
@@ -16,7 +16,7 @@ flowchart LR
 | --- | --- |
 | Interface, [src](../src) | Everything that the user sees. It knows one format of messages and no protocol of a certain agent |
 | Windows app, [windows](../windows) | Windows, web pages, the folder dialog, saved passwords, databases of extensions and updates. It has no logic of the product |
-| Watcher, [src/windows-preview.mjs](../src/windows-preview.mjs) | Assembles the page, connects it with the core, finds and opens files, reads extensions and builds updates |
+| Watcher, [src/app-pipe.mjs](../src/app-pipe.mjs) | Connects the page with the core, finds and opens files and reads extensions. In WSL it also [assembles the page and builds updates](../src/windows-preview.mjs) |
 | Agent host, in Circus Core | Starts the agents, converts their protocols and keeps the history |
 
 ## Decisions
@@ -48,6 +48,17 @@ The chat keeps `{session, cursor, before}` of its source until the first message
 Pi has no such request, so the host moves it with a command of its bridge. Its file keeps the old branch, but nothing in Circus shows it. An agent with ACP v1, such as OpenCode, cannot go back. Claude Code does not go back to before its newest compaction.
 
 Claude Code and Codex mark no place before the first message of a session. Nothing stands before it, so the chat goes on in a new session with the same model and folder, and the old session ends. This works with each agent.
+
+### The agents stay where they are
+
+The app works with the Circus Core in WSL or with the one of Windows. [AgentPlace.cs](../windows/AgentPlace.cs) chooses once and stores the choice in `<folder of the app>.agents.json`, because with another core the user would see an empty list of chats.
+
+- `--live <distribution> <checkout>` means WSL. The shortcut of `install.sh` has it. A later start without it, such as from a pin, goes to the same place.
+- An app that ran before the choice was stored had its agents in WSL. It takes the place from its shortcut. Without one it says what is wrong and does not choose Windows.
+- A new app without `--live` takes Windows. There the page is the one of the build, so it needs no Git and no checkout.
+- When the watcher does not start, the page tells the reason and can try again. The app never changes the place by itself.
+
+On Windows the watcher and the agents need Node.js. The one in `PATH` comes first if it is new enough: 24 for the watcher. If not, the app downloads a fixed version with a checksum into `%LOCALAPPDATA%\Programs\circus-node\<version>`. Circus Core looks there too, and `PATH` stays as it is. An update of Circus with another version in [NodeProgram.cs](../windows/NodeProgram.cs) downloads that one and removes the old ones that nobody uses.
 
 ### Any machine
 
