@@ -70,9 +70,9 @@ section('menus','Menus','Lists of actions. The menu of the right button and the 
       const samples=require('folders/samples'),button=root.querySelector('.open');
       let current='~/dev/shop';
       const open=require('folders/index')({root:root.querySelector('.live'),folders:{
-        here:'laptop-wsl',nameOf:()=>'laptop · WSL',recent:machine=>samples.recent[machine],use:nothing,systemDialog:nothing,look:samples.look
+        here:'laptop-wsl',nameOf:()=>'laptop · WSL',recent:machine=>samples.recent[machine],use:nothing,systemDialog:nothing,look:samples.look,wholeHome:()=>samples.home('laptop-wsl')
       }});
-      button.onclick=()=>open({at:button,button,current,automatic:true,choose:path=>{current=path;button.textContent=path||'Automatic'}});
+      button.onclick=()=>open({at:button,button,current,automatic:'~',choose:path=>{current=path;button.textContent=path||'Automatic'}});
     }},
   {id:'list',name:'List with a filter',note:'Opens the real list. Type to filter, use the arrows and Enter.',html:()=>button('Open list'),
     setup:root=>menuBlock(root,()=>({filter:true,width:300,placeholder:'Filter',items:[{head:'Agents'},...['Pi','Claude Code','Codex','Antigravity'].map((name,i)=>({name,lead:harness(['pi','claude','codex','antigravity'][i]).replace('class="harness"','class="harness-logo"'),check:!i,current:!i})),{sep:true},{name:'OpenCode',desc:'Not installed on this machine',off:true}]}))},

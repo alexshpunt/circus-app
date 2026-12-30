@@ -69,3 +69,18 @@ test('does not run a program behind a link with a harmless name', async t => {
   await assert.rejects(files.open({file:'/shop/notes.md',editor:'VS Code'}),/would run this file/);
   assert.deepEqual(started,[]);
 });
+
+test('starts the program of an editor on Windows, and gives it the path of Windows', async t => {
+  const root = await mkdtemp(join(tmpdir(),'circus-files-')),started = [];
+  t.after(() => rm(root,{recursive:true}));
+  await mkdir(join(root,'VS Code','bin'),{recursive:true});
+  for (const name of ['VS Code/Code.exe','план работы.md','run.bat']) await writeFile(join(root,name),'');
+  const files = createPrograms({isWindows:true,path:join(root,'VS Code','bin'),read:async () => 'known',async start(...call) {started.push(call)}});
+  assert.deepEqual(files.facts('C:/shop/notes.md').editors,['VS Code']);
+  await files.open({file:'C:/shop/план работы.md',app:'VS Code',line:7});
+  const file = join(root,'план работы.md');
+  await files.open({file});
+  await files.show({file});
+  await assert.rejects(files.open({file:join(root,'run.bat')}),/would run/);
+  assert.deepEqual(started,[[join(root,'VS Code/Code.exe'),['--goto','C:\\shop\\план работы.md:7']],['explorer.exe',[file]],['explorer.exe',['/select,',file]]]);
+});

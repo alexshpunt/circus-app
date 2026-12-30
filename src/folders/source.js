@@ -1,6 +1,7 @@
 // The folders of the machines for all chats of the page: the last ones of the user, and what is in a folder. The
 // prototype has no machines, so it takes both from samples and forgets its last folders with the page.
 const samples = require('folders/samples');
+const {shown,fromHome,withHome} = require('links/names');
 const KEY = 'circus.recent-folders';
 const MOST = 8;
 const THIS_COMPUTER = 'laptop-wsl';
@@ -20,18 +21,20 @@ module.exports = function connectFolders({host,nameOf,ofChats}) {
       return {};
     }
   }
-  // An agent can tell the same folder with the whole path of the home.
-  function short(path, home) {
-    return home && (path + '/').startsWith(home + '/') ? '~' + path.slice(home.length) : path;
-  }
   function recent(machine) {
     const used = known()[machine] ?? [];
     if (!link) return used;
     const home = link.on(machine).home();
-    return [...new Set([...used,...ofChats(machine).reverse()].map(path => short(path,home)))].slice(0,MOST);
+    // An agent can tell the same folder with the whole path of the home.
+    return [...new Set([...used,...ofChats(machine).reverse()].map(path => fromHome(path,home)))].slice(0,MOST);
   }
   return {
     here:THIS_COMPUTER,nameOf,recent,
+    /** The path for the user. ~ alone says too little, so it becomes the whole path of the home when the machine told it. */
+    wholeHome(path, machine = THIS_COMPUTER) {
+      const home = link ? link.on(machine).home() : samples.home(machine);
+      return path === '~' && home ? shown(home) : path;
+    },
     /** The folder is the first of the list from now on. */
     use(machine, path) {
       const all = known();
@@ -49,8 +52,8 @@ module.exports = function connectFolders({host,nameOf,ofChats}) {
       if (!host.folderDialog || machine !== THIS_COMPUTER) return;
       return async start => {
         const home = link.home();
-        const path = await host.folderDialog.ask('choose',{start:(start || '~').replace(/^~(?=\/|$)/,() => home)});
-        return path && short(path,home);
+        const path = await host.folderDialog.ask('choose',{start:shown(withHome(start || '~',home))});
+        return path && fromHome(path,home);
       };
     },
     /** Resolves with {path, folders}: the whole path and the names in it, or with null when there is no such folder. */
@@ -60,7 +63,7 @@ module.exports = function connectFolders({host,nameOf,ofChats}) {
       await there.opened;
       const found = await there.file('look',{path,folder:'~'});
       if (found?.kind !== 'folder') return null;
-      return {path:found.path,folders:found.entries.filter(({folder}) => folder).map(({name}) => name)};
+      return {path:shown(found.path),folders:found.entries.filter(({folder}) => folder).map(({name}) => name)};
     }
   };
 };

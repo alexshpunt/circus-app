@@ -16,7 +16,7 @@ internal sealed class SessionWindow : WindowFrame
     WebPages? pages;
     PasswordDesk? passwords;
     readonly MachineLocks locks = new();
-    readonly FolderDialog? folderDialog;
+    readonly FolderDialog folderDialog;
     // One for all windows, so that they wait for each other and not for a lock of the file.
     static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
     JsonElement? restore;
@@ -36,7 +36,7 @@ internal sealed class SessionWindow : WindowFrame
     public SessionWindow(Preview preview)
     {
         this.preview = preview;
-        if (preview.Distribution is { } distribution) folderDialog = new FolderDialog(this, distribution);
+        folderDialog = new FolderDialog(this, preview.Distribution);
         Controls.Add(view);
         preview.Changed += OnPageChanged;
         preview.AgentMessage += OnAgentMessage;
@@ -169,7 +169,7 @@ internal sealed class SessionWindow : WindowFrame
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = true,
-            pages = true, passwords = true, databases = true, folderDialog = folderDialog != null, locks = true
+            pages = true, passwords = true, databases = true, folderDialog = true, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged();
@@ -195,7 +195,7 @@ internal sealed class SessionWindow : WindowFrame
         string? result = null, error = null;
         try
         {
-            result = await folderDialog!.Choose(message.GetProperty("start").GetString()!);
+            result = await folderDialog.Choose(message.GetProperty("start").GetString()!);
         }
         catch (Exception e) when (e is ExternalException or IOException)
         {

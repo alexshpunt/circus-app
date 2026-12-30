@@ -203,7 +203,7 @@ $('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id==
 const pickFolder=require('folders/index')({root:document.body,folders:folderSource});
 $('folder').onclick=()=>{
   const automatic=cfg.synthetic&&!real;
-  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic,
+  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
     current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
 };
 $('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);
@@ -554,7 +554,7 @@ const embeds=require('embeds/index')({
   },
   async openFile(name){
     const found=await filesOf().find(name);
-    if(found)filesReview.openFile({name:found.path.split('/').at(-1),...found});
+    if(found)filesReview.openFile({name:require('links/names').nameOf(found.path),...found});
     else toast(`No file ${name}`);
   },
   fill(values){

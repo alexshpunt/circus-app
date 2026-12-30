@@ -3,6 +3,7 @@
 // checks/embeds-kinds.cjs takes the kinds from here, and wants a sample of each.
 const {sizeText} = require('files/formats');
 const {create} = require('embeds/insert');
+const {nameOf,shown} = require('links/names');
 // The rest of a long file comes with Expand.
 const FIRST_LINES = 400,PART_LINES = 200;
 const MOST_HIGH = 480; // as in styles.js
@@ -15,7 +16,7 @@ function isLow(media,width,height) {
 }
 
 // The agent can give a file without a path, see given.js.
-const addressOf = ({found,given}) => given ? {copies:'Copy the address',copy:() => given.address()} : {copies:'Copy the path',copy:() => found.path};
+const addressOf = ({found,given}) => given ? {copies:'Copy the address',copy:() => given.address()} : {copies:'Copy the path',copy:() => shown(found.path)};
 
 /**
  * `found` is the file, `name` what the agent calls it, `words` what the agent says about it.
@@ -27,7 +28,7 @@ const KINDS = {
   unknown:facts => ({range:sizeText(facts.size),...addressOf(facts)}),
 
   picture({url,words,name,frame,width,picture}) {
-    picture.alt = words || name.split('/').at(-1);
+    picture.alt = words || nameOf(name);
     // Without a header, only the tooltip has the words of the agent.
     if (frame === 'none' && words) picture.title = words;
     if (width) picture.style.width = width + 'px';

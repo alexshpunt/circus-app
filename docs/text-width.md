@@ -22,6 +22,16 @@ Three dots at the right end of the header of a chat, next to the button of the s
 - The widths from the time before this rule are not used any more. The user dragged them because there was no automatic width.
 - There are no presets for the width of the panel. The three widths of the text take their place.
 
+### Small views
+
+**Usage takes only the 400px that it needs, and the text stays as it is in a chat alone.** With all the room it was a wide sheet with a few short lines, and the text of the chat got narrow for nothing.
+
+- **The view that opens the panel decides, and only at that moment.** After that nothing jumps: another tab, also one with more to show, keeps the width. When the user closes the panel, the next view decides again.
+- A double click on the edge gives the view in use its own width at once, for example to Files in a panel that Usage opened.
+- A width that the user dragged for a small view stays for the small views of this chat. The other views keep theirs.
+- The card under the three dots says **side panel small** then, and changes the width of the text for a chat alone.
+- The small views with their widths are in `SMALL` in [panels.js](../src/panels/panels.js). All other views, such as Files, Changes, a web page or a terminal, gain from each pixel.
+
 ## Where it is
 
 The [section of the card](../src/text-width.js) belongs to the page of a chat, which changes its width. The [card](../src/chat-options.js) also has [the voice of this chat](./extensions.md#the-voice-of-one-chat). The window [keeps the choices](../src/workspace/text-width.js) for all chats. The widths of the text are in [chat.css](../src/chat.css), and [panels.js](../src/panels/panels.js) sets the width of the panel.

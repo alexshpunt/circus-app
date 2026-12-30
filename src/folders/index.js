@@ -19,7 +19,8 @@ function placeAt(element, page) {
  * root: the place of the menu and the dialog. page: its window. folders: see folders/source.
  * Returns open({at,button,machine,current,start,automatic,choose}). at: the element that the menu stands at. button:
  * the same when a press on it opened the menu, so that the next press closes it. start: where the dialog opens when
- * there is no current folder. automatic: the first row lets Circus choose the folder, and choose() gets '' then.
+ * there is no current folder. automatic: the folder that Circus takes without a choice. The first row shows it, and
+ * choose() gets '' then.
  */
 module.exports = function createFolderMenu({root,page = window,folders}) {
   const menu = createRowMenu({root,name:'folder-menu'}),find = createDialog({root,folders});
@@ -47,7 +48,7 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
     // A folder that was set long ago is not among the last ones.
     if (current && !recent.includes(current)) recent.unshift(current);
     menu.open([
-      ...(automatic ? [{name:'Automatic',chosen:!current,run:() => choose('')}] : []),
+      ...(automatic ? [{name:'Automatic',path:folders.wholeHome(automatic,machine),chosen:!current,run:() => choose('')}] : []),
       ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
       ...(automatic || recent.length ? [{}] : []),
       {name:'Choose Folder…',run:() => findOther({machine,start:current || start,choose:take})}

@@ -70,8 +70,8 @@ const plain = text => text.replace(/!\[([^\]]*)\]\(<?([^)>]*)>?\)/g,(_,words,pat
 
 /** A path as the project has it: without the folder of the chat. */
 function ownPath(path, folder = '') {
-  const own = path.replace(/^\.\//,'');
-  return own.startsWith(folder + '/') ? own.slice(folder.length + 1) : own;
+  const own = path.replace(/^\.\//,''),start = folder.replace(/^[a-z]:.*/is,disk => disk.replaceAll('\\','/')) + '/';
+  return own.startsWith(start) ? own.slice(start.length) : own;
 }
 
 const isAnswered = ({picked,text,files,comments,skip}) => skip || picked.length > 0 || text.trim() !== '' || files.length > 0 || comments.length > 0;

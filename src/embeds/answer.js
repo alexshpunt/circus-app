@@ -2,6 +2,7 @@
 // the same Markdown and HTML, files and pages in place, blocks of extensions, and links to files with their menu.
 const startFileLinks = require('links/files');
 const {setPlace} = require('links/where');
+const {inside} = require('links/names');
 
 /**
  * render: the Markdown of an answer. blocks(): the blocks of extensions, see extensions/blocks.js.
@@ -14,7 +15,7 @@ module.exports = function createAnswers({render,embeds,blocks,toast,filesOf}) {
    */
   return function drawAnswer(text,{place,open} = {}) {
     const box = Object.assign(document.createElement('div'),{className:'md response',innerHTML:render(text)});
-    const show = ({path,project,line}) => open({path:project && path.startsWith(project + '/') ? path.slice(project.length + 1) : path,line});
+    const show = ({path,project,line}) => open({path:inside(path,project),line});
     async function openNamed(name) {
       try {
         const found = await filesOf(place).find(name);

@@ -152,7 +152,9 @@ ${require('folders/styles')}
 #folder-label {flex:none}
 /* The menu and the dialog float, so their place takes no gap in the row. */
 .folder-place {display:contents}
-#folder-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#folder-name,#folder-path) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#folder-path {color:var(--muted)}
+#folder-path:empty {display:none}
 @media (pointer:coarse) {nav {--hit:44px;--row:44px}button,label {min-height:44px}}
 .dragging,.dragging * {cursor:grabbing!important;user-select:none}
 .dragging #tree .icon-button {visibility:hidden}

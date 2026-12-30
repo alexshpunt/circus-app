@@ -1,6 +1,6 @@
 # Menu of a project
 
-- **One window only to create.** New project keeps the window with all choices. For an existing project, each row of the menu does one thing: **Rename**, **Change Icon**, **Change Color**, **Set Default Folder**, **Hide**, **Archive** and **Delete**. The color is the color of the card. A new project has none, and **No color** takes it away again, as in a chat.
+- **One window only to create.** New project keeps the window with all choices. It has no preview of the project, because the fields already show the name, the icon and the color. For an existing project, each row of the menu does one thing: **Rename**, **Change Icon**, **Change Color**, **Set Default Folder**, **Hide**, **Archive** and **Delete**. The color is the color of the card. A new project has none, and **No color** takes it away again, as in a chat.
 - **How it opens.** The right button on the row, the menu key or Shift+F10. F2 renames at once. A click on the icon opens and closes the project, as a click on the name does.
 - **The name** turns into a field in its row. Enter or a press elsewhere keeps the new name, Escape and an empty field keep the old one.
 - **Delete** removes the project with all its chats, as the [trash of the archive](./design.md#archive) does. It asks first and tells how many chats go. The agents stop first. The folder and the files on the disk stay. If an agent in the project works, the question [cannot be turned off](./design.md#archive).

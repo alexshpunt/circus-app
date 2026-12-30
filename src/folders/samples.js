@@ -15,6 +15,7 @@ module.exports = {
     'laptop-win':['C:\\dev\\playground','C:\\Users\\demo\\Documents'],
     'remote-wsl':['~/dev/shop','~/dev/renderer']
   },
+  home:machine => machines[machine]?.home,
   async look(machine, path) {
     await new Promise(resolve => setTimeout(resolve,DELAY_MS));
     if (!machines[machine]) throw new Error('This machine does not answer');

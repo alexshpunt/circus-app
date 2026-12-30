@@ -2,6 +2,7 @@
 // It owns Copy and Expand. A kind (kinds.js) only draws its content and says what Copy gives.
 const {chevron} = require('chevron');
 const {reveal} = require('reveal');
+const {plain,nameOf} = require('links/names');
 
 function create(tag,properties = {},...children) {
   const node = Object.assign(document.createElement(tag),properties);
@@ -10,8 +11,8 @@ function create(tag,properties = {},...children) {
 }
 /** The way to the file. A press and the right button work as on each link to a file (links/files.js). */
 function linkTo(path,line) {
-  const link = create('a',{className:'embed-name',textContent:path.split('/').at(-1)});
-  link.setAttribute('href',path.split('/').map(encodeURIComponent).join('/').replaceAll('%3A',':') + (line ? ':' + line : ''));
+  const link = create('a',{className:'embed-name',textContent:nameOf(path)});
+  link.setAttribute('href',plain(path).split('/').map(encodeURIComponent).join('/').replaceAll('%3A',':') + (line ? ':' + line : ''));
   return link;
 }
 function scrollerOf(node) {

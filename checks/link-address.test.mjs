@@ -35,3 +35,18 @@ test('another address stays as it is',() => {
   assert.equal(at('#part').join(''),'#part');
   assert.equal(at('//evil.example/x').join(''),'//evil.example/x');
 });
+test('a file of Windows has its full path in the form of Windows',() => {
+  const chat = {},document = {};
+  setPlace(chat,() => ({folder:'C:\\Мои проекты'}));
+  setPlace(document,() => ({folder:'C:/Мои проекты',name:'docs/plan.md'}));
+  assert.deepEqual(at('src/pay.js:12',chat),['C:\\Мои проекты\\src\\','pay.js',':12']);
+  assert.deepEqual(at('C:%5CUsers%5Cada%5Cплан%20работы.md',chat),['C:\\Users\\ada\\','план работы.md','']);
+  assert.deepEqual(at('../a.md',document),['C:\\Мои проекты\\','a.md','']);
+  assert.deepEqual(at('D:/a.md:3',document),['D:\\','a.md',':3']);
+});
+test('a project in the home keeps its ~',() => {
+  const chat = {};
+  setPlace(chat,() => ({folder:'~/Мои проекты'}));
+  assert.deepEqual(at('план%20работы.md',chat),['~/Мои проекты/','план работы.md','']);
+  assert.deepEqual(at('../a.md',chat),['~/','a.md','']);
+});

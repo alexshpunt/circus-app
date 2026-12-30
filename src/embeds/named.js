@@ -1,10 +1,11 @@
 // The files, quotes and links that stand in a text of the agent, without drawing it.
 const {formatOf} = require('files/formats');
 const lineOf = require('links/line');
+const {plain} = require('links/names');
 const {RANGE} = require('embeds/markup');
 const readHtml = require('embeds/read-html');
 // Most messages between two steps have none, and the Markdown of a long chat takes time.
-const CAN_HAVE = /\]\(|<[a-z]|:\/\/|\]:/i,WEB = /^https?:/i,SCHEME = /^(?:[a-z][a-z\d+.-]*:|#|\/\/)/i;
+const CAN_HAVE = /\]\(|<[a-z]|:\/\/|\]:/i,WEB = /^https?:/i,SCHEME = /^(?:[a-z][a-z\d+.-]+:|#|\/\/)/i;
 const sentences = new Intl.Segmenter(undefined,{granularity:'sentence'});
 
 const decode = address => {try {return decodeURIComponent(address)} catch {return address}};
@@ -19,17 +20,17 @@ function saidAt(link, words) {
   const {from,to} = block ?? link;
   return [...sentences.segment(words.slice(from,to))].findLast(({index}) => index <= link.from - from)?.segment.trim() ?? '';
 }
-function readFile({'data-path':path,'data-words':words,'data-frame':frame}) {
+function readFile({'data-path':named,'data-words':words,'data-frame':frame}) {
   // A picture without a frame is a decoration.
   if (frame) return [];
-  const [,file,first,last = first] = RANGE.exec(path) ?? [];
+  const path = plain(named),[,file,first,last = first] = RANGE.exec(path) ?? [];
   return [file ? {kind:'quote',path:file,line:Number(first),last:Number(last)} : {kind:fileKind(path),path,words}];
 }
 function readLink(link, words) {
   const {href:address} = link.attributes;
   if (WEB.test(address)) return [{kind:'link',url:address,title:words.slice(link.from,link.to).trim() || address,said:saidAt(link,words)}];
   const target = lineOf(decode(address));
-  return SCHEME.test(target.path) || target.path.endsWith('/') ? [] : [{kind:fileKind(target.path),...target}];
+  return SCHEME.test(target.path) || /[\\/]$/.test(target.path) ? [] : [{kind:fileKind(target.path),...target,path:plain(target.path)}];
 }
 
 /**

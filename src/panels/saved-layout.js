@@ -5,7 +5,7 @@ const layout = require('workspace/layout');
 
 /**
  * tiles: the panes, see tiles.js. tabs: {key: {label, comesBack}} as a Map. current(): the key of the tab in use.
- * look(): {open, expanded, userWidth} of the panel. show(look): draws the panel after its tabs are there.
+ * look(): {open, expanded, userWidth, small, userSmall} of the panel, see panels.js. show(look): draws the panel after its tabs are there.
  * close(key): takes a tab away.
  */
 module.exports = function createSavedLayout({tiles,tabs,current,look,show,close}) {

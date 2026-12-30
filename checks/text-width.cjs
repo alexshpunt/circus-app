@@ -198,6 +198,46 @@ const {openView} = require('./lib/panel.cjs');
   await grip.dblclick();
   assert.equal(await size(),automatic);
 
+  // Usage needs little room. When it opens the panel, it gets only that, and the text stays as in a chat alone.
+  const SMALL = 400,chip = at('#contextChip'),isAlone = async () => Math.abs(await width() - wide) <= 1;
+  await at('#closePane').click();
+  await chip.click();
+  assert.equal(await size(),SMALL);
+  assert.ok(await isAlone(),'the text stays beside a small panel');
+  await shot('usage');
+  await dots.click();
+  assert.equal(await pressed(),'Wide');
+  assert.match(await menu.innerText(),/all chats, side panel small/);
+  await page.keyboard.press('Escape');
+  // Nothing jumps in the open panel, also with a view that has more to show. A double click gives this view its own width.
+  await openView(app,'Files');
+  assert.equal(await size(),SMALL);
+  assert.ok(await isAlone(),'another tab does not change the text');
+  await shot('files-in-small');
+  await grip.dblclick();
+  assert.equal(await size(),automatic);
+  assert.ok(Math.abs(await width() - narrow) <= 1);
+  await chip.click();
+  assert.equal(await size(),automatic,'Usage does not change an open panel');
+  // The user sets the width of the small views apart from the others. It stays, also after a start of the app.
+  await at('#closePane').click();
+  await at('#actToggle').click();
+  assert.equal(await size(),SMALL);
+  await drag(-50);
+  await at('#closePane').click();
+  await at('#actToggle').click();
+  assert.equal(await size(),SMALL + 50);
+  await reloadNative(page);
+  await open('Product name');
+  await at('#main.split').waitFor();
+  assert.equal(await size(),SMALL + 50,'the small panel is there after a start of the app');
+  await grip.dblclick();
+  assert.equal(await size(),SMALL);
+  await openView(app,'Files');
+  await at('#closePane').click();
+  await at('#actToggle').click();
+  assert.equal(await size(),automatic,'Files opens the panel with all the room');
+
   // The dots stay in the header of the chat. An expanded panel hides the text and its button.
   await at('#expandPanel').click();
   await dots.waitFor({state:'hidden'});

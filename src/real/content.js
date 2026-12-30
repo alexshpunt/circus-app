@@ -1,6 +1,7 @@
 // The content blocks of ACP that are no text: a picture, a sound, a link to a file and a resource. An answer and the result
 // of a step show each one like the same thing that the agent names by its path, see embeds/index.js.
 const {keep} = require('embeds/given');
+const {plain} = require('links/names');
 
 const NAMES = {image:'Picture',audio:'Sound',resource:'Resource'};
 const WEB = /^https?:\/\//i;
@@ -12,7 +13,7 @@ const lastName = uri => decode(uri.replace(/[?#].*$/,'').split('/').filter(Boole
 /** The path of a file on the machine of the agent, also C:/shop/a.png. */
 function pathOf(uri) {
   const [,path] = /^file:\/\/(?:localhost)?(\/[^/].*)$/i.exec(uri ?? '') ?? [];
-  return path && decode(path).replace(/^\/(?=[a-z]:\/)/i,'');
+  return path && plain(decode(path).replace(/^\/(?=[a-z]:[\\/])/i,''));
 }
 /** {name, uri, type, data or text} of every kind of block. */
 function readBlock({type,data,mimeType,uri,name,title,resource}) {
