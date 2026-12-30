@@ -1,6 +1,6 @@
 // The questions in the text of the agent. An open one is a form, and one that is over shows its answer.
 const {create,button} = require('./dom');
-const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen} = require('./form');
+const {createForm,isSendKey,chooseByKey,createFault,sendText,waitText} = require('./form');
 const {LANGUAGE,findBlocks,keyOf,parseQuestion,findAnswer,shorten,plain} = require('./text');
 const {closedWords} = require('./asked');
 
@@ -27,11 +27,7 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     const {activeElement} = document,question = getStore()?.find(used.key);
     if (!question || !used.box.contains(activeElement) && !activeElement.contains(used.box)) return;
     event.preventDefault();
-    if (event.repeat) return;
-    const open = nextOpen(getStore(),question),block = open && blocks.findLast(({key}) => key === open.key);
-    if (!block) return contexts.send(question.group);
-    block.form.start();
-    block.box.scrollIntoView({block:'nearest'});
+    if (!event.repeat) contexts.send(question);
   });
 
   function drawForm(block, question) {
@@ -52,11 +48,12 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     const actions = unanswered ? [button('minibtn','Answer',() => getStore().reopen(unanswered).catch(error => kit.toast(error.message)))] : [];
     box.replaceChildren(create('div',{className:'ask-head'},create('strong',{textContent:plain(question.prompt)}),...actions),text);
   }
-  function paintEnd(end, group) {
-    const store = getStore(),fault = store.faultOf(group);
-    if (fault) return end.replaceChildren(createFault(fault,() => contexts.send(group)));
-    const wait = waitText(store,group),send = button('mainbtn',sendText(store,group),() => contexts.send(group),wait || 'Ctrl+Enter');
-    send.disabled = store.isSending(group) || !!wait;
+  /** Each question has its own button. When all of the message have an answer, each button sends all. */
+  function paintEnd(end, question) {
+    const store = getStore(),fault = store.faultOf(question);
+    if (fault) return end.replaceChildren(createFault(fault,() => contexts.send(question)));
+    const wait = waitText(store,question),send = button('mainbtn',sendText(store,question),() => contexts.send(question),wait || 'Ctrl+Enter');
+    send.disabled = store.isSending(question) || !!wait;
     end.replaceChildren(create('div',{className:'ask-actions'},send));
   }
   function paintBlock(block, isLatest) {
@@ -72,7 +69,7 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     if (block.shown !== question) drawForm(block,question);
     block.shown = question;
     block.form.paint();
-    if (question.group.questions.at(-1) === question) paintEnd(block.end,question.group);
+    paintEnd(block.end,question);
   }
   function paint() {
     blocks = blocks.filter(({box}) => box.isConnected)

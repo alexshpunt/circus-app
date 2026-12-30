@@ -60,7 +60,7 @@ function createForm(question, {kit,store,shelf,openFile}) {
     skip.setAttribute('aria-pressed',answer.skip);
     field.paint({text:answer.text,files:answer.files,placeholder:placeholderOf(answer,rows.length > 0)});
     shelf.update();
-    box.inert = store.isSending(question.group);
+    box.inert = store.isSending(question);
   }
   paint();
   return {box,paint,focus:field.focus,start:() => rows.length ? rows[0].focus({preventScroll:true}) : field.focus()};
@@ -83,19 +83,12 @@ function createFault(message, retry) {
   fault.setAttribute('role','alert');
   return fault;
 }
-function sendText(store, group) {
-  const number = group.questions.length;
-  return store.isSending(group) ? 'Sending…' : number > 1 ? `Send ${count(number,'answer')}` : 'Send answer';
+function sendText(store, question) {
+  if (store.isSending(question)) return 'Sending…';
+  const {length} = store.batchOf(question);
+  return length > 1 ? `Send all ${count(length,'answer')}` : 'Send answer';
 }
-/** Why the answers cannot go yet, or an empty text. */
-function waitText(store, group) {
-  const number = store.missing(group);
-  return !number ? '' : group.questions.length === 1 ? 'No answer yet' : `${count(number,'question')} without answer`;
-}
-/** The question of the same group that needs an answer next: after this one, then before it. */
-function nextOpen(store, question) {
-  const {questions} = question.group,at = questions.indexOf(question);
-  return [...questions.slice(at + 1),...questions.slice(0,at)].find(one => !isAnswered(store.answerOf(one)));
-}
+/** Why the answer cannot go yet, or an empty text. */
+const waitText = (store, question) => isAnswered(store.answerOf(question)) ? '' : 'No answer yet';
 
-module.exports = {createForm,isSendKey,chooseByKey,createFault,sendText,waitText,nextOpen};
+module.exports = {createForm,isSendKey,chooseByKey,createFault,sendText,waitText};

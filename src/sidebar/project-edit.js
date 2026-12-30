@@ -11,6 +11,7 @@ function projectMenu(project) {
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
     {name:'Change Color',icon:actionIcon('palette'),run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
+    privateRow(project),
     ...visibilityRow(project),
     {},
     ...(keepsClosed() && !project.parked ? [{name:'Archive',icon:actionIcon('archive'),off:!canClose(project),run:() => closeProject(project)}] : []),

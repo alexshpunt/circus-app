@@ -560,6 +560,12 @@ async function sleepReal(){
     throw error;
   }
 }
+function wakeReal(){
+  agentTurn.wake();
+  // The line below the chat says why it failed.
+  real.open().catch(()=>{});
+  showReal();
+}
 function saveReal(){
   const own=real.save();
   if(own)cfg.real={...cfg.real,...own};
