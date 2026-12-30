@@ -36,13 +36,15 @@ const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Webs
 module.exports = function createSamples(chatOf) {
   const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
   const samples = {key:'samples',reads:200,writes:200,delay:0,entries:{}};
+  // As in Circus Core, a version tells only which one is newer.
+  let newest = 1000;
   const tell = () => {for (const run of [...watchers]) run()};
   for (const [project,all] of Object.entries(CATALOGS)) for (const [name,description] of Object.entries(all))
     catalogs.push({id:project + '/' + name,project:project === 'personal' ? null : project,name,description});
 
   function write(number, changes, {by = null,what,time = Date.now()} = {}) {
     const old = records.get(number),own = old?.number ?? records.size + 1,before = old && old.now,now = {is_deleted:false,text:'',kind:'fact',date:new Date(time).toISOString().slice(0,10),...before,...changes};
-    const version = (old?.version ?? 0) + 1;
+    const version = newest += 7;
     records.set(own,{number:own,version,now,from:old ? old.from : by,added:old?.added ?? new Date(time).toISOString()});
     steps.push({number:own,version,time:new Date(time).toISOString(),what:what ?? (!old ? 'added' : changes.is_deleted ? 'deleted' : changes.catalog && changes.catalog !== before.catalog ? 'moved' : 'corrected'),by,now,before:before ?? null});
     return {number:own,version};
@@ -55,12 +57,12 @@ module.exports = function createSamples(chatOf) {
     records.get(number).now = {...now,summary};
     write(number,{summary:now.summary},{by:chatOf(chat),time:Date.now() - days * DAY});
   }
-  samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:1}}];
+  samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:records.get(1).version}}];
 
   function answer(method, {pathname,searchParams}, body) {
     if (method === 'GET') {
-      const newest = steps.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time) || b.version - a.version),number = Number(searchParams.get('number'));
-      if (pathname === '/memory/steps') return newest.filter(step => !number || step.number === number);
+      const sorted = steps.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time) || b.version - a.version),number = Number(searchParams.get('number'));
+      if (pathname === '/memory/steps') return sorted.filter(step => !number || step.number === number);
       const shown = [...records.values()].filter(({now}) => !now.is_deleted).map(({now,...record}) => ({id:'r' + record.number,...record,...now,project:catalogs.find(({id}) => id === now.catalog).project}));
       return {records:shown,catalogs:catalogs.filter(({id}) => shown.some(record => record.catalog === id))};
     }

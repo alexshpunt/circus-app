@@ -17,11 +17,11 @@ module.exports = function createMemoryNotes({entries,client,places,show,esc,show
   function draw(box, {time,data:{number,version}}) {
     const step = client().stepsOf(number).find(step => step.version === version),record = step && client().get(number);
     if (!record) return void (box.childElementCount && box.replaceChildren());
-    const [last] = client().stepsOf(number),isLast = record.version === version;
-    // An undo of the change is the next version. The same button brings the change back then.
-    const isTaken = record.version === version + 1 && last.what === 'undone',path = places.pathOf(step.now.catalog),key = JSON.stringify([record.version,step,path]);
+    const [last,before] = client().stepsOf(number),isLast = record.version === version;
+    // An undo of the change is the newest one, directly after it. The same button brings the change back then.
+    const isTaken = last.what === 'undone' && before?.version === version,path = places.pathOf(step.now.catalog),key = JSON.stringify([record.version,step,path]);
     if (box.key === key) return;
-    const id = number + '-' + version,actions = createActions(),{summary,text} = step.now,before = step.before?.summary;
+    const id = number + '-' + version,actions = createActions(),{summary,text} = step.now,was = step.before?.summary;
     const hadFocus = box.isActing?.() || box.contains(document.activeElement);
     box.key = key;
     box.isActing = actions.isActing;
@@ -32,7 +32,7 @@ module.exports = function createMemoryNotes({entries,client,places,show,esc,show
     const details = box.firstElementChild,content = details.querySelector('.call-content');
     details.open = !!opened.get(id);
     details.addEventListener('toggle',() => {if (details.isConnected) opened.set(id,details.open)});
-    if (before && before !== summary) content.append(create('p',{textContent:'Before: ' + before}));
+    if (was && was !== summary) content.append(create('p',{textContent:'Before: ' + was}));
     else if (text) content.append(create('p',{textContent:text.replace(/\*\*/g,'').split('\n')[0]}));
     if (isLast) actions.add('minibtn','Undo',step.what === 'added' ? 'No agent finds this record any more' : 'Bring back what was there before',() => client().undo(record));
     else if (isTaken) actions.add('minibtn','Do it again','Bring back what the agent did',() => client().undo(record));
