@@ -153,8 +153,9 @@ ${require('folders/styles')}
 /* The menu and the dialog float, so their place takes no gap in the row. */
 .folder-place {display:contents}
 :is(#folder-name,#folder-path) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#folder-path {color:var(--muted)}
-#folder-path:empty {display:none}
+/* The end of a path says more than its start. */
+#folder-path {direction:rtl;color:var(--muted)}
+#folder-name:has(+ :not([hidden])) {flex:none}
 @media (pointer:coarse) {nav {--hit:44px;--row:44px}button,label {min-height:44px}}
 .dragging,.dragging * {cursor:grabbing!important;user-select:none}
 .dragging #tree .icon-button {visibility:hidden}

@@ -22,7 +22,7 @@ function createProject(parent) {
   showDialog(creationLabel('New project',parent), `<label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
     ${appearanceControls()}
     <div class="default-folder"><span id="folder-label">Default folder</span>
-      <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name folder-path" title="Only new chats in this project use this folder"><span id="folder-name"></span><span id="folder-path"></span>${chevron()}</button>
+      <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name folder-path" title="Only new chats in this project use this folder"><span id="folder-name"></span><span id="folder-path"><bdi dir="ltr"></bdi></span>${chevron()}</button>
       <div class="folder-place"></div></div>${formEnd('Create')}`, pressed => {
     if (pressed) return;
     const name = $('#new-name').value.trim();
@@ -46,7 +46,8 @@ function createProject(parent) {
   function choose(chosen) {
     path = chosen;
     $('#folder-name').textContent = path || 'Automatic';
-    $('#folder-path').textContent = path ? '' : folders.wholeHome(automatic,machine);
+    $('#folder-path').hidden = !!path;
+    $('#folder-path bdi').textContent = folders.wholeHome(automatic,machine);
   }
   choose(path);
   button.onclick = () => pickFolder({at:button,button,machine,automatic,current:path,start:folderAround(draft),choose});

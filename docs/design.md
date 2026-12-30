@@ -139,6 +139,13 @@ The interface moves only as much as the action needs.
 
 A menu, a popup or a dialog has a shadow and lies above all other content, also above headers that stay at the top. This is true while the user scrolls and resizes the window. Check both what is painted on top and what gets the pointer.
 
+**A press outside closes it and is a cancel**, as Escape is. The user need not aim at a button to leave. Nothing of a dialog is used then, also not a typed name.
+
+- The press must begin and end outside. So a selection of text that ends beside the dialog does not close it.
+- Only the top one closes: the first press closes an open menu in a dialog, and the next one the dialog.
+- [modal.js](../src/modal.js) does this for each dialog, and `node src/build.mjs --check` refuses a dialog that opens without it.
+- A card that shows each choice at once, such as the color of a project, keeps the choice, see [the menu of a project](./project-menu.md). [A recording](#comments-on-everything) goes on.
+
 A menu under a button opens below it. If there is no room, it opens above. It keeps its direction while the user filters the list.
 
 A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.

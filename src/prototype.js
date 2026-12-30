@@ -338,7 +338,7 @@ function simulate(mode){
   if(mode==='exit'&&launch){clearLaunchTimers();fail=false;launch.phase='failed';turns.at(-1).launch='failed';render();return}
   if(mode==='exit'&&!home)agentTurn.simulate('exit');
 }
-function dialog(title,value,accept){const d=$('dialog');d.returnValue='';$('label').textContent=title;$('answer').value=value;d.querySelector('[type=button]').onclick=()=>d.close();d.showModal();$('answer').select();d.onclose=()=>{if(d.returnValue==='ok'&&$('answer').value.trim())accept($('answer').value.trim());$('input').focus()}}
+function dialog(title,value,accept){const d=$('dialog');d.returnValue='';$('label').textContent=title;$('answer').value=value;d.querySelector('[type=button]').onclick=()=>d.close();require('modal')(d);$('answer').select();d.onclose=()=>{if(d.returnValue==='ok'&&$('answer').value.trim())accept($('answer').value.trim());$('input').focus()}}
 async function copy(text){
   host.clip=text;
   try{

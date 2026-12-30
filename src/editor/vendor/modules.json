@@ -427,6 +427,9 @@
   "updates/settings": [
     "../../updates/settings.js"
   ],
+  "modal": [
+    "../../modal.js"
+  ],
   "prompt-dialog": [
     "../../prompt-dialog.js"
   ],

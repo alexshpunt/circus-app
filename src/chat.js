@@ -203,9 +203,8 @@ function showText(title,text){
   $('toolZoomName').textContent=title;
   $('toolZoomText').textContent=text;
   $('toolZoomCopy').onclick=()=>copy(text);
-  $('toolZoom').showModal();
+  require('modal')($('toolZoom'));
 }
 $('toolZoomCopy').innerHTML=ICONS.copy;
 $('toolZoomClose').innerHTML=require('cross').cross;
 $('toolZoomClose').onclick=()=>$('toolZoom').close();
-$('toolZoom').addEventListener('click',e=>{if(e.target===$('toolZoom'))$('toolZoom').close()});

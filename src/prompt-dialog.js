@@ -1,5 +1,7 @@
 // A dialog that asks for one thing, with the look of dialog-styles.js: in the sidebar and in the window around the chats.
 
+const openModal = require('modal');
+
 /** Returns show(title,body,submit). A button with the value "cancel" closes the dialog, any other one submits. */
 module.exports = dialog => function show(title, body, submit) {
   dialog.innerHTML = `<div class="prompt"><h2 id="heading"></h2>${body}</div>`;
@@ -17,6 +19,6 @@ module.exports = dialog => function show(title, body, submit) {
       submit();
     }
   };
-  dialog.showModal();
+  openModal(dialog);
   dialog.scrollTop = 0;
 };

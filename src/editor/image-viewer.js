@@ -1,6 +1,7 @@
 // The large preview of a picture of the chat, with the other pictures next to it.
 // `follow` lets another module lay its own view over the picture (editor/large-picture.js).
 const {cross} = require('cross');
+const openModal = require('modal');
 const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 /** opening(): runs before the preview covers the page. */
@@ -33,7 +34,7 @@ module.exports = function createImageViewer({opening}) {
     gallery = pictures;
     index = at;
     opening();
-    if (!element.open) element.showModal();
+    if (!element.open) openModal(element);
     change(0);
   }
 

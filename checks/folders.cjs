@@ -142,10 +142,12 @@ const {openNative} = require('./lib/native.cjs');
 
     // Without a folder of its own, a project starts the dialog in the folder of the nearest project around it.
     await page.setViewportSize({width:1000,height:640});
-    const create = async (parent,name,start) => {
+    const path = tree.locator('#folder-path');
+    const create = async (parent,name,start,taken) => {
       await projectRow(tree,parent).hover();
       await tree.getByTitle('New project in '+parent,{exact:true}).click();
       await tree.locator('#new-name').fill(name);
+      assert.equal(await path.innerText(),taken,'the wrong folder of Automatic in '+parent);
       await tree.locator('#folder').click();
       await fresh.menu.getByText('Choose Folder…').click();
       assert.equal(await fresh.field.inputValue(),start,'the wrong start for a project in '+parent);
@@ -155,14 +157,55 @@ const {openNative} = require('./lib/native.cjs');
       await tree.getByRole('button',{name:'Create'}).click();
       await projectRow(tree,name).waitFor();
     };
-    await create('Product launch','No folder above','~/');
-    await create('Folders','Nested','/work/api/');
-    await create('Nested','Deeper','/work/api/');
+    await create('Product launch','No folder above','~/','/home/demo');
+    await create('Folders','Nested','/work/api/','/work/api');
+    await create('Nested','Deeper','/work/api/','/work/api');
+    // The chats of a nested project start in the folder of the outer one, also after the outer one gets another.
+    const chatIn = async (name,folder) => {
+      await projectRow(tree,name).hover();
+      await tree.getByTitle('New chat in '+name,{exact:true}).click();
+      await app.locator('body.home button#folder').filter({hasText:folder}).waitFor();
+    };
+    await chatIn('Nested','/work/api');
+    await app.locator('#input').fill('Read the notes');
+    await app.locator('#input').press('Enter');
+    await app.locator('body:not(.home)').waitFor();
+    await projectRow(tree,'Folders').click({button:'right'});
+    await page.locator('.sidebar-menu.show').getByText('Set Default Folder').click();
+    await project.menu.getByText('/work/design').click();
+    await chatIn('Nested','/work/design');
+    await chatIn('Deeper','/work/design');
+
+    // A press outside is a cancel. An open menu takes the first one, and a selection that ends outside is no press.
+    const press = () => page.mouse.click(5,5),dialog = tree.locator('dialog[open]:has(#new-name)');
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Never created');
+    const field = await tree.locator('#new-name').boundingBox();
+    await page.mouse.move(field.x + 60,field.y + field.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(5,5);
+    await page.mouse.up();
+    assert.ok(await dialog.isVisible(),'a selection of text closed the dialog');
+    await tree.locator('#folder').click();
+    await press();
+    await fresh.menu.waitFor({state:'hidden'});
+    assert.ok(await dialog.isVisible(),'the press closed more than the menu');
+    await tree.locator('#folder').click();
+    await fresh.menu.getByText('Choose Folder…').click();
+    await fresh.field.fill('/srv');
+    await press();
+    await fresh.dialog.waitFor({state:'hidden'});
+    assert.ok(await dialog.isVisible(),'the press closed both dialogs');
+    assert.equal(await tree.locator('#folder-name').innerText(),'Automatic','a press outside chose the folder');
+    await press();
+    await dialog.waitFor({state:'hidden'});
+    assert.equal(await projectRow(tree,'Never created').count(),0);
+
     await projectRow(tree,'Deeper').click({button:'right'});
     await page.locator('.sidebar-menu.show').getByText('Set Default Folder').click();
     assert.equal(await project.menu.locator('[aria-checked=true] .name').innerText(),'Automatic');
     await project.menu.getByText('Choose Folder…').click();
-    assert.equal(await project.field.inputValue(),'/work/api/');
+    assert.equal(await project.field.inputValue(),'/work/design/');
     await key('Escape');
     await project.dialog.waitFor({state:'hidden'});
     await page.setViewportSize({width:420,height:640});
