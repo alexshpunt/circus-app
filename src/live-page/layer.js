@@ -19,16 +19,16 @@ module.exports = function createLayer() {
   const shield = box('position:fixed;inset:0;cursor:crosshair;pointer-events:auto');
   shield.hidden = true;
   let above = '',size = [0,0];
-  const resize = (...next) => {
-    size = next;
-    ['width','height'].forEach((side,i) => host.style.setProperty(side,size[i] + 'px','important'));
-  };
+  const resize = (...sides) => ['width','height'].forEach((side,i) => host.style.setProperty(side,sides[i],'important'));
   // As large as the page, so that a mark at its edge does not make it scroll further.
   function fit() {
     const page = document.scrollingElement || document.documentElement;
-    resize(0,0);
+    resize('0','0');
     // The page rounds its size up. On a screen with a scale of 150% that is enough for a needless scrollbar.
-    resize(page.scrollWidth - 1,page.scrollHeight - 1);
+    size = [page.scrollWidth - 1,page.scrollHeight - 1];
+    // A side that does not scroll follows the window. In pixels, the layer would be too wide as soon as the page
+    // grows and its scrollbar takes some of the width, and the page would then scroll sideways because of the layer.
+    resize(...[page.clientWidth,page.clientHeight].map((room,i) => size[i] > room ? size[i] + 'px' : '100%'));
   }
 
   const place = (element,{x,y,width,height}) => Object.assign(element.style,{position:'absolute',left:x + 'px',top:y + 'px',width:width + 'px',height:height + 'px'});
