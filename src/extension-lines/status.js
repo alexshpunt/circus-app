@@ -60,6 +60,8 @@ module.exports = function createStatus({place,open,resized}) {
     rest.setAttribute('aria-label',count ? `Lines of the extensions, ${count} more` : 'Lines of the extensions');
   }
   return {
+    /** The button that opens the menu gets the focus. */
+    focus:() => rest.focus(),
     /** lines: those that the user wants to see. hasAny: there is something to choose in the menu. */
     paint(lines, hasAny) {
       box.hidden = !hasAny;

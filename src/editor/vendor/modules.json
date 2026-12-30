@@ -216,6 +216,9 @@
   "extension-lines/menu": [
     "../../extension-lines/menu.js"
   ],
+  "extension-lines/widgets": [
+    "../../extension-lines/widgets.js"
+  ],
   "extension-lines/status": [
     "../../extension-lines/status.js"
   ],

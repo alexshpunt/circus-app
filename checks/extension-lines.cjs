@@ -70,6 +70,38 @@ const talk = name => [{from_user:true,text:`Hello ${name}`,time},{from_user:fals
   await menu.waitFor({state:'hidden'});
   assert.ok(await more.evaluate(button => button === document.activeElement));
 
+  // A block stands above the field. It is open, it changes in place, and the cross hides it.
+  const widget = (session, key, ...lines) => page.evaluate(([session,params]) => ask(session,{method:'_app.circus/widget',params}),[session,{sessionId:session,key,lines:lines.length ? lines : null,placement:'aboveEditor'}]);
+  await widget('baker','notes','Notes · looking…');
+  const block = baker.locator('.extension-widget');
+  await block.locator('.field-row-content',{hasText:'looking'}).waitFor();
+  await widget('baker','notes','Notes · 2 found','  0.850  notes/lamp','  0.791  notes/road');
+  await block.locator('.field-row-content',{hasText:'notes/road'}).waitFor();
+  await shot('widget');
+  for (const width of [420,1280]) {
+    await page.setViewportSize({width,height:760});
+    await page.waitForTimeout(150);
+    const [row,field] = [await block.boundingBox(),await baker.locator('#composer').boundingBox()];
+    assert.ok(Math.abs(row.x - field.x) < 2 && Math.abs(row.width - field.width) < 3 && row.y + row.height < field.y,JSON.stringify([row,field]));
+    await shot('widget-' + width);
+  }
+  await block.locator('summary').press('Enter');
+  await block.locator('small',{hasText:'Notes · 2 found'}).waitFor();
+  await widget('baker','notes');
+  await block.waitFor({state:'detached'});
+  await widget('baker','notes','Notes · 1 found','  0.700  notes/lamp');
+  await block.locator('small',{hasText:'Notes · 1 found'}).waitFor();
+  assert.equal(await block.evaluate(row => row.open),false,'the closed row stays closed');
+  await block.locator('.icon-button').click();
+  await block.waitFor({state:'detached'});
+  await widget('baker','notes','Notes · 3 found');
+  await more.click();
+  await menu.locator('label',{hasText:'Notes · 3 found'}).click();
+  await block.waitFor();
+  await page.keyboard.press('Escape');
+  await widget('baker','notes');
+  await block.waitFor({state:'detached'});
+
   // The lines of a chat behind another one show when it comes to the front.
   const miller = await open('Miller','miller');
   await status('miller','budget','50% left');
