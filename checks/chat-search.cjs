@@ -314,15 +314,20 @@ let failed;
     await page.context().grantPermissions(['clipboard-read','clipboard-write']);
     await openChat(SHORT,'short','At nine');
     await openChat(LONG,'long','Question 29');
+    const row = page.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Copy Address'});
+    const openMenu = () => $('#tree .row').filter({hasText:SHORT}).click({button:'right'});
     const copy = async () => {
-      await $('#tree .row').filter({hasText:SHORT}).click({button:'right'});
-      await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Copy Address'}).click();
+      await openMenu();
+      await row.click();
     };
     await page.evaluate(() => {window.noAddress = 'Its Circus Core is too old for this'});
     await copy();
     await at('#toast').getByText('Could not copy the address: Its Circus Core is too old for this').waitFor();
     await page.evaluate(() => {window.noAddress = ''});
-    await copy();
+    await openMenu();
+    await row.locator('.value').getByText('t7',{exact:true}).waitFor();
+    await shot('address-in-menu');
+    await row.click();
     await at('#toast').getByText('Copied t7').waitFor();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()),'t7');
 

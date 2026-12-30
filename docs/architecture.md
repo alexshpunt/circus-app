@@ -99,6 +99,16 @@ A broken commit must not take Circus from the user. So a second app can stand ne
 - **Only one of them speaks.** The browser keeps the locks of two apps apart, so [the Windows program holds them too](../windows/MachineLocks.cs).
 - **What the core does not keep is separate**: the places of the windows, the zoom, the logins of web pages and the databases of extensions.
 
+### A release for Windows
+
+A user without WSL cannot build Circus. So each night a [release](../.github/workflows/release.yml) is built from `main`, if it moved, and [one command](../windows/get.ps1) installs it for one user, without an administrator.
+
+- **It is a third app**, in `%LOCALAPPDATA%\Programs\Circus`. It has no checkout: the page and the updates come from the release. The two apps from the source stay as they are.
+- **.NET is in it, in a file of its own.** The app has 7 MB and .NET 47 MB, but .NET changes only about once a month. An update takes it from the installed app if the hashes of all its files are the same.
+- **Nobody sees half a release.** It is a draft until all files are there. The manifest names the files of its own release and not of the newest one, which can change during a download.
+- **An older release stays until the next one.** The user can go back with the same command. The app would bring the newest one back at once, so the command notes that the user left it.
+- **The program is not signed.** Smart App Control of Windows blocks it, so the command checks this first and says it.
+
 ### WebView2 for the interface
 
 The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.

@@ -485,7 +485,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       session.spent = readSpending(session.spent,update);
     },
     session_info_update({title,_meta}) {
-      if (title) session.title = title;
+      session.title = readAgentMessages.readTitle(title) || session.title;
       moveTo(_meta?.[FOLDER]);
       session.audio = _meta?.[AUDIO] ?? session.audio;
     },

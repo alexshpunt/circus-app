@@ -23,6 +23,13 @@
       <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
     </ItemGroup>
   </Target>
+  <!-- A release has .NET in it. Windows Forms comes together with WPF, which Circus does not use. -->
+  <Target Name="RemoveWpfRuntime" AfterTargets="ResolveRuntimePackAssets" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <WpfFile Include="@(RuntimePackAsset)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Filename)', '^(Presentation|ReachFramework|UIAutomation|WindowsFormsIntegration|DirectWriteForwarder|System\.Printing|System\.Windows\.(Controls\.Ribbon|Input\.Manipulations|Presentation)|System\.Xaml|wpfgfx|PenImc|D3DCompiler)'))" />
+      <RuntimePackAsset Remove="@(WpfFile)" />
+    </ItemGroup>
+  </Target>
   <!-- One build runs as both apps, so it has the icons of both next to the program. See Edition.cs. -->
   <Target Name="BuildIcon" BeforeTargets="CoreCompile;AssignTargetPaths">
     <PropertyGroup>

@@ -189,6 +189,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       // Older snapshots also stored the launcher selection on unstarted rows.
       const saved = restore.sessions?.[initial.id+':'+item.id]?.session
         ?? (item.main && (initial.real || initial.history) ? initial : undefined);
+      item.name = chatNameOf(item.name);
+      for (const kept of [saved,item.stored]) if (kept?.title) kept.title = chatNameOf(kept.title);
       // Keep old Website conversations and annotation offsets on live reload.
       const pricing = sample?.history?.[0];
       if (pricing?.pricing && !item.history?.some(turn => turn.pricing)) {

@@ -28,7 +28,8 @@ main() {
 
   copy_sources "$checkout" "$commit" "$CACHE/source"
   # Without the lock: the compiler server of .NET goes on after the build and would keep it.
-  build "$CACHE/source" "$CACHE/package" 9>&-
+  # publisher.mjs runs this text without its file, so the next step comes from the source of the commit.
+  bash "$CACHE/source/windows/build-package.sh" "$CACHE/source" "$CACHE/package" -maxcpucount:$BUILD_JOBS 9>&-
   publish "$CACHE/package" "$feed"
   echo "Published Circus $CIRCUS_VERSION ($(git -C "$checkout" log -1 --format='%h %s' "$commit"))"
 }
@@ -38,20 +39,6 @@ copy_sources() {
   rm -rf "$3"
   mkdir "$3"
   git -C "$1" archive "$2" | tar -x -C "$3"
-}
-
-build() {
-  local source=$1 package=$2
-  rm -rf "$package"
-  mkdir -p "$package/wsl"
-  (cd "$source" && node src/build.mjs)
-  dotnet publish "$source/windows/Circus.csproj" -c Release --tl:off -maxcpucount:$BUILD_JOBS -o "$package" \
-    -p:Version="$CIRCUS_VERSION" -p:SourceRevisionId="$CIRCUS_COMMIT"
-
-  (cd "$source" && xargs -a windows/watcher-files.txt cp --parents -t "$package/wsl")
-
-  jq -n --arg version "$CIRCUS_VERSION" --arg commit "$CIRCUS_COMMIT" '{version: $version, commit: $commit}' \
-    >"$package/version.json"
 }
 
 # The app reads the manifest at any time, so it comes last and in one step.

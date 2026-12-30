@@ -248,6 +248,22 @@ async function realHelpers(page) {
   await closedHelpers(page,sidebarOf(page));
 }
 
+// An earlier version named a helper after its first message with the tag of its sender, and saved this name.
+async function savedWithTag(page) {
+  await openNative(page,{agents:true});
+  await page.evaluate(playAgent);
+  await page.evaluate(() => playApp({op:'join'}));
+  const {app,tree,row} = sidebarOf(page);
+  await page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,
+    {title:'<hc from="t5 owner">Paint the shop',real:{session:'Painter'},state:{harness:'pi',folder:'~'}}));
+  await tree.locator('.row.topic.current',{hasText:'<hc from="t5 owner">Paint the shop'}).waitFor();
+  await page.addInitScript(playAgent);
+  await reloadNative(page);
+  await row('Paint the shop').waitFor();
+  await app.locator('#paneTitle',{hasText:/^Paint the shop$/}).waitFor();
+  await shot(page,'saved-with-tag');
+}
+
 // An agent closes its helpers for good.
 async function closedHelpers(page, {app,tree,row,namesIn}) {
   const current = name => tree.locator('.row.topic.current',{hasText:name}).waitFor();
@@ -438,6 +454,7 @@ async function doneByItsWord(page) {
     await stackOfCards(page);
     await archiveTogether(page);
     await realHelpers(await newPage(browser));
+    await savedWithTag(await newPage(browser));
     await closedMeanwhile(await newPage(browser));
     await fromAnyDepth(await newPage(browser));
     await doneByItsWord(await newPage(browser));

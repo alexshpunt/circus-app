@@ -164,15 +164,20 @@ test('a build does not wait for the compiler server of the build before',t => {
   writeFileSync(join(folder,'bin/dotnet'),DOTNET,{mode:0o755});
   writeFileSync(join(checkout,'src/build.mjs'),'');
   writeFileSync(join(checkout,WATCHER_FILES),'src/build.mjs\n');
+  cpSync(source('windows/build-package.sh'),join(checkout,'windows/build-package.sh'));
   const git = (...args) => execFileSync('git',['-C',checkout,'-c','user.name=t','-c','user.email=t@example.com',...args],{encoding:'utf8'}).trim();
   git('init','-q');
   git('add','.');
+  // A build takes everything from its commit.
+  rmSync(join(checkout,'windows/build-package.sh'));
+  // As publisher.mjs starts it: only the text, without its file.
+  const recipe = readFileSync(source('windows/publish.sh'),'utf8');
 
   const env = {...process.env,XDG_CACHE_HOME:join(folder,'cache'),PATH:`${join(folder,'bin')}:${process.env.PATH}`};
   for (const name of ['first','second']) {
     git('commit','-q','--allow-empty','-m',name);
     const commit = git('rev-parse','HEAD');
-    execFileSync('bash',[source('windows/publish.sh').pathname,checkout,commit,feed],{env,timeout:LIMIT_MS});
+    execFileSync('bash',['-c',recipe,'windows/publish.sh',checkout,commit,feed],{cwd:folder,env,timeout:LIMIT_MS});
     const {commit:published,targets} = JSON.parse(readFileSync(join(feed,'manifest.json'),'utf8'));
     assert.equal(published,commit);
     const version = execFileSync('tar',['-xzOf',join(feed,targets['windows-x86_64'].url),'./version.json'],{encoding:'utf8'});

@@ -2,6 +2,7 @@
 // after it, from an answer, a file, an extension and a web page. The check speaks into the microphone, and Circus Core is a fake.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
+const {waitForPicking} = require('./lib/live-pages.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {openView,openFile} = require('./lib/panel.cjs');
@@ -212,6 +213,7 @@ let failed;
   const live = chat.locator('.reply-embed[data-embed=page]:not([data-path])'),mockup = live.locator('iframe').contentFrame();
   await live.scrollIntoViewIfNeeded();
   await live.locator('.inspect').click();
+  await waitForPicking(mockup);
   await sent('an element of a page in an answer',async () => {
     // The tool lies over the page.
     const {x,y} = await mockup.locator('#pro').boundingBox();
@@ -279,6 +281,7 @@ let failed;
   await until('the tools wait for the page',() => web('.inspect').isEnabled());
   const site = sites.get(1).page;
   await web('.inspect').click();
+  await waitForPicking(site);
   await sent('an element of a web page',async () => {
     const box = await site.locator('button').boundingBox();
     await site.mouse.move(box.x + 8,box.y + 8);

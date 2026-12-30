@@ -1,0 +1,155 @@
+name: release
+
+# One release of the Windows app from the commit of `main`, if `main` moved since the last one. The nightly calls it.
+# Start it by hand for an urgent repair. The variable CIRCUS_RELEASES of the repository must be `on`: without it, and for
+# a commit that is not `main`, everything runs except the publication, and the files are an artifact of the run.
+on:
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Build and test this commit or branch. Only main is published.
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.ref || 'main' }}
+          fetch-depth: 0 # The version counts the commits.
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ALLOWED: ${{ vars.CIRCUS_RELEASES }}
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD) version="0.2.$(git rev-list --count HEAD)" publish=false
+          if [[ ! -f windows/release.sh ]]; then echo 'This commit has no build of a release yet.' >>"$GITHUB_STEP_SUMMARY"; exit; fi
+          if [[ "$commit" == "$(git rev-parse origin/main)" ]]; then
+            published=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v$version" --jq '.[] | select(.ref == "refs/tags/v'"$version"'") | .object.sha')
+            if [[ "$published" == "$commit" ]]; then echo "main is still $version, which is released." >>"$GITHUB_STEP_SUMMARY"; exit; fi
+            if [[ "$ALLOWED" == on ]]; then publish=true; fi
+          fi
+          printf '%s\n' "commit=$commit" "version=$version" "publish=$publish" >>"$GITHUB_OUTPUT"
+          echo "Circus $version from $commit. Publish: $publish" >>"$GITHUB_STEP_SUMMARY"
+
+  ci:
+    needs: plan
+    if: needs.plan.outputs.commit
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.plan.outputs.commit }}
+
+  windows:
+    needs: plan
+    if: needs.plan.outputs.commit
+    uses: ./.github/workflows/windows.yml
+    with:
+      ref: ${{ needs.plan.outputs.commit }}
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - run: python3 -m pip install --break-system-packages --disable-pip-version-check pillow==13.0.0
+      - run: bash windows/release.sh . "$COMMIT" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION" release
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit }}
+          VERSION: ${{ needs.plan.outputs.version }}
+      - run: node checks/release-content.mjs release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release
+          retention-days: 7
+
+  # The files of the release, as a user gets them: the installer, the first start and the update from the last release.
+  install:
+    needs: [plan, build]
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Install, start and update from the last release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download --repo "$GITHUB_REPOSITORY" --dir before; then node checks/release-install.mjs release before
+          else node checks/release-install.mjs release; fi
+
+  publish:
+    needs: [plan, ci, windows, install]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.plan.outputs.version }}
+      KEPT_RELEASES: "14"
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      # A draft is invisible. It becomes the latest release in one step, after it has all files.
+      - name: Publish the release
+        env:
+          COMMIT: ${{ needs.plan.outputs.commit }}
+        run: |
+          set -euo pipefail
+          # A run that broke off can leave a draft.
+          gh release list --limit 100 --json tagName,isDraft --jq '.[] | select(.isDraft) | .tagName' | while read -r tag; do gh release delete "$tag" --yes; done
+          gh release create "$TAG" release/* --draft --target "$COMMIT" --title "Circus ${TAG#v}" --notes-file windows/release-notes.md
+          gh release edit "$TAG" --draft=false --latest
+      - name: Delete the oldest releases
+        run: |
+          gh release list --limit 200 --json tagName,publishedAt --jq "sort_by(.publishedAt) | reverse | .[$KEPT_RELEASES:][].tagName" \
+            | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done

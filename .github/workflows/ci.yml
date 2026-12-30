@@ -5,6 +5,10 @@ on:
     branches: [develop]
   pull_request:
   workflow_call:
+    inputs:
+      ref:
+        description: The commit to check. By default it is the one of the event.
+        type: string
   workflow_dispatch:
 
 permissions:
@@ -12,7 +16,7 @@ permissions:
 
 # In a pull request a new commit stops the run of the former one: the last commit has the changes of both.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   # On develop many agents push. A run there goes to its end, and only the newest commit waits for the next one.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -23,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 0 # The test of the selection reads commits of the past.
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -39,6 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ inputs.ref }}
           path: app
           fetch-depth: 0 # The check compares with an earlier commit.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -73,6 +79,8 @@ jobs:
         part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.ref }}
       - uses: ./.github/actions/checks-tools
       - name: Run this part of the checks
         env:
