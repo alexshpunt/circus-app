@@ -63,7 +63,7 @@ function stepIn(turn,id){
 // It draws steps before the later parts of the page are there, so it asks for those only when it needs them.
 // The steps of a subagent look as those of the chat, and all of them show, also one that runs.
 const subagentView=require('subagents/view')({
-  main:$('main'),documents:$('documents'),store:()=>real?.subagents,panels:()=>panels,patch:(...given)=>patchContent(...given),
+  main:$('main'),documents:()=>$('documents'),store:()=>real?.subagents,panels:()=>panels,patch:(...given)=>patchContent(...given),
   markdown:text=>draftEditor.renderAnswer(text),stepHtml:(turn,key,id)=>stepHtml(turn,key,id,APART),
   stepsOf:turn=>[...turn.tools.map(({at,isStart},j)=>({at,isStart,id:String(j)})).filter(({isStart})=>!isStart),...turn.thoughts.map(({at},j)=>({at,id:'t'+j})),...(turn.notices??[]).map(({at},j)=>({at,id:'n'+j}))],
   list:{agent:()=>st.harness,duration:ms=>nativeChat.formatWorkDuration(ms),once:(...given)=>stepOnce(...given),buttons:side=>stepButtons(side)}

@@ -10,7 +10,7 @@ const partHtml = (title, html) => `<section class="subagent-part"><h3>${title}</
 const stateHtml = (html, look = '') => `<p class="subagent-state ${look}">${html}</p>`;
 
 /**
- * store(): what is known of the subagents, see real/subagents. panels(): the side panel. stepsOf(turn): the IDs of its steps
+ * store(): what is known of the subagents, see real/subagents. documents(): the element that holds the views. panels(): the side panel. stepsOf(turn): the IDs of its steps
  * with their times. stepHtml(turn, key, id): one of them. key: stands for the turn, see turnOf(). markdown(text): HTML.
  * list: what the list needs. patch: see patchContent().
  */
@@ -36,6 +36,11 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
       main.querySelector(`#chat [data-subagent="${CSS.escape(child.id)}"]`)?.focus();
     });
     const view = {id:child.id,key,root,content};
+    root.addEventListener('click',event => {
+      if (!event.target.closest('[data-subagent-again]')) return;
+      store().load(store().get(child.id));
+      draw(view);
+    });
     views.set(child.id,view);
     return view;
   }
@@ -43,7 +48,7 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     const child = store()?.get(id);
     if (!child || !panels()) return;
     const view = viewOf(id) ?? createView(child);
-    if (!view.root.isConnected) documents.append(view.root);
+    if (!view.root.isConnected) documents().append(view.root);
     store().load(child);
     draw(view);
     panels().openReview(view.root,'',nameOf(child),'people');
@@ -107,12 +112,6 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     mark();
   }
   setInterval(tick,1000);
-  documents.addEventListener('click',event => {
-    const view = event.target.closest('[data-subagent-again]') && [...views.values()].find(({root}) => root.contains(event.target));
-    if (!view) return;
-    store().load(store().get(view.id));
-    draw(view);
-  });
 
   return {
     list,open,
