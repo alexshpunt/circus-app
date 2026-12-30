@@ -105,6 +105,8 @@ function finishDrag(commit) {
   else if (commit && place) workspace.join(item.id,place);
 }
 root.addEventListener('pointerdown',event => {
+  // A clown has no other place.
+  if (event.target.closest?.('#clowns')) return;
   if (drag?.keyboard) finishDrag(false);
   suppressClick = false;
   const button = event.target.closest('#tree .primary:not(.renaming)');

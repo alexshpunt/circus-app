@@ -43,6 +43,8 @@ const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 
 // A chat without a page that draws them.
 const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
+// Circus Core adds what a clown knows about itself to its session.
+const clownOf = ({clown}) => clown && {_meta:{'app.circus/clown':clown}};
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -265,7 +267,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
       wanted.model = state.model || wanted.model;
       wanted.level = state.level || wanted.level;
-      const result = await link().request(harness,'session/new',setup);
+      const result = await link().request(harness,'session/new',{...setup,...clownOf(state)});
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
       await enter(result.sessionId);
@@ -289,7 +291,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
-    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[]});
+    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...clownOf(state)});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     const text = conversation.turns.at(-1)?.user;

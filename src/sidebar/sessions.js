@@ -138,7 +138,7 @@ function withSession(session) {
   return bySession.get(sessionKey(session));
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source,agents}) {
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
@@ -202,7 +202,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real;
       item.harness = started
         ? saved?.state.harness ?? item.stored?.state.harness ?? item.harness ?? sample?.harness ?? 'pi'
-        : null;
+        : isClown(item) ? item.harness : null;
       item.awake ??= true;
       // Work that ran in an opened chat stopped with the old window.
       const turn = (saved ?? item).history?.at(-1);
@@ -280,6 +280,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     start(reviewSample) {
       startOperations();
       if (shell.agents) startSharing();
+      startClowns(agents);
       const current = reviewSample
         ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main
         : state.selected;

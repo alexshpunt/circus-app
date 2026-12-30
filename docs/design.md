@@ -415,6 +415,16 @@ The archive has a trash of its own, which shows on hover as in any row. It delet
 
 Circus deletes its own chat and never the session files of the agent.
 
+## Clowns
+
+A clown is an agent that stays. It has a name, a folder of its own and one chat, and it takes any work.
+
+- **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
+- **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
+- **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
+- **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
+- **A clown without a task introduces itself,** because an agent keeps no session without a message.
+
 ## Hidden
 
 **Hide** in the menu of a chat or a project takes it out of the way for some time. The archive is for finished work and stops the agent. Hide only takes the row out of sight, and an idle agent keeps its process.

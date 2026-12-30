@@ -203,6 +203,18 @@
   "agents/state": [
     "../../agents/state.js"
   ],
+  "below-button": [
+    "../../below-button.js"
+  ],
+  "clowns/client": [
+    "../../clowns/client.js"
+  ],
+  "clowns/face": [
+    "../../clowns/face.js"
+  ],
+  "clowns/samples": [
+    "../../clowns/samples.js"
+  ],
   "agents/icon": [
     "../../sidebar/brands.js",
     "../../agents/icon.js"
@@ -710,6 +722,8 @@
     "../../sidebar/dialog.js",
     "../../sidebar/last-launch.js",
     "../../sidebar/create.js",
+    "../../sidebar/clown-choice.js",
+    "../../sidebar/clowns.js",
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",

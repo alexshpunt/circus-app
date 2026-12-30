@@ -39,12 +39,12 @@ const chatFind=panels&&require('chat-find')({
   searchAll:text=>window.demo.projects?.searchAll(text),restore:restoreChat
 });
 window.demo={
-  showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
+  showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   ...(panels&&{setTextWidth:widths=>textWidth.set(widths)}),
   focusDraft:()=>draftEditor.focus(),find:chatFind,panelFind:panels?.search,
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
-  sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
+  sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
   openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow:extensions.meetWindow,updates,
   // With the tree, one troupe serves the rows and the chat. The tree comes later than the chat, so that of the chat has to
@@ -67,7 +67,7 @@ window.demo={
   comeToFront,
   // With what the user typed in the views of extensions and in a question of the agent.
   draft:()=>({...(launch?.saved??real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
-  restoreDraft({fields,answer,...draft}){extensions.restore(fields);agentTurn.form.restore(answer);draftEditor.restore(draft)},startWith,takeDraft:draftEditor.take,
+  restoreDraft({fields,answer,...draft}){extensions.restore(fields);agentTurn.form.restore(answer);draftEditor.restore(draft)},startWith,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);

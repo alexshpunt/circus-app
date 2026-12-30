@@ -20,12 +20,10 @@ const menuRows={chat:new Set(),file:new Set()};
 const shownFiles=new Set();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
-const agentMenus=require('settings/agent-menus')({
-  Pop,pickers:{model:modelPicker,level:levelPicker},
-  agents:require('settings/agents')({
-    link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
-  })
+const agentSource=require('settings/agents')({
+  link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
 });
+const agentMenus=require('settings/agent-menus')({Pop,pickers:{model:modelPicker,level:levelPicker},agents:agentSource});
 // Nothing in an app without the installation of agents.
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
@@ -159,7 +157,7 @@ function context(takesFocus=true){
 // st.from tells where the choices of an empty chat come from: the last launch ('last'), the user ('user')
 // or the defaults.
 function startWith(choice){
-  if(!home||launch||st.from==='user')return;
+  if(!home||launch||st.clown||st.from==='user')return;
   Object.assign(st,choice);
   if(real)startRealWith(choice);
   showConnection();renderComposer();
@@ -248,7 +246,7 @@ function restoreLauncher(){
   if(!launch)return;
   clearLaunchTimers();
   const {saved}=launch;
-  turns.pop();launch=null;home=true;cfg.title='';busy(false);status('');
+  turns.pop();launch=null;home=true;if(!st.clown)cfg.title='';busy(false);status('');
   draftEditor.restore(saved);context();render();
 }
 function cancel(){restoreLauncher()}
@@ -288,8 +286,9 @@ function begin(){
 function launchWith(user,saved){
   launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
-  home=false;cfg.title=unnamedSession();
-  reportLaunch();
+  home=false;
+  // A clown has its name, and its folder is no place for other chats.
+  if(!st.clown){cfg.title=unnamedSession();reportLaunch()}
   context();launchTurn();
 }
 
