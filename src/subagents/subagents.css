@@ -12,7 +12,8 @@
 .subagent time {flex:none;font-variant-numeric:tabular-nums}
 .subagent.failed time {color:var(--err)}
 #main .call.subagents>.call-content {white-space:normal}
-#main .subagent-link {flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;color:var(--text);text-decoration:underline;text-underline-offset:3px}
+/* The actions of the row cover what stands before them. */
+#main .subagent-link {order:2;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;color:var(--text);text-decoration:underline;text-underline-offset:3px}
 
 /* Its work in the side panel is a text to read, without a field for a message. */
 .subagent-view {overflow:auto}

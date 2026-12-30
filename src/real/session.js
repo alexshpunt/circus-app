@@ -57,13 +57,6 @@ const agentMessages=require('message/from-agent').createAgentMessages({
   // A chat that begins with a message of another agent is a helper.
   isTask:({address,word},turn,step)=>!!address&&!word&&step==='m0'&&turn===firstTurn()&&real?.conversation.before===undefined,
 });
-// The steps of a subagent look as those of the chat, and all of them show, also one that runs.
-const subagentView=require('subagents/view')({
-  main:$('main'),documents:$('documents'),store:()=>real?.subagents,panels:()=>panels,patch:patchContent,
-  markdown:text=>draftEditor.renderAnswer(text),stepHtml:(turn,key,id)=>stepHtml(turn,key,id,APART),
-  stepsOf:turn=>[...turn.tools.map(({at,isStart},j)=>({at,isStart,id:String(j)})).filter(({isStart})=>!isStart),...turn.thoughts.map(({at},j)=>({at,id:'t'+j}))],
-  list:{agent:()=>st.harness,duration:ms=>nativeChat.formatWorkDuration(ms),once:stepOnce,buttons:side=>stepButtons(side)}
-});
 // The session starts before the constants of this page are there.
 var transcription,transcripts,messageFooters,answerEntries,pieces,meeting;
 // A message can be far above the last one.
