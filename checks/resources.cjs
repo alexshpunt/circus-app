@@ -167,8 +167,8 @@ let failed;
   const whole = await save('Export everything of this chat','Save the files as ZIP');
   await find('body').getByText('Saved resources.zip without 1 file that Circus cannot read').waitFor();
   assert.equal(whole.name,'resources.zip');
-  const names = execFileSync('python3',['-c','import io,sys,zipfile\nz=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))\nassert z.testzip() is None\nprint("\\n".join(z.namelist()))'],{input:whole.bytes,encoding:'utf8'}).trim().split('\n');
-  assert.deepEqual(names.toSorted(),[LONG,'new.png','plan.md','resources.json','resources.md','sketch.png','src/shop.html'].toSorted());
+  const packed = execFileSync('python3',['-c','import io,sys,zipfile\nz=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))\nassert z.testzip() is None\nprint("\\n".join(z.namelist()))'],{input:whole.bytes,encoding:'utf8'}).trim().split('\n');
+  assert.deepEqual(packed.toSorted(),[LONG,'new.png','plan.md','resources.json','resources.md','sketch.png','src/shop.html'].toSorted());
   assert.equal(await list.locator('.fold-card[open]').count(),5,'the button of a card does not fold it');
 
   // In a narrow window the way to the place shows the chat.
