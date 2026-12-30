@@ -115,12 +115,12 @@ test('an answer that did not arrive stays, and the next try sends it',async () =
     if (isBroken) throw new Error('No connection');
     got.push([chat,text]);
   }});
-  const [group] = store.groups();
-  store.pick(group.questions[0],1);
-  await store.send(group);
-  assert.deepEqual([store.faultOf(group),store.wordsOf(group.questions[0]),prompts()],['No connection','B',[['Which?']]]);
+  const [{questions:[question]}] = store.groups();
+  store.pick(question,1);
+  await store.send(question);
+  assert.deepEqual([store.faultOf(question),store.wordsOf(question),prompts()],['No connection','B',[['Which?']]]);
   isBroken = false;
-  await store.send(group);
+  await store.send(question);
   assert.deepEqual([got,prompts()],[[['a','**Which?** B']],[]]);
   // The chat has the question, but not yet the message with the answer.
   store.read();
@@ -136,7 +136,7 @@ test('the chat stays while the user has other questions in it',async () => {
   async function answer(prompt) {
     const [question] = store.groups().flatMap(({questions}) => questions).filter(question => question.prompt === prompt);
     store.change(question,{text:'Yes'});
-    await store.send(question.group);
+    await store.send(question);
     tell(['a']);
   }
   await answer('Name?');
@@ -153,11 +153,11 @@ test('the chat stays while the user has other questions in it',async () => {
 
 test('the user goes on when the answer arrived or waits for the agent, and only from the form',async () => {
   let way = [];
-  const chats = {a:[agent([block('One?',' background'),block('Two?',' background'),block('Three?',' background')].join('\n'))]};
+  const chats = {a:['One?','Two?','Three?'].map((prompt, number) => agent(block(prompt,' background'),'09:0' + number))};
   let write = async () => {};
-  const {store} = openStore(chats,{write:(...message) => write(...message),wayFrom:({questions:[{prompt}]}) => () => way.push(prompt)});
-  const [one,two,three] = store.groups();
-  for (const group of [one,two,three]) store.change(group.questions[0],{text:'Yes'});
+  const {store} = openStore(chats,{write:(...message) => write(...message),wayFrom:({prompt}) => () => way.push(prompt)});
+  const [one,two,three] = store.groups().flatMap(({questions}) => questions);
+  for (const question of [one,two,three]) store.change(question,{text:'Yes'});
   write = async () => {throw new Error('No connection')};
   await store.send(one);
   assert.deepEqual(way,[],'an error keeps the user at the form');
@@ -183,7 +183,7 @@ test('all answers go also when a message ends the questions meanwhile',async () 
   const got = [],chats = {a:[agent([block('Which?'),block('Why?')].join('\n'))]};
   const {store,tell} = openStore(chats,{async write(_, message) {got.push(message)}}),[group] = store.groups();
   group.questions.forEach(question => store.change(question,{text:'Yes'}));
-  await store.send(group,async () => {
+  await store.send(group.questions[0],async () => {
     chats.a.push(user('Something else'));
     tell(['a']);
     return {};
@@ -191,10 +191,59 @@ test('all answers go also when a message ends the questions meanwhile',async () 
   assert.deepEqual(got,['**Which?** Yes\n\n**Why?** Yes']);
 });
 
+test('each question of a message goes alone until all have an answer, and then they go together',async () => {
+  const got = [],chats = {a:[agent([block('One?'),block('Two?',' background'),block('Three?'),block('Four?')].join('\n')),agent(block('Other?'),'09:01')]};
+  const {store,tell,prompts} = openStore(chats,{async write(chat, message) {
+    got.push(message);
+    chats[chat].push(user(message));
+  }});
+  const find = name => store.groups().flatMap(({questions}) => questions).find(({prompt}) => prompt === name),batch = name => store.batchOf(find(name)).map(({prompt}) => prompt);
+  store.change(find('One?'),{text:'1'});
+  store.change(find('Three?'),{text:'3'});
+  assert.deepEqual(batch('One?'),['One?']);
+  await store.send(find('Four?'));
+  assert.deepEqual(got,[],'without an answer nothing goes');
+  const four = find('Four?');
+  await store.send(find('One?'));
+  tell(['a']);
+  assert.deepEqual([got,prompts()],[['**One?** 1'],[['Three?','Four?'],['Other?'],['Two?']]]);
+  assert.ok(store.groups().every(store.calls),'the others still wait for the user');
+  assert.equal(find('Four?'),four,'their forms stay as they are');
+  store.change(find('Four?'),{text:'4'});
+  assert.deepEqual(batch('Four?'),['Four?'],'the background question has no answer');
+  store.change(find('Two?'),{text:'2'});
+  for (const name of ['Two?','Three?','Four?']) assert.deepEqual(batch(name),['Two?','Three?','Four?']);
+  await store.send(find('Four?'));
+  tell(['a']);
+  assert.deepEqual([got.at(-1),prompts()],['**Two?** 2\n\n**Three?** 3\n\n**Four?** 4',[['Other?']]]);
+});
+
+test('answers on their way do not go twice, and an error of all stands where the user sent them',async () => {
+  const {promise,reject} = Promise.withResolvers(),got = [];
+  const {store} = openStore({a:[agent(['One?','Two?','Three?'].map(prompt => block(prompt)).join('\n'))]},{write(_, message) {
+    got.push(message);
+    return promise;
+  }});
+  const [one,two,three] = store.groups()[0].questions;
+  store.change(one,{text:'1'});
+  const first = store.send(one);
+  store.change(two,{text:'2'});
+  store.change(three,{text:'3'});
+  assert.deepEqual(store.leftOf(store.groups()[0]),[two,three]);
+  const second = store.send(three);
+  await store.send(two);
+  await new Promise(setImmediate);
+  assert.deepEqual(got,['**One?** 1','**Two?** 2\n\n**Three?** 3']);
+  reject(new Error('No connection'));
+  await Promise.all([first,second]);
+  assert.deepEqual([one,two,three].map(store.faultOf),['No connection',undefined,'No connection']);
+  assert.deepEqual(store.batchOf(two),[one,two,three]);
+});
+
 test('the same question later in the chat is a new one',async () => {
   const chats = {a:[agent(block('Go on?'),'09:00')]},{store,tell,prompts} = openStore(chats);
   store.change(store.groups()[0].questions[0],{text:'Yes'});
-  await store.send(store.groups()[0]);
+  await store.send(store.groups()[0].questions[0]);
   chats.a.push(user('**Go on?** Yes'),agent(block('Go on?'),'09:10'));
   tell(['a']);
   assert.deepEqual([prompts(),store.wordsOf(store.groups()[0].questions[0])],[[['Go on?']],'']);
@@ -203,12 +252,12 @@ test('the same question later in the chat is a new one',async () => {
 test('an error of an answer does not come back with the same question',async () => {
   const chats = {a:[agent(block('Go on?'),'09:00')]},{store,tell} = openStore(chats,{async write() {throw new Error('No connection')}});
   store.change(store.groups()[0].questions[0],{text:'Yes'});
-  await store.send(store.groups()[0]);
+  await store.send(store.groups()[0].questions[0]);
   chats.a.push(user('Wait'));
   tell(['a']);
   chats.a.push(agent(block('Go on?'),'09:10'));
   tell(['a']);
-  assert.equal(store.faultOf(store.groups()[0]),undefined);
+  assert.equal(store.faultOf(store.groups()[0].questions[0]),undefined);
 });
 
 test('a background question that the agent asks again is one question',() => {
@@ -225,7 +274,7 @@ test('a question that the user passed by keeps what they began, and its answer s
   const [group] = store.groups();
   assert.deepEqual([prompts(),store.wordsOf(group.questions[0])],[[['Which?','Why?']],'Perhaps']);
   store.change(group.questions[1],{text:'So'});
-  await store.send(group);
+  await store.send(group.questions[1]);
   assert.deepEqual([got,prompts()],[['**Which?** Perhaps\n\n**Why?** So'],[]]);
 });
 
@@ -332,7 +381,7 @@ test('an answer and a clear of another window show at once',() => {
   assert.deepEqual([store.answerOf(question).picked,store.answerOf(question).skip],[['Blue'],false]);
   kept.delete(question.key);
   changedOutside(question.key);
-  assert.equal(store.missing(group),1);
+  assert.deepEqual(store.answerOf(question).picked,[]);
   kept.set(JSON.stringify(['cleared','a']),[question.id]);
   changedOutside(JSON.stringify(['cleared','a']));
   assert.deepEqual(prompts(),[]);

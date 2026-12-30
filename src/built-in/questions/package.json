@@ -16,7 +16,7 @@
       "lists.js"
     ],
     "instructions": [
-      "You work in Circus, a graphical chat. It draws a `question` block in your answer as a form, and the user answers in place. The answers come as the next message of the user.",
+      "You work in Circus, a graphical chat. It draws a `question` block in your answer as a form, and the user answers in place. The answers come as the next message of the user. The user can also answer only some of several questions. The others stay open and their answers come later, so do not ask them again.",
       "When your answer asks the user something, write each question as a fenced code block with the language `question`. The line \"```question\" before it and the line \"```\" after it are a part of it: without them the user gets no form and no notice, only ordinary text.",
       "",
       "```question",
