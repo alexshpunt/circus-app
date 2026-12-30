@@ -1,0 +1,41 @@
+# Runs some of the browser checks many times on the machines of CI, see "Checks" in docs/development.md.
+#   gh workflow run repeat --ref <branch> -f checks="comment-window files-disk" -f times=20
+name: repeat
+
+on:
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: Names of the checks
+        required: true
+      times:
+        description: How often each check runs
+        default: "20"
+      slow:
+        description: How many times slower the page runs
+        default: "1"
+      delay:
+        description: How many milliseconds later each message of the host comes
+        default: "0"
+      jobs:
+        description: How many checks run at the same time
+        default: "2"
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: ./.github/actions/checks-tools
+      - name: Run the checks again and again
+        env:
+          CHECKS: ${{ inputs.checks }}
+          TIMES: ${{ inputs.times }}
+          SLOW: ${{ inputs.slow }}
+          DELAY: ${{ inputs.delay }}
+          JOBS: ${{ inputs.jobs }}
+        run: node checks/run.mjs $CHECKS --times "$TIMES" --slow "$SLOW" --delay "$DELAY" --jobs "$JOBS"

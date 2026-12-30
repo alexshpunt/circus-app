@@ -98,13 +98,21 @@ node checks/run.mjs changed --jobs 2       # the checks that your change can bre
 node checks/run.mjs chat-settings projects # some of them
 node checks/run.mjs all --jobs 8           # all checks
 node checks/run.mjs embeds --delay 150     # each message of the host comes 150 ms later
+node checks/run.mjs embeds --slow 6        # the page gets a sixth of a processor
+node checks/run.mjs embeds --times 20      # twenty times
 ```
 
 Use `changed` for your work. CI runs all checks, so do not run them all by hand.
 
 Each check has a browser of its own, so they can run at the same time. Each run also starts a preview of its own on a free port, so runs of several checkouts do not meet.
 
-A check must pass on a slow machine too, or a red run says nothing about the app. It waits for the state that it needs and not for a time: for the answer of the host, for the place of the caret or for the drawn page. Try a new check with `--delay 150` and on two processors: `taskset -c 0,1 node checks/run.mjs <names> --jobs 2`. The prototype has no host, so `--delay` changes nothing in its checks.
+A check must pass on a slow machine too, or a red run says nothing about the app. It waits for the state that it needs and not for a time: for the answer of the host, for the place of the caret or for the drawn page. Try a new check with `--delay 150` and on two processors: `taskset -c 0,1 node checks/run.mjs <names> --jobs 2`. The prototype has no host, so `--delay` changes nothing in its checks. `--slow 6` works for them too.
+
+A check that fails only sometimes has a cause as well: the check does not wait for something, or the app has a rare fault. Make the failure occur first, with `--slow`, `--delay` or `--times`. A longer limit or a second try only hides it. [The workflow repeat](../.github/workflows/repeat.yml) runs the checks of a branch many times on the machines of CI, which are slower than most others:
+
+```sh
+gh workflow run repeat --ref <branch> -f checks="comment-window files-disk" -f times=20
+```
 
 ### Checks of a change
 
