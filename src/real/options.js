@@ -2,10 +2,18 @@
 const withoutOptions = {models:[],levels:[]};
 
 const optionOf = (options, category) => options.find(option => option.category === category && option.type === 'select');
+// {size, input, output, images}: the size of the context in tokens and the dollars per million tokens. An agent tells only
+// the facts that it knows, and most agents tell none.
+const FACTS = 'app.circus/model';
+function factsOf({_meta}) {
+  const {size,...facts} = _meta?.[FACTS] ?? {};
+  // The menu counts in thousands.
+  return {...(size && {size:size / 1000}),...facts};
+}
 // OpenCode gives a flat list with the provider in the name.
-function modelEntry({value,name}, provider) {
-  const at = provider ? -1 : name.indexOf(' / ');
-  return {key:value,id:at < 0 ? name : name.slice(at + 3),from:provider ?? (at < 0 ? '' : name.slice(0,at))};
+function modelEntry(option, provider) {
+  const {value,name} = option,at = provider ? -1 : name.indexOf(' / ');
+  return {key:value,id:at < 0 ? name : name.slice(at + 3),from:provider ?? (at < 0 ? '' : name.slice(0,at)),...factsOf(option)};
 }
 function modelEntries(options) {
   return options.flatMap(option => option.options
