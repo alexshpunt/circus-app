@@ -74,6 +74,9 @@
   "real/spending": [
     "../../real/spending.js"
   ],
+  "real/plans": [
+    "../../real/plans.js"
+  ],
   "real/reader": [
     "../../real/reader.js"
   ],

@@ -41,6 +41,13 @@ What the user said stands in italics below the player, because it is a reading o
 - A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
+### The plan of the agent
+
+- **The plan stands above the message field and not in the chat.** It changes during the whole work, and in the chat the steps would push it out of view.
+- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
+- **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
+- **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. The rows of extensions, which do something in this chat, stand above the settings.

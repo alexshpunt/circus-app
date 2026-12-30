@@ -3,6 +3,7 @@
 // conversation gets a reader of its own, see real/conversation.
 const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
+const createPlans = require('real/plans');
 const createWaiting = require('real/waiting');
 const createSilence = require('real/silence');
 const {createNotices} = require('real/notices');
@@ -73,6 +74,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     owed:[],
     // Where the agent can fork the session or take it back.
     cursors:createCursors(),
+    plans:createPlans(),
     // The chat has a replay of the conversation or all of it.
     whole:false,
     // The agent has not answered the request for the replay yet.
@@ -108,6 +110,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
 
   function startTurn(user, receipt, turn = {}) {
     if (last() && last() !== turn) leave(last());
+    // A replay can tell the plans before the messages.
+    if (!replaying) session.plans.dropFinished();
     Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],messages:[],...(receipt && {receipt})});
     if (last() !== turn) turns.push(turn);
     replied = false;
@@ -451,6 +455,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     replay_complete:endReplay,
     cursor_update:session.cursors.take,
     session_rewound:rewind,
+    // The plans of the journal can take the place of these.
+    plan_update:update => session.plans.take(update),
+    plan_removed:update => session.plans.remove(update),
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
     usage_update(update) {

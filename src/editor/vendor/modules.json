@@ -119,6 +119,12 @@
   "color-picker": [
     "../../panels/color-picker.js"
   ],
+  "plan/progress": [
+    "../../plan/progress.js"
+  ],
+  "plan/rows": [
+    "../../plan/rows.js"
+  ],
   "field-row": [
     "../../field-row.js"
   ],
