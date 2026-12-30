@@ -368,7 +368,8 @@ let failed;
   // "Send now" sends only the comment, also from the chosen field, and the question stays open.
   await go('Shall I tell the team?');
   await openFileOf('Shall I tell the team?','notes.md');
-  assert.equal(await goes.innerText(),'Comments go with your next message');
+  // The user came here from the answer before, so the cursor is in the field.
+  assert.equal(await goes.innerText(),'Comments go to your answer: Shall I tell the team?');
   await comment(file,'Nobody opened it','Tell them this','Send now');
   await answered('site','Tell them this');
   assert.doesNotMatch((await lastOf('site')).text,/Shall I tell the team/);
