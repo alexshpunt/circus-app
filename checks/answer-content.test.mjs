@@ -53,6 +53,10 @@ test('a link looks like the same file named by its path',() => {
   assert.deepEqual(named(answer(LINK)).map(({kind,path}) => [kind,path]),[['picture','/work/app/50% (new).png']]);
 });
 
+test('a broken letter in a name does not stop the reader',() => {
+  assert.equal(placesOf(answer({...LINK,uri:undefined,type:'image',data:btoa('x'),mimeType:'image/png',name:'a\ud800'})).length,1);
+});
+
 test('what is in no file is a link or words',() => {
   assert.match(render(answer({type:'resource_link',uri:'https://shop.example/a',name:'Shop'})),/<a href="https:\/\/shop.example\/a"[^>]*>Shop<\/a>/);
   assert.equal(answer({type:'resource_link',uri:'shop://orders/7',name:'Order 7'}).trim(),'Order 7: shop://orders/7');

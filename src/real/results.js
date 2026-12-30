@@ -1,6 +1,6 @@
+// The result of a call without what is only for the model: the headers of a harness, the anchors of a search, the colors.
 const {wordsIn,shownIn} = require('real/content');
 
-// The result of a call without what is only for the model: the headers of a harness, the anchors of a search, the colors.
 const TERMINAL_CODES = /\x1b(?:\[[0-9;?]*[A-Za-z]|\][^\x07]*\x07)/g;
 // Notes of an agent harness to the model. They are not a part of the result.
 const HARNESS_NOTES = /<system-result\b[^>]*>[\s\S]*?<\/system-result>\n?/g;

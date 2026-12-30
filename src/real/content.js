@@ -47,7 +47,7 @@ function wordsFor(block) {
 // The words of a link in Markdown.
 const label = text => text.replace(/[[\]\\`<>\s]+/g,' ').trim();
 // A bracket in a name could end the address too early for who only searches the text.
-const encode = part => encodeURIComponent(part).replaceAll('(','%28').replaceAll(')','%29');
+const encode = part => encodeURIComponent(part.toWellFormed()).replaceAll('(','%28').replaceAll(')','%29');
 const own = text => `\n\n${text}\n\n`;
 function markdownOf(block) {
   if (typeof block.text === 'string') return block.text;
