@@ -149,6 +149,11 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       window.taskAnswer = {steps,status};
       send({op:'work_changed',topic:'tasks'});
     };
+    // The memory of Circus Core: tellMemory({catalogs, records}, its steps, status).
+    window.tellMemory = (all, steps = [], status = 200) => {
+      window.memoryAnswer = {all,steps,status};
+      send({op:'work_changed',topic:'memory'});
+    };
     if (message.op === 'join' || message.op === 'connect') introduce();
     if (message.op === 'change_settings') {
       settings = message.settings;
@@ -178,6 +183,10 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
       const {steps,status} = window.taskAnswer ?? {steps:[],status:200};
       send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks:[],task:null,todo:steps} : {error:'A fault'}}});
+    }
+    if (message.op === 'list' && message.request.path.startsWith('/memory')) {
+      const {all,steps,status} = window.memoryAnswer ?? {all:{catalogs:[],records:[]},steps:[],status:200};
+      send({op:'done',id:message.id,result:{status,body:status !== 200 ? {error:'A fault'} : message.request.path.startsWith('/memory/steps') ? steps : all}});
     }
     if (message.op === 'history') send({op:'history',agent:agent.id,session:message.session,lines:JSON.parse(sessionStorage.getItem('drafts')) ?? []});
     if (message.op === 'bring') {

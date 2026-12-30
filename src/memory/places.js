@@ -64,7 +64,7 @@ module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
   function pathOf(catalog) {
     const found = client().catalog(catalog);
     if (!found) return 'a deleted catalog';
-    const scope = scopeOf(found),name = [...scopes(),...chat().allProjects()].find(({id}) => id === scope)?.name ?? 'Another project';
+    const scope = scopeOf(found),name = [...scopes(),...chat().allProjects()].find(({id}) => id === scope)?.name ?? found.clown?.name ?? 'Another project';
     return name + ' / ' + found.name;
   }
   return {PERSONAL,scopeOf,to,scopes,catalogsOf,recordsOf,rows,pathOf,nameOf:scope => scopes().find(({id}) => id === scope)?.name ?? 'Another project'};

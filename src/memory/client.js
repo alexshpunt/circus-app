@@ -10,6 +10,11 @@ module.exports = function createMemoryClient({ask,watch}) {
   // catalogs also has those that lost their last record, because a deleted record still names its place.
   const listeners = new Set(),catalogs = new Map(),longer = new Map();
   let filled = [],records = [],byNumber = new Map(),steps = [],state = 'waiting',error = '',round = 0,timer;
+  /** A step names its place, because a deleted record can be the last one of its catalog. */
+  function keepPlaces(changes) {
+    for (const {now,place} of changes) if (place && !catalogs.has(now.catalog)) catalogs.set(now.catalog,{...place,id:now.catalog,name:place.catalog,description:''});
+    return changes;
+  }
   const tell = () => {for (const listener of [...listeners]) listener()};
 
   async function request(method, path, body) {
@@ -24,6 +29,7 @@ module.exports = function createMemoryClient({ask,watch}) {
       if (mine !== round) return;
       [filled,records,steps] = [all.catalogs,all.records,changes];
       for (const catalog of filled) catalogs.set(catalog.id,catalog);
+      keepPlaces(steps);
       byNumber = new Map(records.map(record => [record.number,record]));
       longer.clear();
       [state,error] = ['here',''];
@@ -42,7 +48,7 @@ module.exports = function createMemoryClient({ask,watch}) {
       longer.set(number,undefined);
       request('GET',`/memory/steps?number=${number}&limit=${LIMIT}`).then(found => {
         if (mine !== round) return;
-        longer.set(number,found);
+        longer.set(number,keepPlaces(found));
         tell();
       },() => {});
     }
