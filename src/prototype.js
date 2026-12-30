@@ -658,9 +658,9 @@ if(fileParts){
     ...filesOf(),boxes:[$('chat'),$('activity')],toast,open:target=>filesReview.openFile(target)
   });
   changesReview=require('changes/index')({
-    // The product shows all uncommitted changes of the folder. Here only the example with edits has some.
-    files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[],
-    options:cfg,save,panels,contents,composerIcon,textIcon,openWith,
+    // A real chat shows all uncommitted changes of its folder. Here only the example with edits has some.
+    ...disk?{disk}:{files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[]},
+    options:cfg,save,panels,contents,composerIcon,textIcon,openWith:openReal||openWith,
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({

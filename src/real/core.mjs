@@ -24,6 +24,8 @@ const PATIENCE_MS = 10000;
 const LIMIT_MS = 10 * 60 * 1000;
 /** The pause before the next try of a failed update. Each one is twice as long as the one before, up to the last one. */
 const REPEAT_MS = 60 * 1000,LAST_REPEAT_MS = 30 * 60 * 1000;
+/** The core gives at most 8 MB of an output, and Base64 makes it longer. */
+const MOST_OUTPUT = 32 * 1024 * 1024;
 /** With the usual 64 KB each part of the past would wait for an answer from the other machine. */
 const WINDOW_BYTES = 16 * 1024 * 1024;
 
@@ -101,6 +103,20 @@ export class Core {
     // The command has its own copy. The connection ends with it.
     theirs.destroy();
     return new Connection(process,ours);
+  }
+
+  /**
+   * Runs a program in a folder of this computer or of a machine. Resolves with {code, stdout, stderr, cut}, also when the program failed.
+   * `cut` says that only the first 8 MB of the output came.
+   */
+  async exec(machine, folder, argv) {
+    const words = ['--json','exec',...(machine ? ['--on',machine] : []),'--cwd',folder,'--env','LC_ALL=C','--',...argv];
+    const {stdout} = await run(await this.#prepare(),words,{maxBuffer:MOST_OUTPUT}).catch(error => {
+      throw new Error(reasonOf(error.stderr) || error.message);
+    });
+    const told = JSON.parse(stdout),decode = bytes => Buffer.from(bytes,'base64').toString();
+    if (told.timed_out) throw new Error(`${argv[0]} did not end in time`);
+    return {code:told.code ?? 1,stdout:decode(told.stdout),stderr:decode(told.stderr),cut:!!told.truncated};
   }
 
   /** Copies a file of this computer to a machine. The missing folders appear. */
