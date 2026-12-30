@@ -138,7 +138,7 @@ A record of the lines that each check really runs was not better: it found one c
 
 - [The unit test](../checks/agent-message-list.test.mjs) compares the list with [the names of ACP](../checks/lib/acp-names.json) and with what the reader really reads. When you add a handler, change the entry too.
 - [acp-names](../checks/acp-names.cjs) compares these names with the schema that Circus Core has in the version of [core.mjs](../src/real/core.mjs). It fails when a newer core has another release. Then run `node checks/acp-names.cjs --write`, and the unit test names each new message.
-- A message without a handler leaves one line in the console of the page, or in the log of the watcher if it belongs to no session. Each name comes only once, because an extension can send its state many times in a second.
+- A message without a handler leaves one line in the console of the page, or of the watcher if it names no session. Each name comes only once, because an extension can send its state many times in a second.
 
 No file of the schema tells our own additions, so add a new one to the list by hand.
 
