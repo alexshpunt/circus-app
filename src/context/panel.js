@@ -1,9 +1,6 @@
-// The Context tab of the side panel: what fills the context, from the largest part to the smallest.
+// The section Context of the tab Usage: what fills the context, from the largest part to the smallest.
 const contextPanel=(()=>{
-  const view=document.createElement('article');
-  view.id='docContext';
-  view.tabIndex=0;
-  view.setAttribute('aria-label','Context');
+  const {view,body}=usageSection('usageContext','Context');
   const opened=new Set();
   // Makes the inside of each closed row. The texts can be the whole conversation, so only an open row has them.
   const bodies=new Map();
@@ -38,16 +35,15 @@ const contextPanel=(()=>{
   }
   const comparable=report=>html(report).replaceAll(' open>','>');
   // The report changes only between replies. An equal one must not touch the open text or the selection.
-  function update(report){
-    if(!panels?.shows('docContext'))return;
-    const next=comparable(report);
+  function update(){
+    const report=contextReport(),next=comparable(report);
     shown=report;
     if(next===painted)return;
     painted=next;
     bodies.clear();
-    const top=view.scrollTop;
-    view.innerHTML=html(report);
-    view.scrollTop=top;
+    const panel=view.parentElement,top=panel.scrollTop;
+    body.innerHTML=html(report);
+    panel.scrollTop=top;
   }
   view.addEventListener('toggle',({target})=>{
     if(!target.isConnected)return;
@@ -62,7 +58,7 @@ const contextPanel=(()=>{
   view.addEventListener('click',event=>{
     if(!event.target.closest('[data-compact]'))return;
     compact();
-    view.focus({preventScroll:true});
+    view.parentElement.focus({preventScroll:true});
   });
   return {view,update};
 })();
