@@ -1,5 +1,8 @@
 module.exports = `
 .row-menu.folder-menu {max-width:min(460px,calc(100vw - 16px))}
+/* The folder of Automatic takes all the room that the word leaves. */
+.folder-menu .main:has(+ .path) {flex:none}
+.folder-menu .value.path {max-width:none;min-width:0;margin-left:auto;font-weight:400}
 /* The menu of a new project stands in its dialog. */
 .prompt .folder-menu {margin:0}
 /* An error takes its line from the list, so the dialog keeps its height. */

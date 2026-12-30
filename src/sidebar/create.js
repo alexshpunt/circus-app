@@ -22,7 +22,7 @@ function createProject(parent) {
   showDialog(creationLabel('New project',parent), `<label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
     ${appearanceControls()}
     <div class="default-folder"><span id="folder-label">Default folder</span>
-      <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name" title="Only new chats in this project use this folder"><span id="folder-name">Automatic</span>${chevron()}</button>
+      <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name folder-path" title="Only new chats in this project use this folder"><span id="folder-name"></span><span id="folder-path"></span>${chevron()}</button>
       <div class="folder-place"></div></div>${formEnd('Create')}`, pressed => {
     if (pressed) return;
     const name = $('#new-name').value.trim();
@@ -42,8 +42,12 @@ function createProject(parent) {
   // The dialog is modal, so the menu stands in it. A press on a row is no press on a button of the dialog.
   const place = $('.folder-place'),pickFolder = createFolderMenu({root:place,page:shell.page,folders}),button = $('#folder');
   place.onclick = event => event.stopPropagation();
-  button.onclick = () => pickFolder({at:button,button,machine:machineOf(draft),automatic:true,current:path,start:folderAround(draft),choose(chosen) {
+  const machine = machineOf(draft),automatic = automaticFolder(draft);
+  function choose(chosen) {
     path = chosen;
     $('#folder-name').textContent = path || 'Automatic';
-  }});
+    $('#folder-path').textContent = path ? '' : folders.wholeHome(automatic,machine);
+  }
+  choose(path);
+  button.onclick = () => pickFolder({at:button,button,machine,automatic,current:path,start:folderAround(draft),choose});
 }

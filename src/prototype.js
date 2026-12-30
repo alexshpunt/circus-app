@@ -203,7 +203,7 @@ $('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id==
 const pickFolder=require('folders/index')({root:document.body,folders:folderSource});
 $('folder').onclick=()=>{
   const automatic=cfg.synthetic&&!real;
-  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic,
+  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
     current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
 };
 $('agent').onclick=()=>menu($('agent'),HARNESSES[st.machine].map(h=>({...h,off:h.missing,desc:h.missing?'Not installed':'',current:h.id===st.harness})),configure);

@@ -30,6 +30,11 @@ module.exports = function connectFolders({host,nameOf,ofChats}) {
   }
   return {
     here:THIS_COMPUTER,nameOf,recent,
+    /** The path for the user. ~ alone says too little, so it becomes the whole path of the home when the machine told it. */
+    wholeHome(path, machine = THIS_COMPUTER) {
+      const home = link ? link.on(machine).home() : samples.home(machine);
+      return path === '~' && home ? shown(home) : path;
+    },
     /** The folder is the first of the list from now on. */
     use(machine, path) {
       const all = known();

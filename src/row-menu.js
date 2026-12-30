@@ -6,13 +6,14 @@ const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':
 const headOf = ({head,icon = '',note = '',color}) => `<div class="menu-head" aria-hidden="true" ${color ? `style="--tint:${color}"` : ''}>
   ${icon}<span class="title">${escape(head)}</span><span class="value">${escape(note)}</span></div>`;
 // The end of a path says more than its start, so a long one loses its start.
-const nameOf = (name,isPath) => isPath ? `<span class="main name path" title="${escape(name)}"><bdi dir="ltr">${escape(name)}</bdi></span>` : `<span class="main name">${escape(name)}</span>`;
-const rowOf = ({name,icon,key = '',value = '',off,danger,chosen,isPath},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
-  ${icon ? `<span class="mark">${icon}</span>` : ''}${nameOf(name,isPath)}<span class="${value ? 'value' : 'key'}">${escape(value || key)}</span></button>`;
+const pathOf = (path,classes) => `<span class="${classes} path" title="${escape(path)}"><bdi dir="ltr">${escape(path)}</bdi></span>`;
+const nameOf = (name,isPath) => isPath ? pathOf(name,'main name') : `<span class="main name">${escape(name)}</span>`;
+const rowOf = ({name,icon,key = '',value = '',path,off,danger,chosen,isPath},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
+  ${icon ? `<span class="mark">${icon}</span>` : ''}${nameOf(name,isPath)}${path ? pathOf(path,'value') : `<span class="${value ? 'value' : 'key'}">${escape(value || key)}</span>`}</button>`;
 
 /**
  * open(items,place,from): place puts the menu on the screen. An item is one of
- * {name,icon,key,value,off,danger,chosen,run}: a row. value is what is set now, danger marks a row that deletes,
+ * {name,icon,key,value,path,off,danger,chosen,run}: a row. value is what is set now, path is the same as a path, danger marks a row that deletes,
  * chosen is true or false in a list where one row is always set, isPath marks a name that is a path;
  * {head,icon,note,color}: the object of the menu, only as the first one;
  * {}: a line.
@@ -93,7 +94,7 @@ module.exports.css = `
 .row-menu .pop-row {display:flex;align-items:center;gap:10px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:6px;background:none;cursor:pointer}
 .row-menu .main {flex:1;min-width:0}
 .row-menu .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
-.row-menu .name.path {direction:rtl;text-align:left}
+.row-menu .path {direction:rtl;text-align:left}
 .row-menu .pop-sep {height:1px;background:var(--divider)}
 .row-menu {width:max-content;min-width:216px;max-width:min(320px,calc(100vw - 12px));padding:4px;border-radius:10px;
   font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;color:var(--text);animation:menu-in 90ms ease-out}
