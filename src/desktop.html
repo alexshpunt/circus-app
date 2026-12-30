@@ -79,14 +79,13 @@ function removeFrame(f){
   frames.delete(f);f.remove();
   if(f.box)f.box.remove();
 }
-const runner=window.runner={compact:true,clip:'',files:new Map(),paused:false,rate:1,config:w=>frames.get(byWindow(w)),
+const runner=window.runner={compact:true,clip:'',paused:false,rate:1,config:w=>frames.get(byWindow(w)),
 hasProjects:w=>byWindow(w)?.projectLayout,
 list:()=>[...historyList.values()].reverse(),
 recent(){return this.list().filter(c=>!cleared.has(c.id)).slice(0,10)},
 images:new Map(),
 objectURL:file=>URL.createObjectURL(file),
 saveAsset(key,value){this.images.set(key,value)},
-saveFile(key,value){this.files.set(key,value)},
 clear(){for(const id of historyList.keys())cleared.add(id);if(isolated)syncCatalog()},
 caption(w,title){
   const f=byWindow(w);

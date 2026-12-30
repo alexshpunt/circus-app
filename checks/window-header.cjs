@@ -122,7 +122,7 @@ const {appOf} = require('./lib/app.cjs');
     await at('#paneTitle').click();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/header-name.png'});
     await at('#exportChat').click();
-    await at('body').getByText('Export session to a simulated file').waitFor();
+    await at('body').getByText('Export session',{exact:true}).waitFor();
     assert.ok(await at('#chatLook').isHidden());
     assert.deepEqual(errors,[]);
     console.log('The header row passed in every layout');

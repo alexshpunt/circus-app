@@ -18,6 +18,14 @@ async function check(browser,url,width) {
     .filter(el => el.scrollWidth > el.clientWidth+1).map(el => el.id));
   assert.deepEqual(wide,[],'Blocks wider than the page at '+width);
 
+  // A picture that the browser cannot draw would bring the cursor of the system back without an error.
+  const cursors = await page.locator('#cursors i').evaluateAll(all => Promise.all(all.map(async el => {
+    const [,address] = getComputedStyle(el).cursor.match(/^url\("(.+)"\) 16 16, [a-z-]+$/) ?? [];
+    const picture = Object.assign(new Image(),{src:address ?? ''});
+    return picture.decode().then(() => picture.width,() => 0);
+  })));
+  assert.deepEqual(cursors,[32,32,32,32,32]);
+
   // A menu that is always open shows its rows.
   for (const id of ['context-menu','menu-rows','app-menu','tab-menu'])
     assert.ok(await page.locator(`#${id} .kit-shown .pop-row`).first().isVisible(),id);
