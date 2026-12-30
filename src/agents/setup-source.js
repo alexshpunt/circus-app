@@ -1,30 +1,31 @@
 // The agents that Circus supports, which of them are on this computer, and their installation. This is a sample: it plays
 // invented agents and installers. The app gets real/installs.js in its place.
 const NPM = '$env:Path = "$env:LOCALAPPDATA\\Programs\\circus-node\\24.24.0;$env:Path"\nnpm.cmd install -g --prefix "$env:APPDATA\\npm" "@opencode/cli"';
+const named = (...names) => names.map(name => ({name,value:name}));
 const AGENTS = [
-  {id:'claude',name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key',version:'2.1.358',account:'ada@example.com · Claude Max',
+  {id:'claude',name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key',version:'2.1.358',loginAccount:'ada@example.com · Claude Max',
     command:'irm https://claude.ai/install.ps1 | iex',program:'C:\\Users\\Ada\\.local\\bin\\claude.exe',login:{browser:true,command:'claude auth login'},
     lines:['Setting up Claude Code...','Checking installation…','Installing Claude Code native build latest…','Setting up launcher and shell integration…','√ Claude Code successfully installed!'],
-    options:[{id:'mode',name:'Permissions',values:['Manual','Accept edits','Plan','Auto','Bypass permissions']},{id:'fast',name:'Fast mode',values:['Off','On']}]},
-  {id:'codex',name:'Codex',about:'By OpenAI, with a ChatGPT plan or an API key',version:'0.180.0',account:'ada@example.com · ChatGPT Plus',
+    options:[{id:'mode',name:'Permissions',values:named('Manual','Accept edits','Plan','Auto','Bypass permissions')},{id:'fast',name:'Fast mode',values:named('Off','On')}]},
+  {id:'codex',name:'Codex',about:'By OpenAI, with a ChatGPT plan or an API key',version:'0.180.0',loginAccount:'ada@example.com · ChatGPT Plus',
     command:'irm https://chatgpt.com/codex/install.ps1 | iex',program:'C:\\Users\\Ada\\AppData\\Local\\Programs\\OpenAI\\Codex\\bin\\codex.exe',login:{browser:true,key:true,command:'codex login'},
     lines:['==> Installing Codex CLI','==> Resolved version: 0.180.0','==> Downloading Codex CLI','Codex CLI 0.180.0 installed successfully.','Start Codex now? [y/N] n'],
-    options:[{id:'mode',name:'Permissions',values:['Workspace access','Read-only','Auto review','Full access']},{id:'speed',name:'Speed',values:['Standard','Fast','Ultrafast']}]},
-  {id:'pi',name:'Pi',about:'Open source, for many providers',version:'1.12.0',account:'3 providers: Anthropic, OpenAI, OpenRouter',
+    options:[{id:'mode',name:'Permissions',values:named('Workspace access','Read-only','Auto review','Full access')},{id:'speed',name:'Speed',values:named('Standard','Fast','Ultrafast')}]},
+  {id:'pi',writesOptions:true,name:'Pi',about:'Open source, for many providers',version:'1.12.0',loginAccount:'3 providers: Anthropic, OpenAI, OpenRouter',
     command:'irm https://pi.dev/install.ps1 | iex',program:'C:\\Users\\Ada\\.pi\\agent\\bin\\pi.cmd',login:{command:'pi',then:'/login'},
     asks:'Pi needs Node.js 22.19.0 or newer and npm. Install standalone Node.js now? [Y/n]',refusal:'Pi needs Node.js',
     lines:['Pi Installer','Downloading Node.js','Verifying Node.js download','Installing Pi','Pi 1.12.0 installed','Start pi now? [Y/n] n'],
-    options:[{id:'compact',name:'Compact by itself',values:['On','Off']},{id:'steer',name:'Messages while it works',values:['One at a time','All at once']},{id:'extensions',name:'Your Pi extensions',values:['On','Off']}]},
-  {id:'opencode',name:'OpenCode',about:'Open source, for many providers',version:'2.7.0',account:'1 provider: OpenCode Zen',
+    options:[{id:'compact',name:'Compact by itself',values:named('On','Off')},{id:'steer',name:'Messages while it works',values:named('One at a time','All at once')},{id:'extensions',name:'Your Pi extensions',values:named('On','Off')}]},
+  {id:'opencode',name:'OpenCode',about:'Open source, for many providers',version:'2.7.0',loginAccount:'1 provider: OpenCode Zen',
     command:NPM,hint:'OpenCode comes through npm. This computer has no npm, so the first line takes the one of Circus.',
     program:'C:\\Users\\Ada\\AppData\\Roaming\\npm\\opencode.cmd',login:{command:'opencode auth login'},lines:['added 3 packages in 14s'],
-    options:[{id:'mode',name:'Way of work',values:['Build','Plan']}]}
+    options:[{id:'mode',name:'Way of work',values:named('Build','Plan')}]}
 ];
 const NO_SPACE = 'There is not enough space on the disk.';
 
 /** scene: the state of the review bar to begin with, or nothing for a computer with three agents. */
 function createSample(scene) {
-  const watchers = new Set(),states = new Map(AGENTS.map(({id}) => [id,{step:'none',options:{}}]));
+  const watchers = new Set(),states = new Map(AGENTS.map(({id}) => [id,{step:'none',isIn:false,options:{}}]));
   const queue = [],runs = [];
   let search = 'done';
   const infoOf = id => AGENTS.find(agent => agent.id === id),at = id => states.get(id);
@@ -93,8 +94,8 @@ function createSample(scene) {
   return {
     scene,search:() => search,runs:() => runs,
     list:() => AGENTS.map(agent => ({...agent,...at(agent.id),question:runOf(agent.id)?.question})),
-    /** The options that only this agent has: [{id, name, values}]. The first value is the normal one. */
-    options:id => infoOf(id).options,
+    /** The options that only this agent has: [{id, name, values: [{value, name}]}]. */
+    options:id => infoOf(id).options,canKeepOptions:() => true,
     knows:() => !!scene,
     isThere:id => at(id)?.step === 'ready',
     watch(watcher) {
@@ -141,7 +142,8 @@ function createSample(scene) {
       tell();
     },
     setOption(id, option, value) {
-      at(id).options[option] = value;
+      if (value === undefined) delete at(id).options[option];
+      else at(id).options[option] = value;
       tell();
     }
   };

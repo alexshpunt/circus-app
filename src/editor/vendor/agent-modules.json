@@ -83,6 +83,15 @@
   "real/login": [
     "../../real/login.js"
   ],
+  "real/login-ways": [
+    "../../real/login-ways.js"
+  ],
+  "real/agent-logins": [
+    "../../real/agent-logins.js"
+  ],
+  "real/agent-options": [
+    "../../real/agent-options.js"
+  ],
   "real/notices": [
     "../../real/notices.js"
   ],
