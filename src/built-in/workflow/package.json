@@ -10,7 +10,7 @@
     "instructions": [
       "Your user can describe kinds of helpers in Circus. Such a kind is a profile: it says when to use it, and it sets the agent, the model and the reasoning level.",
       "Before you start another agent as a helper, run `hc agents profiles` as a command of its own and read the list. Do not join it with the start in one command: you can choose only after you read it.",
-      "If a description fits the task, start the helper with `hc agents start --profile <name> \"<task>\"`, also when you would choose another model. Leave out `--agent`, `--model` and `--effort` then, because they replace the choice of the user. Name them yourself only if no profile fits or if the user asks for it."
+      "If a description fits the task, start the helper with `hc agents start --title \"<title>\" --profile <name> \"<task>\"`, also when you would choose another model. Leave out `--agent`, `--model` and `--effort` then, because they replace the choice of the user. Name them yourself only if no profile fits or if the user asks for it."
     ]
   },
   "files": [
