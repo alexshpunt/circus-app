@@ -103,8 +103,8 @@ $('chat').addEventListener('click',event=>{
   }else if(summary?.parentElement===group){
     event.preventDefault();openWork(group,!group.open);
   }
-  // What the reader opens must not vanish when the group folds after the work.
-  if(summary&&!summary.parentElement.matches('.work-group'))for(const around of worksAround(summary.parentElement.parentElement)){
+  // What the reader opens must not vanish when the group folds after the work. A link to a subagent opens nothing here.
+  if(summary&&!event.target.closest('.subagent-link')&&!summary.parentElement.matches('.work-group'))for(const around of worksAround(summary.parentElement.parentElement)){
     workPreference(around.dataset.work).open=true;
   }
 });
