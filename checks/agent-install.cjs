@@ -47,6 +47,13 @@ const shots = process.env.SHOTS;
     await page.waitForTimeout(700);
     assert.equal(await dialog.isVisible(),false);
     assert.equal(await app.locator('.setup-hint').isVisible(),false);
+    // Without an answer the settings say why, and no button does nothing.
+    if (!installs.list) {
+      await app.locator('body').press('Control+Comma');
+      const reason = installs.fails ?? 'This computer needs a newer Circus Core.';
+      await app.locator('.setup-search:visible',{hasText:`Circus cannot look for the agents: ${reason}`}).waitFor();
+      assert.equal(await app.locator('[data-row]:visible').count(),0);
+    }
     await page.close();
   }
 
