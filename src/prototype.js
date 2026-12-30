@@ -405,7 +405,7 @@ async function saveSession(name){
   if(before)toast('Reading the earlier part of the chat…');
   const all=await readAll({shown:turns,before,readOlder:place=>real.readOlder(place)})
     .catch(()=>{throw new Error('The earlier part of the chat did not come')});
-  const text=markdownOf({title:cfg.title,turns:all,agent:HH().name,describe:describeStep,
+  const text=markdownOf({title:cfg.title,turns:all,agent:HH().name,describe:describeStep,senderOf:message=>senders.of(message).name,
     timeOf:(turn,item)=>item.at??turnTime(turn,item.rt??item.t),
     wordsOf(turn){const text=messageText(turn);return nameRecordings(transcripts?.withWords(text)??text)}});
   require('save-file')(name,new Blob([text],{type:'text/markdown'}));
