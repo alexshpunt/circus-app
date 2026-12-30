@@ -1,9 +1,6 @@
-// Plays the scenarios of a check with real agents, some of them at the same time: most of their time is a wait for the programs.
+// Plays the scenarios of a check with real agents. Much of their time is a wait for the programs, so some can play at the same time.
 const assert = require('node:assert/strict');
 const {startApp} = require('./real-app.cjs');
-
-// More than one shows races of the scenarios on the busy machines of CI (LPT-3481).
-const AT_ONCE = 1;
 
 /** What the open chat shows, to tell a race from a fault: its end, the messages that wait and the field. */
 const looksOf = circus => circus.app.locator('body').evaluate(() => Object.fromEntries(['#chat','#queued','#input'].map(name => {
@@ -15,8 +12,9 @@ const looksOf = circus => circus.app.locator('body').evaluate(() => Object.fromE
  * scenarios: {name: play(circus)}. Each one gets a Circus of its own from startApp(), so they do not meet. All play, also after
  * a failure, and then the check fails. The first argument of the check plays only the scenarios with these words.
  * name: of the check, for the pictures of failures. isError(message): the messages of the console that are a failure.
+ * atOnce: how many play at the same time. Each one has a core, an agent and a page, and a busy machine shows races of the scenarios.
  */
-module.exports = async function playScenarios(browser,scenarios,{name:check,isError = () => false}) {
+module.exports = async function playScenarios(browser,scenarios,{name:check,isError = () => false,atOnce = 1}) {
   const [only] = process.argv.slice(2),failed = [];
   const queue = Object.entries(scenarios).filter(([name]) => !only || name.includes(only));
   async function playOne(name,play) {
@@ -37,7 +35,7 @@ module.exports = async function playScenarios(browser,scenarios,{name:check,isEr
       await circus?.close();
     }
   }
-  await Promise.all(Array.from({length:AT_ONCE},async () => {
+  await Promise.all(Array.from({length:atOnce},async () => {
     while (queue.length) await playOne(...queue.shift());
   }));
   assert.deepEqual(failed,[],'Some scenarios failed');

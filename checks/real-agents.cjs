@@ -520,7 +520,7 @@ const scenarios = {
   writeFileSync(sound,microphone(silence(2),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
-  await playScenarios(browser,scenarios,{name:'real-agents'});
+  await playScenarios(browser,scenarios,{name:'real-agents',atOnce:3});
   await browser.close();
   rmSync(folder,{recursive:true});
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});
