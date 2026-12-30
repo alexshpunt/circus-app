@@ -16,6 +16,8 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
+// What extensions put into Artifacts of Files.
+const shownFiles=new Set();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentMenus=require('settings/agent-menus')({
@@ -640,7 +642,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows,shownFiles
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk}=fileParts;
@@ -655,7 +657,7 @@ if(fileParts){
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
-    ...(system?{disk}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
+    ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
     viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
   });
 }
