@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {reload} = require('./lib/native.cjs');
+const {reloadNative} = require('./lib/native.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -22,6 +22,10 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
   async function looks(name) {
     if (!shots) return;
     await page.screenshot({path:`${shots}/requests-${name}.png`});
+    const paint = theme => Promise.all([page,app].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+    await paint('ink');
+    await page.screenshot({path:`${shots}/requests-${name}-dark.png`});
+    await paint('paper');
     await page.setViewportSize({width:480,height:850});
     await page.screenshot({path:`${shots}/requests-${name}-narrow.png`});
     await page.setViewportSize({width:1280,height:850});
@@ -88,7 +92,7 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
   await field.waitFor();
   assert.equal(await field.inputValue(),'New: mugs\nFixed: cups');
   await field.fill('My notes\nof today');
-  await reload(page);
+  await reloadNative(page);
   await app.locator('#chat .reply').first().waitFor();
   await ask('elicitation/create',editor,'again');
   await field.waitFor();

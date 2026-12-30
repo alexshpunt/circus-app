@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {reload} = require('./lib/native.cjs');
+const {reloadNative} = require('./lib/native.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 
 const SHOP = '/home/ada/shop',shots = process.env.SHOTS;
@@ -22,8 +22,10 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
     assert.fail(message);
   }
   const becomes = expected => until(async () => await value() === expected,`the field gets: ${expected}`);
+  // A text of several lines has another field, and it stays there when the window gets wider.
+  const pressField = async () => (await rich.isVisible() ? rich : input).click();
   async function clear() {
-    await (await rich.isVisible() ? rich : input).click();
+    await pressField();
     await page.keyboard.press('Control+A');
     await page.keyboard.press('Delete');
     await becomes('');
@@ -31,6 +33,10 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
   async function looks(name) {
     if (!shots) return;
     await page.screenshot({path:`${shots}/offered-${name}.png`});
+    const paint = theme => Promise.all([page,app].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+    await paint('ink');
+    await page.screenshot({path:`${shots}/offered-${name}-dark.png`});
+    await paint('paper');
     await page.setViewportSize({width:480,height:850});
     await page.screenshot({path:`${shots}/offered-${name}-narrow.png`});
     await page.setViewportSize({width:1280,height:850});
@@ -43,12 +49,13 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
   await becomes(TEXT);
   assert.equal(await row.isVisible(),false);
   await looks('empty');
-  await input.click();
+  await pressField();
   await page.keyboard.press('Control+Z');
   await becomes('');
 
   // Over the text of the user it only stands above the field.
-  await input.fill(OWN);
+  await clear();
+  await page.keyboard.type(OWN);
   await give(TEXT);
   await row.waitFor();
   assert.equal(await value(),OWN);
@@ -81,14 +88,14 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
   await give('Wait for me');
   await row.waitFor();
   await page.waitForTimeout(500);
-  await reload(page);
+  await reloadNative(page);
   await row.getByText('Wait for me').waitFor();
   await becomes(OWN);
   await row.getByRole('button',{name:'Dismiss this text'}).click();
   await row.waitFor({state:'hidden'});
   assert.ok(await hasFocus());
   await page.waitForTimeout(500);
-  await reload(page);
+  await reloadNative(page);
   await app.locator('#chat .reply').first().waitFor();
   await becomes(OWN);
   await page.waitForTimeout(500);
