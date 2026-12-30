@@ -580,4 +580,6 @@ function saveReal(){
   cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
+  // The session can be new.
+  chatTasks?.moved();
 }
