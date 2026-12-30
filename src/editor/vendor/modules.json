@@ -201,6 +201,24 @@
   "real/own-terminals": [
     "../../real/own-terminals.js"
   ],
+  "real/extension-lines": [
+    "../../real/extension-lines.js"
+  ],
+  "extension-lines/index": [
+    "../../extension-lines/index.js"
+  ],
+  "extension-lines/hidden": [
+    "../../extension-lines/hidden.js"
+  ],
+  "extension-lines/menu": [
+    "../../extension-lines/menu.js"
+  ],
+  "extension-lines/status": [
+    "../../extension-lines/status.js"
+  ],
+  "check-rows": [
+    "../../check-rows.js"
+  ],
   "real/context": [
     "../../real/context.js"
   ],

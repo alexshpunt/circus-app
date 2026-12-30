@@ -103,6 +103,7 @@ if(gitBranch){
   // A chat that comes to the front has a size again.
   new ResizeObserver(gitBranch.look).observe($('sessionInfo'));
 }
+if(real)require('extension-lines/index')({lines:real.extensionLines,place:$('location'),pop:Pop});
 // The preview has no repository.
 const sampleBranch=()=>!launch&&!disconnected&&st.folder.startsWith('~/dev/')&&'main';
 function renderSessionInfo(){
