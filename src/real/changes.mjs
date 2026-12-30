@@ -157,7 +157,7 @@ export function createChanges({run,look,read,home}) {
     const bytes = Buffer.from(part.data,'base64');
     if (bytes.subarray(0,BINARY_START).includes(0)) return {...file,size,bytes,binary:true};
     const after = bytes.toString();
-    return isLong(after) ? {...file,size,bytes,large:true} : {...file,bytes,before:'',after};
+    return isLong(after) ? {...file,size,bytes,large:true,added:countLines(after) - after.endsWith('\n')} : {...file,bytes,before:'',after};
   }
   function rename({bytes,created,before,...file}, old) {
     const facts = {...file,from:old.path,...(!file.binary && !file.large && {before:oldText(old.patch)})};

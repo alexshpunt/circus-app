@@ -89,6 +89,7 @@ test('says what has no lines to show',() => within({'picture.png':Buffer.from([1
   rmSync(join(folder,'link'));
   symlinkSync('long.txt',join(folder,'link'));
   write('long.txt',lines(30_000));
+  write('many.txt',lines(30_000));
   write('huge.txt','x'.repeat(2_000_000));
   const files = await told();
   assert.ok(files['picture.png'].binary);
@@ -97,6 +98,7 @@ test('says what has no lines to show',() => within({'picture.png':Buffer.from([1
   assert.ok(files['run.sh'].mode && toEdit(files['run.sh']).isSame);
   assert.deepEqual([files['long.txt'].large,files['long.txt'].added,files['long.txt'].patch],[true,30_000,undefined]);
   assert.ok(files['huge.txt'].large);
+  assert.deepEqual([files['many.txt'].large,files['many.txt'].added],[true,30_000]);
   const link = toEdit(files.link);
   assert.deepEqual([link.before,link.after],['text\n','long.txt\n']);
 }));

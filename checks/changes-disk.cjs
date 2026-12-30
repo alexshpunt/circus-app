@@ -83,6 +83,7 @@ async function main() {
   assert.equal(await noteOf('run.sh'),'Only the permissions of the file changed.');
   assert.equal(await noteOf('empty.txt'),'The file is empty.');
   assert.equal(await noteOf('huge.txt'),'This change is too long to show here.');
+  assert.match(await file('huge.txt').locator('summary').innerText(),/\+30[,. ]?000/);
   await file('logo.png').scrollIntoViewIfNeeded();
   await shot('kinds');
   // A long diff waits for the user, and the keyboard reaches its button.

@@ -6,7 +6,7 @@ module.exports = function createLayout({diffParts,codeRow,codeGap,changeCount,fi
     const fate = fileFate(changes), folder = name.slice(0,name.lastIndexOf('/') + 1).replace(/\/$/,'');
     const said = fate && fate !== 'rewritten' ? `<span class="fate">${fateWords[fate][0]}${changes.from ? ' from ' + esc(changes.from) : ''}</span>` : '';
     return `<summary title="${esc(name)}"><strong>${esc(fileName(name))}</strong>${chevron()}
-      <span class="argument">${[said,esc(folder)].filter(Boolean).join(' · ')}</span>${changes.binary || changes.unread ? '' : changeCount(diff)}</summary>`;
+      <span class="argument">${[said,esc(folder)].filter(Boolean).join(' · ')}</span>${changes.binary || changes.isSame || changes.unread || changes.large && changes.added === undefined ? '' : changeCount(diff)}</summary>`;
   }
 
   /** What stands in place of the lines, or nothing. */
