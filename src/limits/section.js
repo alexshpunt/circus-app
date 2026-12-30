@@ -4,6 +4,7 @@ const limitClass=({isNear,isFull})=>isFull?'full':isNear?'near':'';
 const limitsSection=(()=>{
   const {timeText}=require('limits/meters');
   const {view,body}=usageSection('usageLimits','Limits <small></small>');
+  view.classList.add('usage-limits');
   const owner=view.querySelector('h3 small');
   let painted;
   function meterHtml(meter){

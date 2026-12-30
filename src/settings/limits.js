@@ -6,7 +6,7 @@ const SAMPLE = [{poolId:'sample',meterId:'hours',name:'5 hours',percent:42},{poo
 module.exports = function createLimitSettings({source,meterHtml,toast}) {
   const box = document.createElement('div');
   box.innerHTML = '<h2>Limits</h2><p>Pi can ask the provider of the model how much of your plan is used. This works for Claude, Codex, GitHub Copilot and OpenCode Go.</p>';
-  const section = content => `<div id="usageLimits">${content}</div>`;
+  const section = content => `<div class="usage-limits">${content}</div>`;
   const choices = createExamples({label:'The tab Usage in a chat of Pi',place:'chat',options:() => [
     {value:true,name:'Show the limits',html:section(`<h3>Limits <small>Claude, for all chats</small></h3>${SAMPLE.map(meterHtml).join('')}`)},
     {value:false,name:'Do not ask',html:section('<h3>Limits</h3><p>This agent does not report its limits.</p>')}
