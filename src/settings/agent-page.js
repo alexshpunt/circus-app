@@ -46,7 +46,7 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.</p>`;
   }
   function factsPart({version,chatVersion,program}) {
-    const facts = [['Version',chatVersion ?? version],['Program',chatVersion && version && version !== chatVersion ? `${program} (${version}). The chats use the version above, which comes with Circus.` : program]];
+    const facts = [['Version',chatVersion ?? version],['Program',chatVersion && version && version !== chatVersion ? `${program} (${version}). The chats do not use it: their adapter has the version above.` : program]];
     return `<dl class="settings-facts">${facts.filter(([,text]) => text).map(([label,text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`;
   }
   function paint() {
