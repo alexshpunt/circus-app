@@ -430,6 +430,15 @@ function renderQueue(){
   if(!queued.childElementCount)queued.remove();
   else if(queued.parentNode!==stack)stack.prepend(queued);
 }
+let suggestions;
+function renderSuggestions(){
+  if(!suggestions){
+    suggestions=require('suggestions').create({choose(text){addToMessage(text);draftEditor.focus()}});
+    $('ask').after(suggestions.element);
+  }
+  const canWrite=!home&&!launch&&!st.running&&!connecting&&!disconnected&&!speechMode;
+  suggestions.paint(canWrite&&real?.conversation.suggestions||[]);
+}
 const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
@@ -512,6 +521,7 @@ function renderComposer() {
   document.body.classList.toggle('asleep',agentTurn.asleep() || home);
   agentTurn.paint();
   renderQueue();
+  renderSuggestions();
 }
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clock.cancel(el._t); el._t = clock.after(() => el.style.display = "none", 1200); }
 /*PLAYBACK*/

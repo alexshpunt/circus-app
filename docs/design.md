@@ -32,6 +32,13 @@ A message shows in the chat at once. If the agent does not start, the message st
 - **A row has only the buttons that work.** Some agents take a message for the next step at once and do not give it back. Its row has no buttons.
 - **Stop leaves the list.** The user stops the agent to look or to say something else, and a message that then goes alone would start the work again. The rows say **Waits for you** until the user sends something.
 
+## Suggestions of the agent
+
+An agent can suggest the next message. The suggestions are raised buttons directly above the message field, in one line each.
+
+- **They come after the end of the work.** During the work the user steers the agent, and the suggestions are for what comes after it. They go away with the next message, also with one from another window.
+- **A press fills the message field and sends nothing.** The user can change the text first. If the field has text, the suggestion comes below it, so a press never costs the user a word.
+
 The microphone stands in the message field while the agent hears recordings, or while somebody turns them into text. Send during a recording sends the recording itself, so that the agent hears the tone and not only the words. The draft stays. A recording that did not arrive stays in its row with **Try again**, because the user cannot say the same again. **Turn into text** comes back beside Send when there is a service for it.
 
 What the user said stands in italics below the player, because it is a reading of the message and not the message itself. Nobody makes these transcripts until the user chooses a model or a service in **Settings → Voice messages**: a recording must not leave the computer, and nothing must cost money, without that choice.

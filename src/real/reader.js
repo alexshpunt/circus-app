@@ -9,6 +9,7 @@ const {isRequest,readRequest} = require('real/requests');
 const {logUnread} = require('real/messages');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
+const readSuggestions = require('real/suggestions');
 const attachedFile = require('message/attached-file');
 const voiceText = require('speech/voice-text');
 
@@ -60,6 +61,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     // The time of the last news from the agent, see real/silence.
     heard:undefined,
     request:undefined,
+    // What the user can write next, as the agent told it last: texts. The next message ends them.
+    suggestions:undefined,
     // The steps that got a line and are not drawn with it yet.
     lined:[],
     // The answers to requests that ended without the user: {id, result}. The chat sends them, and nobody else does.
@@ -104,6 +107,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],messages:[],...(receipt && {receipt})});
     if (last() !== turn) turns.push(turn);
     replied = false;
+    session.suggestions = undefined;
     silence.begin(now);
     work(turn);
     return turn;
@@ -160,6 +164,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       return;
     }
     now = at;
+    session.suggestions = undefined;
     const entry = {id,value:text,mode,at,local,command:isCommand(text),...(told && {told}),...(talk && {talk})};
     prompts.set(id,entry);
     if (entry.command) return;
@@ -345,7 +350,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     for (const [id,turn] of callTurns) if (gone.has(turn)) callTurns.delete(id);
     for (const entry of sent.filter(({turn}) => gone.has(turn))) forget(entry);
     cancelling = false;
-    session.compaction = undefined;
+    session.compaction = session.suggestions = undefined;
     replied = true;
     finish();
   }
@@ -434,7 +439,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       session.audio = _meta?.[AUDIO] ?? session.audio;
     },
     config_option_update({configOptions}) { session.options = configOptions; },
-    available_commands_update({availableCommands}) { session.commands = availableCommands; }
+    available_commands_update({availableCommands}) { session.commands = availableCommands; },
+    prompt_suggestions_update(update) { session.suggestions = readSuggestions(update); }
   };
 
   function readUpdate(update) {

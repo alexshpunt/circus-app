@@ -35,7 +35,7 @@ const updates = {
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
   token_usage:{handler:'real/silence',task:'LPT-3513'},
-  prompt_suggestions_update:waitsFor('LPT-3514')
+  prompt_suggestions_update:READER
 };
 
 const methods = {

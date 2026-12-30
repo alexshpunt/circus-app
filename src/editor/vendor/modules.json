@@ -237,6 +237,12 @@
   "real/waiting": [
     "../../real/waiting.js"
   ],
+  "real/suggestions": [
+    "../../real/suggestions.js"
+  ],
+  "suggestions": [
+    "../../suggestions.js"
+  ],
   "queue/list": [
     "../../queue/list.js"
   ],
