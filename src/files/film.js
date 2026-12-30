@@ -4,7 +4,8 @@
 const {MOVING} = require('files/formats');
 // Without a measured rate: the most common one.
 const USUAL_FRAME = 1 / 30;
-const MEASURED_FRAMES = 6,MEASURE_MS = 1000;
+// A window in the background shows no frames, so the wait for one has an end.
+const MEASURED_FRAMES = 6,MEASURE_MS = 1000,JUMP_MS = 1000;
 
 /** Frames that arrive later. `grab(moment)` resolves with a picture of the frame, `now` paints the newest one. */
 function frames({width,height,starts,length,loops,grab,now,...more}) {
@@ -57,22 +58,38 @@ const eventOf = (target,name) => new Promise((done,fail) => {
   target.addEventListener('error',() => end(fail,target.error ?? new Error('Cannot show this film')),{signal});
 });
 
-/** The time between two frames: the shortest one that a short run of the film shows. */
-async function frameTime(video) {
-  let least = Infinity,last,count = 0,timer;
-  await new Promise(done => {
-    timer = setTimeout(done,MEASURE_MS);
-    video.requestVideoFrameCallback(function next(at,{mediaTime}) {
-      if (last !== undefined && mediaTime > last) least = Math.min(least,mediaTime - last);
-      last = mediaTime;
-      if (++count > MEASURED_FRAMES) return done();
-      video.requestVideoFrameCallback(next);
+/** Jumps to a time. Returns the time of the new frame there, or nothing if the film shows no other frame than `last`. */
+function jump(video,time,last) {
+  return new Promise(done => {
+    const timer = setTimeout(done,JUMP_MS);
+    video.requestVideoFrameCallback(function shown(at,{mediaTime}) {
+      if (mediaTime === last) return video.requestVideoFrameCallback(shown);
+      clearTimeout(timer);
+      done(mediaTime);
     });
-    video.play().catch(done);
+    video.currentTime = time;
   });
-  clearTimeout(timer);
-  video.pause();
-  return least < 1 ? least : USUAL_FRAME;
+}
+
+/**
+ * The time between two frames: the shortest one of some frames. The film goes back frame by frame and does not play for it:
+ * a busy machine skips frames of a film that plays, and then the film has too few of them.
+ */
+async function frameTime(video) {
+  const end = performance.now() + MEASURE_MS;
+  let least = Infinity,last = 0;
+  // A film with slow frames has none near its start, but its last frame always has one before it.
+  for (const start of [Math.min(.5,video.duration),video.duration]) {
+    for (let time = start,count = 0; count <= MEASURED_FRAMES && time > 0 && (least === Infinity || performance.now() < end); count++) {
+      const shown = await jump(video,time,last);
+      if (shown === undefined) break;
+      if (shown < last) least = Math.min(least,last - shown);
+      last = shown;
+      time = shown - .001;
+    }
+    if (least < Infinity) return least;
+  }
+  return USUAL_FRAME;
 }
 
 async function openVideo(blob) {

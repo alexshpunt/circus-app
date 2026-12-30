@@ -125,6 +125,9 @@ async function checkWindow(page,popup,composer,name) {
     await thread.locator('[data-act=send]').click();
     await sent.last().locator('img').waitFor();
     assert.match(await sent.last().textContent(),/Compare with this/);
+    // The answer of the agent makes the chat scroll, and the popup below follows the words. So the answer comes to its end first.
+    await at('#send[aria-label^=Stop]').waitFor({state:'detached'});
+    await at('.turn').last().locator('.response').first().waitFor();
 
     // The size stays for the next comment, over the chat too. A double click on the corner resets it.
     const reply = at('.reply .response p').first();
