@@ -28,3 +28,12 @@ exports.timeOf = (time, now = new Date()) => {
   const day = exports.dayOf(time,now),clock = TIME.format(new Date(time));
   return day === 'today' ? clock : day + ', ' + clock;
 };
+/**
+ * The project whose tasks a chat has. around: see tasks/index.js. linked: the IDs of the projects that came from Linear. The
+ * projects in such a one share its tasks, but not a private one. Circus Core does the same for `hc tasks`.
+ */
+exports.homeOf = (around, linked) => {
+  const end = around.findIndex(({isPrivate}) => isPrivate);
+  const open = end < 0 ? around : around.slice(0,end + 1);
+  return open.find(({id}) => linked.includes(id)) ?? around[0];
+};

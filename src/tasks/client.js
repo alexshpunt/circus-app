@@ -8,7 +8,7 @@ const OPEN = ['working','next','backlog'],GATHER_MS = 100,READERS = 6;
  */
 module.exports = function createTaskClient({ask,watch}) {
   const listeners = new Set(),texts = new Map(),reading = new Map(),queue = [];
-  let tasks = [],byNumber = new Map(),state = 'waiting',error = '',running = 0,round = 0,timer;
+  let tasks = [],linked = [],byNumber = new Map(),state = 'waiting',error = '',running = 0,round = 0,timer;
   const tell = () => {for (const listener of [...listeners]) listener()};
 
   async function request(path) {
@@ -19,9 +19,9 @@ module.exports = function createTaskClient({ask,watch}) {
   async function read() {
     const mine = ++round;
     try {
-      const found = (await request('/tasks')).tasks;
+      const {tasks:found,linked:projects = []} = await request('/tasks');
       if (mine !== round) return;
-      tasks = found;
+      [tasks,linked] = [found,projects];
       byNumber = new Map(tasks.map(task => [task.number,task]));
       for (const number of texts.keys()) if (!byNumber.has(number)) texts.delete(number);
       [state,error] = ['here',''];
@@ -33,7 +33,9 @@ module.exports = function createTaskClient({ask,watch}) {
     }
     tell();
   }
-  const isFresh = number => texts.get(number)?.changed === byNumber.get(number)?.changed;
+  // The copy to Linear is no change of the task.
+  const stamp = task => task && task.changed + JSON.stringify(task.linear ?? null);
+  const isFresh = number => stamp(texts.get(number)) === stamp(byNumber.get(number));
   // A search reads the texts of all tasks, so only a few come at a time.
   function next() {
     if (running >= READERS || !queue.length) return;
@@ -67,6 +69,8 @@ module.exports = function createTaskClient({ask,watch}) {
     state:() => state,
     error:() => error,
     all:() => tasks,
+    /** The IDs of the projects that came from Linear. */
+    linked:() => linked,
     get:number => byNumber.get(number),
     /** The texts, steps, links and log, or those from before the last change. */
     full:number => texts.get(number),

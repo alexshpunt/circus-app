@@ -97,6 +97,15 @@ async function checkPrototype(page) {
   await card('Next').locator('[data-key="row-DEV-15"]').waitFor();
   assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true);
 
+  // A task tells about its copy in Linear.
+  await row('DEV-15').click();
+  await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:null,fault:'The title is too long'}});
+  await tab.getByText('Linear did not take the last change: The title is too long').waitFor();
+  await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:new Date().toISOString(),fault:null}});
+  await tab.getByText(/^Copied to Linear, /).waitFor();
+  await page.keyboard.press('Escape');
+  await row('DEV-15').waitFor();
+
   // The search has the texts of all tasks of the project.
   await find('#findPanel').click();
   await find('.panel-search input').fill('Germany');

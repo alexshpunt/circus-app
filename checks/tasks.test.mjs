@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load-modules.mjs';
 
-const createClient = load('tasks/client'),{timeOf,dayOf} = load('tasks/words');
+const createClient = load('tasks/client'),{timeOf,dayOf,homeOf} = load('tasks/words');
 const settle = () => new Promise(resolve => setTimeout(resolve,150));
 
 function start(tasks) {
@@ -65,4 +65,22 @@ test('says the day of a time only when it is not today',() => {
   assert.equal(timeOf(new Date(2026,11,30,9,5),now),'09:05');
   assert.equal(timeOf(new Date(2026,11,29,9,5),now),'Dec 29, 09:05');
   assert.equal(dayOf(new Date(2025,11,29),now),'Dec 29, 2025');
+});
+
+test('reads a task again when Linear got its copy or refused it',async () => {
+  const core = start([task('A-1')]);
+  await settle();
+  await core.client.load('A-1');
+  assert.equal(core.client.isFresh('A-1'),true);
+  await core.change([task('A-1',{linear:{url:null,copied:null,fault:'Too long'}})]);
+  assert.equal(core.client.isFresh('A-1'),false);
+});
+
+test('a chat has the tasks of the project around it that came from Linear, but not out of a private one',() => {
+  const place = (id, isPrivate = false) => ({id,isPrivate}),home = (around, linked) => homeOf(around,linked)?.id;
+  assert.equal(home([place('part'),place('whole')],[]),'part');
+  assert.equal(home([place('part'),place('whole')],['whole']),'whole');
+  assert.equal(home([place('part',true),place('whole')],['whole']),'part');
+  assert.equal(home([place('part'),place('whole',true)],['whole']),'whole');
+  assert.equal(home([],['whole']),undefined);
 });
