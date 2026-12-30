@@ -99,8 +99,10 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     isLate = false;
     const known = client(),isReady = known.state() === 'here';
     const rows = isReady ? places.rows() : [];
+    // Each chat once, because the search for a chat goes through the whole sidebar.
+    const authors = current && isReady ? [...new Map(known.steps().filter(({by}) => by).map(({by}) => [by.agent + ' ' + by.session,by])).values()] : [];
     const content = JSON.stringify([known.state(),known.error(),current?.key,rows.map(({print}) => print),new Date().toDateString(),access.here(),
-      current && isReady && [known.records(),known.steps(),known.stepsOf(current.number ?? 0),known.steps().map(({by}) => by && needs.chatOf(by)?.name)]]);
+      current && isReady && [known.records(),known.steps(),current.number && known.stepsOf(current.number),authors.map(by => needs.chatOf(by)?.name)]]);
     if (content === drawn) return;
     drawn = content;
     state.hidden = isReady;
@@ -155,5 +157,5 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
   panels.addToSearch({name:'Memory',owns:key => key === root.id,read:() => shown().map(({scope,catalog,record}) => ({
     name:record.name,note:catalog.name,icon:'memory',group:{name:'Memory of ' + scope.name,icon:'memory'},isTab:true,
     lines:() => [record.summary,...record.text.split('\n').filter(Boolean).map(text => text.replace(/\*\*/g,''))],open:() => show(record.number)}))});
-  return {show,draw};
+  return {show};
 };

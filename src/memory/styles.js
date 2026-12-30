@@ -18,6 +18,7 @@ module.exports = `
 .memory-row.view-row {align-items:flex-start;width:100%;height:auto;min-height:36px;padding-block:8px;text-align:left}
 .memory-tab .memory-row.view-row>span:not(.ico) {display:grid;flex:1;gap:2px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .memory-tab .memory-row.view-row>span:not(.ico)>* {white-space:normal;overflow:visible}
+.memory-row.view-row.is-plain {background:none;box-shadow:none;cursor:default}
 .memory-row>span>span {color:var(--ink-secondary)}
 .memory-row.view-row>small {flex:none}
 .memory-tab .memory-row strong {font-weight:600}
