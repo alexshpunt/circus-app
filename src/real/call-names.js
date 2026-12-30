@@ -31,6 +31,8 @@ const WAITS = /^(?:[Ww]ait|[Ss]leep)(?![a-z])/;
 
 /** The name without the MCP server of the tool: mcp__builtin_codemode__codemode is codemode. */
 const shortName = name => name?.replace(/^mcp__.+?__(?=[^_])/,'');
+/** Whether the call runs a script. OpenCode joins the server and the tool with one line, and Codex has them in the input. */
+const isScript = ({name,rawInput}) => /(?:^|_)codemode$/.test(name ?? rawInput?.tool ?? '');
 function kindOf({name,kind}) {
   const own = shortName(name);
   return WEB.includes(own) ? 'search' : KINDS[kind] ?? NAMES[own] ?? 'other';
@@ -65,4 +67,4 @@ function plannedWait(name, command) {
   const [,count,unit] = PAUSE.exec(command ?? '') ?? [];
   return count ? count * PAUSE_UNITS[unit] : 0;
 }
-module.exports = {shortName,kindOf,describeOther,plannedWait};
+module.exports = {shortName,isScript,kindOf,describeOther,plannedWait};
