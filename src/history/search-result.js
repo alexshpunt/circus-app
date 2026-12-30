@@ -28,7 +28,7 @@ function html(hits, {esc,section,counted}) {
 function watch(area, show) {
   area.addEventListener('click',event => {
     const hit = event.target.closest('.history-hit');
-    const place = hit ? placeIn('#step-'+hit.dataset.step) : readLink(event.target.closest('a[href]')?.getAttribute('href') ?? '');
+    const place = hit ? readLink('#step-'+hit.dataset.step) : readLink(event.target.closest('a[href]')?.getAttribute('href') ?? '');
     if (!place) return;
     event.preventDefault();
     event.stopPropagation();
