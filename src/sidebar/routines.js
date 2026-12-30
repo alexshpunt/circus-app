@@ -37,12 +37,15 @@ function showRuns() {
   const fresh = [];
   for (const clown of everyClown()) for (const {name,runs} of routinesOf(clown)) for (const run of runs) {
     const {id,agent,session,state} = run;
+    // The prototype has no host that closes the chat.
+    if (runSample && state === 'done' && shownRuns.delete(id) && get(id)) takeAway([get(id)]);
     if (state === 'done' || !session && !runSample || shownRuns.has(id)) continue;
     // The row has the ID of the run, so two windows never add it twice.
     if (get(id) || session && (closed.has(session) || withSession({agent,session}))) continue;
     shownRuns.add(id);
     const stored = {title:name,real:{session},state:{harness:agent,folder:clown.path}};
     const chat = topic(name,clown.path,{id,harness:agent,...(session ? {stored} : {history:runSample(run)})});
+    if (runSample) chat.agent = agentOf(chat.history.at(-1));
     attachUnder(clown,chat);
     fresh.push(chat);
   }

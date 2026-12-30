@@ -65,6 +65,7 @@ module.exports = `
 .page-top strong {flex:0 1 auto;min-width:0;overflow:hidden;font:var(--font-title);text-overflow:ellipsis;white-space:nowrap}
 .page-state {flex:1 0 auto;color:var(--ink-secondary);text-align:right}
 .page-state.is-bad {color:var(--err)}
+:is(.page-state.needs,.is-waiting>.clown-state,.is-waiting .day-title small) {color:var(--call-ink);font-weight:600}
 .routine-page small {color:var(--ink-secondary);}
 .page-origin {padding:0 12px;color:var(--ink-secondary)}
 .page-ask {flex-basis:100%;padding:0 12px 4px}

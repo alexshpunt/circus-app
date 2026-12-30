@@ -53,7 +53,7 @@ module.exports = function createPage({kit,agents}, store, clownId, {id,tools,clo
     origin.textContent = isMade ? edit.reason ? clown + ' made it by itself: ' + edit.reason : clown + ' made it, because you asked for it.' : '';
     if (!edit?.before) return changed.replaceChildren();
     const parts = changedParts(routine);
-    changed.replaceChildren(create('span',{textContent:`${clown} changed ${parts.length ? listOf(parts) : 'it'} ${say(edit.at,Date.now())}.${edit.reason ? ' ' + edit.reason : ''}`}),
+    changed.replaceChildren(create('span',{textContent:`${say(edit.at,Date.now()).replace(/^./,letter => letter.toUpperCase())} ${clown} changed ${parts.length ? listOf(parts) : 'it'}.${edit.reason ? ' ' + edit.reason : ''}`}),
       act('undo','Undo',() => tools.act(store.undo(id)),'Take the change back'));
   }
   function runRow(run) {
@@ -79,6 +79,7 @@ module.exports = function createPage({kit,agents}, store, clownId, {id,tools,clo
     heading.textContent = heading.title = routine.name;
     state.textContent = tools.stateOf(routine);
     state.classList.toggle('is-bad',routine.paused === 'failures');
+    state.classList.toggle('needs',liveRun(routine)?.state === 'waiting');
     toggle.replaceChildren(...tools.toggle(routine,'Starts by itself'));
     drawEdit(routine,clown.name);
     facts.replaceChildren(fact('When','timer',words(routine.when)),

@@ -61,7 +61,7 @@ async function check(page) {
     await one.locator('.page-top').getByText(name,{exact:true}).waitFor();
   };
   await open('Watch the shop');
-  assert.match(await one.locator('.page-changed').innerText(),/Pip changed when it starts/);
+  assert.match(await one.locator('.page-changed').innerText(),/ Pip changed when it starts\./);
   assert.match(await one.locator('.page-facts').innerText(),/Every hour/);
   await shot(page,'page');
   await one.getByRole('button',{name:'Undo',exact:true}).click();
@@ -88,7 +88,6 @@ async function check(page) {
   await page.keyboard.press('Escape');
   await list.waitFor();
   assert.ok(await named('Watch the shop').locator('.routine-head').evaluate(head => head === document.activeElement),'the focus goes back to the routine');
-  assert.equal(await rowNamed('Watch the shop').count(),0,'a finished run has no row');
 
   // A run that waits for the user has a row below the clown.
   await open('Pay the invoices');
@@ -96,7 +95,8 @@ async function check(page) {
   await one.locator('.page-state').getByText('Needs you').waitFor();
   assert.equal(await one.getByRole('button',{name:'Run now'}).isDisabled(),true);
   await rowNamed('Pip').locator('.fold').click();
-  await rowNamed('Pay the invoices').waitFor();
+  await rowNamed('Pay the invoices').and(tree.locator('.s-needs')).waitFor();
+  assert.equal(await rowNamed('Watch the shop').count(),0,'a finished run has no row');
   await shot(page,'waiting');
 
   // The third failure pauses the routine, and the clown needs the user.
