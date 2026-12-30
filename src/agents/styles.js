@@ -36,6 +36,12 @@ module.exports = `
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);
   font:13px/19px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;
 }
+.ask textarea {
+  display:block;width:100%;min-height:96px;max-height:40vh;margin:0;padding:8px 12px;border:0;border-radius:6px;background:var(--sunken-fill);
+  box-shadow:var(--sunken-edge);color:var(--text);font:inherit;resize:none;field-sizing:content;overflow-wrap:anywhere;outline:none;
+}
+.ask textarea:focus-visible {outline:2px solid var(--focus);outline-offset:-1px}
+.ask textarea::placeholder {color:var(--muted)}
 .ask-actions {display:flex;flex-wrap:wrap;gap:8px}
 .ask-actions button {width:auto;height:32px;padding:0 14px;border-radius:6px;font:inherit}
 .ask-actions .mainbtn {min-width:120px}

@@ -41,7 +41,7 @@ const updates = {
 const methods = {
   'session/update':READER,
   'session/request_permission':READER,
-  'elicitation/create':{...READER,task:'LPT-3515'},
+  'elicitation/create':READER,
   'elicitation/complete':READER,
   // The agent does not wait for the answer to its question any more.
   '$/cancel_request':READER,
@@ -53,7 +53,7 @@ const methods = {
   '_app.circus/queue':{reason:'The chat knows its own messages that wait, and one from an extension shows when the agent takes it'},
   '_app.circus/status':waitsFor('LPT-3512'),
   '_app.circus/widget':waitsFor('LPT-3512'),
-  '_app.circus/draft':waitsFor('LPT-3515')
+  '_app.circus/draft':{handler:'real/offered-text'}
 };
 
 const isRead = method => !!methods[method]?.handler;

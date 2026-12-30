@@ -284,12 +284,8 @@ messageParts.add({has:()=>false,take(){},drawn(){extensions.emit('answers')}});
 messageFooters=extensions.footers;answerEntries=extensions.answerEntries;
 extensionSwitches.watch(extensions.sync);
 if(cfg.live)window.addEventListener('pagehide',host.agents.watch(extensions.sync));
-function addToMessage(text){
-  const added=($('input').value.trim()?'\n\n':'')+text;
-  if(draftEditor.active())return draftEditor.pasteText(added);
-  $('input').value+=added;
-  draftEditor.changed();draftEditor.reconcile();
-}
+// Goes below what the user wrote, wherever the caret stands. The focus stays where it is.
+function addToMessage(text){draftEditor.append(text)}
 // The files at the start of a message and its text.
 function splitFiles(value){
   const files=[];

@@ -192,6 +192,9 @@
   "agents/row-styles": [
     "../../agents/row-styles.js"
   ],
+  "agents/answer-form": [
+    "../../agents/answer-form.js"
+  ],
   "agents/turn": [
     "../../agents/turn.js"
   ],
@@ -251,6 +254,9 @@
   ],
   "real/messages": [
     "../../real/messages.js"
+  ],
+  "real/offered-text": [
+    "../../real/offered-text.js"
   ],
   "real/requests": [
     "../../real/requests.js"

@@ -61,7 +61,7 @@ const agentTurn=Object.assign(require('agents/turn')({
     play:playSteps,render:()=>render(),
     text:currentText,step:currentStep,follow:followColumns,
     // The time of a message is drawn once with its turn.
-    repaint(){$('chat').lastElementChild.turn=null;render()},progress:renderProgress,focus:()=>draftEditor.focus(),
+    repaint(){$('chat').lastElementChild.turn=null;render()},progress:renderProgress,focus:()=>draftEditor.focus(),typed:()=>host.changed(window),
     // Queued messages wait until the agent has the answer.
     close(turn){
       const queue=st.queue;
