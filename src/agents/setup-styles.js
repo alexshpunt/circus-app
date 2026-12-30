@@ -14,7 +14,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-who>:is(svg,img) {flex:none;width:20px;height:20px}
 .setup-name {display:grid;flex:1;min-width:0}
 .setup-name b {display:flex;align-items:center;gap:6px;font-weight:600}
-.setup-name small {overflow:hidden;color:var(--muted);font-size:13px;line-height:18px;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.setup-name small {overflow:hidden;color:var(--muted);font:var(--font-body);text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .setup-rows .failed small {color:var(--err)}
 .setup-rows .asks small {color:var(--text);font-weight:600}
 .setup-done {display:flex;padding-inline:8px}
@@ -31,7 +31,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-log.open {height:var(--log);overflow:auto;visibility:visible;box-shadow:var(--sunken-edge)}
 .setup-log:focus-visible {outline:2px solid var(--row-focus);outline-offset:0}
 .setup-log section {padding-bottom:8px}
-.setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font-size:13px;line-height:18px;font-weight:600}
+.setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font:var(--font-body);font-weight:600}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-log pre b {color:var(--text);font-weight:400}
 :is(.setup-command,.setup-log) pre,.setup-question>span {font-variant-ligatures:none}
@@ -41,8 +41,8 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-question>span {font:var(--mono-size,11.5px)/19px var(--mono)}
 .setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--mono-size,11.5px)/19px var(--mono);outline:none}
 .setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
-.setup-question small {color:var(--muted);font-size:13px;line-height:18px}
-.setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:13.2px/18.7px 'Segoe UI',system-ui,sans-serif;container-type:size;overflow:hidden}
+.setup-question small {color:var(--muted);font:var(--font-body)}
+.setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:var(--font-body);container-type:size;overflow:hidden}
 .setup-dialog::backdrop {background:#3624091c}
 .setup-dialog[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The free space below is as high as the log and gives it its place, so the title and the rows stay. */
@@ -68,7 +68,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .settings-page .setup-log:not(.open) {display:none}
 .setup-hint {display:grid;justify-items:center;gap:12px;width:100%;max-width:520px;margin-inline:auto;text-align:center}
 .setup-hint[hidden],.without-agent.home :is(.compose-stack,.greet) {display:none}
-.setup-hint b {font-size:18px;line-height:24px;font-weight:600}
+.setup-hint b {font:var(--font-title)}
 .setup-hint p {margin:0;color:var(--ink-secondary)}
 @media (prefers-reduced-motion:reduce) {.setup-progress {animation:none} .setup-log,.setup-rest {transition:none}}
 `;
