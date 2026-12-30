@@ -19,6 +19,9 @@ const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
 const AUDIO = 'app.circus/audio';
 const FROM_CORE = 'app.circus/fromCore';
+const COMPACTION_REASON = 'app.circus/compactionReason';
+const TOKENS_BEFORE = 'app.circus/tokensBefore';
+const FIRST_KEPT = 'app.circus/firstKept';
 const STOP_NOTES = {max_tokens:'The reply reached the length limit.',max_turn_requests:'The agent reached the limit of its steps.',refusal:'The model refused to continue.'};
 
 const clockText = at => new Date(at).toTimeString().slice(0,8);
@@ -282,9 +285,14 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       finish(STOP_NOTES[stopReason] ?? (gone ? undefined : error?.message));
     }
   }
-  function takeCompaction({compactionId,status,summary,error}) {
-    const known = compactions.get(compactionId) ?? {summary:'',at:now};
+  // Not every agent tells the reason, the size or the first message that stays. The last one comes after the end.
+  function takeCompaction({compactionId,status,summary,error,_meta}) {
+    const known = compactions.get(compactionId) ?? {summary:'',at:now,facts:{}};
     compactions.set(compactionId,known);
+    for (const [name,key] of [['reason',COMPACTION_REASON],['tokensBefore',TOKENS_BEFORE],['keptId',FIRST_KEPT]]) {
+      if (_meta?.[key] !== undefined) known.facts[name] = _meta[key];
+    }
+    if (known.entry) Object.assign(known.entry,known.facts);
     if (summary) known.summary = textOf(summary);
     if (!status || known.ended) return;
     if (['pending','in_progress'].includes(status)) {
@@ -295,7 +303,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     session.compaction = undefined;
     const outcome = status === 'completed' ? (known.summary ? {summary:known.summary} : {empty:true})
       : status === 'cancelled' ? {cancelled:true} : {error:error?.message ?? 'The compaction failed'};
-    if (last()) (last().compactions ??= []).push({...outcome,reason:'manual',at:now,time:stamp()});
+    known.entry = {...outcome,...known.facts,at:now,time:stamp()};
+    if (last()) (last().compactions ??= []).push(known.entry);
   }
   // The agent went back to this place and forgot what came after it. It ended its work for that.
   function rewind({cursorId}) {

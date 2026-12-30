@@ -11,7 +11,7 @@ module.exports=`
 .sound-part.moment{border-right:0}
 .sound-part.sent{border-color:#6f7682;background:#6f76822e}
 .no-comments .sound-now{display:none}
-.sound-part i{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;pointer-events:auto}
+.sound-part i{position:absolute;top:0;bottom:0;width:10px;cursor:var(--cursor-column);pointer-events:auto}
 .sound-part [data-edge=from]{left:-6px}
 .sound-part [data-edge=to]{right:-6px}
 .sound-part:is(.moment,.sent) i,.sound-part i:only-child{display:none}
