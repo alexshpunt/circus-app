@@ -106,7 +106,7 @@ const text = value => [{type:'text',text:value}];
   await page.clock.runFor(2000);
   await tell('agent_message_chunk',{messageId:'a4',content:text('Hello')[0]});
   await row('Tried again').waitFor();
-  assert.match(await wordsOf(row('Tried again')),/^Tried again No connection to the model · answered on try 1 of 2/);
+  assert.match(await wordsOf(row('Tried again')),/^Tried again [\d.]+ s No connection to the model · answered on try 1 of 2/);
   await tell('state_update',{state:'idle',stopReason:'end_turn'});
   await shot('answered');
   assert.deepEqual(errors,[]);
