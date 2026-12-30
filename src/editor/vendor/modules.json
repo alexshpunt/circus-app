@@ -20,6 +20,9 @@
   "copy-block": [
     "../../copy-block.js"
   ],
+  "chat-export": [
+    "../../chat-export.js"
+  ],
   "save-file": [
     "../../save-file.js"
   ],

@@ -35,7 +35,7 @@ module.exports = `
 .paper img {display:block;width:100%;height:100%;border-radius:inherit;user-select:none}
 .page-part,.page-figure {position:absolute;margin:0}
 .page-part {color:transparent;font-family:'Segoe UI',sans-serif;white-space:pre}
-.page-part span {position:absolute;transform-origin:0 0;cursor:text}
+.page-part span {position:absolute;transform-origin:0 0;cursor:var(--cursor-text)}
 /* The drawn words stay visible under the selection. */
 .page-part::selection {background:none}
 .page-part ::selection {color:transparent;background:color-mix(in srgb,var(--accent) 27%,transparent)}

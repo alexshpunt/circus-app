@@ -120,6 +120,13 @@ async function group(browser) {
   assert.deepEqual((await names()).flat().sort(),[research,backend,website,notes].sort());
   await shot('four');
 
+  // Our own cursors, and not the white ones of the system.
+  const cursor = line => line.evaluate(el => getComputedStyle(el).cursor.replace(/^url\(.*\) 16 16/,'drawn'));
+  assert.equal(await cursor(page.locator('.sash.row').nth(1)),'drawn, col-resize');
+  assert.equal(await cursor(page.locator('#sidebarEdge')),'drawn, col-resize');
+  assert.equal(await cursor(page.locator('.finder input[type=text]')),'drawn, text');
+  assert.equal(await cursor(page.frameLocator('iframe:visible').first().locator('#chat .reply p').first()),'drawn, text');
+
   // The line between two panes: a drag, a key and a double click.
   const sash = page.locator('.sash.row').nth(1),grip = await sash.boundingBox(),before = await frames();
   await page.mouse.move(grip.x+2,grip.y+200);
