@@ -16,6 +16,7 @@ const stateHtml = (html, look = '') => `<p class="subagent-state ${look}">${html
  */
 module.exports = function createSubagentView({main,documents,store,panels,stepsOf,stepHtml,markdown,patch,list:needs}) {
   const list = createList({...needs,store}),views = new Map();
+  let timer;
 
   function createView(child) {
     const key = 's' + (views.size + 1),root = document.createElement('section'),content = document.createElement('div');
@@ -110,12 +111,13 @@ module.exports = function createSubagentView({main,documents,store,panels,stepsO
     for (const view of views.values()) if (isRunning(store()?.get(view.id) ?? {}) && panels()?.shows(view.root.id)) draw(view);
     mark();
   }
-  setInterval(tick,1000);
 
   return {
     list,open,
     /** Draws what is open, after a change. */
     draw() {
+      // The UI kit loads this module for the look of a step and has no chat.
+      timer ??= setInterval(tick,1000);
       for (const view of views.values()) if (panels()?.shows(view.root.id)) draw(view);
       mark();
     },
