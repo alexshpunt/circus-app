@@ -194,7 +194,8 @@ const SPOKEN_SECONDS = 40;
   await settings({judge:{judge:'typesafe'},words:[{text:'Look at'},{text:'the errors'}]});
   await listens();
   await speak();
-  await became('nobody asked the judge',() => core.judged.length === 1);
+  // The phrase takes 2.2 s and the short pause 0.5 s. After 10 s each piece ends, also without the short pause.
+  await became('nobody asked the judge',() => core.judged.length === 1,7000);
   await page.waitForTimeout(1500);
   assert.equal((await prompts()).length,4,'a pause for thought sent a message');
   await speak();
