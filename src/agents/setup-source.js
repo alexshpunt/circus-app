@@ -95,7 +95,7 @@ function createSample(scene) {
     scene,search:() => search,runs:() => runs,
     list:() => AGENTS.map(agent => ({...agent,...at(agent.id),question:runOf(agent.id)?.question})),
     /** The options that only this agent has: [{id, name, values: [{value, name}]}]. */
-    options:id => infoOf(id).options,canKeepOptions:() => true,
+    options:id => infoOf(id).options,canKeepOptions:() => true,optionsAsked:() => ({}),
     knows:() => !!scene,
     isThere:id => at(id)?.step === 'ready',
     watch(watcher) {

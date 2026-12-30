@@ -89,6 +89,9 @@
   "real/agent-logins": [
     "../../real/agent-logins.js"
   ],
+  "real/agent-questions": [
+    "../../real/agent-questions.js"
+  ],
   "real/agent-options": [
     "../../real/agent-options.js"
   ],
