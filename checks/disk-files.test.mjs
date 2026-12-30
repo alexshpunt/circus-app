@@ -95,6 +95,9 @@ test('finds the file that a document names', () => {
   assert.equal(from('/home/ada/lib/b.md','../C%23%20shop/a.md'),'a.md');
   assert.equal(from('a.md','/etc/hosts'),'/etc/hosts');
   assert.equal(pathFrom('docs/a.md','b.md'),'docs/b.md');
+  assert.equal(pathFrom('docs/a.md','../b.md','~/shop'),'b.md');
+  assert.equal(pathFrom('a.md','../lib/b.md','~/shop'),'~/lib/b.md');
+  assert.equal(pathFrom('a.md','/etc/hosts','~/shop'),'/etc/hosts');
   for (const href of ['https://example.com/a.md','//example.com/a.md','#top','mailto:ada@example.com']) assert.equal(from('a.md',href),undefined);
 });
 

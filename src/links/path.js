@@ -15,13 +15,14 @@ const encodePercent = href => href.replace(/%(?![\da-f]{2})/gi,'%25');
 module.exports = function pathFrom(name,href,project = '') {
   if (WEB.test(href)) return;
   const root = plain(project).replace(/\/$/,'') + '/',document = plain(name);
-  const base = /^(?:\/|[A-Z]:\/)/.test(document) ? document : root + document;
+  const base = /^(?:[/~]|[A-Z]:\/)/.test(document) ? document : root + document;
   const isWindows = /^[A-Z]:\//.test(base) || ON_DISK.test(href);
   const address = isWindows ? href.replace(/\\|%5c/gi,'/').replace(/^(?=[a-z]:)/i,'/') : href;
-  const {pathname} = new URL(encodePercent(address),'file://' + encodeName(base).replace(/^(?=[A-Z]:)/,'/'));
+  const {pathname} = new URL(encodePercent(address),'file://' + encodeName(base).replace(/^(?=~|[A-Z]:)/,'/'));
   let path = pathname;
   // Bytes of another encoding than UTF-8 name no file here. The view says so.
   try {path = decodeURIComponent(pathname)} catch {}
+  if (base.startsWith('~')) path = path.replace(/^\/(?=~)/,'');
   if (isWindows) path = plain(path.replace(/^\/(?=[a-z]:)/i,''));
   return inside(path,root);
 };
