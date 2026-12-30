@@ -187,6 +187,8 @@ function playApp({reply,extensions,talks:first,part}) {
     if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
+    // An older host does not know the question.
+    if (message.op === 'context') send(window.contexts ? {op:'done',id:message.id,result:window.contexts[message.session] ?? null} : {op:'error',id:message.id,message:'404'});
     if (message.op !== 'send' || !message.message.id) return;
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     // The chat shows the message before the failure comes.

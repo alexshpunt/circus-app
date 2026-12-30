@@ -198,6 +198,9 @@
   "real/own-terminals": [
     "../../real/own-terminals.js"
   ],
+  "real/context": [
+    "../../real/context.js"
+  ],
   "real/background": [
     "../../real/background.js"
   ],

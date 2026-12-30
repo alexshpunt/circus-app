@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const prototype = pathToFileURL('prototype.html').href;
 
 async function checkGauge(page) {
@@ -142,6 +143,59 @@ async function checkPanel(page) {
   assert.match(await panel.innerText(), /of 272k tokens[^]*Codex reports only the total/);
 }
 
+// A real chat: the parts come from the host, and only while the user looks at them.
+async function checkReal(page) {
+  const folder = '/home/ada/shop', time = new Date().toISOString();
+  const report = (used, words) => ({used, size: 200000, parts: [
+    {kind: 'prompt', items: [{name: 'Base prompt', tokens: 3000, text: 'You help. <b>'}]},
+    {kind: 'talk', items: [{name: 'user', role: 'user', tokens: 1000, text: 'Hello'}, {name: 'assistant', role: 'assistant', tokens: used - 4000, text: words}]}
+  ]});
+  await page.setViewportSize({width: 1280, height: 800});
+  await openWithDisks(page, {talks: {baker: [{from_user: true, text: 'Hello', time}, {from_user: false, text: 'Hi', time}]}, disks: {'': createDisk(folder, {})}});
+  const app = await openChat(page, {title: 'Baker', session: 'baker', folder});
+  const tellTotal = used => page.evaluate(used => tell('baker', {sessionUpdate: 'usage_update', used, size: 200000}), used);
+  const chip = app.locator('#contextChip'), panel = app.locator('#docContext');
+
+  // An older host knows only the total.
+  await tellTotal(10000);
+  await chip.click();
+  await panel.getByText('Pi reports only the total.').waitFor();
+  assert.match(await panel.innerText(), /5\.0% used\s+10k of 200k tokens/);
+  assert.equal(await panel.locator('.context-part').count(), 0);
+
+  await page.evaluate(report => {window.contexts = {baker: report}}, report(20000, 'First answer'));
+  await tellTotal(20000);
+  await panel.getByText('Pi estimates the size of each part.').waitFor();
+  assert.deepEqual(await panel.locator('.context-part .context-name>b').allInnerTexts(), ['Conversation', 'System prompt']);
+  assert.equal(await panel.locator('pre').count(), 0, 'a closed part has its text in the page');
+  await panel.locator('[data-key=talk]>summary').press('Enter');
+  const answer = panel.locator('[data-key=talk-1]');
+  assert.match(await panel.locator('[data-key=talk] .context-items').innerText(), /^Pi\s+First answer\s+16k\s+8\.0%\s+You\s+Hello\s+1k\s+0\.5%$/);
+  assert.equal(await panel.locator('[data-key=talk]>summary').evaluate(row => row === document.activeElement), true);
+  await answer.locator('summary').click();
+  await answer.locator('pre').waitFor();
+
+  // The agent goes on: the open text stays open and gets its new words.
+  await page.evaluate(report => {window.contexts = {baker: report}}, report(30000, 'Second answer'));
+  await tellTotal(30000);
+  await answer.locator('pre', {hasText: 'Second answer'}).waitFor();
+  assert.match(await panel.innerText(), /15\.0% used\s+30k of 200k tokens/);
+  assert.equal(await chip.innerText(), '15%');
+  if (process.env.SHOT) await page.screenshot({path: process.env.SHOT.replace(/(\.\w+)?$/, '-real$1')});
+  await answer.locator('summary').click();
+  await answer.locator('pre').waitFor({state: 'detached'});
+
+  // After a compaction Pi does not know the total until the next answer.
+  await page.evaluate(report => {window.contexts = {baker: {...report, used: null}}}, report(8000, 'Short'));
+  await tellTotal(null);
+  await panel.getByText('4.0% used').waitFor();
+  assert.equal(await chip.innerText(), '4%');
+
+  await page.setViewportSize({width: 420, height: 800});
+  await panel.waitFor();
+  assert.ok(await panel.evaluate(view => view.scrollWidth <= view.clientWidth), 'the rows are wider than the tab');
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -151,6 +205,10 @@ async function checkPanel(page) {
     page.on('pageerror', error => errors.push(error.message));
     await checkGauge(page);
     await checkPanel(page);
+    const real = await browser.newPage();
+    real.setDefaultTimeout(8000);
+    real.on('pageerror', error => errors.push(error.message));
+    await checkReal(real);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

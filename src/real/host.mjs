@@ -130,6 +130,7 @@ export class AgentHost {
       else if (op === 'blocks') reply({op:'done',id,result:await this.#askAgain(() => this.#post('/blocks',{language,sessions}))});
       else if (op === 'search') reply({op:'done',id,result:await this.#search(search,send)});
       else if (op === 'output') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/output`))});
+      else if (op === 'context') reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/context?session=${encodeURIComponent(session)}`))});
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
       else if (op === 'start_shell') {
         await this.#startShell({id:terminal,chat,folder});

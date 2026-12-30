@@ -3,6 +3,7 @@
 const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
+const createContext = require('real/context');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
 const {groupCommands} = require('real/commands');
@@ -48,6 +49,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const conversation = createConversation({folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard});
+  const context = createContext({usage:() => conversation.usage,changed:ui.changed,
+    read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -540,6 +543,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
+    /** What fills the context, see real/context. */
+    context:context.now,
     save:() => shownSession() && {session,fork,unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
