@@ -5,7 +5,7 @@ const createReader = require('real/reader');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','heard','whole','before','first','cursors'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','reason','quiet','starting'];
 // How a turn began.
@@ -122,7 +122,10 @@ module.exports = function createConversation(options) {
     if (!next.options.length) next.options = current.options;
     if (!next.commands.length) next.commands = current.commands;
     next.audio ??= current.audio;
-    if (!isCopy) next.cursors.keep(current.cursors);
+    if (!isCopy) {
+      next.cursors.keep(current.cursors);
+      next.plans.keep(current.plans);
+    }
     isCopy = false;
     next.returned.push(...current.returned);
     next.lined.push(...current.lined);
@@ -211,6 +214,7 @@ module.exports = function createConversation(options) {
       if (past.options.length) current.options = past.options;
       if (past.commands.length) current.commands = past.commands;
       current.audio = past.audio ?? current.audio;
+      current.plans = past.plans;
     },
     /** The end of the conversation from our own history. */
     takePage(page) {

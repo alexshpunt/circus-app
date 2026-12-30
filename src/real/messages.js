@@ -29,8 +29,8 @@ const updates = {
   available_commands_update:READER,
   // Only the time of a retry and of the end of a model call, so far.
   notice:{handler:'real/silence',task:'LPT-3508'},
-  plan_update:waitsFor('LPT-3510'),
-  plan_removed:waitsFor('LPT-3510'),
+  plan_update:READER,
+  plan_removed:READER,
   subagent_update:{...READER,task:'LPT-3511'},
   session_message:waitsFor('LPT-3511'),
   session_message_chunk:waitsFor('LPT-3511'),
