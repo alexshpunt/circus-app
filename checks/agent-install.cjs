@@ -83,7 +83,18 @@ const shots = process.env.SHOTS;
   await first.print(codex,'curl: (6) Could not resolve host');
   await first.end(codex);
   await row('codex').getByText('Failed: curl: (6) Could not resolve host').waitFor();
+  // The log stays, so the user sees what the installer said.
+  await dialog.locator('.setup-log.open section',{hasText:'Codex'}).getByText('curl: (6) Could not resolve host').waitFor();
   await first.shot('failed');
+  await row('codex').getByRole('button',{name:'Try again'}).click();
+  // The program can be there and not start.
+  const second = await first.terminalOf('codex');
+  await first.print(second,'Installed to /bin/codex');
+  await first.set({list:has('pi','codex').list.map(agent => agent.id === 'codex' ? {...agent,version:null} : agent)});
+  await first.end(second);
+  await row('codex').getByText('Failed: the program does not start').waitFor();
+  await dialog.locator('.setup-log.open section',{hasText:'Codex'}).getByText('Installed to /bin/codex').waitFor();
+  await first.set(has('pi'));
   await row('codex').getByRole('button',{name:'Try again'}).click();
   await first.terminalOf('codex');
   await row('codex').getByRole('button',{name:'Cancel'}).click();
