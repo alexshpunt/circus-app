@@ -1,5 +1,5 @@
 // What the user can write next, as the agent suggests it: a row of buttons above the message field.
-const LINK = /\[((?:\\.|[^\]\\])*)\]\(<?[^)>]*>?\)/g;
+const LINK = /\[((?:\\.|[^\]\\])*)\]\((?:<[^>]*>|[^)]*)\)/g;
 const toLine = text => text.replace(LINK,(link, words) => words.replace(/\\(.)/g,'$1')).replace(/\s+/g,' ').trim();
 
 /** choose(text): the user pressed this one. Returns {element, paint(texts)}. The element is hidden without texts. */

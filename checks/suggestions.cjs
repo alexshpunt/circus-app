@@ -76,6 +76,11 @@ const OFFERS = ['Fix the height of the field','Show me both pictures',LONG];
     await at('.now.s-working').waitFor({state:'detached'});
     assert.equal(await group.isVisible(),false,'the old ones do not come back');
 
+    // A file in a suggestion shows only its name.
+    await tell({sessionUpdate:'prompt_suggestions_update',suggestions:[{prompt:[{type:'text',text:'Go on with '},{type:'resource_link',name:'plan [new].md',uri:'file:///home/ada/shop/plan (1).md'}]}]});
+    await group.waitFor();
+    assert.deepEqual(await buttons.allTextContents(),['Go on with plan [new].md']);
+
     // The agent takes its own suggestions back.
     await suggest('Commit it');
     await group.waitFor();
