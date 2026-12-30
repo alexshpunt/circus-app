@@ -25,6 +25,7 @@ function playAgent(MODELS) {
   const line = (direction, message) => send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
   const update = update => line('from_agent',{method:'session/update',params:{sessionId:session,update}});
   const updates = [{sessionUpdate:'user_message',messageId:'u1',content:[text('Count the orders')]},{sessionUpdate:'agent_message',messageId:'a1',content:[text('There are twelve.')]}];
+  // The messages and the choices of a model. The page also asks for other things at any time, such as the limits.
   window.asked = [];
   window.beginCompaction = () => {
     update({sessionUpdate:'state_update',state:'running'});
@@ -58,7 +59,8 @@ function playAgent(MODELS) {
     if (op === 'page') send({op:'done',id,result:{updates,before:null}});
     if (op !== 'send' || !message.id) return;
     const {method,params} = message;
-    asked.push(method === 'session/prompt' ? params.prompt[0].text : method === 'session/set_config_option' ? params.value : method);
+    if (method === 'session/prompt') asked.push(params.prompt[0].text);
+    if (method === 'session/set_config_option') asked.push(params.value);
     line('to_agent',message);
     if (method === 'session/prompt' && window.refuses) line('from_agent',{id:message.id,error:{code:-32603,message:window.refuses}});
     else line('from_agent',{id:message.id,result:answers[method]?.(params) ?? {}});
@@ -90,7 +92,7 @@ async function openChat(page, models) {
       await menu.locator('.tabs').getByText(name,{exact:true}).click();
     },
     // What reached the agent since the last look.
-    asked:() => page.evaluate(() => asked.splice(0).filter(name => name === '/compact' || name.includes('/') && !name.startsWith('session/'))),
+    asked:() => page.evaluate(() => asked.splice(0)),
     end:end => page.evaluate(end => endCompaction(end),end)
   };
 }
