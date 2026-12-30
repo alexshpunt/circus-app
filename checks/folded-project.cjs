@@ -1,4 +1,4 @@
-// A folded project shows its chats and the projects in it as icons in a second line.
+// A folded project shows its active chats and the projects in it as icons in a second line.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
@@ -22,13 +22,22 @@ async function open(browser) {
   return {page,app,tree,project,card,icons,icon,isOpen};
 }
 
+async function happens(page, chat, event) {
+  await page.locator('#agentChat').focus();
+  await page.locator('#agentChat').selectOption({label:chat});
+  await page.locator('#agentEvent').selectOption({label:event});
+}
+
 async function pressIcons({page,app,tree,project,card,icons,icon,isOpen}) {
-  // One icon for the project inside, with the state from below it, and one for the chat.
-  assert.deepEqual(await icons('Renovation').evaluateAll(all => all.map(({title}) => title)),
-    ['Show 2 chats of Kitchen · Lighting: Finished, not read yet','Open Bathroom tiles']);
+  // The project inside has one icon with the state from below it. The chat that rests has none until it works.
+  const titles = () => icons('Renovation').evaluateAll(all => all.map(({title}) => title));
+  assert.deepEqual(await titles(),['Show Kitchen · Lighting: Finished, not read yet']);
   assert.match(await icons('Renovation').first().getAttribute('class'),/s-done/);
   assert.doesNotMatch(await project('Renovation').locator('..').getAttribute('class'),/s-/,'the state is on the icon and not on the row');
   await shot(page,'folded');
+  await happens(page,'Bathroom tiles','Works');
+  await icon('Renovation','Open Bathroom tiles').and(tree.locator('.s-working')).waitFor();
+  assert.equal(await icons('Renovation').count(),2);
 
   // The chat opens, and the project stays folded with the focus on the icon.
   await icon('Renovation','Open Bathroom tiles').click();
@@ -49,9 +58,28 @@ async function pressIcons({page,app,tree,project,card,icons,icon,isOpen}) {
   await project('Renovation').click();
 
   // The icon of a project unfolds the way to it.
-  await icon('Renovation','Show 2 chats of Kitchen').click();
+  await icon('Renovation','Show Kitchen').click();
   assert.deepEqual([await isOpen('Renovation'),await isOpen('Kitchen')],[true,true]);
   await project('Renovation').click();
+}
+
+// The line goes with the last active chat and comes back with the next one, and the project stays folded.
+async function lineComesAndGoes({page,app,tree,project,card,icon,isOpen}) {
+  await project('Renovation').click();
+  await tree.getByTitle(/^Open Lighting/).click();
+  await app.locator('#paneTitle',{hasText:'Lighting'}).waitFor();
+  await project('Renovation').click();
+  await icon('Renovation','Show Kitchen').waitFor({state:'detached'});
+  // The user sees the end of the work, so nothing is left to tell.
+  await icon('Renovation','Open Bathroom tiles').click();
+  await app.locator('#paneTitle',{hasText:'Bathroom tiles'}).waitFor();
+  await happens(page,'Bathroom tiles','Finishes');
+  await card('Renovation').locator('.crew').waitFor({state:'detached'});
+  assert.doesNotMatch(await card('Renovation').getAttribute('class'),/lined/);
+  await shot(page,'rests');
+  await happens(page,'Bathroom tiles','Works');
+  await icon('Renovation','Open Bathroom tiles').waitFor();
+  assert.equal(await isOpen('Renovation'),false);
 }
 
 // Calls rise from the helpers of a chat in a project inside.
@@ -60,9 +88,7 @@ async function callsFromBelow({page,project,card,icons,icon}) {
   const marks = await icons('Product launch').evaluateAll(all => all.map(({title,className}) => [title.split(' · ')[0],/s-\w+/.exec(className)?.[0]]));
   assert.deepEqual(marks.filter(([,mark]) => ['s-needs','s-failed'].includes(mark)).map(([title]) => title),['Open Budget','Open Invoices']);
   await card('Product launch').locator('.crew .calls',{hasText:'1 needs you'}).waitFor();
-  await page.locator('#agentChat').focus();
-  await page.locator('#agentChat').selectOption({label:'Payment logs'});
-  await page.locator('#agentEvent').selectOption({label:'Asks a question'});
+  await happens(page,'Payment logs','Asks a question');
   await card('Product launch').locator('.crew .calls',{hasText:'2 need you'}).waitFor();
   await icon('Product launch','Show ').and(card('Product launch').locator('.dot.s-needs[title*="Payment logs: Asks a question"]')).waitFor();
   await shot(page,'calls');
@@ -99,11 +125,12 @@ async function nameOnly({page,app,project,card,isOpen}) {
   try {
     const view = await open(browser);
     await pressIcons(view);
+    await lineComesAndGoes(view);
     await callsFromBelow(view);
     await checkAllOperations(browser);
     await nameOnly(view);
     assert.deepEqual(errors,[]);
-    console.log('A folded project shows its chats and the projects in it as icons. An icon opens its chat and leaves the project folded, calls rise from any depth, and the settings take the line away.');
+    console.log('A folded project shows its active chats and the projects in it as icons. An icon opens its chat and leaves the project folded, calls rise from any depth, and the settings take the line away.');
   } finally {
     await browser.close();
   }

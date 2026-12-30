@@ -13,6 +13,7 @@ src/follow.mjs
 src/live.mjs
 src/publisher.mjs
 src/real/attachments.mjs
+src/real/changes.mjs
 src/real/commands-of-core.mjs
 src/real/core.mjs
 src/real/extensions.mjs

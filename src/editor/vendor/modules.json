@@ -725,6 +725,12 @@
   "changes/index": [
     "../../changes/index.js"
   ],
+  "changes/source": [
+    "../../changes/source.js"
+  ],
+  "changes/places": [
+    "../../changes/places.js"
+  ],
   "changes/layout": [
     "../../changes/layout.js"
   ],
