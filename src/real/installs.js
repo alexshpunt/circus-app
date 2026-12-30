@@ -33,10 +33,12 @@ function connect(link) {
   const change = (id, values) => Object.assign(states.get(id),values);
   const isBusy = id => ['waits','installing'].includes(states.get(id)?.step);
   const active = () => runs.find(({isOver}) => !isOver);
+  const options = createAgentOptions(here),learning = createQuestions(tell),waiting = new Set();
+  // The last one: it tells at once what the agents said about their login before.
   const logins = createAgentLogins(link,() => {
     tell();
     learnAfterLogin();
-  }),options = createAgentOptions(here),learning = createQuestions(tell),waiting = new Set();
+  });
   async function learn(id) {
     if (options.of(id).length || !options.canKeep()) return;
     await learning.ask(id,() => learnOptions(here(),id,here().home() ?? '~',tell));

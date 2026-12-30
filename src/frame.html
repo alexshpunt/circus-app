@@ -264,6 +264,16 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 </div>
 <dialog id="toolZoom" aria-labelledby="toolZoomName"><header><b id="toolZoomName"></b><button id="toolZoomCopy" title="Copy" aria-label="Copy"></button><button id="toolZoomClose" title="Close (Esc)" aria-label="Close"></button></header><pre id="toolZoomText"></pre></dialog><dialog id="dialog" aria-labelledby="label"><form method="dialog" class="prompt"><h2 id="label"></h2><input type="text" id="answer" aria-labelledby="label" required><div class="actions"><button type="button">Cancel</button><button value="ok">OK</button></div></form></dialog><div class="toast" id="toast"></div>
 <script>/*VENDOR*/
+// The first error of a start leaves half a page, which causes more errors. So only the first one shows, and it stays.
+let hasStarted=false,startFault=null;
+window.addEventListener('error',({error})=>{
+  if(hasStarted||startFault||!error)return;
+  startFault=error;
+  const line=document.getElementById('status'),place=error.stack?.match(/^ *at (?:new )?([\w$.]+) \(/m)?.[1];
+  line.textContent=`Circus did not start: ${error.message}${place?` (in ${place})`:''}`;
+  line.title=error.stack??'';
+  line.hidden=false;
+});
 function startSession(host){
 /*KIT_JS*/
 /*CLOCK*/
@@ -615,6 +625,7 @@ new ResizeObserver(()=>{
 const messageParts=require('message-parts')({canSend:()=>!disconnected&&!connecting,message:()=>draftEditor.markdown(),submit:(...request)=>submit(...request),changed:()=>renderComposer()});
 /*DEMO*/
 if(host.native)Object.assign(window,{save,showSize});
+hasStarted=true;
 }
 /*SESSION*/
 </script></body></html>
