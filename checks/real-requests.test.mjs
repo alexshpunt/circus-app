@@ -112,3 +112,19 @@ test('a question of a kind that the app does not know can only be cancelled',() 
   assert.deepEqual(waitsOf(conversation),{text:'Show your card',answers:['Cancel']});
   assert.deepEqual(conversation.request.answer('Cancel'),{action:'cancel'});
 });
+
+test('a field with the mark for a long text has a field of its own that begins with the text of the agent',() => {
+  const {conversation,prompt,agent} = chat();
+  const editor = (id, field) => ({id,method:'elicitation/create',params:{message:'Notes',requestedSchema:{properties:{answer:{type:'string',...field}}}}});
+  const long = {_meta:{'app.circus/multiline':true}};
+  prompt('p1','Go');
+  agent(editor('e',{...long,default:'One\nTwo'}));
+  assert.deepEqual(waitsOf(conversation),{text:'Notes',answers:[],field:{id:'e/answer',text:'One\nTwo'}});
+  assert.deepEqual(conversation.request.answer('One\n\nThree\n'),{action:'accept',content:{answer:'One\n\nThree\n'}});
+  agent(cancel('e'));
+  agent(editor('short',{}));
+  assert.deepEqual(waitsOf(conversation),{text:'Notes',answers:[]});
+  agent(cancel('short'));
+  agent(editor('list',{...long,enum:['A','B']}));
+  assert.deepEqual(waitsOf(conversation),{text:'Notes',answers:['A','B']});
+});

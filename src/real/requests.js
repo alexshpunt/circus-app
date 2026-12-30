@@ -1,6 +1,8 @@
 // What an agent asks the user: a permission or a form with questions. Each open request gives the
 // text and the buttons for the chat, and turns the choice of the user into the answer of the protocol.
 const CANCELLED = {outcome:{outcome:'cancelled'}};
+// The agent expects a long text in this field.
+const MULTILINE = 'app.circus/multiline';
 const DECLINED = {action:'cancel'},OPENED = {action:'accept'};
 
 const trimmed = folder => folder.replace(/(?<=.)\/$/,'');
@@ -44,7 +46,7 @@ function readFields({message,requestedSchema}) {
     const choices = field.type === 'boolean'
       ? [{value:true,label:'Yes'},{value:false,label:'No'}]
       : choicesOf(list ? field.items ?? {} : field);
-    return {name,list,choices,number:['number','integer'].includes(field.type),
+    return {name,list,choices,...(!choices.length && field._meta?.[MULTILINE] && {long:{text:field.default ?? ''}}),number:['number','integer'].includes(field.type),
       own:names.find(other => isOwnAnswer(other,[name])),
       text:names.length > 1 ? questionOf(message,field) : message ?? questionOf(message,field)};
   });
@@ -60,7 +62,7 @@ function fillField(content, {name,list,choices,number,own}, text) {
     if (none) content[name] = list ? [none.value] : none.value;
   }
 }
-function questionRequest(params) {
+function questionRequest(params, {id}) {
   const {mode = 'form'} = params,fields = mode === 'form' ? readFields(params) : [],content = {},said = [];
   let at = 0;
   return {
@@ -69,8 +71,9 @@ function questionRequest(params) {
       // Nobody can fill in a form of a kind that we do not know.
       if (!['form','url'].includes(mode)) return {text:params.message,answers:['Cancel']};
       if (!fields.length) return {text:[params.message,params.url].filter(Boolean).join(' '),answers:['Continue','Cancel']};
-      const {text,choices} = fields[at];
-      return {text,answers:choices.map(({label}) => label)};
+      const {name,text,choices,long} = fields[at];
+      // The ID tells a new question from the same one that is drawn again.
+      return {text,answers:choices.map(({label}) => label),...(long && {field:{id:`${id}/${name}`,...long}})};
     },
     // Nothing yet when the form has more questions.
     answer(text) {
@@ -97,5 +100,5 @@ const readers = {'session/request_permission':permissionRequest,'elicitation/cre
 module.exports = {
   isRequest:method => method in readers,
   /** context: {folder, askedBy(id)}. askedBy: what the call with this ID does, as {command} or {about}. */
-  readRequest:({id,method,params}, context) => ({id,...readers[method](params,context)})
+  readRequest:({id,method,params}, context) => ({id,...readers[method](params,{...context,id})})
 };

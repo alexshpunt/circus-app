@@ -3,11 +3,14 @@
 // conversation gets a reader of its own, see real/conversation.
 const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
+const createPlans = require('real/plans');
 const createWaiting = require('real/waiting');
 const createSilence = require('real/silence');
+const {createNotices} = require('real/notices');
 const readSpending = require('real/spending');
 const {isRequest,readRequest} = require('real/requests');
 const {logUnread} = require('real/messages');
+const {readable} = require('agents/failure-words');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
 const readSuggestions = require('real/suggestions');
@@ -28,8 +31,9 @@ const COMPACTION_REASON = 'app.circus/compactionReason';
 const TOKENS_BEFORE = 'app.circus/tokensBefore';
 const FIRST_KEPT = 'app.circus/firstKept';
 const STOP_NOTES = {max_tokens:'The reply reached the length limit.',max_turn_requests:'The agent reached the limit of its steps.'};
-// These ends of the work are failures. The agent tells the reason of an error.
-const FAILURES = {error:'The agent stopped with an error',refusal:'The model refused to continue'};
+// These ends of the work are failures. Without a reason from the agent, the chat knows only that there was an error.
+const STOPPED = 'The agent stopped with an error';
+const FAILURES = {error:'The model did not answer',refusal:'The model refused to continue'};
 
 const clockText = at => new Date(at).toTimeString().slice(0,8);
 const textOf = content => [content].flat().map(part => part.text ?? `[${part.type}]`).join('');
@@ -54,7 +58,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // The agent began to work while messages wait for it. Either one of them starts a turn, or the last turn goes on.
   let begins = false;
   const stamp = () => dated ? clockText(now) : '';
-  const steps = createSteps({folder:() => folder,toClock,stamp});
+  const steps = createSteps({folder:() => folder,toClock,stamp}),notices = createNotices({toClock,stamp});
+  // An agent tells a notice without a time only when it happens, so in a replay it does not belong to the old turn.
+  let early = [];
   const session = {turns:[],queue:[],paused:false,returned:[],options:[],commands:[],title:'',
     // Whether the agent hears recordings, if it told it for this session.
     audio:undefined,usage:undefined,compaction:undefined,closing:false,exited:false,
@@ -71,6 +77,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     owed:[],
     // Where the agent can fork the session or take it back.
     cursors:createCursors(),
+    plans:createPlans(),
     // The chat has a replay of the conversation or all of it.
     whole:false,
     // The agent has not answered the request for the replay yet.
@@ -106,6 +113,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
 
   function startTurn(user, receipt, turn = {}) {
     if (last() && last() !== turn) leave(last());
+    // A replay can tell the plans before the messages.
+    if (!replaying) session.plans.dropFinished();
     Object.assign(turn,{user,t:stamp(),at:now,tools:[],thoughts:[],responses:[],messages:[],...(receipt && {receipt})});
     if (last() !== turn) turns.push(turn);
     replied = false;
@@ -119,7 +128,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
-    for (const key of ['notice','fault','reason']) delete turn[key];
+    for (const key of ['notice','fault','reason','failure']) delete turn[key];
   }
   function rest(turn) {
     turn.working = turn.streaming = turn.thinking = false;
@@ -129,18 +138,19 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   // The chat shows a failure with its button only in the last turn.
   function leave(turn) {
     rest(turn);
+    notices.end(turn,'ended');
     if (!turn.fault) return;
-    turn.notice = turn.reason ?? 'The agent exited unexpectedly.';
-    delete turn.fault;
-    delete turn.reason;
+    turn.notice = turn.reason ?? (turn.failure ?? 'The agent exited unexpectedly') + '.';
+    for (const key of ['fault','reason','failure']) delete turn[key];
   }
   // The agent is still there, but its work ended before its end.
-  function fail(turn, reason) {
-    Object.assign(turn,{fault:'model',reason});
+  function fail(turn, {failure,reason}) {
+    Object.assign(turn,{fault:'model',failure,reason:reason && readable(reason)});
     if (turn.started !== undefined) turn.spent = Math.max(0,Math.round((toClock(now) - turn.started) / 1000));
     delete turn.notice;
   }
   const isBusy = () => begins || !!last() && (last().working || !!last().waits) || !!session.compaction;
+  // failure: {failure, reason}, the heading of its card and the text of the agent.
   function finish(notice, failure) {
     const cancelled = cancelling;
     cancelling = begins = false;
@@ -149,6 +159,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     steps.end(now,cancelled);
     if (!last()) return;
     rest(last());
+    notices.end(last(),failure && !cancelled ? 'failed' : 'ended');
     if (cancelled) last().notice = 'Stopped.';
     else if (failure) fail(last(),failure);
     else if (notice) last().notice = notice;
@@ -252,7 +263,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     forget(entry);
     if (entry.isWithdrawn) return;
     if (waited) returned.push(entry);
-    else if (entry.turn === last() && !last()?.fault) finish(error.message);
+    else if (entry.turn === last() && !last()?.fault) finish(undefined,{failure:STOPPED,reason:error.message});
   }
 
   // A text comes in parts. Parts of a known text go to its turn, also when a new turn already began.
@@ -287,6 +298,17 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (!last()) startTurn('');
     last().tools.push(steps.note(name,content,now));
   }
+  function takeNotice(update) {
+    if (replaying && !dated) return early.push({update,at:now});
+    // A notice does not mean that the agent works.
+    if (!last()) {
+      const wasIdle = isIdle,turn = startTurn('');
+      rest(turn);
+      delete turn.started;
+      isIdle = wasIdle;
+    }
+    notices.take(last(),update,now);
+  }
   function takeCall(update) {
     const call = steps.updateCall(update,now);
     if (last()) last().streaming = last().thinking = false;
@@ -314,7 +336,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       if (stopReason === 'cancelled') cancelling = true;
       // The end of the agent and a lost agent have a note of their own.
       const gone = session.exited || session.lost;
-      finish(STOP_NOTES[stopReason],gone ? undefined : FAILURES[stopReason] && (error?.message || FAILURES[stopReason]));
+      const reason = error?.message,failure = stopReason === 'error' && !reason ? STOPPED : FAILURES[stopReason];
+      finish(STOP_NOTES[stopReason],failure && !gone ? {failure,reason} : undefined);
     }
   }
   // Not every agent tells the reason, the size or the first message that stays. The last one comes after the end.
@@ -373,6 +396,10 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     cancelling = false;
     // The next state tells whether the work goes on, with its open calls and questions.
     if (last()) rest(last());
+    for (const {update,at} of early.splice(0)) {
+      now = at;
+      takeNotice(update);
+    }
     showRequest();
   }
   function addOlder({updates,before}) {
@@ -425,6 +452,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     agent_thought_chunk:({messageId,content}) => takeText('thoughts',messageId,content),
     tool_call_update:takeCall,
     tool_call_content_chunk:update => steps.addContent(update,now),
+    notice:takeNotice,
     terminal_update:update => steps.updateTerminal(update,now),
     terminal_output_chunk:steps.addOutput,
     subagent_update:update => steps.background.takeSubagent(update,now),
@@ -432,6 +460,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     replay_complete:endReplay,
     cursor_update:session.cursors.take,
     session_rewound:rewind,
+    // The plans of the journal can take the place of these.
+    plan_update:update => session.plans.take(update),
+    plan_removed:update => session.plans.remove(update),
     compaction_update:takeCompaction,
     compaction_summary_chunk:addSummary,
     usage_update(update) {
@@ -548,6 +579,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       // Without anything else the update is only about the lines.
       if (!lines || update.content || update.status) {
         silence.take(update,now);
+        if (!steps.background.isAbout(update)) notices.hear(last(),update,now);
         readUpdate(update);
       }
       const step = lines && takeLines(update.toolCallId ?? update.messageId,lines);

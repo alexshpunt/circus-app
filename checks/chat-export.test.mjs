@@ -55,6 +55,11 @@ test('a failure at the end of the chat stands in the text',() => {
   assert.match(ending({fault:'exit'}),/\n\*The agent exited unexpectedly\*\n$/);
 });
 
+test('a notice is a line with its count',() => {
+  const notices = [{at:1,severity:'warning',title:'Disk is full',text:'',count:3},{at:2,severity:'warning',title:'',text:'529 {"error":{"type":"overloaded_error","message":"Overloaded"}}',count:1,retry:{attempt:2,limit:3,state:'failed'}}];
+  assert.match(write([{user:'Count',tools:[],notices}]),/\n- Warning ×3 · `Disk is full`\n- Stopped trying · `The model is overloaded` · 2 tries\n$/);
+});
+
 test('the name of the chat becomes a name for Windows',() => {
   assert.equal(fileNameOf('Fix a/b: "why?"'),'Fix a b why.md');
   assert.equal(fileNameOf('???'),'Chat.md');

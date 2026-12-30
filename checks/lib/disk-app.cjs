@@ -160,7 +160,7 @@ function playApp({reply,extensions,talks:first,part}) {
       const {error,...result} = message.op !== 'command' ? await window.transcribe?.(message.data,message.by) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
-    if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:[]});
+    if (message.op === 'history') send({op:'history',agent:'pi',session:message.session,lines:JSON.parse(sessionStorage.getItem('drafts')) ?? []});
     if (message.op === 'bring') {
       window.brought = message.extensions;
       send({op:'done',id:message.id});
@@ -208,6 +208,8 @@ function playApp({reply,extensions,talks:first,part}) {
       return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
     }
     if (method === 'session/resume') for (const update of [
+      // A replay tells these before the messages, as the host does. A check stores them for the next page.
+      ...JSON.parse(sessionStorage.getItem('replayed')) ?? [],
       ...(talk ? partOf(session).updates : [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}].map(toUpdate)),
       {sessionUpdate:'replay_complete',...(talk && part && {_meta:{'app.circus/history':{before:partOf(session).before}}})}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
@@ -226,7 +228,10 @@ function playApp({reply,extensions,talks:first,part}) {
   /** A message of the agent that is no update, such as a request. */
   window.ask = (session, message) => {
     if (message.id) askers.set(message.id,session);
-    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',message}}});
+    const line = {time:new Date().toISOString(),agent:'pi',direction:'from_agent',message};
+    // The journal of the host has them after a reload.
+    if (message.method === '_app.circus/draft') sessionStorage.setItem('drafts',JSON.stringify([...JSON.parse(sessionStorage.getItem('drafts')) ?? [],line]));
+    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line}});
   };
   window.tell = (session, update, machine) => fromApp({type:'agents',message:{op:'line',agent:'pi',session,machine,line:{time:new Date().toISOString(),agent:'pi',direction:'from_agent',
     message:{method:'session/update',params:{sessionId:session,update}}}}});

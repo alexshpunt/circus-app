@@ -53,6 +53,12 @@
   "real/messages": [
     "../../real/messages.js"
   ],
+  "real/offered-row": [
+    "../../real/offered-row.js"
+  ],
+  "real/offered-text": [
+    "../../real/offered-text.js"
+  ],
   "real/requests": [
     "../../real/requests.js"
   ],
@@ -65,6 +71,9 @@
   "real/agent-message": [
     "../../real/agent-message.js"
   ],
+  "real/notices": [
+    "../../real/notices.js"
+  ],
   "real/silence": [
     "../../real/silence.js"
   ],
@@ -73,6 +82,9 @@
   ],
   "real/spending": [
     "../../real/spending.js"
+  ],
+  "real/plans": [
+    "../../real/plans.js"
   ],
   "real/reader": [
     "../../real/reader.js"
