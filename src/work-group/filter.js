@@ -16,7 +16,9 @@ const KINDS = [
  * older: {place(): where the part that is not loaded ends, or undefined, countFailed(): how many failed steps it has}.
  */
 module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneOf,compactionsOf,open,item,changed,older}) {
-  let kind = 'all',drawing = false,loads = 0;
+  let kind = 'all',drawing = false;
+  // The ends of the parts that asked for an older one since the last choice.
+  const asked = new Set();
   // The failed steps before this place of the history. Undefined until the host told them.
   let before,olderFailed;
   const bar = document.createElement('div');
@@ -42,7 +44,7 @@ module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneO
   }
   function choose(next) {
     kind = next;
-    loads = 0;
+    asked.clear();
     paint();
     changed();
     area.scrollTop = 0;
@@ -84,7 +86,13 @@ module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneO
   reset.onclick = () => {choose('all');pick.focus()};
   return {paint:paintSoon,isOn:() => kind !== 'all',takes:(step,id) => fits(kind,step,id),takesCompactions:() => ['all','events'].includes(kind),
     /** Whether an older part may come for the steps that show. Without an end, one press could load a very long chat. */
-    takesOlder:() => kind !== 'all' && !(kind === 'failed' && olderFailed === 0) && loads++ < MOST_LOADS,
+    takesOlder() {
+      if (kind === 'all' || kind === 'failed' && olderFailed === 0) return false;
+      // A chat asks with each change, also many times for the same part.
+      const place = older.place();
+      if (asked.size < MOST_LOADS) asked.add(place);
+      return asked.has(place);
+    },
     showAll() {if (kind !== 'all') choose('all')}};
 };
 // The bar is the one of Changes and Files. Here the steps scroll below it.

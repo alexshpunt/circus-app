@@ -46,7 +46,7 @@ module.exports = function createOlderTurns({chat,history,load,fillsHistory}) {
     },
     // The end of a conversation can be too short to scroll.
     fill() {
-      if (isNearStart(chat) || fillsHistory() && isNearStart(history)) load();
+      if (isNearStart(chat) || isNearStart(history) && fillsHistory()) load();
     }
   };
 };
