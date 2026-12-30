@@ -344,6 +344,7 @@ test('what an agent tells about itself reaches each page, also one that opens la
   assert.deepEqual(early,[['pi',undefined,'Ada'],['pi',undefined,'Grace']]);
 
   const later = await openAgents();
+  await later.learned;
   assert.deepEqual(watch(later),[['pi',undefined,'Grace']]);
   // The list of the agents comes again, and it repeats the last one.
   host.tellShells([]);
