@@ -53,6 +53,22 @@ const {openWithExtensions} = require('./lib/extension-agent.cjs');
   await bare.page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder:'~'}}));
   await bare.app.locator('#input:visible').waitFor();
   await bare.app.locator('#status:visible').getByText('did not find it').waitFor();
+  // A start that fails tells its first error, not one that follows from the half page.
+  const broken = await (await browser.newContext({viewport:{width:1600,height:900}})).newPage();
+  await openNative(broken,{agents:true},html => {
+    const changed = html.replace("const settingsSource=","throw new TypeError('The first error');const settingsSource=");
+    assert.notEqual(changed,html,'nothing broke the start');
+    return changed;
+  });
+  const line = appOf(broken).locator('#status:visible');
+  await line.waitFor();
+  // The answer of the host causes the second error.
+  const second = await broken.evaluate(() => fromApp({type:'agents',message:{op:'ready',folders:['~'],agents:[{id:'pi',name:'Pi',options:[]}]}}))
+    .then(() => '',({message}) => message);
+  assert.match(second,/Cannot set properties of null/);
+  assert.equal(await line.textContent(),'Circus did not start: The first error (in startSession)');
+  await shot(broken,'broken');
+
   // The panel of a chat offers only what works.
   const context = await browser.newContext({viewport:{width:1600,height:900}}),chat = await context.newPage();
   chat.on('pageerror',error => errors.push(error.message));
