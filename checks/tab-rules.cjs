@@ -43,7 +43,7 @@ async function longName(browser) {
   await title.filter({hasText:name}).waitFor();
   await until(isCut,false,'the name is cut in a wide window');
   await shot('long-name');
-  await page.setViewportSize({width:700,height:900});
+  await page.setViewportSize({width:480,height:900});
   await until(isCut,true,'the name is whole in a narrow window');
   const [end,button] = [await title.boundingBox(),await app.locator('#findChat').boundingBox()];
   assert.ok(end.x + end.width <= button.x,'the name lies over the buttons');
