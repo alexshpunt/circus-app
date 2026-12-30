@@ -252,6 +252,12 @@
   "check-rows": [
     "../../check-rows.js"
   ],
+  "work-group/filter": [
+    "../../work-group/filter.js"
+  ],
+  "history/search-result": [
+    "../../history/search-result.js"
+  ],
   "work-group/parts": [
     "../../work-group/parts.js"
   ],
@@ -419,6 +425,9 @@
   ],
   "settings/extensions": [
     "../../settings/extensions.js"
+  ],
+  "settings/history": [
+    "../../settings/history.js"
   ],
   "settings/codemode": [
     "../../settings/codemode.js"
@@ -691,6 +700,7 @@
     "../../sidebar/sections.js",
     "../../sidebar/search-source.js",
     "../../sidebar/search.js",
+    "../../sidebar/found-step.js",
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
   ],

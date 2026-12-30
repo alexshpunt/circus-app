@@ -30,6 +30,7 @@ const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
+    require('settings/history')({source:settingsSource,privateNames:()=>demo.projects?.privateProjects()??[],Pop,toast}),
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
@@ -371,7 +372,7 @@ $('chat').addEventListener('click',e=>{
   const groups=reply?.querySelectorAll('.work-group')||[];
   if(groups.length)return showWork(...groups);
   revealHistory();
-  showTargets([$('activity').children[Array.from($('chat').children).indexOf(turn)]]);
+  showTargets([$('activity').children[Array.from($('chat').children).indexOf(turn)+1]]);
 });
 function sessionItem(session){
   const current=session.id===cfg.id;

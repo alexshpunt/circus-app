@@ -435,12 +435,12 @@ function renderTurn(x,i){
     chat.append(document.createElement('div'));
     act.append(document.createElement('div'));
   }
-  const main=chat.children[i],side=act.children[i],number=firstTurn()+i;
+  const main=chat.children[i],side=act.children[i+1],number=firstTurn()+i;
   if(main.turn!==x||main.number!==number||main.user!==x.user){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.style.cssText=side.style.cssText=turnStyle(number);
-    main.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
+    main.turn=side.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
     main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}${moreButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
@@ -454,6 +454,7 @@ function renderTurn(x,i){
   const combined=narrowLayout.matches||$('main').classList.contains('noact');
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
   patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
+  stepFilter.paint();
   main.classList.toggle('no-steps',!side.childElementCount);
   editButton.paint(main);
   const isRunning=!!(st.running&&x===turns.at(-1));

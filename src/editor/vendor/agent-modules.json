@@ -11,6 +11,12 @@
   "real/extension-lines": [
     "../../real/extension-lines.js"
   ],
+  "real/prompts": [
+    "../../real/prompts.js"
+  ],
+  "real/found-steps": [
+    "../../real/found-steps.js"
+  ],
   "real/context": [
     "../../real/context.js"
   ],

@@ -42,7 +42,7 @@ window.demo={
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   ...(panels&&{setTextWidth:widths=>textWidth.set(widths)}),
-  focusDraft:()=>draftEditor.focus(),find:chatFind,panelFind:panels?.search,
+  focusDraft:()=>draftEditor.focus(),showFound:id=>showFound(id),find:chatFind,panelFind:panels?.search,
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
