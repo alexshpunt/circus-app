@@ -13,6 +13,11 @@ const sessionKey = (agent, session) => agent + '\n' + session;
 
 const isPrompt = ({message}) => message?.method === 'session/prompt';
 
+/** Whether an agent tells something about itself. A line about a question that is over already is not for anybody. */
+export const isNews = ({direction,message}) =>
+  direction === 'from_agent' && !!message?.method && message.id === undefined && !message.params?.sessionId &&
+  message.method !== '$/cancel_request' && message.method !== 'elicitation/complete';
+
 // One object, because a change of the facts is another object.
 const NO_FACTS = Object.freeze({options:[],commands:[],delivers:false,audio:false});
 
@@ -27,6 +32,8 @@ export class JournalIndex {
   #sessions = new Map();
   #requests = new Map();
   #facts = new Map();
+  /** By agent and method: the last message about the agent itself. */
+  #news = new Map();
 
   constructor({limit = LIMIT} = {}) {
     this.#limit = limit;
@@ -35,6 +42,10 @@ export class JournalIndex {
   /** What the last session of an agent told about its options and commands, how it takes messages during work and whether it hears recordings. */
   facts(agent) {
     return this.#facts.get(agent) ?? NO_FACTS;
+  }
+  /** The last message of each kind that names no session, such as the limits: [{agent, message, time}]. */
+  news() {
+    return [...this.#news.values()];
   }
   history(agent, session) {
     return this.#sessions.get(sessionKey(agent,session))?.lines ?? [];
@@ -71,7 +82,10 @@ export class JournalIndex {
     if (update?.sessionUpdate === 'config_option_update') this.#know(agent,{options:update.configOptions});
     if (update?.sessionUpdate === 'session_info_update') this.#knowAudio(agent,update._meta?.[AUDIO]);
     if (update?.sessionUpdate === 'available_commands_update') this.#knowCommands(agent,update.availableCommands);
-    if (!session) return [];
+    if (!session) {
+      if (isNews(line)) this.#news.set(sessionKey(agent,message.method),{agent,message,time:line.time});
+      return [];
+    }
     // Only the answer names a new session. Its request belongs to the session too.
     const lines = opening && !opening.session ? [opening.line,line] : [line];
     const kept = lines.map(line => this.#keep(agent,session,line));
