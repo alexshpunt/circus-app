@@ -96,10 +96,16 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
       rowsAt(doc,[first.index])[0].append(button);
     });
   }
+  function markView() {
+    for (const button of views.children) {
+      const isChosen = (button.dataset.view === 'split') === split;
+      button.setAttribute('aria-checked',String(isChosen));
+      button.tabIndex = isChosen ? 0 : -1;
+    }
+  }
   function draw() {
     for (const doc of docs) drawFile(doc);
-    for (const button of views.children) button.setAttribute('aria-checked',String((button.dataset.view === 'split') === split));
-    for (const button of views.children) button.tabIndex = button.getAttribute('aria-checked') === 'true' ? 0 : -1;
+    markView();
     for (const note of annotations) if (note.place && !note.lost && !note.waiting) place(note);
   }
 
@@ -358,10 +364,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
       source.look();
     }).observe(root);
   } else setFiles(files);
-  for (const button of views.children) {
-    button.setAttribute('aria-checked',String((button.dataset.view === 'split') === split));
-    button.tabIndex = button.getAttribute('aria-checked') === 'true' ? 0 : -1;
-  }
+  markView();
   restore();
   refresh();
   panels.offer(facts);
