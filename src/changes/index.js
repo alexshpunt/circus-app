@@ -256,16 +256,20 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   function holdPlace(run) {
     const edge = page.getBoundingClientRect().top + HEAD_ROOM,top = page.scrollTop;
     const file = top > 0 && docs.find(({element}) => element.getBoundingClientRect().bottom > edge);
-    const row = file && [...file.element.querySelectorAll('.code-row')].find(element => element.getBoundingClientRect().bottom > edge);
-    const line = row && lineAt(row),before = (row || file?.element)?.getBoundingClientRect().top;
-    const open = [...page.querySelectorAll('.code-gap[open]')].map(gap => lineAt(gap.querySelector('.code-row')));
+    const row = file && [...file.element.querySelectorAll('.code-row')].find(element => element.getBoundingClientRect().bottom > edge && element.checkVisibility());
+    const line = row && lineAt(row),before = row?.getBoundingClientRect().top,fileTop = file?.element.getBoundingClientRect().top;
+    // A change next to a gap takes lines from its edge, so any of three lines tells which one it is.
+    const open = [...page.querySelectorAll('.code-gap[open]')].flatMap(gap => {
+      const lines = gap.querySelectorAll('.code-row');
+      return [0,lines.length >> 1,lines.length - 1].map(at => lineAt(lines[at]));
+    });
     run();
     for (const place of open) {
       const gap = elementAt(place)?.closest('.code-gap');
       if (gap) gap.open = true;
     }
-    const now = line && elementAt(line) || docs.includes(file) && file.element;
-    if (now) page.scrollTop += now.getBoundingClientRect().top - before;
+    const same = line && elementAt(line),now = same?.checkVisibility() ? same : docs.includes(file) && file.element;
+    if (now) page.scrollTop += now.getBoundingClientRect().top - (now === same ? before : fileTop);
     if (jumped) jumped = {top:page.scrollTop};
   }
   /** Shows these changes. problem: why there are none. */
