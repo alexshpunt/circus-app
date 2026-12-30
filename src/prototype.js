@@ -32,7 +32,7 @@ if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:id=>appSettings.open('agent-'+id)})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),require('updates/settings')({updates})]
@@ -215,7 +215,7 @@ $('folder').onclick=()=>{
 };
 $('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===st.harness})),configure);
 // The menu has only the agents that are on the computer.
-function offeredAgents(){return HARNESSES[st.machine].filter(({id,missing})=>!missing&&(!agentSetup?.scene||agentSetup.isThere(id)))}
+function offeredAgents(){return HARNESSES[st.machine].filter(({id,missing})=>!missing&&(!agentSetup?.knows(st.machine)||agentSetup.isThere(id)))}
 $('attach').onclick=()=>draftEditor.addMenu();
 // On the filled button the icon is a white line. The color set would bring a plate of its own.
 const messageTools=require('editor/message-tools')({

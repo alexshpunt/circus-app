@@ -1,5 +1,5 @@
 // The agents that Circus supports, which of them are on this computer, and their installation. This is a sample: it plays
-// invented agents and installers. The app gets the real ones in its place, see app/stand-ins.mjs.
+// invented agents and installers. The app gets real/installs.js in its place.
 const NPM = '$env:Path = "$env:LOCALAPPDATA\\Programs\\circus-node\\24.24.0;$env:Path"\nnpm.cmd install -g --prefix "$env:APPDATA\\npm" "@opencode/cli"';
 const AGENTS = [
   {id:'claude',name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key',version:'2.1.358',account:'ada@example.com · Claude Max',
@@ -20,12 +20,12 @@ const AGENTS = [
     program:'C:\\Users\\Ada\\AppData\\Roaming\\npm\\opencode.cmd',login:{command:'opencode auth login'},lines:['added 3 packages in 14s'],
     options:[{id:'mode',name:'Way of work',values:['Build','Plan']}]}
 ];
-const NO_SPACE = 'There is not enough space on the disk.',CORE_SIZE = 61;
+const NO_SPACE = 'There is not enough space on the disk.';
 
 /** scene: the state of the review bar to begin with, or nothing for a computer with three agents. */
 function createSample(scene) {
   const watchers = new Set(),states = new Map(AGENTS.map(({id}) => [id,{step:'none',options:{}}]));
-  const queue = [],runs = [],core = {step:'ready',loaded:CORE_SIZE,size:CORE_SIZE};
+  const queue = [],runs = [];
   let search = 'done';
   const infoOf = id => AGENTS.find(agent => agent.id === id),at = id => states.get(id);
   const runOf = id => runs.findLast(({agent}) => agent === id);
@@ -33,7 +33,7 @@ function createSample(scene) {
   const change = (id, values) => Object.assign(at(id),values);
 
   function next() {
-    if (core.step !== 'ready' || !queue.length || AGENTS.some(({id}) => at(id).step === 'installing')) return;
+    if (!queue.length || AGENTS.some(({id}) => at(id).step === 'installing')) return;
     begin(queue.shift());
   }
   function begin(id, done = 0) {
@@ -69,17 +69,7 @@ function createSample(scene) {
     }
     tell();
   }
-  function loadCore() {
-    if (core.step !== 'loading') return;
-    core.loaded = Math.min(CORE_SIZE,core.loaded + 3);
-    if (core.loaded === CORE_SIZE) {
-      core.step = 'ready';
-      next();
-    }
-    tell();
-  }
   setInterval(work,700);
-  setInterval(loadCore,260);
 
   const has = (...ids) => ids.forEach(id => change(id,{step:'ready',isIn:true}));
   const wait = (...ids) => ids.forEach(id => {change(id,{step:'waits'});queue.push(id)});
@@ -89,12 +79,11 @@ function createSample(scene) {
     else end(id,'ready');
   }
   const scenes = {
-    first() {Object.assign(core,{step:'loading',loaded:0})},
+    first() {},
     install() {begin('claude',2);change('claude',{seconds:9})},
     queue() {past('claude');begin('codex',2);wait('opencode','pi')},
     question() {past('claude');begin('pi',1);runOf('pi').left.splice(0,2,'Downloading Node.js');runOf('pi').question = infoOf('pi').asks;wait('codex')},
     failure() {begin('codex',2);change('codex',{fails:true});wait('claude')},
-    core() {Object.assign(core,{step:'failed',loaded:24})},
     skipped() {},none() {},
     two:() => has('claude','pi'),
     agent:() => has('claude','codex','pi')
@@ -102,10 +91,11 @@ function createSample(scene) {
   (scenes[scene] ?? (() => has('pi','claude','codex')))();
 
   return {
-    scene,core:() => core,search:() => search,runs:() => runs,
+    scene,search:() => search,runs:() => runs,
     list:() => AGENTS.map(agent => ({...agent,...at(agent.id),question:runOf(agent.id)?.question})),
     /** The options that only this agent has: [{id, name, values}]. The first value is the normal one. */
     options:id => infoOf(id).options,
+    knows:() => !!scene,
     isThere:id => at(id)?.step === 'ready',
     watch(watcher) {
       watchers.add(watcher);
@@ -128,15 +118,12 @@ function createSample(scene) {
       }
       tell();
     },
-    answer(id, text) {
+    answer(id, typed) {
+      const text = typed || 'Y';
       const run = runOf(id);
       run.lines.push(`${run.question} ${text}`);
       run.question = '';
       if (/^n/i.test(text)) fail(id,infoOf(id).refusal,'Will skip Node.js install.');
-      tell();
-    },
-    loadCore() {
-      Object.assign(core,{step:'loading',loaded:0});
       tell();
     },
     /** step: that of agents/login-card.js, or nothing to stop. */

@@ -13,7 +13,7 @@ module.exports = function setUpAgents({source,parts,settings,place,isHome,change
   const dialog = createDialog({...parts,start});
   function update() {
     let isOther = false;
-    for (const agent of source.list()) {
+    for (const agent of source.options ? source.list() : []) {
       const {id,step} = agent,isReady = step === 'ready';
       if (isReady === pages.has(id)) continue;
       isOther = true;
@@ -26,7 +26,9 @@ module.exports = function setUpAgents({source,parts,settings,place,isHome,change
     hint.paint(isHome());
     dialog.paint();
     settings.paint();
-    if (isOther) changed();
+    // Without pages, the caller compares the agents itself.
+    if (isOther || !source.options) changed();
+    if (isHome() && source.offers?.()) dialog.open();
   }
   const stop = source.watch(update);
   update();

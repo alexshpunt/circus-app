@@ -8,7 +8,7 @@ module.exports = function createSetupHint({source,place,open}) {
   box.querySelector('button').onclick = open;
   place.before(box);
   return {paint(isHome) {
-    const isNeeded = isHome && !source.list().some(({step}) => step === 'ready');
+    const isNeeded = isHome && source.search() === 'done' && !source.list().some(({step}) => step === 'ready');
     box.hidden = !isNeeded;
     document.body.classList.toggle('without-agent',isNeeded);
   }};

@@ -1,11 +1,6 @@
 // The rows of the agents with their log, the dialog of the first start and the hint of a chat without an agent.
 module.exports = `
 .agent-setup {display:flex;flex-direction:column;gap:12px;min-height:0}
-.setup-core:empty {display:none}
-.setup-core>div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;color:var(--ink-secondary)}
-.setup-core>.failed {flex-wrap:nowrap}
-.setup-core .minibtn {flex:none}
-.setup-core progress {width:100%;height:4px;accent-color:var(--chosen-ink)}
 :is(.agent-setup,.setup-log) .failed {color:var(--err)}
 .settings-agents.setup-rows {display:block;margin:0;padding:0;list-style:none}
 .setup-rows.setup-rows>li {position:relative;display:block;padding:0}
@@ -40,7 +35,6 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--mono-size,11.5px)/19px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-log pre b {color:var(--text);font-weight:400}
 :is(.setup-command,.setup-log) pre,.setup-question>span {font-variant-ligatures:none}
-.setup-log>p {margin:0;padding:8px 10px}
 /* The question and its field stay together at the end of the log, also when the user reads the output above. */
 .setup-log section:has(.setup-question) {padding-bottom:0}
 .setup-question {position:sticky;bottom:0;display:grid;gap:4px;padding:4px 10px 8px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text)}
@@ -60,7 +54,6 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-dialog>.prompt>* {flex:none}
 .setup-dialog>.prompt>p {color:var(--ink-secondary)}
 .setup-dialog>.prompt>.agent-setup {flex:0 1 auto}
-.setup-dialog .setup-core {flex:none}
 .setup-dialog .setup-rows {flex:0 1 auto;min-height:56px;margin-inline:-20px;padding-inline:20px;overflow:auto}
 .setup-dialog .setup-log:not(.open) {margin-top:-12px}
 .setup-dialog .actions button:disabled {opacity:.45;cursor:default}

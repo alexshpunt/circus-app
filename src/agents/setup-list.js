@@ -12,15 +12,15 @@ const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).pad
 module.exports = function createSetupList({source,icons,page,opened,started,copyText}) {
   const box = document.createElement('div'),open = new Set();
   box.className = 'agent-setup';
-  box.innerHTML = '<div class="setup-core"></div><ul class="settings-agents setup-rows"></ul>';
-  const [corePlace,rows] = box.children;
+  box.innerHTML = '<ul class="settings-agents setup-rows"></ul>';
+  const [rows] = box.children;
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-setup="${action}" data-agent="${id}" title="${esc(title)}">${label}</button>`;
 
   function noteOf({step,question,seconds,reason,isIn,account,about}) {
-    if (step === 'waits') return source.core().step === 'ready' ? 'Waiting' : 'Waiting for Circus Core';
+    if (step === 'waits') return 'Waiting';
     if (step === 'installing') return question ? 'Needs your answer' : `Installing ${clock(seconds)}`;
     if (step === 'failed') return `Failed: ${reason}`;
-    if (step === 'ready') return isIn ? `Installed · ${account}` : 'Installed. Not logged in yet';
+    if (step === 'ready') return isIn ? `Installed${account ? ' · ' + account : ''}` : 'Installed. Not logged in yet';
     return about;
   }
   function actionsOf({id,name,step,isIn,loginStep}) {
@@ -44,13 +44,6 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
       <div class="setup-row">${folds ? `<button type="button" class="setup-who" data-setup="fold" data-agent="${id}" aria-expanded="${isOpen}" title="${isOpen ? 'Hide the command' : 'Show the command'}">${who}</button>` : `<span class="setup-who">${who}</span>`}${actionsOf(agent)}</div>
       ${body ? `<div class="setup-body">${body}</div>` : ''}</li>`;
   }
-  function coreHtml() {
-    const {step,loaded,size} = source.core();
-    // The line stays after the download, so that nothing below it moves.
-    if (step === 'ready') return corePlace.shown ? '<div role="status"><span>Circus Core is ready.</span><progress max="1" value="1" aria-hidden="true"></progress></div>' : '';
-    if (step === 'failed') return `<div class="failed" role="alert"><span>Circus Core was not downloaded: no connection to github.com.</span>${button('core','','Try again','Download Circus Core again')}</div>`;
-    return `<div role="status"><span>Circus gets its own part that runs the agents, one time.</span><span>${loaded} of ${size} MB</span><progress max="${size}" value="${loaded}" aria-label="Download of Circus Core"></progress></div>`;
-  }
   // The new markup keeps the focus on the same button, or on the row if the button is gone.
   function put(place, html) {
     if (place.shown === html) return;
@@ -63,7 +56,6 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     next?.focus({preventScroll:true});
   }
   function paint() {
-    put(corePlace,coreHtml());
     put(rows,source.list().map(rowHtml).join(''));
   }
   const rowOf = id => rows.querySelector(`[data-row="${id}"]`);
@@ -82,7 +74,7 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     copy(id, target) {
       copyText(source.list().find(agent => agent.id === id).command,target);
     },
-    cancel:id => source.cancel(id),core:() => source.loadCore(),page:id => page(id),
+    cancel:id => source.cancel(id),page:id => page(id),
     login:id => source.login(id,source.list().find(agent => agent.id === id).login.browser ? 'wait' : 'need')
   };
   box.addEventListener('click',({target}) => {

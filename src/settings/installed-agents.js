@@ -9,8 +9,15 @@ module.exports = function createAgentsSettings({source,...parts}) {
   const list = createList({source,...parts,opened:id => log.show(id),started:paint});
   // The page goes to the log only for a question.
   const log = createLog({source,isNear:list.hasFocus,asked:() => log.box.scrollIntoView({block:'nearest'})});
-  box.append(list.box,log.box);
+  const note = Object.assign(document.createElement('p'),{className:'setup-search'});
+  note.setAttribute('role','status');
+  box.append(note,list.box,log.box);
+  // The user can install or remove an agent outside of Circus.
+  if (source.look) new IntersectionObserver(([{isIntersecting}]) => isIntersecting && source.look(true)).observe(box);
   function paint() {
+    const search = source.search();
+    note.hidden = search === 'done';
+    note.textContent = search === 'failed' ? `Circus cannot look for the agents: ${source.reason()}` : 'Circus looks for the agents…';
     log.paint();
     list.paint();
   }

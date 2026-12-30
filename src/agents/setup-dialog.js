@@ -28,7 +28,7 @@ module.exports = function createSetupDialog({source,start,...parts}) {
     log.paint();
     list.paint();
     dialog.classList.toggle('logged',log.box.classList.contains('open'));
-    const isReady = source.core().step === 'ready' && source.list().some(({step}) => step === 'ready');
+    const isReady = source.list().some(({step}) => step === 'ready');
     begin.disabled = !isReady;
     begin.title = isReady ? 'Open the first chat' : 'Install an agent first';
   }
@@ -37,6 +37,8 @@ module.exports = function createSetupDialog({source,start,...parts}) {
     dialog.close();
     start();
   };
+  // Also Escape closes it.
+  dialog.addEventListener('close',() => source.skip?.());
   return {paint,open() {
     openModal(dialog);
     // The state is there at once. Only a later change moves.

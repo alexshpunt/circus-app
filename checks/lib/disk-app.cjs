@@ -99,6 +99,9 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
     window.outputs[terminal] = (window.outputs[terminal] ?? '') + text;
     for (const [id,own] of screens) if (own === terminal) showIn(id,{data:toBytes(text)});
   };
+  function endScreens(terminal, reason) {
+    for (const [id,own] of screens) if (own === terminal) showIn(id,{end:{reason}});
+  }
   window.breakTerminals = isBroken => {
     window.isBroken = isBroken;
     if (!isBroken) return;
@@ -188,11 +191,24 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       setShells([...shells,{id:terminal,chat,number,started_at:new Date().toISOString(),ended_at:null,exit_code:null}]);
       send({op:'done',id:message.id});
     }
+    // window.installs: what the host tells about the agents on the computer. An older host has no such question.
+    if (message.op === 'installs') return send(window.installs?.fails ? {op:'error',id:message.id,message:window.installs.fails} : {op:'done',id:message.id,result:window.installs?.list ?? null});
+    if (message.op === 'install') {
+      const {terminal,agent} = message;
+      window.outputs[terminal] = '';
+      setShells([...shells,{id:terminal,chat:'install:' + agent,number:1,started_at:new Date().toISOString(),ended_at:null,exit_code:null}]);
+      return send({op:'done',id:message.id});
+    }
     if (message.op === 'end_shell') {
       setShells(shells.filter(({id}) => id !== message.terminal));
+      endScreens(message.terminal,'killed');
       send({op:'done',id:message.id});
     }
     if (message.op === 'leave_shell') setShells(message.code ? shells.map(shell => shell.id === message.terminal ? {...shell,ended_at:new Date().toISOString(),exit_code:message.code} : shell) : shells.filter(({id}) => id !== message.terminal));
+    if (message.op === 'finish_shell') {
+      setShells(shells.filter(({id}) => id !== message.terminal));
+      endScreens(message.terminal,'exited');
+    }
     if (message.op === 'terminal') useTerminal(message);
     if (message.op === 'output') send(window.outputs[message.terminal] === undefined ? {op:'error',id:message.id,message:'The terminal is gone'} :
       {op:'done',id:message.id,result:window.outputs[message.terminal]});
