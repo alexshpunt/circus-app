@@ -7,6 +7,13 @@ description: Use when you add, change or fix anything that the user sees in Circ
 
 The principles are in [the design](../../../docs/design.md), and the shared elements in [Reuse elements](../../../AGENTS.md#reuse-elements). These rules are for the mistakes that agents make again and again.
 
+## Mockups
+
+Build a mockup of Circus from its real interface: the real screens, rows, buttons and icons. Only the data is invented. The user cannot judge a page that was drawn separately, because it does not show what he gets.
+
+- Write the new part as modules of the product on a branch, with a stand-in for its data. Build [the prototype](../../../docs/prototype.md) from that branch: this page is the mockup. The code goes into the product after the user accepts it.
+- Look at the present screen first. Do not leave out its other parts, and do not show a setting again that has a place already.
+
 ## Icons
 
 The color set is the default. The line set is the exception.
