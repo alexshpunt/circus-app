@@ -8,6 +8,7 @@ module.exports = `
 #main .changed-file>summary strong {font-weight:600}
 #main .changed-file>summary:focus-visible {outline-offset:-2px}
 .no-changes {margin:0;padding:24px 8px;color:var(--muted)}
+.changed-file .file-note {margin:0;padding:12px 9px;color:var(--muted)}
 .review-bar .diff-view {flex:none;margin-right:2px}
 
 #main .diff-page .code-row {position:relative}

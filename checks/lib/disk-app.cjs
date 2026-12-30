@@ -237,7 +237,8 @@ function playApp({reply,extensions,talks:first,part}) {
 }
 
 /**
- * `disks` has the disk of each machine by its name. This computer has an empty name. `extensions` has the script of each
+ * `disks` has the disk of each machine by its name: {answer({action, path, folder, …})}, also with a promise. This computer has
+ * an empty name. `extensions` has the script of each
  * extension by its name. `slowness` is how long a disk thinks, in ms. `talks` has the messages of a session by its ID: [{from_user, text, time}]. The page gets them as
  * window.talks, say(session, text, machine) lets the agent write, tell(session, update, machine) sends another update, and
  * while window.fails has a text, no message arrives. window.outputs has the output of each terminal by its ID,
@@ -258,7 +259,7 @@ async function openWithDisks(page,{disks,slowness = 0,reply,extensions = {},talk
   await page.exposeFunction('answerDisk',async (machine,request) => {
     if (slowness) await new Promise(resolve => setTimeout(resolve,slowness));
     try {
-      return {result:disks[machine].answer(request)};
+      return {result:await disks[machine].answer(request)};
     } catch (error) {
       return {error:error.message};
     }

@@ -1,4 +1,5 @@
 // The files of one machine for its chats. The agent host there looks at the disk.
+import { createChanges } from './changes.mjs';
 import { Refusal } from './core.mjs';
 
 /** The page puts a large file together from parts, so the messages of the chats do not wait for all of it. */
@@ -7,9 +8,9 @@ const PART_BYTES = 1024 * 1024;
 /**
  * ask, read: a question to the host, and a part of a file from it. home: the home of the user there.
  * programs: those of the user. They open only files of this computer. machine: its name when it is another one.
- * keep: takes a file of the user, see kept-files.mjs.
+ * keep: takes a file of the user, see kept-files.mjs. run(folder, argv): runs a program there, see core.mjs.
  */
-export function createFiles({ask,read,home,programs,machine,keep}) {
+export function createFiles({ask,read,home,programs,machine,keep,run}) {
   /** Resolves with null when nothing is there. */
   async function orNothing(work) {
     try {
@@ -37,8 +38,15 @@ export function createFiles({ask,read,home,programs,machine,keep}) {
     }
     return null;
   }
+  /** `size` is that of the whole file now. */
+  async function readPart({path,folder,from}) {
+    const part = await orNothing(read(address('/files/content',path,folder),from,PART_BYTES));
+    return part && {data:part.bytes.toString('base64'),size:part.size};
+  }
   const actions = {
-    find,look,keep,
+    find,look,keep,read:readPart,
+    /** What the folder has that is not in the last commit. */
+    changes:createChanges({run,look,read:readPart,home}),
     /** The Git branch that is checked out in the folder, or null. */
     async branch({folder}) {
       try {
@@ -50,12 +58,7 @@ export function createFiles({ask,read,home,programs,machine,keep}) {
       }
     },
     /** All files of the folder, for a search. */
-    names:({folder}) => orNothing(ask(address('/files/names','',folder))),
-    /** `size` is that of the whole file now. */
-    async read({path,folder,from}) {
-      const part = await orNothing(read(address('/files/content',path,folder),from,PART_BYTES));
-      return part && {data:part.bytes.toString('base64'),size:part.size};
-    }
+    names:({folder}) => orNothing(ask(address('/files/names','',folder)))
   };
   return async ({action,...request}) => {
     if (Object.hasOwn(actions,action)) return actions[action](request);

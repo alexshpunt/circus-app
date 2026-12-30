@@ -119,6 +119,9 @@
   "color-picker": [
     "../../panels/color-picker.js"
   ],
+  "field-row": [
+    "../../field-row.js"
+  ],
   "chevron": [
     "../../chevron.js"
   ],
@@ -215,6 +218,9 @@
   ],
   "real/call-names": [
     "../../real/call-names.js"
+  ],
+  "real/content": [
+    "../../real/content.js"
   ],
   "real/results": [
     "../../real/results.js"
@@ -731,6 +737,12 @@
   "changes/index": [
     "../../changes/index.js"
   ],
+  "changes/source": [
+    "../../changes/source.js"
+  ],
+  "changes/places": [
+    "../../changes/places.js"
+  ],
   "changes/layout": [
     "../../changes/layout.js"
   ],
@@ -922,6 +934,9 @@
   ],
   "embeds/read-html": [
     "../../embeds/read-html.js"
+  ],
+  "embeds/given": [
+    "../../embeds/given.js"
   ],
   "embeds/named": [
     "../../embeds/named.js"
