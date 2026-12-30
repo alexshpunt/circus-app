@@ -221,7 +221,8 @@ async function checkApp(page) {
   await tree.getByTitle('New chat in Garden',{exact:true}).click();
   await openChat(page,{title:'Plants',session:'plants',folder:'/home/ada/shop'});
   await tree.locator('.row.topic.current',{hasText:'Plants'}).waitFor();
-  await page.keyboard.press('Control+j');
+  await find('#chat .reply').first().waitFor();
+  await find('#actToggle').click();
   await find('#docNew').getByText('Tasks',{exact:true}).click();
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await tab.getByText('Garden has no tasks yet').waitFor();
