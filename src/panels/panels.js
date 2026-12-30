@@ -183,7 +183,7 @@ function createPanels(){
   const holds=target=>!!target.closest('#documents,#activity,#panelHeader,.panel-tiles')||
     tiles.shown().includes('draft')&&!!target.closest('.dockwrap');
   followRow($('paneTabs'));
-  function paintPane(key){textWidth.besidePanel(!!key,()=>showPane(key))}
+  function paintPane(key){textWidth.besidePanel(!key?'closed':small?'small':'open',()=>showPane(key))}
   function showPane(key){
     const shown=key?tiles.shown():[];
     workspace.classList.toggle('split',!!key);
@@ -208,6 +208,7 @@ function createPanels(){
       registerPane(key,...views[key]);
       panelTabs.get(key).comesBack={by:key};
     }
+    if(!currentPane())small=SMALL[key];
     tiles.show(key,place);
     paintPane(key);
     if(key==='docUsage')usagePanel.update();
@@ -280,6 +281,11 @@ function createPanels(){
   }
   // The field of the message still has its text in one line.
   const STRETCH_CHAT=420; // px
+  // The views that need little room, with the width that shows all they have. The view that opens the panel decides about its
+  // width. After that the width stays, whatever the user opens in the panel, so that nothing jumps.
+  const SMALL={docUsage:400}; // px
+  // small: the width for the view that opened the panel, when it is a small one. userSmall: what the user set for these views.
+  let small,userSmall;
   // userWidth: what the user set for this chat. It stays until the user resets it. Without it the panel takes what the text
   // of the chat and the line between them leave. widened: the least width that a view needs at the moment.
   // stretched: a page of an extension gives the panel all the room that the chat can spare, or the width that the user sets then.
@@ -292,7 +298,7 @@ function createPanels(){
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
     const max=space-361;
-    const own=stretched?stretched.width??space-STRETCH_CHAT:userWidth??space-1-textWidth.column();
+    const own=stretched?stretched.width??space-STRETCH_CHAT:small?userSmall??small:userWidth??space-1-textWidth.column();
     const width=Math.round(Math.min(max,Math.max(320,own,widened??0)));
     workspace.style.setProperty('--right-size',width+'px');
     grip.setAttribute('aria-valuemin',320);
@@ -304,11 +310,19 @@ function createPanels(){
   function setWidth(width){
     widened=undefined;
     if(stretched)stretched.width=width;
+    else if(small)userSmall=width;
     else userWidth=width;
   }
   function resizePanel(width){
     setWidth(width);
     fitPanel();
+  }
+  // The panel is automatic again, as if the view in use had opened it now.
+  function resetPanel(){
+    if(stretched)return resizePanel();
+    small=SMALL[currentPane()];
+    setWidth();
+    paintPane(currentPane());
   }
   // Another width of the text is a new choice for the panel too. The text fits the panel after it.
   function resetWidth(){
@@ -332,14 +346,14 @@ function createPanels(){
     fitPanel();
   }
   new ResizeObserver(fitPanel).observe(workspace);
-  grip.ondblclick=()=>resizePanel();
+  grip.ondblclick=resetPanel;
   grip.onkeydown=e=>{
     const width=Number(grip.getAttribute('aria-valuenow'));
     const max=Number(grip.getAttribute('aria-valuemax'));
     const next={ArrowRight:width-16,ArrowLeft:width+16,Home:max,End:320,Enter:undefined};
     if(!Object.hasOwn(next,e.key))return;
     e.preventDefault();
-    resizePanel(next[e.key]);
+    e.key==='Enter'?resetPanel():resizePanel(next[e.key]);
   };
   grip.onpointerdown=e=>{
     if(e.button!==0)return;
@@ -363,9 +377,9 @@ function createPanels(){
     composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
   const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,
     // An older layout has the field `width`, from the time before the automatic width. The user wanted a fresh start, so nothing reads it.
-    look:()=>({open:!!currentPane(),expanded,userWidth}),
-    show({open,expanded,userWidth:width}){
-      userWidth=width;
+    look:()=>({open:!!currentPane(),expanded,userWidth,small,userSmall}),
+    show({open,expanded,...widths}){
+      ({userWidth,small,userSmall}=widths);
       expand(expanded);
       paintPane(open?tiles.active():'');
       const editing=open&&tiles.shown().includes('draft');
