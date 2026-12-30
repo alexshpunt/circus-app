@@ -36,6 +36,6 @@ module.exports = function showQuestions(circus) {
     resources.paint();
     entry.update();
     const target = store.takeTarget(chat.id);
-    if (target) blocks.reveal(target);
+    if (target) blocks.reveal(target.key,target);
   });
 };

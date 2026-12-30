@@ -46,7 +46,7 @@ function listRows() {
 function updateList() {
   if (!pageRows) showSections(listRows());
 }
-/** own: {title, rows(), choose(id)}. Returns {open(), close(), isOpen(), update()}. */
+/** own: {title, rows(), choose(id)}. Returns {open(), close(), isOpen(), update(), ids(), chosen(), mark(id)}. */
 function createList(own) {
   const isOpen = () => openList === own;
   return {isOpen,
@@ -57,7 +57,17 @@ function createList(own) {
       if (isOpen() && !pageRows) focusSection();
     },
     close() {if (isOpen()) closeList()},
-    update() {if (isOpen()) updateList()}
+    update() {if (isOpen()) updateList()},
+    /** The rows in their order, without those that the search hides. */
+    ids:() => isOpen() ? flatRows(filterRows(listRows()).groups).map(({id}) => id) : [],
+    chosen:() => own.chosen,
+    /** The user is at this row now, without a press on it. */
+    mark(id) {
+      own.chosen = id;
+      if (!isOpen()) return;
+      updateList();
+      if (!pageRows) sectionButtons().find(({dataset}) => dataset.section === id)?.scrollIntoView({block:'nearest'});
+    }
   };
 }
 /** The chats of the sidebar are back. The chat in the middle stays. */

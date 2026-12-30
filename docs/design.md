@@ -109,6 +109,7 @@ The interface moves only as much as the action needs.
 - A block that opens scrolls into view by the smallest distance. [reveal.js](../src/reveal.js) does this for all blocks.
 - An update during the work keeps the scroll position, the selection, the draft and the blocks that the user opened.
 - The chat follows new text until the user scrolls up. **Jump to latest** follows it again.
+- **An answer moves the chat only when it was the last one.** While other questions of the chat are open, it stays, also when the agent begins to write. The user goes from question to question, and each jump to the end took them away from the next one. After the last answer the chat goes to its end, as after a message. A question does not count here when the user wrote something else after it, or one old question would hold the chat for ever.
 - A list does not grow or fold while the user reads it.
 
 ## Overlays
@@ -289,7 +290,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
 - The end of the app keeps all windows. When the user closes one of several windows, it does not come back. The first window always opens.
 - Each chat has a side panel of its own. It takes [the room that the text leaves](./text-width.md#width-of-the-side-panel), until the user drags its edge. Spread over the chat, it also takes the header: only the name of the chat stays, or its row of tabs, and the tabs of the panel start next to it. The button that closes the panel is not there, because next to the name it would look like a button of the chat.
-- **A list in the sidebar leads to the chats, and the window stays the same.** The Inbox takes only the place of the tree on the left. A press on a question opens its chat at this place, as a press on the chat does, and the list stays for the next one. The chat already has the context: the messages, the files and the results of this agent. A second screen for the same question looked like a chat but was none, and the user did not understand where they were. Only Settings takes the whole window.
+- **A list in the sidebar leads to the chats, and the window stays the same.** The Inbox takes only the place of the tree on the left. A press on a question opens its chat at this place, as a press on the chat does, and the list stays for the next one. An answer leads to that one, see [the rules of the Inbox](./extensions.md#the-questions-of-an-agent). The chat already has the context: the messages, the files and the results of this agent. A second screen for the same question looked like a chat but was none, and the user did not understand where they were. Only Settings takes the whole window.
 - **A text of an agent has one renderer.** Wherever Circus shows it, it is drawn by [one module](../src/embeds/answer.js) with the look of the chat.
 
 ## Search

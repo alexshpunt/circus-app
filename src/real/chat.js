@@ -4,6 +4,7 @@ const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createContext = require('real/context');
+const createPayer = require('real/payer');
 const createExtensionLines = require('real/extension-lines');
 const {readOptions,optionId} = require('real/options');
 const learnOptions = require('real/learn-options');
@@ -57,6 +58,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     placeWords:transcripts.place,recordingKept:transcripts.heard});
   const context = createContext({usage:() => conversation.usage,changed:ui.changed,
     read:async () => shownSession() && await links.on(state.machine).context(state.harness,shownSession())});
+  const payer = createPayer({changed:ui.changed,ask:() => link().request(state.harness,'auth/status',{})});
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
@@ -615,6 +617,8 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     prepareRecording:reference => transcripts.prepare(reference),
     keepTranscript:transcript => link().keepTranscript(state.harness,session,transcript),
     usage:() => conversation.usage,
+    /** The tokens and the cost of the whole chat, see real/spending. isShown: the user looks at them. */
+    spent:isShown => state.harness === 'claude' ? payer(conversation.spent,isShown) : conversation.spent,
     /** What extensions show as long as they want, see real/extension-lines. watch(run): run() after each change. */
     extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
