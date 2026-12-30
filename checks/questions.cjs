@@ -545,6 +545,29 @@ let failed;
   await page.keyboard.press('Control+Enter');
   await answered('shop','**Which lock?** Not needed\n\n**Which key?** Blue');
 
+  // The agent dismisses a question. It leaves the Inbox and the row above the field, and the chat shows why. The user can
+  // still answer it, with what they began.
+  const SHED = 'Do we need the shed?',open = row.locator('small'),before = await open.innerText();
+  const dismiss = reason => page.evaluate(reason => addEntry('shop','question-dismissal',{question:`m${talks.shop.findLastIndex(({text}) => text.includes('the shed'))}#0`,reason}),reason);
+  await page.evaluate(words => say('shop',words),block(' background',SHED,'For now: I leave it out'));
+  await ask(chat,SHED).locator('.answer-input').fill('Perhaps');
+  await open.filter({hasNotText:before}).waitFor();
+  const heard = await page.evaluate(() => messages.length);
+  await dismiss('The user sold it');
+  const gone = chat.locator('.md').filter({hasText:/^\s*Closed by the agent: The user sold it\s*$/});
+  await gone.waitFor();
+  await gone.scrollIntoViewIfNeeded();
+  await looks('dismissed');
+  await open.filter({hasText:before}).waitFor();
+  assert.equal(await ask(chat,SHED).locator('.answer-input').count(),0);
+  assert.ok(!(await page.evaluate(from => messages.slice(from).some(({message}) => message?.message?.method === 'session/prompt'),heard)),'the agent hears nothing');
+  await gone.locator('..').getByRole('button',{name:'Answer'}).click();
+  assert.equal(await ask(chat,SHED).locator('.answer-input').inputValue(),'Perhaps');
+  await page.waitForTimeout(1500);
+  assert.equal(await ask(chat,SHED).locator('.answer-input').inputValue(),'Perhaps','it stays open');
+  await dismiss();
+  await open.filter({hasText:before}).waitFor();
+
   // Off: the open question is a text in the chat, and nothing else is left. The list goes too.
   await inbox.click();
   await find('body').evaluate(() => window.demo.openSettings('extensions'));

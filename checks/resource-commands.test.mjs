@@ -44,6 +44,7 @@ function start({own = 't7'} = {}) {
       if (path === '/terminals/t7/chat') return {agent:'pi',session:'one'};
       if (path.startsWith('/terminals/')) throw Object.assign(new Error('no chat'),{status:404});
       if (path === '/blocks') return [{messages:BLOCKS}];
+      if (path.startsWith('/entries?')) return [];
       assert.equal(path,'/agents/pi/history');
       return PARTS[body.before ?? 'last'];
     }

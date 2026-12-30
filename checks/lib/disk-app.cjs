@@ -171,7 +171,8 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       window.brought = message.extensions;
       send({op:'done',id:message.id});
     }
-    if (message.op === 'blocks') send({op:'done',id:message.id,result:message.sessions.map(({agent,session}) => ({agent,session,messages:talks[session] ?? []}))});
+    if (message.op === 'blocks') send({op:'done',id:message.id,result:message.sessions.map(({agent,session}) => ({agent,session,messages:(talks[session] ?? []).map((said,index) => ({id:'m' + index,...said})),
+      entries:entriesOf(session).filter(({customType}) => customType === message.type)}))});
     if (message.op === 'file') {
       asked.push(machine ? {...message.file,machine} : message.file);
       const {result,error} = await answerDisk(machine ?? '',message.file);

@@ -13,6 +13,7 @@ export type Core = {
   call(method: string, params: unknown): Promise<any>;
   host(method: string, path: string, body?: unknown): Promise<any>;
   ownAgent(context: Context): Promise<string | null>;
+  ownChat(context: Context): Promise<Chat | null>;
 };
 
 /** An error that tells the caller what to do. */

@@ -1,6 +1,6 @@
 // The questions of all chats and the answers that are not sent. A window has one store, and all its chats show it.
 const {LANGUAGE,isAnswered,answerWords,buildMessage,findAnswer} = require('./text');
-const {NO_ANSWER,readQuestions} = require('./asked');
+const {NO_ANSWER,DISMISSALS,readQuestions} = require('./asked');
 
 const LEVELS = ['Urgent','Waits for you','When you have time'];
 const emptyAnswer = () => ({picked:[],text:'',files:[],comments:[],skip:false});
@@ -15,7 +15,7 @@ const byUrgency = (one, other) => one.level - other.level || isPassed(one.questi
  * another question after this answer, a function that goes there.
  */
 module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}) {
-  // heard: the messages of each chat as JSON. known: what they say, {open: [[question]], closed: [{question, answer}]}.
+  // heard: {messages, dismissals} of each chat as JSON. known: what they say, see readQuestions().
   const known = new Map(),heard = new Map();
   const answers = new Map(),sending = new Set(),faults = new Map();
   // An answer is with the agent before the chat has it: {key: {at, answer}}.
@@ -23,8 +23,8 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
   let groups = [],target;
 
   function readChat(chat) {
-    const cleared = new Set(clearedOf(chat));
-    return readQuestions(chat,JSON.parse(heard.get(chat)),{isCleared:({id}) => cleared.has(id),sentTo({key,at}) {
+    const cleared = new Set(clearedOf(chat)),{messages,dismissals} = JSON.parse(heard.get(chat));
+    return readQuestions(chat,messages,{dismissals,isCleared:({id}) => cleared.has(id),sentTo({key,at}) {
       const own = sent.get(key);
       return own?.at === at ? own.answer : undefined;
     }});
@@ -89,18 +89,18 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
   function read(ids = chats.list()) {
     const number = ++serial;
     chats.findBlocks(LANGUAGE,found => {
-      const all = new Set(chats.list()),news = found.filter(({chat,messages}) => {
+      const all = new Set(chats.list()),news = found.map(({chat,messages,entries}) => ({chat,said:JSON.stringify({messages,dismissals:entries})})).filter(({chat,said}) => {
         if (!all.has(chat) || number < taken.get(chat)) return false;
         taken.set(chat,number);
-        return JSON.stringify(messages) !== heard.get(chat);
+        return said !== heard.get(chat);
       });
-      for (const {chat,messages} of news) {
-        heard.set(chat,JSON.stringify(messages));
+      for (const {chat,said} of news) {
+        heard.set(chat,said);
         known.set(chat,readChat(chat));
       }
       // An agent that writes comes here each second. Buttons that are drawn again under the pointer lose the click.
       if (news.length) collect();
-    },ids);
+    },ids,DISMISSALS);
   }
   chats.watch(ids => {
     const all = new Set(chats.list()),gone = [...known.keys()].filter(id => !all.has(id));
@@ -129,12 +129,12 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
     calls:({questions}) => !isPassed(questions),
     groupsOf:chat => groups.filter(group => group.chat === chat),
     find:findQuestion,
-    /** The questions of a chat that are over: [{question, answer}]. */
+    /** The questions of a chat that are over: [{question, answer, dismissal}]. */
     closedOf,
-    /** The same without the ones that the user cleared. */
+    /** The same without the ones that the user cleared or the agent closed. */
     listOf(chat) {
       const cleared = new Set(clearedOf(chat));
-      return closedOf(chat).filter(({question}) => !cleared.has(question.id));
+      return closedOf(chat).filter(({question,dismissal}) => !dismissal && !cleared.has(question.id));
     },
     /** Takes questions of one chat out of the list: answered ones, and those that the user passed by. They stay in the chat. Returns the way back. */
     clear(questions) {
@@ -147,10 +147,24 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
       const undo = [...Map.groupBy(groups.flatMap(({questions}) => questions),({chat}) => chat).values()].map(questions => this.clear(questions));
       return () => undo.forEach(run => run());
     },
-    /** Opens a question that the user cleared without an answer. */
-    reopen({key,id,chat}) {
+    /** Opens a question that the user cleared without an answer, or that the agent closed. Fails when the chat did not keep it. */
+    async reopen({key,id,mark,chat}) {
+      const isDismissed = closedOf(chat).some(({question,dismissal}) => dismissal && question.mark === mark);
+      const back = {question:mark,isOpen:true};
       sent.delete(key);
+      if (isDismissed) {
+        // The form opens at once. The entry comes back with the next look at the chat.
+        const {messages,dismissals} = JSON.parse(heard.get(chat));
+        heard.set(chat,JSON.stringify({messages,dismissals:[...dismissals,back]}));
+      }
       setCleared(chat,clearedOf(chat).filter(one => one !== id));
+      if (!isDismissed) return;
+      try {
+        await chats.addEntry(chat,DISMISSALS,back);
+      } catch (error) {
+        read([chat]);
+        throw error;
+      }
     },
     describe:chats.describe,
     /** Shows the question in its chat, also when that chat is not open yet. starts: the keys go to its form. */

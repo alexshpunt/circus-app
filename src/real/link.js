@@ -303,8 +303,9 @@
       // A part of our own history: before this place, or the end. It does not need the agent.
       page:(agent,session,before)=>ask({op:'page',agent,session,before}),
       // The stored messages with a code block of this language in sessions: [{agent, session}], and those of the user
-      // after them: [{agent, session, messages: [{from_user, id, text, time}]}].
-      blocks:(language,sessions)=>ask({op:'blocks',language,sessions}),
+      // after them: [{agent, session, messages: [{from_user, id, text, time}]}]. type: also `entries`, the data of this type that an
+      // extension stored in the sessions with such messages.
+      blocks:(language,sessions,type)=>ask({op:'blocks',language,sessions,type}),
       // The stored messages and steps with all these words in sessions: [{agent, session, before}]: [{agent, session, count,
       // places, hits: [{id, from, quote, time}]}], see the README of the host. field: a new search of the same field stops the last one.
       search:search=>ask({op:'search',search}),
