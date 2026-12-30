@@ -1,4 +1,4 @@
-// Sample of what a harness reports about its context. Pi gives the parts with their text, Claude Code only the sizes, others only a total.
+// Sample of what a harness reports about its context. For Pi and Claude Code it has the parts with their text, for others only a total.
 const shortened='\n\n[Sample text, shortened for the prototype]';
 const contextSample=[
   {kind:'prompt',name:'System prompt',items:[
@@ -25,6 +25,8 @@ function contextMessages(){
   const talk=[],results=[],agent=HH().name;
   const size=text=>Math.ceil(text.length/4);
   const add=(list,name,detail,text)=>{if(text)list.push({id:list.length,name,detail,text,tokens:size(text)})};
+  // Claude Code tells only that the model thought, and how much.
+  const isHidden=st.harness==='claude';
   // A compaction replaces everything before the first message that it kept.
   let first=0,summary='';
   turns.forEach((turn,index)=>{
@@ -36,7 +38,10 @@ function contextMessages(){
     add(talk,'You',turn.user,turn.user);
     // The harness reports again when the reply is ready, not during it.
     if(live)continue;
-    for(const thought of turn.thoughts||[])add(talk,'Thinking',thought.text,thought.text);
+    for(const thought of turn.thoughts||[]){
+      add(talk,'Thinking',thought.text,thought.text);
+      if(isHidden&&thought.text)Object.assign(talk.at(-1),{detail:'Text hidden',text:''});
+    }
     for(const {text} of turn.responses||[])add(talk,agent,text,text);
     if(turn.reply)add(talk,agent,plainText(turn.reply),plainText(turn.reply));
     for(const call of turn.tools)add(results,call.name,call.hint||call.args||call.query||'',call.result||plainText(call.out));
@@ -45,11 +50,11 @@ function contextMessages(){
 }
 
 function sampleReport(){
-  const sizes=['pi','claude'].includes(st.harness),texts=st.harness==='pi';
+  const hasParts=['pi','claude'].includes(st.harness);
   const limit=st.harness==='antigravity'?undefined:(modelCatalog.find(st.model).size??272)*1000;
   const capacity=limit??200000;
   const fixed=contextSample.map(part=>({...part,
-    items:part.items.map(([name,tokens,text],id)=>({id,name,tokens,text:texts?text:undefined}))}));
+    items:part.items.map(([name,tokens,text],id)=>({id,name,tokens,text}))}));
   const parts=[...fixed,...contextMessages()].filter(part=>part.items.length);
   const total=items=>items.reduce((sum,{tokens})=>sum+tokens,0);
   // A long recording can hold more than one context window.
@@ -63,5 +68,5 @@ function sampleReport(){
   }
   parts.sort((a,b)=>b.tokens-a.tokens);
   const used=total(parts),percent=used/capacity*100;
-  return {percent,used:limit&&used,limit,parts:sizes?parts:undefined};
+  return {percent,used:limit&&used,limit,parts:hasParts?parts:undefined};
 }

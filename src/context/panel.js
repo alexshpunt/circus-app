@@ -27,8 +27,8 @@ const contextPanel=(()=>{
     const width=part=>parts?part.tokens/limit*100:percent;
     const action=compaction?'<span role="status">Compacting…</span>':sessionIdle()?`<button data-compact>${compactIcon}Compact</button>`:'';
     const free=`<div class="context-part context-free"><i class="context-dot"></i><span class="context-name">Free</span>${sizes(limit-used,limit)}</div>`;
-    const note=!parts&&isReading?'':!parts?`${agent} reports only the total.`:st.harness==='pi'?
-      `${agent} estimates the size of each part.`:`${agent} reports sizes, but not the text of its prompt and tools.`;
+    const note=!parts&&isReading?'':!parts?`${agent} reports only the total.`:st.harness==='claude'?
+      `The size of each part is an estimate. ${agent} does not show the text of hidden thinking.`:`${agent} estimates the size of each part.`;
     return `<header><div><b>${percent.toFixed(1)}% used</b>${limit?`<span>${tokenCount(used)} of ${tokenCount(limit)} tokens</span>`:''}</div>${action}</header>
       <div class="context-bar" aria-hidden="true">${bar.map(part=>`<i data-part="${part.kind}" style="width:${width(part)}%"></i>`).join('')}</div>
       ${parts?parts.map(part=>partHtml(part,limit)).join('')+free:''}<p>${note}</p>`;
