@@ -8,12 +8,12 @@ const headOf = ({head,icon = '',note = '',color}) => `<div class="menu-head" ari
 // The end of a path says more than its start, so a long one loses its start.
 const pathOf = (path,classes) => `<span class="${classes} path" title="${escape(path)}"><bdi dir="ltr">${escape(path)}</bdi></span>`;
 const nameOf = (name,isPath) => isPath ? pathOf(name,'main name') : `<span class="main name">${escape(name)}</span>`;
-const rowOf = ({name,icon,key = '',value = '',later,path,off,danger,chosen,isPath},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${off ? 'disabled' : ''}>
+const rowOf = ({name,icon,key = '',value = '',later,path,title,off,danger,chosen,isPath},n) => `<button class="pop-row${off ? ' off' : ''}${danger ? ' danger' : ''}" role="${chosen === undefined ? 'menuitem' : 'menuitemradio'}" ${chosen === undefined ? '' : `aria-checked="${chosen}"`} data-n="${n}" ${title ? `title="${escape(title)}"` : ''} ${off ? 'disabled' : ''}>
   ${icon ? `<span class="mark">${icon}</span>` : ''}${nameOf(name,isPath)}${path ? pathOf(path,'value') : `<span class="${value || later ? 'value' : 'key'}">${escape(value || key)}</span>`}</button>`;
 
 /**
  * open(items,place,from): place puts the menu on the screen. An item is one of
- * {name,icon,key,value,later,path,off,danger,chosen,run}: a row. value is what is set now, later() promises a value that is not known yet, path is the same as a path, danger marks a row that deletes,
+ * {name,icon,key,value,later,path,title,off,danger,chosen,run}: a row. value is what is set now, later() promises a value that is not known yet, path is the same as a path, title is a tooltip for what the name cannot say, danger marks a row that deletes,
  * chosen is true or false in a list where one row is always set, isPath marks a name that is a path;
  * {head,icon,note,color}: the object of the menu, only as the first one;
  * {}: a line.
