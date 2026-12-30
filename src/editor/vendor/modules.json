@@ -327,6 +327,15 @@
   "message/from-agent": [
     "../../message/from-agent.js"
   ],
+  "agents/failure-words": [
+    "../../agents/failure-words.js"
+  ],
+  "notices/words": [
+    "../../notices/words.js"
+  ],
+  "real/notices": [
+    "../../real/notices.js"
+  ],
   "real/silence": [
     "../../real/silence.js"
   ],

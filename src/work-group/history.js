@@ -7,6 +7,7 @@ function workBlockHtml({key='',heading,summary='',duration='',rows,live=false,op
 }
 function historyHtml(groups,turn,index){
   return groups.flatMap(group=>group.parts).filter(part=>part.kind==='work'&&part.memberIds.length).map(work=>{
+    if(hasOnlyNotices(work))return bareNotices(work.memberIds.map(id=>stepHtml(turn,index,id,true)).join(''));
     const rows=stepRows(work,turn,index,id=>stepHtml(turn,index,id,true),true);
     const key=index+'-'+work.id;
     const live=isUnfinished(work,turn);

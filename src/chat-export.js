@@ -1,5 +1,6 @@
 // The whole chat as Markdown: the messages, the answers and one line for each step.
 const {faultOf} = require('agents/state');
+const {wordsOf:noticeWords} = require('notices/words');
 const MOST_LETTERS = 200;
 
 /** The text in one line of code, also with backticks in it. */
@@ -35,6 +36,10 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
     const end = call.cancelled ? 'stopped' : error || failed ? 'failed' : '';
     return '- ' + [[verb,code(target ?? '')].filter(Boolean).join(' '),scope?.replace(/\s+/g,' ').trim(),end].filter(Boolean).join(' · ');
   }
+  function noticeLine(notice) {
+    const {name,lead,reason,fact} = noticeWords(notice);
+    return '- ' + [name + (notice.count > 1 ? ' ×' + notice.count : ''),code([lead,reason].filter(Boolean).join(' · ')),fact].filter(Boolean).join(' · ');
+  }
   for (const turn of turns) {
     // Only some agents tell the times of an old conversation.
     const words = wordsOf(turn).replace(/!\[([^\]]*)\]\(attachment:[^)]*\)/g,'*$1*');
@@ -45,6 +50,7 @@ function markdownOf({title,turns,agent,wordsOf,describe,timeOf}) {
     const rows = [
       ...(turn.messages ?? []).map(item => ({item,name:'Message from ' + [item.name,item.address && `(${item.address})`].filter(Boolean).join(' '),text:[item.word,item.text].filter(Boolean).join('\n\n')})),
       ...(turn.tools ?? []).map(item => ({item,name:agent,text:lineOf(item),isStep:true})),
+      ...(turn.notices ?? []).map(item => ({item,name:agent,text:noticeLine(item),isStep:true})),
       ...(turn.responses ?? []).map(item => ({item,name:agent,text:item.text}))
     ].map(row => ({...row,time:timeOf(turn,row.item)})).sort((a,b) => a.time - b.time);
     for (const {name,text,isStep} of rows) add(name,text,isStep);

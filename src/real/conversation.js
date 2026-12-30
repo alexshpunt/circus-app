@@ -2,12 +2,13 @@
 // the replay. The chat changes only when the replay is complete, in one step, and keeps the turns that it
 // already shows.
 const createReader = require('real/reader');
+const {join,handOver,hasOnlyNotices} = require('real/notices');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
 const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','compaction','request','closing','exited','lost','heard','whole','before','first','cursors'];
 // The state of the last turn. It ends with the connection.
-const RUN_STATE = ['working','streaming','thinking','waits','fault','reason','quiet','starting'];
+const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','quiet','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];
@@ -66,15 +67,16 @@ module.exports = function createConversation(options) {
   }
   function update(shown, turn) {
     // The agent does not tell again that the model failed. It stays a failure until the work goes on.
-    const {reason} = shown,isFailed = shown.fault === 'model' && !turn.working && !turn.waits && !turn.fault;
+    const {failure,reason} = shown,notices = join(shown.notices,turn.notices),isFailed = shown.fault === 'model' && !turn.working && !turn.waits && !turn.fault;
     const isOver = isFailed && (turn !== next.turns.at(-1) || countItems(turn) > countItems(shown));
     for (const key of RUN_STATE) delete shown[key];
     if (turn.working || turn.waits) delete shown.notice;
     for (const [key,value] of Object.entries(turn)) {
       if (value !== undefined && value !== '' && !(shown[key] && FIXED.includes(key))) shown[key] = value;
     }
-    if (isOver) shown.notice ??= reason;
-    else if (isFailed) Object.assign(shown,{fault:'model',reason});
+    if (notices.length) shown.notices = notices;
+    if (isOver) shown.notice ??= reason ?? failure + '.';
+    else if (isFailed) Object.assign(shown,{fault:'model',failure,reason});
   }
 
   // Puts the replay in the place of what the chat shows.
@@ -112,6 +114,9 @@ module.exports = function createConversation(options) {
       redrawn.push(shown);
     }
     const replayed = told.map(turn => pairs.get(turn) ?? turn);
+    const noticed = turns.filter(turn => turn.notices && !older.includes(turn) && !replayed.includes(turn));
+    if (replayed.length) handOver(noticed,replayed);
+    else replayed.push(...noticed.filter(hasOnlyNotices));
     const waiting = current.unanswered(),taken = findNew(known);
     turns.splice(0,Infinity,...older,...replayed);
     next.adopt(turns,pairs);

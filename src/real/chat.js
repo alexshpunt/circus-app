@@ -11,6 +11,7 @@ const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
+const {hasOnlyNotices} = require('real/notices');
 const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
@@ -401,7 +402,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
         throw error;
       }
       // Nobody has the message, so it goes back to the composer. A chat with nothing else keeps it and shows why.
-      const hasOthers = conversation.turns.length > 1 || conversation.isQueued(id);
+      const hasOthers = conversation.turns.filter(turn => !hasOnlyNotices(turn)).length > 1 || conversation.isQueued(id);
       const goesBack = shownSession() && conversation.isLocal(id) && (hasOthers || !returns);
       if (goesBack) conversation.giveBack(id);
       else conversation.reject(id,error.message);
@@ -441,7 +442,7 @@ module.exports = function createRealChat({links,saved,fork,unsent = [],state,ter
     if (!turn.messageId) return {problem:'Edit is possible when the agent has the message'};
     const cursor = findRewindPlace(conversation,turn);
     if (cursor) return {cursor};
-    const isFirst = conversation.turns[0] === turn && !conversation.before;
+    const isFirst = conversation.turns.find(turn => !hasOnlyNotices(turn)) === turn && !conversation.before;
     return isFirst ? {} : {problem:'The agent cannot go back to this message'};
   }
   // A reload of the page breaks off a message that waits for its agent. The next page sends it.
