@@ -4,7 +4,7 @@ Circus contains the work of others under these licenses.
 
 ## Icons
 
-The color icons of the interface come from Fluent System Icons, some of them changed. The marks of the agents come from Lobe Icons, and the mark of Pi from Pi. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
+The color icons of the interface come from Fluent System Icons, some of them changed. The marks of the agents come from Lobe Icons, and the marks of Pi and OpenCode from these projects. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
 
 ```text
 Fluent System Icons, https://github.com/microsoft/fluentui-system-icons
@@ -15,6 +15,9 @@ Copyright (c) 2023 LobeHub
 
 Pi, https://github.com/earendil-works/pi
 Copyright (c) 2026 Earendil Inc.
+
+OpenCode, https://github.com/anomalyco/opencode
+Copyright (c) 2025 opencode
 
 MIT License
 

@@ -255,6 +255,10 @@
       // Resolves when the list has the new one.
       startShell:(terminal,chat,folder)=>ask({op:'start_shell',terminal,chat,folder}),
       endShell:terminal=>ask({op:'end_shell',terminal}),
+      // The agents of the product on this machine: {id, program, version, command}. Nothing from an older host.
+      installs:versions=>ask({op:'installs',message:{versions}}),
+      // Runs the command of the agent in a terminal, which is in shells() as the chat "install:<agent>".
+      install:(terminal,agent)=>ask({op:'install',terminal,agent}),
       // The chats whose agents finished the task of their user: {agent, session, time}. Nothing from an older host.
       done:()=>done,
       // The user is done with a helper: its owner hears of its stops again.

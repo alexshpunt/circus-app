@@ -80,7 +80,17 @@ function loadState(pauseAfter=$('scene').value!=='annotations'){
 $('scene').onchange=()=>{
   if($('scene').value.startsWith('compact'))$('hideActivity').checked=false;
   loadState();
-};$('replay').onclick=()=>loadState();$('apply').onclick=()=>loadState(true);
+};
+// Each state of the installation of agents has a window of its own, with the sidebar of a new Circus.
+$('agentScene').onchange=()=>openAgentScene($('agentScene').value);
+function openAgentScene(name){
+  $('agentScene').value=name;
+  if(!$('agentScene').value)return;
+  if(active)runner.close(active.contentWindow);
+  pause(false);
+  runner.open({agentSetup:name,state:{machine:'laptop-win',folder:'~',from:'user'}});
+}
+$('replay').onclick=()=>loadState();$('apply').onclick=()=>loadState(true);
 $('combine').onclick=()=>{const box=$('settings');box.hidden=!box.hidden;$('combine').setAttribute('aria-expanded',String(!box.hidden));$('combine').textContent=box.hidden?'Combine…':'Hide options'};
 $('reset').onclick=()=>{for(const k of fields)$(k).checked=k==='hideActivity';for(const k of ['prompt','draft','overlay'])$(k).value='';loadState()};
 $('play').onclick=()=>pause(!runner.paused);$('next').onclick=()=>step();$('tick').onclick=()=>step(100);$('rate').onchange=e=>{runner.rate=Number(e.target.value);pause(runner.paused)};

@@ -46,7 +46,9 @@ function startReview(){
   openReviewLink();
 }
 function openReviewLink(){
-  const name=location.hash.slice(1);
+  // A page in a frame has no address, so its file can name the state.
+  const name=location.hash.slice(1)||document.documentElement.dataset.state||'';
+  if(name.startsWith('agents-'))return openAgentScene(name.slice(7));
   if(name==='compact-history')return runner.openRecent(compactHistory.id);
   if(name==='recent'&&active){
     if(api())api().showRecents();

@@ -385,6 +385,17 @@ The buttons inside a search field are flat, because the field is a recess and a 
 - **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
 - **What nobody sees has no example:** passwords, the keys for GIFs and for the web search, the profiles of Workflow and the updates. A voice has **Listen**.
 
+### Installation of agents
+
+A message field without an agent makes no sense. So on a computer without any of the supported agents, a dialog opens before the first chat, and after **Skip** a new chat shows one button in place of the field.
+
+- **Only a full answer opens the dialog.** A slow search, a failure or an older Circus Core is not "no agent". A user with an agent never sees the dialog, and after **Skip** it does not come back.
+- **The command and the button do the same.** The user can copy the command or let Circus run it. It comes from Circus Core and is that of the maker of the agent, so the page cannot run another one.
+- **The installation is a terminal**, because an installer asks questions. The log shows its text and takes the answer. Circus answers only one question itself: it says no when an installer wants to start its agent in this terminal.
+- **The program that tells its version is the end**, not the end of the command. An installer can end without an error and without an agent.
+- One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
+- **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
+
 ## Archive
 
 **Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
