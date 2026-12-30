@@ -22,7 +22,7 @@
 .subagent-part h3 {margin:0 0 5px;color:var(--muted);font-size:inherit;font-weight:400}
 .subagent-part .md>:first-child {margin-top:0}
 .subagent-part .md>:last-child {margin-bottom:0}
-.subagent-work .work-list {margin:0 0 14px}
+.subagent-work .work-list+* {margin-top:14px}
 .subagent-state {margin:0 0 10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .subagent-state.errc {color:var(--err)}
 .subagent-note {margin:14px 0 0;padding-top:10px;border-top:1px solid var(--sidebar-rule);color:var(--muted)}

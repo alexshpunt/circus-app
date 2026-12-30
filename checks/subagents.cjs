@@ -93,6 +93,8 @@ const stored = [call('old-call'),{sessionUpdate:'agent_message',messageId:'old-a
     child('tests',{state:'idle',stopReason:'error',error:{code:1,message:'The model did not answer'}}));
   await view.getByRole('heading',{name:'Result'}).waitFor();
   assert.equal(await view.getByText('The cart has no problems.').count(),1);
+  const gap = await view.locator('.work-list').evaluate(list => list.nextElementSibling.getBoundingClientRect().top - list.getBoundingClientRect().bottom);
+  assert.ok(gap >= 10,'the result stands apart from the steps: ' + gap);
   await page.evaluate(() => window.ask('docs',{id:'q1',method:'session/request_permission',params:{sessionId:'docs',title:'Allow this command?',
     options:[{optionId:'yes',name:'Allow',kind:'allow_once'}],subject:{type:'command',command:'npm run docs',cwd:'/srv/shop'}}}));
   await app.locator('.ask').getByRole('button',{name:'Allow'}).click();
