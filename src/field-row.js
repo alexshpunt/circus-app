@@ -12,7 +12,7 @@ const css = `
 .field-row>summary:active {background:var(--sunken-fill)}
 div.field-row>.view-row:is(:hover,:active) {background:none;box-shadow:none}
 div.field-row>.view-row {cursor:default}
-.field-row>.view-row:focus-visible {outline-offset:-2px}
+#main .field-row>summary:focus-visible {outline-offset:-2px}
 .field-row>.view-row>.field-row-name {flex:0 1 auto;max-width:60%}
 .field-row>.view-row>.chevron {flex:none;margin-left:-3px;overflow:visible}
 .field-row>.view-row>small {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

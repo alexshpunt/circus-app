@@ -453,7 +453,9 @@ function showReal(){
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
 function comeToFront(){if(isBehind)showReal()}
+const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
 function drawReal(conversation){
+  planRows.paint(conversation.plans.list(),st.running);
   olderTurns.show(turns,render);
   redraw(conversation.redrawn.splice(0));
   showLines(conversation.lined.splice(0));

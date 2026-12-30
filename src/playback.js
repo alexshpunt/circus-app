@@ -37,7 +37,7 @@ function currentPhase(turn){
   if(connecting)return 'Restarting '+HH().name;
   if(compaction)return 'Compacting the context';
   if(turn.streaming)return 'Writing the reply';
-  if(!turn.tools.some(call=>call.live))return turn.step||'Thinking';
+  if(!turn.tools.some(call=>call.live))return retryStep(turn.notices,clock.now())??(turn.step||'Thinking');
 }
 function currentStep(turn){
   const phase=currentPhase(turn);

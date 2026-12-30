@@ -1,0 +1,16 @@
+/* A notice is a row like a step. A warning has the color of a call for the user, and a note stays grey. */
+#main .warnc{color:var(--call-ink)}
+#main .notice-row.warned>summary{background:color-mix(in srgb,#e9a13b 15%,var(--bg))}
+#main .notice-row.warned>summary:hover{background:color-mix(in srgb,#e9a13b 24%,var(--bg))}
+#main .notice-row.note>summary>strong{color:var(--muted);font-weight:400}
+#main .notice-row>summary{--actions:76px}
+#main .notice-row .times{
+  flex:none;margin-left:-3px;padding:0 6px;border-radius:8px;background:var(--quiet-fill);box-shadow:var(--quiet-edge);
+  color:var(--muted);font-size:.86em;line-height:18px;font-variant-numeric:tabular-nums;
+}
+#main .notice-text{padding:6.6px 9px;color:var(--ink-secondary);line-height:20px;overflow-wrap:anywhere;user-select:text}
+#main .notice-text p{margin:0;white-space:pre-line}
+#main .notice-text p+p{margin-top:6.6px}
+#main .notice-text :is(p+p,ol){color:var(--muted)}
+#main .notice-text ol{margin:6.6px 0 0;padding:0;list-style:none;font-variant-numeric:tabular-nums}
+#main .kept-notices{margin-block:4px 8px}

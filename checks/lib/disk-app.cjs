@@ -208,6 +208,8 @@ function playApp({reply,extensions,talks:first,part}) {
       return line(session,'from_agent',{id,...(window.stopFails ? {error:{code:-32602,message:window.stopFails}} : {result:{}})});
     }
     if (method === 'session/resume') for (const update of [
+      // A replay tells these before the messages, as the host does. A check stores them for the next page.
+      ...JSON.parse(sessionStorage.getItem('replayed')) ?? [],
       ...(talk ? partOf(session).updates : [{from_user:true,text:'Where is it?'},{from_user:false,text:reply}].map(toUpdate)),
       {sessionUpdate:'replay_complete',...(talk && part && {_meta:{'app.circus/history':{before:partOf(session).before}}})}
     ]) line(session,'from_agent',{method:'session/update',params:{sessionId:session,update}});
