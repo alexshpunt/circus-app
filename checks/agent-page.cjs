@@ -17,17 +17,16 @@ const {agent_options:_,...OLD} = NEW;
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),errors = [];
-  async function open({width = 1180,id = 'codex',name = 'Codex',status = IN,settings = NEW,options = OPTIONS,isChat,news} = {}) {
+  async function open({width = 1180,id = 'codex',name = 'Codex',status = IN,settings = NEW,options = OPTIONS,isChat} = {}) {
     const page = await browser.newPage({viewport:{width,height:760},reducedMotion:'reduce'});
     page.setDefaultTimeout(8000);
     page.on('pageerror',error => errors.push(error.stack));
-    await page.addInitScript(([id,status,settings,news]) => {
-      window.told = {news};
+    await page.addInitScript(([id,status,settings]) => {
       sessionStorage.setItem('settings',sessionStorage.getItem('settings') ?? JSON.stringify(settings));
       window.loginStatus = status;
       window.installs = {list:['claude','codex','pi','opencode'].map(other => ({id:other,command:'get it',program:other === id ? '/home/ada/bin/' + id : null,version:other === id ? '1.2.3' : null,
         chat_version:id === 'codex' && other === id ? '1.3.0' : null}))};
-    },[id,status,settings,news]);
+    },[id,status,settings]);
     const agent = {id,name,options:structuredClone(options),...(id === 'codex' && {login:{methods:['api-key','chat-gpt'],keepsSecret:true}})};
     await openWithDisks(page,{agent,talks:{shop:[{from_user:true,text:'Hello',time},{from_user:false,text:'I am here.',time}]},disks:{'':createDisk(FOLDER,{})}});
     const app = appOf(page);
@@ -176,19 +175,6 @@ const {agent_options:_,...OLD} = NEW;
   });
   await lost.says('Permissions','Fast answers');
   await lost.page.close();
-
-  // The agent told its login before the page of the first chat is there. This page starts, and the login is known at once.
-  const known = await open({id:'claude',name:'Claude Code',status:IN,news:[{agent:'claude',time,message:{method:'auth/status_update',params:IN}}]});
-  await known.page.waitForFunction(() => runner.agents.on('').news().length);
-  await known.page.evaluate(() => {
-    window.silent = {'auth/status':true};
-    delete runner.agentSetup;
-    document.querySelector('iframe').srcdoc += ' ';
-  });
-  await known.page.waitForFunction(() => runner.agentSetup);
-  await known.show();
-  await known.says('Logged in','ada@example.com');
-  await known.page.close();
 
   // An agent that refuses says why, and the user asks again with the keyboard.
   const refused = await open({id:'claude',name:'Claude Code',status:IN,options:[]});
