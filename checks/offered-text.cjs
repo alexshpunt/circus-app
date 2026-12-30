@@ -48,10 +48,17 @@ const TEXT = 'Continue with the plan in docs/plan.md, from step 4',OWN = 'Please
   await give(TEXT);
   await becomes(TEXT);
   assert.equal(await row.isVisible(),false);
-  await looks('empty');
   await pressField();
   await page.keyboard.press('Control+Z');
   await becomes('');
+  await give('First line\nSecond line');
+  await rich.getByText('Second line').waitFor();
+  await pressField();
+  await page.keyboard.press('Control+Z');
+  await becomes('');
+  await give(TEXT);
+  await becomes(TEXT);
+  await looks('empty');
 
   // Over the text of the user it only stands above the field.
   await clear();

@@ -179,7 +179,7 @@ const draftEditor=(()=>{
     const isShown=!input.disabled&&input.clientWidth&&!$('composer').classList.contains('speaking');
     keepFocus(()=>{
       // The plain field forgets its steps when it grows into the editor.
-      if(input.value.trim()&&!active()&&isShown)open();
+      if((input.value.trim()||text.includes('\n'))&&!active()&&isShown)open();
       if(active())return appendBlocks(parse(text).content);
       remember();
       input.value+=(input.value.trim()?'\n\n':'')+text;
