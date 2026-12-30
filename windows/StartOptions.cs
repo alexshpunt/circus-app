@@ -5,7 +5,7 @@ internal sealed record StartOptions
 {
     /// <summary>The WSL distribution and the checkout whose interface the app shows.</summary>
     public (string Distribution, string Checkout)? Live { get; init; }
-    /// <summary>The manifest of the builds. By default the builds come from this computer.</summary>
+    /// <summary>The manifest of the builds. By default they are the releases or the builds of this computer, see <see cref="Edition"/>.</summary>
     public Uri? Updates { get; init; }
 
     /// <summary>The installer waits for this event: the build works.</summary>
