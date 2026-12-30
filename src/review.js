@@ -69,7 +69,6 @@ window.demo={
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);
-if(cfg.agentSetup)require('review/agent-setup')(cfg.agentSetup,{setup:agentInstall,settings:appSettings});
 if(cfg.replay){
   delete cfg.replay;
   recordedTurn(0);

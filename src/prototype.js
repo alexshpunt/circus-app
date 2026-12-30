@@ -689,4 +689,5 @@ if(agentSetup){
     }
   });
   window.addEventListener('pagehide',agentInstall.stop);
+  if(cfg.agentSetup)require('review/agent-setup')(cfg.agentSetup,{setup:agentInstall,settings:appSettings});
 }
