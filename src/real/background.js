@@ -40,14 +40,14 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
     const call = calls.get(id),command = commandOf(call),name = call.title ?? shortName(call.name) ?? 'Tool';
     return {
       id,kind:'call',name:command ? '' : name,command:command ?? '',machine:'',program:'',call:id,
-      canStop:!call.end && !!call.capabilities?.cancel,isRunning:!call.end,readOnly:true,began:toClock(call.at),
-      ...(call.end && {end:toClock(call.end),outcome:OUTCOMES[call.status] ?? 'stopped'})
+      canStop:!call.end && !!call.capabilities?.cancel,isRunning:!call.end,readOnly:true,began:call.at,
+      ...(call.end && {end:call.end,outcome:OUTCOMES[call.status] ?? 'stopped'})
     };
   }
   function agentEntry(id) {
     const {title,capabilities,at} = subagents.get(id);
     // The step with the list of the subagents knows it by its session.
-    return {id,call:id,kind:'subagent',name:title || 'Subagent',command:'',machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:toClock(at)};
+    return {id,call:id,kind:'subagent',name:title || 'Subagent',command:'',machine:'',program:'',canStop:!!capabilities?.cancel,isRunning:true,readOnly:true,began:at};
   }
   function knowSubagent(id, at) {
     if (!subagents.has(id)) subagents.set(id,{at});
@@ -65,8 +65,8 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
       id,command:own.command ?? (call && commandOf(call)) ?? '',
       name:about?.name ?? '',machine:about?.machine ?? '',program:about?.program ?? '',
       call:about?.toolCallId ?? call?.id,canStop:!!own.canStop,isRunning:!own.end,readOnly:!about,
-      began:toClock(about?.startedAt ? Date.parse(about.startedAt) : call?.at ?? own.at),
-      ...(own.end && {end:toClock(own.end),exit:own.exit})
+      began:about?.startedAt ? Date.parse(about.startedAt) : call?.at ?? own.at,
+      ...(own.end && {end:own.end,exit:own.exit})
     };
   }
   return {
@@ -117,7 +117,10 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
       const own = [...terminals].filter(([id,{about,end}]) => end ? about || known.has(id) : listed.has(id)).map(toEntry);
       // A call can be in an older part of the chat. Without it an entry could tell nothing.
       const ids = new Set(own.map(({id}) => id)),others = [...knownCalls].filter(id => calls.has(id) && !ids.has(id));
-      return own.concat(others.map(callEntry),[...listedAgents].map(agentEntry)).sort((a,b) => b.isRunning - a.isRunning || (a.isRunning ? a.began - b.began : b.end - a.end));
+      // The times of the journal decide the order. On the clock of the chat, one time differs a little with each reading.
+      return own.concat(others.map(callEntry),[...listedAgents].map(agentEntry))
+        .sort((a,b) => b.isRunning - a.isRunning || (a.isRunning ? a.began - b.began : b.end - a.end))
+        .map(entry => ({...entry,began:toClock(entry.began),...(entry.end && {end:toClock(entry.end)})}));
     },
     /**
      * Shows the output that the agent sent and sends. Nobody can type there. Undefined for a terminal that the agent host

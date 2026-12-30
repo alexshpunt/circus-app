@@ -81,3 +81,17 @@ test('a subagent stands in the list while it works in the background',() => {
   update('state_update',{state:'idle',background:[]});
   assert.deepEqual(conversation.terminals(),[]);
 });
+
+test('what began or ended at the same time keeps its order each time that the list is read',() => {
+  // The clock of the chat has parts of a millisecond and the time of the journal has none, so two readings differ by less than one.
+  let readings = 0;
+  const {conversation} = chat({toClock:at => at - readings++ % 10 / 10});
+  const update = (sessionUpdate, fields) => conversation.take({time:'2026-01-01T10:00:00.000Z',direction:'from_agent',message:{method:'session/update',params:{update:{sessionUpdate,...fields}}}});
+  const orders = () => [...new Set(Array.from({length:30},() => conversation.terminals().map(({id}) => id).join()))];
+  for (const toolCallId of ['c1','c2']) update('tool_call_update',{toolCallId,title:toolCallId,kind:'other',status:'in_progress'});
+  update('subagent_update',{sessionId:'s1',title:'Reviewer'});
+  update('state_update',{state:'running',background:[...calls('c1','c2'),{type:'subagent',sessionId:'s1'}]});
+  assert.deepEqual(orders(),['c1,c2,s1']);
+  for (const toolCallId of ['c1','c2']) update('tool_call_update',{toolCallId,status:'completed'});
+  assert.deepEqual(orders(),['s1,c1,c2']);
+});
