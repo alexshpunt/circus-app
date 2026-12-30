@@ -15,6 +15,8 @@ internal sealed class Watcher : IDisposable
     static readonly TimeSpan Patience = TimeSpan.FromSeconds(60), EndLimit = TimeSpan.FromSeconds(2);
     const string Started = "[\"started\",true]";
     const int KeptWords = 5;
+    // The wsl.exe of a Windows without WSL, and an old one, write UTF-16 in the language of Windows.
+    const string NoWsl = "WSL is not installed, is too old or does not have this distribution.";
 
     /// <summary>A line of its output, see src/app-pipe.mjs.</summary>
     public event Action<string>? Line;
@@ -71,8 +73,10 @@ internal sealed class Watcher : IDisposable
         void Keep(string? line)
         {
             if (string.IsNullOrWhiteSpace(line)) return;
+            if (line.Contains('\0')) line = NoWsl;
             lock (words)
             {
+                if (words.Contains(line)) return;
                 words.Enqueue(line.Trim());
                 if (words.Count > KeptWords) words.Dequeue();
             }
@@ -162,7 +166,7 @@ internal sealed class Watcher : IDisposable
     ProcessStartInfo InWsl(AgentPlace.Wsl wsl)
     {
         var info = Piped(Path.Combine(Environment.SystemDirectory, "wsl.exe"), "--distribution", wsl.Distribution, "--cd", wsl.Checkout, "--exec");
-        // Without it, wsl.exe tells its errors in UTF-16.
+        // Without it, also a present wsl.exe tells its errors in UTF-16.
         info.Environment["WSL_UTF8"] = "1";
         // A package has the watcher and the agent host of its own commit. A build by hand uses those of the checkout.
         if (!Directory.Exists(Path.Combine(InstallFolder.App, "wsl")))
