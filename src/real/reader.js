@@ -5,6 +5,7 @@ const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
 const createWaiting = require('real/waiting');
 const {isRequest,readRequest} = require('real/requests');
+const {logUnread} = require('real/messages');
 const {foldSkill} = require('real/commands');
 const readAgentMessages = require('real/agent-message');
 const attachedFile = require('message/attached-file');
@@ -401,6 +402,12 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     available_commands_update({availableCommands}) { session.commands = availableCommands; }
   };
 
+  function readUpdate(update) {
+    const read = updates[update.sessionUpdate];
+    if (read) read(update);
+    else logUnread(update.sessionUpdate);
+  }
+
   // The agent works in this folder now.
   function moveTo(place) {
     if (place) folder = session.folder = place;
@@ -464,7 +471,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       const {[WORK_LINE]:line,[WORK_PART]:part} = update._meta ?? {};
       const lines = (line || part) && {...(line && {line}),...(part && {part})};
       // Without anything else the update is only about the lines.
-      if (!lines || update.content || update.status) updates[update.sessionUpdate]?.(update);
+      if (!lines || update.content || update.status) readUpdate(update);
       const step = lines && takeLines(update.toolCallId ?? update.messageId,lines);
       if (step) session.lined.push(step);
       return;
@@ -477,7 +484,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       session.paused = params.isPaused;
       return waiting.take(params.prompts,now);
     }
-    if (method) return;
+    if (method) return logUnread(method);
     if (prompts.has(id)) return promptAnswered(prompts.get(id),message);
     const request = requests.get(id);
     if (!requests.delete(id)) return;

@@ -243,6 +243,9 @@
   "real/steps": [
     "../../real/steps.js"
   ],
+  "real/messages": [
+    "../../real/messages.js"
+  ],
   "real/requests": [
     "../../real/requests.js"
   ],

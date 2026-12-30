@@ -6,6 +6,7 @@ import { createFiles } from './files.mjs';
 import { JournalIndex } from './index.mjs';
 import { runCommand,transcribe } from './commands-of-core.mjs';
 import { createKeeper } from './kept-files.mjs';
+import messages from './messages.js';
 
 /** Names the journal. Each start of the host has a new one. */
 const JOURNAL_HEADER = 'circus-journal';
@@ -474,6 +475,7 @@ export class AgentHost {
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});
     // A page waits for the answer to its request, also when the answer names no session.
     const answer = line.direction === 'from_agent' && line.message && !line.message.method;
+    if (!lines.length && line.direction === 'from_agent' && line.message?.method) messages.logUnread(line.message.method);
     if (!lines.length && answer) this.#broadcast({op:'line',agent:line.agent,line});
     // The host chooses a model for the lines when an agent tells its models for the first time.
     if (learned) this.#tellSettings().catch(() => {});

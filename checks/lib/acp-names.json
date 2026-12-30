@@ -1,0 +1,43 @@
+{
+  "release": "schema-v2.0.0-beta.9",
+  "updates": [
+    "user_message_chunk",
+    "user_message",
+    "agent_message_chunk",
+    "agent_message",
+    "agent_thought_chunk",
+    "agent_thought",
+    "state_update",
+    "tool_call_content_chunk",
+    "tool_call_update",
+    "terminal_update",
+    "terminal_output_chunk",
+    "plan_update",
+    "plan_removed",
+    "available_commands_update",
+    "config_option_update",
+    "session_info_update",
+    "usage_update",
+    "notice",
+    "compaction_update",
+    "compaction_summary_chunk",
+    "replay_complete",
+    "prompt_suggestions_update",
+    "cursor_update",
+    "session_rewound",
+    "token_usage",
+    "subagent_update",
+    "session_message",
+    "session_message_chunk"
+  ],
+  "methods": [
+    "auth/status_update",
+    "elicitation/complete",
+    "elicitation/create",
+    "mcp/message",
+    "quota/status_update",
+    "session/request_permission",
+    "session/update",
+    "$/cancel_request"
+  ]
+}
