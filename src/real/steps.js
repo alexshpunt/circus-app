@@ -5,6 +5,7 @@ const {shortName,isScript,kindOf,describeOther,plannedWait} = require('real/call
 const {resultText,mediaIn,commandOutput,linesRead,matchesRead,reasonOf} = require('real/results');
 const {wordsIn,shownIn} = require('real/content');
 const {unwrapCommand} = require('real/shell');
+const readHistorySearch = require('real/found-steps');
 const readUnfinished = require('real/unfinished');
 const createBackground = require('real/background');
 
@@ -216,12 +217,13 @@ module.exports = function createSteps({folder,toClock,stamp}) {
     const command = Array.isArray(input.command) ? input.command.join(' ') : input.command;
     // A command in the background can go on after its call.
     const ended = raw.status === 'running' ? undefined : call.status === 'failed' ? 1 : call.end ? 0 : undefined;
-    return {
+    const action = {
       kind:'run',command:command ? unwrapCommand(command) : shell?.command ?? call.title ?? '',
       output:shell?.output.replace(TERMINAL_CODES,'') || commandOutput(call),
       exit:shell?.exit ?? raw.exitCode ?? ended,...mediaIn(call),
       ...(typeof input.description === 'string' && {purpose:input.description})
     };
+    return readHistorySearch(action,call.at) ?? action;
   }
   // Agents leave out the first slash in some patches.
   function relative(path) {

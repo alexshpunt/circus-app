@@ -264,7 +264,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    withSession,
+    withSession,openStep,privateProjects,
     asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,

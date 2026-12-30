@@ -250,22 +250,26 @@ found.onclick = ({target}) => {
   if (stored) return openStored(storedWith(words).find(({sessionId}) => sessionId === stored));
   if (!hit) return;
   const chosen = foundChat(hit),place = shownHits.get(hit)?.[n];
+  openFound(chosen);
+  if (place) whenShown(chosen,++jump,() => chat().demo.find?.reveal(place,words));
+};
+/** A chat of the search. One that no row shows gets its place in the tree. */
+function openFound(chosen) {
   if (!get(chosen.id)) attachUnder(placeOfClosed(chosen),chosen);
   if (state.selected !== chosen) selectTopic(chosen,false,chosen.parked);
   else if (overlayMode()) showPanel(false);
-  if (place) showHit(chosen,place,words,++jump);
-};
+}
 // The session continues in a chat, in the project whose chats have the same folder.
 function openStored({agent,machine,folder,title,sessionId,updatedAt}) {
   const same = chatIn(folder,machine);
   const name = title || 'Untitled session',stored = {title:name,real:{session:sessionId,updatedAt},state:{machine:machine ?? folders.here,harness:agent,folder}};
   selectTopic(attach(projectOf(same ?? state.selected),topic(name,folder,{harness:agent,stored})));
 }
-// Goes to the place as soon as the page of the chat is there.
+// Runs as soon as the page of the chat is there.
 const OPENING_TRIES = 300;
-function showHit(item, place, words, number, tries = 0) {
+function whenShown(item, number, run, tries = 0) {
   if (number !== jump || tries > OPENING_TRIES || state.selected !== item) return;
-  if (displayed === item && shell.ready(item.id)) return chat().demo.find?.reveal(place,words);
-  setTimeout(showHit,60,item,place,words,number,tries+1);
+  if (displayed === item && shell.ready(item.id)) return run();
+  setTimeout(whenShown,60,item,number,run,tries+1);
 }
 drawSettings();

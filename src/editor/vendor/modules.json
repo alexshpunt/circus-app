@@ -197,12 +197,6 @@
   "clown-wait": [
     "../../clown-wait.js"
   ],
-  "agents/words": [
-    "../../agents/words.js"
-  ],
-  "agents/state": [
-    "../../agents/state.js"
-  ],
   "below-button": [
     "../../below-button.js"
   ],
@@ -214,52 +208,6 @@
   ],
   "clowns/samples": [
     "../../clowns/samples.js"
-  ],
-  "agents/icon": [
-    "../../sidebar/brands.js",
-    "../../agents/icon.js"
-  ],
-  "agents/performers": [
-    "../../agents/performers.js"
-  ],
-  "agents/login-card": [
-    "../../agents/login-card.js"
-  ],
-  "agents/setup": [
-    "../../agents/setup.js"
-  ],
-  "agents/setup-dialog": [
-    "../../agents/setup-dialog.js"
-  ],
-  "agents/setup-hint": [
-    "../../agents/setup-hint.js"
-  ],
-  "agents/setup-list": [
-    "../../agents/setup-list.js"
-  ],
-  "agents/setup-log": [
-    "../../agents/setup-log.js"
-  ],
-  "agents/setup-source": [
-    "../../agents/setup-source.js"
-  ],
-  "agents/setup-styles": [
-    "../../agents/setup-styles.js"
-  ],
-  "agents/views": [
-    "../../agents/views.js"
-  ],
-  "agents/styles": [
-    "../../agents/styles.js"
-  ],
-  "agents/row-styles": [
-    "../../agents/row-styles.js"
-  ],
-  "agents/answer-form": [
-    "../../agents/answer-form.js"
-  ],
-  "agents/turn": [
-    "../../agents/turn.js"
   ],
   "extension-lines/index": [
     "../../extension-lines/index.js"
@@ -284,6 +232,12 @@
   ],
   "check-rows": [
     "../../check-rows.js"
+  ],
+  "work-group/filter": [
+    "../../work-group/filter.js"
+  ],
+  "history/search-result": [
+    "../../history/search-result.js"
   ],
   "work-group/parts": [
     "../../work-group/parts.js"
@@ -369,9 +323,6 @@
   "limits/used-up": [
     "../../limits/used-up.js"
   ],
-  "agents/failure-words": [
-    "../../agents/failure-words.js"
-  ],
   "notice/words": [
     "../../notice/words.js"
   ],
@@ -452,6 +403,9 @@
   ],
   "settings/extensions": [
     "../../settings/extensions.js"
+  ],
+  "settings/history": [
+    "../../settings/history.js"
   ],
   "settings/codemode": [
     "../../settings/codemode.js"
@@ -573,9 +527,6 @@
   ],
   "tabs/chat-keys": [
     "../../tabs/chat-keys.js"
-  ],
-  "agents/samples": [
-    "../../agents/samples.js"
   ],
   "back-icon": [
     "../../back-icon.js"
@@ -735,6 +686,7 @@
     "../../sidebar/sections.js",
     "../../sidebar/search-source.js",
     "../../sidebar/search.js",
+    "../../sidebar/found-step.js",
     "../../sidebar/extensions.js",
     "../../sidebar/sessions.js"
   ],
