@@ -22,7 +22,8 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
     if (isNew) await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'codex',folder}}),FOLDER);
     else await openChat(page,{title:'Shop',session:'shop',folder:FOLDER,agent:'codex'});
     const app = appOf(page);
-    if (!isNew) await app.locator('#chat',{hasText:'I am here.'}).waitFor();
+    // Until then the former chat is in front, and a press would go to its field.
+    await app.locator(isNew ? '#folder' : '#chat',{hasText:isNew ? FOLDER : 'I am here.'}).waitFor();
     const card = app.locator('#chat .login-card'),button = name => card.getByRole('button',{name,exact:true});
     return {page,app,card,button,
       sent:() => page.evaluate(() => window.prompts),
