@@ -28,7 +28,8 @@ main() {
 
   copy_sources "$checkout" "$commit" "$CACHE/source"
   # Without the lock: the compiler server of .NET goes on after the build and would keep it.
-  bash "$(dirname "$0")/build-package.sh" "$CACHE/source" "$CACHE/package" -maxcpucount:$BUILD_JOBS 9>&-
+  # publisher.mjs runs this text without its file, so the next step comes from the source of the commit.
+  bash "$CACHE/source/windows/build-package.sh" "$CACHE/source" "$CACHE/package" -maxcpucount:$BUILD_JOBS 9>&-
   publish "$CACHE/package" "$feed"
   echo "Published Circus $CIRCUS_VERSION ($(git -C "$checkout" log -1 --format='%h %s' "$commit"))"
 }
