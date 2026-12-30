@@ -33,10 +33,7 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     const {by,isOwn,name,canChange} = access.here();
     if (!canChange) return [];
     const input = create('input',{type:'checkbox',checked:!!by,disabled:!!by && !isOwn});
-    input.onchange = () => {
-      access.allowHere(input.checked);
-      page.querySelector('.memory-permission input')?.focus();
-    };
+    input.onchange = () => access.allowHere(input.checked);
     const line = create('label',{className:'settings-switch memory-permission',title:by && !isOwn ? by + ' gives it to this project. Change it in Settings' : 'This changes nothing for agents of other projects'},
       input,create('span',{textContent:`Agents in ${name} can read these`}));
     return [create('div',{className:'memory-permissions'},line,button('minibtn','All projects','See in Settings who reads your personal records',access.openSettings))];
@@ -112,10 +109,10 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     tree.setRows(rows);
     if (current) {
       toggle.children[1].textContent = pages.nameOf(current);
-      const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,top = page.scrollTop;
+      const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,isSwitch = !!document.activeElement.closest('.memory-permission'),top = page.scrollTop;
       page.replaceChildren(...pages.draw(current));
       page.scrollTop = isMoved ? 0 : top;
-      if (hadFocus && !isMoved) (page.querySelector('.memory-actions button') ?? page).focus({preventScroll:true});
+      if (hadFocus && !isMoved) (page.querySelector(isSwitch ? '.memory-permission input' : '.memory-actions button') ?? page).focus({preventScroll:true});
     }
     tree.choose(current);
     treePlace.place();

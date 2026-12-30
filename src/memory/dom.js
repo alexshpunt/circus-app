@@ -12,10 +12,11 @@ const drawing = markup => document.createRange().createContextualFragment(markup
 
 /**
  * A row of buttons that change the memory, and the place where a failure shows. add(className, label, title, run): run()
- * resolves when the change is stored. isActing(): a button works now. It is disabled, so it has lost the focus.
+ * resolves when the change is stored. before: the place of a failure from the last drawing, which stays in view.
+ * isActing(): a button works now. It is disabled, so it has lost the focus.
  */
-function createActions() {
-  const fault = create('p',{className:'memory-problem',role:'alert'}),row = create('div',{className:'memory-actions'});
+function createActions(before) {
+  const fault = before ?? create('p',{className:'memory-problem',role:'alert'}),row = create('div',{className:'memory-actions'});
   let isActing = false;
   return {
     fault,row,isActing:() => isActing,

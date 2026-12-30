@@ -84,10 +84,12 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
     return [crumbs(own),heading(own?.name ?? 'Catalog',icon('folder')),...own ? [line('memory-quiet',own.description)] : [],
       ...records.length ? records.map(recordRow) : [line('memory-quiet','No records in this catalog.')]];
   }
-  let actions = createActions();
+  let actions = createActions(),acted;
   function record({number}) {
     const found = client().get(number);
-    actions = createActions();
+    // A change that failed also draws the page again, and its reason stays.
+    actions = createActions(acted === number ? actions.fault : undefined);
+    acted = number;
     if (!found) return [line('memory-quiet','This record is not there any more.')];
     const {name,summary,kind,date,from,is_deleted:isDeleted} = found,own = client().catalog(found.catalog),steps = client().stepsOf(number);
     const head = [crumbs(own,true),heading(name,icon('file'))];

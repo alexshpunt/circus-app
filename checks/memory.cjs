@@ -86,7 +86,7 @@ async function checkWide(page) {
 
   // A press on the chat of a change opens it.
   await row('Retries').click();
-  await lead('Stored by Backend').click();
+  await lead('Added by Backend').click();
   await app.locator('#paneTitle').filter({hasText:'Backend'}).waitFor();
 }
 
@@ -129,6 +129,7 @@ async function checkChanges(page) {
   await added.getByRole('button',{name:'Do it again'}).click();
   await added.locator('strong').getByText('Remembered',{exact:true}).waitFor();
   await row('Changelog').waitFor({state:'attached'});
+  await added.getByRole('button',{name:'Undo'}).waitFor();
 
   // The user decided about an older version.
   await setCore({delay:600});
@@ -152,7 +153,7 @@ async function checkNarrow(page) {
   assert.equal(await tree.isVisible(),false);
   await isEven(app);
   await shot(page,'narrow-record');
-  await lead('Stored by this chat').click();
+  await lead('Added by this chat').click();
   await tab.locator('[data-back]').click();
   await row('Yearly price').waitFor();
   assert.equal(await row('Yearly price').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
