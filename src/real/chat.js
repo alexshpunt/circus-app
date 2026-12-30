@@ -15,6 +15,7 @@ const {isRead,logUnread} = require('real/messages');
 const {groupCommands} = require('real/commands');
 const createQueue = require('real/queue');
 const {createLogin} = require('real/login');
+const {nextChoice} = require('real/agent-options');
 const {isLoginError} = require('real/login-needed');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
@@ -283,6 +284,16 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     follow();
     conversation.exited = false;
     await setOptions();
+    await setOwnOptions();
+  }
+  // What the user chose on the page of the agent. Only a new session gets it, so an open chat keeps its values.
+  async function setOwnOptions() {
+    const chosen = link().settings?.()?.agent_options?.[state.harness],done = new Set();
+    for (let next; (next = nextChoice(chosen,conversation.options,done)); done.add(next.configId)) {
+      // The chat works also without it.
+      const result = await ask('session/set_config_option',next).catch(error => console.warn('The agent did not take an option:',error));
+      if (result) conversation.options = result.configOptions;
+    }
   }
   // Nothing stands before the first message, so a new session is the same place. The old one stays complete until then.
   // Returns the last message of the old one, also when the user wrote it meanwhile.

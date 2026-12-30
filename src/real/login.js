@@ -1,14 +1,6 @@
 // The login of an agent. A turn that found no login keeps what waits for it in turn.login, and the card of the chat shows it,
 // see agents/login-card. After the login the chat goes on by itself, one time.
-const REQUEST_CANCELLED = -32800;
-// browser: the login that opens a page in the browser of this computer. key: the one with a key of the user. command: the way
-// in a terminal. Other logins of these agents need a code or a terminal, so the chat does not offer them.
-const LOGINS = {
-  codex:{browser:'chat-gpt',key:'api-key',command:'codex login'},
-  claude:{browser:'claude-ai-login',command:'claude auth login'},
-  pi:{command:'pi',then:'/login'},
-  opencode:{command:'opencode auth login'}
-};
+const {waysOf,commandOf,browserLogin,keyLogin,REQUEST_CANCELLED} = require('real/login-ways');
 
 /**
  * goOn(after, turn, needsStart): goes on with what waits, see turn.login, if needed with a new process of the agent. agent(): {id, name, login} of the chat, with the facts of real/index.
@@ -28,19 +20,11 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
     turn.login = {after:turn.login.after,step,...(reason && {reason})};
     changed();
   }
-  function ways() {
-    const {id,login} = agent() ?? {},own = LOGINS[id] ?? {},offered = login?.methods ?? [];
-    return {
-      // The page of the login opens on the machine of the agent.
-      browser:!machine() && offered.includes(own.browser) && own.browser,
-      // An older agent host would write the key into its journal.
-      key:!!login?.keepsSecret && offered.includes(own.key) && own.key
-    };
-  }
+  const ways = () => waysOf(agent()?.id,agent()?.login,!!machine());
   /** What the card shows besides the step. */
   function view() {
-    const {browser,key} = ways(),{command,then} = LOGINS[agent()?.id] ?? {};
-    return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,command,then,machine:machine()};
+    const {browser,key} = ways();
+    return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,...commandOf(agent()?.id),machine:machine()};
   }
   // needsStart: the process of the agent did not see the login.
   async function proceed(needsStart = false) {
@@ -87,9 +71,9 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
     /** The steps of the card: begin, enter-key, send-key with the key, cancel and again. */
     act(action, key) {
       if (!waiting()) return;
-      if (action === 'begin') return logIn({methodId:ways().browser},'wait');
+      if (action === 'begin') return logIn(browserLogin(ways().browser),'wait');
       if (action === 'enter-key') return show('key');
-      if (action === 'send-key') return key && logIn({methodId:ways().key,_meta:{'api-key':{apiKey:key}}},'send');
+      if (action === 'send-key') return key && logIn(keyLogin(ways().key,key),'send');
       if (action === 'again') return proceed(true);
       const own = running;
       running = undefined;

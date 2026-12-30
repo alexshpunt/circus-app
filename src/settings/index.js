@@ -10,6 +10,7 @@ const LOOKS = {
 /**
  * sections: [{id,group,name,icon,agent,box,paint()}], icon: a name from chat-icons.js. agent: the ID of the agent whose mark the
  * row has instead.
+ * shown(): the user opened the section.
  * last: the section stays below those that come later.
  * known: whether the settings came from the agent host. A section with a known() of its own does not need that host.
  */
@@ -47,6 +48,7 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
     markChosen();
     view.querySelector('.settings-page').replaceChildren(current.box);
     current.paint();
+    current.shown?.();
   }
   const isKnown = section => (section.known ?? known)();
   function open(id = [current,...sections].find(section => section && isKnown(section))?.id) {
