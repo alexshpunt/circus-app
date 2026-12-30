@@ -10,7 +10,7 @@ const WIDE = {width:2000,height:900};
 // The panel stands next to the chat, then takes its place. 340px is the least width of the window of Circus, and 280px
 // that of a pane. A pane has no window buttons, so its header has more room than this window of 280px.
 const WIDTHS = [1000,800,680,560,480,420,380,340,280];
-const LEAST_WINDOW = 340;
+const LEAST_WINDOW = 340,NO_TASK_BUTTON = 380;
 
 (async () => {
   const browser = await chromium.launch();
@@ -34,6 +34,8 @@ const LEAST_WINDOW = 340;
         await prepare?.();
         if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/narrow-${view}-${width}.png`});
         for (const text of await lost(frame,width < LEAST_WINDOW)) {
+          // The name of the chat needs this room. The task stays in the tab Tasks, and its steps above the message field.
+          if (width <= NO_TASK_BUTTON && text.includes('Task of this chat:')) continue;
           const key = view+': '+text.replace(/ is cut to.*/,' is cut');
           problems.set(key,[...problems.get(key) ?? [],width]);
         }

@@ -7,6 +7,7 @@ const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const uneven = require('./lib/gaps.cjs');
 
+const PROTOTYPE = pathToFileURL('prototype.html').href + '#projects';
 const errors = [],shots = process.env.SHOTS;
 async function shot(page, name) {
   if (!shots) return;
@@ -50,6 +51,7 @@ async function checkPrototype(page) {
   const body = await fontOf(find('.tasks-view').first());
   assert.deepEqual(await fontOf(plan.locator('.md').first()),body,'a step has the body text');
   assert.deepEqual(await fontOf(plan.locator('.field-row-name')),body);
+  assert.deepEqual(await fontOf(find('.term-call span:not(.ico)').first()),body,'the row of the terminals has the body text');
   const icons = await plan.locator('.plan-steps>li').evaluateAll(all => all.map(step => {
     const middle = node => {const {top,height} = node.getBoundingClientRect();return top + height / 2};
     return Math.abs(middle(step.querySelector('svg')) - middle(step.querySelector('.md')));
@@ -124,6 +126,57 @@ async function checkPrototype(page) {
   await head.filter({hasText:'1 of 3'}).waitFor();
 }
 
+/** A chat outside of a project, a clown and two chats side by side. */
+async function checkPlaces(page) {
+  const app = appOf(page),tree = app.locator('#projects'),dialog = tree.locator('dialog'),tab = app.locator('.tasks-view');
+  const names = () => tab.locator('.card-name').allTextContents(),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const chatRow = name => tree.locator('.row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})});
+  const showAll = async () => {
+    await page.keyboard.press('Control+j');
+    await app.locator('#docNew').getByText('Tasks',{exact:true}).click();
+    await tab.getByRole('radio',{name:'All tasks'}).click();
+  };
+  await tree.waitFor();
+  await chatRow('Budget').locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Budget'}).waitFor();
+  await showAll();
+  await row('TASK-1').waitFor();
+  assert.deepEqual(await tab.locator('[data-key^="row-"]').evaluateAll(all => all.map(({dataset}) => dataset.key)),['row-TASK-1']);
+  await shot(page,'outside');
+
+  await tree.getByRole('button',{name:'New clown',exact:true}).click();
+  await dialog.locator('#new-name').fill('Pip');
+  await dialog.locator('#new-task').fill('Look after my notes');
+  await dialog.getByRole('button',{name:'Create'}).click();
+  await app.locator('#chat').getByText('Look after my notes').waitFor();
+  await showAll();
+  await row('KIT-1').waitFor();
+  assert.deepEqual(await names(),['Development','Kitchen','No project','Done']);
+  await shot(page,'clown');
+}
+
+/** Two chats of one group: both show a change at once. */
+async function checkBeside(page) {
+  const row = name => page.locator('#projects .row.topic').filter({has:page.getByText(name,{exact:true})});
+  const chat = name => page.frameLocator(`iframe[title^="${name}"]`);
+  await page.locator('#projects').waitFor();
+  await row('Backend').locator('.primary').click();
+  const from = await row('Release notes').locator('.name').boundingBox(),area = await page.locator('.panes').boundingBox();
+  await page.mouse.move(from.x + 10,from.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 20,from.y + 14);
+  await page.mouse.move(area.x + area.width * .95,area.y + area.height / 2,{steps:4});
+  await page.mouse.up();
+  for (const name of ['Backend','Release notes']) await chat(name).locator('#taskButton').waitFor();
+  await page.evaluate(() => {
+    window.runner.sampleTasks.changed('DEV-14',{title:'One charge for each order'});
+    window.runner.sampleTasks.changed('DEV-12',{title:'Pricing page'});
+  });
+  await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
+  await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
+  await shot(page,'beside');
+}
+
 /** The app with a host that has tasks, one that is too old, and one with a fault. */
 async function checkApp(page) {
   const app = appOf(page),find = selector => app.locator(selector),tab = find('.tasks-view');
@@ -138,6 +191,14 @@ async function checkApp(page) {
   await tell([{number:1,text:'Step in Circus',state:'now'}]);
   await plan.filter({hasText:'Step in Circus'}).waitFor();
   assert.equal(await plan.count(),1);
+  // Finished steps leave when new work begins.
+  await tell([{number:1,text:'Step in Circus',state:'done'}]);
+  await plan.filter({hasText:'To-do finished'}).waitFor();
+  await page.evaluate(() => window.tell('shop',{sessionUpdate:'state_update',state:'running'}));
+  await plan.filter({hasText:'Plan of the agent'}).waitFor();
+  await page.evaluate(() => window.tell('shop',{sessionUpdate:'state_update',state:'idle'}));
+  await tell([{number:2,text:'The next step',state:'next'}]);
+  await plan.filter({hasText:'The next step'}).waitFor();
   await tell([]);
   await plan.filter({hasText:'Plan of the agent'}).waitFor();
   await page.evaluate(() => tellTasks([],404));
@@ -145,6 +206,8 @@ async function checkApp(page) {
   await find('#docNew').getByText('Tasks',{exact:true}).click();
   await tab.getByText('has no tasks yet. They show here after its update').waitFor();
   await page.evaluate(() => tellTasks([],500));
+  await tab.getByText('The tasks did not come: A fault').waitFor();
+  await tab.getByRole('button',{name:'Try again'}).waitFor();
   await page.evaluate(() => tellTasks([]));
   await tab.getByText('This chat has no task').waitFor();
 }
@@ -152,7 +215,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [check,address] of [[checkPrototype,pathToFileURL('prototype.html').href + '#projects'],[checkApp]]) {
+    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

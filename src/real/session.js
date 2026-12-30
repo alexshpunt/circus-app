@@ -476,10 +476,16 @@ let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
 function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront()}
 const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
-let agentPlans=[];
-// The steps that the agent keeps in Circus take the place of its own plan.
+const progressOf=require('plan/progress');
+let agentPlans=[],wasRunning=false,oldSteps='';
+// The steps that the agent keeps in Circus take the place of its own plan. Finished ones leave when new work begins, as a
+// finished plan does.
 function paintPlans(){
-  const own=chatTasks?.plans()??[];
+  let own=chatTasks?.plans()??[];
+  const steps=JSON.stringify(own);
+  if(st.running&&!wasRunning&&own.every(plan=>progressOf(plan).isFinished))oldSteps=steps;
+  wasRunning=st.running;
+  if(steps===oldSteps)own=[];
   planRows.paint(own.length?own:agentPlans,st.running);
 }
 function drawReal(conversation){
