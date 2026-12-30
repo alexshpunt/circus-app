@@ -2,8 +2,8 @@
 const assert = require('node:assert/strict');
 const {startApp} = require('./real-app.cjs');
 
-// Each scenario has a core, an agent and a page. More of them at once make the machines of CI slower than the waits are long.
-const AT_ONCE = 3;
+// More than one shows races of the scenarios on the busy machines of CI (LPT-3481).
+const AT_ONCE = 1;
 
 /**
  * scenarios: {name: play(circus)}. Each one gets a Circus of its own from startApp(), so they do not meet. All play, also after
