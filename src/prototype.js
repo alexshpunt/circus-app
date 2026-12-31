@@ -251,7 +251,8 @@ function restoreLauncher(){
   if(!launch)return;
   clearLaunchTimers();
   const {saved}=launch;
-  turns.pop();launch=null;home=true;if(!st.clown)cfg.title='';busy(false);status('');
+  work?.ended();
+  turns.pop();launch=null;home=true;if(!st.clown)chatName.reset(cfg,'');busy(false);status('');
   draftEditor.restore(saved);context();render();
 }
 function cancel(){restoreLauncher()}
@@ -266,11 +267,12 @@ function launchTurn(){
   timer=clock.after(()=>{
     if(fail||st.machine==='vps'){
       clearLaunchTimers();fail=false;
-      launch.phase='failed';t.launch='failed';render();$('retryLaunch').focus();return;
+      launch.phase='failed';t.launch='failed';work?.ended();render();$('retryLaunch').focus();return;
     }
     launch.phase='sending';render();
     timer=clock.after(()=>{
       clearLaunchTimers();delete t.launch;launch=null;busy(false);
+      if(work){chatTasks.take(work.number);endWork()}
       if(!cfg.synthetic&&!ask&&(!cfg.review||['home','draft','markdown','connect','starting','sending','fail'].includes(cfg.review.scene)))return recordedTurn(0,t);
       send(t.user,t);
     },slow?450:80);
@@ -287,13 +289,24 @@ function begin(){
   const saved=draftEditor.snapshot(),user=draftEditor.markdown().trim();
   draftEditor.clear();launchWith(user,saved);
 }
+// The task that this chat starts to work on: {number, name, text, ended()}. The chat takes it when its agent is there. It
+// stays after a failed or cancelled start, because the user can send the same message again.
+let work;
+function startWork(given){
+  work=given;
+  window.addEventListener('pagehide',given.ended);
+  launchWith(given.text,{refs:[],text:given.text,start:given.text.length,end:given.text.length,attached:[]});
+}
+function endWork(){work?.ended();work=undefined}
 // saved: the draft that comes back after a cancelled start.
 function launchWith(user,saved){
+  // The user wrote another message in place of the one about the task.
+  if(work&&!user.includes(work.number))endWork();
   launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
   home=false;
   // A clown has its name, and its folder is no place for other chats.
-  if(!st.clown){cfg.title=unnamedSession();reportLaunch()}
+  if(!st.clown){cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);reportLaunch()}
   context();launchTurn();
 }
 
@@ -674,13 +687,15 @@ if(panels&&(cfg.synthetic||real)){
     const {projects}=window.demo,found=samples?projects?.chats().find(({name})=>name===session):projects?.withSession({agent,session,machine:host.agents.machineOf(st.machine)});
     return found&&!found.gone?{name:found.name,open:()=>projects.select(found)}:undefined;
   };
+  // The project of a task. A window that does not know it takes the one of this chat.
+  const placeOf=({project_id:id})=>id?place=>(samples?place.name:window.demo.projects.sharedId(place.id))===id:undefined;
   chatTasks=require('tasks/index')({
     shared:parent.runner,button:$('taskButton'),panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
     source(){
       if(samples)return samples;
       const link=host.agents.on(st.machine);
-      return {key:host.agents.machineOf(st.machine)??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='tasks')run()})};
+      return {key:host.agents.machineOf(st.machine)??'',ask:request=>link.list(request),addressOf:session=>link.addressOf(session),watch:run=>link.watchWork(topic=>{if(!topic||topic==='tasks')run()})};
     },
     chat(){
       const item=window.frameElement?.topic;
@@ -691,6 +706,9 @@ if(panels&&(cfg.synthetic||real)){
       // The holder of a sample task names an agent that the user can change.
       function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
     },
+    locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
+    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness??st.harness,
+    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,snapshot()),
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });

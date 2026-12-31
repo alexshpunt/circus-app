@@ -53,7 +53,9 @@ What the user said stands in italics below the player, because it is a reading o
 
 The agents keep their tasks in Circus Core with `hc tasks`. The user runs many of them and wants to see who works on what, so the side panel has the tab **Tasks**.
 
-- **The tab only shows.** It has no fields and changes no task. The user asks an agent in the chat, as for all other work.
+- **The tab only shows.** It has no fields and changes no task. The user asks an agent in the chat, as for all other work. The one exception is **Start work**.
+- **Start work** is on each open task without a chat, on its page and in the menu of its row. A press opens a chat in the project of the task, with its number and title as the name, and sends the first message. The agent, the model and the level are those of the last launch in that project. If that was on another machine, the choices of the chat on the screen count, because only an agent on the machine of the task can reach it. A task that waits for another one says so next to the button and can start anyway.
+- **The new chat takes the task before its first message.** So the task stays free when the agent does not start, and a second chat never works on it. The chat shows why it failed and keeps the message for the next try.
 - **This chat** opens first, with all sections open and the description on top: the user must see at once what the task is about. An empty section does not show. A finished task stays until the chat takes another one. A chat without a task shows its own steps.
 - **All tasks** has the tasks of the project in groups by status. A chat outside of a project has the tasks without one. A clown has those of all projects, in a group for each. A chat on another machine has all tasks of that machine, because the projects are only on the computer of the user.
 - **The chat that works on a task is a button next to it.** A press goes there.

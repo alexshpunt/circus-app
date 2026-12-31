@@ -42,6 +42,10 @@ module.exports = require('cards').css + `
 .task-signs {display:flex;flex-wrap:wrap;gap:4px 16px}
 .task-signs>span {display:flex;align-items:center;gap:8px}
 .task-signs :is(.ico,.color-icon,svg) {display:block;flex:none;width:16px;height:16px}
+.task-start {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--ink-secondary)}
+.tasks-view .task-main {--fill:oklch(from var(--chat-accent,var(--chosen-ink)) .54 calc(c*.54/max(l,.54)) h);height:32px;padding:0 12px;background:var(--fill);color:#fff}
+.tasks-view .task-main:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
+.task-main .harness {display:block;width:16px;height:16px}
 .task-facts {margin:0;color:var(--ink-secondary)}
 .task-steps {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none;user-select:text}
 .task-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;overflow-wrap:anywhere}

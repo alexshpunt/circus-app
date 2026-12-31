@@ -580,14 +580,21 @@ function launchReal(own,turn){
   const begin=()=>{
     if(launch!==own)return;
     clearLaunchTimers();delete turn.launch;launch=null;busy(false);
+    endWork();
     real.send(turn.user,{turn});
   };
-  real.open().then(begin,error=>{
+  const take=()=>{
+    if(launch!==own||!work)return;
+    // The session is new.
+    save();
+    return chatTasks.take(work.number);
+  };
+  real.open().then(take).then(begin,error=>{
     // The chat keeps the message and shows the way to the login.
     if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved);return begin()}
     if(launch!==own)return;
     clearLaunchTimers();
-    launch.phase='failed';launch.error=error.message;turn.launch='failed';
+    launch.phase='failed';launch.error=error.message;turn.launch='failed';work?.ended();
     render();$('retryLaunch').focus();
   });
 }

@@ -68,7 +68,7 @@ window.demo={
   comeToFront,
   // With what the user typed in the views of extensions and in a question of the agent.
   draft:()=>({...(launch?.saved??real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
-  restoreDraft({fields,answer,...draft}){extensions.restore(fields);agentTurn.form.restore(answer);draftEditor.restore(draft)},startWith,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
+  restoreDraft({fields,answer,...draft}){extensions.restore(fields);agentTurn.form.restore(answer);draftEditor.restore(draft)},startWith,startWork,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);
