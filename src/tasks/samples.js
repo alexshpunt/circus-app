@@ -40,9 +40,10 @@ const createTasks = () => [
   task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null,shared_in:null})
 ];
 
-/** For the checks: `tasks` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. */
+/** For the checks: `tasks`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. */
 module.exports = function createSamples() {
-  const watchers = new Set(),samples = {tasks:createTasks(),own:{Website:steps(['done','Match the switch with the brief'],['now','Shorten the text of the yearly plan'],['next','Take screenshots for the phone'])},status:200};
+  const watchers = new Set(),samples = {tasks:createTasks(),own:{Website:steps(['done','Match the switch with the brief'],['now','Shorten the text of the yearly plan'],['next','Take screenshots for the phone'])},status:200,
+    copies:[{project:'Product launch',project_id:'Product launch',linear:'Launch',copies:true,rounds:{minutes:30,ended:ago(.2),fault:null},waits:3,refused:[]}]};
   const isOpen = ({status}) => ['working','next','backlog'].includes(status),find = number => samples.tasks.find(task => task.number === number);
   const linked = numbers => numbers.map(find).filter(Boolean).map(({number,title,status}) => ({number,title,status}));
   const briefOf = ({description,state,findings,deviations,verification,version,todo,blocks,blocked_by:waits,related,log,is_yours,...brief}) => ({...brief,
@@ -51,13 +52,23 @@ module.exports = function createSamples() {
   return Object.assign(samples,{
     key:'samples',
     addressOf:async session => session,
-    async ask({path,body}) {
+    async ask({path,body,method}) {
       if (samples.status !== 200) return {status:samples.status,body:{error:'The sample has a fault'}};
       if (path === '/tasks/take') {
         const {chat} = find(body.number);
         if (chat) return {status:409,body:{error:`“${chat.name}” works on ${body.number}. A task has one chat at most`}};
         samples.changed(body.number,{status:'working',chat:{name:body.terminal,agent:'pi',session:body.terminal}});
         return {status:200,body:fullOf(find(body.number))};
+      }
+      if (path === '/tasks/copy') {
+        if (method === 'GET') return {status:200,body:{copies:structuredClone(samples.copies)}};
+        const {minutes,now} = body.wanted;
+        if (now) await new Promise(resolve => setTimeout(resolve,600));
+        for (const copy of samples.copies) {
+          if (minutes) copy.rounds.minutes = minutes;
+          if (now) Object.assign(copy,{waits:0,rounds:{...copy.rounds,ended:ago(0),fault:null}});
+        }
+        return {status:200,body:samples.copies[0]};
       }
       const url = new URL(path,'http://samples'),number = url.pathname.split('/')[2];
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
