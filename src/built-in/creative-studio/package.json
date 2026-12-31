@@ -14,8 +14,8 @@
     },
     "packages": {
       "studio": {
-        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.3.2/creative-studio-0.3.2.tar.gz",
-        "sha256": "a2e1063ff5427fbbcd718b44738c7fcdd74e1821b99ade5983170d1ee608db82"
+        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.3.3/creative-studio-0.3.3.tar.gz",
+        "sha256": "dd4cd9f5a5110ad7dac0525793cab3ea5dec7695e8ddae6551a1d570d33b174f"
       }
     },
     "instructions": [
