@@ -131,9 +131,16 @@ let circus;
     await chat.answered('I changed');
   });
   await step('menu of the chat',async () => {
-    await page.locator('.row[data-id]').filter({hasText:'Make a walk'}).first().click({button:'right'});
+    // The row comes when Circus has found the works.
+    const own = page.getByRole('menuitem',{name:'Work in Creative Studio'});
+    for (let left = 15; left; left--) {
+      await page.locator('.row[data-id]').filter({hasText:'Make a walk'}).first().click({button:'right'});
+      if (await own.isVisible()) break;
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(1000);
+    }
     await shot('menu');
-    await page.getByRole('menuitem',{name:'Work in Creative Studio'}).click();
+    await own.click();
     await row('bell').waitFor();
     await shot('assets');
     assert.ok(await isFiltered(),'Files shows all files');
@@ -158,6 +165,9 @@ let circus;
     assert.equal(viewers(),1,'a viewer runs after the user left its work');
   });
   await step('kinds',async () => {
+    // A viewer that failed starts again by itself, once in a minute.
+    await find('bell');
+    await view.locator('.card-empty').waitFor({state:'hidden',timeout:90000});
     for (const name of ['stool','hut','bell','flight','hop']) {
       await find(name);
       await drawn(view);

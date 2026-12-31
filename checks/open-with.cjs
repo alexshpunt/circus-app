@@ -83,12 +83,14 @@ const {openView,openFile} = require('./lib/panel.cjs');
   const tree = at('#docFiles .file-tree'),row = name => tree.locator('.tree-row').getByText(name,{exact:true});
   const showTree = async () => {if (!await tree.isVisible()) await at('#docFiles .files-toggle').click()};
   await showTree();
-  // The menu opens at the pointer. Without room below, it opens up from the pointer.
+  // The menu opens at the pointer. Without room below, it opens up from the pointer, and without room beside it, at the edge.
   const press = async (name,dx) => {
     const box = await row(name).boundingBox(),x = Math.round(box.x + dx),y = Math.round(box.y + box.height / 2);
     await page.mouse.click(x,y,{button:'right'});
     const place = await menu.boundingBox();
-    return {left:Math.round(place.x - x),top:Math.round(place.y - y),bottom:Math.round(place.y + place.height - y)};
+    const edge = page.viewportSize().width - place.x - place.width;
+    assert.ok(edge >= 0,'The menu is in the window');
+    return {left:edge <= 12 && place.x < x ? 0 : Math.round(place.x - x),top:Math.round(place.y - y),bottom:Math.round(place.y + place.height - y)};
   };
   const near = (value,name) => assert.ok(Math.abs(value) <= 1,name + ': ' + value);
   let place = await press('Brief.md',30);
