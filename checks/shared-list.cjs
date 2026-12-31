@@ -125,7 +125,7 @@ async function startAgain(circus, profile) {
 }
 /** Changes the stored window in a profile. */
 function changeWindow(profile, change) {
-  const [entry] = profile.origins.flatMap(({localStorage:kept}) => kept).filter(({name}) => name === 'circus.window'),state = JSON.parse(entry.value);
+  const [entry] = profile.origins.flatMap(({localStorage:kept}) => kept).filter(({name}) => name.startsWith('circus.window')),state = JSON.parse(entry.value);
   change(state);
   entry.value = JSON.stringify(state);
   return profile;
@@ -165,7 +165,7 @@ const scenarios = {
   async 'a first chat that is missing already comes back'(circus) {
     const old = await circus.storage();
     await askMugs(circus);
-    const [name] = await chatNames(circus),profile = await circus.storage(),windowOf = ({origins}) => origins[0].localStorage.find(({name}) => name === 'circus.window').value;
+    const [name] = await chatNames(circus),profile = await circus.storage(),windowOf = ({origins}) => origins[0].localStorage.find(({name}) => name.startsWith('circus.window')).value;
     changeWindow(profile,state => Object.assign(state,{session:undefined},JSON.parse(windowOf(old))));
     const next = await startAgain(circus,profile);
     await becomes(() => chatNames(next),[name],'the missing chat');
@@ -229,6 +229,8 @@ const scenarios = {
     await askMugs(circus);
     const [name] = await chatNames(circus);
     await chooseIn(rowOf(circus,name),'Archive');
+    // The window does not know yet that the agent of this new chat rests, so it asks.
+    await projects(circus.page).locator('.confirm').getByRole('button',{name:'Stop and archive'}).click();
     await becomes(() => chatNames(circus),[name + ' (archived)'],'the archive');
     await circus.page.waitForTimeout(1500);
     let next = await startAgain(circus,structuredClone(old));
