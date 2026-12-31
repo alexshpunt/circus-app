@@ -115,7 +115,8 @@ async function check(browser, native) {
     assert.equal(await tree.locator(':focus').getAttribute('title'),'Open New chat');
     await key('ArrowUp');
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
-    await page.setViewportSize({width:1200,height:850});
+    // Some room stays free below the archive with the guide.
+    await page.setViewportSize({width:1200,height:900});
     const mark = button => button.getByRole('img').getAttribute('aria-label');
     const activeMark = () => mark(tree.locator('.current .primary'));
     assert.equal(await activeMark(),'Agent');
