@@ -14,7 +14,8 @@ const FOLDER = '/home/ada/shop';
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/settings-by-agents-${name}.png`})};
   const said = (from_user,text) => ({from_user,text,time:'2026-12-28T10:00:00Z'});
   await openWithDisks(page,{disks:{'':createDisk(FOLDER,{})},talks:{shop:[said(true,'Turn the archive off'),said(false,'I look at the settings.')]}});
-  await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
+  const open = () => openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
+  await open();
   const app = appOf(page);
   await app.locator('#chat').getByText('I look at the settings.').waitFor();
   let count = 0;
@@ -56,11 +57,13 @@ const FOLDER = '/home/ada/shop';
 
   // Undo stays after a restart, and so does what it did.
   await reload(page);
+  await open();
   await rows.getByRole('button',{name:'Undo'}).click();
   await rows.filter({hasText:'Change undone: Archive, off → on'}).waitFor();
   assert.equal(await rows.getByRole('button').count(),0);
   assert.equal(await valueOf('archive'),'on');
   await reload(page);
+  await open();
   await rows.filter({hasText:'Change undone'}).waitFor();
   assert.equal(await valueOf('archive'),'on','the old request ran again');
 
