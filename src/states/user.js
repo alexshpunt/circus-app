@@ -84,6 +84,25 @@ async function key(keys, place) {
   for (const type of ['keydown','keyup']) element.dispatchEvent(new view.KeyboardEvent(type,{key:name,code,bubbles:true,cancelable:true,composed:true,
     ctrlKey:parts.includes('Control'),shiftKey:parts.includes('Shift'),altKey:parts.includes('Alt')}));
 }
+/**
+ * Drags with the left button along these places of an element, each [x, y] from 0 to 1. isHeld: the button stays down.
+ * A single place is a press at it.
+ */
+async function drag(place, points, isHeld) {
+  const element = await see(place),{left,top,width,height} = element.getBoundingClientRect();
+  const at = ([x,y]) => ({clientX:left + width * x,clientY:top + height * y}),target = element.ownerDocument;
+  const under = point => target.elementFromPoint(at(point).clientX,at(point).clientY) ?? element;
+  const first = under(points[0]),both = (to, name, point, fields) => {for (const type of ['pointer' + name,'mouse' + name]) send(to,type,{...at(point),...fields})};
+  both(first,'move',points[0]);
+  both(first,'down',points[0],{buttons:1});
+  for (const point of points.slice(1)) {
+    both(first,'move',point,{buttons:1});
+    await pause(30);
+  }
+  if (isHeld) return;
+  both(first,'up',points.at(-1));
+  if (points.length === 1) send(first,'click',at(points[0]));
+}
 /** Selects a text of the page, as a drag with the mouse does. */
 async function select(place, words) {
   const element = await see(place),own = element.ownerDocument,walk = own.createTreeWalker(element,NodeFilter.SHOW_TEXT);
@@ -102,4 +121,4 @@ async function select(place, words) {
   throw new Error('No such words to select: ' + words);
 }
 
-module.exports = {find,see,gone,until,pause,press,pressRight,hover,type,key,select};
+module.exports = {find,see,gone,until,pause,press,pressRight,hover,type,key,drag,select};
