@@ -607,7 +607,8 @@ const scenarios = {
     model.answer('Work on the task ' + number,'I count the plates.');
     const start = async () => {
       await tab.getByText(number + ': Count the plates').waitFor({state:'detached'});
-      await tab.locator(`[data-key="row-${number}"]`).click({button:'right'});
+      // The window hears a moment later that the agent left the task, and the menu shows what it knows at the press.
+      await tab.locator(`.chat-line:not(:has(.chat-button)) > [data-key="row-${number}"]`).click({button:'right'});
       await app.getByRole('menuitem',{name:'Start work'}).click();
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
       await chat.answered('I count the plates.');
