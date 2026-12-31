@@ -128,7 +128,10 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
       return choose(model.id);
     }}))
   ]});
-  return {box,look};
+  return {box,shown() {
+    say('');
+    return look();
+  }};
 };
 module.exports.css = `
 .memory-recall {display:grid;gap:8px}

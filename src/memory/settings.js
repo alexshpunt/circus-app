@@ -35,7 +35,7 @@ module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toas
     projects().allow(reader,target.checked);
     paint();
   };
-  return {id:'memory',group:'Chat',name:'Memory',icon:'Notebook',box,paint,shown:recall.look,known:() => !!source.settings(),allowAlone};
+  return {id:'memory',group:'Chat',name:'Memory',icon:'Notebook',box,paint,shown:recall.shown,known:() => !!source.settings(),allowAlone};
 };
 module.exports.css = createRecall.css + `
 #settings .settings-memory :is(p,h3,label) {font:var(--font-body)}
