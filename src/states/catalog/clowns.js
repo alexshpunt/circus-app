@@ -1,4 +1,4 @@
-const {row,rested,menu,choose,act,core,LONG} = require('sidebar'),{chat,project,newChat,minutesAgo} = require('world');
+const {row,menu,choose,act,core,LONG} = require('sidebar'),{chat,project,newChat,minutesAgo} = require('world');
 const NEVER = new Promise(() => {}),HOUR = 3_600_000;
 const LOOKS = [['Mail','Coral'],['Star','Violet'],['Food','Amber'],['Heart','Rose'],['Home','Teal'],['Planet','Blue']];
 const clown = (id, name, agent = 'pi', more) => chat(id,name,agent,{clown:id,folder:'/home/ada/.circus/clowns/' + id,appearance:{icon:LOOKS[id.length % 6][0],color:LOOKS[id.length % 6][1]},...more});
@@ -29,26 +29,26 @@ module.exports = {place:'Clowns',states:[
   panel('Many clowns',({see}) => see(row('Clown 30')),() => world(Array.from({length:30},(_, n) => clown('c'.repeat(n % 6 + 1) + n,'Clown ' + (n + 1),['pi','claude','codex'][n % 3],{awake:false})))),
   panel('Very long name',({see}) => see(row(LONG)),() => world([clown('mail',LONG)])),
   panel('Clowns of each condition',async stage => {
-    await rested(stage,'Post clown','Bills','Garden');
+    await stage.pause(5000);
     act(stage,{mail:'works',bills:'needs',garden:'failed'});
     await stage.see(['.row .word','Failed']);
   }),
   panel('Clown has an important result',({see}) => see('.row.unread'),() => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','done',{important:true,text:'The tax office wrote.'})]})]})),
-  panel('Clown is open',({see}) => see(['#paneTitle','Post clown']),() => world(three(),{},{selected:'mail'})),
+  panel('Clown is open',({see}) => see(['#chat .turn','Where is it']),() => world(three(),{},{selected:'mail'})),
   panel('Menu of a clown',stage => menu(stage,'Post clown')),
   panel('Clown got new colors',async stage => {await choose(stage,'Post clown','New Clown Colors');await stage.pause(300)}),
-  panel('Clown went to the archive',async stage => {await rested(stage,'Garden');await choose(stage,'Garden','Archive');await stage.see(row('Archive'))}),
-  panel('Question before a clown with a routine goes to the archive',async stage => {await rested(stage,'Post clown');await choose(stage,'Post clown','Archive');await stage.see(['.confirm','does not start until you restore it'])},
+  panel('Clown went to the archive',async stage => {await stage.pause(5000);await choose(stage,'Garden','Archive');await stage.see(row('Archive'))}),
+  panel('Question before a clown with a routine goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Post clown','Archive');await stage.see(['.confirm','does not start until you restore it'])},
     () => world(three(),{routines:[routine('r1','mail','Morning post')]})),
   panel('Question before a clown at work goes to the archive',async stage => {
-    await rested(stage,'Post clown');
+    await stage.pause(5000);
     act(stage,{mail:'works'});
     await stage.see('.row.s-working');
     await choose(stage,'Post clown','Archive');
     await stage.see(['.confirm','do not start']);
   },() => world(three(),{routines:[routine('r1','mail','Morning post'),routine('r2','mail','Evening post')]})),
-  panel('Question before a clown is deleted',async stage => {await rested(stage,'Post clown');await choose(stage,'Post clown','Delete');await stage.see(['.confirm','The folder with its notes stays'])}),
-  panel('Question before a clown with a routine is deleted',async stage => {await rested(stage,'Post clown');await choose(stage,'Post clown','Delete');await stage.see(['.confirm','its routines'])},
+  panel('Question before a clown is deleted',async stage => {await stage.pause(5000);await choose(stage,'Post clown','Delete');await stage.see(['.confirm','The folder with its notes stays'])}),
+  panel('Question before a clown with a routine is deleted',async stage => {await stage.pause(5000);await choose(stage,'Post clown','Delete');await stage.see(['.confirm','its routines'])},
     () => world(three(),{routines:[routine('r1','mail','Morning post')]})),
   panel('Routine runs now',({see}) => see(['.fold','1 helper of Post clown']),() => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]})]})),
   panel('Runs under a clown',async ({press,see}) => {await press(['.fold','2 helpers of Post clown']);await see(row('Morning post'))},
