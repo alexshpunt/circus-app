@@ -134,6 +134,10 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     // The tasks of Circus Core, for the check of them: tellTasks(steps of the chat, status, tasks). window.taken: each request
     // to take one. window.takeFails: why Circus Core refuses it.
     if (message.op === 'address') send({op:'done',id:message.id,result:'t-' + message.session});
+    // window.isWorkSlow: Circus Core never answers about tasks and memory. window.fullTasks: whole tasks by their numbers.
+    const isWork = message.op === 'list' && /^\/(tasks|todo|memory)/.test(message.request.path),number = isWork && message.request.path.match(/^\/tasks\/([^/?]+)$/)?.[1];
+    if (isWork && window.isWorkSlow) return;
+    if (window.fullTasks?.[number]) return send({op:'done',id:message.id,result:{status:200,body:window.fullTasks[number]}});
     if (message.op === 'list' && message.request.path === '/tasks/take') {
       (window.taken ??= []).push(message.request.body);
       send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});
