@@ -44,10 +44,11 @@ async function checkPrototype(page) {
   const button = find('#taskButton');
   await button.waitFor();
   assert.equal(await button.textContent(),'DEV-14 A retry never charges a card twice');
-  const plan = find('#plans .field-row'),head = plan.locator('summary');
+  const plan = find('#plans .field-row'),head = plan.locator('>summary');
   await head.filter({hasText:'4 of 6'}).waitFor();
   assert.match(await head.innerText(),/To-do[^]*Test two requests at the same time/);
   await head.click();
+  await plan.locator('.steps-done>summary').filter({hasText:'4 done'}).click();
   const body = await fontOf(find('.tasks-view').first());
   assert.deepEqual(await fontOf(plan.locator('.md').first()),body,'a step has the body text');
   assert.deepEqual(await fontOf(plan.locator('.field-row-name')),body);
@@ -68,7 +69,18 @@ async function checkPrototype(page) {
   assert.equal(await tab.locator('.fold-card:not([open])').count(),0);
   assert.equal(await tab.locator('input,textarea,select').count(),0,'the tab has no fields');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  // The finished steps are one line here too, and it stays open after a change of the task.
+  const fold = card('To-do').locator('.steps-done>summary'),finished = card('To-do').locator('.is-done');
+  assert.equal((await fold.innerText()).trim(),'4 done');
+  assert.equal(await finished.first().isVisible(),false);
   await shot(page,'mine');
+  await fold.click();
+  await finished.first().waitFor();
+  await change('DEV-14',{priority:'low'});
+  await tab.locator('.task-signs').filter({hasText:'Low'}).waitFor();
+  assert.equal(await finished.first().isVisible(),true);
+  await change('DEV-14',{priority:'urgent'});
+  await fold.click();
 
   // The list of the project, and only of this one.
   await tab.getByRole('radio',{name:'All tasks'}).click();
@@ -315,7 +327,7 @@ async function checkApp(page) {
   await openChat(page,{title:'Shop',session:'shop',folder:'/home/ada/shop'});
   await find('#chat .reply').first().waitFor();
   const tell = steps => page.evaluate(steps => tellTasks(steps),steps);
-  const plan = find('#plans .field-row summary');
+  const plan = find('#plans .field-row>summary');
   // The own plan of the agent shows until the chat has steps in Circus.
   await page.evaluate(() => window.tell('shop',{sessionUpdate:'plan_update',plan:{type:'items',planId:'main',entries:[{content:'Plan of the agent',status:'in_progress'}]}}));
   await plan.filter({hasText:'Plan of the agent'}).waitFor();

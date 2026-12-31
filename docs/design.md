@@ -44,7 +44,7 @@ What the user said stands in italics below the player, because it is a reading o
 ### The plan of the agent
 
 - **The plan stands above the message field and not in the chat.** It changes during the whole work, and in the chat the steps would push it out of view.
-- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
+- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens the steps. The finished ones are one line, such as **12 done**, which opens them, because nobody needs a heap of finished steps in front of the open ones. The tab **Tasks** shows them the same way. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
 - **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
@@ -270,7 +270,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
-- The buttons that finish a card, a form or a dialog stand on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
+- The buttons that finish a card, a form or a dialog stand next to each other on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
