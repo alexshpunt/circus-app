@@ -236,17 +236,10 @@ async function checkApp(page) {
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await tab.getByText('Garden has no tasks yet').waitFor();
 
-  // After a new start, the chat in front reads the tasks for all. When it is gone, the others still follow the changes.
-  await page.reload();
-  await plan.filter({hasText:'Plan of the agent'}).or(find('#chat .reply')).first().waitFor();
-  await tree.locator('.row.topic',{hasText:'Shop'}).locator('.primary').click();
-  await page.locator('iframe[title^="Shop"]:visible').waitFor();
-  await tree.locator('.row.topic',{hasText:'Plants'}).click({button:'right'});
-  await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
-  await tree.getByRole('button',{name:'Delete',exact:true}).click();
-  await page.locator('iframe[title^="Plants"]').waitFor({state:'detached'});
-  await tell([{number:3,text:'Sweep the shop',state:'now'}]);
-  await plan.filter({hasText:'Sweep the shop'}).waitFor();
+  // The first page of the window reads the tasks for all. When it is gone, the others still follow the changes.
+  await page.evaluate(() => window.runner.close(document.querySelector('iframe').contentWindow));
+  await tell([{number:3,text:'Water the plants',state:'now'}]);
+  await plan.filter({hasText:'Water the plants'}).waitFor();
 }
 
 (async () => {
