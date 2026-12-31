@@ -133,5 +133,6 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
 module.exports.css = `
 .memory-recall {display:grid;gap:8px}
 .memory-recall form {display:grid;gap:8px}
+.memory-recall .facts a {color:var(--panel-accent);text-underline-offset:3px}
 #settings .memory-recall .settings-row[hidden] {display:none}
 `;
