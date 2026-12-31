@@ -82,7 +82,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     fromApp({type:'agents',message:{op:'line',agent:agentOf(session),session,line:{time:new Date().toISOString(),agent:agentOf(session),direction:'from_agent',
       message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});
   };
-  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
+  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? window.keptSettings ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
     const {machine} = message;
     const own = message.message?.params?.sessionId ?? message.session;

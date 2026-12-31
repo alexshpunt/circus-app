@@ -33,7 +33,7 @@ module.exports = {place:'Window',states:[
   narrow('voice','Recording did not become text'),
   narrow('voice','Choice of the voice'),
   {name:'Narrow: list of the chats is open',width:420,open:({press}) => press(['button','Projects and chats'])},
-  {name:'Narrow: side panel is open',width:420,open:({press}) => press(['button','Open the side panel'])},
+  {name:'Narrow: side panel is open',width:420,open:({press}) => press(['button','Open side panel'])},
   {name:'Very narrow window',width:300},
   {name:'Window of a middle width',width:760},
   {name:'List of the chats is closed',open:({press}) => press(['button','Projects and chats'])},

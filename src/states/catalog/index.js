@@ -1,5 +1,5 @@
 // All states of the program. A new state goes into the file of its place, see docs/states.md.
-const places = [require('catalog/chat'),require('catalog/work'),require('catalog/trouble'),require('catalog/questions'),require('catalog/login'),require('catalog/message-field'),require('catalog/updates'),require('catalog/voice'),require('catalog/usage'),require('catalog/message-extras'),require('catalog/window'),
+const places = [require('catalog/chat'),require('catalog/work'),require('catalog/trouble'),require('catalog/questions'),require('catalog/login'),require('catalog/message-field'),require('catalog/updates'),require('catalog/voice'),require('catalog/usage'),require('catalog/message-extras'),require('catalog/window'),require('catalog/history'),require('catalog/drawings'),
   require('catalog/files'),require('catalog/changes'),require('catalog/comments'),require('catalog/panel'),require('catalog/kept-work')];
 const idOf = words => words.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
