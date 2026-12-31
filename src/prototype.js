@@ -708,7 +708,7 @@ if(panels&&(cfg.synthetic||real)){
       function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
     },
     locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
-    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness??st.harness,
+    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,
     openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,snapshot()),
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()

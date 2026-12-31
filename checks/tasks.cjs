@@ -156,6 +156,7 @@ async function checkStart(page) {
   await title.filter({hasText:'DEV-15: Turn retries on again'}).waitFor();
   await find('#taskButton').filter({hasText:'DEV-15'}).waitFor();
   await find('#chat').getByText('Work on the task DEV-15').waitFor();
+  assert.match(await page.locator('iframe:visible').getAttribute('title'),/Claude/,'the agent of the button starts');
   const chats = tree.locator('.row.topic',{hasText:'DEV-15'});
   assert.equal(await chats.count(),1);
   assert.equal(await page.evaluate(() => window.runner.sampleTasks.tasks.find(({number}) => number === 'DEV-15').status),'working');

@@ -18,10 +18,11 @@ function placeFor(isPlace) {
   if (!isPlace) return state.root;
   return descendants(state.root).find(item => item.type === 'group' && isPlace(item)) ?? projectOf(state.selected);
 }
-// The last launch in the project, if it was on the machine of the task: an agent elsewhere cannot reach the task.
+// The last launch in the project, if there was one, and on the machine of the task: an agent elsewhere cannot reach the task.
 function startFor(isPlace, here) {
   const start = startOf({parent:placeFor(isPlace)});
-  return (start.machine ?? here.machine) === here.machine ? start : {...here,from:'user'};
+  if ((start.machine ?? here.machine) !== here.machine) return {...here,from:'user'};
+  return start.harness ? start : {...here,folder:start.folder,from:'user'};
 }
 /** A new chat that sends its first message by itself. work: see startWork in prototype.js. Resolves when its start ended. */
 function startWork(isPlace, work, here) {
