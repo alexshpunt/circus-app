@@ -1,6 +1,6 @@
 // The tab Tasks of the side panel. It has two views: the task of this chat, and all tasks of its project. A press on a row
 // opens another task in place of the view, and the way back leads to where the user was.
-// The user only looks: the agents change the tasks. The view draws again after each change and keeps the focus, the place and
+// The user looks and can start an agent for a free task. The agents change the tasks. The view draws again after each change and keeps the focus, the place and
 // the folds.
 const atPointer = require('at-pointer');
 const createRowMenu = require('row-menu');
@@ -14,6 +14,7 @@ const MENU_WAIT_MS = 150;
  * chat(): see tasks/index.js. client(): see tasks/client.js. mine(): the task of this chat. ownSteps(): of a chat without a task.
  * subscribe(run): after each change. icon(name), textIcon(name) and agentIcon(agent) as HTML, markdown(text) as an element.
  * chatOf({agent, session}): the chat in the sidebar as {name, open()}, or nothing. copy(text).
+ * start(task): a new chat works on it. nextAgent(task): the agent that this chat gets.
  */
 module.exports = function createTasksView({panels,documents,chat,client,mine,ownSteps,subscribe,...needs}) {
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('tasks/styles')}));
@@ -44,15 +45,18 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     const found = needs.chatOf(task.chat);
     return {name:found?.name ?? task.chat.name,icon:needs.agentIcon(task.chat.agent),isHere:isHere(task),open:found?.open};
   }
+  /** An agent can start on it. */
+  const isFree = task => !task.chat && client().isOpen(task);
   function rowMenu(task, place, row) {
     const holder = holderOf(task);
     menu.open([{head:task.number + ' ' + task.title,icon:needs.icon('task')},
       {name:'Open',icon:needs.icon('show'),key:'Enter',run:() => openTask(task.number)},
       ...holder?.open && !holder.isHere ? [{name:'Go to the chat ' + holder.name,icon:needs.icon('window'),run:holder.open}] : [],
+      ...isFree(task) ? [{name:'Start work',icon:needs.icon('newChat'),run:() => needs.start(task)}] : [],
       {name:'Copy number and title',icon:needs.textIcon('copy'),run:() => needs.copy(task.number + ': ' + task.title)}],
     element => atPointer(element,place),row);
   }
-  const shared = {page,ui,client,chat,tasks,mine,ownSteps,holderOf,needs,rowMenu,openTask,back,show};
+  const shared = {page,ui,client,chat,tasks,mine,ownSteps,holderOf,isFree,needs,rowMenu,openTask,back,show};
   const list = createList(shared),one = createPage(shared);
 
   let isPressed = false,isLate = false,drawn;
@@ -67,7 +71,7 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   /** What the view shows now, so that a change of another task does not draw it again. */
   function contentOf(task) {
     const known = client(),links = task && known.full(task.number);
-    return JSON.stringify([ui.view,ui.task,ui.trail,known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),
+    return JSON.stringify([ui.view,ui.task,ui.trail,known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),isFree(task) && needs.nextAgent(task),
       links && ['blocked_by','blocks','related'].flatMap(kind => links[kind].map(({number}) => known.get(number)?.status))] : tasks().map(task => [task,holderOf(task)])]);
   }
   function draw() {

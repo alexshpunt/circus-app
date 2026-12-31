@@ -58,7 +58,7 @@ module.exports = function showStudio(circus) {
     views.set(path,{view,onPage});
     return view;
   }
-  const kinds = Object.fromEntries(['anim','3d','2d','sound'].map(tool => [tool,circus.addTabs({name:'Creative Studio',icon:icons[tool],reopen(file) {
+  const kinds = Object.fromEntries(['anim','3d','2d','sound','motion'].map(tool => [tool,circus.addTabs({name:'Creative Studio',icon:icons[tool],reopen(file) {
     known.set(file.path,file);
     panel.show(file.path);
   }})]));

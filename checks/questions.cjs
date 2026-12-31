@@ -128,6 +128,10 @@ let failed;
   assert.equal(await all.count(),2);
   assert.equal(await both.count(),0);
   await looks('chat-all');
+  // Not needed ends with the field above it, and Send with the card.
+  const form = ask(chat,NAME),rightOf = async place => {const {x,width} = await place.boundingBox();return Math.round(x + width)};
+  assert.equal(await rightOf(form.getByRole('button',{name:'Not needed'})),await rightOf(form.locator('.answer-field')));
+  assert.equal(await rightOf(all.last()),await rightOf(form));
   await ask(chat,NAME).locator('.answer-input').fill('');
   await both.waitFor();
   assert.equal(await all.count(),0);

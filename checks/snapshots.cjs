@@ -26,7 +26,7 @@ const {openView} = require('./lib/panel.cjs');
   const comment = async text => {
     await page.keyboard.press('Enter');
     await page.keyboard.type(text);
-    await menu.getByRole('button',{name:'Add to draft'}).click();
+    await menu.getByRole('button',{name:'Add annotation'}).click();
     await menu.waitFor({state:'hidden'});
   };
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();

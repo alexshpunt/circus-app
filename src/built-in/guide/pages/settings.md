@@ -1,0 +1,26 @@
+<!-- Describes: src/settings, src/built-in -->
+# Settings
+
+Which page of the settings has what.
+
+**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once.
+
+- **All agents**: install agents, log in, and their options.
+- **Archive**: turn the archive on or off.
+- **Helpers** and **Projects**: how they look in the sidebar.
+- **Questions**: which questions Circus asks.
+- **Extensions**: turn the parts of Circus on and off.
+- **History**: deleted chats.
+- **Limits**: show the limits of the provider in chats with Pi.
+- **Memory**: which projects can read the personal part.
+- **Work summaries**: the short line above the finished steps of an agent.
+- **Tools**: scripts of the agents.
+- **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.
+- **Terminals**: the font and the colors.
+- **Passwords**: the passwords of the built-in browser.
+- **GIFs** and **Web search**: the services and their keys.
+- **Workflow**: the kinds of helpers.
+- **Export**: the folder for saved files.
+- **Updates**: the version and the last error.
+
+The window has no dark theme. A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.

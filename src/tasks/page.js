@@ -9,7 +9,7 @@ const TEXTS = {
 };
 const LINKS = {blocked_by:'Waits for',blocks:'Blocks',related:'Related'};
 
-module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,needs,openTask,back}) {
+module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFree,needs,openTask,back}) {
   const {icon} = needs;
   const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
   function card(key, name, look, note = '') {
@@ -49,7 +49,14 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,need
       row.onclick = holder.open;
       box.append(row);
     }
+    if (isFree(task)) box.append(startLine(task));
     return box;
+  }
+  function startLine(task) {
+    const waits = task.waits_for ?? [];
+    const line = nodeOf(`<div class="task-start"><button type="button" class="minibtn task-main" data-key="start" title="${esc(`A new chat ${task.project ? 'in ' + task.project : 'without a project'} opens, and its agent gets the task`)}">${needs.agentIcon(needs.nextAgent(task))}<span>Start work</span></button>${waits.length ? `<span>Waits for ${esc(waits.join(', '))}</span>` : ''}</div>`);
+    line.firstChild.onclick = () => needs.start(task);
+    return line;
   }
   function textCard(full, key) {
     const text = full[key];
@@ -64,7 +71,7 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,need
   function todoCard({todo}) {
     if (!todo.length) return [];
     const made = card('todo','To-do','todo',countOf(todo));
-    made.body.append(drawSteps(todo,icon));
+    made.body.append(drawSteps(todo,icon,ui.folds));
     return [made.element];
   }
   function linksCard(full) {

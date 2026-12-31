@@ -18,7 +18,7 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
   let shown = '',asks = false;
   const terminal = ({command,then}) => `run <code>${esc(command)}</code> in a terminal${then ? ` and enter <code>${esc(then)}</code>` : ''}`;
   function loginButtons({browser,key}) {
-    return (browser ? button('login','Log in',`Log in to ${name}`) : '') + (key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : '');
+    return (key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : '') + (browser ? button('login','Log in',`Log in to ${name}`) : '');
   }
   function logoutCard() {
     const chats = working(id),count = chats.length === 1 ? '1 chat works' : `${chats.length} chats work`;
@@ -72,7 +72,9 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     box.innerHTML = shown = html;
     if (!active) return;
     const next = box.querySelector('input') ?? (option ? box.querySelector(`[data-option="${CSS.escape(option)}"]`) : action ? box.querySelector(`[data-do=${action}]`) : login && box.querySelector(`[data-login=${login}]`))
-      ?? box.querySelector('.login-card button,[data-do],button');
+      // The main button is the last one of a card. The question before a logout begins at Cancel.
+      ?? box.querySelector('.login-card:not([role=alertdialog]) button:last-of-type,.login-card[role=alertdialog] button,[data-do=login]')
+      ?? box.querySelector('[data-do],button');
     if (typed && next.matches('input')) next.value = typed;
     next.focus({preventScroll:true});
   }

@@ -58,16 +58,18 @@ module.exports = ({changed,tell}) => {
     const [,kind,...rest] = path.split('?')[0].split('/'),[id] = rest;
     if (kind === 'routines') return {status:200,body:structuredClone(askRoutines(method,rest,body))};
     if (method === 'GET') return {status:200,body:[...clowns.values()]};
+    const built_in = id === 'built-in' ? rest[1] : null,there = built_in && [...clowns.values()].find(clown => clown.built_in === built_in);
+    if (there) return {status:200,body:there};
     if (method === 'DELETE') {
       for (const {id:routine,clown} of routines.values()) if (clown === id) routines.delete(routine);
       return {status:clowns.delete(id) ? 204 : 404};
     }
-    const {task,...about} = method === 'POST' ? body : body.changes,known = clowns.get(id);
+    const {task,...about} = method === 'PATCH' ? body.changes : body,known = clowns.get(id);
     const clown = known ? {...known,...about,version:known.version + 1}
-      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,...about};
+      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,closed_projects:[],personal_memory:true,built_in,...about};
     clowns.set(clown.id,clown);
     if (!known) {
-      addRoutines(clown);
+      if (!built_in) addRoutines(clown);
       setTimeout(changed);
     }
     return {status:200,body:clown};

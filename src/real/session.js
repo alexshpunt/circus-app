@@ -513,14 +513,14 @@ const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:t
 const progressOf=require('plan/progress');
 let agentPlans=[],wasRunning=false,oldSteps='';
 // The steps that the agent keeps in Circus take the place of its own plan. Finished ones leave when new work begins, as a
-// finished plan does.
+// finished plan does. The row of a task is always there, also without steps.
 function paintPlans(){
-  let own=chatTasks?.plans()??[];
-  const steps=JSON.stringify(own);
-  if(st.running&&!wasRunning&&own.every(plan=>progressOf(plan).isFinished))oldSteps=steps;
+  const own=chatTasks?.plan(),task=chatTasks?.task(),steps=JSON.stringify(own?.entries);
+  if(st.running&&!wasRunning&&own&&progressOf(own).isFinished)oldSteps=steps;
   wasRunning=st.running;
-  if(steps===oldSteps)own=[];
-  planRows.paint(own.length?own:agentPlans,st.running);
+  const isNew=own?.entries.length&&steps!==oldSteps;
+  const [first,...others]=isNew?[own]:agentPlans.length?agentPlans:task?[own]:[];
+  planRows.paint(first?[{...first,task},...others]:[],st.running);
 }
 function drawReal(conversation){
   agentPlans=conversation.plans.list();
@@ -580,13 +580,21 @@ function launchReal(own,turn){
   const begin=()=>{
     if(launch!==own)return;
     clearLaunchTimers();delete turn.launch;launch=null;busy(false);
+    endWork();
     real.send(turn.user,{turn});
   };
-  real.open().then(begin,error=>{
+  const take=()=>{
+    if(launch!==own||!work)return;
+    // The session is new.
+    save();
+    return chatTasks.take(work.number);
+  };
+  real.open().then(take).then(begin,error=>{
     // The chat keeps the message and shows the way to the login.
     if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved,turn.user);return begin()}
     if(launch!==own)return;
     clearLaunchTimers();
+    work?.ended();
     failLaunch(error.message);
     $('retryLaunch').focus();
   });

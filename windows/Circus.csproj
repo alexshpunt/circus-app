@@ -17,6 +17,8 @@
     <!-- node src/build.mjs writes these pages, one for each app. -->
     <EmbeddedResource Include="app.html" LogicalName="app.html" />
     <EmbeddedResource Include="app-development.html" LogicalName="app-development.html" />
+    <!-- A release has no prototype. -->
+    <EmbeddedResource Include="app-prototype.html" LogicalName="app-prototype.html" Condition="'$(SelfContained)' != 'true'" />
   </ItemGroup>
   <Target Name="RemoveUnusedWpf" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
@@ -30,17 +32,20 @@
       <RuntimePackAsset Remove="@(WpfFile)" />
     </ItemGroup>
   </Target>
-  <!-- One build runs as both apps, so it has the icons of both next to the program. See Edition.cs. -->
+  <!-- One build runs as each app, so it has the icons of all next to the program. See Edition.cs. -->
   <Target Name="BuildIcon" BeforeTargets="CoreCompile;AssignTargetPaths">
     <PropertyGroup>
       <ApplicationIcon>$(IntermediateOutputPath)Circus.ico</ApplicationIcon>
       <DevelopmentIcon>$(IntermediateOutputPath)CircusDev.ico</DevelopmentIcon>
+      <PrototypeIcon>$(IntermediateOutputPath)CircusPrototype.ico</PrototypeIcon>
     </PropertyGroup>
     <Exec Command="python3 icon.py edition.js &quot;$(ApplicationIcon)&quot;" />
     <Exec Command="python3 icon.py edition-development.js &quot;$(DevelopmentIcon)&quot;" />
+    <Exec Command="python3 icon.py edition-prototype.js &quot;$(PrototypeIcon)&quot;" />
     <ItemGroup>
       <None Include="$(ApplicationIcon)" Link="Circus.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
       <None Include="$(DevelopmentIcon)" Link="CircusDev.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+      <None Include="$(PrototypeIcon)" Link="CircusPrototype.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     </ItemGroup>
   </Target>
 </Project>

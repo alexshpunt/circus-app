@@ -159,11 +159,15 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
     event.preventDefault();
     logIn('send-key',form.elements.key.value.trim());
   });
+  // The focus begins at the last button of a card, so Shift+Tab goes to the one before it and does not open the reasoning levels.
+  chat.addEventListener('keydown',event => {
+    if (event.key === 'Tab' && event.shiftKey && event.target.closest('.launch-error')) event.stopPropagation();
+  });
   // The card changes with each step, so the focus goes to what comes next in it.
   function logIn(action, key) {
     live?.login.act(action,key);
     setTimeout(() => {
-      const next = chat.querySelector('.login-card :is(input,button)');
+      const next = chat.querySelector('.login-card input') ?? chat.querySelector('.login-card button:last-of-type');
       if (next) next.focus();
       else player.focus();
     },100);

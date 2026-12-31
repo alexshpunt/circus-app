@@ -1,0 +1,30 @@
+<!-- Describes: src/sidebar/chat-menu.js, src/sidebar/index.js, src/chat-find.js, src/chat-options.js -->
+# Chats
+
+Rename, fork, stop, sleep, hide, archive, delete and search chats, and what the colors mean.
+
+The right button on a chat in the sidebar opens its menu:
+
+- **Restart** ends the agent and starts it again with the same conversation.
+- **Fork** copies the whole conversation into a new chat. It is off while the agent works.
+- **Rename** changes the name. F2 does the same. **Reset to Default Name** brings back the title from the agent.
+- **Change Icon** opens the icons. The user can also take an own picture.
+- **Copy Address** copies the address of the agent, such as t7. Give it to another agent, and that agent can write to this one or read its chat.
+- **Stop** ends the current work, as Esc in the chat does.
+- **Sleep** ends the program of the agent and frees its memory. The chat stays in its place, and the next message wakes the agent.
+- **Hide** takes the chat out of sight without a stop. It is then in **Hidden** at the bottom of the sidebar, and the eye there brings it back.
+- **Archive** stops the agent and puts the chat away. See the page archive.
+- **Delete** removes the chat from the sidebar. Its history stays until the user deletes it too.
+
+To fork from an earlier place, press **Fork** below an answer. The new chat has the conversation up to that answer.
+
+What a chat in the sidebar shows:
+
+- A moving icon: the agent works.
+- Warm light and **Needs you**: the agent waits for an answer or a permission.
+- Green light: the agent finished its task, and the user did not look yet.
+- Red light and **Failed**: something went wrong.
+- **Silent** with a time: nothing came from the agent for some minutes. It can still work.
+- A gray icon: the agent sleeps.
+
+Ctrl+Shift+F searches all chats, also the archive. Ctrl+F searches the open chat. The three dots in the head of a chat have its own settings and **Export…**, which saves the chat as Markdown, HTML or JSON.

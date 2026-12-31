@@ -6,10 +6,13 @@ export const APP = process.env.CIRCUS_APP;
 export const FEED = process.env.CIRCUS_FEED;
 /** The branch that the checkout follows. Without one, somebody works in it, and the app shows each commit. */
 export const FOLLOWED = process.env.CIRCUS_FOLLOW;
+/** The app shows the prototype: its page has no real agents. */
+export const IS_PROTOTYPE = !!process.env.CIRCUS_PROTOTYPE;
 // The programs that start from here, such as Circus Core with its agents, are no part of the app.
 delete process.env.CIRCUS_APP;
 delete process.env.CIRCUS_FEED;
 delete process.env.CIRCUS_FOLLOW;
+delete process.env.CIRCUS_PROTOTYPE;
 
 /** The checkout with the interface and the data. An installed watcher does not lie in it, so the app starts it there. */
 export const CHECKOUT = APP ? process.cwd() + '/' : fileURLToPath(new URL('../',import.meta.url));

@@ -14,6 +14,8 @@ internal static class InstallFolder
     public static readonly string Data = Path.Combine(App, "WebView2");
     /// <summary>The builds that come from this computer: see publish.sh.</summary>
     public static readonly string Feed = App + ".feed";
+    /// <summary>The builds of Circus Dev. The prototype takes them too, because a second build of each commit would only cost time.</summary>
+    public static readonly string DevelopmentFeed = Path.Combine(Path.GetDirectoryName(App)!, "Circus.feed");
 
     /// <summary>A checked build that waits for its installation. Only its receipt makes it valid.</summary>
     public static readonly string Next = App + ".new";

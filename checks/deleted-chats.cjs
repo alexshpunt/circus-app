@@ -24,6 +24,7 @@ function playHost() {
       for (const {session} of chats) for (const fork of Object.values(forks).flat()) if (fork.session === session) fork.closed = true;
     },
     'GET /chats/closed/sizes':() => closed.map(({agent,session}) => ({agent,session,bytes:{plan:5_000_000,empty:0}[session] ?? 2048})),
+    'GET /chats/deleted':() => ({clearing:!!window.isClearing}),
     'GET /chats/forks':query => forks[query.get('session')] ?? [],
     'POST /chats/deleted'(_, {session,forks:named}) {
       if (window.breaks) return fail(500,'The disk is full');
@@ -162,7 +163,13 @@ const openSettings = async page => {
     await page.waitForFunction(() => requests.filter(([path]) => path === '/chats/deleted').length === 4);
     const [closing,last] = await page.evaluate(() => requests.slice(-2));
     assert.deepEqual([closing[0],closing[1][0].session,last],['/chats/closed','open',['/chats/deleted',{agent:'pi',session:'plan',forks:['fork','open']}]]);
+    await page.evaluate(() => {window.isClearing = true});
     settings = await openSettings(page);
+    const clearing = settings.getByText('Circus still removes the rest of its text from the disk.');
+    await clearing.waitFor();
+    await shoot(page,'clearing');
+    await page.evaluate(() => {window.isClearing = false});
+    await clearing.waitFor({state:'hidden'});
     await chatOf('Harbor plan').waitFor({state:'detached'});
     assert.equal(await chatOf('Open fork').count(),0);
     assert.equal(await row('Open fork').count(),0);

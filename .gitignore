@@ -11,6 +11,7 @@ node_modules/
 /windows/bin/
 /windows/app.html
 /windows/app-development.html
+/windows/app-prototype.html
 /windows/obj/
 /checks/passwords/bin/
 /checks/passwords/obj/

@@ -1,4 +1,4 @@
-// Two installed apps: the one that follows a branch, and the locks that both share. Run: node --test checks/two-apps.test.mjs
+// The installed apps: the one that follows a branch, and the locks that both share. Run: node --test checks/two-apps.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
-import { assembleApp } from '../src/assemble.mjs';
+import { assemble, assembleApp } from '../src/assemble.mjs';
 
 const createMachineLocks = createRequire(import.meta.url)('../src/machine-locks.js');
 const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
@@ -18,6 +18,13 @@ test('only the development app has its name and its header',() => {
     assert.equal(stable.includes(mark),false,mark);
     assert.ok(development.includes(mark),mark);
   }
+});
+
+test('the prototype has a name of its own only as an app',() => {
+  const example = JSON.parse(read('example.json')),app = assemble(read,example,'demo',undefined,{isApp:true});
+  assert.match(app,/<title>Circus Prototype/);
+  assert.equal(assemble(read,example).includes('Circus Prototype'),false);
+  assert.equal(assembleApp(read).includes('Circus Prototype'),false);
 });
 
 test('a checkout moves forward with its branch, and not from another one',async t => {

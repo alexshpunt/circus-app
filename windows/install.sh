@@ -3,10 +3,11 @@
 # Builds the last commit and puts it in place with install.ps1.
 # Usage: install.sh          Circus Dev, which shows each commit of this checkout.
 #        install.sh stable   Circus, which follows the branch main in a checkout of its own.
+#        install.sh prototype   Circus Prototype, which follows the branch develop in a checkout of its own.
 set -euo pipefail
 readonly POWERSHELL=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
 readonly POWERSHELL_LIMIT=5m
-readonly STABLE_CHECKOUT="${XDG_DATA_HOME:-$HOME/.local/share}/circus/stable"
+readonly OWN_CHECKOUTS="${XDG_DATA_HOME:-$HOME/.local/share}/circus"
 
 main() {
   local folder=Circus windows_path distribution app_data feed next
@@ -15,11 +16,16 @@ main() {
     '') ;;
     stable)
       folder=CircusStable
-      get_stable_checkout
-      cd "$STABLE_CHECKOUT"
+      get_own_checkout "$OWN_CHECKOUTS/stable" main
+      cd "$OWN_CHECKOUTS/stable"
+      ;;
+    prototype)
+      folder=CircusPrototype
+      get_own_checkout "$OWN_CHECKOUTS/prototype" develop
+      cd "$OWN_CHECKOUTS/prototype"
       ;;
     *)
-      echo "Usage: $0 [stable]" >&2
+      echo "Usage: $0 [stable|prototype]" >&2
       exit 1
       ;;
   esac
@@ -31,14 +37,17 @@ main() {
   fi
   app_data=$(wslpath -u "$(run_powershell -Command '$env:LOCALAPPDATA' | tr -d '\r\n')")
   feed="$app_data/$folder.feed"
+  # The prototype takes the builds of Circus Dev, see InstallFolder.cs.
+  [[ $folder != CircusPrototype ]] || feed="$app_data/Circus.feed"
   next="$app_data/$folder.next"
 
   # Several agents share the checkout. Their installs go one after another.
   exec 8>"${XDG_RUNTIME_DIR:-/tmp}/circus-install.lock"
   flock 8
 
-  # Without the lock, for the same reason as in publish.sh.
-  bash windows/publish.sh "$PWD" "$(git rev-parse HEAD)" "$feed" 8>&-
+  # Without the lock, for the same reason as in publish.sh. A build only for the prototype would be an update of Circus Dev.
+  [[ $folder == CircusPrototype && -f "$feed/manifest.json" ]] \
+    || bash windows/publish.sh "$PWD" "$(git rev-parse HEAD)" "$feed" 8>&-
   rm -rf "$next"
   mkdir "$next"
   tar -xzf "$feed/$(jq -r '.targets["windows-x86_64"].url' "$feed/manifest.json")" -C "$next"
@@ -46,13 +55,14 @@ main() {
     -Distribution "$distribution" -Checkout "$PWD" -Folder "$folder"
 }
 
-# Nobody works in this checkout. The app itself moves it on with main later, see src/follow.mjs.
-get_stable_checkout() {
-  if [[ -d "$STABLE_CHECKOUT/.git" ]]; then
-    git -C "$STABLE_CHECKOUT" fetch --quiet origin main
-    git -C "$STABLE_CHECKOUT" merge --quiet --ff-only FETCH_HEAD
+# Nobody works in this checkout. The app itself moves it on with its branch later, see src/follow.mjs.
+get_own_checkout() {
+  local checkout=$1 branch=$2
+  if [[ -d "$checkout/.git" ]]; then
+    git -C "$checkout" fetch --quiet origin "$branch"
+    git -C "$checkout" merge --quiet --ff-only FETCH_HEAD
   else
-    git clone --quiet --single-branch --branch main "$(git remote get-url origin)" "$STABLE_CHECKOUT"
+    git clone --quiet --single-branch --branch "$branch" "$(git remote get-url origin)" "$checkout"
   fi
 }
 

@@ -145,8 +145,8 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       sessionStorage.setItem('shells',JSON.stringify(shells));
       introduce();
     };
-    window.tellTasks = (steps, status = 200) => {
-      window.taskAnswer = {steps,status};
+    window.tellTasks = (steps, status = 200, tasks = []) => {
+      window.taskAnswer = {steps,status,tasks};
       send({op:'work_changed',topic:'tasks'});
     };
     // The memory of Circus Core: tellMemory({catalogs, records}, its steps, status).
@@ -179,10 +179,15 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       const {error,...result} = message.op !== 'command' ? await window.transcribe?.(message.data,message.by) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});
     }
-    // The tasks of Circus Core, for the check of them: tellTasks(steps of the chat, status).
-    if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
-      const {steps,status} = window.taskAnswer ?? {steps:[],status:200};
-      send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks:[],task:null,todo:steps} : {error:'A fault'}}});
+    // The tasks of Circus Core, for the check of them: tellTasks(steps of the chat, status, tasks). window.taken: each request
+    // to take one. window.takeFails: why Circus Core refuses it.
+    if (message.op === 'address') send({op:'done',id:message.id,result:'t-' + message.session});
+    if (message.op === 'list' && message.request.path === '/tasks/take') {
+      (window.taken ??= []).push(message.request.body);
+      send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});
+    } else if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
+      const {steps,status,tasks} = window.taskAnswer ?? {steps:[],status:200,tasks:[]};
+      send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks,task:null,todo:steps} : {error:'A fault'}}});
     }
     if (message.op === 'list' && message.request.path.startsWith('/memory')) {
       const {all,steps,status} = window.memoryAnswer ?? {all:{catalogs:[],records:[]},steps:[],status:200};

@@ -147,10 +147,25 @@ function showConnection(){
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside();
+// A clown that comes with Circus says who it is before the first message, without its agent.
+let watchesClown=false;
+function showClownGreeting(){
+  const projects=window.demo?.projects,clowns=projects?.clowns;
+  if(!clowns)return;
+  // Its record can come after the page, and the user can give it another name.
+  if(!watchesClown){watchesClown=true;window.addEventListener('pagehide',clowns.watch(()=>{if(home)showClownGreeting()}))}
+  const greeting=clowns.greeting(projects.id());
+  if(!greeting)return;
+  document.querySelector('.hello .greet').textContent=`Hi! I am ${cfg.title||greeting.name}.`;
+  $('clownWords').textContent=greeting.text;
+}
 function markHome(){
   const {classList}=document.body;
   classList.toggle('home',isHome());
   classList.toggle('greets',home&&windowPages.keepsChat());
+  // A clown stays in its folder, so there is no place to choose.
+  classList.toggle('of-clown',home&&!!st.clown);
+  if(home&&st.clown)showClownGreeting();
   agentInstall?.hint.paint(home);
 }
 function context(takesFocus=true){
@@ -251,7 +266,8 @@ function restoreLauncher(){
   if(!launch)return;
   clearLaunchTimers();
   const {saved}=launch;
-  turns.pop();launch=null;home=true;if(!st.clown)cfg.title='';busy(false);status('');
+  work?.ended();
+  turns.pop();launch=null;home=true;if(!st.clown)chatName.reset(cfg,'');busy(false);status('');
   draftEditor.restore(saved);context();render();
 }
 function cancel(){restoreLauncher()}
@@ -266,11 +282,13 @@ function launchTurn(){
   timer=clock.after(()=>{
     if(fail||st.machine==='vps'){
       clearLaunchTimers();fail=false;
-      launch.phase='failed';t.launch='failed';render();$('retryLaunch').focus();return;
+      launch.phase='failed';t.launch='failed';work?.ended();render();$('retryLaunch').focus();return;
     }
     launch.phase='sending';render();
     timer=clock.after(()=>{
       clearLaunchTimers();delete t.launch;launch=null;busy(false);
+      // The name of a sample chat stands for its session, and it gets the name of the task now.
+      if(work){host.changed(window);chatTasks.take(work.number);endWork()}
       if(!cfg.synthetic&&!ask&&(!cfg.review||['home','draft','markdown','connect','starting','sending','fail'].includes(cfg.review.scene)))return recordedTurn(0,t);
       send(t.user,t);
     },slow?450:80);
@@ -287,15 +305,27 @@ function begin(){
   const saved=draftEditor.snapshot(),user=draftEditor.markdown().trim();
   draftEditor.clear();launchWith(user,saved);
 }
-// saved: the draft that comes back after a cancelled start. before: {error} of this start before the window started again.
+// The task that this chat starts to work on: {number, name, text, ended()}. The chat takes it when its agent is there. It
+// stays after a failed or cancelled start, because the user can send the same message again.
+let work;
+function startWork(given){
+  work=given;
+  window.addEventListener('pagehide',given.ended);
+  launchWith(given.text,{refs:[],text:given.text,start:given.text.length,end:given.text.length,attached:[]});
+}
+function endWork(){work?.ended();work=undefined}
+// saved: the draft that comes back after a cancelled start. before: {error, work} of this start before the window started again.
 function launchWith(user,saved,before){
+  if(before?.work)work={...before.work,ended(){}};
+  // The user wrote another message in place of the one about the task.
+  if(work&&!user.includes(work.number))endWork();
   launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
   home=false;
   // The next start of the window must not take the agent of another chat.
   st.from='user';
   // A clown has its name, and its folder is no place for other chats.
-  if(!st.clown){cfg.title=unnamedSession();if(!before)reportLaunch()}
+  if(!st.clown){cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);if(!before)reportLaunch()}
   context();
   if(!before?.error)return launchTurn();
   busy(true);failLaunch(before.error,before.isArchived);
@@ -404,7 +434,7 @@ function recentMenu(){
 }
 // A new chat continues a session of its own choices. A running one looks through the sessions of all agents.
 function searchSessions(){
-  if(home&&!launch&&!connecting)openSession.show();else searchAllSessions();
+  if(home&&!st.clown&&!launch&&!connecting)openSession.show();else searchAllSessions();
 }
 function searchAllSessions(){
   if(real)return searchStored();
@@ -438,6 +468,7 @@ async function resetName(){
 }
 function keepName(){
   renderCaption();
+  if(home&&st.clown)showClownGreeting();
   save();
   host.changed(window);
 }
@@ -678,23 +709,30 @@ if(panels&&(cfg.synthetic||real)){
     const {projects}=window.demo,found=samples?projects?.chats().find(({name})=>name===session):projects?.withSession({agent,session,machine:host.agents.machineOf(st.machine)});
     return found&&!found.gone?{name:found.name,open:()=>projects.select(found)}:undefined;
   };
+  // The project of a task. A window that does not know it takes the one of this chat.
+  const placeOf=({project_id:id})=>id?place=>(samples?place.name:window.demo.projects.sharedId(place.id))===id:undefined;
   chatTasks=require('tasks/index')({
     shared:parent.runner,button:$('taskButton'),panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
     source(){
       if(samples)return samples;
       const link=host.agents.on(st.machine);
-      return {key:host.agents.machineOf(st.machine)??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='tasks')run()})};
+      return {key:host.agents.machineOf(st.machine)??'',ask:request=>link.list(request),addressOf:session=>link.addressOf(session),watch:run=>link.watchWork(topic=>{if(!topic||topic==='tasks')run()})};
     },
     chat(){
       const item=window.frameElement?.topic;
       const around=[];
       for(let place=item?.parent;place;place=place.parent)if(place.type==='group')around.push({name:place.name,isPrivate:!!place.private,
         id:samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)});
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
+      const owner=item&&window.demo.projects?.ownerOf();
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
-      function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
+      function holderOf(name){return samples.tasks.find(({chat})=>chat?.session===name)?.chat}
+      function chatAgent(){return holderOf(item?.name)?.agent??st.harness}
     },
+    locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
+    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,
+    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,snapshot()),
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });
@@ -710,7 +748,9 @@ if(panels&&(cfg.synthetic||real)){
     for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
     return found;
   };
-  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:false});
+  // A private project makes all projects inside it private.
+  const isPrivate=place=>!!place&&(!!place.private||isPrivate(place.parent));
+  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:isPrivate(place)});
   const alone=()=>settingsSource.settings()?.personal_memory_without_project;
   const access={
     here(){
@@ -738,9 +778,8 @@ if(panels&&(cfg.synthetic||real)){
       return {key:machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
     },
     chat(){
-      const own=around();
       return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,
-        projects:own.map((place,at)=>({...describe(place),isPrivate:own.slice(at).some(place=>place.private)})),
+        projects:around().map(describe),
         allProjects:()=>projects()?.personalMemory.all().map(({project})=>describe(project))??[],clownIcon:id=>projects()?.clownIcon(id)};
     },
     isHidden:()=>!!window.frameElement?.hidden

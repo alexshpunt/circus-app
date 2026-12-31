@@ -50,8 +50,15 @@ module.exports = function createSamples() {
   const fullOf = task => ({...task,...briefOf(task),blocks:linked(task.blocks),blocked_by:linked(task.blocked_by),related:linked(task.related)});
   return Object.assign(samples,{
     key:'samples',
-    async ask({path}) {
+    addressOf:async session => session,
+    async ask({path,body}) {
       if (samples.status !== 200) return {status:samples.status,body:{error:'The sample has a fault'}};
+      if (path === '/tasks/take') {
+        const {chat} = find(body.number);
+        if (chat) return {status:409,body:{error:`“${chat.name}” works on ${body.number}. A task has one chat at most`}};
+        samples.changed(body.number,{status:'working',chat:{name:body.terminal,agent:'pi',session:body.terminal}});
+        return {status:200,body:fullOf(find(body.number))};
+      }
       const url = new URL(path,'http://samples'),number = url.pathname.split('/')[2];
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
       return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf))} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};

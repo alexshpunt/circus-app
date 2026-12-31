@@ -1,17 +1,19 @@
 // The tasks in one chat: the tab of the side panel, the button in the head of the chat and the steps above the message field.
 const createClient = require('tasks/client');
 const createView = require('tasks/view');
+const createStart = require('tasks/start');
 const {planOf,wholeOf} = require('tasks/words');
 
 /**
- * shared: an object that all chats of the window have in common. source(): where this chat has its tasks, {key, ask, watch},
- * see tasks/client.js. chat(): {name, agent, session, around, isFar, isClown} of this window. around: the projects around
+ * shared: an object that all chats of the window have in common. source(): where this chat has its tasks, {key, ask, watch,
+ * addressOf}, see tasks/client.js. chat(): {name, agent, session, owner, around, isFar, isClown} of this window. owner: {name, agent,
+ * session} of the chat that this one helps. around: the projects around
  * the chat as {id, name, isPrivate}, the nearest one first, with the IDs of Circus Core. The views get {project, projectName} of
  * the one with the tasks of the chat in its place. button: in the head of the chat. paintSteps(): draws the row above the message field again.
  * kept: {get(), set(number)}, the last task of the chat. isHidden(): the user does not see this chat.
- * For the other needs see tasks/view.js.
+ * locks, openChat and toast: see tasks/start.js. For the other needs see tasks/view.js.
  */
-module.exports = function startTasks({shared,source,chat:chatOfWindow,button,paintSteps,kept,isHidden,...needs}) {
+module.exports = function startTasks({shared,source,chat:chatOfWindow,button,paintSteps,kept,isHidden,locks,openChat,toast,...needs}) {
   const {clients,chats} = shared.tasks ??= {clients:new Map(),chats:new Set()};
   const listeners = new Set(),made = new Set();
   let client,leave,own = [],askedFor,isLate = false,plan = '',lastPlace = '';
@@ -41,20 +43,34 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
     const last = client.get(kept.get());
     return last && !client.isOpen(last) ? last : undefined;
   }
-  const stepsOf = task => client.full(task.number)?.todo ?? [];
-  const steps = () => {
-    const task = client.ofChat(chat());
-    return task ? stepsOf(task) : own;
-  };
+  /** The steps of the chat go into the task that it takes. Until the page has read this task, it shows them as they were. */
+  const steps = () => client.full(client.ofChat(chat())?.number)?.todo ?? own;
+  /** The task for the row above the message field: that of the chat, or else that of its owner. */
+  function taskOfRow() {
+    const me = chat(),task = client.ofChat(me);
+    if (task) return {number:task.number,title:task.title,open:() => view.show()};
+    const theirs = me.owner && client.ofChat(me.owner);
+    return theirs && {number:theirs.number,title:theirs.title,owner:me.owner.name,open:() => view.openTask(theirs.number)};
+  }
+  function planOfRow() {
+    const all = steps(),task = client.ofChat(chat());
+    // The list has the count before the page has read the steps.
+    const note = all.length || task?.steps[1] ? '' : 'No steps yet';
+    return {...planOf(all),note,isOnlyHere:!taskOfRow()};
+  }
   function changed() {
     // A chat behind another one reads its steps when it comes to the front.
     if (isHidden()) return void (isLate = true);
     isLate = false;
     const me = chat(),task = client.ofChat(me);
     if (task) {
-      own = [];
       if (kept.get() !== task.number) kept.set(task.number);
-      if (!client.isFresh(task.number)) client.load(task.number).then(paint,() => {});
+      const read = () => {
+        own = [];
+        paint();
+      };
+      if (client.isFresh(task.number)) own = [];
+      else client.load(task.number).then(read,() => {});
     } else {
       const asked = askedFor = client.ownSteps(me).then(found => {
         if (asked !== askedFor) return;
@@ -74,7 +90,7 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
       button.title = 'Task of this chat: ' + name;
       button.setAttribute('aria-label',button.title);
     }
-    const next = JSON.stringify(steps());
+    const next = JSON.stringify([planOfRow(),taskOfRow()]);
     if (next !== plan) {
       plan = next;
       paintSteps();
@@ -83,7 +99,8 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
   }
   connect();
   chats.add(connect);
-  const view = createView({...needs,chat,client:() => client,mine,ownSteps:() => own,subscribe:listener => listeners.add(listener)});
+  const start = createStart({client:() => client,machine:() => source().key,locks,openChat,toast});
+  const view = createView({...needs,start,chat,client:() => client,mine,ownSteps:() => own,subscribe:listener => listeners.add(listener)});
   button.onclick = () => view.show();
   window.addEventListener('pagehide',() => {
     leave();
@@ -99,8 +116,12 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
   setTimeout(changed);
   return {
     show:view.show,
-    /** The steps as plans for the row above the message field. The own plan of the agent shows only without them. */
-    plans:() => plan && plan !== '[]' ? [planOf(steps())] : [],
+    /** This chat gets the task. Fails when another one has it. */
+    take:number => client.take(number,chat().session),
+    /** The steps as a plan for the row above the message field, also without steps. The own plan of the agent shows only without them. */
+    plan:planOfRow,
+    /** {number, title, owner, open()} for this row. owner: the name of the chat that has the task, if this one helps it. */
+    task:taskOfRow,
     /** The chat got its session, another machine, another project or another name. */
     moved() {
       connect();

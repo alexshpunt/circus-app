@@ -140,6 +140,9 @@
   "plan/progress": [
     "../../plan/progress.js"
   ],
+  "plan/done": [
+    "../../plan/done.js"
+  ],
   "plan/rows": [
     "../../plan/rows.js"
   ],
@@ -199,6 +202,9 @@
   ],
   "below-button": [
     "../../below-button.js"
+  ],
+  "clowns/built-in": [
+    "../../clowns/built-in.js"
   ],
   "clowns/client": [
     "../../clowns/client.js"

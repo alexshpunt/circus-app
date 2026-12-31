@@ -2,21 +2,18 @@ using System.Text.Json;
 
 namespace Circus;
 
-/// <summary>Connects the updates with the windows: shows their state, and restarts the app when nothing is lost.</summary>
+/// <summary>Connects the updates with the windows: shows their state, and installs one when the user asks.</summary>
 internal sealed class UpdateControl : IDisposable
 {
-    static readonly TimeSpan PauseCheck = TimeSpan.FromSeconds(3);
-
     readonly Updates updates;
     readonly Preview preview;
     readonly Func<IEnumerable<SessionWindow>> findWindows;
-    readonly System.Windows.Forms.Timer pauses = new() { Interval = (int)PauseCheck.TotalMilliseconds };
     readonly string? startedEvent;
     bool pageStarted, watcherStarted, restarting;
 
-    /// <summary>The place of the window that must open again, after the user or a pause asked for a restart.</summary>
+    /// <summary>The place of the window that must open again, after the user asked for a restart.</summary>
     public string? RestartPlace { get; private set; }
-    public object State => updates.State;
+    public object State => updates.StateWith(preview.NextCommit);
     /// <summary>Whether the installer still waits for the sign that this build works.</summary>
     public bool InstallerWatches => startedEvent != null && !(pageStarted && watcherStarted);
 
@@ -31,10 +28,14 @@ internal sealed class UpdateControl : IDisposable
         preview.AppMessage += (name, value) => ui.Post(_ => TakeAppMessage(name, value), null);
 
         updates = new Updates(options.Updates);
-        updates.Changed += () => { foreach (var window in findWindows()) window.Post(updates.State); };
-        pauses.Tick += async (_, _) => await InstallInPause();
-        pauses.Start();
+        updates.Changed += TellState;
+        preview.NextChanged += () => ui.Post(_ => TellState(), null);
         _ = updates.Check();
+    }
+
+    void TellState()
+    {
+        foreach (var window in findWindows()) window.Post(State);
     }
 
     /// <summary>A page asks to look for a new build or to install the one that is ready.</summary>
@@ -47,26 +48,17 @@ internal sealed class UpdateControl : IDisposable
             return;
         }
 
-        if (!updates.IsReady)
+        if (!updates.IsReady && preview.NextCommit == null)
         {
-            window.Post(updates.State);
+            window.Post(State);
             return;
         }
 
         var losses = message.GetProperty("confirmed").GetBoolean() ? [] : await FindLosses();
         if (losses.Length > 0) window.Post(new { type = "update_losses", losses });
-        else await Restart();
-    }
-
-    async Task InstallInPause()
-    {
-        // With another copy the restart would install nothing, and the next pause would restart again.
-        if (!updates.IsReady || restarting || Installer.AnotherCopyRuns()) return;
-        var windows = findWindows().ToArray();
-        if (windows.Any(window => window.UserWorksHere())) return;
-        // Without an answer of a page the user decides when to restart.
-        foreach (var window in windows) if (await window.FindLosses() is not []) return;
-        await Restart();
+        else if (updates.IsReady) await Restart();
+        // A new page alone needs no restart. The windows load it and get the state again.
+        else preview.ShowNext();
     }
 
     async Task<string[]> FindLosses()
@@ -74,7 +66,7 @@ internal sealed class UpdateControl : IDisposable
         var losses = new List<string>();
         foreach (var window in findWindows().ToArray())
             losses.AddRange(await window.FindLosses() ?? [$"The window “{window.Text}” does not answer, so its drafts can be lost."]);
-        if (Installer.AnotherCopyRuns())
+        if (updates.IsReady && Installer.AnotherCopyRuns())
             losses.Add("The update is not installed, because another copy of Circus is open. Close that copy first.");
         return [.. losses];
     }
@@ -126,7 +118,6 @@ internal sealed class UpdateControl : IDisposable
 
     public void Dispose()
     {
-        pauses.Dispose();
         updates.Dispose();
     }
 }

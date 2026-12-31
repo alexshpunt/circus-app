@@ -1,6 +1,6 @@
 // Finds the works in the folders of a user. A project is a folder with this field in its package.json:
 //   "creativeStudio": {"kind": "anim", "files": "animations"}
-// kind: anim, 3d, 2d or sound, which is also the folder of its viewer in viewers/. files: the folder with the scripts of the works.
+// kind: anim, motion, 3d, 2d or sound, which is also the folder of its viewer in viewers/. files: the folder with the scripts of the works.
 import {execFile} from 'node:child_process';
 import {readFile,readdir,stat} from 'node:fs/promises';
 import {constants,homedir,setPriority} from 'node:os';
@@ -15,6 +15,8 @@ const eachScript = scripts => scripts.map(path => ({name:baseName(path),scripts:
 /** The works in a list of scripts without ".js": {name, scripts}. name: what the viewer calls it. scripts: the main one first. */
 const KINDS = {
   anim:eachScript,
+  // The SVG viewer uses the path from animations/, not just the file name.
+  motion:scripts => scripts.map(path => ({name:path,scripts:[path]})),
   sound:eachScript,
   // figure/head belongs to figure.
   '3d':scripts => scripts.filter(path => !scripts.some(other => path.startsWith(other + '/')))

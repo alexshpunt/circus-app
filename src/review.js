@@ -46,7 +46,7 @@ window.demo={
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
-  openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow:extensions.meetWindow,updates,
+  openSettings:id=>appSettings.open(id),pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow(halves){extensions.meetWindow(halves);markHome()},updates,
   // With the tree, one troupe serves the rows and the chat. The tree comes later than the chat, so that of the chat has to
   // stop then. Two motions of one icon also cost much more: the browser draws the whole page again for each frame.
   perform:paused=>agentTurn.perform(paused||!!window.demo.projects),
@@ -67,14 +67,14 @@ window.demo={
   // The window shows this chat from now on.
   comeToFront,
   // With what the user typed in the views of extensions and in a question of the agent.
-  draft:()=>({...(launch?{...launch.saved,...(launch.phase==='failed'&&{waits:{text:turns.at(-1).user,error:launch.error,isArchived:launch.isArchived}})}:real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
-  // waits: {text, error} of a message that no agent has yet, because the login is missing or the agent did not start.
+  draft:()=>({...(launch?{...launch.saved,...(launch.phase==='failed'&&{waits:{text:turns.at(-1).user,error:launch.error,isArchived:launch.isArchived,work:work&&{number:work.number,name:work.name}}})}:real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
+  // waits: {text, error, work} of a message that no agent has yet, because the login is missing or the agent did not start.
   // isArchived: the user can look at the chat there, and nothing goes out.
   restoreDraft({fields,answer,waits,...draft},isArchived){
     extensions.restore(fields);agentTurn.form.restore(answer);
     if(waits&&real&&home)launchWith(waits.text,draft,isArchived?{error:'The chat was in the archive',isArchived:true,...waits}:waits);
     else draftEditor.restore(draft);
-  },startWith,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
+  },startWith,startWork,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);

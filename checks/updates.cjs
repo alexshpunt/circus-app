@@ -86,6 +86,19 @@ async function checkApp(browser) {
   assert.equal(await fact('ready'),'0.1.8 (bbbbbbb)');
   await settings.locator('[data-do=install]').click();
   assert.deepEqual((await asked()).at(-1),{do:'install',confirmed:false});
+
+  // A new interface needs no restart, and the words say so.
+  await tell({ready:{version:'',commit:'cccccccccccc',isPage:true}});
+  assert.equal(await fact('ready'),'New interface (ccccccc)');
+  assert.equal(await settings.locator('[data-do=install]').innerText(),'Update');
+  assert.match(await button(page).getAttribute('title'),/new interface.*agents work on/i);
+  await button(page).click();
+  assert.equal(await button(page).innerText(),'Updating…');
+  await refuse(['Files are lost']);
+  assert.match(await dialog.innerText(),/Update Circus now\?/);
+  assert.doesNotMatch(await dialog.innerText(),/restart/i);
+  await dialog.getByRole('button',{name:'Update'}).click();
+  assert.deepEqual((await asked()).at(-1),{do:'install',confirmed:true});
   await page.close();
 }
 
