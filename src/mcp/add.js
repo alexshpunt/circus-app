@@ -1,11 +1,25 @@
 // Below the list of servers: a form for a new one, and the servers that the agents already have.
+const COMMON_PARTS = ['mcp','www','api','com','app','dev','io','org','net'];
+const RUNNERS = /^(npx|uvx|node|docker|run|-.*)$/;
+
+/** The name in https://mcp.example.com/mcp is example. */
+function nameFromUrl(address) {
+  const host = address.replace(/^https?:\/\//,'').split(/[/:?]/)[0];
+  return host.split('.').find(part => !COMMON_PARTS.includes(part)) ?? '';
+}
+/** The name in npx -y @scope/mcp-server-example@latest is example, and the one in npx @example/mcp too. */
+function nameFromCommand(command) {
+  const program = command.split(/\s+/).find(word => !RUNNERS.test(word)) ?? '';
+  const parts = program.replace(/@[\w.]+$/,'').split('/').filter(part => part !== 'mcp');
+  return parts.at(-1)?.replace(/^@|-?mcp-?|-?server-?/g,'') ?? '';
+}
+const nameFrom = address => /^https?:/.test(address) ? nameFromUrl(address) : nameFromCommand(address);
+
 module.exports = function createAddServer({servers,names,harnessIcon,esc,added}) {
   const box = document.createElement('div');
   box.className = 'mcp-add';
-  let open = '',shown;
-  const nameFrom = address => /^https?:/.test(address)
-    ? address.replace(/^https?:\/\//,'').split(/[/:?]/)[0].split('.').filter(part => !['mcp','www','api','com','app','dev','io','org','net'].includes(part))[0] ?? ''
-    : (address.split(/\s+/).filter(word => !/^(npx|uvx|node|docker|run|-.*)$/.test(word))[0] ?? '').replace(/@[\w.]+$/,'').split('/').filter(part => part !== 'mcp').at(-1)?.replace(/^@|-?mcp-?|-?server-?/g,'') ?? '';
+  // ownName: the user typed the name, so the address does not change it.
+  let open = '',shown,ownName = false;
   const choices = () => servers.found().map(({key,name,address,agents,is_there:isThere}) => `<li><label class="settings-switch"><input type="checkbox" name="server" value="${esc(key)}"${isThere ? ' disabled' : ''}>
     <span class="mcp-found"><span>${esc(name)}</span><span class="mcp-text">${isThere ? 'Already in the list' : esc(address)}</span></span>
     <span class="mcp-from" title="In the settings of ${agents.map(id => names[id]).join(' and ')}">${agents.map(id => `<span class="ico">${harnessIcon(id)}</span>`).join('')}</span></label></li>`).join('');
@@ -30,6 +44,7 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
     // The page draws again after each change of a server. The focus and the place of the page stay then.
     if (name === open && html === shown) return;
     open = name;
+    ownName = false;
     box.innerHTML = shown = html;
     if (!focus) return;
     (box.querySelector('input:not(:disabled)') ?? box.querySelector('button')).focus();
@@ -44,7 +59,6 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
     event.stopPropagation();
     draw('',true);
   });
-  let ownName = false;
   box.addEventListener('input',({target}) => {
     const {form} = target;
     if (open === 'import') {
@@ -63,7 +77,6 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
     button.disabled = true;
     try {
       const id = await work();
-      ownName = false;
       draw('');
       added(id);
     } catch (error) {

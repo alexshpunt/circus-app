@@ -69,9 +69,18 @@ async function check(browser, width, theme) {
   await press('Enter');
   await stateOf('docs','Needs a login');
   await mcp.getByRole('button',{name:'Add a server…'}).click();
+  await field('name').fill('mine');
   await press('Escape');
   assert.equal(await mcp.locator('form').count(),0);
   assert.ok(await app.locator('#settings').isVisible(),'Escape closed the settings too');
+
+  // The name follows the address again after a form that the user closed.
+  await mcp.getByRole('button',{name:'Add a server…'}).click();
+  for (const command of ['npx -y @scope/mcp-server-example@latest','npx @example/mcp']) {
+    await field('address').fill(command);
+    assert.equal(await field('name').inputValue(),'example');
+  }
+  await press('Escape');
 
   // A change of a server leaves the focus on the button below the list.
   const more = mcp.getByRole('button',{name:'Add a server…'});
