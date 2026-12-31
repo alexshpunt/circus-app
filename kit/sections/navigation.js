@@ -65,6 +65,17 @@ section('navigation','Navigation','The window frame, the sidebar and the side pa
     return `<nav class="finding" style="width:300px;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:6px;overflow:hidden"><div id="found"><div class="entry project" ${sidebar.projectStyle(sidebar.projectAppearance({appearance:{icon:'Planet',color:'Violet'}}))}><div class="row group plain">${sidebar.projectIcon(sidebar.projectAppearance({appearance:{icon:'Planet',color:'Violet'}}))}<span class="name">Product launch</span></div><div class="children">${
       found('Pricing page','codex','',quote('Agent','The <mark>trial</mark> buttons show the next step.')+quote('You','How long is the <mark>trial</mark>?')+'<button class="rest">3 more in this chat</button>')+found('Old prices','claude','Archive',quote('Step','grep <mark>trial</mark> prices.md'))}</div></div><div class="empty">This computer was not searched: The disk is full. <button class="again">Try again</button></div></div></nav>`;
   }},
+  {id:'breadcrumbs',name:'Breadcrumbs',note:'What a chat or a page belongs to, the outermost first. A press on a name goes there. The icon of Fork says that the next one is a copy. Without room the names get shorter, and then they go into the list behind the dots.',html:()=>row(
+    state('Helper','<div data-way="helper"></div>'),state('Copy','<div data-way="copy"></div>'),state('A place in Memory','<div data-way="memory"></div>'),state('Little room','<div data-way="narrow" style="width:90px"></div>')),
+    setup:root=>{
+      const open=()=>{},ways={helper:[{name:'Backend'},{name:'Retry tests'}],copy:[{name:'Payments',copy:'Copy of Payments'}],memory:[{name:'Development'},{name:'Pricing'}],narrow:[{name:'Backend'},{name:'Retry tests'},{name:'Payment logs'}]};
+      for(const box of root.querySelectorAll('[data-way]')){
+        const kind=box.dataset.way,way=require('breadcrumbs').createBreadcrumbs({Pop:{open(){}},leads:kind!=='memory'});
+        way.show(ways[kind].map(part=>({title:'Open '+part.name,open,...part})));
+        box.append(way.element);
+        way.fit();
+      }
+    }},
   {id:'chat-card',name:'Chat in the sidebar',sheet:'sidebar',note:'Hover shows the cross: one press stops the agent and sends the chat to the archive of its project.',html:()=>nav(chat('Agent icon','claude')+chat('Own icon and color','pi',{look:'Lightbulb',tint:projectColors.Amber})+chat('Current chat','codex',{current:true})+chat('A long name that does not fit into the row of the sidebar','antigravity'))},
   {id:'chat-states',name:'States of an agent',sheet:'sidebar',note:'The card itself shows the state, with no marks next to it. Warm light calls you and blinks softly until you act. Red tells of a failure, blinks three times and stays lit. Green tells that the agent finished its task. A working icon performs, one that waits for you jumps with pauses, a silent one stands still and leans, a sleeping one is gray. A word appears only when you have to know something. Hover repeats every state in words.',html:()=>nav(
     chat('Working','codex',{state:'working'})+chat('Working too','pi',{state:'working'})+chat('Asks something','claude',{state:'needs'})+chat('Stopped with an error','claude',{state:'failed'})

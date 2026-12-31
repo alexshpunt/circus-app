@@ -66,7 +66,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 /* A new chat has no text yet, and here the panel takes the place of the text. */
 .home #main :is(#actToggle,#chatOptions,#findChat),#main.split.compact-pane :is(#chatOptions,#findChat,#restoreChat) {display:none}
 /* Two buttons with 2px of room each stand 4px apart. */
-:is(#ownerButton,#taskButton,#giveBack,#restoreChat):not([hidden]) ~ #findChat,
+:is(#giveBack,#restoreChat):not([hidden]) ~ #findChat,
 :is(#findChat + #chatOptions,#chatOptions + #actToggle) {margin-left:-4px}
 #main.split:not(.compact-pane) #chatHeader {padding-right:calc(var(--edge-gap) - 2px)}
 .home #main .dockwrap {top:calc(var(--bar-height) * var(--caption-scale,1))}
@@ -92,7 +92,7 @@ body:not(.home) #main.expanded:not(.compact-pane) {grid-template-columns:fit-con
   grid-column:1/-1;justify-self:start;width:calc(100% - var(--right-size) - 1px);
 }
 /* Next to the name, the button that closes the panel would look like a button of the chat. The arrows lead back. */
-#main.expanded:not(.compact-pane) :is(#ownerButton,#taskButton,#giveBack,#chatOptions,#findChat,#restoreChat,#closePane) {display:none}
+#main.expanded:not(.compact-pane) :is(#chatOrigin,#giveBack,#chatOptions,#findChat,#restoreChat,#closePane) {display:none}
 /* The tabs of the window over the name can need more room than the name. */
 .tabbed #main.expanded:not(.compact-pane) #paneTitle {flex:0 1 auto;width:var(--chats-width,auto)}
 #main.expanded:not(.compact-pane) #chatLook {width:352px}

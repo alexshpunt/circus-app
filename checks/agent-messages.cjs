@@ -128,7 +128,7 @@ async function theHelper(page,{woken}) {
   await woken.first().hover();
   await woken.first().getByTitle('Go to Retry tests').click();
   const app = appOf(page);
-  await app.locator('#ownerButton',{hasText:'Helper of Backend'}).waitFor();
+  await app.locator('#chatOrigin button:visible',{hasText:'Backend'}).waitFor();
   const task = app.locator('#chat .hc');
   await task.getByText('Backend',{exact:true}).waitFor();
   assert.match(await task.locator('summary').innerText(),/gave the task/);

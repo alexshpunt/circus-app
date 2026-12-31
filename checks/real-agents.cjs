@@ -553,7 +553,7 @@ const scenarios = {
       await app.getByRole('menuitem',{name:'Start work'}).click();
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
       await chat.answered('I count the plates.');
-      await app.locator('#taskButton').filter({hasText:number}).waitFor();
+      await app.locator('#plans .plan-task').filter({hasText:number}).waitFor();
     };
     /** The agent that has the task now: its address and what it reads. */
     const holder = async () => {
