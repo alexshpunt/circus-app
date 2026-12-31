@@ -2,7 +2,7 @@
 
 Build the page with `node src/build.mjs`, and open `prototype.html` from the root of the checkout in a browser. It works offline without an install. In this file agents, commands, machines and voice calls are simulated. No command displayed in the chat runs.
 
-The Windows app **Circus Prototype** shows the same page with its sidebar. Run `bash windows/install.sh prototype` in WSL once. The app then follows `develop` by itself: it loads each new page within a minute and keeps the open chat. It can stand next to the other apps and never reaches a real agent.
+The Windows app **Circus Prototype** is another page: it opens [each state of the program](./states.md) in the page of the real app.
 
 For live reload, run this from the root of the repository:
 

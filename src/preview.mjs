@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { preview, watchPreview } from './live.mjs';
+import { preview, statesPreview, watchPreview } from './live.mjs';
 import { liveRoutes } from './real/routes.mjs';
 const clients = new Set();
 // The port 0 takes a free one.
@@ -23,11 +23,12 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
     clients.add(res); notify(res); res.on('close', () => clients.delete(res)); return;
   }
-  if (req.url !== '/' && req.url !== '/prototype.html') return res.writeHead(404).end();
+  const page = {'/':preview,'/prototype.html':preview,'/states':statesPreview}[req.url];
+  if (!page) return res.writeHead(404).end();
   try {
-    const html = await preview();
+    const html = await page();
     res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
-    res.end(html.replace('</body>', () => script.replace('REVISION', revision) + '</body>'));
+    res.end(html.replace(/<\/body>(?![\s\S]*<\/body>)/, () => script.replace('REVISION', revision) + '</body>'));
   } catch { res.writeHead(503).end('Preview unavailable'); }
 }).listen(wanted,'127.0.0.1',() => {
   ({port} = server.address());

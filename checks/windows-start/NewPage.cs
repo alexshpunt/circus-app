@@ -11,7 +11,8 @@ internal static partial class Check
     static readonly TimeSpan Quiet = TimeSpan.FromSeconds(12), AnswerLimit = TimeSpan.FromSeconds(20);
     const string PageName = "document.querySelector('meta[name=check]')?.content";
 
-    const string HasProjects = "[...frames.keys()].some(frame => frame.projects)";
+    // The page of the prototype opened the program in a state. The state plays the Windows app and the agents itself.
+    const string ShowsState = "document.body.dataset.state === 'open' && document.getElementById('stage').contentWindow.isState";
 
     static async Task TakeNewPage(int port, PagesOfWatcher pages)
     {
@@ -29,10 +30,9 @@ internal static partial class Check
 
     static async Task FollowPages(int port, PagesOfWatcher pages)
     {
-        await WaitFor(port, $"{PageName} === 'first' && {HasProjects}");
-        if (!await IsTrue(port, "!runner.agents && !runner.updates")) throw new InvalidOperationException("The prototype has real agents or updates.");
+        await WaitFor(port, $"{PageName} === 'first' && {ShowsState}");
         pages.Offer();
-        await WaitFor(port, $"{PageName} === 'second' && {HasProjects}");
+        await WaitFor(port, $"{PageName} === 'second' && {ShowsState}");
     }
 
     /// <summary>The program without the data of an earlier start.</summary>

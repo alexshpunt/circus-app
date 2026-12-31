@@ -11,7 +11,7 @@ node src/build.mjs --check  # refuses a second version of shared elements
 
 No page is in Git. The Windows build embeds `windows/app.html` for Circus, `windows/app-development.html` for Circus Dev and `windows/app-prototype.html` for Circus Prototype. [The command of the checks](#checks) builds them first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
 
-`node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
+`node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
 Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window.
 
@@ -100,6 +100,7 @@ node checks/run.mjs all --jobs 8           # all checks
 node checks/run.mjs embeds --delay 150     # each message of the host comes 150 ms later
 node checks/run.mjs embeds --slow 6        # the page gets a sixth of a processor
 node checks/run.mjs embeds --times 20      # twenty times
+node checks/states.mjs                     # opens each state of the program, see states.md
 ```
 
 Use `changed` for your work. CI runs all checks, so do not run them all by hand.

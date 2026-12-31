@@ -20,6 +20,9 @@
   "tasks/view": [
     "../../tasks/view.js"
   ],
+  "tasks/filter": [
+    "../../tasks/filter.js"
+  ],
   "tasks/list": [
     "../../tasks/list.js"
   ],
