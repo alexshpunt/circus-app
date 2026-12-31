@@ -12,7 +12,7 @@ const EVENTS = ['entries','draft','terminals','recording','conversation','answer
  */
 module.exports = function createApi(own,{host,parts,guard,showView,blocks,footers,answerEntries,draft,followWindow}) {
   const {name} = own.extension,{chat,kit,repaint} = host;
-  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows,shownFiles} = parts;
+  const {panel,webPages,links,settings,chatOptions,pages,comments,fileKinds,messageParts,messageTools,passwords,transcription,agents,profiles,databases,isSample,addAnnotator,menuRows,shownFiles,fileFilters} = parts;
   // The comments that the extension asked for, and those on the web page of a tab: {tab: {comments, name, connected(page)}}.
   let kinds = 0,views = 0,ownComments;
   const pageComments = new WeakMap();
@@ -205,6 +205,18 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       const own = guard(list);
       shownFiles.add(own);
       undo(() => shownFiles.delete(own));
+    },
+    /**
+     * Adds a filter to Files: a button next to its search shows only these files, in their folders. The tree also gives them
+     * a look of their own. name: such as Assets. icon: SVG of the button. files() returns [{path, name, kind, icon, place}].
+     * path: as in the tree of the project. name: in place of the file name. kind: words behind it, such as Sound. icon: SVG.
+     * place: the path where the filter shows it, by default its own. note(): what the empty list says. Returns {update(),
+     * show()}. update(): files() gives something else now. show() opens Files with this filter in a wide panel.
+     */
+    addFileFilter({name,icon,files,note = () => 'No files'}) {
+      const {update,show,remove} = fileFilters.add({name,icon,files:guard(files),note:guard(note)});
+      undo(remove);
+      return {update,show};
     },
     /** Adds CSS to the chat. */
     addStyles(text) {

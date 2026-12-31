@@ -64,7 +64,7 @@ exports.createBreadcrumbs = ({Pop,leads = false} = {}) => {
     },
     /** The names get shorter first. Then the outermost ones go into the list. */
     fit() {
-      if (!element.clientWidth && !more.clientWidth) return;
+      if (!element.getClientRects().length) return;
       for (let count = 0; count <= parts.length; count++) {
         fold(count);
         if (!isTight()) return;

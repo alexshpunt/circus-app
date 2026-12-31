@@ -4,7 +4,6 @@ const {create,button} = require('memory/dom');
 const createPages = require('memory/page');
 const {createTree} = require('files/tree');
 const createTreePlace = require('files/tree-place');
-const {chevron} = require('chevron');
 
 // The least width of the panel that has room for the tree next to the page, as in Files.
 const TREE_ROOM = 660;
@@ -19,7 +18,7 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
   root.setAttribute('aria-label','Memory');
   root.innerHTML = `<div class="review-head"><div class="review-bar"><button type="button" class="icon-button" data-back title="Back to the place before" aria-label="Back">${require('back-icon')}</button>
     <button type="button" class="icon-button" data-home title="Go to the tree of the memory" aria-label="Home">${icon('home')}</button>
-    <button type="button" class="files-toggle review-file" aria-expanded="false" title="The tree of the memory">${icon('memory')}<span></span>${chevron()}</button></div></div>
+    <button type="button" class="files-toggle icon-button" aria-expanded="false" title="The tree of the memory" aria-label="The tree of the memory">${icon('memory')}</button></div></div>
     <div class="memory-state" hidden></div>
     <div class="changes-view"><nav class="file-tree" aria-label="Memory" hidden></nav><div class="review-stage"><div class="memory-page" tabindex="0"></div></div></div>`;
   documents.append(root);
@@ -112,7 +111,6 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     if (!isReady) return drawState(known);
     tree.setRows(rows);
     if (current) {
-      toggle.children[1].textContent = pages.nameOf(current);
       const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,isSwitch = !!document.activeElement.closest('.memory-permission'),top = page.scrollTop;
       page.replaceChildren(...pages.draw(current));
       page.scrollTop = isMoved ? 0 : top;

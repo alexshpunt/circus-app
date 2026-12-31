@@ -280,6 +280,27 @@ async function wayOfHelper(page, app) {
   await page.keyboard.press('Escape');
   await page.setViewportSize(size);
   await parts.filter({hasText:'Owner'}).waitFor();
+  await tabsStay(page,app);
+}
+// The breadcrumbs of two chats in one group are not the same, and still no tab moves.
+async function tabsStay(page, app) {
+  const tab = name => page.locator('.chat-tab',{hasText:name}),places = () => page.locator('.chat-strip:visible .chat-tab').evaluateAll(all => all.map(one => Math.round(one.getBoundingClientRect().left)));
+  const card = await page.locator('#projects .row.topic',{has:page.locator('.name',{hasText:/^Owner$/})}).first().locator('.name').boundingBox(),area = await page.locator('.panes').boundingBox();
+  await page.mouse.move(card.x + 5,card.y + card.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(card.x + 15,card.y + card.height / 2 + 4);
+  await page.mouse.move(area.x + area.width / 2,area.y + area.height / 2,{steps:4});
+  await page.mouse.up();
+  await tab('Owner').waitFor();
+  await app.locator('#chatOrigin').waitFor({state:'hidden'});
+  const before = await places();
+  await tab('Deeper').getByRole('tab').click();
+  const way = app.locator('#chatOrigin');
+  await way.getByText('Scout',{exact:true}).waitFor();
+  assert.deepEqual(await places(),before);
+  const [names,strip] = [await way.boundingBox(),await page.locator('.chat-strip:visible').boundingBox()];
+  assert.ok(names.x >= strip.x + strip.width,'the breadcrumbs stand after the tabs');
+  await shot(page,'levels-tabs');
 }
 
 // An agent closes its helpers for good.

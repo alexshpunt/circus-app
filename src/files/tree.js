@@ -52,28 +52,33 @@ function artifactRows(files) {
 }
 
 const ownColors = require('own-colors');
-function rowHtml(row,{composerIcon,fileFate,esc}) {
+function rowHtml(row,{composerIcon,fileFate,esc,lookOf}) {
   const place = `role="treeitem" tabindex="-1" aria-level="${row.parents.length + 1}" style="--level:${row.parents.length}"`;
   if (row.all) return `<button class="tree-row" ${place}>${composerIcon('file')}<bdi>${esc(row.name)}</bdi></button>`;
-  const folder = row.within ? `<small>${esc(row.within)}</small>` : '';
+  const look = row.file && !row.folder && lookOf?.(row.path);
+  const folder = look && !row.within ? `<small class="tree-kind"><span>${esc(look.kind)}</span></small>` : row.within ? `<small>${esc(row.within)}</small>` : '';
   if (row.folder) return `<button class="tree-row" ${place} aria-expanded="true" title="${esc(row.title ?? row.path)}">${row.icon ?? composerIcon('folder')}<bdi>${esc(row.name)}</bdi>${chevron()}${folder}</button>`;
-  return `<button class="tree-row" ${place} title="${esc(row.title ?? row.path)}">${row.icon ? row.icon : fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
+  return `<button class="tree-row" ${place} title="${esc(row.title ?? row.path)}">${look ? `<span class="ico" aria-hidden="true">${ownColors(look.icon)}</span>` : row.icon ? row.icon : fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(look ? look.name : row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
 }
 
 // `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
 // A row can bring its own `icon`, `title` and a note `within`. A folder with a `file` has a page, which
 // opens while opensFolders() says so.
+// `filters` are those of files/filters.js, and fileAt(path) gives the file for a path that they name.
 // With `source` the rows come from a disk (files/disk-tree.js): each folder when it opens, and a search as a list of its own.
-function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true}) {
-  element.innerHTML = `<input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false">
+function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true,filters,fileAt}) {
+  element.innerHTML = `<div class="tree-head"><input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false"></div>
     <div class="tree-rows" role="tree" aria-label="${label}"></div>
     <p class="tree-empty" hidden></p>`;
-  const [filter,list,empty] = element.children;
+  const [head,list,empty] = element.children,[filter] = head.children;
   // The page shows only the chosen file, or all of them. Then the current file is the one at its top.
   let currentFile, marked = false, chosenFile, countOf = () => 0;
   // The rows of a search on the disk stand in place of the tree.
   let found = null, search;
-  const view = () => found || rows;
+  // only: the name of the filter in use. It can come later than its name. kept: its rows, and works: what they show.
+  let only,kept = null,works = '';
+  const buttons = new Map();
+  const base = () => kept || rows,view = () => found || base();
   // A file can stand in Artifacts and in the project. The row that the user pressed stands for it, else that of the project.
   let pressed;
   const inArtifacts = row => !!(row?.group || row?.parents[0]?.group);
@@ -88,9 +93,10 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     const focused = view().find(row => row.element && row.element === document.activeElement),top = list.scrollTop;
     const fresh = view().filter(row => !row.element);
     const box = document.createElement('div');
-    box.innerHTML = fresh.map(row => rowHtml(row,{composerIcon,fileFate,esc})).join('');
+    box.innerHTML = fresh.map(row => rowHtml(row,{composerIcon,fileFate,esc,lookOf:filters?.lookOf})).join('');
     [...box.children].forEach((child,index) => {
       fresh[index].element = child;
+      fresh[index].look = lookKey(fresh[index]);
       fresh[index].open ??= !folded;
     });
     list.replaceChildren(...view().map(row => row.element));
@@ -98,9 +104,59 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     focused?.element.focus({preventScroll:true});
     showCounts();
   }
+  const lookKey = ({file,folder,path}) => {
+    const look = file && !folder && filters?.lookOf(path);
+    return look ? look.name + look.kind : '';
+  };
+  /** The rows of a filter: its files in their folders, all of them open. */
+  function rowsOfFilter(files) {
+    const next = rowsOf(files.map(file => ({path:file.place ?? file.path,own:file.path})),{all:false});
+    for (const row of next) {
+      if (row.folder) row.open = true;
+      else Object.assign(row,{path:row.file.own,file:fileAt(row.file.own)});
+    }
+    return next;
+  }
+  /** Extensions brought other filters, or their files changed. */
+  function readFilters() {
+    const all = filters.all(),filled = all.filter(({name,files}) => name === only || files()?.length),used = all.find(({name}) => name === only);
+    for (const {name,icon} of filled) if (!buttons.has(name)) {
+      const button = Object.assign(document.createElement('button'),{type:'button',className:'tree-only',innerHTML:ownColors(icon)});
+      button.onclick = () => filterBy(only === name ? undefined : name);
+      buttons.set(name,button);
+    }
+    for (const [name,button] of [...buttons]) if (!filled.some(own => own.name === name)) {
+      button.remove();
+      buttons.delete(name);
+    }
+    for (const [name,button] of buttons) {
+      button.setAttribute('aria-pressed',String(name === only));
+      button.title = name === only ? 'Show all files' : `Show only ${name.toLowerCase()}`;
+      button.setAttribute('aria-label',`Show only ${name.toLowerCase()}`);
+      if (!button.isConnected) head.append(button);
+    }
+    filter.placeholder = `Filter ${used ? used.name.toLowerCase() : 'files'}…`;
+    filter.setAttribute('aria-label',filter.placeholder.slice(0,-1));
+    const files = used?.files() ?? [],next = JSON.stringify(files.map(({icon,...file}) => file));
+    if (!used) kept = null;
+    else if (!kept || next !== works) kept = rowsOfFilter(files);
+    works = next;
+    if (kept) found = null;
+    // A row with another look is drawn again.
+    for (const row of [...rows,...found ?? []]) if (row.element && row.look !== lookKey(row)) row.element = undefined;
+    fill();
+    draw();
+    if (used) paint()?.element.scrollIntoView({block:'nearest'});
+  }
+  function filterBy(name) {
+    if (name === only) return;
+    only = name;
+    readFilters();
+    if (!kept && chosenFile) reveal(chosenFile);
+  }
   function draw() {
     const text = query();
-    if (source && text) {
+    if (source && text && !kept) {
       search = source.search(text,draw);
       if (found !== search.rows) {
         found = search.rows;
@@ -114,6 +170,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
       fill();
     }
     const matches = row => row.path.toLowerCase().includes(text);
+    const rows = base();
     for (const row of rows) {
       // A search looks into folded folders too.
       row.shown = text ? !!row.file && matches(row) : row.parents.every(({open}) => open);
@@ -122,12 +179,33 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     if (text) for (const row of rows) if (row.file && row.shown) for (const parent of row.parents) parent.shown = true;
     for (const row of rows) row.element.hidden = !row.shown;
     // The rows of Artifacts do not tell how the folder on the disk is.
-    finish(rows.some(row => row.shown && !(source && inArtifacts(row))) ? '' : text ? 'No files match' : source?.note());
+    const note = kept ? filters.all().find(({name}) => name === only).note() : source?.note();
+    finish(rows.some(row => row.shown && !(source && inArtifacts(row))) ? '' : text ? 'No files match' : note);
   }
   function finish(note) {
     empty.textContent = note || '';
     empty.hidden = !note;
     paint();
+  }
+  /** Opens the folders around a file. */
+  function reveal(file) {
+    const row = file && rowFor(file);
+    if (folded) for (const parent of row?.parents || []) parent.open = true;
+    draw();
+    if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
+  }
+  /** Goes to a folder of the project: opens it and puts it at the top. Without a path, to the top of the tree. */
+  async function goTo(path) {
+    // Folders that hold only another folder share a row.
+    const find = () => base().find(row => row.folder && !row.group && (row.path === path || row.path.startsWith(path + '/')));
+    filter.value = '';
+    if (path && kept && !find()) filterBy();
+    if (path && !kept) await source?.reachFolder(path);
+    const row = path ? find() : base()[0];
+    if (path && row) for (const folder of [...row.parents,row]) folder.open = true;
+    draw();
+    row?.element.scrollIntoView({block:'start'});
+    focusRow(row);
   }
   // In a folded folder the folder stands for its file.
   const seen = row => !row ? undefined : row.shown ? row : row.parents.find(({shown,open}) => shown && !open);
@@ -202,13 +280,18 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
   };
   fill();
   draw();
+  if (filters) readFilters();
 
   return {
-    rowOf,
+    readFilters,
+    /** Shows only the files of this filter, or all without a name. The filter can come later. */
+    filterBy,
+    filteredBy:() => only,
+    rowOf,goTo,
     /** The disk has other rows now. */
     setRows(next) {
       rows = next;
-      if (!found) fill();
+      if (!found && !kept) fill();
       draw();
     },
     // Marks the file that the page shows and keeps its row in view.
@@ -220,10 +303,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     },
     choose(file) {
       chosenFile = file;
-      const row = file && rowFor(file);
-      if (folded) for (const parent of row?.parents || []) parent.open = true;
-      draw();
-      if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
+      reveal(file);
     },
     showCurrent:() => paint()?.element.scrollIntoView({block:'nearest'}),
     /** file: its row gets the focus, or the folder that hides it. Without it, the current row. */
