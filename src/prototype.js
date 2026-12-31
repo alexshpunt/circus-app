@@ -549,6 +549,9 @@ document.addEventListener('keydown',e=>{
   if(index<0)return;
   e.preventDefault();buttons[(index+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length].click()
 });
+// The models that pick records for a message start when the user begins to write or to speak. A scene of the review can record
+// before the memory is ready.
+let beginMessage=()=>{};
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
@@ -682,8 +685,6 @@ if(panels&&(cfg.synthetic||real)){
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
 chatOptions?.add(textWidth.section);
-// The models that pick records for a message start when the user begins to write or to speak.
-let beginMessage=()=>{};
 if(panels&&(cfg.synthetic||real)){
   const item=()=>window.frameElement?.topic,machine=()=>cfg.synthetic?'':host.agents.machineOf(st.machine)??'';
   const recall=require('memory/chat-recall')({settings:()=>settingsSource.settings(),own:()=>item()?.recall,
