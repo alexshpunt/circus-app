@@ -291,7 +291,8 @@ async function check(browser, native) {
     await checkLauncher();
     await visit('Website');
     assert.equal(await row('New chat').count(),0);
-    assert.equal(await tree.locator('.history').count(),0);
+    // Only the archive with the guide.
+    assert.equal(await tree.locator('.history').count(),1);
     assert.equal(await activeMark(),'Codex');
     assert.ok((await at('#caption').getAttribute('title')).endsWith(await activeMark()));
     const font = locator => locator.evaluate(el => {
