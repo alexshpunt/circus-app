@@ -516,14 +516,13 @@ const scenarios = {
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
-    // A new chat has another field than one with messages.
-    await app.locator('#composer').click();
-    await page.keyboard.type('How many mugs?');
-    await page.keyboard.press('Enter');
+    // Before that, the field of the chat on the screen would get the text.
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     const number = await untilThere(async () => (await hc('tasks','new','Count the plates','--project','Garden')).number);
     await tree.locator('.row',{hasText:'Garden'}).first().click({button:'right'});
-    await app.getByRole('menuitem',{name:/^Private/}).click();
+    await page.getByRole('menuitem',{name:/^Private/}).click();
     await page.keyboard.press('Escape');
 
     await app.locator('#actToggle').click();
@@ -533,8 +532,8 @@ const scenarios = {
       model.answer('Work on the task ' + number,answer);
       await tab.locator(`[data-key="row-${number}"]`).click({button:'right'});
       await app.getByRole('menuitem',{name:'Start work'}).click();
-      await chat.answered(answer);
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
+      await chat.answered(answer);
       await app.locator('#taskButton').filter({hasText:number}).waitFor();
     };
     /** The agent that has the task now: its address and what it reads. */
