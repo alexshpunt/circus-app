@@ -70,6 +70,28 @@ jobs:
           echo "Compared with $since"
           node ../architecture/cli.mjs check --since "$since" --github
 
+  # Circus Prototype opens each state of the program. A changed line of the interface that no state shows fails the job.
+  states:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0 # The check compares with an earlier commit.
+      - uses: ./.github/actions/checks-tools
+      - name: Open each state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # As for the architecture: the last commit that a run on develop checked.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then since=HEAD^1; else
+            since=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=develop&event=push&status=completed&per_page=30" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success" or .conclusion == "failure")][0].head_sha')
+          fi
+          echo "Compared with $since"
+          node checks/states.mjs --jobs 4 --since "$since"
+
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

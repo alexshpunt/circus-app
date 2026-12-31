@@ -1,7 +1,6 @@
 // All states of the program. A new state goes into the file of its place, see docs/states.md.
-const places = [require('catalog/chat'),require('catalog/work'),require('catalog/trouble'),require('catalog/questions'),require('catalog/login'),require('catalog/message-field'),require('catalog/updates'),
-  require('catalog/files'),require('catalog/changes'),require('catalog/comments'),require('catalog/panel'),
-  require('catalog/kept-work')];
+const places = [require('catalog/chat'),require('catalog/work'),require('catalog/trouble'),require('catalog/questions'),require('catalog/login'),require('catalog/message-field'),require('catalog/updates'),require('catalog/voice'),require('catalog/usage'),require('catalog/message-extras'),require('catalog/window'),
+  require('catalog/files'),require('catalog/changes'),require('catalog/comments'),require('catalog/panel'),require('catalog/kept-work')];
 const idOf = words => words.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 
 /** [{id, place, name, about, world, stored, open}]. The ID is in the address of a state and stays the same with its name. */

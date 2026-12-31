@@ -14,6 +14,8 @@ module.exports = async function play(id) {
   const state = all.find(one => one.id === id),given = {};
   if (!state) throw new Error('No such state: ' + id);
   window.isState = true;
+  // A narrow state has the page in a part of its place.
+  if (window.frameElement) frameElement.style.maxWidth = state.width ? state.width + 'px' : '';
   clearStorage();
   for (const [key,value] of Object.entries(state.stored ?? {})) localStorage.setItem(key,JSON.stringify(value));
   Object.assign(given,{agents:world.agents(),talks:world.talks(),list:world.list(),selected:'retry',disks:{'':world.createDisk(world.SHOP,world.files)},extensions:[],pages:{}},
@@ -30,7 +32,8 @@ module.exports = async function play(id) {
   // The host brings its own answers of some states after it.
   Object.assign(window,given.host);
   await user.until(() => window.hasStarted && user.find('iframe').some(frame => frame.contentWindow.demo),'the page of the app');
-  if (given.talks[given.selected]?.length) await user.see('#chat .turn');
+  const comes = start.agents && !given.host?.silent?.['session/resume'];
+  if (comes && given.talks[given.selected]?.length) await user.see('#chat .turn');
   await state.open?.({...user,world,page:window,host:window,
     /** The agent of the chat works from now on. */
     work(session, words = 'Run the tests') {

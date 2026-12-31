@@ -21,6 +21,7 @@ module.exports = {place:'Message field',states:[
 
 - `name` says in a few words what the user sees. `about` adds what the name cannot say.
 - `world` changes what is outside, as an object or as a function of [the usual world](../src/states/world.js): `agents`, `talks`, `list` (the chats and projects), `selected`, `disks`, `extensions`, `start` (the first message of the Windows app) and `host` (the fields that [the simulated host](../src/states/host.js) reads).
+- `width` is the width of the window in pixels, for a narrow one.
 - `stored` has the values of `localStorage` at the start.
 - `open(stage)` does the rest. The stage has [the hands of the user](../src/states/user.js), such as `press`, `type`, `hover` and `see`, the agent with `work`, `step`, `write` and `rest`, and `host`, the window with `tell`, `ask` and `fromApp`.
 

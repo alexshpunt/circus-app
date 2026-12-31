@@ -73,8 +73,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
   // The host keeps a recording as a file.
   const kept = part => part.type === 'audio' ? {type:'resource_link',uri:'file:///home/ada/recordings/a (1).wav',name:'Voice message',mimeType:part.mimeType} : part;
   window.talks = talks;
-  // What extensions store in a session.
-  const allEntries = () => JSON.parse(sessionStorage.getItem('entries')) ?? {};
+  // What extensions store in a session. window.keptEntries and window.keptTranscripts: what the host has from the time before.
+  const allEntries = () => JSON.parse(sessionStorage.getItem('entries')) ?? window.keptEntries ?? {};
   const entriesOf = session => allEntries()[session] ?? [];
   window.addEntry = (session, customType, data) => {
     const own = entriesOf(session),entry = {id:'e' + own.length,timestamp:new Date().toISOString(),customType,data};
@@ -113,7 +113,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       send({op:'done',id:message.id});
       introduce();
     }
-    const transcripts = JSON.parse(sessionStorage.getItem('transcripts')) ?? {};
+    const transcripts = JSON.parse(sessionStorage.getItem('transcripts')) ?? window.keptTranscripts ?? {};
     if (message.op === 'page') send({op:'done',id:message.id,result:message.before ? partOf(message.session,Number(message.before.match(/\d+$/)[0])) :
       {updates:pages[message.session] ?? [],before:null,transcripts:Object.values(transcripts[message.session] ?? {}),entries:entriesOf(message.session)}});
     if (message.op === 'entry') {
