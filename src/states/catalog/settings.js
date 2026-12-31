@@ -1,0 +1,193 @@
+const AGENTS = ['claude','codex','pi','opencode'].map(id => ({id,program:null,version:null,command:`curl -fsSL https://example.com/${id}.sh | sh`}));
+/** What the host found: these agents are on the computer. */
+const installed = (ids = ['claude','codex','pi'], more = {}) => ({list:AGENTS.map(agent => ids.includes(agent.id) ? {...agent,program:'/home/ada/bin/' + agent.id,version:'1.2.3',...more[agent.id]} : agent)});
+const small = model => ({model,effort:'low',prompt:null});
+const SETTINGS = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
+  personal_memory_without_project:true,profiles:[]};
+const OLD = {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
+const PROMPT = 'Write one short line about the finished work below, as the heading of its steps.\nSay what came out of it, not how it was done.';
+const hostWith = more => ({installs:installed(),keptSettings:SETTINGS,told:{defaultPrompt:PROMPT},...more});
+
+/** Opens a page of the settings. */
+async function openPage({key,press,see,pause}, name) {
+  // The keys go to the chat once the window has it.
+  await see('#composer .ProseMirror,#input');
+  await pause(200);
+  await key('Control+,');
+  await press(['#sections button',name]);
+  await see(['.settings-page h2',name]);
+}
+/** A state of one page. host: what differs from the usual host. */
+const page = (section, name, open, host, world) => ({name:section + ': ' + name,world:usual => ({host:hostWith(host),...(typeof world === 'function' ? world(usual) : world)}),async open(stage) {
+  await openPage(stage,section);
+  await open?.(stage);
+}});
+const sees = (...places) => async ({see}) => {
+  for (const place of places) await see(place);
+};
+const old = section => page(section,'Circus Core is too old',sees(['.settings-page','newer Circus Core']),{keptSettings:OLD});
+const FULL = 'The disk is full';
+const withCodemode = codemode => ({agents}) => ({agents:agents().map(agent => ({...agent,codemode}))});
+
+// The closed chats of the host.
+const closedChat = (session, title, day, more) => ({agent:'pi',session,title,time:`2026-01-${day}T10:00:00Z`,folder:'/home/ada/shop',owner:null,...more});
+const PLAN = closedChat('plan','Harbor plan','09');
+const CLOSED = [PLAN,closedChat('lamp','A very long name of a chat about the lamps, the shelves and the new sign over the door of the shop in the old town','08',{agent:'claude'}),
+  ...Array.from({length:22},(_, at) => closedChat('helper' + at,'Helper ' + (at + 1),'02',{owner:{agent:'pi',session:'retry'}}))];
+/** forks: of Harbor plan. erase: what the host answers to the deletion of a history. */
+const historyHost = ({chats = CLOSED,forks = [],clearing = false,erase,isOld} = {}) => ({closedChats:chats,answerList({method,path}) {
+  const place = path.split('?')[0];
+  if (!place.startsWith('/chats/')) return;
+  if (isOld) return {status:404,body:{error:'Not found'}};
+  if (place === '/chats/closed/sizes') return {status:200,body:chats.map(({agent,session}, at) => ({agent,session,bytes:5_000_000 / (at + 1)}))};
+  if (place === '/chats/forks') return {status:200,body:forks};
+  if (method === 'GET' && place === '/chats/deleted') return {status:200,body:{clearing}};
+  if (place === '/chats/deleted') return erase?.() ?? {status:200,body:null};
+}});
+const history = (name, host = {}, open) => page('History',name,async stage => {
+  await stage.see(['.settings-history','Deleted chats']);
+  if ((host.chats ?? CLOSED).length) await stage.see(['[data-chat]','Harbor plan']);
+  await open?.(stage);
+},historyHost(host));
+const askToErase = async ({press,see}) => {
+  await press(['.settings-history button','Delete the history of Harbor plan']);
+  await see('.settings-history dialog[open]');
+};
+const erase = last => async stage => {
+  await askToErase(stage);
+  await stage.press('.settings-history dialog [value=delete]');
+  await stage.see(last);
+};
+const fork = (session, title, closed) => ({agent:'pi',session,title,closed});
+
+const exportPage = (name, folder = {path:'C:\\Users\\ada\\Downloads',chosen:false}, open) => page('Export',name,async stage => {
+  await stage.see(['.settings-page dd',folder.path]);
+  await open?.(stage);
+},{},{start:{exportFolder:true},services:{exportFolder({op}) {
+  if (op === 'choose') throw new Error('The folder dialog did not open');
+  return folder;
+}}});
+
+const pickOf = (name, choice) => async ({press}) => {
+  await press(`.settings-page [data-pick=${name}]`);
+  await press(['.pop-row',choice]);
+};
+const terminals = (name, open) => page('Terminals',name,async stage => {
+  await stage.see('.term-pair');
+  await open?.(stage);
+});
+
+module.exports = {place:'Settings',states:[
+  {name:'Agent host does not answer yet',world:{talks:{},host:{isSilentHost:true}},async open({key,press,see,pause,hold}) {
+    // The keys work only after the chat has its tab.
+    await see(['[role=tab]','Payment retries']);
+    await pause(300);
+    await key('Control+,');
+    await press(['#sections button','Work summaries']);
+    await hold(['.toast,#toast','The settings come from the agent host']);
+  }},
+  {name:'Group of the sections is folded',world:{host:hostWith()},async open(stage) {
+    await openPage(stage,'Questions');
+    await stage.press(['#sections .group button','Chat']);
+  }},
+  {name:'Sections without the sidebar',world:{host:hostWith()},async open(stage) {
+    await openPage(stage,'Questions');
+    await stage.key('Control+Alt+b');
+    await stage.see(['.settings-body nav button','Questions']);
+  }},
+  page('Work summaries','on'),
+  page('Work summaries','off',undefined,{keptSettings:{...SETTINGS,summaries:{...SETTINGS.summaries,enabled:false}}}),
+  page('Work summaries','own prompts for all and for one agent',async ({see}) => (await see(['.settings-agents button','Use the common prompt'])).closest('li').nextElementSibling.scrollIntoView({block:'end'}),
+    {keptSettings:{...SETTINGS,summaries:{...SETTINGS.summaries,prompt:'One line, please.',agents:{...SETTINGS.summaries.agents,pi:{...small('openai/gpt-6.3'),prompt:'Only the result.'}}}}}),
+  page('Work summaries','size of the parts from an earlier version',sees(['.settings-page','Every 35 calls']),{keptSettings:{...SETTINGS,summaries:{...SETTINGS.summaries,part_size:35}}}),
+  page('Work summaries','Circus Core has no parts',undefined,{keptSettings:OLD}),
+  page('Work summaries','choice of the model',({press}) => press('.settings-agents [data-do=model]')),
+  page('Work summaries','choice of the level',({press}) => press('.settings-agents [data-do=level]')),
+  page('Work summaries','agent starts to tell its models',async ({press,see}) => {
+    await press('.settings-agents [data-do=model]');
+    await see(['.settings-agents button','Loading…']);
+  },{silent:{'session/new':true}},({agents}) => ({agents:agents().map(agent => ({...agent,options:[]}))})),
+  page('Work summaries','agent does not start to tell its models',async ({press,see}) => {
+    await press('.settings-agents [data-do=model]');
+    await see(['div','spawn pi ENOENT']);
+  },{startFails:'spawn pi ENOENT'},({agents}) => ({agents:agents().map(agent => ({...agent,options:[]}))})),
+  page('Work summaries','change was not saved',async ({press,see}) => {
+    await press(['.settings-page label','Without a summary']);
+    await see(['div','The settings were not saved: ' + FULL]);
+  },{settingsFail:FULL}),
+  page('Tools','one agent works with scripts',undefined,undefined,withCodemode(true)),
+  page('Tools','all agents work with scripts',undefined,{keptSettings:{...SETTINGS,codemode_agents:['pi','claude','codex']}},withCodemode(true)),
+  page('Tools','no agent works with scripts',undefined,{keptSettings:{...SETTINGS,codemode_agents:[]}},withCodemode(true)),
+  page('Tools','no agent on this machine can do it',sees(['.settings-page','They need Linux or WSL']),undefined,withCodemode(false)),
+  old('Tools'),
+  page('Tools','change was not saved',async ({press,see}) => {
+    await press('.settings-codemode input');
+    await see(['div','The settings were not saved: ' + FULL]);
+  },{settingsFail:FULL},withCodemode(true)),
+  history('deleted chats and many helpers'),
+  history('all deleted chats are shown',{},async ({press,see}) => {
+    await press(['.settings-history button','Show more']);
+    await see(['[data-chat]','Helper 22']);
+  }),
+  history('no deleted chats',{chats:[]},sees(['.settings-history','No deleted chats'])),
+  history('choice of what agents can read',{chats:[]},({press}) => press('.settings-history [data-pick]')),
+  page('History','agents read only their own chat',undefined,{...historyHost({chats:[PLAN]}),keptSettings:{...SETTINGS,agents_read:'own'}}),
+  page('History','agents read the chats of their project',undefined,{...historyHost({chats:[PLAN]}),keptSettings:{...SETTINGS,agents_read:'project'}}),
+  page('History','a project is private',sees(['.settings-history','Private now: Shop']),historyHost({chats:[PLAN]}),({list}) => ({list:list().map(item => item.name === 'Shop' ? {...item,private:true} : item)})),
+  page('History','Circus Core is too old',sees(['.settings-history','newer Circus Core']),{...historyHost({chats:[PLAN],isOld:true}),keptSettings:OLD}),
+  history('deleted history is removed from the disk',{clearing:true},sees(['.settings-history','still removes the rest'])),
+  page('History','change was not saved',async ({press,hold}) => {
+    await press('.settings-history [data-pick]');
+    await press(['.pop-row','Only its own chat']);
+    await hold(['.toast,#toast','The settings were not saved: ' + FULL]);
+  },{...historyHost({chats:[]}),settingsFail:FULL}),
+  history('one fork needs the history',{forks:[fork('second','Second plan',true)]},askToErase),
+  history('question before a history is deleted',{},askToErase),
+  history('forks need the history',{forks:[fork('second','Second plan',true),fork('retry','Payment retries',false)]},askToErase),
+  history('history is deleted now',{erase:() => new Promise(() => {})},erase(['.settings-history dialog button','Deleting…'])),
+  history('history was not deleted',{erase:() => ({status:500,body:{error:FULL}})},erase(['.settings-history dialog','The history was not deleted: ' + FULL])),
+  history('forks changed before the deletion',{erase:() => ({status:409,body:{error:'Other forks'}})},erase(['.settings-history dialog','The forks of this chat changed'])),
+  history('history is deleted',{},erase(['div','Deleted the history of Harbor plan'])),
+  history('chat is restored',{},async ({press,see}) => {
+    await press(['.settings-history button','Restore Harbor plan to the sidebar']);
+    await see(['div','Restored Harbor plan']);
+  }),
+  page('Limits','Pi asks for the limits'),
+  page('Limits','Pi does not ask',undefined,{keptSettings:{...SETTINGS,provider_limits:false}}),
+  old('Limits'),
+  page('Extensions','all are on'),
+  page('Extensions','some are off',undefined,{keptSettings:{...SETTINGS,extensions_off:['annotations','emoji']}}),
+  page('Extensions','change was not saved',async ({press,see}) => {
+    await press('.settings-extensions input');
+    await see(['div','The settings were not saved: ' + FULL]);
+  },{settingsFail:FULL}),
+  page('Questions','all are on'),
+  page('Questions','one is off',({press}) => press('.settings-page [data-question=sleep]')),
+  terminals('as Circus'),
+  terminals('own theme and font size',async ({press,type,key}) => {
+    await press('.settings-page [data-follow]');
+    await pickOf('light','GitHub Light')({press});
+    await type('.settings-page .term-size input','16');
+    await key('Enter','.settings-page .term-size input');
+  }),
+  terminals('menu of the themes',({press}) => press('.settings-page [data-pick=dark]')),
+  terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
+  terminals('font is not on this computer',async ({press,type}) => {
+    await press('.settings-page [data-pick=font]');
+    await type('.pop-filter:focus','Lantern Mono');
+  }),
+  terminals('typing after Take over',({press}) => press(['.settings-page label','After Take over'])),
+  page('Archive','keeps the closed chats'),
+  page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
+  page('Projects','second line'),
+  page('Projects','name only',({press}) => press(['.settings-page label','Name only'])),
+  page('Helpers','second line'),
+  page('Helpers','stack of cards',({press}) => press(['.settings-page label','Stack of cards'])),
+  exportPage('saves into Downloads'),
+  exportPage('saves into a chosen folder',{path:'D:\\Exports of the shop',chosen:true}),
+  exportPage('dialog for the folder did not open',undefined,async ({press,see}) => {
+    await press(['.settings-page button','Choose another folder']);
+    await see(['.settings-error','The folder dialog did not open']);
+  })
+]};
+module.exports.parts = {AGENTS,installed,SETTINGS,OLD,hostWith,openPage,FULL};

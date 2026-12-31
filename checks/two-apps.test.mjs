@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { assemble, assembleApp } from '../src/assemble.mjs';
+import { assembleStates } from '../src/states/assemble.mjs';
 
 const createMachineLocks = createRequire(import.meta.url)('../src/machine-locks.js');
 const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
@@ -21,7 +22,7 @@ test('only the development app has its name and its header',() => {
 });
 
 test('the prototype has a name of its own only as an app',() => {
-  const example = JSON.parse(read('example.json')),app = assemble(read,example,'demo',undefined,{isApp:true});
+  const example = JSON.parse(read('example.json')),app = assembleStates(read,assembleApp(read,undefined,0,{edition:'edition-prototype.js'}));
   assert.match(app,/<title>Circus Prototype/);
   assert.equal(assemble(read,example).includes('Circus Prototype'),false);
   assert.equal(assembleApp(read).includes('Circus Prototype'),false);

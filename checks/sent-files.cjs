@@ -59,7 +59,7 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
   assert.match(lines[1],/^<attached-file path="[^"]+\/cat\.gif" type="image\/gif"\/>$/);
   const bytesOf = name => kept.find(([path]) => path.endsWith(name))[1];
   assert.equal(bytesOf('.zip').length,ARCHIVE_BYTES,'the parts do not make the whole file');
-  assert.ok(bytesOf('cat.gif').equals(GIF));
+  assert.ok(GIF.equals(bytesOf('cat.gif')));
 
   // The message shows the files and never the lines, also after a reload from the files on the disk.
   async function looksRight(name) {

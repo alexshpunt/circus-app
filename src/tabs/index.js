@@ -84,5 +84,5 @@ module.exports = function createTabs({area,root,page = window,selector,strip,idO
   },{passive:true});
   area.addEventListener('contextmenu',showMenu);
   area.addEventListener('keydown',pressKey);
-  return {run,reopen,canReopen,canClose:() => closable(current().active)};
+  return {run,reopen,canReopen,canClose:() => !!current() && closable(current().active)};
 };
