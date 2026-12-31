@@ -30,6 +30,7 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
         for (const text of texts) await card.filter({hasText:text}).waitFor();
         assert.equal(await card.count(),1);
         assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[],texts[0]);
+        assert.ok(await card.evaluate(card => Math.abs(card.getBoundingClientRect().right - [...card.querySelectorAll('button')].at(-1).getBoundingClientRect().right) < 1),'the main button is at the right edge: ' + texts[0]);
         assert.ok(await card.evaluate(card => card.getBoundingClientRect().right <= innerWidth && card.scrollWidth <= card.clientWidth),'the card fits: ' + texts[0]);
       },
       async send(text) {
@@ -79,11 +80,10 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   await focused('.login-card input');
   await narrow.shot('key');
   await narrow.page.keyboard.press('Tab');
-  await narrow.page.keyboard.press('Tab');
   await narrow.page.keyboard.press('Space');
   await narrow.says('Codex needs a login');
   await focused('[data-login=begin]');
-  await narrow.page.keyboard.press('Tab');
+  await narrow.page.keyboard.press('Shift+Tab');
   await narrow.page.keyboard.press('Enter');
   await focused('.login-card input');
   // Without a key nothing happens.
