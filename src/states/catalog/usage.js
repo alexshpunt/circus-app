@@ -64,7 +64,8 @@ module.exports = {place:'Models, context and limits',states:[
   usage('Context is nearly empty',{used:2000,last:null}),
   usage('Reading of the context',{last:async ({hover,see}) => {
     await hover('#contextChip');
-    await see('.tooltip');
+    (await see('#contextChip')).focus({focusVisible:true});
+    await see('#contextReading');
   }}),
   usage('Context is nearly full',{used:193_000,last:null}),
   usage('Agent tells only the total of the context'),

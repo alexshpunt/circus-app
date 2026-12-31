@@ -42,6 +42,7 @@ module.exports = {place:'Window',states:[
   zoomed('Larger text',4,'Control+='),
   zoomed('Largest text',7,'Control+='),
   zoomed('Smallest text',4,'Control+-'),
+  tooltip('a link of the answer',['#chat .reply a','pay.js']),
   tooltip('a button of the message field',['#composer button','Emoji']),
   tooltip('a button of the title bar',['button','Find in this chat']),
   tooltip('a button at the edge of the window',['button','Close']),
