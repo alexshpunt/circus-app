@@ -25,7 +25,8 @@ export function readChanges(diff) {
   }
   return changes;
 }
-export const changesSince = (commit, cwd) => readChanges(execFileSync('git',['diff','-U0','--no-ext-diff',commit,'--','src'],{cwd,encoding:'utf8',maxBuffer:1e9}));
+/** Only the own changes: what the other branch got meanwhile is not a change here. */
+export const changesSince = (commit, cwd) => readChanges(execFileSync('git',['diff','--merge-base','-U0','--no-ext-diff',commit,'--','src'],{cwd,encoding:'utf8',maxBuffer:1e9}));
 
 /** A line can say why no state shows it, on the same line or in the comment before it: No state: <reason>. */
 export const isExcused = (source, line) => source.split('\n').slice(Math.max(0,line - 2),line).some(text => /\bNo state: \S/.test(text));
