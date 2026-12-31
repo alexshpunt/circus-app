@@ -1,0 +1,171 @@
+const {openView} = require('side-panel');
+const {minutesAgo} = require('world'),ABOUT = 'app.circus/background';
+/** A view of what Circus Core keeps. host: its answers. */
+const view = (tab, sees) => (name, host, last, about) => ({name:tab + ': ' + name,about,world:{host},async open(stage) {
+  await openView(stage,tab);
+  await stage.see(sees);
+  await last?.(stage);
+}});
+
+// Tasks
+const steps = (...all) => all.map(([state,text], index) => ({number:index + 1,text,state}));
+const HERE = {name:'Payment retries',agent:'pi',session:'retry'};
+const task = (number, title, status, priority, facts = {}) => ({id:number,number,title,status,priority,project:'Shop',project_id:'project-Shop',shared_in:null,chat:null,changed:minutesAgo(50),steps:[0,0],waits_for:[],...facts});
+const OWN = task('SHOP-4','A retry never charges a card twice','working','urgent',{chat:HERE,steps:[1,3],milestone:'Checkout 2',labels:['payments','bug']});
+const TASKS = [OWN,task('SHOP-5','Turn the retries on again','next','high',{waits_for:['SHOP-4']}),
+  task('SHOP-6','The receipt shows the tax of each item, also for orders from other countries and for orders with a voucher','next','medium'),
+  task('SHOP-7','Search orders by the last four digits','backlog','low'),task('SHOP-2','Checkout works with the keyboard','done','high',{changed:minutesAgo(3000)}),
+  task('SHOP-1','Payment by fax','canceled','low',{changed:minutesAgo(5000)})];
+const TODO = steps(['done','Find the orders'],['now','Test two requests at once'],['next','Refund the orders']);
+const full = (brief, facts) => ({...brief,description:'',state:'',findings:'',deviations:'',verification:'',version:1,todo:[],blocks:[],blocked_by:[],related:[],log:[{time:minutesAgo(90),by:'You',text:'Made the task'}],is_yours:false,...facts});
+const link = ({number,title,status}) => ({number,title,status});
+const FULL = {
+  'SHOP-4':full(OWN,{description:'The next try must return the first result.\n\n**Done when**\n\n- a second request returns the stored result\n- the customers have their money back',state:'**Current:** two requests at once still make two rows.',
+    findings:'- The bank keeps a key for 24 hours only.',deviations:'The lock is an index and not a lock in memory.',verification:'The same order twice gives one charge.',todo:TODO,blocks:[link(TASKS[1])],related:[link(TASKS[3])],
+    log:[{time:minutesAgo(90),by:'You',text:'Made the task'},{time:minutesAgo(40),by:'Payment retries',text:'Decision: the **refunds** wait until the fix is live.'}]}),
+  'SHOP-5':full(TASKS[1],{blocked_by:[link(OWN)]}),'SHOP-2':full(TASKS[4],{todo:steps(['done','Show the focus'])})};
+const tasks = (all, more) => ({taskAnswer:{steps:[],status:200,tasks:all},fullTasks:FULL,...more});
+const tasksOf = view('Tasks','.tasks-view'),openTask = number => async ({press,see}) => {
+  await press('.tasks-view [data-key=view-all]');
+  await press(`.tasks-view [data-key="row-${number}"]`);
+  await see('.tasks-view [data-key=back]');
+};
+const toAll = async ({press,see}) => {
+  await press('.tasks-view [data-key=view-all]');
+  await see('.tasks-view [data-key^=row-]');
+};
+
+// Memory
+const catalogs = [{id:'c1',project:'project-Shop',name:'Payments',description:'How the shop charges and retries.'},{id:'c2',project:'project-Shop',name:'Prices',description:'What the bread costs, and why.'},
+  {id:'c3',project:'project-Shop',name:'Empty catalog',description:'Nothing is in it yet.'},{id:'c4',project:null,name:'Habits',description:'What a good day looks like.'}];
+const from = {agent:'pi',session:'retry'};
+const record = (number, catalog, name, kind, summary, text = '', more) => ({id:'r' + number,number,version:number,from,added:minutesAgo(900),project:catalogs.find(({id}) => id === catalog).project,
+  catalog,name,kind,summary,text,is_deleted:false,date:'2026-12-29',...more});
+const RECORDS = [record(1,'c1','Retries','lesson','Every retry uses the same order ID','A new ID charged a customer twice. See [[m2]].\n\n**Reason:** the bank knows an order only by its ID.'),
+  record(2,'c1','Keys of the bank','fact','The bank keeps a key for 24 hours'),record(3,'c2','Price of bread','decision','Bread costs 3.20, and it stays so until the summer, because the flour is paid already'),
+  record(4,'c4','Morning walks','fact','Prefers walks in the morning'),record(5,'c1','Old bank','fact','The old bank closes in May','',{is_deleted:true})];
+const step = (number, what, minutes, before = null) => ({number,version:number,time:minutesAgo(minutes),what,by:from,now:RECORDS[number - 1],before});
+const STEPS = [step(5,'deleted',5),step(1,'corrected',30,{...RECORDS[0],summary:'Every retry uses a new ID'}),step(3,'added',200)];
+const memory = more => ({memoryAnswer:{all:{catalogs,records:RECORDS.filter(({is_deleted}) => !is_deleted)},steps:STEPS,status:200},...more});
+const memoryOf = view('Memory','#docMemory'),row = name => ['#docMemory .tree-row,#docMemory .memory-row',name];
+const openRows = (...names) => async ({press,see}) => {
+  for (const name of names) await press(row(name));
+  await see('#docMemory .tree-row,#docMemory .memory-page');
+};
+
+// Terminals
+const terminal = (id, name, {ended,exit,command = 'npm run ' + id} = {}) => ({sessionUpdate:'terminal_update',terminalId:id,command,capabilities:ended === undefined ? {cancel:{}} : null,
+  _meta:{[ABOUT]:{name,machine:null,program:'node',toolCallId:'call-' + id,startedAt:minutesAgo(12),endedAt:ended === undefined ? null : minutesAgo(ended)}},...(ended !== undefined && {exitStatus:{exitCode:exit ?? null}})});
+const OUTPUT = '\x1b[32m✓\x1b[0m pays once\r\n\x1b[32m✓\x1b[0m retries\r\n\x1b[31m✗ refunds an order\x1b[0m\r\n  \x1b[2mexpected 3.20, got 0\x1b[0m\r\n';
+/** Terminals of the agent. list: [id, name, facts]. */
+const agentTerminals = (name, list, last, outputs = {}) => ({name:'Terminals: ' + name,async open(stage) {
+  const {host,see,press} = stage;
+  for (const [id] of list) host.outputs[id] = outputs[id] ?? OUTPUT;
+  host.tell('retry',{sessionUpdate:'user_message',messageId:'t',content:[{type:'text',text:'Run it'}]});
+  for (const [id,title,facts] of list) host.tell('retry',terminal(id,title,facts));
+  host.tell('retry',{sessionUpdate:'state_update',state:'running',background:list.filter(([,,facts]) => facts?.ended === undefined).map(([terminalId]) => ({type:'terminal',terminalId}))});
+  await press(['button','Open side panel']);
+  await press(['#docNew .view-row','Terminals']);
+  await see('#docExtension-terminals');
+  await last?.(stage);
+}});
+const own = (name, last, host) => ({name:'Terminals: ' + name,world:{host},async open(stage) {
+  await openView(stage,'Terminals');
+  await last?.(stage);
+}});
+const started = ({see}) => see(['.term-pane','ada@shop']);
+
+// Plans of the agent
+const plan = (name, entries, last, planId = 'main') => ({name:'Plan: ' + name,async open({work,host,see,press}) {
+  work('retry');
+  host.tell('retry',typeof entries === 'string' ? {sessionUpdate:'plan_update',plan:{type:'markdown',planId,content:entries}} :
+    {sessionUpdate:'plan_update',plan:{type:'items',planId,entries:entries.map(([status,content]) => ({status,content,priority:'medium'}))}});
+  await see('#plans .field-row');
+  await last?.({press});
+}});
+const PLAN = [['completed','Read the payment'],['in_progress','Test a retry with the same order'],['pending','Refund the orders']];
+const openPlan = ({press}) => press('#plans .field-row summary');
+
+module.exports = {place:'Tasks, memory and terminals',states:[
+  tasksOf('none in the project',tasks([]),({press}) => press('.tasks-view [data-key=view-all]')),
+  tasksOf('chat has no task',tasks(TASKS.slice(1))),
+  tasksOf('task of this chat',tasks(TASKS)),
+  tasksOf('all of the project',tasks(TASKS),toAll),
+  tasksOf('another task waits for this one',tasks(TASKS.slice(1),{fullTasks:FULL}),openTask('SHOP-5')),
+  tasksOf('finished task',tasks(TASKS.slice(1)),async ({press,see}) => {
+    await press('.tasks-view [data-key=view-all]');
+    await press(['.tasks-view summary','Done']);
+    await press('.tasks-view [data-key="row-SHOP-2"]');
+    await see('.tasks-view [data-key=back]');
+  }),
+  tasksOf('still load',tasks(TASKS,{isWorkSlow:true})),
+  tasksOf('did not load',{taskAnswer:{steps:[],status:500,tasks:[]}}),
+  tasksOf('Circus Core is too old',{taskAnswer:{steps:[],status:404,tasks:[]}}),
+  tasksOf('pointer over the start of a task',tasks(TASKS.slice(1)),async stage => {
+    await openTask('SHOP-5')(stage);
+    await stage.see('.tasks-view .task-start');
+    await stage.hover('.tasks-view .task-main');
+  }),
+  tasksOf('steps of a chat without a task',{taskAnswer:{steps:TODO,status:200,tasks:[]}}),
+  memoryOf('empty',{}),
+  memoryOf('start page',memory()),
+  memoryOf('catalog',memory(),openRows('Payments')),
+  memoryOf('empty catalog',memory(),openRows('Empty catalog')),
+  memoryOf('record',memory(),openRows('Payments','Retries')),
+  memoryOf('recent changes',memory(),openRows('Recent changes')),
+  memoryOf('deleted record',memory(),openRows('Recent changes','Old bank')),
+  memoryOf('about the user',memory(),openRows('Habits')),
+  memoryOf('still loads',memory({isWorkSlow:true})),
+  memoryOf('did not load',{memoryAnswer:{all:{},steps:[],status:500}}),
+  memoryOf('Circus Core is too old',{memoryAnswer:{all:{},steps:[],status:404}}),
+  memoryOf('over the whole window',memory(),async stage => {
+    await stage.press('#expandPanel');
+    await openRows('Payments','Retries')(stage);
+  }),
+  own('one of the user',started),
+  own('did not start',({see}) => see(['.term-empty','No terminal runs']),{startFails:'Circus Core does not answer'}),
+  own('several of the user',async stage => {
+    await started(stage);
+    for (let count = 0; count < 2; count++) await stage.press(['#docExtension-terminals button','Start a terminal of your own']);
+  }),
+  own('connection is lost',async stage => {
+    await started(stage);
+    stage.host.breakTerminals(true);
+    await stage.pause(400);
+  }),
+  own('program ended with an error',async stage => {
+    await started(stage);
+    const [{id}] = JSON.parse(sessionStorage.getItem('shells'));
+    stage.host.playApp({op:'leave_shell',terminal:id,code:1});
+    await stage.see('.term-foot');
+  }),
+  own('long output with colors',async stage => {
+    await started(stage);
+    const [{id}] = JSON.parse(sessionStorage.getItem('shells'));
+    stage.host.print(id,Array.from({length:200},(_, line) => `\x1b[3${line % 7 + 1}mline ${line + 1}\x1b[0m ${'bread '.repeat(line % 40)}`).join('\r\n'));
+    await stage.see(['.term-row','line 200']);
+  }),
+  own('menu of the tab',async stage => {
+    await started(stage);
+    await stage.pressRight(['#docExtension-terminals [role=tab]','Terminal']);
+    await stage.pause(300);
+  }),
+  agentTerminals('one of the agent',[['tests','unit-tests']],({see}) => see(['.term-pane','refunds an order'])),
+  agentTerminals('several of the agent',[['server','dev-server'],['tests','unit-tests'],['build','build-of-the-whole-shop-with-all-packages']],({press}) => press(['.term-names [role=tab]','unit-tests'])),
+  agentTerminals('some ended',[['server','dev-server'],['tests','unit-tests',{ended:3,exit:1}],['build','build',{ended:8,exit:0}]],({press}) => press('.term-ended')),
+  agentTerminals('output is gone',[['old','old-tests',{ended:60,exit:0}]],async ({host,pause}) => {
+    delete host.outputs.old;
+    await pause(400);
+  }),
+  agentTerminals('no output yet',[['server','dev-server']],undefined,{server:''}),
+  {...agentTerminals('one that does not stop',[['server','dev-server']],async ({press,see}) => {
+    await press(['#docExtension-terminals button','Stop']);
+    await see(['div','It is still busy']);
+  }),world:{host:{stopFails:'It is still busy'}}},
+  plan('steps',PLAN),
+  plan('steps are open',PLAN,openPlan),
+  plan('one step',[['in_progress','Read the payment']],openPlan),
+  plan('all steps are done',PLAN.map(([,words]) => ['completed',words]),openPlan),
+  plan('many long steps',Array.from({length:18},(_, index) => [index < 4 ? 'completed' : index === 4 ? 'in_progress' : 'pending',`Step ${index + 1}: read the orders of the week and compare each of them with the answer of the bank`]),openPlan),
+  plan('text',"# Plan\n\n1. Read the payment\n2. Test a retry\n\n> The refunds wait.\n",openPlan)
+]};

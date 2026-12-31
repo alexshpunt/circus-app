@@ -174,9 +174,15 @@ module.exports = {place:'Voice',states:[
     microphone.unplug();
     await see(['#dictation','The microphone is gone.']);
   }}),
+  talk('Conversation: the user points at a text',{last:async ({see,select,press}) => {
+    await see(['#call','Listening']);
+    await select('#chat .reply','Use the same order ID');
+    await press(['.feedback-popup button','Point at this']);
+    await see(['#chat .bubble','👆']);
+  }}),
   talk('Conversation without a microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['#dictation','There is no microphone'])}),
 
-  speaks('Agent speaks',['The tests passed. I look at the bank now.'],{about:'The chat in the list shows it too.',last:({see}) => see(['#projects','Speaking'])}),
+  speaks('Agent speaks',['The tests passed. I look at the bank now.'],{about:'The chat in the list shows it too.',last:({see}) => see(['button','Stop speaking'])}),
   speaks('Second message waits for the first',['The tests passed.','The bank answers late.'],{last:({see}) => see(['#chat .spoken','The bank answers late.'])}),
   speaks('Voice of a message is not ready yet',['The tests passed. I look at the bank now.'],{voice:{speak:never()},last:({pause}) => pause(600)}),
   speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),

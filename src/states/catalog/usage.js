@@ -16,7 +16,8 @@ const REPORT = {used:48_000,size:200_000,parts:[
   {kind:'prompt',items:[{name:'Base prompt',tokens:3000,text:'You help with a shop.'},{name:'AGENTS.md',tokens:1200,detail:'/home/ada/shop/AGENTS.md',text:'# Shop\n\nRun the tests.'}]},
   {kind:'tools',items:[{name:'read',tokens:400,text:'{"path":"string"}'},{name:'bash',tokens:900,text:'{"command":"string"}'}]},
   {kind:'talk',items:[{name:'user',role:'user',tokens:900,text:'How can we avoid charging twice on a retry?'},{name:'assistant',role:'assistant',tokens:41_000,text:'Use the same order ID on every retry.'},
-    {name:'user',role:'user',tokens:600,text:'And now?',requestOnly:'added',source:'notes'}]}
+    {name:'user',role:'user',tokens:600,text:'And now?',requestOnly:'added',source:'notes'},
+    {name:'assistant',role:'assistant',tokens:500,text:'Now with the key.',requestOnly:'changed',source:'notes'},{name:'user',role:'user',tokens:300,text:'Forget it.',requestOnly:'removed',source:'notes'}]}
 ]};
 const compaction = (name, fields, facts, {last,isRunning,about} = {}) => ({name,about,async open(stage) {
   if (isRunning) stage.work('retry','/compact');

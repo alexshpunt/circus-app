@@ -82,7 +82,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     fromApp({type:'agents',message:{op:'line',agent:agentOf(session),session,line:{time:new Date().toISOString(),agent:agentOf(session),direction:'from_agent',
       message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});
   };
-  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
+  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? window.keptSettings ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
     const {machine} = message;
     const own = message.message?.params?.sessionId ?? message.session;
@@ -134,6 +134,10 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     // The tasks of Circus Core, for the check of them: tellTasks(steps of the chat, status, tasks). window.taken: each request
     // to take one. window.takeFails: why Circus Core refuses it.
     if (message.op === 'address') send({op:'done',id:message.id,result:'t-' + message.session});
+    // window.isWorkSlow: Circus Core never answers about tasks and memory. window.fullTasks: whole tasks by their numbers.
+    const isWork = message.op === 'list' && /^\/(tasks|todo|memory)/.test(message.request.path),number = isWork && message.request.path.match(/^\/tasks\/([^/?]+)$/)?.[1];
+    if (isWork && window.isWorkSlow) return;
+    if (window.fullTasks?.[number]) return send({op:'done',id:message.id,result:{status:200,body:window.fullTasks[number]}});
     if (message.op === 'list' && message.request.path === '/tasks/take') {
       (window.taken ??= []).push(message.request.body);
       send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});
