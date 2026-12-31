@@ -133,17 +133,18 @@ async function checkStill(browser) {
   await ask(app,'How do I fork a chat?');
   await figure.waitFor();
   await app.locator('.clown-figure[data-pose=rest]').waitFor({timeout:20_000});
-  await play(app,'tool');
-  await app.locator('.clown-figure[data-pose=work]').waitFor();
-  const looks = await figure.evaluate(async view => {
+  const watched = figure.evaluate(async view => {
     const seen = new Set();
-    for (let i = 0; i < 30; i++) {
+    for (const end = performance.now() + 4000; performance.now() < end;) {
       seen.add(view.dataset.pose + ' ' + view.querySelector('.head').getAttribute('transform'));
       await new Promise(requestAnimationFrame);
     }
     return [...seen];
   });
-  assert.equal(looks.length,new Set(looks.map(look => look.split(' ')[0])).size,'one picture for each state: ' + looks.join(' | '));
+  await play(app,'tool');
+  const looks = await watched,poses = new Set(looks.map(look => look.split(' ')[0]));
+  assert.ok(poses.size > 1,'the state of the chat changes the picture: ' + [...poses]);
+  assert.equal(looks.length,poses.size,'one picture for each state: ' + looks.join(' | '));
   await page.close();
 }
 
