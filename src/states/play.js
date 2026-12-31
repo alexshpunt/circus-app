@@ -14,6 +14,8 @@ module.exports = async function play(id) {
   const state = all.find(one => one.id === id),given = {};
   if (!state) throw new Error('No such state: ' + id);
   window.isState = true;
+  // A narrow state has the page in a part of its place.
+  if (window.frameElement) frameElement.style.maxWidth = state.width ? state.width + 'px' : '';
   clearStorage();
   for (const [key,value] of Object.entries(state.stored ?? {})) localStorage.setItem(key,JSON.stringify(value));
   Object.assign(given,{agents:world.agents(),talks:world.talks(),list:world.list(),selected:'retry',disks:{'':world.createDisk(world.SHOP,world.files)},extensions:[],pages:{}},
