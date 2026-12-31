@@ -1,15 +1,16 @@
-// The tab Tasks of the side panel. It has two views: the task of this chat, and all tasks of its project. A press on a row
-// opens another task in place of the view, and the way back leads to where the user was.
-// The user looks and can start an agent for a free task. The agents change the tasks. The view draws again after each change and keeps the focus, the place and
-// the folds.
+// The tab Tasks of the side panel. It has three views: the task of this chat, the milestones, and all tasks of its project. A
+// press on a row opens a task or a milestone in place of the view, and the way back leads to where the user was.
+// The user looks and can start an agent for a free task. The agents change the tasks. The view draws again after each change
+// and keeps the focus, the place and the folds.
 const atPointer = require('at-pointer');
 const createRowMenu = require('row-menu');
 const createList = require('tasks/list');
 const createPage = require('tasks/page');
+const createMilestones = require('tasks/milestones');
 const {createTaskFilter} = require('tasks/filter');
 const {STATUSES} = require('tasks/words');
 const TEXTS = ['description','state','findings','deviations','verification'];
-const MENU_WAIT_MS = 150;
+const VIEWS = ['mine','milestones','all'],MENU_WAIT_MS = 150;
 
 /**
  * chat(): see tasks/index.js. client(): see tasks/client.js. mine(): the task of this chat. ownSteps(): of a chat without a task.
@@ -29,15 +30,19 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   page.className = 'tasks-page';
   documents.append(root);
   const menu = createRowMenu({root:document.body,name:'task-menu'});
-  // folds: the cards that the user opened or closed. view: 'mine' or 'all'. task: the number of another task that lies over the
-  // view. trail: the places before it, {view, task, scroll}.
-  const ui = {view:'mine',task:null,trail:[],folds:new Map(),scroll:0};
+  // folds: the cards that the user opened or closed. view: one of VIEWS. milestone: the ID of the one that is open. task: the
+  // number of another task that lies over the view. trail: the places before it, {view, milestone, task, scroll}.
+  const ui = {view:'mine',milestone:null,task:null,trail:[],folds:new Map(),scroll:0};
 
   /** The tasks of the whole project around the chat, or those without one. On another machine nothing knows the projects. */
-  function tasks() {
-    const {project,isFar,isClown} = chat(),all = client().all();
+  const tasks = () => ownOf(client().all());
+  const milestones = () => ownOf(client().milestones());
+  function ownOf(all) {
+    const {project,isFar,isClown} = chat();
     return isFar || isClown ? all : all.filter(({shared_in:whole,project_id:own}) => (whole ?? own ?? null) === (project ?? null));
   }
+  /** An older Circus Core has no milestones, and then nothing leads to them. */
+  const views = () => VIEWS.filter(view => view !== 'milestones' || client().hasMilestones());
   const isHere = ({chat:holder}) => !!holder?.session && holder.session === chat().session && holder.agent === chat().agent;
   /** Who works on the task: {name, icon, isHere, open()}. A chat that this window does not show has no open(). */
   function holderOf(task) {
@@ -64,8 +69,8 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     },
     focusList:() => page.querySelector('summary,.view-row')?.focus()});
   root.append(bar,filter.element,page);
-  const shared = {page,filter,ui,client,chat,tasks,mine,ownSteps,holderOf,isFree,needs,rowMenu,openTask,back,show};
-  const list = createList(shared),one = createPage(shared);
+  const shared = {page,filter,ui,client,chat,tasks,milestones,mine,ownSteps,holderOf,isFree,needs,rowMenu,openTask,openMilestone,nameOfPlace,back,show};
+  const list = createList(shared),one = createPage({...shared,list}),plan = createMilestones({...shared,list});
 
   let isPressed = false,isLate = false,drawn;
   // A new drawing during a press would take the pressed button away.
@@ -79,8 +84,8 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   /** What the view shows now, so that a change of another task does not draw it again. */
   function contentOf(task) {
     const known = client(),links = task && known.full(task.number);
-    return JSON.stringify([filter.key(),ui.view,ui.task,ui.trail,known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),isFree(task) && needs.nextAgent(task),
-      links && ['blocked_by','blocks','related'].flatMap(kind => links[kind].map(({number}) => known.get(number)?.status))] : tasks().map(task => [task,holderOf(task)])]);
+    return JSON.stringify([filter.key(),ui.view,ui.milestone,ui.task,ui.trail,milestones(),known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),isFree(task) && needs.nextAgent(task),
+      links && ['blocked_by','blocks','related'].flatMap(kind => links[kind].map(({number}) => known.get(number)?.status))] : tasks().map(task => [task,holderOf(task)]),known.hasMilestones(),task?.parts && tasks().map(task => [task,holderOf(task)])]);
   }
   function draw() {
     if (root.hidden) return;
@@ -92,7 +97,11 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     },MENU_WAIT_MS));
     isLate = false;
     const known = client();
-    if (ui.task && known.state() === 'here' && !known.get(ui.task)) go(ui.trail.at(-1) ?? {view:'all'},ui.trail.slice(0,-1));
+    if (known.state() === 'here') {
+      if (ui.task && !known.get(ui.task)) go(ui.trail.at(-1) ?? {view:'all'},ui.trail.slice(0,-1));
+      if (!views().includes(ui.view)) go({view:'all',task:ui.task});
+      if (ui.milestone && !milestones().some(({id}) => id === ui.milestone)) go({view:'milestones',task:ui.task});
+    }
     const task = known.get(ui.task) ?? (ui.view === 'mine' ? mine() : undefined);
     if (task && !known.isFresh(task.number)) known.load(task.number).then(draw,() => {});
     const content = contentOf(task);
@@ -100,12 +109,14 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     drawn = content;
     const key = root.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
     const top = page.scrollTop,shown = root.dataset.shown;
-    root.dataset.shown = ui.view + ' ' + (task?.number ?? '');
+    const milestone = milestones().find(({id}) => id === ui.milestone);
+    root.dataset.shown = ui.view + ' ' + (milestone?.id ?? '') + ' ' + (task?.number ?? '');
     drawBar();
     filter.draw(known.state() === 'here' && !task && ui.view === 'all');
     if (known.state() !== 'here') drawState(known);
     else if (task) one.draw(task,known.full(task.number));
     else if (ui.view === 'mine') list.drawOwn();
+    else if (ui.view === 'milestones') milestone ? plan.draw(milestone) : plan.drawAll();
     else list.draw();
     page.scrollTop = shown === root.dataset.shown ? top : ui.scroll;
     ui.scroll = 0;
@@ -127,37 +138,50 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     page.replaceChildren(box);
   }
   function reveal() {
-    panels.openReview(root,'','Tasks','task',undefined,{by:'tasks',state:() => ({view:ui.view,task:ui.task})});
+    panels.openReview(root,'','Tasks','task',undefined,{by:'tasks',state:() => ({view:ui.view,milestone:ui.milestone,task:ui.task})});
     draw();
   }
-  function go({view,task = null,scroll = 0}, trail = []) {
-    Object.assign(ui,{view,task,trail,scroll});
+  function go({view,milestone = null,task = null,scroll = 0}, trail = []) {
+    Object.assign(ui,{view,milestone,task,trail,scroll});
   }
   function openTask(number) {
-    if (ui.task !== number) go({view:ui.view,task:number},[...ui.trail,{view:ui.view,task:ui.task,scroll:page.scrollTop}]);
+    if (ui.task !== number) go({view:ui.view,milestone:ui.milestone,task:number},[...ui.trail,placeNow()]);
+    reveal();
+    root.focus({preventScroll:true});
+  }
+  /** What the way back is called. */
+  function nameOfPlace({view,milestone,task}) {
+    if (task) return task;
+    if (view === 'milestones') return milestones().find(({id}) => id === milestone)?.name ?? 'Milestones';
+    return view === 'all' ? 'All tasks' : mine()?.number ?? 'This chat';
+  }
+  const placeNow = () => ({view:ui.view,milestone:ui.milestone,task:ui.task,scroll:page.scrollTop});
+  function openMilestone(id) {
+    if (ui.milestone !== id || ui.task) go({view:'milestones',milestone:id},[...ui.trail,placeNow()]);
     reveal();
     root.focus({preventScroll:true});
   }
   function back() {
-    const from = ui.task;
+    const from = ui.task ?? ui.milestone;
     go(ui.trail.at(-1),ui.trail.slice(0,-1));
     draw();
-    (page.querySelector(`:is([data-key="row-${from}"],[data-key="link-${from}"])`) ?? root).focus({preventScroll:true});
+    (page.querySelector(`:is([data-key="row-${from}"],[data-key="link-${from}"],[data-key="milestone-${from}"])`) ?? root).focus({preventScroll:true});
   }
   function drawBar() {
     const {name,projectName,isFar,isClown} = chat();
-    bar.innerHTML = `<div class="diff-view button-plate" role="radiogroup" aria-label="View">
-      <button type="button" role="radio" data-key="view-mine">This chat</button><button type="button" role="radio" data-key="view-all">All tasks</button></div>`;
+    const whole = isFar ? 'All tasks of this machine' : isClown ? 'The tasks of all projects' : projectName ? 'All tasks of ' + projectName : 'All tasks without a project';
+    const VIEW_WORDS = {mine:['This chat','The task of ' + name],milestones:['Milestones','The milestones and their progress'],all:['All tasks',whole]},shown = views();
+    bar.innerHTML = '<div class="diff-view button-plate" role="radiogroup" aria-label="View">' + shown.map(view => `<button type="button" role="radio" data-key="view-${view}">${VIEW_WORDS[view][0]}</button>`).join('') + '</div>';
     [...bar.querySelectorAll('[role=radio]')].forEach((button, at) => {
-      const view = ['mine','all'][at],isOn = ui.view === view;
-      button.title = !at ? 'The task of ' + name : isFar ? 'All tasks of this machine' : isClown ? 'The tasks of all projects' : projectName ? 'All tasks of ' + projectName : 'All tasks without a project';
+      const view = shown[at],isOn = ui.view === view;
+      button.title = VIEW_WORDS[view][1];
       button.setAttribute('aria-checked',isOn);
       button.tabIndex = isOn ? 0 : -1;
       button.onclick = () => show(view,true);
       button.onkeydown = event => {
         if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
         event.preventDefault();
-        show(['all','mine'][at],true);
+        show(shown.at((at + (event.key === 'ArrowRight' ? 1 : -1)) % shown.length),true);
         bar.querySelector('[aria-checked=true]').focus();
       };
     });
@@ -176,8 +200,8 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     const own = client().ofChat(chat()),open = tasks().filter(client().isOpen).length;
     return own?.number ?? (open ? open + ' open' : '');
   },open:() => show()});
-  panels.returns('tasks',({view,task}) => {
-    go({view,task},task ? [{view,task:null,scroll:0}] : []);
+  panels.returns('tasks',({view,milestone,task}) => {
+    go({view,milestone,task},task ? [{view,milestone,task:null,scroll:0}] : []);
     reveal();
   });
   // The search of the panel has all tasks of the project, also while this tab is closed.
