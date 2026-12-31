@@ -88,6 +88,11 @@ module.exports = {place:'Files, emoji and offers',states:[
   }),
   gifs('GIFs need a key',() => ({needsKey:true,problem:'',hasKey:false}),({see}) => see('.emoji-picker .gif-key')),
   gifs('Key for the GIFs is wrong',() => ({needsKey:true,problem:'KLIPY does not know this key.',hasKey:false}),({see}) => see(['.emoji-picker','does not know this key'])),
+  gifs('Key for the GIFs is checked',words => words.includes('--set') ? new Promise(() => {}) : {needsKey:true,problem:'',hasKey:false},async ({type,press,see}) => {
+    await type('.emoji-picker .gif-key input','my-own-key');
+    await press(['.emoji-picker button','Save']);
+    await see(['.emoji-picker button','Checking']);
+  }),
   gifs('GIFs load',() => new Promise(() => {}),({pause}) => pause(500)),
   gifs('GIFs',found,({see}) => see('.emoji-picker .gif-tile')),
   gifs('No GIF has these words',found,async ({type,see}) => {

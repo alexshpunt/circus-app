@@ -1,4 +1,4 @@
-const {row,rested,menu,choose,act,drag,LONG,busyDay} = require('sidebar'),{chat,project,newChat} = require('world');
+const {row,rested,menu,choose,act,insist,drag,LONG,busyDay} = require('sidebar'),{chat,project,newChat} = require('world');
 const list = (...items) => ({list:[newChat(),chat('retry','Payment retries'),...items]});
 const shop = (name, open, change = item => item) => ({name,world:() => ({list:busyDay().map(change)}),async open(stage) {
   await rested(stage,'Bathroom tiles');
@@ -18,20 +18,15 @@ module.exports = {place:'Projects',states:[
   {name:'Very long name',world:() => list(project(LONG,[chat('tiles',LONG)],{appearance:{color:'Amber'}})),open:({see}) => see(row(LONG))},
   shop('Folded projects that rest',({see}) => see(row('Website')),fold),
   shop('Folded project shows its active chats',async stage => {
-    await stage.pause(800);
-    act(stage,{budget:'needs',import:'works',search:'failed'});
-    await stage.see(['.calls','needs you']);
-    await stage.see('.crew .dot.s-working');
+    await insist(stage,{budget:'needs',import:'works',search:'failed'},['.calls','needs you'],'.crew .dot.s-working','.crew .dot.s-failed');
   },fold),
   {name:'Folded project has more active chats than fit',world:() => list(project('Bakery',Array.from({length:16},(_, n) => chat('b' + n,'Order ' + (n + 1),['pi','claude','codex'][n % 3])),{expanded:false})),async open(stage) {
-    await stage.pause(6000);
-    act(stage,Object.fromEntries(Array.from({length:16},(_, n) => ['b' + n,n % 5 === 4 ? 'needs' : 'works'])));
-    await stage.see('.crew .rest');
+    await insist(stage,Object.fromEntries(Array.from({length:16},(_, n) => ['b' + n,n % 5 === 4 ? 'needs' : 'works'])),'.crew .rest');
   }},
   {name:'Folded project with only its name',world() {
     localStorage.setItem('circus.project-look','name');
     return {list:busyDay().map(fold)};
-  },async open(stage) {await stage.pause(800);act(stage,{budget:'needs'});await stage.see(['.row .word','Needs you'])}},
+  },async open(stage) {await insist(stage,{budget:'needs'},['.row .word','Needs you'])}},
   shop('Menu of a project',stage => menu(stage,'Shop')),
   shop('Menu of a private project',stage => menu(stage,'Website'),item => item.name === 'Website' ? {...item,private:true} : item),
   {name:'Menu of a project in a private one',world:() => list(project('Family',[project('Taxes',[])],{private:true})),open:stage => menu(stage,'Taxes')},

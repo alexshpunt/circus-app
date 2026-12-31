@@ -18,6 +18,8 @@ const tab = (name, routines, last, {page,more,about} = {}) => ({name,world:() =>
   await stage.see('.clown-routines');
   if (routines().length) await stage.see('.routine-head,.day-row,.day-rest');
   if (page) {
+    // The day has no row for a routine that does not start by itself.
+    await all(stage);
     await stage.press(['.routine-head',page]);
     await stage.see(['.day-name','Last runs']);
   }
@@ -37,7 +39,7 @@ module.exports = {place:'Routines of a clown',states:[
   tab('Routine runs now',() => [routine('post','Morning post',{runs:live('running')})],({see}) => see('.day-next.is-running')),
   tab('Routine needs you',() => [routine('post','Morning post',{runs:live('waiting')})],({see}) => see('.day-next.is-waiting')),
   tab('All routines',some,all),
-  tab('All routines in one folded group',some,async stage => {await all(stage);await stage.press('.clown-list [aria-expanded=true]')}),
+  tab('All routines in one folded group',some,async stage => {await all(stage);await stage.press('.clown-list .fold-card summary');await stage.pause(200)}),
   tab('Paused and over',() => [routine('a','Morning post',{paused:'failures',failures:3,next:null,runs:[run('f',3,'failed','The mail server did not answer.')]}),routine('b','Clean the inbox',{paused:'user',next:null}),
     routine('c','Remind me of the dentist',{paused:'over',next:null,when:{kind:'once',date:'2026-12-01',time:'09:30'}})],all),
   tab('Very long name and task',() => [routine('a',LONG,{task:LONG.repeat(5),runs:[run('x',1,'done',LONG.repeat(3))]})],({see}) => see('.day-now')),

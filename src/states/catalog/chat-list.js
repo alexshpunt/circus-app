@@ -1,4 +1,4 @@
-const {row,rested,menu,choose,act,drag,LONG,busyDay} = require('sidebar'),{chat,project,newChat,minutesAgo} = require('world');
+const {row,rested,menu,choose,act,insist,drag,LONG,busyDay} = require('sidebar'),{chat,project,newChat,minutesAgo} = require('world');
 const DAY = ['Budget','Price import','Search of cakes','Landing page','Fonts','Bathroom tiles','Tax return'];
 const list = (...items) => ({list:[newChat(),...items]});
 const day = (name, open, more) => ({name,world:() => ({list:busyDay()}),async open(stage) {
@@ -36,7 +36,7 @@ module.exports = {place:'List of chats',states:[
   {name:'Chats are not connected yet',world:() => ({selected:'budget',list:busyDay(),host:{silent:{'session/resume':true}},talks:{}}),open:({see}) => see(row('Budget'))},
   {name:'Chats did not connect',world:() => ({selected:'budget',list:busyDay(),talks:{},host:{silent:{'session/resume':'The file of the session is damaged'}}}),open:({see,pause}) => see(row('Budget')).then(() => pause(500))},
   {name:'Very long names',world:() => list(project(LONG,[chat('retry',LONG),chat('budget','Supercalifragilisticexpialidocious'.repeat(3),'claude')]),chat('tiles',LONG,'codex')),
-    async open(stage) {await stage.pause(3000);act(stage,{tiles:'needs'});await stage.see(['.row .word','Needs you'])}},
+    async open(stage) {await insist(stage,{tiles:'needs'},['.row .word','Needs you'])}},
   {name:'Name in other alphabets',world:() => list(chat('retry','Платежи и повторы'),chat('budget','予算の計画','claude'),chat('tiles','ميزانية المتجر','codex'),chat('tax','🎂 Cake <b>orders</b> & more')),open:({see}) => see(row('Cake'))},
   {name:'Hundred chats',world:() => list(...Array.from({length:100},(_, n) => chat(n ? 'c' + n : 'retry','Order ' + (n + 1),['pi','claude','codex'][n % 3],{awake:false}))),open:({see}) => see(row('Order 100'))},
   {name:'Marks of all agents',world:() => list(...['pi','claude','codex','antigravity','opencode','cursor'].map((agent, n) => chat(n ? agent : 'retry','Chat of ' + agent,agent,{awake:false}))),open:({see}) => see(row('Chat of cursor'))},
