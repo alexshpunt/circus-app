@@ -30,7 +30,10 @@ const agentMenus=require('settings/agent-menus')({Pop,pickers:{model:modelPicker
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
-const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,esc,toast});
+// Nothing in the app.
+const sampleMemory=()=>parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
+  ask:()=>sampleMemory()?.ask??host.agents?.list});
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
@@ -720,7 +723,7 @@ if(panels&&(cfg.synthetic||real)){
   });
 }
 if(panels&&(cfg.synthetic||real)){
-  const samples=parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+  const samples=sampleMemory();
   // The sidebar comes after the page.
   const projects=()=>window.demo.projects,machineOf=()=>host.agents.machineOf(st.machine),item=()=>window.frameElement?.topic;
   // A sample chat has no session, and a sample project no ID, so their names stand for them.
@@ -768,6 +771,7 @@ if(panels&&(cfg.synthetic||real)){
   });
   if(samples){
     let count=0;
+    for(const data of samples.recalls[item()?.name]??[])setTimeout(()=>demoEntries.addEntry('memory_recall',data));
     const put=()=>{for(const {data} of (samples.entries[item()?.name]??[]).slice(count)){count++;demoEntries.addEntry('memory',data)}};
     window.addEventListener('pagehide',samples.watch(put));
     setTimeout(put);

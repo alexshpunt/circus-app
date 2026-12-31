@@ -35,7 +35,10 @@ const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Webs
  */
 module.exports = function createSamples(chatOf) {
   const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
-  const samples = {key:'samples',reads:200,writes:200,delay:0,entries:{}};
+  const samples = {key:'samples',reads:200,writes:200,delay:0,entries:{},recalls:{},decisions:{chosen:'typesafe',local:{state:'ready',received:278e6,total:278e6},models:[
+    {id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://console.typesafe.ai'},
+    {id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://openrouter.ai/keys'},
+    {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true}]}};
   // As in Circus Core, a version tells only which one is newer.
   let newest = 1000;
   const tell = () => {for (const run of [...watchers]) run()};
@@ -57,9 +60,18 @@ module.exports = function createSamples(chatOf) {
     records.get(number).now = {...now,summary};
     write(number,{summary:now.summary},{by:chatOf(chat),time:Date.now() - days * DAY});
   }
+  samples.recalls.Website = [{records:[{number:2,name:'Trial'},{number:8,name:'Trial offers'}]}];
   samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:records.get(1).version}}];
 
+  /** The user chooses who picks the records. Returns why it does not work. A key with the word "wrong" is not accepted. */
+  function decide(pathname, {service,key,model}) {
+    const {decisions} = samples,chosen = decisions.models.find(({id}) => id === (service ?? model));
+    if (pathname === '/memory/key') Object.assign(chosen,{isReady:true,isWrong:key.includes('wrong')});
+    else if (chosen?.isWrong) return `${chosen.by} does not accept the key`;
+    else decisions.chosen = model;
+  }
   function answer(method, {pathname,searchParams}, body) {
+    if (pathname === '/memory/models') return samples.decisions;
     if (method === 'GET') {
       const sorted = steps.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time) || b.version - a.version),number = Number(searchParams.get('number'));
       if (pathname === '/memory/steps') return sorted.filter(step => !number || step.number === number);
@@ -78,6 +90,10 @@ module.exports = function createSamples(chatOf) {
       const kind = method === 'GET' ? 'reads' : 'writes',status = samples[kind];
       if (kind === 'writes') samples.writes = 200;
       if (status !== 200) return {status,body:{error:'Circus Core did not answer.'}};
+      if (path === '/memory/key' || path === '/memory/model') {
+        const error = decide(path,body);
+        return error ? {status:400,body:{error}} : {status:204,body:null};
+      }
       if (method === 'POST' && records.get(body.number).version !== body.version) return {status:409,body:{error:'The record changed.'}};
       return {status:200,body:structuredClone(answer(method,new URL(path,'http://samples'),body))};
     },

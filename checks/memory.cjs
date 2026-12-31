@@ -191,6 +191,47 @@ async function checkPermission(page) {
   await row('Personal').filter({hasText:'Not for this chat'}).waitFor();
 }
 
+/** Which records came with the message, and the model that picks them: its key, a key that does not work, and nobody. */
+async function checkRecall(page) {
+  const {app,open,title} = partsOf(page);
+  await open('Website');
+  const got = app.locator('.memory-note').filter({hasText:'From the memory'});
+  await got.locator('summary').click();
+  await shot(page,'recall');
+  await got.getByRole('button',{name:'Trial offers'}).click();
+  await title('Trial offers').waitFor();
+
+  await page.evaluate(() => {window.runner.sampleMemory.decisions.local = {state:'loading',received:120e6,total:278e6}});
+  await page.keyboard.press('Control+,');
+  await app.getByRole('button',{name:'Memory',exact:true}).first().click();
+  const settings = app.locator('.memory-recall'),pick = settings.locator('.settings-pick'),choose = async name => {
+    await pick.click();
+    await app.locator('.pop.show .pop-row').filter({hasText:name}).click();
+  };
+  await settings.getByText('120 of 278 MB').waitFor();
+  await isEven(app);
+  await shot(page,'recall-settings');
+  await page.evaluate(() => {window.runner.sampleMemory.decisions.local.state = 'ready'});
+  await settings.getByText('120 of 278 MB').waitFor({state:'detached'});
+
+  await choose('OpenRouter');
+  const key = settings.locator('input');
+  await key.fill('wrong');
+  await key.press('Enter');
+  await settings.getByRole('alert').filter({hasText:'OpenRouter'}).waitFor();
+  assert.equal(await key.inputValue(),'wrong');
+  await shot(page,'recall-key');
+  await key.fill('right');
+  await key.press('Enter');
+  await key.waitFor({state:'detached'});
+  await pick.filter({hasText:'Jev · OpenRouter'}).waitFor();
+  const chosen = () => page.evaluate(() => window.runner.sampleMemory.decisions.chosen);
+  assert.equal(await chosen(),'openrouter');
+  await choose('Nobody');
+  await settings.getByText('get no records by themselves').waitFor();
+  assert.equal(await chosen(),null);
+}
+
 /** A clown works for all projects, and its tab tells which of them are private. */
 async function checkClown(page) {
   const {app,content,row,title} = partsOf(page),tree = app.locator('#projects');
@@ -251,7 +292,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

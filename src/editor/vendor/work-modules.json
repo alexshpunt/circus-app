@@ -53,6 +53,12 @@
   "memory/notes": [
     "../../memory/notes.js"
   ],
+  "memory/recall-notes": [
+    "../../memory/recall-notes.js"
+  ],
+  "memory/recall-settings": [
+    "../../memory/recall-settings.js"
+  ],
   "memory/settings": [
     "../../memory/settings.js"
   ],

@@ -3,6 +3,7 @@ const createClient = require('memory/client');
 const createPlaces = require('memory/places');
 const createView = require('memory/view');
 const createNotes = require('memory/notes');
+const addRecallNotes = require('memory/recall-notes');
 
 /**
  * shared: an object that all chats of the window have in common. source(): where this chat has its memory, {key, ask, watch}, see
@@ -38,6 +39,7 @@ module.exports = function startMemory({shared,source,chat,access,entries,repaint
   }
   const current = () => client,places = createPlaces({chat,client:current,readsPersonal:() => !!access.here().by,icon:needs.icon});
   const notes = createNotes({...needs,entries,client:current,places,show:number => view.show(number)});
+  addRecallNotes({...needs,entries,show:number => view.show(number),openSettings:access.openSettings});
   connect();
   chats.add(connect);
   const view = createView({...needs,chat,client:current,places,access,subscribe:listener => listeners.add(listener),showHere(number) {

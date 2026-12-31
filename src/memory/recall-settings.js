@@ -1,0 +1,137 @@
+// Settings → Memory: the decision model that picks the records for each message, its key, and how far the local model is.
+const {create} = require('memory/dom');
+const pickValue = require('settings/pick');
+
+const LOOK_AGAIN_MS = 1000;
+const nameOf = ({name,by}) => `${name} · ${by}`;
+const megabytes = bytes => Math.round(bytes / 1e6);
+/** Where the texts go. A model of Pi is named by its service there. */
+const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your login in Pi' : by;
+
+/** ask(): the function of the memory of this machine, see memory/client.js, or nothing before Circus Core is there. */
+module.exports = function createRecallSettings({ask,esc,Pop}) {
+  const box = create('div',{className:'memory-recall'});
+  box.innerHTML = `<h3>Records with each message</h3>
+    <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries.</p>
+    <p data-old hidden>This needs a newer Circus Core.</p>
+    <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
+      <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button></div></div>
+    <p class="facts" data-note></p>
+    <p class="facts" data-local aria-live="polite"></p>
+    <form novalidate hidden></form>
+    <p class="settings-error" role="alert"></p>`;
+  const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]');
+  // What the machine told last, what the user waits for, and the service in the form.
+  let told,choosing,edited,isAsking = false,nextLook;
+  const say = text => {find('.settings-error').textContent = text};
+  const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? told.chosen : choosing));
+
+  async function request(method, path, body) {
+    const answer = await ask()({method,path,...body && {body}});
+    if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `Circus Core answered ${answer.status}`),{status:answer.status});
+    return answer.body;
+  }
+  async function look() {
+    if (isAsking || !ask()) return;
+    isAsking = true;
+    clearTimeout(nextLook);
+    try {
+      told = await request('GET','/memory/models');
+      draw();
+    } catch (error) {
+      find('[data-old]').hidden = error.status !== 404;
+      if (error.status !== 404) say('The decision models did not come: ' + error.message);
+    } finally {
+      isAsking = false;
+    }
+    if (told?.chosen && told.local.state === 'loading' && box.checkVisibility()) nextLook = setTimeout(look,LOOK_AGAIN_MS);
+  }
+  function describeLocal({state,received,total,reason}) {
+    if (!told.chosen) return '';
+    if (state === 'loading') return `The local model that finds records by their meaning is loading: ${megabytes(received)} of ${megabytes(total)} MB. Until then the search uses only words.`;
+    if (state === 'failed') return `The search uses only words, because the local model did not load: ${reason}. Circus tries again by itself.`;
+    return '';
+  }
+  function draw() {
+    const model = chosen(),names = ['Nobody',...told.models.map(nameOf)];
+    // The chosen one can be gone, such as after a logout from Pi.
+    const lost = !model && (choosing ?? told.chosen);
+    find('[data-old]').hidden = true;
+    row.hidden = false;
+    pick.innerHTML = pickValue(esc(model ? nameOf(model) : lost || 'Nobody'),names.map(esc));
+    pick.disabled = choosing !== undefined;
+    keyButton.hidden = !model?.keyPage || !!edited || choosing !== undefined;
+    find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers…'
+      : model ? `Each message, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
+      : lost ? 'This model is not there any more, so your agents get no records by themselves. Choose another one.'
+      : 'Your agents get no records by themselves. They find them only when they search with hc memory.';
+    find('[data-local]').textContent = describeLocal(told.local);
+  }
+  /** Circus Core tries the model before it takes it. */
+  async function choose(id, key) {
+    say('');
+    choosing = id;
+    draw();
+    try {
+      if (key) await request('POST','/memory/key',{service:id,key});
+      await request('POST','/memory/model',{model:id});
+      return true;
+    } catch (error) {
+      say(error.message);
+      return false;
+    } finally {
+      choosing = undefined;
+      draw();
+      await look();
+    }
+  }
+  function openForm(model) {
+    edited = model;
+    form.hidden = false;
+    form.innerHTML = `<label class="settings-field"><span>Key for ${esc(model.by)}</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${model.isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
+      <p class="facts"><a href="${esc(model.keyPage)}" target="_blank" rel="noopener noreferrer">Get a key</a> · It stays on this computer.</p>
+      <div class="settings-actions"><button type="button" class="minibtn" data-cancel title="Leave without a change">Cancel</button><button class="mainbtn" title="Try the key and save it">Save</button></div>`;
+    say('');
+    draw();
+    form.querySelector('input').focus();
+  }
+  // What the user typed does not stay in the page.
+  function closeForm() {
+    edited = undefined;
+    form.hidden = true;
+    form.replaceChildren();
+    say('');
+    draw();
+    pick.focus();
+  }
+  form.onclick = ({target}) => {if (target.closest('[data-cancel]')) closeForm()};
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const field = form.querySelector('input'),save = form.querySelector('.mainbtn'),key = field.value.trim();
+    if (save.disabled) return;
+    say(key ? '' : 'Paste the key.');
+    if (!key) return field.focus();
+    save.disabled = field.readOnly = true;
+    save.textContent = 'Checking…';
+    const works = await choose(edited.id,key);
+    if (works) return closeForm();
+    save.disabled = field.readOnly = false;
+    save.textContent = 'Save';
+    field.focus();
+  };
+  keyButton.onclick = () => openForm(chosen());
+  pick.onclick = () => Pop.open({anchor:pick,width:260,onPick:item => item.run(),items:[
+    {name:'Nobody',current:!told.chosen,run:() => choose(null)},
+    ...told.models.map(model => ({name:nameOf(model),desc:model.isReady ? undefined : 'Needs a key',current:model.id === told.chosen,run:() => {
+      if (!model.isReady) return openForm(model);
+      if (edited) closeForm();
+      return choose(model.id);
+    }}))
+  ]});
+  return {box,look};
+};
+module.exports.css = `
+.memory-recall {display:grid;gap:8px}
+.memory-recall form {display:grid;gap:8px}
+#settings .memory-recall .settings-row[hidden] {display:none}
+`;

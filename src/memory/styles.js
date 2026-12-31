@@ -34,5 +34,6 @@ module.exports = `
 #main .memory-note .call-content p {white-space:pre-line}
 #main .memory-note .call-content .memory-problem {color:var(--err)}
 .memory-note .memory-actions {justify-content:flex-start;margin-top:8px}
+.memory-got {margin:8px 0 0;padding-left:20px}
 #documents .memory-permission:has(:disabled) {opacity:.6;cursor:default}
 `;
