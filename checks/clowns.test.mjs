@@ -78,6 +78,23 @@ test('the project of a clown follows its row, and an older Circus Core never hea
   core.clowns.set('ada',{...core.clowns.get('pip'),id:'ada',name:'Ada'});
   assert.deepEqual((await client.read()).map(({id}) => id),['ada'],'an agent made this one');
 });
+test('a clown with another agent keeps the sessions before, and an older Circus Core never hears of them',async () => {
+  const core = createCore(),{row,client} = createWindow(core,{session:'s1',former:undefined});
+  Object.assign(core.clowns.get('pip'),{session:'s1'});
+  await client.read();
+  const change = {agent:'codex',session:null,former:[{agent:'pi',session:'s1'}]};
+  Object.assign(row,change);
+  client.tell();
+  await settle();
+  assert.deepEqual(core.sent.map(({changes}) => changes),[{agent:'codex',session:null}]);
+  Object.assign(core.clowns.get('pip'),{former:[],version:3});
+  await client.read();
+  await settle();
+  assert.deepEqual(core.clowns.get('pip').former,change.former);
+  client.tell();
+  await settle();
+  assert.equal(core.sent.length,2,'an equal list is no change');
+});
 test('only a picture of the user keeps the clown from a new one',async () => {
   const core = createCore(),{row,client} = createWindow(core);
   await client.read();

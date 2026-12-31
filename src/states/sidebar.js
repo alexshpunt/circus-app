@@ -72,6 +72,10 @@ function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = 
   const time = value => value == null ? null : new Date(value).toISOString();
   const told = routines.map(one => ({...one,next:time(one.next),edit:one.edit && {...one.edit,at:time(one.edit.at)},runs:one.runs.map(run => ({...run,started:time(run.started),ended:time(run.ended)}))}));
   const ok = body => ({result:{status:200,body}}),fault = (status, error) => ({result:{status,body:{error}}});
+  function changeClown({path,body}) {
+    const clown = clowns?.find(({id}) => id === path.split(/[/?]/)[2]);
+    return clown ? ok(Object.assign(clown,body?.changes,{version:clown.version + 1})) : fault(404,'Not found');
+  }
   function list({method,path,body}) {
     if (method === 'GET') return ok({...about,rows:[...rows.values()],parts:[],removed,imports:[]});
     about.rev++;
@@ -109,7 +113,7 @@ function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = 
       ({agent,session,count:hits[session].length,places:hits[session].length,hits:hits[session].slice(0,search.limit).map(([from,quote], index) => ({id:'m' + index,from,quote,time:minutesAgo(60 * (index + 1))}))}))};
     if (op !== 'list') return;
     if (request.path.startsWith('/list')) return list(request);
-    if (request.path.startsWith('/clowns')) return !clowns ? fault(404,'Not found') : request.method === 'GET' ? ok(clowns) : request.method === 'POST' ? fault(500,'The disk is full') : ok({...clowns[0],version:2});
+    if (request.path.startsWith('/clowns')) return !clowns ? fault(404,'Not found') : request.method === 'GET' ? ok(clowns) : request.method === 'POST' ? fault(500,'The disk is full') : changeClown(request);
     if (request.path.startsWith('/routines')) return ok(told);
     if (request.path.startsWith('/chats/closed/sizes')) return ok([]);
     if (request.path.startsWith('/chats')) return ok(request.path.startsWith('/chats/forks') ? [] : {});

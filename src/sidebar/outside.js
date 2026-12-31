@@ -1,6 +1,6 @@
 // Changes of the list that another window made. They change only what this window shows: no agent stops and no terminal ends here,
 // because the window of the user did that already.
-const PLACE = ['folder','machine','model','level','session','fork','choice','named','terminals'];
+const PLACE = ['folder','machine','model','level','session','fork','former','choice','named','terminals'];
 const treeFields = {
   project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',lastLaunch:'lastLaunch'},
   chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown',source:'source',recall:'recall'}
@@ -88,7 +88,7 @@ function moveRow(item, change) {
 }
 function setRow(item, fields) {
   const isChat = item.type === 'topic',names = treeFields[isChat ? 'chat' : 'project'];
-  const whole = shared.get(item.id).fields,before = isChat && shell.placeOf(item);
+  const whole = shared.get(item.id).fields,before = isChat && {...shell.placeOf(item),harness:item.harness};
   for (const [field,name] of Object.entries(names)) {
     if (!(field in fields)) continue;
     const told = fields[field] ?? withoutValue[name],value = isChat && field === 'name' ? chatNameOf(told) : told;
@@ -100,15 +100,17 @@ function setRow(item, fields) {
   if ('asleep' in fields) item.awake = !fields.asleep;
   if (fields.read) readUntil(item,fields.read);
   if (!whole.harness || !PLACE.concat('name').some(name => name in fields)) return;
-  const isOther = before.session !== whole.session || !whole.session && !isSameValue(before.fork,whole.fork);
+  const isOther = before.session !== whole.session || !whole.session && !isSameValue(before.fork,whole.fork)
+    || isClown(item) && before.harness && before.harness !== whole.harness;
   if (isOther) return openAgain(item,storedChat(whole));
   setPlace(item,whole,fields);
 }
 /** What the page of a chat starts with. */
-const storedChat = ({name,harness,folder,machine,model,level,session,fork,choice,named,terminals,clown}) => ({
+const storedChat = ({name,harness,folder,machine,model,level,session,fork,former,choice,named,terminals,clown}) => ({
   title:chatNameOf(name),named,terminals,
   state:{harness,folder:folder ?? '~',model,level,...(machine && {machine}),...(clown && {clown})},
-  ...((session || fork) && {real:{session,fork,choice}})
+  // former: the sessions of the agents that a clown had before, see real/feed.js.
+  ...((session || fork || former?.length) && {real:{session,fork,former,choice}})
 });
 // An open page hears the folder, the model and the title of its agent from the session itself.
 function setPlace(item, whole, fields) {

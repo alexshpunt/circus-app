@@ -52,7 +52,7 @@
 }
 .kit-open .hello .circus-stage { display:none; }
 
-.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello){display:none!important}
+.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello),body:not(.with-agent) #agent{display:none!important}
 .home .dockwrap{top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 .crow{flex-wrap:wrap}.chip{max-width:100%;overflow:hidden}
 #status{background:var(--bg);padding:10px}
@@ -260,8 +260,8 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
             </span>
           </span>
         </section>
-        <span class="launcher place"><button class="chip" id="machine"></button><button class="chip" id="folder"></button><button class="chip" id="openSession" title="Continue an earlier session of this agent in this folder (Ctrl+O)"></button></span><button class="chip launcher" id="agent">Agent</button>
-        <span id="contextUsage" hidden></span><button class="chip" id="modelChip" title="Model (Ctrl+L)" aria-label="Model"></button><button class="chip" id="levelChip" title="Reasoning (Shift+Tab)" aria-label="Reasoning"></button>
+        <span class="launcher place"><button class="chip" id="machine"></button><button class="chip" id="folder"></button><button class="chip" id="openSession" title="Continue an earlier session of this agent in this folder (Ctrl+O)"></button></span>
+        <span id="contextUsage" hidden></span><button class="chip" id="agent">Agent</button><button class="chip" id="modelChip" title="Model (Ctrl+L)" aria-label="Model"></button><button class="chip" id="levelChip" title="Reasoning (Shift+Tab)" aria-label="Reasoning"></button>
     </div>
     </div>
   </div>
@@ -459,6 +459,11 @@ const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
 const firstTurn=()=>real?.conversation.first??0;
+// A clown can get another agent in its chat. The line stands where that one goes on.
+function newAgentHtml(turn){
+  const id=real?real.conversation.newAgentAt(turn):sampleAgents.get(turns.indexOf(turn));
+  return id?`<div class="new-agent" role="note"><span><b>${esc(agentName(id))}</b> goes on from here</span></div>`:'';
+}
 const turnOf=number=>turns[number-firstTurn()]??subagentView.turnOf(number);
 function renderTurn(x,i){
   const chat=$('chat'),act=$('activity');
@@ -472,7 +477,7 @@ function renderTurn(x,i){
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.style.cssText=side.style.cssText=turnStyle(number);
     main.turn=side.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
-    main.innerHTML=`${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
+    main.innerHTML=`${newAgentHtml(x)}${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}${moreButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);
@@ -521,6 +526,7 @@ function renderComposer() {
   renderSessionInfo();
   $("modelChip").innerHTML = `<span>${esc(real ? modelCatalog.find(st.model).id : short(st.model))}</span>`;
   $("modelChip").hidden = !$("modelChip").textContent;
+  paintAgentChip();
   $("levelChip").textContent = st.level;
   $("levelChip").hidden = !st.level;
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();

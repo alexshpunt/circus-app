@@ -2,7 +2,7 @@
 // the agent, so only this one sees a fault between the parts.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {copyFileSync,chmodSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
@@ -189,6 +189,54 @@ const scenarios = {
     await reload();
     await chat.answered('There are twelve mugs.');
     await pose('rest').waitFor();
+  },
+
+  async 'a clown goes on with another agent in one feed'({page,app,chat,model,home,reload,killHost}) {
+    // The last message to Pi has the first one in it too, and the first answer that fits is the one that comes.
+    model.answer('And spoons?','There are thirty spoons.');
+    model.answer('Count the mugs','There are twelve mugs.');
+    const program = path.join(home,'bin/opencode');
+    copyFileSync(path.join(__dirname,'lib/second-agent.mjs'),program);
+    chmodSync(program,0o755);
+    // The host looks for the agents when it starts.
+    killHost();
+    await reload();
+    const tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog'),button = app.locator('#agent');
+    const change = async name => {
+      await app.locator('#agent:enabled').click();
+      await app.locator('.pop.show').getByText(name,{exact:true}).click();
+      await button.getByText(name,{exact:true}).waitFor();
+    };
+    await panel.locator('.group').hover();
+    await panel.getByRole('button',{name:'New clown',exact:true}).click();
+    await dialog.locator('#new-name').fill('Pip');
+    await dialog.locator('.clown-agents label',{has:page.locator('[value=pi]')}).click();
+    await dialog.locator('#new-task').fill('Count the mugs');
+    await dialog.getByRole('button',{name:'Create'}).click();
+    await chat.answered('There are twelve mugs.');
+
+    await change('OpenCode');
+    await chat.answered('There are twelve mugs.');
+    await chat.send('What do you know?');
+    await chat.answered('I know of the twelve mugs.');
+    const both = ['Count the mugs','There are twelve mugs.','What do you know?','I know of the twelve mugs.'];
+    assert.deepEqual(await chat.texts(),both);
+    await app.locator('.new-agent',{hasText:'OpenCode goes on from here'}).waitFor();
+
+    // Back to the first agent: it gets a session of its own too.
+    await change('Pi');
+    await chat.send('And spoons?');
+    await chat.answered('There are thirty spoons.');
+    assert.ok(JSON.stringify(model.asked.at(-1)).includes('I know of the twelve mugs.'),'the new session has the conversation');
+    await reload();
+    await chat.answered('There are thirty spoons.');
+    await app.locator('#chat').hover();
+    for (let tries = 0; (await chat.texts()).length < 6 && tries < 20; tries++) {
+      await page.mouse.wheel(0,-2000);
+      await page.waitForTimeout(300);
+    }
+    assert.deepEqual(await chat.texts(),[...both,'And spoons?','There are thirty spoons.']);
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clown-two-agents.png'});
   },
 
   async 'the user and an agent make clowns in a project'({page,app,chat,model,hc,hcIn,reload}) {

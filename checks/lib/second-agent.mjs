@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+// Speaks ACP v1 in the place of OpenCode, for a check that needs a second agent beside Pi. It answers with what it got before
+// the message of the user, so the check sees what Circus Core gave it.
+import { createInterface } from 'node:readline';
+
+const send = message => console.log(JSON.stringify({jsonrpc:'2.0',...message}));
+const talks = new Map();
+let count = 0;
+const say = (sessionId, role, text) => send({method:'session/update',params:{sessionId,update:{sessionUpdate:role + '_message_chunk',messageId:'m' + ++count,content:{type:'text',text}}}});
+const answers = {
+  initialize:() => ({protocolVersion:1,agentInfo:{name:'Second',version:'1'},agentCapabilities:{loadSession:true,sessionCapabilities:{close:{},resume:{}}},authMethods:[]}),
+  'session/new'() {
+    const sessionId = 'second-' + process.pid + '-' + ++count;
+    talks.set(sessionId,[]);
+    return {sessionId,configOptions:[]};
+  },
+  'session/load'({sessionId}) {
+    for (const [role,text] of talks.get(sessionId) ?? []) say(sessionId,role,text);
+    return {configOptions:[]};
+  },
+  'session/prompt'({sessionId,prompt}) {
+    const text = prompt.map(({text = ''}) => text).join('\n'),answer = text.includes('There are twelve mugs.') ? 'I know of the twelve mugs.' : 'I know nothing of before.';
+    talks.get(sessionId)?.push(['user',text],['agent',answer]);
+    say(sessionId,'agent',answer);
+    return {stopReason:'end_turn'};
+  }
+};
+createInterface({input:process.stdin}).on('line',line => {
+  const {id,method,params} = JSON.parse(line);
+  if (id !== undefined && method) send({id,result:answers[method]?.(params) ?? {}});
+}).on('close',() => process.exit());
+if (process.argv[2] !== 'acp') process.exit();

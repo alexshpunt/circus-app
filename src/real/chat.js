@@ -3,6 +3,7 @@
 const attachTo = require('real/screens');
 const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
+const createFeed = require('real/feed');
 const createSubagents = require('real/subagents');
 const createContext = require('real/context');
 const createPrompts = require('real/prompts');
@@ -48,7 +49,9 @@ const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 // A chat without a page that draws them.
 const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
 // Circus Core adds what a clown knows about itself to its session.
-const clownOf = ({clown}) => clown && {_meta:{'app.circus/clown':clown}};
+// It also gives a new agent what the agents before it talked about.
+const clownOf = ({clown}, former) => clown && {_meta:{'app.circus/clown':clown,
+  ...(former.length && {'app.circus/follows':former.map(({harness,session}) => ({agent:harness,session}))})}};
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -56,6 +59,7 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
  * offered: what the page before this one kept about the texts of extensions for the message field, see real/offered-text.
  * fork: the place in the session of another chat where this chat goes on, see forkPlace(). The first message makes the session.
+ * former: the sessions of the agents that this chat had before, the oldest first, see real/feed.js.
  * children: the subagents of the agent that save() returned, see subagents.js.
  * state: the choices of the chat, shared with the composer.
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
@@ -64,13 +68,15 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * limits: those of the agent, see limits/source. Nothing in a test without them.
  * ui: {changed(), terminals(), stored(), kept(), failed(text), unprepared(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,fork,offered,unsent = [],children,state,terminals,clock,pictures,transcripts = noTranscripts(),limits,ui}) {
+module.exports = function createRealChat({links,saved,fork,former = [],offered,unsent = [],children,state,terminals,clock,pictures,transcripts = noTranscripts(),limits,ui}) {
   // The clock of another machine can go ahead, but nothing that it tells is in the future.
   const toClock = at => clock.now() - Math.max(0,Date.now() - at);
   const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
   const reading = {folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard};
   const conversation = createConversation(reading);
+  const feed = createFeed({own:conversation,agent:() => state.harness,former,options:reading,
+    loadPart:({harness,session}, before) => loadPartOf(harness,session,before)});
   const subagents = createSubagents({saved:children,conversation,options:reading,changed:() => changed(),kept:ui.kept,link:{
     follow:(id, take) => link().follow(state.harness,id,take),page:(id, before) => link().page(state.harness,id,before),
     history:id => link().history(state.harness,id)
@@ -126,6 +132,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   const ask = (method, params) => link().request(state.harness,method,{sessionId:session,...params});
 
   function changed() {
+    feed.sync();
     drawing ??= setTimeout(() => {
       drawing = undefined;
       conversation.readWritten();
@@ -133,6 +140,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       markQuiet();
       showOptions();
       conversation.redrawn.push(...prompts.place(conversation.turns,!!conversation.before));
+      feed.sync();
       ui.changed();
       showTerminals();
       showCommands();
@@ -276,7 +284,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
       // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
       wanted.model = state.model || wanted.model;
       wanted.level = state.level || wanted.level;
-      const result = await link().request(harness,'session/new',{...setup,...clownOf(state)});
+      const result = await link().request(harness,'session/new',{...setup,...clownOf(state,former)});
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
       await enter(result.sessionId);
@@ -311,7 +319,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
-    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...clownOf(state)});
+    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...clownOf(state,former)});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     const text = conversation.turns.at(-1)?.user;
@@ -398,15 +406,18 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
   }
 
   // It comes without the agent, so the next host has it at once.
-  const loadPart = before => link().page(state.harness,shownSession(),before).catch(error => {
+  const loadPart = before => loadPartOf(state.harness,shownSession(),before);
+  const loadPartOf = (harness, session, before) => link().page(harness,session,before).catch(error => {
     if (!error.isRestart) throw error;
-    return loadPart(before);
+    return loadPartOf(harness,session,before);
   });
+  async function loadFormer() {
+    transcripts.take((await feed.loadFormer()).transcripts);
+  }
   async function loadOlder() {
+    if (!feed.before) return false;
     const {before} = conversation;
-    if (!before) return false;
-    loading ??= loadPart(before).then(part => {
-      conversation.addOlder(part,before);
+    loading ??= (before ? loadPart(before).then(part => conversation.addOlder(part,before)) : loadFormer()).then(() => {
       changed();
       return true;
     }).catch(error => {
@@ -416,26 +427,25 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     return loading;
   }
   /** The part of the history before this place, by default before what the chat shows, for who only reads: {turns, before}. */
-  async function readOlder(before = conversation.before) {
-    if (!before) return {turns:[]};
-    const page = await loadPart(before);
-    return {turns:conversation.turnsOf(page),before:page.before ?? undefined};
+  async function readOlder(before = feed.before) {
+    return before ? feed.read(before,loadPart) : {turns:[]};
   }
+  // What is not loaded of all sessions of the chat.
+  const unread = () => [...(conversation.before && shownSession() ? [{agent:state.harness,session:shownSession(),before:conversation.before}] : []),...feed.unread()];
   // The places of a text in the part that is not loaded. `where`: {messages, steps}.
   async function countOlder(text, where) {
-    const {before} = conversation;
-    if (!before) return 0;
-    const id = shownSession();
-    const [found] = await link().search({field:'chat '+id,words:[text],...where,limit:1,sessions:[{agent:state.harness,session:id,before}]});
-    return found?.places ?? 0;
+    const sessions = unread();
+    if (!sessions.length) return 0;
+    const found = await link().search({field:'chat '+sessions[0].session,words:[text],...where,limit:1,sessions});
+    return found.reduce((count, {places = 0}) => count + places,0);
   }
 
   /** How many failed steps are in the part that is not loaded. An older host cannot tell it. */
   async function countFailed() {
-    const {before} = conversation,id = shownSession();
-    if (!before || !id) return 0;
-    const [found] = await link().search({field:'failed '+id,words:[],messages:false,steps:true,failed:true,limit:1,sessions:[{agent:state.harness,session:id,before}]});
-    return found?.count ?? 0;
+    const sessions = unread();
+    if (!sessions.length) return 0;
+    const found = await link().search({field:'failed '+sessions[0].session,words:[],messages:false,steps:true,failed:true,limit:1,sessions});
+    return found.reduce((sum, {count = 0}) => sum + count,0);
   }
 
   const takesAudio = () => conversation.audio ?? !!facts()?.audio;
@@ -521,6 +531,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
    * is the start of the session, and no agent needs to mark that.
    */
   function editPlace(turn) {
+    if (feed.formerOf(turn)) return {problem:'Another agent has this message, so the chat cannot go back to it'};
     if (!session) return {problem:'Edit is possible after the first message of this chat'};
     if (!turn.messageId) return {problem:'Edit is possible when the agent has the message'};
     const cursor = findRewindPlace(conversation,turn);
@@ -600,6 +611,15 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     showOptions();
   }
 
+  // The new agent has no session before the next message. No agent has to run to show what stands above.
+  async function showFormer() {
+    wanted.model = state.model;
+    wanted.level = state.level;
+    showOptions();
+    learn().catch(error => ui.unprepared(error.message));
+    await loadOlder();
+  }
+
   // The user did not write it, so it stands in the chat as a message of another agent does.
   function tell(from, text) {
     const message = `<hc from="${from}">${text}</hc>`;
@@ -641,15 +661,18 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     }});
 
   return {
-    conversation,open,send,edit,editPlace,login,
+    conversation:feed,open,send,edit,editPlace,login,
     goOn:() => goOn(),
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
+     * chat: the agent and the former sessions of the new chat, when this one had several agents.
      */
     forkPlace(turn, answer, isEnd) {
       if (isEnd && (turn.working || turn.waits)) return {problem:'Fork is possible when the answer is complete'};
-      const place = shownSession() && findForkPlace(conversation,turn,answer,isEnd);
-      if (place) return {session:shownSession(),...place};
+      const old = feed.formerOf(turn);
+      const place = (old || shownSession()) && findForkPlace(old?.conversation ?? conversation,turn,answer,isEnd);
+      const {harness,model,level} = old ?? state;
+      if (place) return {session:old?.session ?? shownSession(),...place,...(former.length && {chat:{harness,model,level,former:old?.before ?? former}})};
       return {problem:isEnd ? 'The agent gave no place for a fork here' : 'Fork is possible only at the end of the work'};
     },
     /** Tells the agent something that the user did not write. */
@@ -698,7 +721,8 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     extensionLines:{list:extensionLines.list,watch(run) {lineWatchers.add(run)}},
     /** What fills the context, see real/context. */
     context:context.now,
-    save:() => shownSession() && {session,children:subagents.save(),fork,offered:offeredText.save(),unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]},
+    save:() => shownSession() || former.length
+      ? {session,children:subagents.save(),fork,offered:offeredText.save(),unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]} : undefined,
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
     harnesses:() => link().agents().map(({id,name,options:known}) => {
@@ -773,7 +797,7 @@ module.exports = function createRealChat({links,saved,fork,offered,unsent = [],c
     // updatedAt: the last change of the session as its agent tells it, for a session from Open Session.
     // choice: the model and the level that the session must get.
     restore({updatedAt,asleep = false,choice,shown} = {}) {
-      if (fork) return showSource().then(() => {
+      if (fork || !session) return (fork ? showSource() : showFormer()).then(() => {
         ui.connected();
         shown?.(true);
         return sendUnsent();

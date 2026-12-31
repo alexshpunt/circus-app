@@ -131,6 +131,9 @@
   "real/cursors": [
     "../../real/cursors.js"
   ],
+  "real/feed": [
+    "../../real/feed.js"
+  ],
   "real/fork-place": [
     "../../real/fork-place.js"
   ],

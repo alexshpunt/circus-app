@@ -129,11 +129,16 @@ function revive(saved) {
 // A page asks for many chats at once, so the list serves until the end of its work.
 let bySession;
 const sessionKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine]);
+/** All sessions that the chat shows, the newest first: that of its agent, and those of the agents that a clown had before. */
+const sessionsOf = chat => [shell.sessionOf(chat),...shell.formerOf(chat).toReversed()].filter(Boolean);
 /** The chat with this session of an agent, also in the archives. */
 function withSession(session) {
   if (!bySession) {
-    const chats = [...topics(state.root),...topics(state.root,true)].map(chat => [shell.sessionOf(chat),chat]);
-    bySession = new Map(chats.filter(([known]) => known).map(([known,chat]) => [sessionKey(known),chat]));
+    const chats = [...topics(state.root),...topics(state.root,true)];
+    // A fork of a clown shows the same former sessions, so the clown comes after it.
+    const former = [...chats.filter(chat => !isClown(chat)),...chats.filter(isClown)].flatMap(chat => shell.formerOf(chat).map(known => [known,chat]));
+    const own = chats.map(chat => [shell.sessionOf(chat),chat]).filter(([known]) => known);
+    bySession = new Map([...former,...own].map(([known,chat]) => [sessionKey(known),chat]));
     setTimeout(() => {bySession = undefined});
   }
   return bySession.get(sessionKey(session));
@@ -246,7 +251,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
     originsOf,
     giveBack:chat => shell.giveBack(chat),
-    fork:forkFrom,
+    fork:forkFrom,changeAgent,
     zoom:zoomPanel,
     toggle:togglePanel,
     tabs:workspace.tabs,

@@ -3,9 +3,16 @@ const NEVER = new Promise(() => {}),HOUR = 3_600_000;
 const LOOKS = [['Mail','Coral'],['Star','Violet'],['Food','Amber'],['Heart','Rose'],['Home','Teal'],['Planet','Blue']];
 const clown = (id, name, agent = 'pi', more) => chat(id,name,agent,{clown:id,folder:'/home/ada/.circus/clowns/' + id,appearance:{icon:LOOKS[id.length % 6][0],color:LOOKS[id.length % 6][1]},...more});
 const three = () => [clown('mail','Post clown'),clown('bills','Bills','claude'),clown('garden','Garden','codex')];
-const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,project:null,works_in:null,...more});
+const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,project:null,works_in:null,former:[],...more});
 const routine = (id, own, name, more) => ({id,version:1,clown:own,name,task:'Read the new letters and tell me what is important.',when:{kind:'days',days:[1,2,3,4,5],time:'08:00'},tell:'important',clean:false,model:null,level:null,paused:null,failures:0,next:Date.now() + 9 * HOUR,edit:null,runs:[],...more});
 const run = (id, own, state, more) => ({id,routine:own,agent:'pi',session:id,started:Date.now() - HOUR,ended:['done','failed'].includes(state) ? Date.now() - HOUR / 2 : null,state,important:false,text:null,...more});
+const told = (isUser, id, text) => ({sessionUpdate:isUser ? 'user_message' : 'agent_message',messageId:id,content:[{type:'text',text}]});
+/** The chat of the clown is open, and it has these messages. */
+const inChat = (own = clown('mail','Post clown'), former = [], more) => ({...world([],{clowns:[record(own,{former:former.map(({harness,session}) => ({agent:harness,session}))})]}),
+  list:[newChat(),{...own,...(former.length && {saved:{real:{session:own.session,former}}})}],selected:own.id,
+  pages:{first:[told(true,'u1','Which letters are important today?'),told(false,'a1','Two of them: the tax office wants the report by Friday, and the bank has a new card for you.')],
+    mail:[told(true,'u2','Remind me of the report on Thursday.'),told(false,'a2','I will remind you on Thursday at nine.')]},
+  talks:{mail:[{from_user:true,text:'Remind me of the report on Thursday.'},{from_user:false,text:'I will remind you on Thursday at nine.'}]},...more});
 /** The clowns in the panel, with what Circus Core knows of them. */
 const world = (clowns = three(), more = {}, extra) => ({list:[newChat(),chat('retry','Payment retries'),chat('budget','Budget','claude'),...clowns],
   host:{answerCore:core({clowns:clowns.map(one => record(one)),...more}),told:{helpers:[],closed:[],done:[]}},...extra});
@@ -50,6 +57,18 @@ module.exports = {place:'Clowns',states:[
     await see(['#chat .turn','Introduce yourself']);
     await see(row('Ringmaster'));
   },() => world([{...clown('guide','Ringmaster',null),session:undefined}])),
+  panel('Agents for the chat of a clown',async ({press,see}) => {await press('#agent');await see(['.pop.show .pop-row','Codex'])},inChat),
+  panel('Clown got another agent',async ({press,see}) => {
+    await press('#agent');
+    await press(['.pop.show .pop-row','Codex']);
+    await see(['#agent','Codex']);
+    await see(['#chat .turn','Remind me of the report']);
+  },inChat),
+  panel('Another agent goes on in the chat of a clown',({see}) => see(['#chat .new-agent','Pi goes on from here']),
+    () => inChat(undefined,[{harness:'claude',session:'first'}])),
+  panel('Clown works and keeps its agent',async stage => {
+    await insist(stage,{mail:'works'},'#agent:disabled');
+  },inChat),
   panel('Menu of a clown',stage => menu(stage,'Post clown')),
   panel('Clown got new colors',async stage => {await choose(stage,'Post clown','New Clown Colors');await stage.pause(300)}),
   panel('Clown went to the archive',async stage => {await choose(stage,'Garden','Archive');await stage.see(row('Archive'))},

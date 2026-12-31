@@ -230,7 +230,7 @@ const createFrame=runner.open;
 function connectChat(frame){
   const {owner,topic}=frame,demo=api(frame);
   demo.projects={...owner.projects,id:()=>topic.id,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),origins:()=>owner.projects.originsOf(topic),
-    isWithUser:()=>!!topic.withUser,isRun:()=>owner.projects.clowns.isRun(topic.id),giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
+    isWithUser:()=>!!topic.withUser,isRun:()=>owner.projects.clowns.isRun(topic.id),giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored),changeAgent:id=>owner.projects.changeAgent(topic,id)};
   demo.onZoom=percent=>{
     owner.projects.zoom(percent);
     for(const f of frames.keys())if(f.owner===owner&&api(f)?.projects&&api(f).zoom.percent!==percent)api(f).zoom.restore(percent);
@@ -291,10 +291,15 @@ function enableProjects(owner,initial){
       const {real,state}=sessionOf(item)??{};
       return real?.session&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
+    // The sessions of the agents that a clown had before, the oldest first.
+    formerOf(item){
+      const {real,state}=sessionOf(item)??{};
+      return (real?.former??[]).map(({harness,session})=>({agent:harness,session,machine:runner.agents?.machineOf(state.machine),folder:state.folder}));
+    },
     // What the list keeps about the place of a chat and its choices. Its messages are in the journal.
     placeOf(item){
       const {real,state={},named,terminals}=sessionOf(item)??{},{folder=item.path,machine,model,level}=state;
-      return {folder,machine,model,level,session:real?.session,fork:real?.fork,choice:real?.choice,named,terminals};
+      return {folder,machine,model,level,session:real?.session,fork:real?.fork,former:real?.former,choice:real?.choice,named,terminals};
     },
     // The address of the agent of a chat in Circus Core, as other agents use it: t7, or vps/t7 on another machine.
     async addressOf(item){

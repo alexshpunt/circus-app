@@ -51,6 +51,28 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await panel.waitFor({state:'hidden'});
 }
 /** A clown in a project stands in its list, moves to another project and goes with it. */
+/** Another agent goes on below what stands in the chat. */
+async function checkAgent(page, app, row) {
+  await row.locator('.primary').click();
+  const chat = app.locator('#chat'),button = app.locator('#agent'),model = app.locator('#modelChip');
+  await chat.getByText('Look after my notes').waitFor();
+  const former = (await button.textContent()).trim(),icon = await row.locator('.primary img').first().getAttribute('src');
+  const [left,right] = await Promise.all([button.boundingBox(),model.boundingBox()]);
+  assert.ok(left.x < right.x,'the agent stands left of the model');
+  await button.click();
+  await shot(page,'agents');
+  await app.locator('.pop.show').getByText('Codex',{exact:true}).click();
+  await button.getByText('Codex',{exact:true}).waitFor();
+  assert.notEqual(former,'Codex');
+  assert.notEqual(await row.locator('.primary img').first().getAttribute('src'),icon,'the face has the mark of the new agent');
+  await chat.getByText('Look after my notes').waitFor();
+  await app.locator('#input').click();
+  await page.keyboard.type('Go on with the notes');
+  await page.keyboard.press('Enter');
+  await chat.locator('.new-agent').getByText('Codex goes on from here').waitFor();
+  await chat.getByText('Look after my notes').waitFor();
+  await shot(page,'new-agent');
+}
 async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   const project = projectRow(tree,'Development'),other = projectRow(tree,'Product launch');
   const nina = tree.locator('#list .row.topic').filter({has:page.locator('.name').getByText('Nina',{exact:true})});
@@ -159,7 +181,7 @@ async function check(page) {
   await page.keyboard.type('Pepe');
   await page.keyboard.press('Enter');
   await named('Pepe').waitFor();
-
+  await checkAgent(page,app,named('Pepe'));
 
   // The panel folds, and the last clown takes it away.
   // It has the frame of a project, and its cards end where those of a project end.

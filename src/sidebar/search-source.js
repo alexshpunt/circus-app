@@ -30,11 +30,12 @@ function sampleHits(chat, words, where) {
 /** Returns {hits, count, isOld} of a chat. isOld: an answer to the words before, which stays until the next one, as far as it fits. */
 function hitsOf(chat, words, where) {
   if (!where.messages && !where.steps) return {hits:[],count:0};
-  const place = shell.sessionOf(chat);
-  if (!place) return sampleHits(chat,words,where);
-  const host = hosts.get(place.machine),answer = host?.found.get(inPlace(place));
-  if (!answer || host.state === 'ready') return answer ?? {hits:[],count:0};
-  const hits = answer.hits.filter(({quote}) => fits(quote,words));
+  const places = sessionsOf(chat);
+  if (!places.length) return sampleHits(chat,words,where);
+  const host = hosts.get(places[0].machine),answers = places.map(place => host?.found.get(inPlace(place))).filter(Boolean);
+  const all = answers.flatMap(({hits}) => hits);
+  if (!answers.length || host.state === 'ready') return {hits:all,count:answers.reduce((sum, {count}) => sum + count,0)};
+  const hits = all.filter(({quote}) => fits(quote,words));
   return {hits,count:hits.length,isOld:true};
 }
 async function askHost(machine, places, words, {messages,steps}, limit, field) {
@@ -48,7 +49,7 @@ function askHosts(chats, words, where, drawn) {
   const own = ++askNumber;
   clearTimeout(askTimer);
   if (!words.length || !where.messages && !where.steps || !shell.agents) return hosts.clear();
-  const machines = Map.groupBy(chats.map(shell.sessionOf).filter(Boolean),({machine}) => machine);
+  const machines = Map.groupBy(chats.flatMap(sessionsOf),({machine}) => machine);
   for (const machine of hosts.keys()) if (!machines.has(machine)) hosts.delete(machine);
   for (const machine of machines.keys()) hosts.set(machine,{found:new Map(),...hosts.get(machine),state:'asking'});
   askTimer = setTimeout(() => {
@@ -63,10 +64,10 @@ function askHosts(chats, words, where, drawn) {
 }
 /** Resolves when all hits of the chat are there. */
 async function askForAll(chat, words, where) {
-  const place = shell.sessionOf(chat),host = hosts.get(place?.machine);
+  const places = sessionsOf(chat),[place] = places,host = hosts.get(place?.machine);
   if (!place || !host) return;
-  const [found] = await askHost(place.machine,[place],words,where,ALL_HITS,'more '+place.session);
-  if (found && hosts.get(place.machine) === host) host.found.set(inPlace(place),found);
+  const all = await askHost(place.machine,places,words,where,ALL_HITS,'more '+place.session);
+  if (hosts.get(place.machine) === host) for (const found of all) host.found.set(inPlace(found),found);
 }
 
 // The chat of the agent with the address in the search, such as t7 or vps/t7: {chat, address}. An address without a
@@ -145,7 +146,7 @@ function storedWith(words) {
   const chats = descendants(state.root).filter(({type}) => type === 'topic');
   // The name of a closed chat finds the chat itself.
   if (wanted.archive) chats.push(...closedChats().filter(({isNameless}) => !isNameless));
-  const known = new Set(chats.map(chat => shell.sessionOf(chat)?.session));
+  const known = new Set(chats.flatMap(sessionsOf).map(({session}) => session));
   return [...lists.values()].flatMap(({sessions}) => sessions)
     .filter(({sessionId,title,folder}) => !known.has(sessionId) && fits((title || 'Untitled session')+' '+folder,words))
     .sort((a,b) => (Date.parse(b.updatedAt) || 0)-(Date.parse(a.updatedAt) || 0));

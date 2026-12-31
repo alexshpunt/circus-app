@@ -182,6 +182,8 @@ function markHome(){
   classList.toggle('greets',home&&windowPages.keepsChat());
   // A clown stays in its folder, so there is no place to choose.
   classList.toggle('of-clown',home&&!!st.clown);
+  // Only a clown can go on with another agent in the same chat.
+  classList.toggle('with-agent',isHome()||home&&windowPages.keepsChat()||!!st.clown);
   if(home&&st.clown)showClownGreeting();
   agentInstall?.hint.paint(home);
 }
@@ -247,7 +249,22 @@ $('folder').onclick=()=>{
   pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
     current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
 };
-$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===st.harness})),configure);
+$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===st.harness})),h=>home?configure(h):changeAgent(h));
+// The clown goes on with another agent below what stands in the chat. With a real one the chat opens again for it, see
+// changeAgent() in sidebar/clowns.js. sampleAgents: the agents in a chat of the samples, by the number of their first turn.
+const sampleAgents=new Map();
+function changeAgent(agent){
+  if(agent.id===st.harness)return;
+  save();
+  if(!real){sampleAgents.set(turns.length,agent.id);configure(agent)}
+  window.demo.projects?.changeAgent?.(agent.id);
+}
+const agentName=id=>HARNESSES[st.machine].find(agent=>agent.id===id)?.name??id;
+function paintAgentChip(){
+  const isBusy=!home&&(st.running||!!launch||connecting);
+  $('agent').disabled=isBusy;
+  $('agent').title=isBusy?'You can choose another agent when this one is ready':'Agent';
+}
 // The menu has only the agents that are on the computer.
 function offeredAgents(){return HARNESSES[st.machine].filter(({id,missing})=>!missing&&(!agentSetup?.knows(st.machine)||agentSetup.isThere(id)))}
 $('attach').onclick=()=>draftEditor.addMenu();

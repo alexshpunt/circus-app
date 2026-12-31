@@ -3,13 +3,15 @@
 // The row tells its name, its session, its model, its project and whether it is in the archive, because only the windows change them. The
 // look has two sides: the user changes it in a window, and the clown draws an icon for itself through Circus Core.
 
-const OWN = ['name','agent','session','model','level','archived','project'],LOOK = ['icon','color'];
+const OWN = ['name','agent','session','model','level','archived','project','former'],LOOK = ['icon','color'];
 const PATH = '/clowns';
-const isOther = (row, record, key) => (row[key] ?? null) !== (record[key] ?? null);
+const asText = value => Array.isArray(value) ? value.map(({agent,session}) => agent+' '+session).join('\n') : value ?? null;
+const isOther = (row, record, key) => asText(row[key]) !== asText(record[key]);
 
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
- * rows(): the clowns of this window: [{id, name, agent, session, model, level, archived, project, icon, color}], id: that of the record.
+ * rows(): the clowns of this window: [{id, name, agent, session, former, model, level, archived, project, icon, color}], id: that of the record.
+ *   former: the sessions of the agents before this one, the oldest first: [{agent, session}].
  *   project: its row in Circus Core, or undefined above the projects.
  * show(id, {icon, color}): the clown has another look now.
  * isChosen(icon): the user took this icon, so the clown must not change it.
@@ -75,7 +77,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   function isOutdated(row, key) {
     const late = outdated.get(row.id);
     if (!late || !(key in late)) return false;
-    if (late[key] === row[key]) return true;
+    if (!isOther(late,row,key)) return true;
     delete late[key];
     return false;
   }
