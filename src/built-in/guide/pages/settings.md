@@ -13,6 +13,7 @@ Which page of the settings has what.
 - **History**: deleted chats.
 - **Limits**: show the limits of the provider in chats with Pi.
 - **Memory**: which projects can read the personal part.
+- **Linear**: how often changed tasks go to Linear, the last round and what waits. Only with a project in Linear.
 - **Work summaries**: the short line above the finished steps of an agent.
 - **Tools**: scripts of the agents.
 - **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.

@@ -129,3 +129,11 @@ test('asks again for a task of a private project, until Circus Core knows the pr
   await assert.rejects(client.take('A-1','s'),/No task A-1/);
   assert.equal(asked.length,4);
 });
+
+test('the settings of the copy name the interval and the reason of a fault in plain words', () => {
+  const {everyOf,reasonOf} = load('tasks/copy-settings');
+  assert.deepEqual([1,15,30,60,90,240,1440].map(everyOf),['Every minute','Every 15 minutes','Every 30 minutes','Every hour','Every 90 minutes','Every 4 hours','Every day']);
+  assert.equal(reasonOf('Linear: Rate limit exceeded'),'Linear takes no more requests for now.');
+  assert.equal(reasonOf('Linear did not answer in time'),'Linear did not answer.');
+  assert.equal(reasonOf('something new'),'Linear did not take all changes.');
+});
