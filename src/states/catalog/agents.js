@@ -122,6 +122,12 @@ module.exports = {place:'Agents',states:[
     await seenLogin(stage);
     await stage.see(['.setup-row','Not logged in yet']);
   },{installs:installed(['codex']),loginStatus:OUT}),
+  all('path through Codex to Tools',async ({press,see}) => {
+    await press(rowButton('codex','Settings'));
+    await press('.settings-agent-page [data-do=tools]');
+    await see(['#settings .page-head h1','Tools']);
+    await see('#settings .breadcrumbs [title="Back to All agents"]');
+  },{installs:installed(['codex']),loginStatus:IN}),
   all('login from the list',async stage => {
     const {press,see} = stage;
     await seenLogin(stage);

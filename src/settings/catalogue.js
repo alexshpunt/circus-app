@@ -43,7 +43,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
       get:() => known().provider_limits,set:value => change(settings => {settings.provider_limits = value})})],
     // Without a model that picks the records there is nothing to turn on.
     // No state: the list is for `hc settings`, and the page of the memory shows the switch.
-    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message. Off: no message goes to it, and an agent finds records only with hc memory. A chat can have its own choice.',
+    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message of the user, but not for those of agents. Off: no message goes to it, and an agent finds records only with hc memory. A chat can have its own choice.',
       get:() => known().memory_recall,set:value => change(settings => {settings.memory_recall = value})})],
     ...extensions().map(({name,title}) => toggle({name:'extension.' + name,title:`Extension ${title}`,about:`The extension ${title}, in all chats.`,
       get:() => switches.isOn(name),set:value => switches.set(name,value)}))

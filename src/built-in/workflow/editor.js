@@ -50,7 +50,7 @@ module.exports = function createEditor(circus, {save,leave,isTaken}) {
   cancel.onclick = leave;
 
   return {
-    form,
+    form,cancel:() => cancel.click(),
     /** profile: absent for a new one. */
     open(profile) {
       const {agent,model,effort} = profile ?? {agent:agents.list()[0]?.id};

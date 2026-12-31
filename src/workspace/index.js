@@ -79,7 +79,7 @@ function findKey(event) {
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.
 function forwardKey(event) {
   if (event.target.closest?.('dialog')) return;
-  if (isHidden() && event.key === 'Escape') return shell.current().demo.pages.close();
+  if (isHidden() && event.key === 'Escape') return shell.current().demo.pages.back();
   const command = !isHidden() && tabCommand(event);
   if (command && !event.defaultPrevented) {
     event.preventDefault();

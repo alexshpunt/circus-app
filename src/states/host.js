@@ -155,8 +155,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       (window.taken ??= []).push(message.request.body);
       send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});
     } else if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
-      const {steps,status,tasks} = window.taskAnswer ?? {steps:[],status:200,tasks:[]};
-      send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks,task:null,todo:steps} : {error:'A fault'}}});
+      const {steps,status,tasks,milestones} = window.taskAnswer ?? {steps:[],status:200,tasks:[]};
+      send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks,milestones,task:null,todo:steps} : {error:'A fault'}}});
     }
     if (message.op === 'list' && message.request.path.startsWith('/memory')) {
       const {all,steps,status} = window.memoryAnswer ?? {all:{catalogs:[],records:[]},steps:[],status:200};

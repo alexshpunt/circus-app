@@ -10,6 +10,7 @@ const tellQueue = ({host,see,world}, list, isPaused = false) => {
   return see('#queued .queue-row');
 };
 const LONG = 'Then run all tests and tell me what changed in the balance. '.repeat(4).trim();
+const ANSWER = '**Which orders first?**\n\nThe unpaid ones';
 const queued = (name, list, last) => ({name,world:keeping,open:atWork(async stage => {
   await tellQueue(stage,list);
   await last?.(stage);
@@ -33,6 +34,17 @@ module.exports = {place:'Message field',states:[
   })},
   queued('Waiting message is open',[[LONG]],({press}) => press('#queued .queue-text')),
   queued('Waiting message is edited',[['Then run all tests'],['Then the plates']],({press}) => press(['#queued button','Edit'])),
+  queued('Waiting message is taken out',[['Then run all tests'],['Then the plates']],async ({press,see}) => {
+    await press(['#queued button','Remove']);
+    await see(['#queued','Message removed']);
+  }),
+  queued('Message waits for the edit in another window',[['Then run all tests',{isHeld:true}],['Then the plates']]),
+  queued('Waiting answer to a question',[[ANSWER]],({see}) => see(['#queued .queue-kind','Answer to a question'])),
+  {name:'Messages wait for the end of the compaction',world:keeping,open:atWork(async stage => {
+    await tellQueue(stage,[['Then run all tests']]);
+    stage.host.tell('retry',{sessionUpdate:'compaction_update',compactionId:'c1',status:'in_progress',_meta:{'app.circus/compactionReason':'threshold'}});
+    await stage.see(['#queued','After compaction']);
+  })},
   {name:'Menu of the plus with skills and prompts',world:withCommands,open:({press}) => press(['button','Add file, skill or prompt'])},
   {name:'Search for a skill',world:withCommands,async open({press}) {
     await press(['button','Add file, skill or prompt']);

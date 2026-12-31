@@ -195,7 +195,7 @@ function clearSearch() {
 /** words: what to search, or nothing for the words before. inPage: a page without a field stays. */
 function openSearch(words, inPage) {
   if (inPage && !pageHasField()) return;
-  if (onPage() && !pageHasField()) closeSections();
+  if (onPage() && !pageHasField()) closeSections(true);
   if (mount.hidden) showPanel(true);
   if (words) {
     query.value = words;

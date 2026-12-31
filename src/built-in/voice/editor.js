@@ -84,9 +84,10 @@ module.exports = function createEditor({save:keep,kit,speaks = false}, {leave}) 
     leave();
   }
   return {
-    form,
+    form,close,
     open(chosen) {
-      service = chosen;
+      service = {...chosen};
+      form.hidden = false;
       model = chosen.model ?? chosen.models?.[0].id;
       draw();
       form.querySelector('input').focus();

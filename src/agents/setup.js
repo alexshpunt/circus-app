@@ -18,7 +18,7 @@ module.exports = function setUpAgents({source,parts,settings,place,isHome,change
       const {id,step} = agent,isReady = step === 'ready';
       if (isReady === pages.has(id)) continue;
       isOther = true;
-      if (isReady) pages.set(id,settings.add(createAgentPage({source,agent,menu,working,toast,openTools:() => settings.open('codemode'),esc})));
+      if (isReady) pages.set(id,settings.add(createAgentPage({source,agent,settingsStep:settings.step,menu,working,toast,openTools:() => settings.enter('codemode'),esc})));
       else {
         pages.get(id)();
         pages.delete(id);

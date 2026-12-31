@@ -24,7 +24,7 @@ module.exports = function createPage({transcription,kit}) {
   ]});
   find('[data-place=examples]').replaceWith(examples.box);
   // The service in the form.
-  let edited = null;
+  let edited = null,finish;
   const credit = createCredit(kit,{changed:() => paint()});
   const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
   box.append(editor.form);
@@ -69,7 +69,8 @@ module.exports = function createPage({transcription,kit}) {
     edited = null;
     paint();
     credit.load(transcription.credit,{isNew:true});
-    find(`[data-edit="${id}"]`).focus();
+    finish();
+    find(`[data-edit="${id}"]`).focus({preventScroll:true});
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:[
     {name:NOBODY,current:!inUse(),id:null},
@@ -79,6 +80,7 @@ module.exports = function createPage({transcription,kit}) {
     const {edit,...actions} = target.closest('li button')?.dataset ?? {},[[action,id] = []] = Object.entries(actions);
     if (edit) {
       edited = state().services.find(service => service.id === edit);
+      finish = kit.settingsStep(box,edited.name,editor.close);
       paint();
       editor.open(edited);
     } else if (action) run(action,id);

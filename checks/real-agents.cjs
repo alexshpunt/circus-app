@@ -528,6 +528,8 @@ const scenarios = {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
     const tree = app.locator('#projects'),tab = app.locator('.tasks-view');
+    // The clown of Circus comes from the core a little later and moves the list down, away from the pointer.
+    await tree.locator('#clowns').waitFor();
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');

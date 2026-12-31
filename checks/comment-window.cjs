@@ -36,8 +36,19 @@ async function drag(page,from,x,y) {
 
 const near = (value,expected,text) => assert.ok(Math.abs(value-expected) < 2,`${text}: ${value}, expected ${expected}`);
 
+/** The popup follows its words, so it moves until the chat has scrolled to its end. */
+async function standsStill(page,box) {
+  for (let last = await box(),same = 0,tries = 0; same < 3 && tries < 50; tries++) {
+    await page.waitForTimeout(100);
+    const now = await box();
+    same = now.x === last.x && now.y === last.y ? same + 1 : 0;
+    last = now;
+  }
+}
+
 async function checkWindow(page,popup,composer,name) {
   const field = popup.locator('textarea'),box = () => popup.boundingBox();
+  await standsStill(page,box);
   await field.fill('Compare with this');
 
   // The empty place between the reactions and the close button moves the popup.

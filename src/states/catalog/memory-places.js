@@ -1,0 +1,57 @@
+// What an agent stored, as rows in its answer, and the pages of the memory in the less usual projects.
+const {openView} = require('side-panel');
+const {chat,project,newChat,minutesAgo} = require('world');
+const by = {agent:'pi',session:'retry'},other = {agent:'claude',session:'gone'};
+const CATALOGS = [{id:'c1',project:'project-Shop',name:'Payments',description:'How the shop charges and retries.'},{id:'c2',project:'project-Shop',name:'Prices',description:'What the bread costs, and why.'}];
+const record = (number, name, summary, more) => ({id:'r' + number,number,version:number,from:by,added:minutesAgo(900),project:'project-Shop',catalog:'c1',name,kind:'fact',summary,text:'',is_deleted:false,date:'2026-12-29',...more});
+const RETRIES = record(1,'Retries','Every retry uses the same order ID',{text:'A new ID charged a customer twice. See [[m2]].'}),KEYS = record(2,'Keys of the bank','The bank keeps a key for 24 hours',{from:other});
+const step = (now, what, more) => ({number:now.number,version:now.version,time:minutesAgo(5),what,by,now,before:null,...more});
+const memory = (records, steps, more) => ({memoryAnswer:{all:{catalogs:CATALOGS,records},steps,status:200},...more});
+
+/** The row of a record in the answer. */
+const note = (name, steps, {records = [RETRIES,KEYS],version = 1,last} = {}) => ({name:'Record in the answer: ' + name,world:{host:{...memory(records,steps),
+  keptEntries:{retry:[{id:'n1',timestamp:minutesAgo(1),customType:'memory',data:{number:1,version}}]}}},async open(stage) {
+  await stage.see('#chat .memory-note summary');
+  // The chat draws its answers again after the start.
+  await stage.pause(1000);
+  await stage.press('#chat .memory-note summary');
+  await stage.see('#chat .memory-note [open] .call-content');
+  await last?.(stage);
+}});
+const old = {...RETRIES,summary:'Every retry uses a new ID'},moved = {...RETRIES,catalog:'c2'};
+const row = name => ['#docMemory .tree-row,#docMemory .memory-row',name];
+const page = (name, host, rows, world, last) => ({name:'Memory: ' + name,world:{host,...world},async open(stage) {
+  await openView(stage,'Memory');
+  // Only a wide panel shows a page next to the tree.
+  if (rows[0] === 'Shop') {
+    await stage.press('#expandPanel');
+    await stage.pause(500);
+  }
+  for (const name of rows) await stage.press(row(name));
+  await stage.see('#docMemory .memory-page');
+  await last?.(stage);
+}});
+const both = memory([RETRIES,KEYS],[step(RETRIES,'added'),step(KEYS,'added',{by:other,time:minutesAgo(3000)})]);
+
+module.exports = {place:'Memory, in the answer and in rare places',states:[
+  note('added',[step(RETRIES,'added')]),
+  note('corrected',[step(RETRIES,'corrected',{before:old})]),
+  note('moved',[step(moved,'moved',{before:RETRIES})],{records:[moved,KEYS]}),
+  note('deleted',[step({...RETRIES,is_deleted:true},'deleted',{before:RETRIES})],{records:[{...RETRIES,is_deleted:true},KEYS]}),
+  note('taken back',[step({...RETRIES,version:9,is_deleted:true},'undone',{by:null}),step(RETRIES,'added')],{records:[{...RETRIES,version:9,is_deleted:true},KEYS]}),
+  note('changed again later',[step({...RETRIES,version:9},'corrected',{by:other,before:old}),step(RETRIES,'added')],{records:[{...RETRIES,version:9},KEYS]}),
+  note('Undo fails',[step(RETRIES,'added')],{async last({host,press,see}) {
+    host.answerList = ({method}) => method !== 'GET' && {status:500,body:{error:'The disk is full.'}};
+    await press(['#chat .memory-note button','Undo']);
+    await see(['#chat .memory-note','The disk is full']);
+  }}),
+  page('records that link here',both,['Keys of the bank']),
+  page('closed chat of a record',both,['Keys of the bank'],undefined,async stage => {
+    await stage.press(['#docMemory .memory-page button','Added by a closed chat']);
+    await stage.hold(['#toast','This chat is closed']);
+  }),
+  page('project without a record',{memoryAnswer:{all:{catalogs:[],records:[]},steps:[],status:200}},['Shop']),
+  page('nothing stored yet',memory([],[]),['Recent changes']),
+  page('private project',both,['Shop'],{list:[newChat(),project('Shop',[chat('retry','Payment retries')],{private:true})]}),
+  page('user deleted a record',memory([RETRIES,{...KEYS,is_deleted:true}],[step({...KEYS,is_deleted:true},'deleted',{by:null})]),['Recent changes','Keys of the bank'])
+]};
