@@ -216,15 +216,16 @@ async function checkRecall(page) {
 
   await choose('OpenRouter');
   const key = settings.locator('input[type=password]');
+  await key.fill('discard');
+  await key.press('Escape');
+  await key.waitFor({state:'detached'});
+  await choose('OpenRouter');
+  assert.equal(await key.inputValue(),'');
   await key.fill('wrong');
   await key.press('Enter');
   await settings.getByRole('alert').filter({hasText:'OpenRouter'}).waitFor();
   assert.equal(await key.inputValue(),'wrong');
   await shot(page,'recall-key');
-  await key.press('Escape');
-  await key.waitFor({state:'detached'});
-  await choose('OpenRouter');
-  assert.equal(await key.inputValue(),'');
   await key.fill('right');
   await key.press('Enter');
   await key.waitFor({state:'detached'});
