@@ -56,6 +56,9 @@ async function drag({see,pause}, from, to, at = .5) {
  */
 function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = {},more} = {}) {
   const about = {list:'list',generation:'first',rev:1},rows = new Map(),removed = [];
+  // A routine of a state has its times in milliseconds, and Circus Core tells them as text.
+  const time = value => value == null ? null : new Date(value).toISOString();
+  const told = routines.map(one => ({...one,next:time(one.next),edit:one.edit && {...one.edit,at:time(one.edit.at)},runs:one.runs.map(run => ({...run,started:time(run.started),ended:time(run.ended)}))}));
   const ok = body => ({result:{status:200,body}}),fault = (status, error) => ({result:{status,body:{error}}});
   function list({method,path,body}) {
     if (method === 'GET') return ok({...about,rows:[...rows.values()],parts:[],removed,imports:[]});
@@ -95,7 +98,7 @@ function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = 
     if (op !== 'list') return;
     if (request.path.startsWith('/list')) return list(request);
     if (request.path.startsWith('/clowns')) return !clowns ? fault(404,'Not found') : request.method === 'GET' ? ok(clowns) : request.method === 'POST' ? fault(500,'The disk is full') : ok({...clowns[0],version:2});
-    if (request.path.startsWith('/routines')) return ok(routines);
+    if (request.path.startsWith('/routines')) return ok(told);
     if (request.path.startsWith('/chats/closed/sizes')) return ok([]);
     if (request.path.startsWith('/chats')) return ok(request.path.startsWith('/chats/forks') ? [] : {});
   };
