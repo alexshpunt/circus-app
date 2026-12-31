@@ -53,8 +53,10 @@ module.exports = {place:'Inbox and resources',states:[
   resources('files cannot be read',['See [the plan](gone.md).'],then(press(exporting,['.pop-row','Save the files as ZIP']),({hold}) => hold(['.toast,#toast','cannot read these files']))),
   resources('a card is folded',[ALL],press('.ask-of-file summary,.ask-of-file .card-head')),
   resources('very many and very long names',[Array.from({length:40},(_, n) => '[' + LONG + ' ' + n + '](https://www.example.org/' + 'a-long-way/'.repeat(9) + n + ')').join('\n'),Array.from({length:12},(_, n) => '[file](' + 'a-very-long-folder/'.repeat(5) + 'plan-' + n + '.md)').join('\n')]),
-  resources('place in the chat',[ALL],async ({hover,press}) => {
+  // The place is far above, so the chat moves to it.
+  resources('place in the chat',[ALL,Array.from({length:30},(_, n) => 'Order ' + (n + 1) + ' is paid.').join('\n\n')],async ({hover,press,pause}) => {
     await hover('.ask-of-link .ask-found');
     await press(['.ask-of-link button','Show in the chat']);
+    await pause(100);
   })
 ]};
