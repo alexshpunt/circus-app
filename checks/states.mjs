@@ -12,6 +12,7 @@ import {parseArgs} from 'node:util';
 import {assembleApp} from '../src/assemble.mjs';
 import {assembleStates} from '../src/states/assemble.mjs';
 import {createCoverage} from './lib/coverage.mjs';
+import {changesSince,drawing,isExcused,needsStates} from './lib/uncovered.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url)),settings = root + '.local/checks.env';
 if (existsSync(settings)) {
@@ -20,6 +21,7 @@ if (existsSync(settings)) {
   Module._initPaths();
 }
 const {values,positionals:words} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'4'},shots:{type:'string'},missing:{type:'boolean'},since:{type:'string'},wide:{type:'string',default:'1500'}}});
+const changes = values.since && changesSince(values.since,root),changed = changes && [...changes.keys()].filter(needsStates);
 const {chromium} = createRequire(import.meta.url)('./lib/browser.cjs');
 const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
 const html = assembleStates(read,assembleApp(read,undefined,0,{edition:'edition-prototype.js'}));
@@ -78,11 +80,19 @@ await Promise.all(Array.from({length:Number(values.jobs)},async () => {
 await browser.close();
 console.log(`${count - failed.length} of ${count} states open without an error.`);
 if (failed.length) process.exitCode = 1;
-if (values.missing) {
-  const files = readdirSync(root + 'src',{recursive:true}).map(file => file.replaceAll('\\','/')).filter(file => /\.(?:js|css|html)$/.test(file) && !/(?:^|\/)(?:vendor|states)\//.test(file));
+if (measures) {
+  const files = changed ?? readdirSync(root + 'src',{recursive:true}).map(file => file.replaceAll('\\','/')).filter(needsStates),found = [];
   for (const file of files.sort()) {
-    const missing = coverage.missing(read(file));
-    if (!missing) console.log(`src/${file}: no page has it`);
-    for (const {line,text} of missing ?? []) console.log(`src/${file}:${line}: ${text}`);
+    if (!existsSync(root + 'src/' + file)) continue;
+    const source = read(file),missing = coverage.missing(source) ?? source.split('\n').map((text, index) => ({line:index + 1,text:text.trim()}));
+    for (const part of drawing(missing,file.endsWith('.css'))) if ((!changes || changes.get(file).has(part.line)) && !isExcused(source,part.line)) found.push({file,...part});
   }
+  for (const {file,line,text} of found) {
+    console.log(`src/${file}:${line}: ${text.slice(0,160)}`);
+    if (process.env.GITHUB_ACTIONS && changes) console.log(`::error file=src/${file},line=${line}::No state of Circus Prototype shows this`);
+  }
+  if (changes && found.length) {
+    console.log(`No state of Circus Prototype shows these ${found.length} changes. Add an entry to src/states/catalog, or write the comment "No state: <reason>" before the line, see docs/states.md.`);
+    process.exitCode = 1;
+  } else console.log(`${found.length} parts of the interface have no state.`);
 }

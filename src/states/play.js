@@ -30,7 +30,8 @@ module.exports = async function play(id) {
   // The host brings its own answers of some states after it.
   Object.assign(window,given.host);
   await user.until(() => window.hasStarted && user.find('iframe').some(frame => frame.contentWindow.demo),'the page of the app');
-  if (given.talks[given.selected]?.length) await user.see('#chat .turn');
+  const comes = start.agents && !given.host?.silent?.['session/resume'];
+  if (comes && given.talks[given.selected]?.length) await user.see('#chat .turn');
   await state.open?.({...user,world,page:window,host:window,
     /** The agent of the chat works from now on. */
     work(session, words = 'Run the tests') {
