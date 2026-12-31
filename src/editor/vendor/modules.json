@@ -140,6 +140,9 @@
   "plan/progress": [
     "../../plan/progress.js"
   ],
+  "plan/done": [
+    "../../plan/done.js"
+  ],
   "plan/rows": [
     "../../plan/rows.js"
   ],
