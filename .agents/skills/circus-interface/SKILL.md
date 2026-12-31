@@ -12,6 +12,8 @@ The principles are in [the design](../../../docs/design.md), and the shared elem
 Build a mockup of Circus from its real interface: the real screens, rows, buttons and icons. Only the data is invented. The user cannot judge a page that was drawn separately, because it does not show what he gets.
 
 - Write the new part as modules of the product on a branch, with a stand-in for its data. Build [the prototype](../../../docs/prototype.md) from that branch: this page is the mockup. The code goes into the product after the user accepts it.
+- Show it with a link to a local server, such as `http://localhost:41790/`, and with screenshots in the answer. Do not put `prototype.html` itself into an answer: the frame there keeps the windows of the prototype apart, so the sidebar and the start state are missing, and the page is only a strip because it has no height of its own.
+- Let the page begin with the whole window, its sidebar and the place that you changed, as `#projects` does. Open the link in a browser before you send it.
 - Look at the present screen first. Do not leave out its other parts, and do not show a setting again that has a place already.
 
 ## Text styles
