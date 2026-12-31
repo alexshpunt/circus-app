@@ -71,7 +71,8 @@ const privateRows = (place = state.root, depth = 0) => place.children.filter(({t
 /** Which private projects a clown sees, and if it sees the personal memory. Nothing with a Circus Core from before this choice. */
 function sightOf(item) {
   const record = clowns?.records().find(({id}) => id === item?.clown);
-  if (!record?.closed_projects) return null;
+  // In a project it sees what each agent there sees.
+  if (!record?.closed_projects || record.project) return null;
   const isClosed = project => record.closed_projects.includes(coreIdOf(project.id));
   return {personal:record.personal_memory,projects:privateRows().map(({project,depth}) => ({id:project.id,name:project.name,depth,isOpen:!isClosed(project),
     // Who does not see a project sees nothing in it.

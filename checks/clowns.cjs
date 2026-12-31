@@ -95,6 +95,43 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await choose(named('Bob'),'Archive');
   await panel.waitFor({state:'hidden'});
 }
+/** A clown in a project stands in its list, moves to another project and goes with it. */
+async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
+  const project = projectRow(tree,'Development'),other = projectRow(tree,'Product launch');
+  const nina = tree.locator('#list .row.topic').filter({has:page.locator('.name').getByText('Nina',{exact:true})});
+  await choose(project,'New Clown');
+  await dialog.getByRole('heading',{name:'New clown in Development'}).waitFor();
+  assert.equal(await dialog.locator('.clown-away').count(),0);
+  await dialog.locator('#new-name').fill('Nina');
+  await dialog.locator('#new-task').fill('Look after the open pull requests');
+  await shot(page,'project-new');
+  await dialog.getByRole('button',{name:'Create'}).click();
+  await nina.waitFor();
+  const parentOf = () => nina.evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent);
+  assert.equal(await parentOf(),'Development','it is in the list of the project');
+  assert.equal(await panel.locator('.name').getByText('Nina',{exact:true}).count(),0,'it is not above the projects');
+  await shot(page,'project');
+  await nina.click({button:'right'});
+  await menu.getByRole('menuitem',{name:'Routines',exact:true}).waitFor();
+  await page.keyboard.press('Escape');
+
+  await nina.dragTo(other);
+  assert.equal(await parentOf(),'Product launch');
+  await nina.dragTo(project);
+  assert.equal(await parentOf(),'Development');
+
+  const confirm = tree.locator('.confirm');
+  await choose(project,'Archive');
+  await confirm.getByText('do not start until you restore',{exact:false}).waitFor();
+  await confirm.getByRole('button',{name:/^(Stop and archive|Archive)$/}).click();
+  await nina.waitFor({state:'detached'});
+  await tree.locator('#notice').getByRole('button',{name:'Undo'}).click();
+  await nina.waitFor();
+  await choose(project,'Delete');
+  await confirm.getByText('The routines of its clowns go too.',{exact:false}).waitFor();
+  await confirm.getByRole('button',{name:'Delete',exact:true}).click();
+  await nina.waitFor({state:'detached'});
+}
 async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');
   const rows = panel.locator('.children .row'),named = name => rows.filter({has:page.locator('.name').getByText(name,{exact:true})});
@@ -201,6 +238,7 @@ async function check(page) {
   await tree.getByRole('button',{name:'Delete',exact:true}).last().click();
   await panel.waitFor({state:'hidden'});
   await create.waitFor();
+  await checkProject(page,{app,tree,panel,dialog,menu,choose});
   await checkOperations(page);
 }
 (async () => {

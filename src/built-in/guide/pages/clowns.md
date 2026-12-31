@@ -3,9 +3,11 @@
 
 Agents that stay, have a name and a memory, and can work by a schedule.
 
-A clown is an agent that stays. It has a name, a look, one chat and a folder of its own, and it takes any work. The clowns stand above the projects.
+A clown is an agent that stays. It has a name, a look, one chat and a folder of its own, and it takes any work. The clowns stand above the projects, or in a project.
 
 **New clown** makes one. The user gives it a name and tells it what it is for. Clowns that come with Circus and were put away are there too, with **Bring Back**.
+
+**A clown in a project** stands in the list of the project. The right button on the project and **New Clown** make it. It works in the folder of the project and sees there what each other agent of the project sees. Its notes and its routines stay its own, and Circus writes nothing of it into the project. The user can drag it to another project. An agent can make one too: ask it for a clown. The projects of other computers have no clowns.
 
 The right button on a clown opens its menu. **New Clown Colors** changes its look. **Archive** puts it away and stops its routines. **Delete** removes it, but its folder stays. A clown that comes with Circus has no Delete.
 

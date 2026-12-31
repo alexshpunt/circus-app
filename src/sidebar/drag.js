@@ -111,8 +111,7 @@ root.addEventListener('pointerdown',event => {
   if (!button || event.button !== 0 || !event.isPrimary) return;
   if (event.pointerType === 'touch' && !event.target.closest('.name,svg,img')) return;
   const item = rowItem(button);
-  // A clown has no other place.
-  if (item.parked || isClown(item) || item.type === 'history') return;
+  if (item.parked || staysInPanel(item) || item.type === 'history') return;
   drag = {pointer:event.pointerId,item,x:event.clientX,y:event.clientY};
 });
 root.addEventListener('pointermove',event => {

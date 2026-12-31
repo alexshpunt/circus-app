@@ -46,10 +46,12 @@ function restoreProject(project) {
   render(project);
 }
 const workIn = (project, busy) => `${chatCount(busy)} of <strong>${esc(project.name)}</strong> ${busy === 1 ? 'has' : 'have'} work in progress.`;
+const routinesIn = project => topics(project).reduce((sum, chat) => sum + activeRoutines(chat),0);
 function closeProject(project) {
-  const busy = activeIn(project).length;
-  if (!busy) return archiveProject(project);
-  ask({item:project,label:'Archive project',text:workIn(project,busy),yes:'Stop and archive',
+  const busy = activeIn(project).length,routines = routinesIn(project);
+  if (!busy && !routines) return archiveProject(project);
+  const text = [busy && workIn(project,busy),routines && `${routines === 1 ? 'A routine' : routines+' routines'} of its clowns ${routines === 1 ? 'does' : 'do'} not start until you restore <strong>${esc(project.name)}</strong>.`].filter(Boolean).join(' ');
+  ask({item:project,label:'Archive project',text,yes:busy ? 'Stop and archive' : 'Archive',
     run:unlessNewWork(project,closeProject,() => archiveProject(project))});
 }
 // As with a chat: its agents stop first, and one that does not stop brings it back.
@@ -72,6 +74,7 @@ function removeProject(project) {
   for (const chat of chats) {
     // An empty first chat has nothing to delete.
     if (chat === main && !chat.harness) continue;
+    if (isClown(chat)) clowns?.remove(chat.clown);
     windows.delete(chat);
     shell.remove(chat);
   }
@@ -90,5 +93,5 @@ function askToDeleteProject(project) {
   const what = `Delete ${busy ? 'it' : name}${chats.length ? ' with '+chatCount(chats.length) : ''}`;
   ask({item:project,key:busy ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
     run:unlessNewWork(project,askToDeleteProject,() => deleteProject(project)),
-    text:`${busy ? workIn(project,busy)+' ' : ''}${what}? Its files on the disk stay.${chats.length ? ' You can restore the chats in Settings → History.' : ''}`});
+    text:`${busy ? workIn(project,busy)+' ' : ''}${what}? Its files on the disk stay.${chats.length ? ' You can restore the chats in Settings → History.' : ''}${chats.some(chat => routinesOf(chat).length) ? ' The routines of its clowns go too.' : ''}`});
 }
