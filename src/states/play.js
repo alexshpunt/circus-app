@@ -27,7 +27,13 @@ module.exports = async function play(id) {
   const start = {agents:true,pages:true,databases:true,system:'wsl',locks:false,...given.start};
   playWindow({start:{restore:given.list && world.restoreList(given.list,given.selected,WINDOW),id:WINDOW,...start}});
   // The window belongs to the real app also in a state.
-  window.toHost = message => {if (['minimize','toggle','drag','close'].includes(message.type)) parent.postMessage({fromState:message},'*')};
+  window.toHost = message => {
+    const {type,id} = message;
+    if (['minimize','toggle','drag','close'].includes(type)) parent.postMessage({fromState:message},'*');
+    // The services of the Windows app that a state has: {type: message => result}. One that throws gives its error to the page.
+    const serve = given.services?.[type];
+    if (serve) Promise.resolve().then(() => serve(message)).then(result => window.fromApp({type,id,result}),error => window.fromApp({type,id,error:error.message}));
+  };
   if (start.agents) playHost({reply:'The shop runs.',part:given.part,...given});
   // The host brings its own answers of some states after it.
   Object.assign(window,given.host);

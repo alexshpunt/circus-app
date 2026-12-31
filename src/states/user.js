@@ -34,6 +34,15 @@ async function until(check, what) {
   throw new Error('This did not come: ' + what);
 }
 const see = place => until(() => find(place)[0],[place].flat().join(' with the text '));
+/** A short message goes away after a second. It stays here until the next press, or nobody could look at it. */
+async function hold(place) {
+  const element = await see(place),{ownerDocument:page} = element,kept = page.createElement('style');
+  element.dataset.held = '';
+  kept.textContent = '[data-held] {display:block !important}';
+  page.head.append(kept);
+  page.addEventListener('pointerdown',() => kept.remove(),{once:true});
+  return element;
+}
 const gone = place => until(() => !find(place).length,'the end of ' + [place].flat().join(' with the text '));
 
 function send(element, type, fields) {
@@ -126,4 +135,4 @@ async function select(place, words) {
   throw new Error('No such words to select: ' + words);
 }
 
-module.exports = {find,see,gone,until,pause,press,pressRight,hover,type,key,drag,select};
+module.exports = {find,see,hold,gone,until,pause,press,pressRight,hover,type,key,drag,select};

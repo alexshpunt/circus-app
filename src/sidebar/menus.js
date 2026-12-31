@@ -1,6 +1,6 @@
 // The menus of the right button in the tree. A new kind of row gets its menu with one line here.
 const createContextMenu = require('context-menu');
-const rowMenus = {group:projectMenu,topic:item => isClown(item) && !item.parked ? clownMenu(item,chatMenu(item)) : chatMenu(item)};
+const rowMenus = {group:projectMenu,topic:item => isClown(item) && !item.parked ? clownMenu(item,chatMenu(item)) : builtInOf(item) ? withoutDelete(chatMenu(item)) : chatMenu(item)};
 const menuRow = ({target}) => {
   // The field for a new name keeps the menu and the keys of a text field.
   const row = target.closest?.('#tree .row:not(:has(.renaming))');

@@ -9,6 +9,8 @@ const STAMP = /^\[\d{4}-\d\d-\d\d[^\]\n]*\]\s*/;
 const TAG = /^<hc(?: from="([^"]*)")?[^>]*>([^]*)<\/hc>$/;
 // The command that the core offers the agent. The user has the button for it.
 const COMMAND = /\s*(?:See|Read): hc read \S+$/;
+// After a compaction the core gives the agent its task again. The first line of that message is only for the agent.
+const TASK_AGAIN = /^Your context was compacted, so Circus gives you your task again\.[^\n]*\n+/;
 // What the core says about a helper, and the word for it in the chat.
 const NOTES = [
   [/^(?:finished its turn|is done)$/,{word:'finished'}],
@@ -34,16 +36,24 @@ function readNote(text) {
   return {address:place[1],name:news.slice(0,verb.index).trim(),word:said,...known,text:lines.join('\n').trim()};
 }
 
+/** The row for the task that the agent got again. */
+const taskAgain = text => ({name:'Got its task again',isTaskAgain:true,text:text.trim()});
+function readMarked(from, text) {
+  if (from === 'Task' && TASK_AGAIN.test(text)) return taskAgain(text.replace(TASK_AGAIN,''));
+  return {...readSender(from),text};
+}
+
 /**
  * Reads the messages of other agents: `[{address, name, word, bad, text}]`. `address` is the terminal of the agent, and
- * a script has none. `word` is what happened to a helper, `bad` marks a failure. Nothing for a message of the user.
+ * a script has none. `word` is what happened to a helper, `bad` marks a failure. `isTaskAgain`: see taskAgain().
+ * Nothing for a message of the user.
  */
 function readAgentMessages(message) {
   const text = message.trim().replace(STAMP,'');
   // The core sends the notes that wait for the agent together.
   const tags = text.split(/(?<=<\/hc>)\n(?=<hc[ >])/).map(part => TAG.exec(part));
   if (!tags.every(Boolean)) return undefined;
-  return tags.map(([,from,body]) => from === undefined ? readNote(body.trim()) : {...readSender(from),text:body.trim()});
+  return tags.map(([,from,body]) => from === undefined ? readNote(body.trim()) : readMarked(from,body.trim()));
 }
 
 /** The start of such a message in a quote, which can end before the message does: {name, text}. Nothing for other text. */
@@ -62,4 +72,4 @@ function readTitle(title) {
   return /^<hc[ >]/.test(title?.replace(STAMP,'')) ? readQuote(title)?.text || undefined : title;
 }
 
-module.exports = Object.assign(readAgentMessages,{readQuote,readTitle,ADDRESS});
+module.exports = Object.assign(readAgentMessages,{readQuote,readTitle,taskAgain,ADDRESS});

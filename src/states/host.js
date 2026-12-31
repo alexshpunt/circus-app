@@ -82,9 +82,17 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     fromApp({type:'agents',message:{op:'line',agent:agentOf(session),session,line:{time:new Date().toISOString(),agent:agentOf(session),direction:'from_agent',
       message:{method:'_app.circus/entries',params:{sessionId:session,entries:[entry]}}}}});
   };
-  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
+  // window.keptSettings: the settings of the host in place of these. window.settingsFail: why it does not save a change.
+  let settings = JSON.parse(sessionStorage.getItem('settings')) ?? window.keptSettings ?? {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
   async function answer(message) {
+    // window.isSilentHost: the host never answers.
+    if (window.isSilentHost) return;
     const {machine} = message;
+    // What Circus Core knows, for a state that needs it: closedChats, and answerList({method, path, body}), which gives {status, body}
+    // or nothing.
+    if (message.op === 'closed_chats' && window.closedChats) return fromApp({type:'agents',message:{op:'done',id:message.id,result:window.closedChats,machine}});
+    const listed = message.op === 'list' && await window.answerList?.(message.request);
+    if (listed) return fromApp({type:'agents',message:{op:'done',id:message.id,result:listed,machine}});
     const own = message.message?.params?.sessionId ?? message.session;
     if (own && message.agent) sessions[own] = message.agent;
     const send = reply => fromApp({type:'agents',message:{...reply,machine}});
@@ -108,6 +116,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     };
     if (message.op === 'join' || message.op === 'connect') introduce();
     if (message.op === 'change_settings') {
+      if (window.settingsFail) return send({op:'error',id:message.id,message:window.settingsFail});
       settings = message.settings;
       sessionStorage.setItem('settings',JSON.stringify(settings));
       send({op:'done',id:message.id});
@@ -173,6 +182,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       send({op:'done',id:message.id});
     }
     // window.installs: what the host tells about the agents on the computer. An older host has no such question.
+    if (message.op === 'installs' && window.installsNever) return;
     if (message.op === 'installs') return send(window.installs?.fails ? {op:'error',id:message.id,message:window.installs.fails} : {op:'done',id:message.id,result:window.installs?.list ?? null});
     if (message.op === 'install') {
       const {terminal,agent} = message;

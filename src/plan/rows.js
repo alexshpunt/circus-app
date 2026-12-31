@@ -1,8 +1,10 @@
 // The plans of the agent above the message field, each in a row of its own. The row has the step that runs, a bar and the
-// count of the finished steps. It opens and shows all steps, or the text of a plan in Markdown. On its right is the task.
+// count of the finished steps. It opens and shows the open steps below one line for
+// the finished ones, or the text of a plan in Markdown. On its right is the task.
 const {createFieldRow} = require('field-row');
 const progressOf = require('plan/progress');
-const css = `
+const done = require('plan/done');
+const css = done.css + `
 #plans {container-type:inline-size}
 .plan-bar {width:64px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
 .plan-bar i {display:block;height:100%;border-radius:3px;background:#22918b;transition:width .25s}
@@ -20,6 +22,7 @@ const css = `
 @container (max-width:420px) {.plan-bar {display:none}}
 .plan-steps {list-style:none;margin:0;padding:0}
 .plan-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:3px 0}
+.steps-done>summary {gap:10px;padding:3px 0}
 .plan-state,.plan-state .ico {display:grid;place-items:center}
 .plan-state {height:19px}
 .plan-state svg {display:block;width:14px;height:14px}
@@ -39,6 +42,7 @@ const css = `
 
 const STATES = {completed:['done','Done'],in_progress:['stepNow','In progress'],pending:['stepNext','Not started'],cancelled:['stepOff','Cancelled']};
 const stateOf = ({status}) => STATES[status] ?? STATES.pending;
+const isDone = ({status}) => status === 'completed';
 // The name of a text is its first line, if that is a heading or bold.
 const TITLE = /^\s*(?:#{1,6}\s+(.+?)\s*#*|(\*\*|__)(.+?)\2:?)\s*(?:\n|$)/;
 
@@ -51,18 +55,20 @@ module.exports = function createPlanRows({element,icon,draw}) {
   function createSteps(row) {
     const end = row.end;
     end.innerHTML = '<span class="plan-bar"><i></i></span><small></small>';
-    const bar = end.querySelector('i'),count = end.querySelector('small'),list = Object.assign(document.createElement('ol'),{className:'plan-steps'});
-    const drawn = [];
+    const bar = end.querySelector('i'),count = end.querySelector('small');
+    const createList = () => ({list:Object.assign(document.createElement('ol'),{className:'plan-steps'}),drawn:[]});
+    const finished = createList(),open = createList(),fold = done.createDone({icon:icon('done')});
     let words,note = '';
-    row.content.append(list);
+    fold.element.append(finished.list);
+    row.content.append(fold.element,open.list);
     // A long plan opens at the step that runs.
     row.element.addEventListener('toggle',() => {
-      const now = list.querySelector('.step-now');
+      const now = open.list.querySelector('.step-now');
       if (!row.element.open || !now) return;
       const box = row.content.getBoundingClientRect(),place = now.getBoundingClientRect();
       if (place.bottom > box.bottom) row.content.scrollTop += place.top - box.top - (box.height - place.height) / 2;
     });
-    function drawStep(entry, at) {
+    function drawStep({list,drawn}, entry, at) {
       const [name,title] = stateOf(entry),key = title + entry.content;
       if (drawn[at] === key) return;
       drawn[at] = key;
@@ -72,6 +78,11 @@ module.exports = function createPlanRows({element,icon,draw}) {
       step.append(draw(entry.content));
       if (list.children[at]) list.children[at].replaceWith(step);
       else list.append(step);
+    }
+    function drawSteps(place, entries) {
+      entries.forEach((entry, at) => drawStep(place,entry,at));
+      while (place.list.children.length > entries.length) place.list.lastChild.remove();
+      place.drawn.length = entries.length;
     }
     return ({entries,name = 'Plan'}) => {
       const {total,done,current,isFinished} = progressOf({entries});
@@ -83,9 +94,9 @@ module.exports = function createPlanRows({element,icon,draw}) {
       row.show({icon:icon(isFinished ? 'done' : stateOf(current)[0]),name:isFinished ? name + ' finished' : name,note});
       bar.style.width = 100 * done / total + '%';
       count.textContent = `${done} of ${total}`;
-      entries.forEach(drawStep);
-      while (list.children.length > total) list.lastChild.remove();
-      drawn.length = total;
+      fold.show(done);
+      drawSteps(finished,entries.filter(isDone));
+      drawSteps(open,entries.filter(entry => !isDone(entry)));
     };
   }
   function createText(row) {

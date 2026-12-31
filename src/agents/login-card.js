@@ -18,11 +18,12 @@ function loginHtml({step,after,reason}, {agent,browser,key,command,then,machine}
   if (step === 'wait') return card('status','Waits for the login in your browser',[`The page of ${name} is open. Come back when you are done.`],actions(cancel));
   if (step === 'send') return card('status',`${name} checks the API key`,[WAITS[after]],actions(cancel));
   if (step === 'key') return card('group',`API key for ${name}`,['Circus gives it to the agent and does not keep it.'],
-    `<form data-login-key><input type="password" name="key" placeholder="sk-…" aria-label="API key" autocomplete="off" spellcheck="false" autofocus><div><button class="minibtn" title="Log in with this key">${after === 'send' ? 'Save and send' : after === 'page' ? 'Log in' : 'Save and go on'}</button>${cancel}</div></form>`);
-  const ways = [browser && button('begin','Log in',`Open the login of ${agent} in your browser`),
-    key && button('enter-key','Use an API key…',`Log in to ${agent} with an API key`)].filter(Boolean).join('');
+    `<form data-login-key><input type="password" name="key" placeholder="sk-…" aria-label="API key" autocomplete="off" spellcheck="false" autofocus><div>${cancel}<button class="minibtn" title="Log in with this key">${after === 'send' ? 'Save and send' : after === 'page' ? 'Log in' : 'Save and go on'}</button></div></form>`);
+  // The main button is the last one.
+  const withKey = key ? button('enter-key','Use an API key…',`Log in to ${agent} with an API key`) : '';
+  const ways = withKey + (browser ? button('begin','Log in',`Open the login of ${agent} in your browser`) : '');
   if (step === 'failed') return card('alert','The login did not work',[esc(reason),waits(after) ? 'Your message is still here.' : ''],
-    actions(browser ? button('begin','Try again','Open the login again') + (key ? button('enter-key','Use an API key…',`Log in to ${agent} with an API key`) : '')
+    actions(browser ? withKey + button('begin','Try again','Open the login again')
       : key ? button('enter-key','Try again','Enter the API key again') : button('again','Try again','Try without a new login')));
   const title = `${name} needs a login`;
   if (ways) return card('alert',title,[WAITS[after]],actions(ways));

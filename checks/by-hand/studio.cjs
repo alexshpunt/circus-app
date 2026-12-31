@@ -390,6 +390,10 @@ let circus;
     await app.getByRole('button',{name:'Work in a chat'}).click();
     await app.locator('.pop.show').getByText('New chat in Motion').click();
     await app.getByText('What are we working on?').waitFor();
+    // Start the chat with a request. A comment alone can go to an active chat.
+    model.answer('Show the flight','Here is the flight.');
+    await chat.send('Show the flight');
+    await chat.answered('Here is the flight.');
     const flight = views.filter({has:page.locator('iframe[title=flight]')});
     await drawn(flight);
     const frame = flight.locator('iframe').contentFrame(),time = frame.locator('#time'),plane = frame.locator('#plane');

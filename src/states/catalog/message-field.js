@@ -10,8 +10,8 @@ const tellQueue = ({host,see,world}, list, isPaused = false) => {
   return see('#queued .queue-row');
 };
 const LONG = 'Then run all tests and tell me what changed in the balance. '.repeat(4).trim();
-const queued = (name, list, last, isPaused) => ({name,world:keeping,open:atWork(async stage => {
-  await tellQueue(stage,list,isPaused);
+const queued = (name, list, last) => ({name,world:keeping,open:atWork(async stage => {
+  await tellQueue(stage,list);
   await last?.(stage);
 })});
 const command = (name, source, description) => ({type:'command',name,description,_meta:{'app.circus/source':source}});
@@ -26,7 +26,11 @@ module.exports = {place:'Message field',states:[
   {name:'Agent works, a draft is typed',open:atWork(({type}) => type('#input','Focus on the orders'))},
   queued('Messages wait for the end of the work',[[LONG],['Then the plates']]),
   queued('Message waits for the next step',[['Use the test database',{delivery:'steer'}],['Then the plates']]),
-  queued('Waiting messages are paused',[['Then run all tests'],['Then the plates']],undefined,true),
+  {name:'Waiting messages are paused',about:'The user stopped the agent, so the messages wait for the user.',world:keeping,open:atWork(async stage => {
+    stage.rest('retry','cancelled');
+    await tellQueue(stage,[['Then run all tests'],['Then the plates']],true);
+    await stage.see(['#queued','Waits for you']);
+  })},
   queued('Waiting message is open',[[LONG]],({press}) => press('#queued .queue-text')),
   queued('Waiting message is edited',[['Then run all tests'],['Then the plates']],({press}) => press(['#queued button','Edit'])),
   {name:'Menu of the plus with skills and prompts',world:withCommands,open:({press}) => press(['button','Add file, skill or prompt'])},
@@ -39,7 +43,17 @@ module.exports = {place:'Message field',states:[
   {name:'Choice of the model',open:({press}) => press(['button','Model (Ctrl+L)'])},
   {name:'Choice of the reasoning level',open:({press}) => press(['button','Reasoning (Shift+Tab)'])},
   {name:'New chat: choice of the agent',world:{selected:'new'},open:({press}) => press(['button','Pi'])},
-  {name:'New chat: choice of the folder',world:{selected:'new'},open:({press}) => press(['button','~'])},
+  {name:'New chat: choice of the folder',world:{selected:'new'},async open({press,see,pause}) {
+    // The new chat takes the focus when it is ready, and the menu closes without it.
+    await pause(800);
+    await press('#folder');
+    await see('.folder-menu .pop-row');
+  }},
+  {name:'New chat: folders of the computer',world:{selected:'new'},async open({press,see}) {
+    await press('#folder');
+    await press(['button,[role=menuitem]','Choose Folder…']);
+    await see('dialog[open]');
+  }},
   {name:'New chat: choice of the computer',world:{selected:'new'},open:({press}) => press(['button','This computer'])},
   {name:'New chat: open a session',world:{selected:'new'},open:({press}) => press(['button','Open Session'])},
   {name:'Chat of the archive',world:({list}) => ({list:list().map(item => item.name === 'Shop' ? {...item,children:item.children.map(chat => chat.id === 'retry' ? {...chat,parked:true} : chat)} : item)})}

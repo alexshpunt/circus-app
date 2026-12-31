@@ -21,6 +21,16 @@ function createCore() {
       const id = path.split(/[/?]/)[2];
       if (method === 'GET') return {status:200,body:[...core.clowns.values()]};
       core.sent.push({method,...body});
+      if (method === 'PUT') {
+        if (core.isBeforeBuiltIn) return {status:404};
+        const key = path.split('/')[3];
+        if (!core.clowns.has(key)) core.clowns.set(key,{...core.clowns.get('pip'),...body,id:key,built_in:key});
+        return {status:200,body:core.clowns.get(key)};
+      }
+      if (method === 'DELETE' && core.clowns.get(id)?.built_in) {
+        core.change(id,{archived:true,session:null});
+        return {status:204};
+      }
       if (method === 'DELETE') return {status:core.clowns.delete(id) ? 204 : 404};
       core.meets?.();
       core.meets = undefined;
@@ -29,9 +39,12 @@ function createCore() {
     }};
   return core;
 }
-function createWindow(core, about = {}) {
+/** deleted: what the windows of one computer store. */
+function createWindow(core, about = {}, deleted = {ids:[]}) {
   const row = {id:'pip',name:'Pip',agent:'pi',session:undefined,model:undefined,level:undefined,archived:false,icon:FACE,color:'Blue',...about},faults = [];
-  const client = createClient({ask:core.ask,rows:() => [row],show:(id, look) => Object.assign(row,look),isChosen:icon => icon !== FACE,changed() {},fault:(...fault) => faults.push(fault)});
+  const client = createClient({ask:core.ask,rows:() => [row],show:(id, look) => Object.assign(row,look),isChosen:icon => icon !== FACE,deleted:{read:() => deleted.ids,write(ids) {
+    deleted.ids = ids;
+  }},changed() {},fault:(...fault) => faults.push(fault)});
   return {row,client,faults};
 }
 const settle = () => new Promise(done => setTimeout(done,5));
@@ -151,6 +164,69 @@ test('the user closes and opens projects for a clown, also in two windows at onc
   core.away = false;
   await one.see('pip',{isOpen:true});
   assert.equal(core.clowns.get('pip').personal_memory,true,'a failure does not stop the next change');
+});
+test('a clown that was deleted without Circus Core stays deleted in the next window',async () => {
+  const core = createCore(),deleted = {ids:[]},{client} = createWindow(core,{},deleted);
+  await client.read();
+  core.away = true;
+  await client.remove('pip');
+  core.away = false;
+  const next = createWindow(core,{},deleted).client;
+  const reading = next.read();
+  await Promise.resolve();
+  assert.deepEqual(next.records(),[],'its row does not come back meanwhile');
+  await reading;
+  assert.equal(core.clowns.size,0);
+  assert.deepEqual(deleted.ids,[]);
+});
+test('several clowns that change at once do not wait for each other without an end',async () => {
+  const core = createCore(),rows = ['pip','bob','coco'].map(id => ({id,name:id,agent:'claude',archived:false}));
+  for (const {id} of rows) core.clowns.set(id,{...core.clowns.get('pip'),id,name:id});
+  let looks = 0;
+  const client = createClient({ask:core.ask,rows() {
+    // An endless chain of promises would stop the whole test run.
+    if (++looks > 200) throw new Error('The rows are read without an end');
+    return rows;
+  },show() {},isChosen:() => false,deleted:{read:() => [],write() {}},changed() {},fault(...fault) {
+    throw new Error(fault.join(' '));
+  }});
+  await client.read();
+  rows[0].name = 'Pepe';
+  client.tell();
+  client.tell();
+  await settle();
+  assert.equal(core.clowns.get('pip').name,'Pepe');
+  assert.ok(looks < 60,`${looks} looks at the rows`);
+});
+test('an icon that the clown replaced is no choice of the user',async () => {
+  const core = createCore(),{row,client} = createWindow(core);
+  await client.read();
+  for (const icon of ['first drawing','second drawing']) {
+    core.change('pip',{icon});
+    await client.read();
+  }
+  assert.equal(row.icon,'second drawing');
+  // The list of the other window is late.
+  row.icon = 'first drawing';
+  client.tell();
+  await settle();
+  assert.equal(row.icon,'second drawing');
+  assert.equal(core.clowns.get('pip').chosen,false);
+  row.icon = OWN;
+  client.tell();
+  await settle();
+  assert.equal(core.clowns.get('pip').chosen,true,'the user can still choose');
+});
+test('a clown that comes with Circus is made once and is never deleted',async () => {
+  const core = createCore(),{client} = createWindow(core);
+  await client.read();
+  assert.equal((await client.createBuiltIn('guide',{name:'Ringmaster'})).built_in,'guide');
+  core.change('guide',{name:'Bob'});
+  assert.equal((await client.createBuiltIn('guide',{name:'Ringmaster'})).name,'Bob');
+  await client.remove('guide');
+  assert.equal(client.records().find(({id}) => id === 'guide').archived,true);
+  core.isBeforeBuiltIn = true;
+  assert.equal(await client.createBuiltIn('other',{name:'Other'}),undefined);
 });
 test('a Circus Core from before the clowns has none',async () => {
   const core = createCore(),{client} = createWindow(core);

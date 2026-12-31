@@ -65,7 +65,7 @@ module.exports = function createTaskList({page,ui,client,chat,tasks,ownSteps,hol
     const card = createCard({name:'To-do of this chat',lead:nodeOf(icon('todo')),open:ui.folds.get('own') ?? true,toggled:isOpen => ui.folds.set('own',isOpen)});
     card.element.querySelector('summary').dataset.key = 'own';
     card.note(countOf(own));
-    card.body.append(drawSteps(own,icon));
+    card.body.append(drawSteps(own,icon,ui.folds));
     return [card.element];
   }
   page.addEventListener('keydown',event => {

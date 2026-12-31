@@ -58,6 +58,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 #clowns>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #clowns>.entry>.row {flex:none}
 #clowns>.entry>.children {overflow:auto;scrollbar-gutter:stable;margin-right:-4px;padding-bottom:2px}
+.clown-away {display:flex;align-items:center;gap:var(--step);padding-bottom:var(--step);border-bottom:1px solid var(--rule)}
+.clown-away img {width:36px;height:36px}
 .clown-look {display:flex;align-items:center;gap:var(--step)}
 .clown-button {display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 12px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge);white-space:nowrap}
 .clown-button:hover {background:var(--raised-hover)}
@@ -164,7 +166,6 @@ ${require('sidebar/project-styles')}
 h2 {font:inherit;font-weight:600}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
-.actions {justify-content:space-between}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
 input[type=text]:focus {outline:none}
 ${require('dialog-styles')}

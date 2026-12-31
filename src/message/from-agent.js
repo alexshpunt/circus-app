@@ -33,7 +33,7 @@ function createAgentMessages({senders,messageOf,isTask,markdown,once,copy,icons}
     const {name,agent,chat} = senders.of(message),id = `${side ? 'side' : 'inline'}-${turn}-${step}`;
     const task = isTask(message,turn,step);
     const goTo = chat ? `<button data-open-sender title="Go to ${esc(chat.name)}">${icons.goto}</button>` : '';
-    return once(id,rowHtml({id,turn,step,name,agent,message:task ? {...message,word:'gave the task'} : message,
+    return once(id,rowHtml({id,turn,step,name,agent,icon:message.isTaskAgain && 'task',message:task ? {...message,word:'gave the task'} : message,
       tip:[name,message.address].filter((part,at,all) => part && all.indexOf(part) === at).join(' · '),
       buttons:`${goTo}<button data-copy-message title="Copy">${icons.copy}</button>`,
       body:message.text ? markdown(message.text) : '<p>No text.</p>',
