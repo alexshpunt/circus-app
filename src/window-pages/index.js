@@ -94,20 +94,27 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
     },
     /** Where a row of the sidebar can go by a drag: {describe(id), hint(x, y, id), join(id, target), clearHint()}, or nothing. */
     landing:() => current?.landing,
-    choose(id) {
+    choose(id, hit) {
       showPage();
-      current?.choose(id);
+      current?.choose(id,hit);
+    },
+    /** Puts the cursor into the field over the rows of the open page. Returns false without one. */
+    find() {
+      if (!current || current.keepsChat || !current.rows().searches) return false;
+      search();
+      return true;
     },
     /**
      * rows(): {groups: [{name, look, note, rows: [{id, name, about, icon, agent, chat, state, word, title, search, chosen}]}], empty, searches}.
      * look: {icon, color} of a project. icon: a name from sidebar/icon-library.js. chat: the ID of the chat whose
      * icon the row has instead. agent: the same for the mark of an agent. about: a second line. state: "needs" or "failed". empty: the text without rows.
-     * searches: the hint of a search field over the rows, or nothing without a field. It also finds the text in search of a row.
+     * searches: the hint of a search field over the rows, or nothing without a field. It also finds the text in search of a row,
+     * and the places that find(words) of a row gives, as [{text, block, quote}]. choose() then gets the pressed place too.
      * A group and a row can also have buttons: [{icon, name, run}], which show under the pointer. icon: a name from
      * sidebar/icons.js. run() can answer {text, restore}: the sidebar says what happened, with Undo.
      * buttonsOf(ids): the buttons of a group while the field shows only these rows of it.
      * besidePanel: the page takes only the place of the chat, and the user can work in the side panel next to it.
-     * choose(id): the user chose a row, or the page opens without one and id is undefined. takeEscape() and takeBack() return true
+     * choose(id, hit): the user chose a row, or the page opens without one and id is undefined. takeEscape() and takeBack() return true
      * when the page used Esc or Back itself.
      * opened(), closed(returns): the page came into view, or went away. A page that keeps the chat belongs to its chat: when
      * the window shows another chat or another page, returns is true, and the page opens again after that.

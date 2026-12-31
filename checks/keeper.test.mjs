@@ -197,3 +197,42 @@ test('a fault that is repaired before the message goes out is told to nobody',t 
   goesTo(messages()[0],OPEN,'files sees no button');
   assert.ok(!messages()[0].at(-1).includes('chat sees no button'));
 });
+test('main moves while the keeper searches, and the search goes on',async t => {
+  const {commit,push,lookUntil,release,messages,main,until,stopped} = start(t,{pause:0.2}),green = commit();
+  const pass = push({conclusion:null}),cause = commit({breaks:['chat']});
+  push({failed:['chat']});
+  const {end} = await lookUntil(1);
+  pass();
+  await until(() => main() === green,'main moves');
+  release();
+  await end();
+  assert.deepEqual(stopped(),[]);
+  assert.equal(messages().length,1);
+  goesTo(messages()[0],OPEN,cause.slice(0,7));
+});
+test('a search ends when a newer run shows that the check passes again, and nobody gets a message',async t => {
+  // The first check alone repeats the red run. The fourth is the one on the newest develop, directly before the message.
+  for (const count of [1,4]) for (const failed of [[],['files']]) {
+    const {first,commit,push,lookUntil,release,messages,main,until,stopped,unstable} = start(t,{pause:0.2}),cause = commit({breaks:['chat']});
+    push({failed:['chat']});
+    const {end} = await lookUntil(count);
+    const repaired = commit({repairs:['chat'],chat:'other'});
+    push({failed});
+    await until(() => stopped().length,'the stop of the check');
+    release();
+    await end();
+    assert.deepEqual(stopped(),[cause]);
+    assert.deepEqual(messages(),[]);
+    assert.equal(main(),failed.length ? first : repaired);
+    assert.ok(!unstable().chat,'Nothing shows that the check is unstable.');
+  }
+});
+test('a keeper that somebody turns off ends the check that runs',async t => {
+  const {commit,push,look,lookUntil,messages,until,stopped} = start(t,{pause:0.2}),cause = commit({breaks:['chat']});
+  push({failed:['chat']});
+  const {end} = await lookUntil(1);
+  look({mode:'off'});
+  await end();
+  await until(() => stopped().length,'the stop of the check');
+  assert.deepEqual([stopped(),messages()],[[cause],[]]);
+});

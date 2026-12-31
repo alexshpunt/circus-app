@@ -36,7 +36,7 @@ function restoreList(items, selected, window) {
   const sessions = {};
   const copy = ({session,machine,folder,state,draft,saved,...item}) => {
     if (session) sessions[window + ':' + item.id] = {session:{id:window + ':' + item.id,synthetic:true,title:item.name,
-      real:{session},state:{harness:item.harness,folder:folder ?? item.path,...(machine && {machine}),...state},...saved},
+      real:{session},state:{harness:item.harness,folder:folder ?? item.path,...(machine && {machine}),...(item.clown && {clown:item.clown}),...state},...saved},
       draft:{attached:[],refs:[],text:'',start:0,end:0,...draft}};
     return {...item,children:item.children.map(copy)};
   };

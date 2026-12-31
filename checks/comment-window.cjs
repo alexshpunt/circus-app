@@ -34,6 +34,18 @@ async function drag(page,from,x,y) {
   await page.mouse.up();
 }
 
+/** Waits until the block kept its place for half a second. */
+async function standStill(block) {
+  await block.evaluate(el => new Promise(resolve => {
+    let last,since;
+    (function look() {
+      const {y} = el.getBoundingClientRect(),now = performance.now();
+      if (y !== last) [last,since] = [y,now];
+      if (now - since > 500) resolve(); else requestAnimationFrame(look);
+    })();
+  }));
+}
+
 const near = (value,expected,text) => assert.ok(Math.abs(value-expected) < 2,`${text}: ${value}, expected ${expected}`);
 
 /** The popup follows its words, so it moves until the chat has scrolled to its end. */
@@ -138,7 +150,9 @@ async function checkWindow(page,popup,composer,name) {
     assert.match(await sent.last().textContent(),/Compare with this/);
     // The answer of the agent makes the chat scroll, and the popup below follows the words. So the answer comes to its end first.
     await at('#send[aria-label^=Stop]').waitFor({state:'detached'});
-    await at('.turn').last().locator('.response').first().waitFor();
+    // A row about the memory comes before the words, so a first part of the answer is no sign of its end.
+    await at('.turn').last().locator('[data-fork]').first().waitFor({state:'attached'});
+    await standStill(at('.reply .response p').first());
 
     // The size stays for the next comment, over the chat too. A double click on the corner resets it.
     const reply = at('.reply .response p').first();

@@ -1,4 +1,19 @@
 {
+  "mcp/settings": [
+    "../../mcp/settings.js"
+  ],
+  "mcp/add": [
+    "../../mcp/add.js"
+  ],
+  "mcp/client": [
+    "../../mcp/client.js"
+  ],
+  "mcp/styles": [
+    "../../mcp/styles.js"
+  ],
+  "mcp/samples": [
+    "../../mcp/samples.js"
+  ],
   "tasks/index": [
     "../../tasks/index.js"
   ],

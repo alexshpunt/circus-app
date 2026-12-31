@@ -28,6 +28,7 @@ export const standIns = {
   'document-review/pricing.js':"function reviewDocuments(){return []}\nfunction pricingAnswer(){return ''}",
   'panels/shot-list.js':'function attachShotList(){}',
   'tasks/samples.js':'module.exports=()=>null;',
+  'mcp/samples.js':'module.exports=()=>null;',
   'tasks/samples-many.js':'module.exports=()=>null;',
   'memory/samples.js':'module.exports=()=>null;',
   'clowns/samples.js':'module.exports=()=>null;',

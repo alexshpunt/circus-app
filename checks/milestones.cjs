@@ -16,6 +16,18 @@ async function shot(page, name) {
   }
 }
 
+/** The columns of the rows that show now: each one has one place, and all buttons to a chat have one size. */
+const columnsOf = tab => tab.evaluate(view => {
+  const placesOf = (names, placeOf) => [...new Set([...view.querySelectorAll(names)].filter(one => one.checkVisibility()).map(one => placeOf(one.getBoundingClientRect(),one)))];
+  return {row:placesOf('.task-row',({right}) => Math.round(right)),chat:placesOf('.chat-button',({right,width,height}) => [Math.round(right),width,height].join(' ')),
+    bar:placesOf('.task-progress>.work-bar',({left,width}) => Math.round(left) + ' ' + Math.round(width)),number:placesOf('.task-progress>span:last-child',({right}) => Math.round(right)),
+    arrow:placesOf('.epic-fold',({left}, one) => Math.round(left - one.previousElementSibling.getBoundingClientRect().right))};
+});
+async function sameColumns(tab, where) {
+  const columns = await columnsOf(tab);
+  for (const [name,places] of Object.entries(columns)) assert.equal(places.length,1,`${where}: the column ${name} has one place, not ${places.join(' and ')}`);
+}
+
 async function check(page) {
   const app = appOf(page),tab = app.locator('.tasks-view'),view = name => tab.getByRole('radio',{name});
   const title = tab.locator('.task-title'),back = tab.locator('[data-key=back]'),way = tab.locator('.breadcrumbs button:visible'),row = number => tab.locator(`[data-key="row-${number}"]`);
@@ -44,9 +56,10 @@ async function check(page) {
   const epic = tab.locator('.epic').filter({has:page.locator('[data-key="row-DEV-41"]')});
   assert.match(await row('DEV-41').getAttribute('title'),/Epic, 4 of 9 tasks done/);
   assert.ok(await row('DEV-14').isVisible(),'an epic in progress shows its tasks');
-  await epic.getByRole('button',{name:/^Hide the tasks of/}).click();
+  await epic.getByTitle(/^Hide the tasks of/).click();
   assert.ok(await row('DEV-14').isHidden());
-  await epic.getByRole('button',{name:/^Show the tasks of/}).click();
+  await row('DEV-41').press('ArrowRight');
+  assert.ok(await row('DEV-14').isVisible(),'the keys open an epic as in a tree');
   await even();
   await shot(page,'one');
 
@@ -77,6 +90,7 @@ async function check(page) {
 
   // With all tasks the parts stand below their epic. A filter names the epic at each of them.
   assert.ok(await epic.locator('.epic-parts').locator('[data-key="row-DEV-14"]').isVisible());
+  await sameColumns(tab,'All tasks');
   await shot(page,'list');
   await tab.getByLabel('Filter tasks').fill('bad connection');
   await tab.locator('.tasks-filter [role=status]').getByText(/^10 of/).waitFor();
@@ -84,6 +98,12 @@ async function check(page) {
   assert.equal(await row('DEV-14').locator('small').innerText(),'Payments survive a bad connection');
   await shot(page,'filter');
   await tab.getByRole('button',{name:'Clear',exact:true}).click();
+
+  await app.locator('#divider').press('End');
+  await page.waitForTimeout(300);
+  await sameColumns(tab,'A narrow list');
+  await shot(page,'list-narrow');
+  await app.locator('#divider').press('Home');
 
   // In a narrow panel the number stays whole, and the milestone shows its flag.
   await row('DEV-14').click();

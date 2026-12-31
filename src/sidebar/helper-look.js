@@ -22,3 +22,11 @@ function createLook(key, values) {
 const [helperLook,setHelperLook] = createLook('circus.helper-look',['line','stack']);
 // The chats of a project: 'line' is the same second line, 'name' has only the row of the project.
 const [projectLook,setProjectLook] = createLook('circus.project-look',['line','name']);
+// The moving figure of a clown in its chat. The chats read it from here.
+const FIGURE = 'circus.clown-figure',[clownFigure,keepClownFigure] = createLook(FIGURE,['on','off']);
+const paintFigures = () => {for (const frame of shell.frames()) frame.contentWindow?.demo?.clownFigure?.paint()};
+function setClownFigure(value) {
+  keepClownFigure(value);
+  paintFigures();
+}
+addEventListener('storage',({key}) => {if (key === FIGURE) paintFigures()});

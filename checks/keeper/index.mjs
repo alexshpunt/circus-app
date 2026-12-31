@@ -4,7 +4,8 @@
 //   node checks/keeper/index.mjs <folder> on|off|try   turns it on or off. try: it only prints what it would do
 // The folder has config.json, and gets state.json and, for the mode try, tried.json:
 //   mode     on, off or try
-//   run      the program that runs a check: it gets a commit and a script for the shell
+//   run      the program that runs a check: it gets a commit and a script for the shell. At SIGTERM it ends its job
+//   pause    the seconds between two readings of the runs during a search, if not 120
 //   folder   the checkout where a new agent starts
 //   agent    the options of `hc agents start` that choose the new agent
 //   manager  the chat that hears when the keeper itself needs help
@@ -43,6 +44,7 @@ if (wanted) {
 if (config.mode === 'off') process.exit();
 process.chdir(new URL('../../',import.meta.url).pathname);
 
+const PAUSE = (config.pause ?? 120) * 1000;
 const isOn = config.mode === 'on';
 // What the keeper only printed was told to nobody. And a try must not lose what was told, or the count of the agents.
 const stateFile = path.join(folder,isOn ? 'state.json' : 'tried.json');
@@ -57,19 +59,46 @@ const say = text => console.log(text);
 const keyOf = run => `${run.id}/${run.attempt}`;
 const short = commit => commit.slice(0,9);
 
-/** A look can take an hour, and somebody can turn the keeper off meanwhile. */
+/** A look can take an hour, and somebody can turn the keeper off meanwhile. The end of the process also ends the check that runs. */
 function stopIfChanged() {
   if (readJson(configFile).mode === config.mode) return;
   say('Somebody turned the keeper to another mode, so this look ends');
   process.exit();
 }
 
-async function resultOf(commit,check,tries,expected = 'pass') {
-  const key = `${commit} ${check} ${tries} ${expected}`;
+/** Ends a search: a newer run of CI shows that the check passes again. */
+class PassesAgain extends Error {}
+
+const passesIn = (run,check) => checksOf(run).ok.includes(check) || !checksIn(run.commit).includes(check);
+
+/** CI goes on during a search. So main moves meanwhile, and this tells if a run after the red one shows that the check passes again. */
+function isOver({check,url}) {
+  try {
+    const runs = readRuns(CHECKS);
+    moveMain(runs);
+    return runs.slice(0,runs.findIndex(run => run.url === url) + 1).some(run => run.isDecided && passesIn(run,check));
+  } catch (error) {
+    // A short fault of the network must not end a long search. If it stays, the next look counts it.
+    console.error(error.message);
+    return false;
+  }
+}
+
+/** @param {{check: string, url: string}} fault The check and its red run. */
+async function resultOf(fault,commit,tries,expected = 'pass') {
+  const {check} = fault,key = `${commit} ${check} ${tries} ${expected}`;
   if (!state.results[key]) {
     stopIfChanged();
-    state.results[key] = await runAlone(config.run,commit,check,tries,expected);
-    say(`${check} alone on ${short(commit)}: ${state.results[key].passed ? 'passes' : 'fails'}`);
+    if (isOver(fault)) throw new PassesAgain();
+    const search = new AbortController();
+    const timer = setInterval(() => {
+      stopIfChanged();
+      if (isOver(fault)) search.abort();
+    },PAUSE);
+    const result = await runAlone(config.run,commit,check,tries,expected,search.signal).finally(() => clearInterval(timer));
+    if (!result) throw new PassesAgain();
+    state.results[key] = result;
+    say(`${check} alone on ${short(commit)}: ${result.passed ? 'passes' : 'fails'}`);
     save();
   }
   return state.results[key];
@@ -77,8 +106,9 @@ async function resultOf(commit,check,tries,expected = 'pass') {
 
 const read = new Map();
 function checksOf(run) {
-  if (!read.has(run)) read.set(run,readChecks(run,checksIn(run.commit)));
-  return read.get(run);
+  const key = keyOf(run);
+  if (!read.has(key)) read.set(key,readChecks(run,checksIn(run.commit)));
+  return read.get(key);
 }
 
 /** The last runs that came to a result, this one first. Nothing if there are too few for a row. */
@@ -132,34 +162,41 @@ function pushesSince(check,run,runs) {
 
 /** The commit that broke the check, if the check fails on it each time and passes each time on the commit before it. */
 async function findProven(check,run,runs) {
-  const pushes = pushesSince(check,run,runs);
-  const passes = async commit => (await resultOf(commit,check,TRIES)).passed;
+  const fault = {check,url:run.url},pushes = pushesSince(check,run,runs);
+  const passes = async commit => (await resultOf(fault,commit,TRIES)).passed;
   const commit = pushes.length ? await findCause(pushes,async one => one !== run.commit && await passes(one)) : undefined;
-  if (!commit || (await resultOf(commit,check,PROOFS,'fail')).passed) return;
+  if (!commit || (await resultOf(fault,commit,PROOFS,'fail')).passed) return;
   // A merge can bring an old fault to develop, and then only its side of develop passes.
   for (const parent of parentsOf(commit)) if (await passes(parent)) return commit;
 }
 
+/** The fault behind a red check, or nothing if the check passes alone. */
+async function findFault(check,run,runs) {
+  const {passed,error} = await resultOf({check,url:run.url},run.commit,1);
+  if (passed) return;
+  const commit = await findProven(check,run,runs);
+  say(commit ? `${check} fails since ${short(commit)}` : `${check} fails, but no commit is proven to be the cause`);
+  // An earlier error can hide the one of the red run, so the message needs both when they differ.
+  const first = commit && state.results[`${commit} ${check} ${PROOFS} fail`].error;
+  const fault = {check,error,firstError:first && headlineOf(first) !== headlineOf(error) ? first : undefined,url:run.url,commit};
+  state.faults.push(fault);
+  save();
+  return fault;
+}
+
 async function examine(run,runs) {
-  const {ok,failed,unnamed} = checksOf(run),all = checksIn(run.commit);
-  close(({check}) => ok.includes(check) || !all.includes(check));
-  forgetSteady(all,run,runs);
+  const {failed,unnamed} = checksOf(run);
+  close(({check}) => passesIn(run,check));
+  forgetSteady(checksIn(run.commit),run,runs);
   for (const job of unnamed) say(`The job ${job} failed outside of the checks`);
   for (const check of failed) {
-    let fault = state.faults.find(one => one.check === check);
-    if (!fault) {
-      const {passed,error} = await resultOf(run.commit,check,1);
-      if (!passed) {
-        const commit = await findProven(check,run,runs);
-        say(commit ? `${check} fails since ${short(commit)}` : `${check} fails, but no commit is proven to be the cause`);
-        // An earlier error can hide the one of the red run, so the message needs both when they differ.
-        const first = commit && state.results[`${commit} ${check} ${PROOFS} fail`].error;
-        fault = {check,error,firstError:first && headlineOf(first) !== headlineOf(error) ? first : undefined,url:run.url,commit};
-        state.faults.push(fault);
-        save();
-      }
+    try {
+      const fault = state.faults.find(one => one.check === check) ?? await findFault(check,run,runs);
+      if (!fault?.commit) countUnstable(check,run,runs);
+    } catch (error) {
+      if (!(error instanceof PassesAgain)) throw error;
+      say(`${check} passes in a newer run, so its search ends`);
     }
-    if (!fault?.commit) countUnstable(check,run,runs);
   }
   state.results = {};
 }
@@ -183,10 +220,9 @@ async function examineNewest(workflow,look) {
 }
 
 /** main is the last commit of develop for which all checks passed. The Windows check runs only for some commits, so the last one before counts. */
-function moveMain() {
+function moveMain(runs = readRuns(CHECKS)) {
   const windows = readRuns(WINDOWS);
   const isGood = ({commit,passed}) => passed && (windows.find(run => isInside(run.commit,commit))?.passed ?? true);
-  const runs = readRuns(CHECKS);
   git('fetch','--quiet','origin');
   const best = runs.find(isGood),main = git('rev-parse',isOn || !state.main ? 'refs/remotes/origin/main' : state.main);
   if (!best || isInside(best.commit,main)) return;
@@ -211,7 +247,14 @@ function messagesToSend() {
 async function closeRepaired(faults) {
   git('fetch','--quiet','origin');
   const newest = git('rev-parse','refs/remotes/origin/develop'),repaired = new Set();
-  for (const fault of faults) if ((await resultOf(newest,fault.check,PROOFS)).passed) repaired.add(fault);
+  for (const fault of faults) {
+    try {
+      if ((await resultOf(fault,newest,PROOFS)).passed) repaired.add(fault);
+    } catch (error) {
+      if (!(error instanceof PassesAgain)) throw error;
+      repaired.add(fault);
+    }
+  }
   close(fault => repaired.has(fault));
   return faults.filter(fault => !repaired.has(fault));
 }
@@ -257,7 +300,7 @@ async function attempt(step) {
     process.exitCode = 1;
   }
 }
-await attempt(moveMain);
+await attempt(() => moveMain());
 await attempt(() => examineNewest(WINDOWS,examineWindows));
 await attempt(() => examineNewest(CHECKS,examine));
 for (const message of messagesToSend()) await attempt(() => tell(message));

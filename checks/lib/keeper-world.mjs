@@ -1,9 +1,10 @@
 // The world of the keeper for its checks: a small repository with played checks, and the programs that the keeper calls.
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {delimiter,join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 
 const ROOT = fileURLToPath(new URL('../../',import.meta.url));
@@ -29,7 +30,7 @@ for (const name of ['live',...process.argv.slice(2)]) {
 process.exitCode = status;`;
 
 /** The repository, GitHub, Circus Core and the machine for the checks, in a folder of this test. */
-export function start(t,{mode = 'on'} = {}) {
+export function start(t,{mode = 'on',pause} = {}) {
   const folder = mkdtempSync(join(tmpdir(),'circus-keeper-')),at = (...names) => join(folder,...names);
   t.after(() => rmSync(folder,{recursive:true}));
   for (const name of ['bin','work','keeper']) mkdirSync(at(name));
@@ -60,11 +61,16 @@ export function start(t,{mode = 'on'} = {}) {
     if [ -e "$folder/isAway" ]; then echo 'The machine does not answer' >&2; exit; fi
     copy=$(mktemp -d "$folder/copy-XXXXXX")
     echo "$1" >> "$folder/alone"
+    if [ "$(wc -l < "$folder/alone")" -eq "$(cat "$folder/held" 2>/dev/null || echo 0)" ]; then
+      trap 'echo "$1" >> "$folder/stopped"; exit 143' TERM
+      while [ -e "$folder/held" ]; do sleep 0.05; done
+      trap - TERM
+    fi
     git clone -q --shared --no-checkout "$folder/remote" "$copy"
     cd "$copy"
     git checkout -q "$1" 2>/dev/null
     exec bash -c "$2"`);
-  writeFileSync(at('keeper/config.json'),JSON.stringify({run:[at('bin/alone')],folder,mode,agent:['--profile','Agent'],manager:MANAGER}));
+  writeFileSync(at('keeper/config.json'),JSON.stringify({run:[at('bin/alone')],folder,mode,pause,agent:['--profile','Agent'],manager:MANAGER}));
 
   const env = {...process.env,PATH:at('bin') + delimiter + process.env.PATH,GIT_CONFIG_GLOBAL:'/dev/null',HC_TERMINAL_ID:''};
   const git = (...args) => {
@@ -94,7 +100,7 @@ export function start(t,{mode = 'on'} = {}) {
 
   const runs = {ci:[],windows:[]};
   const save = workflow => writeFileSync(at(`workflows_${workflow}.yml_runs`),JSON.stringify({workflow_runs:runs[workflow]}));
-  /** Pushes, and CI runs. Without names of failed checks the run is green. In a good part, the first check passes. */
+  /** Pushes, and CI runs. It gives a function that lets this run pass later. Without names of failed checks the run is green. In a good part, the first check passes. */
   const push = ({workflow = 'ci',failed = [],conclusion = failed.length ? 'failure' : 'success',attempt = 1,hasGoodPart = false} = {}) => {
     git('push','-q','origin','HEAD:develop');
     const id = runs.ci.length + runs.windows.length + 1,names = ['live','chat','files'];
@@ -109,12 +115,32 @@ export function start(t,{mode = 'on'} = {}) {
     writeFileSync(at(`jobs_${id * 10}_logs`),'');
     writeFileSync(at(`jobs_${id * 10 + 1}_logs`),names.map(name => `2026-12-29T09:37:44.9776998Z ${failed.includes(name) ? 'FAIL' : 'ok  '} ${name} 0.7s\n`).join(''));
     save(workflow);
+    const run = runs[workflow][0];
+    return () => {
+      Object.assign(run,{status:'completed',conclusion:'success'});
+      save(workflow);
+    };
   };
   save('windows');
   push();
   const lines = name => existsSync(at(name)) ? readFileSync(at(name),'utf8').trim().split('\n') : [];
+  /** Waits until something is true, such as in a look that goes on. */
+  const until = async (isTrue,what) => {
+    for (const end = Date.now() + 20_000; !isTrue(); await sleep(50)) assert.ok(Date.now() < end,`Not in time: ${what}`);
+  };
   return {
-    first,commit,push,git,
+    first,commit,push,git,until,
+    /** Starts a look and comes back when it runs this check alone, counted from 1. The check goes on after release(). */
+    lookUntil: async count => {
+      writeFileSync(at('held'),String(count));
+      const child = spawn(process.execPath,['checks/keeper/index.mjs',at('keeper')],{cwd:at('work'),env,stdio:['ignore','ignore','inherit']});
+      t.after(() => child.kill());
+      await until(() => lines('alone').length === count,`the check ${count} alone`);
+      return {end:() => until(() => child.exitCode !== null,'the end of the look'),child};
+    },
+    release: () => rmSync(at('held')),
+    /** The commits whose check was stopped before its end. */
+    stopped: () => lines('stopped'),
     /** One look of the keeper. */
     look: ({status:expected = 0,mode:to} = {}) => {
       const {status,stdout,stderr} = spawnSync(process.execPath,['checks/keeper/index.mjs',at('keeper'),...to ? [to] : []],{cwd:at('work'),encoding:'utf8',env});

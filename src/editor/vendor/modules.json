@@ -155,6 +155,9 @@
   "cards": [
     "../../cards.js"
   ],
+  "chat-button": [
+    "../../chat-button.js"
+  ],
   "number-field": [
     "../../number-field.js"
   ],
@@ -205,6 +208,15 @@
   ],
   "below-button": [
     "../../below-button.js"
+  ],
+  "clown-figure/motion": [
+    "../../clown-figure/motion.js"
+  ],
+  "clown-figure/figure": [
+    "../../clown-figure/figure.js"
+  ],
+  "clown-figure/chat": [
+    "../../clown-figure/chat.js"
   ],
   "clowns/built-in": [
     "../../clowns/built-in.js"
@@ -449,6 +461,9 @@
   "settings/projects": [
     "../../settings/projects.js"
   ],
+  "settings/clowns": [
+    "../../settings/clowns.js"
+  ],
   "settings/helpers": [
     "../../settings/helpers.js"
   ],
@@ -476,6 +491,9 @@
   ],
   "sidebar/samples": [
     "../../sidebar/samples.js"
+  ],
+  "settings/search": [
+    "../../settings/search.js"
   ],
   "settings/pick": [
     "../../settings/pick.js"

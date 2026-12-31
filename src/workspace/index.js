@@ -73,6 +73,8 @@ function findKey(event) {
   if (isIn('dialog')) return;
   const {demo} = shell.current(),{panelFind} = demo;
   if (!isHidden() && panelFind?.holds(event.target)) return event.shiftKey ? panelFind.openAll() : panelFind.openTab();
+  // A page with a search of its own, such as the settings, lies over the chat.
+  if (!event.shiftKey && !isHidden() && demo.pages.find()) return;
   if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
   else demo.find?.open();
 }

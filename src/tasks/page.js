@@ -2,6 +2,7 @@
 const {createCard} = require('cards');
 const {STATUSES,PRIORITIES,countOf,timeOf,plainOf} = require('tasks/words');
 const drawSteps = require('tasks/steps');
+const {chatButton,chatLine} = require('chat-button');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const TEXTS = {
   description:['Description','document'],state:['State','place'],findings:['Findings','lightbulb'],
@@ -47,10 +48,12 @@ module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,ne
     // The user looks at the chat of the task already, unless he came here from the list.
     const holder = holderOf(task);
     if (holder && ui.task) {
-      const row = nodeOf(`<button type="button" class="view-row" data-key="chat" title="${esc(holder.isHere ? 'This chat works on it' : 'Go to the chat ' + holder.name)}">${holder.icon}<span>${esc(holder.name)}</span><small>${holder.isHere ? 'This chat' : 'Works on it'}</small></button>`);
-      row.disabled = holder.isHere || !holder.open;
-      row.onclick = holder.open;
-      box.append(row);
+      const button = chatButton(holder,{key:'agent-' + task.number}),row = nodeOf(`<button type="button" class="view-row" data-key="chat" title="${esc(button.title)}">${icon('window')}<span>${esc(holder.name)}</span><small>Works on it</small></button>`);
+      row.disabled = button.disabled;
+      row.onclick = button.onclick;
+      // The whole row leads there, so the keys need only one of them.
+      button.tabIndex = -1;
+      box.append(chatLine(row,button));
     }
     if (isFree(task)) box.append(startLine(task));
     return box;
@@ -90,11 +93,7 @@ module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,ne
     if (!links.length) return [];
     const made = card('links','Linked tasks','links',String(links.length));
     made.element.classList.add('task-links');
-    made.body.append(...links.map(({number,title,status,kind}) => {
-      const row = nodeOf(`<button type="button" class="view-row${client().isOpen({status}) ? '' : ' off'}" data-key="link-${number}" title="${esc(number + ' ' + title)}">${icon(STATUSES[status].icon)}<span><span class="num">${number}</span>${esc(title)}</span><small>${kind}</small></button>`);
-      row.onclick = () => openTask(number);
-      return row;
-    }));
+    made.body.append(...links.map(({kind,...task}) => list.rowOf(task,STATUSES[task.status].icon,{link:kind})));
     return [made.element];
   }
   function logCard({log}) {
