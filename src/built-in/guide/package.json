@@ -38,6 +38,25 @@
   },
   "files": [
     "core.ts",
-    "pages/start.md"
+    "pages/abilities.md",
+    "pages/agents.md",
+    "pages/archive.md",
+    "pages/chats.md",
+    "pages/clowns.md",
+    "pages/comments.md",
+    "pages/creative-studio.md",
+    "pages/data.md",
+    "pages/helpers.md",
+    "pages/memory-and-tasks.md",
+    "pages/messages.md",
+    "pages/missing.md",
+    "pages/projects.md",
+    "pages/questions.md",
+    "pages/settings.md",
+    "pages/shortcuts.md",
+    "pages/side-panel.md",
+    "pages/start.md",
+    "pages/updates.md",
+    "pages/voice.md"
   ]
 }

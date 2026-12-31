@@ -1,0 +1,16 @@
+<!-- Describes: src/sidebar/deleted-chats.js, src/settings/archive.js, src/settings/history.js, src/sidebar/chat-menu.js -->
+# Archive and deleted chats
+
+Put finished chats away, bring them back, and delete a chat for good.
+
+**Archive** in the menu of a chat stops the agent and moves the chat into the archive of its project. A chat that rests also has a cross in its row, which does the same. A press on a chat in the archive brings it back, and its next message wakes the agent.
+
+**Settings → Archive** turns the archive off. Then the cross and the menu delete the chat.
+
+A deleted chat leaves the sidebar, but its history stays. **Settings → History** lists the deleted chats:
+
+- **Open** shows the chat without a start of its agent.
+- **Restore** brings it back to the sidebar.
+- **Delete history** removes its messages, steps, pictures and recordings for good. Nothing brings them back. Forks of the chat go with it, and the question names them.
+
+The agent keeps its own copy of the session, and Circus does not delete that. Only the user can delete a history, not an agent.
