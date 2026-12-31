@@ -54,7 +54,7 @@ module.exports = {place:'Milestones and epics',states:[
   levels('the graph is larger and moved','graph',async stage => {
     await press('zoom-all','zoom-in','zoom-out','fit')(stage);
     await stage.drag(GRAPH,[[.5,.97],[.6,.8]]);
-    for (const key of ['+','-','0','-']) await stage.key(key,{on:GRAPH});
+    for (const key of ['=','-','0','-','a','Control+0']) await stage.key(key,GRAPH);
   }),
   levels('the mouse shows what waits for a task','graph',async stage => {
     await press('fold-SHOP-10')(stage);
