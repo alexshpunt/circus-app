@@ -3,12 +3,17 @@ const NEVER = new Promise(() => {}),HOUR = 3_600_000;
 const LOOKS = [['Mail','Coral'],['Star','Violet'],['Food','Amber'],['Heart','Rose'],['Home','Teal'],['Planet','Blue']];
 const clown = (id, name, agent = 'pi', more) => chat(id,name,agent,{clown:id,folder:'/home/ada/.circus/clowns/' + id,appearance:{icon:LOOKS[id.length % 6][0],color:LOOKS[id.length % 6][1]},...more});
 const three = () => [clown('mail','Post clown'),clown('bills','Bills','claude'),clown('garden','Garden','codex')];
-const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,...more});
+const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,project:null,works_in:null,...more});
 const routine = (id, own, name, more) => ({id,version:1,clown:own,name,task:'Read the new letters and tell me what is important.',when:{kind:'days',days:[1,2,3,4,5],time:'08:00'},tell:'important',clean:false,model:null,level:null,paused:null,failures:0,next:Date.now() + 9 * HOUR,edit:null,runs:[],...more});
 const run = (id, own, state, more) => ({id,routine:own,agent:'pi',session:id,started:Date.now() - HOUR,ended:['done','failed'].includes(state) ? Date.now() - HOUR / 2 : null,state,important:false,text:null,...more});
 /** The clowns in the panel, with what Circus Core knows of them. */
 const world = (clowns = three(), more = {}, extra) => ({list:[newChat(),chat('retry','Payment retries'),chat('budget','Budget','claude'),...clowns],
   host:{answerCore:core({clowns:clowns.map(one => record(one)),...more}),told:{helpers:[],closed:[],done:[]}},...extra});
+/** Each clown is in the project Shop. */
+const inShop = (clowns = [clown('mail','Post clown')], more, about) => ({list:[newChat(),project('Shop',[chat('retry','Payment retries'),...clowns],about),chat('budget','Budget','claude')],
+  host:{answerCore:core({clowns:clowns.map(one => record(one,{project:'project-Shop',works_in:'/home/ada/shop'})),...more}),told:{helpers:[],closed:[],done:[]}}});
+/** The window knows the clowns. */
+const isRead = ({see}) => see(['button','New clown']);
 const panel = (name, open, make = world) => ({name,world:() => make(),open});
 const dialog = (name, last, make) => panel(name,async stage => {
   await stage.press(['button','New clown']);
@@ -53,6 +58,16 @@ module.exports = {place:'Clowns',states:[
   panel('Run is open',async ({press,see}) => {await press(['.fold','1 helper of Post clown']);await press(row('Morning post'));await see(['#chatOrigin button','Post clown'])},
     () => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]})]})),
   panel('Routine is paused after failures',({see}) => see(['.row .word','Needs you']),() => world(three(),{routines:[routine('r1','mail','Morning post',{paused:'failures',failures:3,next:null})]})),
+  panel('Clown in a project',({see}) => see(row('Post clown')),inShop),
+  panel('Menu of a project with New Clown',async stage => {await isRead(stage);await menu(stage,'Shop');await stage.see(['button','New Clown'])},inShop),
+  panel('Menu of a project on another computer',async stage => {await isRead(stage);await menu(stage,'Shop');await stage.see(['button','New Clown'])},() => inShop(undefined,{},{lastLaunch:{machine:'studio',folder:'/srv/shop'}})),
+  panel('New clown in a project',async stage => {await isRead(stage);await choose(stage,'Shop','New Clown');await stage.see(['dialog[open]','New clown in Shop'])},inShop),
+  panel('Question before a project with the routine of a clown goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Shop','Archive');await stage.see(['.confirm','A routine of its clowns does not start'])},
+    () => inShop(undefined,{routines:[routine('r1','mail','Morning post')]})),
+  panel('Question before a project with the routines of a clown goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Shop','Archive');await stage.see(['.confirm','2 routines of its clowns do not start'])},
+    () => inShop(undefined,{routines:[routine('r1','mail','Morning post'),routine('r2','mail','Evening post')]})),
+  panel('Question before a project with the routine of a clown is deleted',async stage => {await stage.pause(5000);await choose(stage,'Shop','Delete');await stage.see(['.confirm','The routines of its clowns go too'])},
+    () => inShop(undefined,{routines:[routine('r1','mail','Morning post')]})),
   dialog('New clown'),
   dialog('New clown: other hats and colors',async ({press,pause}) => {await press('#other-faces');await pause(200)}),
   dialog('New clown: another agent',async ({press,pause}) => {await press('[name=clown-agent][value=codex]');await pause(200)}),

@@ -75,6 +75,7 @@ function addClownsOfAgents(fresh) {
   for (const {id} of there) waitingClowns.delete(id);
   const lost = there.filter(({id}) => !get(id));
   if (!lost.length) return;
+  // No state: only the name of a step for Undo, as after a clown of the user.
   operation('New clown');
   for (const record of lost) addClown(record);
   render();
