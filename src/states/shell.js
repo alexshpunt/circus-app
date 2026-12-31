@@ -5,7 +5,7 @@ const at = id => document.getElementById(id),pageOfApp = JSON.parse(at('app').te
 const bridge = window.chrome?.webview;
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('icon-button').css + require('find-field')}));
 at('search').insertAdjacentHTML('beforebegin',require('find-icons').panel);
-let current,address;
+let current;
 
 const escaped = text => text.replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 function draw() {
@@ -20,14 +20,13 @@ function draw() {
 function show(id) {
   current = all.some(state => state.id === id) ? id : all[0].id;
   localStorage.setItem(KEPT,current);
-  history.replaceState(null,'','#' + current);
-  // A new page for each state, so that nothing of the last one stays.
-  if (address) URL.revokeObjectURL(address);
+  // The Windows app takes messages only from its own address, so the hash is for a browser.
+  if (!bridge) history.replaceState(null,'','#' + current);
   const start = `<script>${player}.require('play')(${JSON.stringify(current)}).then(()=>parent.postMessage({opened:true},'*'),error=>{console.error(error);parent.postMessage({opened:true,problem:error.message},'*')})<\/script>`;
-  address = URL.createObjectURL(new Blob([pageOfApp.replace('<meta charset="utf-8">',tag => tag + start)],{type:'text/html'}));
   document.body.dataset.state = 'opening';
   at('problem').hidden = true;
-  at('stage').src = address;
+  // A new page for each state, so that nothing of the last one stays. The Windows app refuses the address of a blob.
+  at('stage').srcdoc = pageOfApp.replace('<meta charset="utf-8">',tag => tag + start);
   for (const button of at('list').querySelectorAll('button')) button.toggleAttribute('aria-current',button.dataset.id === current);
   const {place,name} = all.find(state => state.id === current);
   document.title = `${name} — ${place} · Circus Prototype`;

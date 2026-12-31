@@ -17,8 +17,8 @@ function playWindow({start,delay = 0}) {
   const carried = value => Array.isArray(value) ? value.map(carried) : value && typeof value === 'object'
     ? Object.fromEntries(Object.keys(value).sort().map(key => [key,carried(value[key])])) : value;
   window.messages = [];
-  window.chrome ??= {};
-  window.chrome.webview = {
+  // Inside the real Windows app a frame has a chrome.webview already.
+  Object.defineProperty(window,'chrome',{configurable:true,writable:true,value:{...window.chrome,webview:{
     addEventListener(type, fn) {give = fn;window.fromApp = data => send({data:carried(data)});},
     postMessage(message) {
       messages.push(structuredClone(message));
@@ -28,7 +28,7 @@ function playWindow({start,delay = 0}) {
         session:JSON.parse(sessionStorage.getItem('session')) ?? start.session
       }}));
     }
-  };
+  }}});
 }
 
 module.exports = playWindow;
