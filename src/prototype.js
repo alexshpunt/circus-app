@@ -272,7 +272,8 @@ function launchTurn(){
     launch.phase='sending';render();
     timer=clock.after(()=>{
       clearLaunchTimers();delete t.launch;launch=null;busy(false);
-      if(work){chatTasks.take(work.number);endWork()}
+      // The name of a sample chat stands for its session, and it gets the name of the task now.
+      if(work){host.changed(window);chatTasks.take(work.number);endWork()}
       if(!cfg.synthetic&&!ask&&(!cfg.review||['home','draft','markdown','connect','starting','sending','fail'].includes(cfg.review.scene)))return recordedTurn(0,t);
       send(t.user,t);
     },slow?450:80);
