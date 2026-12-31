@@ -116,5 +116,6 @@ module.exports = {place:'Records of the memory with a message',states:[
   card('off only here',{},'Only this chat: no message',choose('Off')),
   {name:'Chat: the user begins to write',about:'The models start now, and nothing shows it.',world:{host:hostWith(recalls())},open:({type}) => type('#input','Which key does the bank want?')},
   row('records came',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}]},'From the memory'),
-  row('the search failed',{failed:'the search took longer than 5 s'},'No records')
+  row('records came after the last step of the agent',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}],isLate:true},'Records came too late'),
+  row('the search failed',{failed:'the search took longer than 20 s'},'No records')
 ]};
