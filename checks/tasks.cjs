@@ -40,10 +40,11 @@ async function checkPrototype(page) {
   await tree.waitFor();
   await open('Backend');
 
-  // The head has the task, and the row above the field has its steps.
-  const button = find('#taskButton');
+  // The row above the field has the task and its steps, and the task stands nowhere else.
+  const button = find('#plans .plan-task');
   await button.waitFor();
-  assert.equal(await button.textContent(),'DEV-14 A retry never charges a card twice');
+  assert.deepEqual(await button.locator('span:not(.ico)').allTextContents(),['DEV-14','A retry never charges a card twice']);
+  assert.equal(await find('#chatHeader').getByText('DEV-14').count(),0);
   const plan = find('#plans .field-row'),head = plan.locator('>summary');
   await head.filter({hasText:'4 of 6'}).waitFor();
   assert.match(await head.innerText(),/To-do[^]*Test two requests at the same time/);
@@ -234,7 +235,7 @@ async function checkStart(page) {
   await tree.waitFor();
   await tree.locator('.row.topic').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).locator('.primary').click();
   await title.filter({hasText:'Backend'}).waitFor();
-  await find('#taskButton').click();
+  await find('#plans .plan-task').click();
   await tab.locator('.task-title').waitFor();
   assert.equal(await start.count(),0,'a task with a chat has no button');
   await tab.getByRole('radio',{name:'All tasks'}).click();
@@ -246,7 +247,7 @@ async function checkStart(page) {
   // Two presses make one chat.
   await start.evaluate(button => {button.click();button.click()});
   await title.filter({hasText:'DEV-15: Turn retries on again'}).waitFor();
-  await find('#taskButton').filter({hasText:'DEV-15'}).waitFor();
+  await find('#plans .plan-task').filter({hasText:'DEV-15'}).waitFor();
   await find('#chat').getByText('Work on the task DEV-15').waitFor();
   assert.match(await page.locator('iframe:visible').getAttribute('title'),/Claude/,'the agent of the button starts');
   const chats = tree.locator('.row.topic',{hasText:'DEV-15'});
@@ -255,7 +256,7 @@ async function checkStart(page) {
   await shot(page,'started');
 
   // The task becomes free, and its button is there at once.
-  await find('#taskButton').click();
+  await find('#plans .plan-task').click();
   await page.evaluate(() => window.runner.sampleTasks.changed('DEV-15',{chat:null,status:'next'}));
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await row('DEV-15').click();
@@ -264,7 +265,7 @@ async function checkStart(page) {
   await row('DEV-16').click({button:'right'});
   await app.getByRole('menuitem',{name:'Start work'}).click();
   await title.filter({hasText:'DEV-16: The receipt'}).waitFor();
-  await find('#taskButton').filter({hasText:'DEV-16'}).waitFor();
+  await find('#plans .plan-task').filter({hasText:'DEV-16'}).waitFor();
 }
 
 /** A chat outside of a project, a clown and two chats side by side. */
@@ -312,13 +313,13 @@ async function checkBeside(page) {
   await page.mouse.move(from.x + 20,from.y + 14);
   await page.mouse.move(area.x + area.width * .95,area.y + area.height / 2,{steps:4});
   await page.mouse.up();
-  for (const name of ['Backend','Release notes']) await chat(name).locator('#taskButton').waitFor();
+  for (const name of ['Backend','Release notes']) await chat(name).locator('#plans .plan-task').waitFor();
   await page.evaluate(() => {
     window.runner.sampleTasks.changed('DEV-14',{title:'One charge for each order'});
     window.runner.sampleTasks.changed('DEV-12',{title:'Pricing page'});
   });
-  await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
-  await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
+  await chat('Backend').locator('#plans .plan-task').filter({hasText:'One charge for each order'}).waitFor();
+  await chat('Release notes').locator('#plans .plan-task').filter({hasText:'Pricing page'}).waitFor();
 }
 
 /** The app with a host that has tasks, one that is too old, and one with a fault. */

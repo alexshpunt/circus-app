@@ -1,4 +1,4 @@
-// The tasks in one chat: the tab of the side panel, the button in the head of the chat and the steps above the message field.
+// The tasks in one chat: the tab of the side panel and the row above the message field.
 const createClient = require('tasks/client');
 const createView = require('tasks/view');
 const createStart = require('tasks/start');
@@ -9,11 +9,11 @@ const {planOf,wholeOf} = require('tasks/words');
  * addressOf}, see tasks/client.js. chat(): {name, agent, session, owner, around, isFar, isClown} of this window. owner: {name, agent,
  * session} of the chat that this one helps. around: the projects around
  * the chat as {id, name, isPrivate}, the nearest one first, with the IDs of Circus Core. The views get {project, projectName} of
- * the one with the tasks of the chat in its place. button: in the head of the chat. paintSteps(): draws the row above the message field again.
+ * the one with the tasks of the chat in its place. paintSteps(): draws the row above the message field again.
  * kept: {get(), set(number)}, the last task of the chat. isHidden(): the user does not see this chat.
  * locks, openChat and toast: see tasks/start.js. For the other needs see tasks/view.js.
  */
-module.exports = function startTasks({shared,source,chat:chatOfWindow,button,paintSteps,kept,isHidden,locks,openChat,toast,...needs}) {
+module.exports = function startTasks({shared,source,chat:chatOfWindow,paintSteps,kept,isHidden,locks,openChat,toast,...needs}) {
   const {clients,chats} = shared.tasks ??= {clients:new Map(),chats:new Set()};
   const listeners = new Set(),made = new Set();
   let client,leave,own = [],askedFor,isLate = false,plan = '',lastPlace = '';
@@ -81,15 +81,6 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
     paint();
   }
   function paint() {
-    const task = client.ofChat(chat()),name = task ? task.number + ' ' + task.title : '';
-    button.hidden = !task;
-    if (button.dataset.task !== name) {
-      button.dataset.task = name;
-      button.innerHTML = needs.icon('task') + '<span></span>';
-      button.lastChild.textContent = name;
-      button.title = 'Task of this chat: ' + name;
-      button.setAttribute('aria-label',button.title);
-    }
     const next = JSON.stringify([planOfRow(),taskOfRow()]);
     if (next !== plan) {
       plan = next;
@@ -101,7 +92,6 @@ module.exports = function startTasks({shared,source,chat:chatOfWindow,button,pai
   chats.add(connect);
   const start = createStart({client:() => client,machine:() => source().key,locks,openChat,toast});
   const view = createView({...needs,start,chat,client:() => client,mine,ownSteps:() => own,subscribe:listener => listeners.add(listener)});
-  button.onclick = () => view.show();
   window.addEventListener('pagehide',() => {
     leave();
     chats.delete(connect);

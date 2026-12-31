@@ -29,3 +29,4 @@ module.exports = function createQuestionSettings(sidebar) {
   }
   return {id:'questions',group:'Sidebar',name:'Questions',icon:'Shield',box,paint};
 };
+module.exports.QUESTIONS = QUESTIONS;

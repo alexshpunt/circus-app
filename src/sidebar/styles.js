@@ -57,7 +57,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 #clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
 #clowns>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #clowns>.entry>.row {flex:none}
-#clowns>.entry>.children {overflow:auto;scrollbar-gutter:stable;margin-right:-4px;padding-bottom:2px}
+/* The scrollbar stands in the gap of the panel, so the cards end where those of a project end. */
+#clowns>.entry>.children {overflow:auto;scrollbar-gutter:stable;padding-right:calc(var(--gap) - 4px)}
 .clown-away {display:flex;align-items:center;gap:var(--step);padding-bottom:var(--step);border-bottom:1px solid var(--rule)}
 .clown-away img {width:36px;height:36px}
 .clown-look {display:flex;align-items:center;gap:var(--step)}

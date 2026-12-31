@@ -576,7 +576,7 @@ const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   shown:open=>chatLook.shown?.(open),
   focus:()=>chatLook.focus?chatLook.focus():$('paneTitle').focus()
 }});
-const showOwner=panels&&require('owner-button').create($('ownerButton'),$('giveBack'),toast);
+const showOwner=panels&&require('origin').create({place:$('chatOrigin'),back:$('giveBack'),header:$('chatHeader'),name:$('paneTitle'),Pop,toast});
 const chatLook={toggle:()=>titleSettings.toggle()};
 const toggleAct=panels?panels.toggle:classicActivity();
 const historyAction=panels?'Show in history':'Go to in Activity';

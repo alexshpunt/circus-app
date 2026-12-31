@@ -124,8 +124,8 @@ async function check(page) {
   // A past run opens its chat, which names the clown.
   await open('Morning digest');
   await one.locator('.clown-run').first().click();
-  await app.locator('#ownerButton').getByText('Routine of Pip').waitFor();
-  await app.locator('#ownerButton').click();
+  await app.locator('#chatOrigin').getByTitle('Open Pip, the clown of this routine').waitFor();
+  await app.locator('#chatOrigin').getByText('Pip',{exact:true}).click();
   await inMenu('Archive');
   assert.match(await tree.locator('.confirm').innerText(),/routines do not start until you restore it/);
 }

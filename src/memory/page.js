@@ -2,6 +2,7 @@
 const {create,button,drawing,createActions} = require('memory/dom');
 const {KINDS,WHATS,LINK,dayOf,dateOf,clockOf,nearDayOf} = require('memory/words');
 const {createCard} = require('cards');
+const {createBreadcrumbs} = require('breadcrumbs');
 
 /** go(place). places: see memory/places.js. source(by, number): shows where this chat changed the record. permission(): the switch of the personal part. */
 module.exports = function createPages({chat,client,places,go,source,permission,needs}) {
@@ -29,12 +30,11 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
   };
   const heading = (text, sign) => create('h2',{className:'memory-title'},create('span',{className:'memory-lead'},drawing(sign)),text);
   function crumbs(catalog, isRecord) {
-    const box = line('memory-crumbs');
-    if (!catalog) return box;
-    const scope = places.scopeOf(catalog);
-    box.append(link(places.nameOf(scope),'Open this part of the memory',() => go(to.scope(scope))));
-    if (isRecord) box.append(' / ',link(catalog.name,'Open this catalog',() => go(to.catalog(catalog))));
-    return box;
+    const scope = catalog && places.scopeOf(catalog),way = createBreadcrumbs();
+    way.element.classList.add('memory-crumbs');
+    way.show(!catalog ? [] : [{name:places.nameOf(scope),title:'Open this part of the memory',open:() => go(to.scope(scope))},
+      ...isRecord ? [{name:catalog.name,title:'Open this catalog',open:() => go(to.catalog(catalog))}] : []]);
+    return way.element;
   }
   const linksOf = ({text}) => [...text.matchAll(LINK)].map(([,number]) => Number(number));
   function textOf(record) {

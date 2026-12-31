@@ -151,6 +151,22 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
+  async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hc,hcIn}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    await chat.open();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    const valueOf = async () => (await hcIn(address,'settings','archive')).settings[0].value;
+    // The core can learn some moments after the first answer whose chat this is.
+    for (let tries = 1; await valueOf().catch(error => {if (tries > 5) throw error}) !== 'on'; tries++) await page.waitForTimeout(500);
+    assert.equal((await hcIn(address,'settings','set','archive','off')).to,'off');
+    assert.equal(await valueOf(),'off');
+    await app.locator('#chat .setting-change').getByRole('button',{name:'Undo'}).click();
+    await app.locator('#chat .setting-change',{hasText:'Change undone'}).waitFor();
+    assert.equal(await valueOf(),'on');
+  },
+
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {
     const speech = await startSpeech();
     try {
@@ -537,7 +553,7 @@ const scenarios = {
       await app.getByRole('menuitem',{name:'Start work'}).click();
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
       await chat.answered('I count the plates.');
-      await app.locator('#taskButton').filter({hasText:number}).waitFor();
+      await app.locator('#plans .plan-task').filter({hasText:number}).waitFor();
     };
     /** The agent that has the task now: its address and what it reads. */
     const holder = async () => {

@@ -9,7 +9,8 @@ const {followOperations,checkOperations} = require('./lib/operations.cjs');
 const errors = [];
 async function shot(page, name) {
   if (!process.env.SHOTS) return;
-  const paint = theme => Promise.all([page,appOf(page)].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+  const places = [page.locator('html').first(),page.locator('.shell').first(),appOf(page).locator('html').first()];
+  const paint = theme => Promise.all(places.map(place => place.evaluate((root,theme) => {root.dataset.theme = theme},theme)));
   for (const [look,theme] of [['dark','ink'],['light','paper']]) {
     await paint(theme);
     await page.waitForTimeout(500);
@@ -87,7 +88,7 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await dialog.getByRole('button',{name:'Bring Back'}).click();
   await named('Bob').waitFor();
   await app.getByRole('heading',{name:'Hi! I am Bob.'}).waitFor();
-  await panel.locator('.history').hover();
+  await panel.locator('.group').hover();
   await create.click();
   assert.equal(await dialog.getByRole('button',{name:'Bring Back'}).count(),0);
   await page.keyboard.press('Escape');
@@ -142,7 +143,7 @@ async function check(page) {
   await shot(page,'panel');
 
   // The name of another clown is taken.
-  await panel.locator('.history').hover();
+  await panel.locator('.group').hover();
   await panel.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('pip');
   await dialog.locator('#new-name').press('Enter');
@@ -170,9 +171,24 @@ async function check(page) {
   await checkSight(app,named,choose,shot.bind(null,page));
 
   // The panel folds, and the last clown takes it away.
-  await panel.locator('.history .primary').click();
+  // It has the frame of a project, and its cards end where those of a project end.
+  const edges = place => place.evaluateAll(all => all.slice(0,1).map(card => [card,card.querySelector('.children .row')].map(box => {
+    const {left,right} = box.getBoundingClientRect();
+    return [left,right];
+  })));
+  assert.deepEqual(await edges(panel.locator('> .project')),await edges(tree.locator('#list > .project:has(> .children .row)')));
+  await page.locator('#agentChat').focus();
+  await page.locator('#agentChat').selectOption({label:'Pepe'});
+  await page.locator('#agentEvent').selectOption({label:'Asks a question'});
+  await named('Pepe').and(tree.locator('.s-needs')).waitFor();
+  await panel.locator('.group .primary').click();
   assert.equal(await rows.count(),0);
-  await panel.locator('.history .primary').click();
+  await panel.locator('.crew .dot.s-needs[title^="Open Pepe"]').waitFor();
+  await panel.locator('.crew .calls').getByText('1 needs you').waitFor();
+  await shot(page,'folded');
+  await page.locator('#agentEvent').selectOption({label:'Finishes'});
+  await panel.locator('.crew .calls.s-needs').waitFor({state:'detached'});
+  await panel.locator('.group .primary').click();
   // It asks first, because its routines do not start in the archive.
   await choose(named('Coco'),'Archive');
   const confirm = tree.locator('.confirm').getByRole('button',{name:/^(Stop and archive|Archive)$/});
