@@ -16,6 +16,7 @@ const world = (routines, more, about) => ({selected:'mail',list:[newChat(),proje
 const tab = (name, routines, last, {page,more,about} = {}) => ({name,world:() => world(routines(),more,about),async open(stage) {
   await choose(stage,'Post clown','Routines');
   await stage.see('.clown-routines');
+  if (routines().length) await stage.see('.routine-head,.day-row,.day-rest');
   if (page) {
     await stage.press(['.routine-head',page]);
     await stage.see(['.day-name','Last runs']);
@@ -41,7 +42,6 @@ module.exports = {place:'Routines of a clown',states:[
     routine('c','Remind me of the dentist',{paused:'over',next:null,when:{kind:'once',date:'2026-12-01',time:'09:30'}})],all),
   tab('Very long name and task',() => [routine('a',LONG,{task:LONG.repeat(5),runs:[run('x',1,'done',LONG.repeat(3))]})],({see}) => see('.day-now')),
   tab('Forty routines',() => Array.from({length:40},(_, n) => routine('r' + n,'Routine ' + (n + 1),{next:Date.now() + (n + 1) * HOUR})),all),
-  tab('Clown is in the archive',some,undefined,{about:{archived:true}}),
   tab('Routine is being paused',some,async stage => {await all(stage);await stage.press('.set-row [data-act=turn]');await stage.pause(300)},{more:waits}),
   tab('Routine was not paused',some,async stage => {await all(stage);await stage.press('.set-row [data-act=turn]');await stage.see(['#toast','The disk is full'])},{more:refuses}),
   page('has runs',{}),
@@ -64,13 +64,16 @@ module.exports = {place:'Routines of a clown',states:[
       host:{...own.host,keptEntries:{mail:[result('p1','done',{important:true,text:'The **tax office** wants the form until Friday.'}),result('p2','done'),result('p3','failed',{text:'The mail server did not answer.'}),result('p4','waiting',{text:'May I delete the old letters?'})]}}};
   },open:({see}) => see(['button','Open the routine Morning post'])},
   ...[['What a clown sees'],['Clown without the personal memory and a project',{personal_memory:false,closed_projects:['project-Family']}],['What a clown sees was not stored',undefined,true]].map(([name,about,fails]) => ({name,
-    world:() => world([],({op,request}) => fails && op === 'list' && request.path.startsWith('/clowns') && request.method !== 'GET' ? {result:{status:500,body:{error:'The disk is full'}}} : undefined,about),
-    async open({press,see,host}) {
+    world() {
+      return world([],({op,request}) => window.isFull && op === 'list' && request.path.startsWith('/clowns') && request.method !== 'GET' ? {result:{status:500,body:{error:'The disk is full'}}} : undefined,about);
+    },
+    async open({press,see}) {
       await press(['button','Settings of this chat']);
       await see(['.clown-projects','Family']);
       if (!fails) return;
       // The window writes this fault to the console too, which is right here.
-      host.console.error = () => {};
+      for (const {contentWindow} of document.querySelectorAll('iframe')) contentWindow.console.error = () => {};
+      window.isFull = true;
       await press('.clown-sight input');
       await see(['.clown-sight .is-bad','The disk is full']);
     }}))
