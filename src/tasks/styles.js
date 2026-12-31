@@ -140,7 +140,7 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .graph-task.graph-milestone {min-height:96px;background:color-mix(in srgb,var(--grain) 50%,var(--panel,var(--bg)))}
 .graph-milestone .graph-title {font-weight:600}
 .is-far .graph-milestone .graph-top {display:none}
-.is-far .graph-milestone .graph-title {font-size:24px;line-height:27px;-webkit-line-clamp:3}
+.is-far .graph-milestone .graph-title {font:var(--font-large);font-weight:600;line-height:26px;-webkit-line-clamp:3}
 .graph-belongs {fill:none;stroke:color-mix(in srgb,var(--ink-secondary) 45%,transparent);stroke-width:1.25}
 .graph-line>* {grid-area:1/1}
 .graph-line>.chat-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3;--plate-x:0px;--plate-y:0px}
