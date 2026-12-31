@@ -10,7 +10,7 @@ function modulesOf(read, names) {
   return [...names,...places].map(name => [name,read('states/' + name + '.js')]).concat([['catalog',catalog]]);
 }
 /** The script that plays a state in the page of the app: ({require}). */
-export const statePlayer = read => '({require:' + joinModules(modulesOf(read,['window','host','disk','user','world','play'])) + '})';
+export const statePlayer = read => '({require:' + joinModules(modulesOf(read,['window','host','disk','sound','user','world','play'])) + '})';
 
 /** app: the page of the product, from assembleApp(). */
 export function assembleStates(read, app) {
@@ -18,7 +18,7 @@ export function assembleStates(read, app) {
     KIT_CSS:read('kit.css'),
     APP:embedded(app),
     PLAYER:embedded(statePlayer(read)),
-    SHELL:'(()=>{const require=' + joinModules([...readModules(read,SHARED),...modulesOf(read,['disk','world'])]) + ';\n' + read('states/shell.js') + '\n})()'
+    SHELL:'(()=>{const require=' + joinModules([...readModules(read,SHARED),...modulesOf(read,['disk','sound','world'])]) + ';\n' + read('states/shell.js') + '\n})()'
   };
   return read('states/shell.html').replace(/\/\*(KIT_CSS|APP|PLAYER|SHELL)\*\//g,(_,name) => parts[name]);
 }

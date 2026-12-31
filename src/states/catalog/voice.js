@@ -1,0 +1,211 @@
+const {tone,giveMicrophone,silencePlayers} = require('sound');
+const {said,text,minutesAgo} = require('world');
+const RECORDINGS = '/home/ada/recordings/',WORDS = 'Look at the errors of the payment page first.';
+const LONG = 'I looked at the payment, the bank and the list of the orders, and then I read the tests from the first to the last one. '.repeat(5).trim();
+const NO_CREDIT = 'OpenRouter has no credit left. Add credit on its website or choose another model.';
+
+/** What `hc voice` of Circus Core tells. texts: who writes recordings down. speech: who speaks. */
+const voicesOf = names => names.map(name => ({id:name.toLowerCase(),name}));
+const TEXTS = {used:'openai',settings:{turns:{judge:'agent',chime:false}},models:[{id:'small',name:'Small model',about:'Many languages.',megabytes:255,isReady:true}],
+  services:[{id:'openai',name:'OpenAI',about:'With your key.',keyPage:'example.com',model:'gpt',models:[{id:'gpt',name:'GPT Transcribe',hour:.27}],isReady:true},{id:'server',name:'Own server',about:'Yours.',isReady:false}]};
+const SPEECH = {isOn:true,model:'turbo',voice:'nikolay',speed:1,chats:'all',settings:TEXTS.settings,file:'voice.json',here:[{id:'local',name:'Local 3',about:'31 languages.',megabytes:515,isReady:true}],
+  models:[{id:'local',service:'here',name:'Local 3',about:'31 languages.',voices:voicesOf(['Male 1','Female 1','Female 2'])},
+    {id:'turbo',service:'openrouter',name:'Eleven v4 Turbo',minute:.03,voices:voicesOf(['Nikolay','Marina','Sarah','Jessica','George','Liam','Ann','Bob'])}],
+  services:[{id:'openrouter',name:'OpenRouter',keyPage:'example.com',isReady:true},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]};
+const toBase64 = bytes => btoa(Array.from(bytes,byte => String.fromCharCode(byte)).join(''));
+const never = () => new Promise(() => {});
+/** speak: the answer to a text that should sound, or a promise. written: the same for the text of a recording. */
+const useVoice = ({texts,speech,speak,written} = {}) => ({
+  runCommand([name,action]) {
+    if (name !== 'voice') return {error:'Circus Core is too old for this.'};
+    if (action === 'speak') return speak ?? {data:toBase64(tone(20,200)),mimeType:'audio/wav'};
+    return structuredClone(action === 'speech' ? {...SPEECH,...speech} : action === 'credit' ? {services:[]} : {...TEXTS,...texts});
+  },
+  transcribe:() => written ?? {text:WORDS}
+});
+const NOBODY = {texts:{used:'nobody'},speech:{isOn:false}};
+const recording = (name = 'a.wav') => ({type:'resource_link',uri:'file://' + RECORDINGS + name,name:'Voice message',mimeType:'audio/wav'});
+const withRecordings = ({createDisk,SHOP,files}, names = ['a.wav','a (1).wav','b.wav','c.wav']) => {
+  const disk = createDisk(SHOP,files);
+  for (const name of names) disk.write(RECORDINGS + name,tone(3));
+  return {'':disk};
+};
+const chatFrame = async see => (await see('#input')).ownerDocument.defaultView;
+/** The agent hears recordings, and the computer has this microphone. */
+async function openMicrophone({host,see}, {hears = true,...microphone} = {}) {
+  host.tell('retry',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':hears}});
+  const given = giveMicrophone(await chatFrame(see),microphone);
+  await see('#dictate');
+  return given;
+}
+/** The user records a voice message. last(stage): what comes after it. */
+const record = (name, {voice,microphone,about,draft,host,world,last} = {}) => ({name,about,world:kit => ({disks:withRecordings(kit),host:{...useVoice(voice),...host},...world}),async open(stage) {
+  await openMicrophone(stage,microphone);
+  if (draft) await stage.type('#input',draft);
+  await stage.press('#dictate');
+  await stage.see('#dictation');
+  if (!microphone?.fails && microphone?.opens !== false) await stage.see(['#dictation .time','0:01']);
+  await last?.(stage);
+}});
+const send = then => async stage => {
+  await stage.press('#sendTake');
+  await then?.(stage);
+};
+/** A sent voice message with this text below its player. */
+const sent = (name, transcript, more = {}) => ({name,world:kit => ({disks:withRecordings(kit,more.files),talks:{retry:[{...said(5,true,''),content:[recording()]},said(4,false,'I look at it.')]},
+  host:{...useVoice(more.voice),...(transcript && {keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',...transcript}}}})}}),open:({see}) => see(more.see ?? '#chat .transcript')});
+
+/** The agent spoke these messages with `hc voice say` some time ago. */
+const spoken = (name, list, {voice,about,last} = {}) => ({name,about,world:{host:{...useVoice(voice),keptEntries:{retry:list.flatMap(([words,state], index) => [
+  {id:'e' + index,timestamp:minutesAgo(30),customType:'speech',data:{id:'m' + index,text:words}},
+  ...(state ? [{id:'s' + index,timestamp:minutesAgo(30),customType:'speech-state',data:{id:'m' + index,...state}}] : [])])}}},async open(stage) {
+  await stage.see(['#chat .spoken',list[0][0]]);
+  await last?.(stage);
+}});
+const say = ({host}, ...list) => {for (const [index,words] of list.entries()) host.addEntry('retry','speech',{id:'n' + index,text:words})};
+/** The agent speaks these messages now. */
+const speaks = (name, list, {voice,about,last} = {}) => ({name,about,world:{host:useVoice(voice)},async open(stage) {
+  silencePlayers(window);
+  silencePlayers(await chatFrame(stage.see));
+  say(stage,...list);
+  await stage.see(['#chat .spoken',list[0]]);
+  await last?.(stage);
+}});
+/** A conversation by voice. */
+const talk = (name, {microphone,voice,about,last,world} = {}) => ({name,about,world:kit => ({disks:withRecordings(kit),host:useVoice(voice),...world}),async open(stage) {
+  silencePlayers(window);
+  silencePlayers(await chatFrame(stage.see));
+  const given = await openMicrophone(stage,{isSpeaking:false,...microphone});
+  await stage.press(['button','Voice conversation']);
+  await last?.(stage,given);
+}});
+/** The user selected words of the answer and comments them by voice. */
+const comment = (name, {voice,microphone,last} = {}) => ({name,world:kit => ({disks:withRecordings(kit),host:useVoice(voice)}),async open(stage) {
+  await openMicrophone(stage,microphone);
+  await stage.select('#chat .reply','Store the result of the payment');
+  await stage.press('.feedback-popup [data-act=voice]');
+  if (!microphone?.fails) await stage.see(['.feedback-popup .time','0:01']);
+  await last?.(stage);
+}});
+/** The card under the three dots of the chat. by, voice: the own choice of this chat. */
+const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'circus.transcribed-by':{retry:by}},world:{host:useVoice(voice)},async open(stage) {
+  await stage.press(['button','Settings of this chat']);
+  await stage.see(['.chat-options','Transcribed by']);
+  await last?.(stage);
+}});
+const pressField = name => ({press}) => press(['.chat-options button',name]);
+
+module.exports = {place:'Voice',states:[
+  record('Voice message is recorded'),
+  record('Voice message is recorded over a draft',{draft:'Keep this text, it goes later.'}),
+  record('Nobody speaks into the microphone',{microphone:{isSpeaking:false}}),
+  record('Microphone opens slowly',{microphone:{opens:false}}),
+  record('There is no microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['#dictation','There is no microphone'])}),
+  record('Windows does not let Circus record',{microphone:{fails:'NotAllowedError'},last:({see}) => see(['#dictation','privacy settings'])}),
+  record('Another program has the microphone',{microphone:{fails:'NotReadableError'},about:'The reason comes from the browser.',last:({see}) => see(['#dictation','Could not start audio source'])}),
+  record('Microphone gave no sound',{microphone:{isEmpty:true},last:send(({see}) => see(['#dictation','gave no sound']))}),
+  record('Recording becomes text',{about:'The agent does not hear, so it gets the text.',voice:{written:never()},microphone:{hears:false},last:send(({see}) => see(['#dictation','Transcribing']))}),
+  record('Recording has no words',{voice:{written:{text:''}},microphone:{hears:false},last:send(({see}) => see(['#dictation','No words in this recording.']))}),
+  record('Recording did not become text',{voice:{written:{error:NO_CREDIT}},microphone:{hears:false},last:send(({see}) => see(['#dictation','no credit left']))}),
+  record('Recording did not reach the agent',{host:{fails:'The agent is gone'},last:send(({see}) => see(['#dictation','The agent is gone']))}),
+  record('Voice message is sent and becomes text',{voice:{written:never()},last:send(({see}) => see(['#chat .transcript','Transcribing']))}),
+  record('Voice message is sent as its text',{microphone:{hears:false},last:send(({see}) => see(['#chat .transcript',WORDS]))}),
+  {name:'Voice message begins a new chat',world:({agents}) => ({selected:'new',agents:agents().map(agent => ({...agent,audio:true})),host:useVoice()}),async open({press,see}) {
+    giveMicrophone(await chatFrame(see));
+    await press('#dictate');
+    await see(['#dictation .time','0:01']);
+  }},
+  {name:'Nobody writes recordings down',about:'The agent does not hear either, so the message field has no microphone.',world:{host:useVoice(NOBODY)},open:({see}) => see('#input')},
+
+  sent('Voice message with its text',{state:'done',text:WORDS}),
+  sent('Voice message with a long text',{state:'done',text:LONG}),
+  sent('Text of a voice message failed',{state:'failed',error:NO_CREDIT}),
+  sent('Text of a voice message did not finish',{state:'working'}),
+  sent('Voice message without words',{state:'empty'}),
+  sent('Recording of a voice message is gone',{state:'done',text:WORDS},{files:[]}),
+  {...sent('Nobody can write the text of a voice message',{state:'failed',error:NO_CREDIT},{voice:NOBODY}),async open({press,see}) {
+    await press('#chat [data-transcribe]');
+    await see(['#chat .transcript','Choose who turns your words into text']);
+  }},
+  {name:'Thought in several recordings',about:'The user made short pauses in a conversation. The recordings show as one message.',world:kit => ({disks:withRecordings(kit),
+    talks:{retry:[...['a.wav','b.wav','c.wav'].map(name => ({...said(5,true,''),content:[...text('<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>'),recording(name)]})),said(4,false,'I look at it.')]},
+    host:{...useVoice(),keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',state:'done',text:'Look at the errors'},b:{recording:RECORDINGS + 'b.wav',state:'done',text:'of the payment page,'},c:{recording:RECORDINGS + 'c.wav',state:'done',text:'and then at the bank.'}}}}}),
+    open:({see}) => see(['#chat .transcript','and then at the bank.'])},
+  {name:'Thought with a mark between the recordings',about:'The user pointed at a text while he spoke.',world:kit => {
+    const piece = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+    return {disks:withRecordings(kit),talks:{retry:[{...said(5,true,''),content:[...text(piece),recording('a.wav')]},said(5,true,piece + '\n\n> Store the result of the payment\n\nThis one'),{...said(5,true,''),content:[...text(piece),recording('b.wav')]},said(4,false,'I look at it.')]},
+      host:{...useVoice(),keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',state:'done',text:'Why do we need'},b:{recording:RECORDINGS + 'b.wav',state:'failed',error:NO_CREDIT}}}}};
+  },open:({see}) => see(['#chat .bubble','Why do we need'])},
+
+  comment('Comment by voice is recorded'),
+  comment('Comment by voice waits in the comment',{last:async ({press,see}) => {
+    await press('.feedback-popup [data-act=voice]');
+    await see('.feedback-popup .attachment-shelf .thumbnail');
+  }}),
+  comment('Comment by voice becomes text',{voice:{written:never()},microphone:{hears:false},last:async ({key,see}) => {
+    await key('Control+Enter');
+    await see(['.feedback-popup','Transcribing']);
+  }}),
+  comment('Comment by voice failed',{voice:{written:{error:NO_CREDIT}},microphone:{hears:false},last:async ({key,see}) => {
+    await key('Control+Enter');
+    await see(['.feedback-popup','no credit left']);
+  }}),
+  comment('Comment by voice without a microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['.feedback-popup','There is no microphone'])}),
+
+  talk('Conversation starts',{microphone:{opens:false},last:({see}) => see(['#call','Starting'])}),
+  talk('Conversation: Circus listens',{last:({see}) => see(['#call','Listening'])}),
+  talk('Conversation: the user speaks',{last:async ({see,until,find}, microphone) => {
+    await see(['#call','Listening']);
+    microphone.speak(true);
+    await until(() => Number(find('#call')[0].style.getPropertyValue('--voice')) > .3,'a loud voice');
+  }}),
+  talk('Conversation: the agent works',{last:async ({see,work}) => {
+    await see(['#call','Listening']);
+    work('retry');
+    await see(['#call','Working']);
+  }}),
+  talk('Conversation: the agent speaks',{last:async stage => {
+    await stage.see(['#call','Listening']);
+    say(stage,'The tests passed. Shall I look at the bank too?');
+    await stage.see(['#call','Speaking']);
+  }}),
+  talk('Conversation: the microphone is gone',{last:async ({see}, microphone) => {
+    await see(['#call','Listening']);
+    microphone.unplug();
+    await see(['#dictation','The microphone is gone.']);
+  }}),
+  talk('Conversation without a microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['#dictation','There is no microphone'])}),
+
+  speaks('Agent speaks',['The tests passed. I look at the bank now.'],{about:'The chat in the list shows it too.',last:({see}) => see(['#projects','Speaking'])}),
+  speaks('Second message waits for the first',['The tests passed.','The bank answers late.'],{last:({see}) => see(['#chat .spoken','The bank answers late.'])}),
+  speaks('Voice of a message is not ready yet',['The tests passed. I look at the bank now.'],{voice:{speak:never()},last:({pause}) => pause(600)}),
+  speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),
+  spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
+  spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'muted'}]]),
+  spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),
+  spoken('Old message was not spoken',[['The tests passed.',{state:'failed',reason:NO_CREDIT}],['I need your answer.',{state:'failed'}]]),
+  spoken('Sound of an old message is gone',[['The tests passed.',{state:'speaking'}]],{voice:{speak:{error:'this computer has no sound of this message'}},last:({see}) => see(['#chat .spoken button','Listen'])}),
+
+  card('Chat follows the voice of the settings',{last:({see}) => see(['.chat-options','Nikolay'])}),
+  card('Chat has its own transcriber',{by:{source:'small'},last:({see}) => see(['.chat-options','Small model'])}),
+  card('Transcriber of the chat is gone',{by:{source:'tiny'},last:({see}) => see(['.chat-options','not set up any more'])}),
+  card('Chat stays without text of recordings',{by:{source:'nobody'},last:({see}) => see(['.chat-options','Nobody'])}),
+  card('Nobody speaks and nobody writes yet',{voice:{texts:{used:'nobody',models:[],services:[]},speech:{isOn:false,models:[],here:[],services:[]}},last:({see}) => see(['.chat-options','Turn on in Settings'])}),
+  card('Choice of the voice',{last:pressField('Voice')}),
+  card('Voice of the choice does not sound',{voice:{speak:{error:NO_CREDIT}},last:async ({press,hover,see}) => {
+    await press(['.chat-options button','Voice']);
+    await hover(['.pop.show .pop-row','Marina']);
+    await press(['.pop.show button','Listen to Marina']);
+    await see(['.pop.show .foot','no credit left']);
+  }}),
+  card('Nobody speaks in this chat',{last:async ({press,see}) => {
+    await press(['.chat-options button','Voice']);
+    await press(['.pop.show .pop-row','Nobody speaks']);
+    await see(['.chat-options','Only this chat']);
+  }}),
+  card('Choice of the transcriber',{last:pressField('Transcribed by')}),
+  {name:'Voice in an old Circus Core',about:'Circus Core does not know the commands of the voice.',world:{host:{runCommand:() => ({error:'Circus Core is too old for this.'})}},async open({press,see}) {
+    await press(['button','Settings of this chat']);
+    await see(['.chat-options','Voice']);
+  }}
+]};
