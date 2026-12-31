@@ -301,6 +301,9 @@ async function tabsStay(page, app) {
   const [names,strip] = [await way.boundingBox(),await page.locator('.chat-strip:visible').boundingBox()];
   assert.ok(names.x >= strip.x + strip.width,'the breadcrumbs stand after the tabs');
   await shot(page,'levels-tabs');
+  // Only this chat stays, as before.
+  await tab('Owner').locator('.dismiss').click();
+  await tab('Owner').waitFor({state:'detached'});
 }
 
 // An agent closes its helpers for good.
