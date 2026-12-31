@@ -2,15 +2,15 @@
 // answers, and real viewers. The works are the samples of the studio. Neither CI nor run.mjs runs it, see "Creative Studio" in docs/extensions.md.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} = require('node:fs');
+const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {chromium} = require('../lib/browser.cjs');
 const {startApp} = require('../lib/real-app.cjs');
 
 const SERVERS = path.join(__dirname,'../../src/built-in/creative-studio/server/'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
 process.once('exit',() => rmSync(WORKS,{recursive:true,force:true}));
-const CHAT_WIDTH = 420;
 const DOWNLOAD_MS = 120000;
+const MANY = 20;
 /** The build machine draws without a graphics card. */
 const DRAW_MS = 90000;
 /** An empty viewer has only its background there. */
@@ -51,7 +51,7 @@ let circus;
   page.setDefaultTimeout(12000);
   const VIEWERS = path.join(await findStudio(circus.home),'viewers');
   for (const kind of ['anim','3d','2d','sound','motion']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
-  mkdirSync(project('game'));
+  for (let i = 1; i <= MANY; i++) cpSync(path.join(project('anim'),'animations/hop.js'),path.join(project('anim'),`animations/hop-${i}.js`));
   const programs = () => processesOf(circus.home).flatMap(({script,words}) => script.startsWith(SERVERS) ? [[script.slice(SERVERS.length),...words].join(' ').trim()] :
     script.startsWith(VIEWERS) ? ['a viewer'] : []);
   const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).length;
@@ -68,30 +68,26 @@ let circus;
       failures.push(name);
       console.error('FAIL',name,error);
       await shot('failed-' + name.replaceAll(' ','-'));
-      if (name === 'page') throw error;
       await page.keyboard.press('Escape');
     }
   }
   page.on('console',message => message.type() === 'error' && console.log('page:',message.text().slice(0,300),message.location().url.slice(0,200)));
   page.on('pageerror',error => console.log('page:',error.stack.slice(0,600)));
 
-  const rows = page.locator('#sections'),row = name => rows.getByRole('button',{name,exact:true});
-  const filter = page.getByPlaceholder('Filter assets…'),views = app.locator('.studio-view').filter({visible:true});
-  // The side panel can show a file beside the page.
-  const onPage = app.locator('.studio-page .studio-view').filter({visible:true});
+  const files = app.locator('#docFiles'),tree = files.locator('.file-tree'),search = tree.locator('input'),filter = tree.locator('.tree-only');
+  const row = name => tree.locator('.tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)}).filter({visible:true});
+  const view = files.locator('.studio-view').filter({visible:true}),title = files.locator('.file-path>span');
+  const isFiltered = () => filter.getAttribute('aria-pressed').then(value => value === 'true');
   const middle = async (locator, x = .5, y = .5) => {
     const box = await locator.boundingBox();
     return [box.x + box.width * x,box.y + box.height * y];
   };
-  const drag = async (from, to) => {
-    await page.mouse.move(...from);
-    await page.mouse.down();
-    await page.mouse.move(...to,{steps:8});
-  };
+  const showTree = async () => {if (!await tree.isVisible()) await files.locator('.files-toggle').click()};
   const find = async name => {
-    await filter.fill(name);
+    await showTree();
+    await search.fill(name);
     await row(name).first().click();
-    await filter.fill('');
+    assert.equal(await title.innerText(),name);
   };
   /** The share of the middle of a frame that does not have its most common color. */
   const drawnShare = async frame => eye.evaluate(async data => {
@@ -109,10 +105,6 @@ let circus;
     for (const end = Date.now() + DRAW_MS; Date.now() < end && share < LEAST_SHARE; await pause(500)) share = await drawnShare(frame);
     assert.ok(share >= LEAST_SHARE,'the viewer draws nothing');
     assert.equal(await view.locator('.card-empty').count(),0,'the view shows a fault');
-  };
-  const menu = async name => {
-    await app.locator('#chatOptions').click();
-    if (name) await app.getByText(name).click();
   };
   const popup = app.locator('.review-thread:visible');
   const comment = async (view, text) => {
@@ -132,34 +124,34 @@ let circus;
     console.log('asked:',JSON.stringify(message));
     return message;
   };
-  const goBack = async () => {
-    await page.getByRole('button',{name:'Back',exact:true}).click();
-    await rows.waitFor({state:'hidden'});
-  };
-
   await step('chat',async () => {
-    model.answer('Make a walk','I changed animations/hop.js. See [the walk](animations/steps/slip.js).');
+    model.answer('Make a walk','I changed anim/animations/hop.js. See [the walk](anim/animations/steps/slip.js).');
     await page.waitForFunction(() => runner.agents?.on().agents().length);
-    await page.evaluate(([title,folder]) => runner.openStored(document.querySelector('iframe').contentWindow,{title,state:{harness:'pi',folder}}),['Walk',project('anim')]);
+    await page.evaluate(([title,folder]) => runner.openStored(document.querySelector('iframe').contentWindow,{title,state:{harness:'pi',folder}}),['Walk',WORKS]);
     await app.locator('#input:visible').waitFor();
     await chat.send('Make a walk');
     await chat.answered('I changed');
   });
-  await step('projects',async () => {
-    // As the dialog for a new project adds them.
-    await page.evaluate(projects => {
-      const state = captureSession();
-      state.projects.root.children.push(...projects.map(([name,path], at) => ({type:'group',id:'n9' + at,name,path,expanded:true,children:[]})));
-      window.captureSession = () => state;
-    },[['Animations','anim'],['Models','3d'],['Pictures','2d'],['Sounds','sound'],['Game','game'],['Motion','motion']].map(([name,kind]) => [name,project(kind)]));
-    await circus.reload();
-    await page.getByText('Models',{exact:true}).first().waitFor();
-    await shot('projects');
-  });
-  await step('page',async () => {
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    await rows.getByText('Models').first().waitFor();
-    await shot('page');
+  await step('menu of the chat',async () => {
+    // The row comes when Circus has found the works.
+    const own = page.getByRole('menuitem',{name:'Work in Creative Studio'});
+    for (let left = 15; left; left--) {
+      await page.locator('.row[data-id]').filter({hasText:'Make a walk'}).first().click({button:'right'});
+      if (await own.isVisible()) break;
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(1000);
+    }
+    await shot('menu');
+    await own.click();
+    await row('bell').waitFor();
+    await shot('assets');
+    assert.ok(await isFiltered(),'Files shows all files');
+    assert.equal(await view.count(),0,'a work opened by itself');
+    assert.equal(viewers(),0,'a viewer runs before the user opens a work');
+    for (const [name,kind] of [['hop','Animation'],['stool','3D model'],['hut','Picture'],['bell','Sound'],['flight','Animation']]) {
+      assert.match(await row(name).first().innerText(),new RegExp(kind),name);
+      assert.ok(await row(name).first().locator('svg').count(),name + ' has no icon');
+    }
   });
   await step('viewer that fails',async () => {
     assert.equal(viewers(),0,'a viewer runs before the user opens a file');
@@ -167,236 +159,88 @@ let circus;
     writeFileSync(server,"console.error('No sounds here');process.exit(1);");
     try {
       await find('bell');
-      await app.locator('.studio-stage .card-empty',{hasText:'No sounds here'}).waitFor();
+      await files.locator('.card-empty',{hasText:'No sounds here'}).waitFor();
       await shot('viewer-failed');
     } finally { writeFileSync(server,source); }
-    await app.locator('.tab-panes .dismiss').first().click();
-    for (let i = 0; i < 40 && viewers(); i++) await page.waitForTimeout(500);
-    assert.equal(viewers(),0,'a viewer runs after its tab closed');
+    await find('hop');
+    await drawn(view);
+    for (let i = 0; i < 40 && viewers() > 1; i++) await page.waitForTimeout(500);
+    assert.equal(viewers(),1,'a viewer runs after the user left its work');
   });
   await step('kinds',async () => {
-    for (const name of ['stool','hut','bell','hop']) {
+    // A viewer that failed starts again by itself, once in a minute.
+    await find('bell');
+    await view.locator('.card-empty').waitFor({state:'hidden',timeout:90000});
+    for (const name of ['stool','hut','bell','flight','hop']) {
       await find(name);
-      await drawn(views.first());
+      await drawn(view);
       await shot(name);
     }
-    assert.equal(viewers(),4);
     // A viewer with a fault of its own shows it.
     await page.waitForTimeout(6000);
-    assert.equal(await app.locator('.studio-stage .card-empty').count(),0,'Circus complains about a viewer that answers');
+    assert.equal(await files.locator('.card-empty').filter({visible:true}).count(),0,'Circus complains about a viewer that answers');
   });
-  await step('split',async () => {
-    const box = await app.locator('.tab-panes').boundingBox();
-    await filter.fill('slip');
-    await drag(await middle(row('slip').first()),[box.x + box.width - 40,box.y + box.height / 2]);
-    await shot('drag');
-    await page.mouse.up();
-    await filter.fill('');
-    assert.equal(await views.count(),2);
-    await drawn(views.last());
-    await shot('split');
+  await step('folders above a work',async () => {
+    await find('slip');
+    await drawn(view);
+    const names = files.locator('.file-path .breadcrumbs button:not([hidden])');
+    assert.equal((await names.allInnerTexts()).at(-1),'steps');
+    await names.last().click();
+    await tree.locator('.tree-row:focus').filter({hasText:'steps'}).waitFor();
+    assert.ok(await isFiltered(),'the filter went away, but the folder has works');
+    assert.equal(await title.innerText(),'slip','the work did not stay');
+    await shot('folder');
+    await filter.click();
+    await names.last().click();
+    await tree.locator('.tree-row:focus').filter({hasText:'steps'}).waitFor();
+    await shot('folder-of-all-files');
   });
-  await step('draft',async () => {
-    await comment(views.last(),'Lift the knee');
-    await app.getByRole('button',{name:'Send 1 comment'}).waitFor();
-    await shot('draft');
-  });
-  // The chat that gets the comments can open only now.
-  const refuse = isOn => page.evaluate(isOn => {
-    const each = run => {for (const {contentWindow:{demo}} of document.querySelectorAll('iframe')) if (demo) run(demo)};
-    if (isOn) window.refusing = setInterval(() => each(demo => {
-      demo.realWrite ??= demo.write;
-      demo.write = () => Promise.reject(new Error('The agent is not there.'));
-    }),10);
-    else {
-      clearInterval(window.refusing);
-      each(demo => {if (demo.realWrite) demo.write = demo.realWrite});
-    }
-  },isOn);
-  await step('not sent',async () => {
-    await refuse(true);
-    await app.getByRole('button',{name:'Send 1 comment'}).click();
-    await app.getByRole('button',{name:'Not sent. Try again'}).waitFor();
-    await shot('not-sent');
-    await refuse(false);
-  });
-  await step('send',async () => {
-    model.answer('Lift the knee','The knee is higher.');
-    await app.getByRole('button',{name:'Not sent. Try again'}).click();
-    await app.getByRole('button',{name:/^Sent to/}).waitFor();
-    await shot('sent');
-    await asked('Lift the knee');
-  });
-  await step('work in a chat',async () => {
-    await comment(views.last(),'Slower');
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await shot('chats');
-    await app.locator('.pop.show').getByText('Make a walk').click();
-    await drawn(views.first());
-    await shot('mode');
-    const {width} = await app.locator('#chat').boundingBox();
-    assert.ok(Math.abs(width - CHAT_WIDTH) < 3,`the chat is ${width} px wide`);
-    assert.equal(await rows.getByText('Models').count(),0,'the mode shows another project');
-    assert.equal(await views.first().locator('.picture-pin:not(.sent)').count(),1,'the comment did not come along');
-  });
-  await step('menu of the chat',async () => {
-    await menu();
-    await shot('menu');
-    await app.getByText('Open File in Creative Studio…').click();
-    await page.waitForTimeout(500);
-    assert.ok(await filter.evaluate(field => field.getRootNode().activeElement === field),'the filter has no cursor');
-    // Only Back and the menu end the mode.
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
-    assert.ok(await rows.isVisible(),'Esc ended the mode');
+  await step('comment',async () => {
+    model.answer('And this','The knee is higher.');
+    await comment(view,'Lift the knee');
+    await files.locator('.review-count',{hasText:'1'}).waitFor();
+    assert.equal(await view.locator('.picture-pin:not(.sent)').count(),1);
   });
   let restarted;
   await step('restart',async () => {
     await circus.reload();
     restarted = Date.now();
-    await rows.getByText('hop').first().waitFor({state:'attached'});
-    await drawn(views.first());
-    assert.equal(await views.first().locator('.picture-pin:not(.sent)').count(),1,'the comment did not come back');
+    await drawn(view);
+    assert.equal(await title.innerText(),'slip');
+    assert.equal(await view.locator('.picture-pin:not(.sent)').count(),1,'the comment did not come back');
     await shot('restart');
   });
   await step('go to a comment',async () => {
-    // From the message, also when its file has no tab.
-    await app.locator('.pane-tab',{hasText:'slip'}).locator('.dismiss').click();
-    await views.first().waitFor({state:'hidden'});
+    // From the message, also when Files shows another work.
+    await find('hop');
+    await drawn(view);
     await app.locator('.annotations [data-click=toggle]').click();
     await app.locator('.annotations .jump-note').first().click();
     await popup.waitFor();
+    assert.equal(await title.innerText(),'slip');
     await shot('go-to-comment');
     await page.keyboard.press('Escape');
     await app.locator('.annotations [data-click=toggle]').click();
   });
-  await step('comment in the mode',async () => {
-    model.answer('Slower','It is slower now.');
-    await comment(views.first(),'Higher');
-    await shot('message');
+  await step('send',async () => {
     await app.locator('#input').fill('And this');
     await app.locator('#input').press('Enter');
-    await asked('Higher',2);
-    await asked('Slower',2);
-    await chat.answered('It is slower now.');
-    assert.equal(await views.first().locator('.picture-pin:not(.sent)').count(),0,'a sent comment looks as if it waits');
+    await asked('Lift the knee');
+    await chat.answered('The knee is higher.');
+    assert.equal(await view.locator('.picture-pin:not(.sent)').count(),0,'a sent comment looks as if it waits');
     await shot('answered');
   });
-  await step('leave',async () => {
-    await menu('Leave Creative Studio');
-    await rows.waitFor({state:'hidden'});
-    await page.waitForTimeout(500);
-    await shot('left');
-  });
-  await step('menu of a chat in the sidebar',async () => {
-    await page.locator('.row[data-id]').filter({hasText:'Make a walk'}).first().click({button:'right'});
-    await shot('sidebar-menu');
-    await page.getByRole('menuitem',{name:'Work in Creative Studio'}).click();
-    await drawn(views.first());
-    await goBack();
-  });
-  await step('menu of a link',async () => {
-    await app.locator('#chat .reply').getByText('the walk').first().click({button:'right'});
-    await shot('link-menu');
-    await app.getByText('Open in Creative Studio').click();
-    await drawn(views.first());
-    await shot('from-link');
-    await goBack();
-  });
-  await step('file',async () => {
-    await app.locator('#chat .reply').getByText('the walk').first().click();
-    await drawn(app.locator('#docFiles .studio-view'));
-    await comment(app.locator('#docFiles .studio-view'),'Longer steps');
-    await app.locator('#docFiles .review-count',{hasText:'1'}).waitFor();
-    await shot('file');
-  });
-  await step('new chat in a project',async () => {
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    await find('stool');
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await shot('new-chat-menu');
-    await app.locator('.pop.show').getByText('New chat in Models').click();
-    await app.getByText('What are we working on?').waitFor();
-    await drawn(views.first());
-    await shot('new-chat');
-  });
-  await step('several chats',async () => {
-    model.answer('Make a run','It runs.');
-    await goBack();
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
+  await step('link in an answer',async () => {
     await find('hop');
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await app.locator('.pop.show').getByText('New chat in Animations').click();
-    await app.getByText('What are we working on?').waitFor();
-    await chat.send('Make a run');
-    await chat.answered('It runs.');
-    await goBack();
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    // The panel of the new chat shows the other file, and a comment there belongs to this chat.
-    await find('wave');
-    await drawn(onPage);
-    await comment(onPage,'Breathe slower');
-    // A comment stays when its tab closes.
-    await app.locator('.tab-panes .tab',{hasText:'wave'}).locator('.dismiss').click();
-    await find('wave');
-    await drawn(onPage);
-    assert.equal(await onPage.locator('.picture-pin').count(),1,'the comment went away with its tab');
-    await app.getByRole('button',{name:'Send 1 comment'}).click();
-    await shot('which-chat');
-    model.answer('Breathe slower','It breathes slower.');
-    await app.locator('.pop.show').getByText('Make a run').click();
-    await app.getByRole('button',{name:'Sent to Make a run'}).waitFor();
-    await asked('Breathe slower');
-  });
-  await step('agent host ends during a send',async () => {
-    model.answer('Raise the head','The head is up.');
-    await comment(onPage,'Raise the head');
-    circus.killHost();
-    await app.getByRole('button',{name:'Send 1 comment'}).click();
-    await app.locator('.pop.show').getByText('Make a run').click();
-    const sent = app.getByRole('button',{name:/^Sent to/}),again = app.getByRole('button',{name:'Not sent. Try again'});
-    for (let i = 0; i < 5; i++) {
-      await sent.or(again).waitFor({timeout:40000});
-      await shot('host-ended');
-      if (await sent.isVisible()) break;
-      console.log('not sent, once more');
-      await page.waitForTimeout(3000);
-      await again.click();
-      await app.locator('.pop.show').getByText('Make a run').click();
-    }
-    await asked('Raise the head');
-    await sent.click();
-    await chat.answered('The head is up.');
-    assert.equal(await app.locator('#chat .bubble',{hasText:'Raise the head'}).count(),1,'the message is there twice');
-  });
-  await step('side panel',async () => {
-    if (await rows.isVisible()) await goBack();
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    if (!await app.locator('#paneTabs').isVisible()) await app.locator('#actToggle').click();
-    await shot('beside');
-    const box = await app.locator('#paneTabs').boundingBox();
-    await filter.fill('bow');
-    await drag(await middle(row('bow').first()),[box.x + box.width / 2,box.y + 20]);
-    await shot('drag-to-panel');
-    await page.mouse.up();
-    await filter.fill('');
-    await drawn(app.locator('.studio-tab .studio-view:visible').filter({has:page.locator('iframe[title=bow]')}));
-    await shot('in-panel');
-    await goBack();
+    await app.locator('#chat .reply').getByText('the walk').first().click();
+    await drawn(view);
+    assert.equal(await title.innerText(),'slip');
+    await shot('from-link');
   });
   await step('SVG animation',async () => {
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
     await find('flight');
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await app.locator('.pop.show').getByText('New chat in Motion').click();
-    await app.getByText('What are we working on?').waitFor();
-    // Start the chat with a request. A comment alone can go to an active chat.
-    model.answer('Show the flight','Here is the flight.');
-    await chat.send('Show the flight');
-    await chat.answered('Here is the flight.');
-    const flight = views.filter({has:page.locator('iframe[title=flight]')});
-    await drawn(flight);
-    const frame = flight.locator('iframe').contentFrame(),time = frame.locator('#time'),plane = frame.locator('#plane');
+    await drawn(view);
+    const frame = view.locator('iframe').contentFrame(),time = frame.locator('#time'),plane = frame.locator('#plane');
     await time.press('Home');
     await frame.locator('#play').click();
     await frame.locator('#clock').filter({hasNotText:'0.00 /'}).waitFor();
@@ -410,65 +254,41 @@ let circus;
     assert.equal(await plane.getAttribute('transform'),pose);
     await shot('flight');
     model.answer('Move the plane','The plane moved.');
-    await comment(flight,'Move the plane');
+    await comment(view,'Move the plane');
     await frame.locator('#marks button').waitFor();
     await time.press('End');
-    await flight.locator('.picture-pin').waitFor({state:'hidden'});
+    await view.locator('.picture-pin').waitFor({state:'hidden'});
     await frame.locator('#marks button').click();
-    await flight.locator('.picture-pin').waitFor();
+    await view.locator('.picture-pin').waitFor();
     await app.locator('#input').press('Enter');
     assert.match(await asked('Move the plane'),/0\.017 s, x \d+, y \d+ in the 760 × 278 animation/);
     await chat.answered('The plane moved.');
-    await goBack();
   });
-  await step('projects in subfolders',async () => {
-    for (const [folder,name] of [['parts/deep/audio','coin'],['other','gong']]) {
-      const home = path.join(project('game'),folder);
-      cpSync(path.join(VIEWERS,'sound/tests/project'),home,{recursive:true});
-      renameSync(path.join(home,'sounds/effects/bell.js'),path.join(home,`sounds/effects/${name}.js`));
+  await step('many works',async () => {
+    // A browser keeps about 16 views with WebGL.
+    for (let i = 1; i <= MANY; i++) {
+      await find('hop-' + i);
+      await drawn(view);
     }
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    await rows.getByText('Game/parts/deep/audio').waitFor({timeout:60000});
-    const coin = app.locator('.studio-view:visible').filter({has:page.locator('iframe[title=coin]')});
-    await find('coin');
-    await drawn(coin);
-    await shot('subfolder');
-    // No chat is in the project, so the project of the sidebar around it gets the new one.
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await app.locator('.pop.show').getByText('New chat in Game').click();
-    await app.getByText('What are we working on?').waitFor();
-    model.answer('Make it brighter','It is brighter.');
-    await chat.send('Make it brighter');
-    await chat.answered('It is brighter.');
-    await drawn(coin);
-    // The folder of this chat has two projects.
-    await circus.reload();
-    restarted = Date.now();
-    await rows.getByText('coin').first().waitFor({state:'attached',timeout:60000});
-    await drawn(coin);
-    assert.equal(await rows.getByText('gong').count(),0,'the chat came back with another project');
-    await shot('subfolder-restart');
-    await goBack();
-    await page.getByRole('button',{name:'Creative Studio'}).first().click();
-    await find('gong');
-    await app.getByRole('button',{name:'Work in a chat'}).click();
-    await app.locator('.pop.show').getByText('Make it brighter').waitFor();
-    await shot('subfolder-chats');
-    await page.keyboard.press('Escape');
-    await goBack();
+    await find('hop');
+    await drawn(view);
+    await shot('after-many');
+    await find('flight');
   });
   await step('off',async () => {
     // The window from before the restart said nothing, so Circus keeps its servers for five minutes.
     await page.waitForTimeout(Math.max(0,restarted + 315000 - Date.now()));
     assert.ok(viewers() > 0,'no viewer runs for the open files');
     await page.keyboard.press('Control+,');
-    await rows.getByRole('button',{name:'Extensions'}).click();
+    await page.locator('#sections').getByRole('button',{name:'Extensions'}).click();
     await app.locator('[data-extension=creative-studio]').uncheck();
-    await page.getByRole('button',{name:'Creative Studio'}).waitFor({state:'detached'});
     await shot('off');
-    await goBack();
+    await page.getByRole('button',{name:'Back',exact:true}).click();
+    await files.waitFor();
     await shot('after-off');
-    assert.equal(await app.locator('.studio-view').count(),0);
+    // A page that the user left draws again when it opens.
+    assert.equal(await view.count(),0);
+    assert.equal(await title.innerText(),'flight.js');
     // A program waits some seconds for the next user.
     for (let i = 0; i < 40 && programs().length; i++) await page.waitForTimeout(500);
     assert.deepEqual(programs(),[],'a program still runs');

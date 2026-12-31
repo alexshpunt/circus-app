@@ -1,5 +1,5 @@
 // Only the layout. The cards, rows, buttons and menus have the styles of the kit.
-module.exports = require('cards').css + `
+module.exports = require('cards').css + require('find-field') + `
 .tasks-view {outline:none;font:var(--font-body);color:var(--text)}
 .tasks-view [hidden][hidden] {display:none}
 /* An open text needs no first line of it on the right. */
@@ -8,6 +8,17 @@ module.exports = require('cards').css + `
 .tasks-bar .button-plate>button {height:32px;padding:0 12px}
 .tasks-bar .button-plate>[aria-checked=true] {font-weight:600}
 .tasks-bar .button-plate>button:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px;border-radius:6px}
+.tasks-filter {position:relative;display:grid;flex:none;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 8px 8px}
+.tasks-filter .find-field>.ico,.tasks-filter .find-field>.ico>svg {display:block;flex:none;width:16px;height:16px}
+.tasks-filter .find-settings:not([hidden]) {top:38px;right:8px;width:min(320px,100% - 16px);max-height:min(420px,60vh);box-sizing:border-box;overflow:auto}
+.tasks-filter .find-settings h2:not(:first-child) {margin-top:8px}
+.tasks-filter .find-settings label>span:not(.count) {flex:1;min-width:0;overflow-wrap:anywhere}
+.tasks-filter .find-settings .count {color:var(--muted)}
+.tasks-filter-line {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-secondary)}
+.tasks-filter-line>[role=status] {padding-left:4px}
+.tasks-chips {display:flex;flex-wrap:wrap;gap:4px}
+.tasks-chips svg {flex:none;width:14px;height:14px}
+.tasks-filter .again {align-self:center;padding:0 4px}
 .task-place {display:flex;align-items:center;gap:8px;color:var(--ink-secondary);user-select:text}
 .task-place .minibtn svg {display:block;width:14px;height:14px}
 .tasks-view .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%;color:var(--text)}

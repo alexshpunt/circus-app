@@ -57,6 +57,9 @@ function lost(scope,{controls,apart,heads}) {
     const holder = el.closest(controls),control = holder === el,picture = el.matches('svg,img,canvas,video');
     if (!shown(el)) {
       if (el.closest(apart)) continue;
+      // Names without room are in the list behind the dots.
+      const dots = el.closest('.breadcrumbs')?.querySelector('[aria-haspopup]');
+      if (dots && shown(dots)) continue;
       // A word may go when the icon and the tooltip of its button stay.
       const icon = holder && !control && !picture && label(holder) && [...holder.querySelectorAll('svg,img')].some(part => shown(part) && !part.closest('.chevron'));
       if (!icon) problems.push(name(el)+' is hidden');
