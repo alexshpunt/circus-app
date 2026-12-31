@@ -51,13 +51,19 @@ export const headlineOf = error => (error.split('\n').find(line => /error/i.test
 /**
  * @param {string[]} program Gets the commit and the script, and runs the script in a checkout of this commit.
  * @param {'pass'|'fail'} expected The result that all tries must have. Another one ends the tries and is the result.
- * @returns {Promise<{passed: boolean, error?: string}>} A check that the commit does not have cannot fail there, so it passes.
+ * @param {AbortSignal} signal Stops the program when nobody needs the result any more. The program must then end its job on the machine.
+ * @returns {Promise<{passed: boolean, error?: string}|undefined>} Nothing after a stop. A check that the commit does not have cannot fail there, so it passes.
  */
-export async function runAlone(program,commit,check,times,expected) {
+export async function runAlone(program,commit,check,times,expected,signal) {
   const [file,...args] = program,output = [];
   const child = spawn(file,[...args,commit,scriptFor(check,times,expected)],{stdio:['ignore','pipe','pipe'],timeout:PATIENCE});
   for (const stream of [child.stdout,child.stderr]) stream.on('data',chunk => output.push(chunk));
-  const [status,signal] = await once(child,'close'),text = Buffer.concat(output).toString(),result = text.match(RESULT)?.[1];
-  if (!result) throw new Error(`${check} did not run on ${commit}, ${signal ?? 'exit ' + status}: ${text.trim().slice(-500)}`);
+  const stop = () => child.kill();
+  signal.addEventListener('abort',stop);
+  process.on('exit',stop);
+  const [status,killedBy] = await once(child,'close').finally(() => process.off('exit',stop));
+  if (signal.aborted) return;
+  const text = Buffer.concat(output).toString(),result = text.match(RESULT)?.[1];
+  if (!result) throw new Error(`${check} did not run on ${commit}, ${killedBy ?? 'exit ' + status}: ${text.trim().slice(-500)}`);
   return result === 'pass' ? {passed:true} : {passed:false,error:errorIn(text,check)};
 }
