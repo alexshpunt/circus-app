@@ -171,8 +171,8 @@ function takeField(page) {
 function filterRows(page) {
   const words = pageHasField() ? wordsOf(query.value) : [];
   if (!words.length) return page;
-  const keep = rows => rows.map(row => row.rows ? {...row,rows:keep(row.rows)} : row)
-    .filter(({rows,name,about,title,search}) => rows ? rows.length : fits([name,about,title,search].join(' '),words));
+  const keep = rows => rows.map(row => row.rows ? {...row,rows:keep(row.rows)} : {...row,hits:row.find?.(words)})
+    .filter(({rows,name,about,title,search,hits}) => rows ? rows.length : hits?.length || fits([name,about,title,search].join(' '),words));
   const groups = page.groups.map(group => ({...group,rows:keep(group.rows)}))
     .filter(({rows}) => rows.length)
     .map(group => ({...group,note:group.note && group.rows.length,buttons:group.buttonsOf?.(group.rows.map(({id}) => id)) ?? group.buttons}));
@@ -208,6 +208,11 @@ function leaveSearch() {
   if (overlayMode()) showPanel(false);
   chat().demo.focusDraft();
 }
+// The first place that the field found on the first page, or else its row.
+function firstOnPage() {
+  const row = sections.querySelector('[data-section]');
+  return row?.closest('.entry').querySelector('[data-hit]') ?? row;
+}
 nav.addEventListener('keydown',event => {
   const {activeElement} = root,isField = activeElement === query,rows = onPage() ? [] : [...found.querySelectorAll('button')],at = rows.indexOf(activeElement);
   if (!isField && at < 0 || event.ctrlKey || event.altKey || event.metaKey) return;
@@ -217,7 +222,7 @@ nav.addEventListener('keydown',event => {
     // A page that keeps the chat ends only with Back.
     else if (onPage() && !chat().demo.pages.keepsChat()) closeSections();
     else leaveSearch();
-  } else if (event.key === 'Enter' && isField) (onPage() ? sections.querySelector('[data-section]') : rows.find(({dataset}) => dataset.hit || dataset.stored))?.click();
+  } else if (event.key === 'Enter' && isField) (onPage() ? firstOnPage() : rows.find(({dataset}) => dataset.hit || dataset.stored))?.click();
   else if (event.key === 'ArrowDown' && rows.length) rows[Math.min(at+1,rows.length-1)].focus();
   else if (event.key === 'ArrowUp' && at >= 0) (rows[at-1] ?? query).focus();
   else return;

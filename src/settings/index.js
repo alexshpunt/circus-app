@@ -2,6 +2,7 @@
 // above or next to the chosen one.
 const {createBreadcrumbs} = require('breadcrumbs');
 const actionIcon = require('action-icons');
+const {hitsIn,reveal} = require('settings/search');
 const LOOKS = {
   Agents:{icon:'Bot',color:'Blue'},
   Chat:{icon:'Chat',color:'Violet'},
@@ -18,10 +19,11 @@ const LOOKS = {
  */
 module.exports = function createSettings({sections:first,known,toast,pages,Pop,harnessIcon}) {
   const sections = [...first];
-  const page = pages.add({id:'settings',title:'Settings',choose:open,takeBack:back,takeEscape:back,rows:() => ({
-    backTitle:'Back (Esc)',
+  const page = pages.add({id:'settings',title:'Settings',choose:show,takeBack:back,takeEscape:back,rows:() => ({
+    backTitle:'Back (Esc)',searches:'Search settings…',
     groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
-      .map(section => ({id:section.id,name:section.name,icon:section.icon,agent:section.agent,chosen:section === current}))}))
+      .map(section => ({id:section.id,name:section.name,icon:section.icon,agent:section.agent,chosen:section === current,
+        find:words => find(section,words)}))}))
   })});
   const {view} = page;
   const groups = () => [...new Set(sections.map(({group}) => group))];
@@ -39,6 +41,27 @@ module.exports = function createSettings({sections:first,known,toast,pages,Pop,h
   // The sidebar starts a path. Links inside Settings extend it. A section keeps its unfinished form across sidebar visits.
   const forms = new WeakMap();
   let current,parents = [];
+  // The pages that the search filled since the settings opened.
+  let filled = new WeakSet();
+
+  /** A page gets many of its fields when it shows, so the search paints those that did not show yet. */
+  function find(section, words) {
+    if (!isKnown(section)) return [];
+    if (section !== current && !filled.has(section)) {
+      filled.add(section);
+      try {
+        section.paint();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    return hitsIn(section.box,section.name,words);
+  }
+  /** A row of the sidebar, or a place that the search found on its page. */
+  function show(id, hit) {
+    open(id);
+    if (hit && current?.id === id) reveal(current.box,hit);
+  }
 
   function place() {
     return {section:current,top:body.scrollTop,focus:document.activeElement};
@@ -119,6 +142,7 @@ module.exports = function createSettings({sections:first,known,toast,pages,Pop,h
     if (!section || !isKnown(section)) return toast('The settings come from the agent host, and it does not answer yet.');
     if (inside && page.isOpen()) parents.push(place());
     else parents = [];
+    if (!page.isOpen()) filled = new WeakSet();
     choose(section);
     page.open();
   }
