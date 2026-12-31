@@ -110,7 +110,7 @@ function redraw(box, html) {
 }
 // The line of a project comes with its first active chat and goes with the last one.
 function patchLines() {
-  for (const row of tree.querySelectorAll('.row.group')) {
+  for (const row of tree.querySelectorAll('.row.group:not(.history)')) {
     const project = rowItem(row),entry = row.parentElement,line = entry.querySelector(':scope > .crew'),isLined = showsCrew(project);
     if (isLined === !!line) continue;
     entry.classList.toggle('lined',isLined);
