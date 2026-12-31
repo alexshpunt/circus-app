@@ -72,11 +72,11 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 
 ### Where a chat comes from
 
-- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. A press on a name opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
+- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. Each name is a button with the icon of its chat, so the user sees that it leads somewhere. A press opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
 - **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
 - **The tabs of a group do not move.** With several tabs in one group, the breadcrumbs stand after them.
-- **The name of the chat keeps its room.** The names before it get shorter. Then they go into the list behind **…**, the outermost one first.
-- **The tab Memory has the same breadcrumbs** above a catalog and a record.
+- **The name of the chat keeps its room.** The names before it get shorter. Then they show only their icon, and at last they go into the list behind **…**, the outermost one first.
+- **The tab Memory has the same breadcrumbs** above a catalog and a record, with the icon of the project and of the catalog.
 
 ### The memory of the agents
 

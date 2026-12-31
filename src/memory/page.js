@@ -32,8 +32,8 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
   function crumbs(catalog, isRecord) {
     const scope = catalog && places.scopeOf(catalog),way = createBreadcrumbs();
     way.element.classList.add('memory-crumbs');
-    way.show(!catalog ? [] : [{name:places.nameOf(scope),title:'Open this part of the memory',open:() => go(to.scope(scope))},
-      ...isRecord ? [{name:catalog.name,title:'Open this catalog',open:() => go(to.catalog(catalog))}] : []]);
+    way.show(!catalog ? [] : [{name:places.nameOf(scope),icon:places.iconOf(scope),title:'Open this part of the memory',open:() => go(to.scope(scope))},
+      ...isRecord ? [{name:catalog.name,icon:icon('folder'),title:'Open this catalog',open:() => go(to.catalog(catalog))}] : []]);
     return way.element;
   }
   const linksOf = ({text}) => [...text.matchAll(LINK)].map(([,number]) => Number(number));
