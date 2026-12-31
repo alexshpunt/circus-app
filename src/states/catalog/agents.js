@@ -1,3 +1,4 @@
+const {act,rested} = require('sidebar');
 const {installed,hostWith,openPage,SETTINGS,OLD,FULL} = require('catalog/settings').parts;
 const NONE = installed([]);
 const OPTIONS = [
@@ -60,13 +61,11 @@ const busy = (name, count) => ({name:'Codex: ' + name,world:({chat,newChat,said}
   list:[newChat(),...Array.from({length:count},(_, at) => chat('c' + at,['Shop','Payment retries','Bathroom tiles','Prices','Orders'][at],'codex'))],
   talks:Object.fromEntries(Array.from({length:count},(_, at) => ['c' + at,[said(5,true,'Hello'),said(4,false,'I am here.')]])),
   host:hostWith({installs:installed(['codex']),loginStatus:IN})}),async open(stage) {
-  for (let at = 0; at < count; at++) {
-    const row = ['Shop','Payment retries','Bathroom tiles','Prices','Orders'][at];
-    if (at) await stage.press(['#tree .name',row]);
-    await stage.see(['#chat .turn','I am here.']);
-    stage.work('c' + at);
-    await stage.see(['#chat','Run the tests']);
-  }
+  const ids = Array.from({length:count},(_, at) => 'c' + at);
+  await stage.see(['#chat .turn','I am here.']);
+  await rested(stage,...ids.map((_, at) => ['Shop','Payment retries','Bathroom tiles','Prices','Orders'][at]));
+  act(stage,Object.fromEntries(ids.map(id => [id,'works'])));
+  await stage.until(() => stage.find('.row.s-working').length === count,'all of them work');
   await openPage(stage,'Codex');
   await press('Log out')(stage);
   await stage.see('.settings-agent-page [role=alertdialog]');

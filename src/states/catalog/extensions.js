@@ -14,20 +14,26 @@ const BLOCK = '```prices\nBread 3.20\nCake 18.00\n```';
 const PRICES = "circus.addBlock('prices',(box,{source}) => {box.innerHTML = circus.kit.row({name:source.split('\\n')[0],icon:'star',facts:source.split('\\n').length + ' prices'})});";
 
 /** Each window of the page has a console of its own, also those of the chats that nobody sees. */
+const muted = new WeakSet();
 const mute = view => {
+  if (!muted.has(view)) for (const type of ['error','unhandledrejection']) view.addEventListener(type,event => event.preventDefault());
+  muted.add(view);
   view.console.error = () => {};
   for (const {contentWindow} of view.document.querySelectorAll('iframe')) if (contentWindow?.document) mute(contentWindow);
+};
+/** Also the windows that open later. The timer ends with the page of the state. */
+const quiet = ({host}) => {
+  mute(host);
+  setInterval(() => mute(host),5);
 };
 /** The extensions come when the chat is there already. An extension that fails writes its error to the console, which is right here. */
 const failing = (name, extensions, sees, open) => ({name,async open(stage) {
   await stage.see('#chat .turn');
-  mute(stage.host);
-  const watch = setInterval(() => mute(stage.host),20);
+  quiet(stage);
   stage.host.told = {extensions};
   stage.host.playApp({op:'join'});
   await open?.(stage);
   for (const text of [sees].flat()) await stage.see(['.extension-error',text]);
-  clearInterval(watch);
 }});
 const status = ({host}, key, text) => host.ask('retry',{method:'_app.circus/status',params:{sessionId:'retry',key,text}});
 const widget = ({host}, key, ...lines) => host.ask('retry',{method:'_app.circus/widget',params:{sessionId:'retry',key,lines:lines.length ? lines : null,placement:'aboveEditor'}});
@@ -86,10 +92,11 @@ module.exports = {place:'Extensions',states:[
   failing('Two extensions want the same block',[broken('prices','Prices',PRICES),broken('stock','Stock',PRICES)],'already draws blocks'),
   failing('Several extensions failed',[broken('stock','Stock',"throw new Error('No table with the name stock.')"),broken('long','An extension with a very long name that somebody wrote for the shop in the old town',"throw new Error('Connection to the database of the shop failed. '.repeat(8))")],['No table','Connection to the database']),
   failing('Half of an extension in the window failed',[broken('stock','Stock',"circus.fromWindow(() => {})","throw new Error('The window has no stock.')")],[]),
-  failing('Extension failed and its text goes to the message',[broken('stock','Stock',"circus.addView('end-of-chat',box => {box.innerHTML = '<textarea aria-label=\"Order\"></textarea><button>Order</button>';box.querySelector('button').onclick = () => {throw new Error('The order did not go out.')}})")],[],async ({type,press,see}) => {
+  failing('Extension failed and its text goes to the message',[broken('stock','Stock',"circus.addView('end-of-chat',box => {box.innerHTML = '<textarea name=\"order\" aria-label=\"Order\"></textarea><button>Order</button>';box.querySelector('button').onclick = () => {throw new Error('The order did not go out.')}})")],[],async ({type,press,see}) => {
     await type('.extension-view textarea','20 loaves for Friday');
     await press(['.extension-view button','Order']);
     await see(['.extension-error','The order did not go out.']);
+    await see('#composer .ProseMirror:not(:has(.is-empty)),#input');
   }),
   {name:'Extension is off',world:{host:{keptSettings:{...SETTINGS,extensions_off:['stock']}},...withOne('stock','Stock',"circus.addView('end-of-chat',box => {box.textContent = '3 orders wait'});")},async open({key,press,see}) {
     await key('Control+,');
@@ -97,4 +104,4 @@ module.exports = {place:'Extensions',states:[
     (await see(['.settings-extensions label','Stock'])).scrollIntoView({block:'center'});
   }}
 ]};
-module.exports.parts = {extension,failing};
+module.exports.parts = {extension,failing,quiet};

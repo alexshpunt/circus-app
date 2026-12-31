@@ -68,11 +68,22 @@ const exportPage = (name, folder = {path:'C:\\Users\\ada\\Downloads',chosen:fals
   return folder;
 }}});
 
+const pickOf = (name, choice) => async ({press}) => {
+  await press(`.settings-page [data-pick=${name}]`);
+  await press(['.pop-row',choice]);
+};
+const terminals = (name, open) => page('Terminals',name,async stage => {
+  await stage.see('.term-pair');
+  await open?.(stage);
+});
+
 module.exports = {place:'Settings',states:[
-  {name:'Agent host does not answer yet',world:{talks:{},host:{isSilentHost:true}},async open({key,press,see}) {
+  {name:'Agent host does not answer yet',world:{talks:{},host:{isSilentHost:true}},async open({key,press,see,pause,hold}) {
+    await see('#composer .ProseMirror,#input');
+    await pause(1000);
     await key('Control+,');
     await press(['#sections button','Work summaries']);
-    await see(['div','The settings come from the agent host']);
+    await hold(['.toast,#toast','The settings come from the agent host']);
   }},
   {name:'Group of the sections is folded',world:{host:hostWith()},async open(stage) {
     await openPage(stage,'Questions');
@@ -145,6 +156,20 @@ module.exports = {place:'Settings',states:[
   },{settingsFail:FULL}),
   page('Questions','all are on'),
   page('Questions','one is off',({press}) => press('.settings-page [data-question=sleep]')),
+  terminals('as Circus'),
+  terminals('own theme and font size',async ({press,type,key}) => {
+    await press('.settings-page [data-follow]');
+    await pickOf('light','GitHub Light')({press});
+    await type('.settings-page .term-size input','16');
+    await key('Enter','.settings-page .term-size input');
+  }),
+  terminals('menu of the themes',({press}) => press('.settings-page [data-pick=dark]')),
+  terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
+  terminals('font is not on this computer',async ({press,type}) => {
+    await press('.settings-page [data-pick=font]');
+    await type('.pop-filter:focus','Lantern Mono');
+  }),
+  terminals('typing after Take over',({press}) => press(['.settings-page label','After Take over'])),
   page('Archive','keeps the closed chats'),
   page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
   page('Projects','second line'),

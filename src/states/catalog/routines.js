@@ -21,15 +21,24 @@ const MANY = [digest(),shop(),backups(),passport,newsletter];
 const LONG = 'Compare the prices of all shops in the old town with ours and tell me about each product that is cheaper there';
 
 /** The world of a user with the clown Pip. given: {routines, clown, answer(request), list, entries, talk}. */
-const withClown = ({routines = [],clown,answer,projects = [],entries,talk} = {}) => ({chat,said,newChat}) => ({selected:'pip',list:[newChat(),chat('pip','Pip','pi',{clown:'pip',folder:'/home/ada/.circus/clowns/pip',parked:!!clown?.archived}),...projects],
-  talks:{pip:talk ?? [said(42,true,'Look after my shop.'),said(41,false,'I look at the orders every hour and tell you what you must decide.')]},
-  host:{keptEntries:{pip:entries ?? []},told:{helpers:[],closed:[],done:[]},answerCore:core({routines:structuredClone(routines),clowns:[
+const withClown = ({routines = [],clown,answer,projects = [],entries,talk} = {}) => ({chat,said,newChat}) => {
+  const clowns = [
     {id:'pip',version:1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',model:null,level:null,archived:false,icon:null,color:null,closed_projects:[],personal_memory:true,built_in:null,...clown},
-    {id:'guide',version:1,name:'Ringmaster',folder:'/home/ada/.circus/clowns/guide',agent:'pi',session:null,archived:true,closed_projects:[],personal_memory:true,built_in:'guide'}],
+    {id:'guide',version:1,name:'Ringmaster',folder:'/home/ada/.circus/clowns/guide',agent:'pi',session:null,archived:true,closed_projects:[],personal_memory:true,built_in:'guide'}];
+  // Circus Core keeps what the user changes, because the window reads its list again.
+  const keep = ({method,path,body}) => {
+    if (method !== 'PATCH' || !path.startsWith('/clowns')) return;
+    clowns[0] = {...clowns[0],...body.changes,version:clowns[0].version + 1};
+    return {status:200,body:clowns[0]};
+  };
+  return {selected:'pip',list:[newChat(),chat('pip','Pip','pi',{clown:'pip',folder:'/home/ada/.circus/clowns/pip',parked:!!clown?.archived}),...projects],
+  talks:{pip:talk ?? [said(42,true,'Look after my shop.'),said(41,false,'I look at the orders every hour and tell you what you must decide.')]},
+  host:{keptEntries:{pip:entries ?? []},told:{helpers:[],closed:[],done:[]},answerCore:core({routines:structuredClone(routines),clowns,
     more:({op,request}) => {
-      const own = op === 'list' && answer?.(request);
+      const own = op === 'list' && (answer?.(request) ?? keep(request));
       return own && (own.then ? own : {result:own});
-    }})}});
+    }})}};
+};
 /** The tab Routines. */
 const tab = (name, routines, open, given) => ({name:name[0].toUpperCase() + name.slice(1),world:withClown({routines,...given}),async open(stage) {
   await stage.press('#actToggle');
@@ -43,8 +52,6 @@ const ALL = ['.clown-bar .tab button,.clown-bar [role=tab]','All routines'];
 const page = (name, one, open, given) => tab(name,[one],then(press(ALL,'.set-row .routine-head'),sees('.routine-page'),open ?? (() => {})),given);
 /** Circus Core does not do what the user asks for. body: nothing, and it never answers. */
 const refuses = body => ({answer:({method,path}) => path.startsWith('/routines') && method !== 'GET' ? body ? {status:500,body:{error:body}} : new Promise(() => {}) : undefined});
-// What the window changed in the record of the clown.
-const kept = {};
 const FULL = 'The disk is full.';
 
 /** Results in the chat. */
@@ -73,7 +80,6 @@ module.exports = {place:'Clowns, sight and faults',states:[
   results('its routine is gone',[result(1,'Old newsletter','done','Four links.',{routine:'gone'})],then(async ({hover}) => hover('#chat .answer-entry .hc'),press('#chat .answer-entry [data-routine]'),({hold}) => hold(['.toast,#toast','not there any more']))),
   sight('no private project',[]),
   sight('private projects',[secret('Shop'),secret('Garden')]),
-  sight('project inside a closed one',[secret('Shop',[secret('Suppliers')]),secret('Garden')],then(press(['.clown-projects label','Shop']),({until,find}) => until(() => find('.clown-projects input:disabled')[0],'the project inside is off')),{answer:({method,path,body}) => method === 'PATCH' && path.startsWith('/clowns') ?
-    {status:200,body:{id:'pip',version:body.version + 1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',archived:false,built_in:null,closed_projects:[],personal_memory:true,...Object.assign(kept,body.changes)}} : undefined}),
+  sight('project inside a closed one',[secret('Shop',[secret('Suppliers')]),secret('Garden')],then(press(['.clown-projects label','Shop']),({until,find}) => until(() => find('.clown-projects input:disabled')[0],'the project inside is off'))),
   sight('without the personal memory',[secret('Shop')],sees('.clown-own'),{clown:{personal_memory:false}})
 ]};
