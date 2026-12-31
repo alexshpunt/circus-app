@@ -22,7 +22,7 @@ const GONE = 'The computer workstation does not answer';
 
 module.exports = {place:'Files',states:[
   tree('Files of the project'),
-  tree('Folder is open',{},{},({press}) => press(['#docFiles .tree-row','src']),['#docFiles .tree-row','pay.js']),
+  tree('Folder is open',{},{},({press}) => press('#docFiles .tree-row[title="src"]'),['#docFiles .tree-row','bank.js']),
   tree('Folders in folders and long names',{['docs/' + LONG]:'','docs/2026/12/29/morning/file.md':'',['a-folder-with-a-long-name-that-does-not-fit-in-the-panel/plan.md']:''},{},async ({press}) => {
     await press(['#docFiles .tree-row','docs']);
     for (const name of ['2026','12','29','morning']) await press(['#docFiles .tree-row',name]);
