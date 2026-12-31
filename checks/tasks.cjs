@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const uneven = require('./lib/gaps.cjs');
 
@@ -285,6 +285,7 @@ async function checkPlaces(page) {
   assert.deepEqual(await tab.locator('[data-key^="row-"]').evaluateAll(all => all.map(({dataset}) => dataset.key)),['row-TASK-1']);
   await shot(page,'outside');
 
+  await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('Pip');
   await dialog.locator('#new-task').fill('Look after my notes');

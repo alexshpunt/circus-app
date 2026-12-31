@@ -150,6 +150,8 @@ async function check(page) {
   await dialog.locator('#new-name').fill('Coco');
   await dialog.locator('#new-name').press('Enter');
   await named('Coco').waitFor();
+  // Its chat takes the focus when it opens, and a name that the user changes at this moment would lose it.
+  await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
   assert.deepEqual(await rows.locator('.name').allTextContents(),['Pip','Coco']);
 
   await named('Pip').click({button:'right'});
@@ -172,7 +174,6 @@ async function check(page) {
   assert.equal(await rows.count(),0);
   await panel.locator('.history .primary').click();
   // It asks first, because its routines do not start in the archive.
-  await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
   await choose(named('Coco'),'Archive');
   const confirm = tree.locator('.confirm').getByRole('button',{name:/^(Stop and archive|Archive)$/});
   await Promise.race([confirm.waitFor(),named('Coco').waitFor({state:'detached'})]);
