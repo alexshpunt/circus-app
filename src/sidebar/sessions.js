@@ -243,6 +243,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     helpers:showHelpers,
     done:showDone,
     ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
+    originsOf,
     giveBack:chat => shell.giveBack(chat),
     fork:forkFrom,
     zoom:zoomPanel,

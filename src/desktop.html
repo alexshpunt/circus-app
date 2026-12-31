@@ -229,7 +229,7 @@ const createFrame=runner.open;
 // A chat knows its sidebar, edits its own icon and color, and zooms together with the window.
 function connectChat(frame){
   const {owner,topic}=frame,demo=api(frame);
-  demo.projects={...owner.projects,id:()=>topic.id,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),
+  demo.projects={...owner.projects,id:()=>topic.id,look:owner.projects.lookOf(topic),ownerOf:()=>owner.projects.ownerOf(topic),origins:()=>owner.projects.originsOf(topic),
     isWithUser:()=>!!topic.withUser,isRun:()=>owner.projects.clowns.isRun(topic.id),giveBack:()=>owner.projects.giveBack(topic),fork:stored=>owner.projects.fork(topic,stored)};
   demo.onZoom=percent=>{
     owner.projects.zoom(percent);

@@ -3,6 +3,20 @@ const {readTitle} = require('real/agent-message');
 /** The name of a chat from the host or from an earlier version, which kept the tag of the first message in it. */
 const chatNameOf = title => title && (readTitle(title) ?? 'New helper');
 const ownerOf = chat => chat.parent.type === 'topic' ? chat.parent : null;
+/** The chat that this one is a copy of. A deleted one is no place to go to. */
+const sourceOf = chat => chat.source && descendants(state.root).find(other => other.type === 'topic' && coreIdOf(other.id) === chat.source && !other.gone && !isClosedChat(other));
+/** Where the chat comes from, the outermost first: [{chat, isCopied, open()}]. isCopied: the next one is a copy of it. */
+function originsOf(chat) {
+  const origins = [];
+  for (let item = chat; item;) {
+    const owner = ownerOf(item),from = owner && !owner.gone ? owner : sourceOf(item);
+    // An agent can claim the chat that it is a copy of.
+    if (!from || from === chat || origins.some(origin => origin.chat === from)) break;
+    origins.unshift({chat:from,isCopied:from !== owner,open:() => openFound(from)});
+    item = from;
+  }
+  return origins;
+}
 const projectOf = chat => ancestors(chat).findLast(place => place.type !== 'topic');
 // The chats of a project with their helpers, without the projects inside it.
 const chatsOf = place => place.children.filter(child => child.type === 'topic').flatMap(chat => [chat,...chatsOf(chat)]);

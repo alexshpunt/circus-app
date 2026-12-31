@@ -170,8 +170,11 @@
   "call-row/styles": [
     "../../call-row-styles.js"
   ],
-  "owner-button": [
-    "../../panels/owner-button.js"
+  "origin": [
+    "../../panels/origin.js"
+  ],
+  "breadcrumbs": [
+    "../../breadcrumbs.js"
   ],
   "chat-name": [
     "../../chat-name.js"

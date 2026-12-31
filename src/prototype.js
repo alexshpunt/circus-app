@@ -715,7 +715,7 @@ if(panels&&(cfg.synthetic||real)){
   // The project of a task. A window that does not know it takes the one of this chat.
   const placeOf=({project_id:id})=>id?place=>(samples?place.name:window.demo.projects.sharedId(place.id))===id:undefined;
   chatTasks=require('tasks/index')({
-    shared:parent.runner,button:$('taskButton'),panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
+    shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
     source(){
       if(samples)return samples;

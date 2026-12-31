@@ -3,7 +3,7 @@
 const PLACE = ['folder','machine','model','level','session','fork','choice','named','terminals'];
 const treeFields = {
   project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',personal_memory:'personalMemory',lastLaunch:'lastLaunch'},
-  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown'}
+  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown',source:'source'}
 };
 // What the code of the sidebar expects where a row has no value.
 const withoutValue = {name:'',path:'',harness:null,parked:false};
