@@ -539,7 +539,7 @@ const scenarios = {
     /** The agent that has the task now: its address and what it reads. */
     const holder = async () => {
       for (const {address,agent} of (await hc('ls')).terminals) {
-        const task = agent === 'pi' && await hcIn(address,'tasks','show').catch(() => null);
+        const task = agent === 'pi' && (await hcIn(address,'tasks','show')).task;
         if (task?.number === number) return {address,task};
       }
     };
