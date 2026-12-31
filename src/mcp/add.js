@@ -2,7 +2,7 @@
 module.exports = function createAddServer({servers,names,harnessIcon,esc,added}) {
   const box = document.createElement('div');
   box.className = 'mcp-add';
-  let open = '';
+  let open = '',shown;
   const nameFrom = address => /^https?:/.test(address)
     ? address.replace(/^https?:\/\//,'').split(/[/:?]/)[0].split('.').filter(part => !['mcp','www','api','com','app','dev','io','org','net'].includes(part))[0] ?? ''
     : (address.split(/\s+/).filter(word => !/^(npx|uvx|node|docker|run|-.*)$/.test(word))[0] ?? '').replace(/@[\w.]+$/,'').split('/').filter(part => part !== 'mcp').at(-1)?.replace(/^@|-?mcp-?|-?server-?/g,'') ?? '';
@@ -24,11 +24,15 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
       <div class="settings-actions"><button type="button" class="minibtn" data-form="" title="Close without a change (Esc)">Cancel</button><button class="mainbtn" disabled title="Add the chosen servers">Add</button></div></form>`
   };
   function draw(name, focus) {
-    open = name;
     const count = servers.found().filter(offer => !offer.is_there).length;
-    box.innerHTML = FORMS[name]?.() ?? `<button type="button" class="minibtn" data-form="new" title="Add a server by its address or command">Add a server…</button>${count
+    const html = FORMS[name]?.() ?? `<button type="button" class="minibtn" data-form="new" title="Add a server by its address or command">Add a server…</button>${count
       ? `<button type="button" class="minibtn" data-form="import" title="Take servers from the settings of Claude Code, Codex and OpenCode">Add from agents (${count})…</button>` : ''}`;
-    if (focus) (box.querySelector('input:not(:disabled)') ?? box.querySelector('button'))?.focus();
+    // The page draws again after each change of a server. The focus and the place of the page stay then.
+    if (name === open && html === shown) return;
+    open = name;
+    box.innerHTML = shown = html;
+    if (!focus) return;
+    (box.querySelector('input:not(:disabled)') ?? box.querySelector('button')).focus();
     box.firstElementChild.scrollIntoView?.({block:'nearest'});
   }
   box.addEventListener('click',({target}) => {

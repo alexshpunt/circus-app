@@ -73,6 +73,13 @@ async function check(browser, width, theme) {
   assert.equal(await mcp.locator('form').count(),0);
   assert.ok(await app.locator('#settings').isVisible(),'Escape closed the settings too');
 
+  // A change of a server leaves the focus on the button below the list.
+  const more = mcp.getByRole('button',{name:'Add a server…'});
+  await row('playwright').getByRole('checkbox').first().click();
+  await more.focus();
+  await stateOf('playwright','4 tools');
+  assert.ok(await more.evaluate(button => button === document.activeElement),'the focus left the button');
+
   // The servers of the agents, without those of the list.
   await mcp.getByRole('button',{name:'Add from agents (3)…'}).click();
   assert.ok(await mcp.getByRole('checkbox',{name:/^notion/}).last().isDisabled());
