@@ -67,5 +67,5 @@ module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
     const scope = scopeOf(found),name = [...scopes(),...chat().allProjects()].find(({id}) => id === scope)?.name ?? found.clown?.name ?? 'Another project';
     return name + ' / ' + found.name;
   }
-  return {PERSONAL,scopeOf,to,scopes,catalogsOf,recordsOf,rows,pathOf,nameOf:scope => scopes().find(({id}) => id === scope)?.name ?? 'Another project'};
+  return {PERSONAL,iconOf:scope => scopes().find(({id}) => id === scope)?.icon ?? icon('folder'),scopeOf,to,scopes,catalogsOf,recordsOf,rows,pathOf,nameOf:scope => scopes().find(({id}) => id === scope)?.name ?? 'Another project'};
 };

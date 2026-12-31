@@ -468,3 +468,25 @@ test('Two chats that get rows of their own in one operation keep their own comme
   const has = Object.fromEntries(parts.map(({row,value}) => [rows.find(({id}) => id === row).fields.session,value]));
   assert.deepEqual(has,{'a one':'on a','b one':'on b','a two':'a changed','b two':'b changed'});
 });
+test('A chat that begins with the ID of a deleted one gets a row of its own', async () => {
+  const {core,one,other} = await two();
+  await other.do('Delete',{op:'remove',id:'a'});
+  // The window is from before the chat got its first message, so it shows the chat still empty.
+  const old = createWindow(core,{storage:createStorage()});
+  await old.open();
+  old.link.off = true;
+  await old.do('Send',add('a',{fields:{name:'again'},identity:identityOf('new')}),draft('a','one'));
+  await old.do('Rename',{op:'set',id:'a',fields:{name:'renamed'}},draft('a','one more'));
+  old.link.off = false;
+  await old.client.refresh();
+  await one.client.refresh();
+  assert.deepEqual(old.names(),['b','c','renamed']);
+  assert.ok(old.tree.has('a'),'the open page keeps its ID');
+  assert.deepEqual(one.names(),['b','c','renamed']);
+  assert.equal([...one.texts.values()].at(-1),'one more');
+  assert.deepEqual(old.copy.queue(),[]);
+  assert.deepEqual(old.faults.concat(old.bases),[]);
+  await old.do('Rename',{op:'set',id:'a',fields:{name:'last'}});
+  await one.client.refresh();
+  assert.deepEqual(one.names(),['b','c','last']);
+});

@@ -118,7 +118,145 @@ async function getAnotherSession(circus, isFirst) {
   assert.deepEqual(await isSame(circus,other),rows);
 }
 
+/** Ends the first app as a crash does, and starts it with `profile`: what its disk had at that time. */
+async function startAgain(circus, profile) {
+  await circus.page.context().close();
+  return circus.openApp(profile);
+}
+/** Changes the stored window in a profile. */
+function changeWindow(profile, change) {
+  const [entry] = profile.origins.flatMap(({localStorage:kept}) => kept).filter(({name}) => name.startsWith('circus.window')),state = JSON.parse(entry.value);
+  change(state);
+  entry.value = JSON.stringify(state);
+  return profile;
+}
+const nextStart = async (circus, window) => {
+  const profile = await window.storage();
+  await window.close();
+  return circus.openApp(profile);
+};
+const listOf = ({page}) => page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body);
+/** Ends when Core has the chat too, so that a hard end after it loses only what the window kept. */
+const askMugs = async ({chat,model,page}) => {
+  model.answer('How many mugs?','There are twelve mugs.');
+  await chat.send('How many mugs?');
+  await chat.answered('There are twelve mugs.');
+  await becomes(async () => (await listOf({page})).rows.some(({fields}) => fields.session && fields.name === 'How many mugs?'),true,'the row in Core');
+};
+const chatNames = async window => (await rowsIn(window.page)).filter(({kind,harness}) => kind === 'chat' && harness === 'pi').map(({name,archived}) => name + (archived ? ' (archived)' : ''));
+const hasMugs = ({app}) => app.locator('#chat .reply',{hasText:'There are twelve mugs.'}).waitFor();
+const newChat = window => projects(window.page).getByRole('button',{name:'New chat',exact:true}).first();
+
 const scenarios = {
+  // The disk has the window from before the first message, and the list in Core has the chat with the same ID.
+  async 'the first chat is there after a hard end'(circus) {
+    const old = await circus.storage();
+    await askMugs(circus);
+    const [name] = await chatNames(circus);
+    let next = await startAgain(circus,old);
+    await becomes(() => chatNames(next),[name],'the chat after the hard end');
+    await rowOf(next,name).waitFor();
+    await select(next,name);
+    await hasMugs(next);
+    next = await nextStart(circus,next);
+    await rowOf(next,name).waitFor();
+    await hasMugs(next);
+    assert.deepEqual(await chatNames(next),[name],'the chat after one more start');
+  },
+
+  // Such a start happened before, so the copy of the list is new and only the window is old.
+  async 'a first chat that is missing already comes back'(circus) {
+    const old = await circus.storage();
+    await askMugs(circus);
+    const [name] = await chatNames(circus),profile = await circus.storage(),windowOf = ({origins}) => origins[0].localStorage.find(({name}) => name.startsWith('circus.window')).value;
+    changeWindow(profile,state => Object.assign(state,{session:undefined},JSON.parse(windowOf(old))));
+    const next = await startAgain(circus,profile);
+    await becomes(() => chatNames(next),[name],'the missing chat');
+    await rowOf(next,name).waitFor();
+    await select(next,name);
+    await hasMugs(next);
+  },
+
+  async 'a second new chat is there after a hard end too'(circus) {
+    await startChat(circus,'Plates');
+    await newChat(circus).click();
+    await becomes(() => typed(circus),'','the new chat');
+    const old = await circus.storage();
+    await askMugs(circus);
+    const names = (await chatNames(circus)).sort(),name = names.find(name => name !== 'Plates');
+    const next = await startAgain(circus,old);
+    await becomes(async () => (await chatNames(next)).sort(),names,'both chats');
+    await rowOf(next,name).waitFor();
+    await select(next,name);
+    await hasMugs(next);
+  },
+
+  async 'a draft in the empty chat stays after a hard end'(circus) {
+    const old = await circus.storage();
+    await askMugs(circus);
+    const [name] = await chatNames(circus);
+    changeWindow(old,state => {state.draft = {text:'And the plates',start:14,end:14,attached:[],refs:[]}});
+    const next = await startAgain(circus,old);
+    await rowOf(next,name).waitFor();
+    assert.equal(await typed(next),'And the plates');
+    assert.deepEqual(await chatNames(next),[name]);
+    await select(next,name);
+    await hasMugs(next);
+    await next.page.waitForTimeout(1500);
+    const drafts = (await listOf(next)).parts.filter(({key,value}) => key === 'draft' && value).map(({value}) => value.text);
+    assert.deepEqual(drafts,['And the plates'],'the draft is there once');
+  },
+
+  async 'a new chat stays empty beside the others'(circus) {
+    const old = await circus.storage();
+    await askMugs(circus);
+    const [name] = await chatNames(circus);
+    let empty;
+    changeWindow(old,({projects:tree}) => {
+      const main = tree.root.children.find(({main}) => main);
+      empty = tree.selected = main.id = crypto.randomUUID();
+      delete tree.groups;
+    });
+    let next = await startAgain(circus,old);
+    for (const start of ['first','second']) {
+      if (start === 'second') next = await nextStart(circus,next);
+      await rowOf(next,name).waitFor();
+      assert.equal(await next.app.locator('#chat .reply').count(),0,'the new chat is not empty');
+      assert.equal(await next.page.evaluate(() => [...frames.keys()].find(frame => frame.offsetParent).topic.id),empty);
+      assert.deepEqual(await chatNames(next),[name]);
+    }
+  },
+
+  async 'an archived or deleted chat does not come back after a hard end'(circus) {
+    const old = await circus.storage();
+    await askMugs(circus);
+    const [name] = await chatNames(circus);
+    await chooseIn(rowOf(circus,name),'Archive');
+    // The window asks when it does not know yet that the agent of this new chat rests.
+    const confirm = projects(circus.page).locator('.confirm').getByRole('button',{name:'Stop and archive'});
+    await confirm.or(rowOf(circus,'New chat')).first().waitFor();
+    if (await confirm.isVisible()) await confirm.click();
+    await becomes(() => chatNames(circus),[name + ' (archived)'],'the archive');
+    await becomes(async () => (await listOf(circus)).rows.some(({fields}) => fields.session && fields.archived),true,'the archive in Core');
+    let next = await startAgain(circus,structuredClone(old));
+    await becomes(() => chatNames(next),[name + ' (archived)'],'the archived chat');
+    assert.equal(await next.app.locator('#chat .reply').count(),0,'the archived chat is on the screen');
+    // A chat of the archive can be deleted for good.
+    const {id} = await next.page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.harness === 'pi'));
+    await next.page.evaluate(id => runner.agents.on().list({method:'POST',path:'/list/changes',body:{id:crypto.randomUUID(),window:'check',name:'Delete',changes:[{op:'remove',id}]}}),id);
+    await becomes(() => chatNames(next),[],'the end of the chat');
+    await next.close();
+    next = await circus.openApp(old);
+    await next.page.waitForTimeout(2500);
+    assert.deepEqual(await chatNames(next),[],'the deleted chat is there again');
+    circus.model.answer('And bowls?','There are six bowls.');
+    await next.app.locator('#input').fill('And bowls?');
+    await next.app.locator('#input').press('Enter');
+    await next.app.locator('#chat .reply',{hasText:'There are six bowls.'}).waitFor();
+    await next.page.waitForTimeout(2500);
+    assert.equal((await chatNames(next)).length,1,'the next chat got lost');
+  },
+
   async 'chats and drafts of one app come to the other'(circus) {
     const {chat,model,app,page} = circus;
     model.answer('How many mugs?','There are twelve mugs.');
