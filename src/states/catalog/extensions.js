@@ -65,6 +65,10 @@ module.exports = {place:'Extensions',states:[
     await key('Escape');
   }),
   widgets('Block above the message field',FOUND),
+  widgets('Block was hidden',FOUND,async ({press,hold}) => {
+    await press('.extension-widget button[aria-label*=ide],.extension-widget button[title*=ide]');
+    await hold(['.toast,#toast','brings it back']);
+  }),
   widgets('Block is folded',FOUND,({press}) => press('.extension-widget summary')),
   widgets('Several blocks',{...FOUND,plan:['Plan · 1 of 3','  ✓ Read the payment','  → Test a retry','    Update the docs']}),
   widgets('Very long block',{log:['Log of the shop',...Array.from({length:40},(_, at) => `  ${at + 1}  order ${1000 + at} is paid ${at % 7 ? '' : 'and the address of the customer is very long, so that this line has no room '.repeat(2)}`)]}),

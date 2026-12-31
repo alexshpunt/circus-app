@@ -23,6 +23,11 @@ const inbox = (name, open, more) => ({name:'Inbox: ' + name,world:({said}) => ({
   await open?.(stage);
 }});
 
+const answer = async stage => {
+  await stage.press(['#chat label,#chat button,#chat [role=radio]','Yes']);
+  await stage.press(['#chat .mainbtn','Send answer']);
+  await stage.press(['button','Inbox']);
+};
 const ALL = 'The logo:\n\n![Logo](logo.svg)\n\n![The payment](src/pay.js:4-6)\n\nSee [the readme](README.md), [the prices](prices.csv) and [the guide](https://www.example.org/guide).';
 const resources = (name, answers, open, more) => ({name:'Resources: ' + name,world:world => ({talks:{retry:[world.said(5,true,'Show me the shop.'),...answers.map((words, n) => world.said(4 - n / 10,/^USER /.test(words),words.replace('USER ','')))]},...more}),async open(stage) {
   await show(stage);
@@ -45,6 +50,21 @@ module.exports = {place:'Inbox and resources',states:[
     await press(['.row button','Close. The question stays in the chat']);
     await see(['div,span','Closed Do I order today?']);
   }),
+  {name:'Inbox: answer is sent',world:({said}) => ({talks:asks(said),host:{fails:'The agent is gone'}}),async open(stage) {
+    // The refusal comes after 300 ms, and here it never comes.
+    stage.host.fromApp = () => {};
+    await answer(stage);
+    await stage.see(['.row .word','Sending…']);
+  }},
+  {name:'Inbox: answer was not sent',world:({said}) => ({talks:asks(said),host:{fails:'The agent is gone'}}),async open(stage) {
+    await answer(stage);
+    await stage.see(['.row .word','Failed']);
+  }},
+  inbox('all questions of a group are cleared',async ({find,press,see}) => {
+    await press(['button','Clear all']);
+    await see(['div,span','from the Inbox']);
+  }),
+  resources('open questions',[ask('Do we keep the old ledger?'),ask('Which color? Brown?')],sees('.ask-of-question','Open')),
   resources('answered question can go from the list',answered,sees('.ask-of-question','Yes')),
   resources('answered questions are cleared',answered,press(['.ask-of-question button','Clear the answered questions'])),
   resources('menu of the export',[ALL],press(exporting)),

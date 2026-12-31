@@ -135,6 +135,12 @@ module.exports = {place:'Settings',states:[
   page('History','a project is private',sees(['.settings-history','Private now: Shop']),historyHost({chats:[PLAN]}),({list}) => ({list:list().map(item => item.name === 'Shop' ? {...item,private:true} : item)})),
   page('History','Circus Core is too old',sees(['.settings-history','newer Circus Core']),{...historyHost({chats:[PLAN],isOld:true}),keptSettings:OLD}),
   history('deleted history is removed from the disk',{clearing:true},sees(['.settings-history','still removes the rest'])),
+  page('History','change was not saved',async ({press,hold}) => {
+    await press('.settings-history [data-pick]');
+    await press(['.pop-row','Only its own chat']);
+    await hold(['.toast,#toast','The settings were not saved: ' + FULL]);
+  },{...historyHost({chats:[]}),settingsFail:FULL}),
+  history('one fork needs the history',{forks:[fork('second','Second plan',true)]},askToErase),
   history('question before a history is deleted',{},askToErase),
   history('forks need the history',{forks:[fork('second','Second plan',true),fork('retry','Payment retries',false)]},askToErase),
   history('history is deleted now',{erase:() => new Promise(() => {})},erase(['.settings-history dialog button','Deleting…'])),
