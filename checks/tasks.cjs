@@ -237,7 +237,7 @@ async function checkApp(page) {
   await tab.getByText('Garden has no tasks yet').waitFor();
 
   // The first page of the window reads the tasks for all. When it is gone, the others still follow the changes.
-  await page.evaluate(() => window.runner.close(document.querySelector('iframe').contentWindow));
+  await page.evaluate(() => document.querySelector('iframe').remove());
   await tell([{number:3,text:'Water the plants',state:'now'}]);
   await plan.filter({hasText:'Water the plants'}).waitFor();
 }
