@@ -122,6 +122,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     if (Object.values(own).some(({length}) => length)) all[look.project] = own;
     else delete all[look.project];
     try { localStorage.setItem(KEY,JSON.stringify(all)); }
+    // No state: the storage of the browser is full.
     catch (error) { console.error('The places of the cards were not stored:',error); }
   }
   function settle(isAtOnce) {
