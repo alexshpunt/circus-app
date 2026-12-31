@@ -107,7 +107,7 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   assert.deepEqual(await failed.sent(),[FIRST]);
   await failed.end();
 
-  // The chat of a task keeps the name of the task.
+  // The chat of a task keeps its name, and takes the task before the message goes out.
   const work = await open({startFails:'The program is broken'});
   await work.app.locator('body').evaluate(() => window.demo.startWork({number:'DEV-1',name:'DEV-1: Mugs of May',text:'Work on DEV-1.',ended() {}}));
   await work.card.waitFor();
@@ -118,6 +118,7 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   await work.card.getByRole('button',{name:'Retry'}).click();
   await work.page.waitForFunction(() => window.prompts.length);
   await work.app.locator('#projects .row.topic.current',{hasText:'DEV-1: Mugs of May'}).waitFor();
+  assert.deepEqual(await work.page.evaluate(() => window.taken.map(({number}) => number)),['DEV-1']);
   await work.end();
 
   // Archive and Delete work on such a chat, and it does not come back.

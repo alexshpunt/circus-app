@@ -67,8 +67,8 @@ window.demo={
   // The window shows this chat from now on.
   comeToFront,
   // With what the user typed in the views of extensions and in a question of the agent.
-  draft:()=>({...(launch?{...launch.saved,...(launch.phase==='failed'&&{waits:{text:turns.at(-1).user,error:launch.error,isArchived:launch.isArchived}})}:real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
-  // waits: {text, error} of a message that no agent has yet, because the login is missing or the agent did not start.
+  draft:()=>({...(launch?{...launch.saved,...(launch.phase==='failed'&&{waits:{text:turns.at(-1).user,error:launch.error,isArchived:launch.isArchived,work:work&&{number:work.number,name:work.name}}})}:real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
+  // waits: {text, error, work} of a message that no agent has yet, because the login is missing or the agent did not start.
   // isArchived: the user can look at the chat there, and nothing goes out.
   restoreDraft({fields,answer,waits,...draft},isArchived){
     extensions.restore(fields);agentTurn.form.restore(answer);

@@ -299,8 +299,9 @@ function startWork(given){
   launchWith(given.text,{refs:[],text:given.text,start:given.text.length,end:given.text.length,attached:[]});
 }
 function endWork(){work?.ended();work=undefined}
-// saved: the draft that comes back after a cancelled start. before: {error} of this start before the window started again.
+// saved: the draft that comes back after a cancelled start. before: {error, work} of this start before the window started again.
 function launchWith(user,saved,before){
+  if(before?.work)work={...before.work,ended(){}};
   // The user wrote another message in place of the one about the task.
   if(work&&!user.includes(work.number))endWork();
   launch={saved,phase:'connect'};
@@ -309,7 +310,7 @@ function launchWith(user,saved,before){
   // The next start of the window must not take the agent of another chat.
   st.from='user';
   // A clown has its name, and its folder is no place for other chats.
-  if(!st.clown){if(!before||!cfg.named)cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);if(!before)reportLaunch()}
+  if(!st.clown){cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);if(!before)reportLaunch()}
   context();
   if(!before?.error)return launchTurn();
   busy(true);failLaunch(before.error,before.isArchived);
