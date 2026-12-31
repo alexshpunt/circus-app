@@ -22,7 +22,9 @@ function show(id) {
   localStorage.setItem(KEPT,current);
   // The Windows app takes messages only from its own address, so the hash is for a browser.
   if (!bridge) history.replaceState(null,'','#' + current);
-  const start = `<script>${player}.require('play')(${JSON.stringify(current)}).then(()=>parent.postMessage({opened:true},'*'),error=>{console.error(error);parent.postMessage({opened:true,problem:error.message},'*')})<\/script>`;
+  // The script is the same for each state, so the check of the states has it only once.
+  at('stage').dataset.id = current;
+  const start = `<script>${player}.require('play')(frameElement.dataset.id).then(()=>parent.postMessage({opened:true},'*'),error=>{console.error(error);parent.postMessage({opened:true,problem:error.message},'*')})<\/script>`;
   document.body.dataset.state = 'opening';
   at('problem').hidden = true;
   // A new page for each state, so that nothing of the last one stays. The Windows app refuses the address of a blob.

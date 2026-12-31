@@ -47,7 +47,7 @@ export function createCoverage() {
      * @param {string} source The text of the file.
      */
     missing(source) {
-      const lines = source.split('\n'),found = [...texts.values()].map(entry => ({...entry,places:placesOf(lines,entry.text)})).filter(({places}) => places);
+      const lines = source.split('\n'),found = [...texts.values()].filter(entry => holds(entry,lines)).map(entry => ({...entry,places:placesOf(lines,entry.text)})).filter(({places}) => places);
       if (!found.length) return;
       return lines.flatMap((line, index) => {
         const here = found.filter(({places}) => places[index] >= 0),styles = here.filter(({isStyle}) => isStyle);
@@ -83,6 +83,12 @@ function withoutState(text) {
   return done;
 }
 
+/** A quick look before placesOf(): does the text have enough lines of the file at all? */
+function holds(entry, lines) {
+  entry.lines ??= new Set(entry.text.split('\n'));
+  const code = lines.filter(isCode);
+  return code.filter(line => entry.lines.has(line)).length >= Math.min(8,code.length / 2) - 1;
+}
 const isCode = line => line.trim() && !/^\s*(?:\/\/|\/?\*)/.test(line);
 /**
  * Where each line of the file begins in the text, or -1. undefined when the file is not there. A page can also hold a file in

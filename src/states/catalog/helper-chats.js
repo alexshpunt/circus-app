@@ -12,7 +12,7 @@ const shown = name => ({see}) => see(row(name));
 const doing = (name, world, states, last) => ({name,world,open:stage => insist(stage,states,last)});
 const told = more => ({helpers:[{...said('h1'),folder:'/home/ada/shop',title:'Read the bank API',owner:said('retry'),with_user:false,...more}],closed:[],done:[]});
 const open = (name, host, last) => ({name,world:() => ({...team(helpers(1)),selected:'h1',host}),async open(stage) {
-  await stage.see(['#ownerButton','Helper of Payment retries']);
+  await stage.see(['#chatOrigin button','Payment retries']);
   await last?.(stage);
 }});
 
@@ -37,6 +37,11 @@ module.exports = {place:'Chats of helpers',states:[
   {name:'Agent started a helper',world:() => ({...team([]),host:{told:told()}}),open:({see}) => see(['.fold','1 helper of Payment retries'])},
   {name:'Agent started a helper without a name',world:() => ({...team([]),host:{told:told({title:null})}}),async open({press,see}) {await press(['.fold','1 helper of Payment retries']);await see(row('New helper'))}},
   open('Helper is open'),
+  {name:'Helper of a helper is open',about:'Its way leads over both owners.',world:() => ({...team([chat('h1','Read the bank API','pi',{children:[chat('h2','Read the errors','claude')]})]),selected:'h2'}),open:({see}) => see(['#chatOrigin button','Read the bank API'])},
+  {name:'Way to a helper has no room',about:'The names without room are in a menu.',width:560,world:() => ({...team([chat('h1',LONG,'pi',{children:[chat('h2',LONG,'claude',{children:[chat('h3',LONG)]})]})]),selected:'h3'}),async open({press,see}) {
+    await press(['#chatOrigin button','…']);
+    await see('.pop.show');
+  }},
   open('User talks with the helper',{told:told({with_user:true})},({see}) => see('#giveBack')),
   open('Helper did not go back',{told:told({with_user:true}),answerCore:({op}) => op === 'give_back' ? {error:'The owner is gone'} : undefined},async ({press,see}) => {await press('#giveBack');await see(['#toast','did not get the helper'])}),
   {name:'Menu of a helper',world:() => team(helpers(2)),open:stage => menu(stage,'Read the bank API')},

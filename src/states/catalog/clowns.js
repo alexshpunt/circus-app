@@ -49,7 +49,7 @@ module.exports = {place:'Clowns',states:[
   panel('Routine runs now',({see}) => see(['.fold','1 helper of Post clown']),() => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]})]})),
   panel('Runs under a clown',async ({press,see}) => {await press(['.fold','2 helpers of Post clown']);await see(row('Morning post'))},
     () => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]}),routine('r2','mail','Clean the inbox',{runs:[run('run2','r2','failed',{text:'The mail server did not answer.'})]})]})),
-  panel('Run is open',async ({press,see}) => {await press(['.fold','1 helper of Post clown']);await press(row('Morning post'));await see(['#ownerButton','Routine of Post clown'])},
+  panel('Run is open',async ({press,see}) => {await press(['.fold','1 helper of Post clown']);await press(row('Morning post'));await see(['#chatOrigin button','Post clown'])},
     () => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]})]})),
   panel('Routine is paused after failures',({see}) => see(['.row .word','Needs you']),() => world(three(),{routines:[routine('r1','mail','Morning post',{paused:'failures',failures:3,next:null})]})),
   dialog('New clown'),
