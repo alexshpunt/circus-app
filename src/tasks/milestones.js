@@ -42,7 +42,7 @@ module.exports = function createMilestones({page,filter,ui,client,chat,tasks,mil
   function looseRow() {
     const count = tasks().filter(task => !task.milestone && client().isOpen(task)).length;
     if (!count) return [];
-    const row = nodeOf(`<button type="button" class="view-row" data-key="loose" title="Show them in All tasks">${icon('todo')}<span>Without a milestone</span><small>${count} open</small></button>`);
+    const row = nodeOf(`<button type="button" class="view-row" data-key="loose" title="Show them in All tasks">${icon('task')}<span>Without a milestone</span><small>${count} open</small></button>`);
     row.onclick = () => {
       filter.only({milestone:[''],status:['working','next','backlog']});
       show('all');

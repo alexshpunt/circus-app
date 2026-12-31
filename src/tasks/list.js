@@ -119,7 +119,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
   const GROUPS = {
     project:{of:({project_id:id}) => id ?? '',name:(id, [{project}]) => id ? project : 'No project',look:id => id ? 'folder' : 'todo'},
     // Two projects can have milestones with the same name.
-    milestone:{of:({milestone,milestone_id:id}) => id ?? milestone ?? '',look:id => id ? 'flag' : 'todo',rank:id => client().milestones().findIndex(one => one.id === id),
+    milestone:{of:({milestone,milestone_id:id}) => id ?? milestone ?? '',look:id => id ? 'flag' : 'task',rank:id => client().milestones().findIndex(one => one.id === id),
       name:(id, [{milestone,project}]) => id ? milestone + (chat().isClown && project ? ' · ' + project : '') : 'No milestone'},
     priority:{of:({priority}) => priority,name:id => PRIORITIES[id].name,look:id => PRIORITIES[id].icon,rank:id => RANKS.indexOf(id)}
   };
