@@ -92,7 +92,7 @@ if (measures) {
     if (process.env.GITHUB_ACTIONS && changes) console.log(`::error file=src/${file},line=${line}::No state of Circus Prototype shows this`);
   }
   if (changes && found.length) {
-    console.log(`No state of Circus Prototype shows these ${found.length} changes. Add an entry to src/states/catalog, or write the comment "No state: <reason>" before the line, see docs/states.md.`);
+    console.log(`No state of Circus Prototype shows ${found.length === 1 ? 'this change' : `these ${found.length} changes`}. Add an entry to src/states/catalog, or write the comment "No state: <reason>" before the line, see docs/states.md.`);
     process.exitCode = 1;
   } else console.log(`${found.length} parts of the interface have no state.`);
 }
