@@ -109,7 +109,7 @@ async function main() {
     await filter.press('Enter');
     assert.equal(await cards(),'gateway.js');
     await filter.fill('nothing');
-    assert(await at('.tree-empty').isVisible());
+    assert(await at('#docChanges .tree-empty').isVisible());
     await filter.press('Escape');
     // Arrows move through the tree and open its folders.
     await filter.press('ArrowDown');
