@@ -528,13 +528,13 @@ const scenarios = {
     await app.locator('#actToggle').click();
     await app.locator('#docNew').getByText('Tasks',{exact:true}).click();
     await tab.getByRole('radio',{name:'All tasks'}).click();
-    const start = async answer => {
-      model.answer('Work on the task ' + number,answer);
+    model.answer('Work on the task ' + number,'I count the plates.');
+    const start = async () => {
       await tab.getByText(number + ': Count the plates').waitFor({state:'detached'});
       await tab.locator(`[data-key="row-${number}"]`).click({button:'right'});
       await app.getByRole('menuitem',{name:'Start work'}).click();
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
-      await chat.answered(answer);
+      await chat.answered('I count the plates.');
       await app.locator('#taskButton').filter({hasText:number}).waitFor();
     };
     /** The agent that has the task now: its address and what it reads. */
@@ -544,14 +544,14 @@ const scenarios = {
         if (task?.number === number) return {address,task};
       }
     };
-    await start('I count the plates.');
+    await start();
     const first = await holder();
     assert.equal(first.task.status,'working');
     await hcIn(first.address,'tasks','edit',number,'--state','Nine plates so far.','--version',String(first.task.version));
     await hcIn(first.address,'tasks','leave');
 
     await tree.locator('.row.topic',{hasText:'How many mugs?'}).locator('.primary').click();
-    await start('I go on after nine plates.');
+    await start();
     const second = await holder();
     assert.notEqual(second.address,first.address);
     assert.equal(second.task.state,'Nine plates so far.');
