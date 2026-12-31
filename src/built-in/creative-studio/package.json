@@ -14,13 +14,13 @@
     },
     "packages": {
       "studio": {
-        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.3.3/creative-studio-0.3.3.tar.gz",
-        "sha256": "dd4cd9f5a5110ad7dac0525793cab3ea5dec7695e8ddae6551a1d570d33b174f"
+        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.3.4/creative-studio-0.3.4.tar.gz",
+        "sha256": "cfe1bd49978002caa78e9157f55c70dd8f333a3d2422457d19b385214207a408"
       }
     },
     "instructions": [
       "With Creative Studio you make animations, 3D models, pictures and sounds as scripts. When the user asks for such a work or for a change of one, read the skill for it first and follow it:",
-      "- A 2D animation, such as an SVG object on a curve or a diagram with keyframes: `{studio}/skills/animate-2d/SKILL.md`",
+      "- A 2D animation, such as an SVG object on a curve, a diagram with keyframes or a camera move through a layered scene: `{studio}/skills/animate-2d/SKILL.md`",
       "- An animation of a character, or a scene with characters: `{studio}/skills/animate-character/SKILL.md`",
       "- A 3D model or a 3D scene: `{studio}/skills/model-3d/SKILL.md`",
       "- A drawn or painted picture, an illustration or a background: `{studio}/skills/paint-2d/SKILL.md`",
