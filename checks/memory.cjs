@@ -203,7 +203,7 @@ async function checkRecall(page) {
 
   await page.evaluate(() => {window.runner.sampleMemory.decisions.local = {state:'loading',received:120e6,total:278e6}});
   await page.keyboard.press('Control+,');
-  await app.getByRole('button',{name:'Memory',exact:true}).first().click();
+  await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
   const settings = app.locator('.memory-recall'),pick = settings.locator('.settings-pick'),choose = async name => {
     await pick.click();
     await app.locator('.pop.show .pop-row').filter({hasText:name}).click();
