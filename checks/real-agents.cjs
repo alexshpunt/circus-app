@@ -622,7 +622,9 @@ const scenarios = {
 
 (async () => {
   const folder = mkdtempSync(path.join(tmpdir(),'microphone-')),sound = path.join(folder,'microphone.wav');
-  writeFileSync(sound,microphone(silence(2),phrase(),silence(3),phrase(),silence(60)));
+  // The file plays in real time from the press on the button of the conversation. A scenario must be at work before the first
+  // phrase: one that came after it marked in the second phrase or after it, on a busy machine (CIR-37).
+  writeFileSync(sound,microphone(silence(8),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   await playScenarios(browser,scenarios,{name:'real-agents',atOnce:3});
