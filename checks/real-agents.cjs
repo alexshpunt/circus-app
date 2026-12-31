@@ -100,13 +100,13 @@ const scenarios = {
     assert.ok(model.asked.some(prompt => prompt.includes(QUESTION) && prompt.includes('Red')),'the model did not get the answer');
   },
 
-  async 'a message of another agent is no bubble of the user'({app,chat,model,hc,reload}) {
+  async 'a message of another agent is no bubble of the user'({app,chat,model,hc,reload,agent}) {
     model.answer('How many mugs?','There are twelve mugs.');
     model.answer('The boxes are here','I pack the mugs.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
-    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    const address = await agent();
     await hc('send','--from','boxes',address,'The boxes are here');
     await chat.answered('I pack the mugs.');
     const looks = async () => {
@@ -119,14 +119,14 @@ const scenarios = {
     await looks();
   },
 
-  async 'reactions reach the other side and stay after a restart'({app,chat,model,hc,hcIn,reload,killHost}) {
+  async 'reactions reach the other side and stay after a restart'({app,chat,model,hcIn,reload,killHost,agent}) {
     model.answer('How many mugs?','There are twelve mugs. Do I order them?');
     model.answer('reacted with 👍','They are on their way.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('Do I order them?');
     const theirs = app.locator('#chat .acts:not(.left) .reaction').first(),own = app.locator('#chat .acts.left .reaction').first();
-    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    const address = await agent();
     const {messages} = await hcIn(address,'emoji','messages');
     assert.deepEqual(messages.map(({text}) => text),['How many mugs?']);
     await hcIn(address,'emoji','react','🎉');
@@ -151,12 +151,12 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
-  async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hc,hcIn}) {
+  async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
-    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+    const address = await agent();
     const valueOf = async () => (await hcIn(address,'settings','archive')).settings[0].value;
     // The core can learn some moments after the first answer whose chat this is.
     for (let tries = 1; await valueOf().catch(error => {if (tries > 5) throw error}) !== 'on'; tries++) await page.waitForTimeout(500);
@@ -167,7 +167,7 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
-  async 'a clown moves its figure with a command'({page,app,chat,model,hc,hcIn,reload}) {
+  async 'a clown moves its figure with a command'({page,app,chat,model,hcIn,reload,agent}) {
     model.answer('Count the mugs','There are twelve mugs.');
     const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
     await panel.locator('.group').hover();
@@ -177,7 +177,7 @@ const scenarios = {
     await dialog.locator('#new-task').fill('Count the mugs');
     await dialog.getByRole('button',{name:'Create'}).click();
     await chat.answered('There are twelve mugs.');
-    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi'),pose = name => app.locator(`.clown-figure[data-pose=${name}]`);
+    const address = await agent(),pose = name => app.locator(`.clown-figure[data-pose=${name}]`);
     await pose('rest').waitFor();
     const move = () => hcIn(address,'clown','move','bow').catch(() => {});
     // The core can learn some moments after the first answer whose chat this is.
@@ -191,14 +191,14 @@ const scenarios = {
     await pose('rest').waitFor();
   },
 
-  async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {
+  async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload,agent}) {
     const speech = await startSpeech();
     try {
       model.answer('How many mugs?','There are twelve mugs.');
       await chat.open();
       await chat.send('How many mugs?');
       await chat.answered('There are twelve mugs.');
-      const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
+      const address = await agent();
       const say = async text => (await hcIn(address,'voice','say','--',text)).state;
       const spoken = text => app.locator('#chat .spoken',{hasText:text});
       assert.equal(await say('Nobody asked me.'),'off');
@@ -323,7 +323,7 @@ const scenarios = {
       speech.close();
     }
   },
-  async 'the user talks with an agent without buttons'({page,app,chat,model,hc,hcIn,reload}) {
+  async 'the user talks with an agent without buttons'({page,app,chat,model,hc,hcIn,reload,agent}) {
     const said = 'Let me finish what I was saying',speech = await startSpeech(said);
     try {
       model.answer('How many mugs?','There are twelve mugs.');
@@ -343,8 +343,7 @@ const scenarios = {
       await app.locator('#chat .joined-sound audio').waitFor({timeout:30_000});
       await app.locator('#call .note').getByText('Listening').waitFor({state:'attached'});
       assert.ok(model.asked.some(prompt => prompt.includes('piece=') && prompt.includes(said)),'the agent does not know that the user listens');
-      // The first Pi is of the new chat before the reload.
-      const {terminals} = await hc('ls'),{address} = terminals.findLast(({agent}) => agent === 'pi');
+      const address = await agent();
       assert.equal((await hcIn(address,'voice','say','--','I listen.')).state,'speaking');
       await app.locator('#call .note').getByText('Speaking').waitFor({state:'attached'});
       const looks = async () => {
@@ -583,8 +582,9 @@ const scenarios = {
     };
     /** The agent that has the task now: its address and what it reads. */
     const holder = async () => {
-      for (const {address,agent} of (await hc('ls')).terminals) {
-        const task = agent === 'pi' && (await hcIn(address,'tasks','show')).task;
+      for (const {address,turn} of (await hc('ls')).terminals) {
+        // An agent without a turn belongs to an empty chat, and it can end at any moment.
+        const task = turn > 0 && (await hcIn(address,'tasks','show')).task;
         if (task?.number === number) return {address,task};
       }
     };

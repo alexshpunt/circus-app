@@ -187,6 +187,20 @@ async function startApp(browser, settings, other) {
       others.unshift(other);
       return other;
     },
+    /**
+     * The address of the agent that works for the chat. The window starts an agent also for an empty chat, and it ends
+     * that one a moment after the user left the chat. Such an agent is in the list of Circus Core too, but never had a turn.
+     * Only for a scenario in which one chat has worked.
+     */
+    async agent() {
+      for (const end = Date.now() + 10_000;;) {
+        const {terminals} = JSON.parse((await run(hc,['ls'],{env})).stdout);
+        const worked = terminals.filter(({agent,turn}) => agent === 'pi' && turn > 0);
+        if (worked.length === 1) return worked[0].address;
+        if (Date.now() > end) throw new Error(`Not one agent has worked: ${JSON.stringify(terminals)}`);
+        await page.waitForTimeout(100);
+      }
+    },
     /** Runs a command of Circus Core outside of the chats and returns its JSON. */
     hc:async (...args) => JSON.parse((await run(hc,args,{env})).stdout),
     /** The same as the agent in this terminal. */
