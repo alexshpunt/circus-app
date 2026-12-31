@@ -138,7 +138,13 @@ function connectExtensions(switches) {
     changedPlaces.add(placeKey(place));
     tellSoon();
   });
-  return require('extensions/window')({builtIn:require('extensions/built-in'),packages:() => shell.agents?.extensions() ?? [],switches,agents:shell.agents,
+  const builtIn = require('extensions/built-in'),packages = () => shell.agents?.extensions() ?? [];
+  const {createCatalogue,ownSettings} = require('settings/catalogue');
+  const settings = createCatalogue({own:() => ownSettings({sidebar:{keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,asks,setAsks},
+    source:shell.agents,textWidth:workspace.textWidth,switches,extensions:() => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))]}),
+  // A page of the settings can be open.
+  changed() {for (const frame of shell.frames()) frame.contentWindow.demo?.paintSettings?.()}});
+  return require('extensions/window')({builtIn,packages,switches,settings,agents:shell.agents,
     locks:require('machine-locks')({own:navigator.locks,service:shell.locks}),addButton:addHeadButton,
     openPage:(name, id) => chat().demo.openPage(name,id),addList:createList,
     chats:{

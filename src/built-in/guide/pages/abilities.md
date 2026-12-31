@@ -14,6 +14,7 @@ The user only says what is needed, in any chat:
 - GitHub: “Why did the last build fail?” It needs a login for GitHub.
 - Linear: “Show my open tasks in Linear.” It needs a connection to Linear.
 - Another machine: “Run the tests on the other machine.” The machine must be set up.
+- The settings of Circus: “Turn the archive off.” See the page settings.
 - Memory: “Remember that we release on Mondays.”
 - Work later: a clown can do it by a schedule. See the page clowns.
 - Animations, 3D models and sounds: see the page creative-studio.

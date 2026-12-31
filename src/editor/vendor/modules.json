@@ -437,6 +437,9 @@
   "settings/questions": [
     "../../settings/questions.js"
   ],
+  "settings/catalogue": [
+    "../../settings/catalogue.js"
+  ],
   "settings/archive": [
     "../../settings/archive.js"
   ],
