@@ -23,4 +23,4 @@ Which page of the settings has what.
 - **Export**: the folder for saved files.
 - **Updates**: the version and the last error.
 
-A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.
+The window has no dark theme. A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.
