@@ -1,5 +1,5 @@
 // Only the layout. The cards, rows, buttons and menus have the styles of the kit.
-module.exports = require('cards').css + require('find-field') + `
+module.exports = require('cards').css + require('chat-button').css + require('find-field') + `
 .tasks-view {outline:none;font:var(--font-body);color:var(--text)}
 .tasks-view [hidden][hidden] {display:none}
 /* An open text needs no first line of it on the right. */
@@ -27,7 +27,7 @@ module.exports = require('cards').css + require('find-field') + `
 .tasks-view :is(.minibtn,.view-row):focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
 .tasks-page {display:grid;flex:1;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;min-height:0;padding:0 8px 16px;overflow:auto}
 /* One size for all text but the title. The icons and the texts of a card stand in the same two columns as those of its head. */
-.tasks-page :is(small,.task-agent,.view-row,.view-row>span) {font:var(--font-body)}
+.tasks-page :is(small,.view-row,.view-row>span) {font:var(--font-body)}
 .tasks-page .view-row {gap:8px;width:100%;padding-inline:12px;border:0}
 .tasks-page .fold-card.carrier>summary {padding-inline:16px}
 .tasks-page .fold-card.carrier>.card-body {padding-left:4px}
@@ -42,10 +42,6 @@ module.exports = require('cards').css + require('find-field') + `
 .tasks-page .view-row .num {margin-right:6px;color:var(--ink-secondary)}
 .tasks-page .view-row.off {color:var(--ink-secondary)}
 .tasks-page .fold-card>summary>.ico,.tasks-page .fold-card>summary>.ico>svg {display:block;flex:none;width:16px;height:16px}
-.task-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
-.task-line>.view-row {min-width:0}
-.tasks-view .task-agent {justify-content:start;width:122px;height:100%;padding:0 8px}
-.task-agent>.ico,.task-agent .harness {display:block;flex:none;width:16px;height:16px}
 .tasks-empty {display:grid;justify-items:start;gap:12px;padding:12px}
 .tasks-empty p {margin:0;color:var(--ink-secondary)}
 .task-top {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:4px 12px 8px}
@@ -89,20 +85,22 @@ module.exports = require('cards').css + require('find-field') + `
 .milestone-count {display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink-secondary);white-space:nowrap}
 .tasks-view .milestone-count>span:not(.work-bar) {flex:none}
 .milestone-count>span:nth-child(3) {margin-left:4px}
-.tasks-page .view-row>.has-epic {display:flex;align-items:center;gap:6px}
-.has-epic>:is(svg,.ico) {display:block;flex:none;width:16px;height:16px}
-.has-epic>.ico>svg {display:block;width:16px;height:16px}
-.has-epic>span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis}
-.view-row small>.work-bar {flex:none;width:48px}
+/* The columns from the right are the same in each row: the chat, then the progress. An empty one keeps its place. */
+.tasks-page .task-row>.task-label {display:flex;flex:1 1 0;align-items:center;gap:2px}
+.tasks-page .task-label>span:first-child {flex:0 1 auto}
+.tasks-page .task-label .num {flex:none}
+.tasks-page .task-label>.epic-fold {display:grid;flex:none;place-items:center;width:24px;height:28px;border-radius:6px;overflow:visible}
+.task-label>.epic-fold:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+.tasks-page .task-row>small {display:flex;align-items:center;gap:6px}
+.tasks-page .task-row>.task-progress {display:grid;flex:none;grid-template-columns:16px 48px 52px;align-items:center;gap:6px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
+.task-progress>.work-bar {grid-column:2}
+.tasks-page .task-progress>span:last-child {grid-column:3;justify-self:end;overflow:visible}
+.task-progress>* {grid-row:1}
 .work-bar {display:flex;flex:0 1 200px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
 .work-bar i {height:100%;background:#22918b}
 .work-bar i+i {opacity:.4}
 .tasks-page .is-late {color:var(--err)}
 .epic {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-.epic-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
-.tasks-view .epic-fold.epic-fold {display:grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;cursor:pointer}
-.tasks-view .epic-fold.epic-fold:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
-.epic-fold:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
 .task-links .epic-done {padding-left:0}
 .task-links .steps-done>summary {padding:6px 8px;gap:8px}
 .epic-parts {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-left:24px}
@@ -110,11 +108,16 @@ module.exports = require('cards').css + require('find-field') + `
 .task-place {min-width:0}
 .task-place>.breadcrumbs {min-width:0;margin:0 -8px 0 -4px}
 .task-number {flex:none}
-/* The titles are the content of a narrow list. The icon still tells which agent works. */
+/* Next to a progress the name of the epic needs a wide list. The tooltip always has it. */
+@container (max-width:640px) {
+  .tasks-page .task-row>small:has(+.task-progress) {display:none}
+}
+/* The titles are the content of a narrow list, so the number stands over its bar. The arrow tells which row is an epic. */
 @container (max-width:380px) {
-  .view-row small>.work-bar {display:none}
-  .tasks-page .task-line>.task-agent {width:36px;justify-content:center}
-  .task-line>.task-agent>span:not(.ico,.harness) {display:none}
   .epic-parts {margin-left:12px}
+  .tasks-page .task-row>.task-progress {grid-template-columns:52px;gap:3px}
+  .tasks-page .task-progress>:is(svg,.ico) {display:none}
+  .task-progress>.work-bar {grid-area:2/1}
+  .tasks-page .task-progress>span:last-child {grid-area:1/1;line-height:16px}
 }
 `;
