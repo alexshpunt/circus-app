@@ -1,8 +1,8 @@
 {
-  "name": "clowns",
+  "name": "clown-routines",
   "private": true,
   "circus": {
-    "name": "clowns",
+    "name": "clown-routines",
     "title": "Clown routines",
     "extensions": [
       "./index.js"

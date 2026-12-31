@@ -1,4 +1,4 @@
-<!-- Describes: src/clowns, src/sidebar/clowns.js, src/built-in/clowns, src/clown-figure, src/settings/clowns.js -->
+<!-- Describes: src/clowns, src/sidebar/clowns.js, src/built-in/clown-routines, src/clown-figure, src/settings/clowns.js -->
 # Clowns
 
 Agents that stay, have a name and a memory, and can work by a schedule.

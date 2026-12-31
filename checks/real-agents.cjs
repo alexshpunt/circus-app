@@ -191,6 +191,39 @@ const scenarios = {
     await pose('rest').waitFor();
   },
 
+  async 'the user and an agent make clowns in a project'({page,app,chat,model,hc,hcIn,reload}) {
+    model.answer('Count the mugs','There are twelve mugs.');
+    model.answer('made you just now','I sweep the hall.');
+    const tree = app.locator('#projects'),dialog = tree.locator('dialog'),garden = tree.locator('.row.group',{hasText:'Garden'});
+    const named = name => tree.locator('#list .row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})});
+    const placeOf = name => named(name).evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent);
+    await tree.locator('#clowns').waitFor();
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    await garden.click({button:'right'});
+    await page.getByRole('menuitem',{name:'New Clown',exact:true}).click();
+    await dialog.locator('#new-name').fill('Pip');
+    await dialog.locator('.clown-agents label',{has:page.locator('[value=pi]')}).click();
+    await dialog.locator('#new-task').fill('Count the mugs');
+    await dialog.getByRole('button',{name:'Create'}).click();
+    await chat.answered('There are twelve mugs.');
+    assert.equal(await placeOf('Pip'),'Garden');
+
+    // It reads the memory of the project as each other agent there, and it can make a clown for it.
+    const {address} = (await hc('ls')).terminals.find(({turn}) => turn > 0);
+    await untilThere(() => hcIn(address,'memory','add','Mugs','--catalog','kitchen','--about','What is in the kitchen','--summary','The mugs are blue'));
+    await hcIn(address,'clowns','new','Bob','Sweep the hall');
+    await named('Bob').waitFor();
+    assert.equal(await placeOf('Bob'),'Garden');
+    await named('Bob').locator('.primary').click();
+    await chat.answered('I sweep the hall.');
+    await reload();
+    await named('Bob').waitFor();
+    assert.deepEqual([await placeOf('Pip'),await placeOf('Bob')],['Garden','Garden']);
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clowns-in-project.png'});
+  },
+
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload,agent}) {
     const speech = await startSpeech();
     try {
@@ -627,6 +660,9 @@ const scenarios = {
   writeFileSync(sound,microphone(silence(8),phrase(),silence(3),phrase(),silence(60)));
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required',
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
+  // The release of Circus Core that the app asks for can be from before the clowns in projects. Then the app does not offer them.
+  const {VERSION} = await import('../src/real/core.mjs');
+  if (Number(VERSION.split('-fork.')[1].split('.')[0]) <= 1384) delete scenarios['the user and an agent make clowns in a project'];
   await playScenarios(browser,scenarios,{name:'real-agents',atOnce:3});
   await browser.close();
   rmSync(folder,{recursive:true});

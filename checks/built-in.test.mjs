@@ -46,12 +46,18 @@ const NAMES_ALL = path => path === 'app/stand-ins.mjs' || path.startsWith('state
 const core = Object.fromEntries(paths.filter(path => !path.startsWith('built-in/') && !NAMES_ALL(path) && /\.(m?js|json|html|css)$/.test(path))
   .map(path => [path,read(path)]));
 const extensions = folders.map(folder => describe(folder).circus);
+/** The extensions in Circus Core itself, BUILT_IN in its commands/mod.rs. One of the app with such a name takes their commands away. */
+const NAMES_OF_CORE = ['clowns','done','helpers','history','memory','programs','routines','tasks','websearch'];
 
 test('package.json lists all files of the extension',() => {
   for (const folder of folders) {
     const start = `built-in/${folder}/`,there = paths.filter(path => path.startsWith(start)).map(path => path.slice(start.length));
     assert.deepEqual([...describe(folder).files,'package.json'].sort(),there.sort());
   }
+});
+
+test('no extension takes the place of one in Circus Core',() => {
+  assert.deepEqual(extensions.map(({name}) => name).filter(name => NAMES_OF_CORE.includes(name)),[]);
 });
 
 test('an extension imports only its own files',() => {

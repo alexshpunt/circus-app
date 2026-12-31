@@ -5,7 +5,7 @@ const addResults = require('./result');
 // The command moves the figure now. A chat that opens later does not repeat it.
 const MOVE = 'clown-move',LATE_MS = 10_000;
 
-module.exports = function clowns(circus) {
+module.exports = function clownRoutines(circus) {
   circus.addStyles(require('./styles'));
   const storeOf = () => window.demo?.projects?.clowns;
   let tab,movedAt = 0;
