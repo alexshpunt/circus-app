@@ -38,6 +38,15 @@
   "tasks/milestones": [
     "../../tasks/milestones.js"
   ],
+  "tasks/folds": [
+    "../../tasks/folds.js"
+  ],
+  "tasks/fold-row": [
+    "../../tasks/fold-row.js"
+  ],
+  "tasks/peek": [
+    "../../tasks/peek.js"
+  ],
   "tasks/graph": [
     "../../tasks/graph.js"
   ],

@@ -3,7 +3,7 @@ const NEVER = new Promise(() => {}),HOUR = 3_600_000;
 const LOOKS = [['Mail','Coral'],['Star','Violet'],['Food','Amber'],['Heart','Rose'],['Home','Teal'],['Planet','Blue']];
 const clown = (id, name, agent = 'pi', more) => chat(id,name,agent,{clown:id,folder:'/home/ada/.circus/clowns/' + id,appearance:{icon:LOOKS[id.length % 6][0],color:LOOKS[id.length % 6][1]},...more});
 const three = () => [clown('mail','Post clown'),clown('bills','Bills','claude'),clown('garden','Garden','codex')];
-const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,closed_projects:[],personal_memory:true,...more});
+const record = ({id,name,harness}, more) => ({id,version:1,name,folder:'/home/ada/.circus/clowns/' + id,agent:harness,session:id,model:null,level:null,archived:false,icon:null,color:null,...more});
 const routine = (id, own, name, more) => ({id,version:1,clown:own,name,task:'Read the new letters and tell me what is important.',when:{kind:'days',days:[1,2,3,4,5],time:'08:00'},tell:'important',clean:false,model:null,level:null,paused:null,failures:0,next:Date.now() + 9 * HOUR,edit:null,runs:[],...more});
 const run = (id, own, state, more) => ({id,routine:own,agent:'pi',session:id,started:Date.now() - HOUR,ended:['done','failed'].includes(state) ? Date.now() - HOUR / 2 : null,state,important:false,text:null,...more});
 /** The clowns in the panel, with what Circus Core knows of them. */

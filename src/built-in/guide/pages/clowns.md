@@ -3,9 +3,11 @@
 
 Agents that stay, have a name and a memory, and can work by a schedule.
 
-A clown is an agent that stays. It has a name, a look, one chat and a folder of its own, and it takes any work. The clowns stand above the projects.
+A clown is an agent that stays. It has a name, a look, one chat and a folder of its own, and it takes any work. The clowns stand above the projects, or in a project.
 
 **New clown** makes one. The user gives it a name and tells it what it is for. Clowns that come with Circus and were put away are there too, with **Bring Back**.
+
+**A clown in a project** stands in the list of the project. The right button on the project and **New Clown** make it. It works in the folder of the project and sees there what each other agent of the project sees. Its notes and its routines stay its own, and Circus writes nothing of it into the project. The user can drag it to another project. An agent can make one too: ask it for a clown. The projects of other computers have no clowns.
 
 The right button on a clown opens its menu. **New Clown Colors** changes its look. **Archive** puts it away and stops its routines. **Delete** removes it, but its folder stays. A clown that comes with Circus has no Delete.
 
@@ -13,4 +15,4 @@ In its chat a clown stands on its ball as a small moving figure and shows what i
 
 A routine is work that a clown does by a schedule. Ask the clown for it, such as “Each morning at eight, tell me which builds failed”. The tab **Routines** in the side panel of the clown shows the results and the next starts. The user can start, turn off and delete a routine there. Routines run only while the computer is on, and each run uses the subscription of the agent.
 
-What a clown can see is in the settings of its chat, under the three dots: the personal memory and each private project. At first a clown sees everything. Every other agent can read the chat of a clown. So what a clown writes there about a private project is not private any more.
+A clown sees what each other agent of its project sees: the memory, the chats and the history. The clowns in no project share one memory, and private projects are closed to them. Every other agent can read the chat of a clown that is in no private project. So do not tell such a clown what must stay in a private project.

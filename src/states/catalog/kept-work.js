@@ -27,7 +27,7 @@ const FULL = {
 const tasks = (all, more) => ({taskAnswer:{steps:[],status:200,tasks:all},fullTasks:FULL,...more});
 const tasksOf = view('Tasks','.tasks-view'),openTask = number => async ({press,see}) => {
   await press('.tasks-view [data-key=view-all]');
-  await press(`.tasks-view [data-key="row-${number}"]`);
+  await press(`.tasks-view [data-key="open-${number}"]`);
   await see('.tasks-view [data-key=back]');
 };
 const toAll = async ({press,see}) => {
@@ -37,13 +37,13 @@ const toAll = async ({press,see}) => {
 
 // Memory
 const catalogs = [{id:'c1',project:'project-Shop',name:'Payments',description:'How the shop charges and retries.'},{id:'c2',project:'project-Shop',name:'Prices',description:'What the bread costs, and why.'},
-  {id:'c3',project:'project-Shop',name:'Empty catalog',description:'Nothing is in it yet.'},{id:'c4',project:null,name:'Habits',description:'What a good day looks like.'}];
+  {id:'c3',project:'project-Shop',name:'Empty catalog',description:'Nothing is in it yet.'},{id:'c4',project:'global',name:'Writing',description:'How each text sounds.'}];
 const from = {agent:'pi',session:'retry'};
 const record = (number, catalog, name, kind, summary, text = '', more) => ({id:'r' + number,number,version:number,from,added:minutesAgo(900),project:catalogs.find(({id}) => id === catalog).project,
   catalog,name,kind,summary,text,is_deleted:false,date:'2026-12-29',...more});
 const RECORDS = [record(1,'c1','Retries','lesson','Every retry uses the same order ID','A new ID charged a customer twice. See [[m2]].\n\n**Reason:** the bank knows an order only by its ID.'),
   record(2,'c1','Keys of the bank','fact','The bank keeps a key for 24 hours'),record(3,'c2','Price of bread','decision','Bread costs 3.20, and it stays so until the summer, because the flour is paid already'),
-  record(4,'c4','Morning walks','fact','Prefers walks in the morning'),record(5,'c1','Old bank','fact','The old bank closes in May','',{is_deleted:true})];
+  record(4,'c4','Short sentences','decision','Texts for customers have short sentences'),record(5,'c1','Old bank','fact','The old bank closes in May','',{is_deleted:true})];
 const step = (number, what, minutes, before = null) => ({number,version:number,time:minutesAgo(minutes),what,by:from,now:RECORDS[number - 1],before});
 const STEPS = [step(5,'deleted',5),step(1,'corrected',30,{...RECORDS[0],summary:'Every retry uses a new ID'}),step(3,'added',200)];
 const memory = more => ({memoryAnswer:{all:{catalogs,records:RECORDS.filter(({is_deleted}) => !is_deleted)},steps:STEPS,status:200},...more});
@@ -97,8 +97,18 @@ module.exports = {place:'Tasks, memory and terminals',states:[
   tasksOf('finished task',tasks(TASKS.slice(1)),async ({press,see}) => {
     await press('.tasks-view [data-key=view-all]');
     await press(['.tasks-view summary','Done']);
-    await press('.tasks-view [data-key="row-SHOP-2"]');
+    await press('.tasks-view [data-key="open-SHOP-2"]');
     await see('.tasks-view [data-key=back]');
+  }),
+  tasksOf('a row shows the text and the steps',tasks(TASKS),async stage => {
+    await toAll(stage);
+    await stage.press('.tasks-view [data-key="row-SHOP-4"]');
+    await stage.see('.tasks-view .peek-part');
+  }),
+  tasksOf('a row without a text',tasks(TASKS,{fullTasks:{...FULL,'SHOP-5':{...FULL['SHOP-5'],description:'',todo:[]}}}),async stage => {
+    await toAll(stage);
+    await stage.press('.tasks-view [data-key="row-SHOP-5"]');
+    await stage.see('.tasks-view .task-peek p');
   }),
   tasksOf('still load',tasks(TASKS,{isWorkSlow:true})),
   tasksOf('did not load',{taskAnswer:{steps:[],status:500,tasks:[]}}),
@@ -116,11 +126,11 @@ module.exports = {place:'Tasks, memory and terminals',states:[
   memoryOf('record',memory(),openRows('Payments','Retries')),
   memoryOf('recent changes',memory(),openRows('Recent changes')),
   memoryOf('deleted record',memory(),openRows('Recent changes','Old bank')),
-  memoryOf('about the user',memory(),openRows('Habits')),
+  memoryOf('global memory',memory(),openRows('Writing')),
   memoryOf('still loads',memory({isWorkSlow:true})),
   memoryOf('did not load',{memoryAnswer:{all:{},steps:[],status:500}}),
   memoryOf('Circus Core is too old',{memoryAnswer:{all:{},steps:[],status:404}}),
-  ...[['page of a project','Payments','Retries','Shop'],['page of a catalog','Payments','Retries','Payments'],['page about the user','Habits','Morning walks','Personal']].map(([name,catalog,record,place]) => memoryOf(name,memory(),async stage => {
+  ...[['page of a project','Payments','Retries','Shop'],['page of a catalog','Payments','Retries','Payments'],['page of the global memory','Writing','Short sentences','Global']].map(([name,catalog,record,place]) => memoryOf(name,memory(),async stage => {
     await openRows(catalog,record)(stage);
     await stage.press(['#docMemory .memory-page a,#docMemory .memory-page button',place]);
     await stage.gone(['#docMemory .memory-page','History']);

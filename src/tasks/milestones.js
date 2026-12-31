@@ -3,6 +3,9 @@ const {createCard} = require('cards');
 const {createBreadcrumbs} = require('breadcrumbs');
 const {dayOf,plainOf} = require('tasks/words');
 const {progressBar} = require('tasks/progress');
+const {arrow,foldRow} = require('tasks/fold-row');
+const {chatLine} = require('chat-button');
+const {gotoButton} = require('goto-button');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
 const STATES = {working:{name:'In progress',icon:'stepNow'},planned:{name:'Planned',icon:'stepNext'},finished:{name:'Finished',icon:'done'}};
@@ -23,12 +26,17 @@ module.exports = function createMilestones({page,filter,ui,client,chat,tasks,mil
     const {id,name,description,project} = milestone;
     // A clown sees those of all projects.
     const date = [(chat().isClown || chat().isFar) && project,dateOf(milestone)].filter(Boolean).join(' · ');
-    const row = nodeOf(`<button type="button" class="view-row milestone-row" data-key="milestone-${id}" title="${esc('Open the milestone ' + name)}">${icon('flag')}
-      <span class="milestone-name">${esc(name)}</span><small${isLate(milestone) ? ' class="is-late"' : ''}>${esc(date)}</small>
+    const row = nodeOf(`<button type="button" class="view-row milestone-row" data-key="milestone-${id}" title="${esc(name)}">${icon('flag')}
+      <span class="milestone-name">${esc(name)}${arrow}</span><small${isLate(milestone) ? ' class="is-late"' : ''}>${esc(date)}</small>
       ${description ? `<span class="milestone-words">${esc(plainOf(description))}</span>` : ''}
       ${countLine(milestone)}</button>`);
-    row.onclick = () => openMilestone(id);
-    return row;
+    return unfolding(row,'Open the milestone ' + name,() => openMilestone(id),tasks().filter(({milestone_id:own}) => own === id));
+  }
+  /** A press shows the tasks below the row, and the button goes to its page. */
+  function unfolding(row, where, open, own) {
+    const {key} = row.dataset;
+    return foldRow(ui.folds,chatLine(row,undefined,gotoButton(where,open,'open-' + key)),{key:'in-' + key,what:'its tasks',
+      fill:() => own.length ? list.rowsOf(own,'in-' + key) : [nodeOf('<p class="card-empty">This milestone has no tasks yet.</p>')]});
   }
   function group(state, own) {
     const key = 'milestones-' + state,card = createCard({name:STATES[state].name,lead:nodeOf(icon(STATES[state].icon)),isCarrier:true,
@@ -40,14 +48,13 @@ module.exports = function createMilestones({page,filter,ui,client,chat,tasks,mil
   }
   /** The tasks that belong to no milestone stand below, because nobody looks for them otherwise. */
   function looseRow() {
-    const count = tasks().filter(task => !task.milestone && client().isOpen(task)).length;
-    if (!count) return [];
-    const row = nodeOf(`<button type="button" class="view-row" data-key="loose" title="Show them in All tasks">${icon('task')}<span>Without a milestone</span><small>${count} open</small></button>`);
-    row.onclick = () => {
+    const own = tasks().filter(task => !task.milestone && client().isOpen(task));
+    if (!own.length) return [];
+    const row = nodeOf(`<button type="button" class="view-row" data-key="loose">${icon('task')}<span>Without a milestone${arrow}</span><small>${own.length} open</small></button>`);
+    return [unfolding(row,'Open them in All tasks',() => {
       filter.only({milestone:[''],status:['working','next','backlog']});
       show('all');
-    };
-    return [row];
+    },own)];
   }
   function top(milestone) {
     const {name} = milestone,state = STATES[stateOf(milestone)],date = dateOf(milestone);

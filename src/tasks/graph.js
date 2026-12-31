@@ -5,6 +5,8 @@ const {STATUSES} = require('tasks/words');
 const {progressBar} = require('tasks/progress');
 const {place,move,makeRoom,STEP} = require('tasks/graph-order');
 const {chatButton} = require('chat-button');
+const {gotoButton} = require('goto-button');
+const createPeek = require('tasks/peek');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
 const LOOSE = 'loose-',KEY = 'circus.task-graph';
@@ -17,7 +19,7 @@ function stored() {
 
 /** nameOfProject(): the key of the tasks that the view shows. For the rest see tasks/view.js. */
 module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfProject,holderOf,needs,openTask,openMilestone,rowMenu,show}) {
-  const {icon} = needs,isOpen = task => client().isOpen(task);
+  const {icon} = needs,isOpen = task => client().isOpen(task),peekOf = createPeek({client,needs,ui});
   // camera: the corner of the view on the sheet, and its zoom. size: of the view for which the cards are in order. The way to a page and back keeps both.
   const look = ui.graph = {project:undefined,isOnlyLinked:false,camera:undefined,size:undefined};
   const kindOf = () => look.isOnlyLinked ? 'linked' : 'all';
@@ -34,20 +36,24 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
   }
   const allBelow = (number, below) => (below.get(number) ?? []).flatMap(task => [task.number,...allBelow(task.number,below)]);
 
-  /** fold: {key, isShown, turn()} of a card with tasks in it. Its arrow stands directly after the last word. */
-  function titleOf(title, fold) {
-    if (!fold) return `<span class="graph-title">${esc(title)}</span>`;
+  /** The arrow of the card stands directly after the last word. */
+  function titleOf(title, {isShown}) {
     const at = title.lastIndexOf(' ') + 1;
-    return `<span class="graph-title has-fold">${esc(title.slice(0,at))}<span class="graph-end">${esc(title.slice(at))}<span class="graph-fold" data-key="fold-${fold.key}" title="${fold.isShown ? 'Hide' : 'Show'} the tasks">${chevron(fold.isShown ? '' : 'right')}</span></span></span>`;
+    return `<span class="graph-title">${esc(title.slice(0,at))}<span class="graph-end">${esc(title.slice(at))}<span class="row-arrow">${chevron(isShown ? '' : 'right')}</span></span></span>`;
   }
-  function onPress(card, open, fold) {
-    card.onclick = event => fold && event.target.closest('.graph-fold') ? fold.turn() : open();
+  /** A press unfolds the card, and its button goes to the page: go is {title, open(), key}. fold: see foldOf. */
+  function lineOf(card, fold, go) {
+    card.setAttribute('aria-expanded',fold.isShown);
+    card.onclick = fold.turn;
     // As in the list: right opens, and left closes.
-    if (fold) card.addEventListener('keydown',event => {
+    card.onkeydown = event => {
       if (event.key !== (fold.isShown ? 'ArrowLeft' : 'ArrowRight')) return;
       event.preventDefault();
       fold.turn();
-    });
+    };
+    const line = nodeOf('<div class="graph-line"></div>');
+    line.append(card,...go ? [gotoButton(go.title,go.open,go.key)] : []);
+    return line;
   }
   function taskCard(task, fold) {
     const {number,title,status,parts} = task,holder = holderOf(task),holds = links.filter(({from}) => from === number).length;
@@ -56,7 +62,6 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     const card = nodeOf(`<button type="button" class="graph-task" data-key="row-${number}" title="${esc(number + ' ' + title + '\n' + words)}">
       <span class="graph-top">${icon(parts ? 'epic' : STATUSES[status].icon)}<span class="num">${number}</span>${parts ? `${progressBar(task)}<span>${parts.join(' of ')}</span>` : ''}</span>
       ${titleOf(title,fold)}</button>`);
-    onPress(card,() => openTask(number),fold);
     card.oncontextmenu = event => {
       event.preventDefault();
       const {left,bottom} = card.getBoundingClientRect();
@@ -64,8 +69,8 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     };
     for (const event of ['pointerenter','focus']) card.addEventListener(event,() => light(card));
     for (const event of ['pointerleave','blur']) card.addEventListener(event,() => light());
-    const line = nodeOf('<div class="graph-line"></div>');
-    line.append(card,...holder ? [chatButton(holder,{press:() => show(),key:'agent-' + number})] : []);
+    const line = lineOf(card,fold,{title:'Open the task ' + number,open:() => openTask(number),key:'open-' + number});
+    if (holder) line.append(chatButton(holder,{press:() => show(),key:'agent-' + number}));
     return line;
   }
   /** What stands on the sheet: {key, element, inside: the nodes that belong to it}, and the cards that stand for hidden tasks in `where`. */
@@ -75,33 +80,43 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     for (const one of [key,...hidden]) where.set(one,key);
     return node;
   }
-  function foldOf(key) {
-    const name = 'graph-' + key + (look.isOnlyLinked ? '-linked' : ''),isShown = ui.folds.get(name) ?? look.isOnlyLinked;
-    return {key,isShown,turn() {
+  /** isOpen: at first. */
+  function foldOf(key, isOpen = false) {
+    const name = 'graph-' + key + (look.isOnlyLinked ? '-linked' : ''),isShown = ui.folds.get(name) ?? isOpen;
+    return {isShown,turn() {
       const before = nodes.get(key);
       ui.folds.set(name,!isShown);
       draw(before && {key,x:before.x,y:before.y});
     }};
   }
   function itemOf(task, plan) {
-    const inside = (plan.below.get(task.number) ?? []).filter(plan.isIn);
-    if (!inside.length) return nodeFor(task.number,taskCard(task));
-    const fold = foldOf(task.number);
-    return nodeFor(task.number,taskCard(task,fold),fold.isShown ? inside.map(one => itemOf(one,plan)) : [],fold.isShown ? [] : allBelow(task.number,plan.below));
+    const {number} = task,inside = (plan.below.get(number) ?? []).filter(plan.isIn),fold = foldOf(number,look.isOnlyLinked && inside.length > 0),line = taskCard(task,fold);
+    if (inside.length) return nodeFor(number,line,fold.isShown ? inside.map(one => itemOf(one,plan)) : [],fold.isShown ? [] : allBelow(number,plan.below));
+    const node = nodeFor(number,line);
+    if (fold.isShown) line.append(peekOf(number,() => {
+      if (nodes.get(number) !== node || !line.isConnected) return;
+      const before = {key:number,x:node.toX,y:node.toY};
+      node.height = line.offsetHeight;
+      arrange();
+      stayAt(before);
+      aim();
+      settle();
+    }));
+    return node;
   }
   function looseOf(id, single, plan) {
-    const fold = foldOf(LOOSE + id),{key,isShown} = fold;
-    const line = nodeOf(`<div class="graph-line"><button type="button" class="graph-task" data-key="row-${key}" title="${isShown ? 'Hide' : 'Show'} them"><span class="graph-top">${icon('task')}<span>${single.length} open</span></span>${titleOf('Tasks without an epic',fold)}</button></div>`);
-    onPress(line.firstChild,fold.turn,fold);
-    return nodeFor(key,line,isShown ? single.map(task => itemOf(task,plan)) : [],isShown ? [] : single.map(({number}) => number));
+    const key = LOOSE + id,fold = foldOf(key,look.isOnlyLinked);
+    const card = nodeOf(`<button type="button" class="graph-task" data-key="row-${key}" title="${single.length} tasks without an epic"><span class="graph-top">${icon('task')}<span>${single.length} open</span></span>${titleOf('Tasks without an epic',fold)}</button>`);
+    return nodeFor(key,lineOf(card,fold),fold.isShown ? single.map(task => itemOf(task,plan)) : [],fold.isShown ? [] : single.map(({number}) => number));
   }
   function milestoneOf(milestone, own, plan) {
-    const {id,name} = milestone ?? {id:'none',name:'Without a milestone'},tops = own.filter(plan.isTop),isEpic = ({number}) => plan.below.has(number);
-    const single = tops.filter(task => !isEpic(task)),isFolded = single.length > 3 && !look.isOnlyLinked;
-    const line = nodeOf(`<div class="graph-line"><button type="button" class="graph-task graph-milestone" data-key="milestone-${id}" title="${esc(milestone ? 'Open the milestone ' + name : name)}">
-      <span class="graph-top">${icon(milestone ? 'flag' : 'task')}${milestone ? `${progressBar(milestone)}<span>${milestone.tasks.join(' of ')}</span>` : `<span>${own.length} open</span>`}</span><span class="graph-title">${esc(name)}</span></button></div>`);
-    if (milestone) line.firstChild.onclick = () => openMilestone(id);
-    return nodeFor('milestone-' + id,line,[...(isFolded ? tops.filter(isEpic) : tops).map(task => itemOf(task,plan)),...isFolded ? [looseOf(id,single,plan)] : []]);
+    const {id,name} = milestone ?? {id:'none',name:'Without a milestone'},key = 'milestone-' + id,fold = foldOf(key,true),tops = own.filter(plan.isTop),isEpic = ({number}) => plan.below.has(number);
+    const single = tops.filter(task => !isEpic(task)),isGathered = single.length > 3 && !look.isOnlyLinked;
+    const card = nodeOf(`<button type="button" class="graph-task graph-milestone" data-key="${key}" title="${esc(name)}">
+      <span class="graph-top">${icon(milestone ? 'flag' : 'task')}${milestone ? `${progressBar(milestone)}<span>${milestone.tasks.join(' of ')}</span>` : `<span>${own.length} open</span>`}</span>${titleOf(name,fold)}</button>`);
+    const line = lineOf(card,fold,milestone && {title:'Open the milestone ' + name,open:() => openMilestone(id),key:'open-' + key});
+    if (!fold.isShown) return nodeFor(key,line,[],own.map(({number}) => number));
+    return nodeFor(key,line,[...(isGathered ? tops.filter(isEpic) : tops).map(task => itemOf(task,plan)),...isGathered ? [looseOf(id,single,plan)] : []]);
   }
 
   /* The places */
@@ -233,7 +248,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
 
   /* The hand */
   function grab(event) {
-    if (event.button > 1 || event.target.closest('.graph-tools,.chat-button')) return;
+    if (event.button > 1 || event.target.closest('.graph-tools,.chat-button,.goto-button')) return;
     const node = event.button === 0 && [...nodes.values()].find(({element}) => element.contains(event.target)),start = {x:event.clientX,y:event.clientY},{camera} = look;
     const from = node && {x:node.toX,y:node.toY};
     let isMoving = false;
@@ -293,6 +308,11 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
   }
 
   /** still: {key, x, y} of the card that keeps its place in the view. */
+  function stayAt({key,x,y}) {
+    const now = nodes.get(key),by = {x:now.toX - x,y:now.toY - y};
+    look.camera = {...look.camera,x:look.camera.x + by.x,y:look.camera.y + by.y};
+    for (const node of nodes.values()) Object.assign(node,{x:node.x + by.x,y:node.y + by.y});
+  }
   function draw(still) {
     const key = page.contains(document.activeElement) ? document.activeElement.dataset.key : undefined,old = nodes,isFirst = !view?.isConnected;
     nodes = new Map();
@@ -325,11 +345,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
       Object.assign(node,start ? {x:start.x,y:start.y} : {x:node.toX,y:node.toY});
     }
     if (!look.camera || !old.size) fit(undefined,.7);
-    else if (still) {
-      const now = nodes.get(still.key);
-      look.camera = {...look.camera,x:look.camera.x + now.toX - still.x,y:look.camera.y + now.toY - still.y};
-      for (const node of nodes.values()) Object.assign(node,{x:node.x + now.toX - still.x,y:node.y + now.toY - still.y});
-    }
+    else if (still) stayAt(still);
     settle(isFirst || !old.size);
     aim();
     view.onpointerdown = grab;

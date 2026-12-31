@@ -1,11 +1,16 @@
-// The clowns: agents that stay. Each one is an ordinary chat with a record in Circus Core, in a panel above the projects.
+// The clowns: agents that stay. Each one is an ordinary chat with a record in Circus Core. It stands in a panel above the
+// projects, or in its project as each other chat there.
 const clownFaces = require('clowns/face');
 const builtInClowns = require('clowns/built-in');
 const LIST_WAIT_MS = 2000,FACES = 6,DELETED_CLOWNS = 'circus.deleted-clowns';
 const clownBox = $('#clowns');
 let clowns,clownAgents,isRepaired = false;
+// Clowns of agents whose project did not come with the list yet.
+const waitingClowns = new Set();
 const isClown = item => !!item.clown;
 const everyClown = () => descendants(state.root).filter(item => isClown(item) && !item.gone);
+/** A clown above the projects has no other place. */
+const staysInPanel = item => isClown(item) && item.parent === state.root;
 const clownsInPanel = () => state.root.children.filter(item => isClown(item) && !item.parked && !item.gone);
 
 // The panel has the element of a project, but it is no place: nothing moves into it, and it has no menu.
@@ -25,15 +30,24 @@ function drawClowns() {
 }
 
 const lookOfRecord = ({icon,color}) => icon || color ? {appearance:{icon:icon ?? undefined,color:color ?? undefined}} : {};
-function addClown(record) {
-  const {id,name,folder,agent,archived} = record;
+/** The project of a clown, or undefined if this window does not have it. */
+const projectOfRecord = ({project}) => project ? descendants(state.root).find(item => item.type === 'group' && coreIdOf(item.id) === project) : state.root;
+/** A clown of an agent has no look. All windows give it the same one. */
+function withLook(record) {
+  if (record.icon) return record;
+  const looks = clownFaces.looks,sum = [...record.id].reduce((sum, letter) => sum + letter.charCodeAt(0),0);
+  return {...record,...clownFaces.appearanceOf(record.agent,looks[sum % looks.length])};
+}
+function addClown(known, parent = projectOfRecord(known) ?? state.root) {
+  const record = withLook({...known,folder:known.works_in ?? known.folder}),{id,name,folder,agent,archived} = record;
   // The row has the ID of the record, so two windows never add it twice.
-  return attach(state.root,topic(name,folder,{id,clown:id,harness:agent,...lookOfRecord(record),parked:!!archived,awake:!archived,
+  return attach(parent,topic(name,folder,{id,clown:id,harness:agent,...lookOfRecord(record),parked:!!archived,awake:!archived,
     stored:storedChat({...record,harness:agent,named:true,clown:id,model:record.model ?? undefined,level:record.level ?? undefined,session:record.session ?? undefined})}));
 }
 const clownRows = () => everyClown().map(item => {
   const {session,model,level} = shell.placeOf(item),{icon,color} = item.appearance ?? {};
-  return {id:item.clown,name:item.name,agent:item.harness ?? undefined,session,model,level,archived:!!item.parked,icon,color};
+  return {id:item.clown,name:item.name,agent:item.harness ?? undefined,session,model,level,archived:!!item.parked,icon,color,
+    project:item.parent === state.root ? undefined : coreIdOf(projectOf(item).id)};
 });
 function showClownLook(id, look) {
   const item = everyClown().find(item => item.clown === id);
@@ -41,13 +55,27 @@ function showClownLook(id, look) {
   render();
   if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.showLook();
 }
-/** A clown whose row got lost, such as when the window ended between the two, gets one. Rows of other windows come by the list. */
-function repairClowns() {
-  if (isRepaired || !clowns.isHere() || shell.agents && !isSharing()) return;
+/**
+ * A clown without a row gets one: at the start each one, such as when the window ended between the two, and later the ones that
+ * agents made. fresh: the records that this window did not know. Rows of other windows come by the list.
+ */
+function repairClowns(fresh) {
+  if (!clowns.isHere() || shell.agents && !isSharing()) return;
+  if (isRepaired) return addClownsOfAgents(fresh);
   isRepaired = true;
   const known = new Set(everyClown().map(({clown}) => clown)),lost = clowns.records().filter(({id}) => !known.has(id) && !get(id));
   if (!lost.length) return;
   operation('Find clowns');
+  for (const record of lost) addClown(record);
+  render();
+}
+function addClownsOfAgents(fresh) {
+  for (const {id,project} of fresh) if (project) waitingClowns.add(id);
+  const there = clowns.records().filter(record => waitingClowns.has(record.id) && projectOfRecord(record));
+  for (const {id} of there) waitingClowns.delete(id);
+  const lost = there.filter(({id}) => !get(id));
+  if (!lost.length) return;
+  operation('New clown');
   for (const record of lost) addClown(record);
   render();
 }
@@ -128,17 +156,19 @@ function startClowns(agents) {
 }
 
 const FIRST_WORDS = 'Introduce yourself in a few words.';
-function createClown() {
+/** parent: the project of the clown, or the top level. */
+function createClown(parent = state.root) {
+  const isAbove = parent === state.root;
   let faces = clownFaces.deal(FACES),chosen = 0,isWaiting = false;
   const agents = clownAgents.list(),last = startOf(state.selected);
   const first = agents.find(({id}) => id === last.harness) ?? agents[0];
   let agent = first.id;
   const faceRow = () => faces.map((look,n) => `<label title="${look.color}"><input type="radio" name="clown-face" value="${n}" ${n === chosen ? 'checked' : ''} aria-label="${look.color} clown">
     <img alt="" draggable="false" src="${clownFaces.appearanceOf(agent,look).icon}"></label>`).join('');
-  const away = clownsAway();
+  const away = isAbove ? clownsAway() : [];
   const awayRows = away.map(({record,clown},n) => `<div class="clown-away"><img alt="" draggable="false" src="${esc(record.icon ?? faceOfBuiltIn(clown,record.agent).icon)}">
     <span class="lines"><span>${esc(record.name)}</span><small>${esc(clown.about)}</small></span><button type="button" class="clown-button" data-away="${n}" value="back">Bring Back</button></div>`).join('');
-  showDialog('New clown',`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
+  showDialog(creationLabel('New clown',parent),`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
     <div class="clown-look"><div class="clown-faces" role="radiogroup" aria-label="Look">${faceRow()}</div>
       <button type="button" class="clown-button" id="other-faces" value="faces" title="Show other hats and colors">Other colors</button></div>
     <div class="clown-agents" role="radiogroup" aria-label="Agent">${agents.map(({id,name}) => `<label><input type="radio" name="clown-agent" value="${id}" ${id === agent ? 'checked' : ''}>
@@ -156,11 +186,12 @@ function createClown() {
     const {model,level} = choice.get(),look = clownFaces.appearanceOf(agent,faces[$('[name=clown-face]:checked').value]);
     isWaiting = true;
     try {
-      const record = await clowns.create({name,agent,...look,...(task && {task}),...(model && {model}),...(level && {level})});
+      const record = await clowns.create({name,agent,...look,...(task && {task}),...(model && {model}),...(level && {level}),
+        ...(!isAbove && {project:coreIdOf(parent.id),works_in:folderForClown(parent)})});
       dialog.close();
       operation('New clown');
-      delete state.root.clownsFolded;
-      const clown = addClown(record);
+      if (isAbove) delete state.root.clownsFolded;
+      const clown = addClown(record,parent);
       selectTopic(clown);
       // An agent keeps no session without a message, so a clown without a task says who it is.
       inChat(clown,demo => demo.begin(task || FIRST_WORDS));
@@ -193,6 +224,10 @@ function createClown() {
     drawFaces();
   };
 }
+const folderForClown = project => project.path || automaticFolder(project);
+/** The row in the menu of a project. */
+const newClownRow = project => clowns?.hasProjects() && !project.parked ? [{name:'New Clown',icon:actionIcon('clown'),off:!!machineOf(project) || !clownAgents.list().length,
+  title:machineOf(project) ? 'A clown works only on this computer' : 'An agent that stays in this project and can work by a schedule',run:() => createClown(project)}] : [];
 function recolorClown(item) {
   const next = clownFaces.deal(2).find(({color}) => color !== item.appearance?.color);
   showClownLook(item.clown,clownFaces.appearanceOf(item.harness,next));
@@ -222,5 +257,5 @@ function askToDeleteClown(item) {
   if (builtInOf(item)) return item.parked || closeChat(item);
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   ask({item,label:'Delete clown',yes:'Delete',run:unlessNewWork(item,askToDeleteClown,() => deleteChat(item)),
-    text:`${work && work+' '}Delete ${what} with its chat${routinesOf(item).length ? ' and its routines' : ''}? You can restore the chat in Settings → History. The folder with its notes stays: ${esc(item.path)}`});
+    text:`${work && work+' '}Delete ${what} with its chat${routinesOf(item).length ? ' and its routines' : ''}? You can restore the chat in Settings → History. The folder with its notes stays: ${esc(clowns.records().find(({id}) => id === item.clown)?.folder ?? item.path)}`});
 }

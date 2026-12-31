@@ -37,18 +37,28 @@ module.exports = {place:'Milestones and epics',states:[
   levels('all milestones','milestones'),
   levels('finished milestones are open','milestones',press('milestones-finished')),
   levels('no milestones yet','milestones',undefined,{milestones:[]}),
-  levels('a milestone','milestones',press('milestone-m1')),
-  levels('a milestone without tasks','milestones',press('milestone-m3')),
-  levels('tasks without a milestone','milestones',press('loose')),
+  levels('a milestone','milestones',press('open-milestone-m1')),
+  levels('a milestone shows its tasks','milestones',press('milestone-m1')),
+  levels('a milestone without tasks is open','milestones',press('milestone-m3')),
+  levels('keys open and close a milestone','milestones',async ({key}) => {
+    for (const arrow of ['ArrowRight','ArrowLeft','ArrowRight']) await key(arrow,'.tasks-view [data-key=milestone-m1]');
+  }),
+  levels('a task shows what it is about','all',press('row-SHOP-7')),
+  {...levels('the text of a task does not come','all',press('row-SHOP-7')),world:{host:{taskAnswer:{steps:[],status:200,tasks:TASKS,milestones:MILESTONES},fullTasks:{}}}},
+  levels('a milestone without tasks','milestones',press('open-milestone-m3')),
+  levels('tasks without a milestone','milestones',press('open-loose')),
+  levels('tasks without a milestone below their row','milestones',press('loose')),
   levels('epics in the list','all'),
-  levels('finished tasks of an epic are open','all',press('epic-SHOP-10-done')),
-  levels('an epic is closed','all',press('epic-SHOP-10')),
+  levels('finished tasks of an epic are open','all',press('fold-SHOP-10-done')),
+  levels('an epic is closed','all',press('row-SHOP-10')),
   levels('search names the epic','all',({type}) => type('.tasks-view .tasks-filter input','bad connection')),
   levels('the graph','graph'),
   levels('an epic of the graph is open','graph',stage => stage.key('ArrowRight',card('SHOP-10'))),
   levels('an epic of the graph is closed again','graph',async ({key}) => {
     for (const arrow of ['ArrowRight','ArrowLeft']) await key(arrow,card('SHOP-10'));
   }),
+  levels('a task of the graph is open','graph',press('row-SHOP-7')),
+  levels('a milestone of the graph is closed','graph',press('milestone-m1')),
   levels('tasks without an epic are open in the graph','graph',press('row-loose-none'),{tasks:[...TASKS,...['8','9','11'].map(number => task('SHOP-' + number,'Pack order ' + number,'next'))]}),
   levels('only what waits in the graph','graph',press('linked'),{tasks:TASKS.map(one => one.number === 'SHOP-7' ? {...one,waits_for:['SHOP-4']} : one)}),
   levels('nothing waits in the graph','graph',press('linked'),{tasks:withoutLinks}),
@@ -60,7 +70,7 @@ module.exports = {place:'Milestones and epics',states:[
     for (const key of ['=','-','0','-','a','Control+0']) await stage.key(key,GRAPH);
   }),
   levels('the mouse shows what waits for a task','graph',async stage => {
-    await press('fold-SHOP-10')(stage);
+    await press('row-SHOP-10')(stage);
     await stage.hover(card('SHOP-4'));
   }),
   levels('a card is in the hand','graph',stage => stage.drag(card('SHOP-10'),[[.3,.8],[.3,1.2],[.4,1.9]],true)),
@@ -70,14 +80,14 @@ module.exports = {place:'Milestones and epics',states:[
     await press('tidy')(stage);
   }),
   levels('menu of a card','graph',stage => stage.pressRight(card('SHOP-7'))),
-  levels('page of an epic','all',press('row-SHOP-10')),
+  levels('page of an epic','all',press('open-SHOP-10')),
   levels('from a task up to its epic','all',async stage => {
-    await press('row-SHOP-4')(stage);
+    await press('open-SHOP-4')(stage);
     await stage.press('.tasks-view .breadcrumbs button[title^="Epic: "]');
     await stage.see(['.tasks-view .task-title',PAYMENTS.parent.title]);
   }),
   levels('from a task up to its milestone and back','all',async stage => {
-    await press('row-SHOP-4')(stage);
+    await press('open-SHOP-4')(stage);
     await stage.press('.tasks-view .breadcrumbs button[title^="Milestone: "]');
     await press('back')(stage);
     await stage.see(['.tasks-view .task-title','A retry never charges a card twice']);

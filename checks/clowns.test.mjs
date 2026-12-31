@@ -8,7 +8,7 @@ const FACE = 'face of Circus',OWN = 'picture of the user';
 
 /** Circus Core with one clown. core.away: it does not run. core.meets(run): once, right before the next change. */
 function createCore() {
-  const core = {sent:[],away:false,clowns:new Map([['pip',{id:'pip',version:1,name:'Pip',agent:'pi',session:null,model:null,level:null,icon:FACE,color:'Blue',chosen:false,archived:false,closed_projects:[],personal_memory:true}]]),
+  const core = {sent:[],away:false,clowns:new Map([['pip',{id:'pip',version:1,name:'Pip',agent:'pi',session:null,model:null,level:null,icon:FACE,color:'Blue',chosen:false,archived:false}]]),
     change(id, changes) {
       const clown = core.clowns.get(id);
       core.clowns.set(id,{...clown,...changes,version:clown.version + 1});
@@ -59,6 +59,24 @@ test('what the user changes in the row reaches the record',async () => {
   const {name,session,model,archived,chosen} = core.clowns.get('pip');
   assert.deepEqual({name,session,model,archived,chosen},{name:'Pepe',session:'s1',model:'m1',archived:true,chosen:false});
   assert.equal(core.sent.length,1);
+});
+test('the project of a clown follows its row, and an older Circus Core never hears of it',async () => {
+  const core = createCore(),{row,client,faults} = createWindow(core);
+  await client.read();
+  assert.equal(client.hasProjects(),false);
+  row.project = 'shop';
+  client.tell();
+  await settle();
+  assert.deepEqual([core.sent,faults],[[],[]]);
+  Object.assign(core.clowns.get('pip'),{project:'shop',version:2});
+  assert.deepEqual(await client.read(),[],'this window knows the clown');
+  assert.equal(client.hasProjects(),true);
+  row.project = 'web';
+  client.tell();
+  await settle();
+  assert.equal(core.clowns.get('pip').project,'web');
+  core.clowns.set('ada',{...core.clowns.get('pip'),id:'ada',name:'Ada'});
+  assert.deepEqual((await client.read()).map(({id}) => id),['ada'],'an agent made this one');
 });
 test('only a picture of the user keeps the clown from a new one',async () => {
   const core = createCore(),{row,client} = createWindow(core);
@@ -147,23 +165,6 @@ test('a change and a deletion without a connection are told when Circus Core is 
   await client.read();
   assert.equal(core.clowns.size,0);
   assert.deepEqual(faults,[]);
-});
-test('the user closes and opens projects for a clown, also in two windows at once',async () => {
-  const core = createCore(),windows = [createWindow(core),createWindow(core)],[one,two] = windows.map(({client}) => client);
-  for (const client of [one,two]) await client.read();
-  await Promise.all([one.see('pip',{project:'diary',isOpen:false}),one.see('pip',{project:'taxes',isOpen:false}),one.see('pip',{isOpen:false})]);
-  await two.see('pip',{project:'letters',isOpen:false});
-  await one.see('pip',{project:'taxes',isOpen:true});
-  const {closed_projects,personal_memory} = core.clowns.get('pip');
-  assert.deepEqual({closed_projects,personal_memory},{closed_projects:['diary','letters'],personal_memory:false});
-  const {length} = core.sent;
-  await one.see('pip',{project:'diary',isOpen:false});
-  assert.equal(core.sent.length,length,'it is closed already');
-  core.away = true;
-  await assert.rejects(one.see('pip',{isOpen:true}),/does not run/);
-  core.away = false;
-  await one.see('pip',{isOpen:true});
-  assert.equal(core.clowns.get('pip').personal_memory,true,'a failure does not stop the next change');
 });
 test('a clown that was deleted without Circus Core stays deleted in the next window',async () => {
   const core = createCore(),deleted = {ids:[]},{client} = createWindow(core,{},deleted);

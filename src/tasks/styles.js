@@ -1,5 +1,5 @@
 // Only the layout. The cards, rows, buttons and menus have the styles of the kit.
-module.exports = require('cards').css + require('chat-button').css + require('find-field') + `
+module.exports = require('cards').css + require('chat-button').css + require('goto-button').css + require('find-field') + `
 .tasks-view {outline:none;font:var(--font-body);color:var(--text)}
 .tasks-view [hidden][hidden] {display:none}
 /* An open text needs no first line of it on the right. */
@@ -89,8 +89,12 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .tasks-page .task-row>.task-label {display:flex;flex:1 1 0;align-items:center;gap:2px}
 .tasks-page .task-label>span:first-child {flex:0 1 auto}
 .tasks-page .task-label .num {flex:none}
-.tasks-page .task-label>.epic-fold {display:grid;flex:none;place-items:center;width:24px;height:28px;border-radius:6px;overflow:visible}
-.task-label>.epic-fold:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+/* An open row has its whole title. */
+.tasks-page .task-row[aria-expanded=true] {height:auto;padding-block:8px;text-align:left}
+.tasks-page .task-row[aria-expanded=true] .task-label>span:first-child {white-space:normal;overflow-wrap:anywhere}
+.row-arrow {display:inline-grid;flex:none;place-items:center;width:16px;height:16px;margin-left:4px;vertical-align:middle}
+.tasks-page .task-label>.row-arrow.row-arrow {flex:none;overflow:visible}
+.row-arrow>.chevron {display:block;line-height:0}
 .tasks-page .task-row>small {display:flex;align-items:center;gap:6px}
 .tasks-page .task-row>.task-progress {display:grid;flex:none;grid-template-columns:16px 48px 52px;align-items:center;gap:6px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
 .task-progress>.work-bar {grid-column:2}
@@ -100,10 +104,18 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .work-bar i {height:100%;background:#22918b}
 .work-bar i+i {opacity:.4}
 .tasks-page .is-late {color:var(--err)}
-.epic {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.row-fold {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .task-links .epic-done {padding-left:0}
 .task-links .steps-done>summary {padding:6px 8px;gap:8px}
-.epic-parts {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-left:24px}
+.task-peek {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 12px 12px;color:var(--text)}
+.task-peek>p {margin:0;color:var(--ink-secondary)}
+/* The height of eight lines. */
+.peek-part {max-height:150px;overflow:hidden}
+.peek-part.is-cut {mask-image:linear-gradient(to top,transparent,black 40px)}
+.peek-part .md {margin:0;padding:0;font:var(--font-body);color:inherit}
+.peek-part .md>:first-child {margin-top:0}
+.peek-part .md>:last-child {margin-bottom:0}
+.row-inside {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-left:24px}
 .epic-done {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:4px}
 .task-place {min-width:0}
 .task-place>.breadcrumbs {min-width:0;margin:0 -8px 0 -4px}
@@ -114,7 +126,9 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 }
 /* The titles are the content of a narrow list, so the number stands over its bar. The arrow tells which row is an epic. */
 @container (max-width:380px) {
-  .epic-parts {margin-left:12px}
+  .row-inside {margin-left:12px}
+  .tasks-page .task-row.task-row {height:auto;padding-block:8px;text-align:left}
+  .tasks-page .task-row:not([aria-expanded=true]) .task-label>span:first-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
   .tasks-page .task-row>.task-progress {grid-template-columns:52px;gap:3px}
   .tasks-page .task-progress>:is(svg,.ico) {display:none}
   .task-progress>.work-bar {grid-area:2/1}
@@ -141,18 +155,19 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .graph-milestone .graph-title {font-weight:600}
 .is-far .graph-milestone .graph-top {display:none}
 .is-far .graph-milestone .graph-title {font:var(--font-large);font-weight:600;line-height:26px;-webkit-line-clamp:3}
+.is-far .graph-line:has(>.goto-button) .graph-milestone .graph-title {padding-right:20px}
 .graph-belongs {fill:none;stroke:color-mix(in srgb,var(--ink-secondary) 45%,transparent);stroke-width:1.25}
-.graph-line>* {grid-area:1/1}
+.graph-line>:not(.task-peek) {grid-area:1/1}
 .graph-line>.chat-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3;--plate-x:0px;--plate-y:0px}
+.graph-line>.goto-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3}
+.graph-line:has(>.chat-button)>.goto-button {margin-right:35px}
+.graph-line>.task-peek {grid-area:2/1;z-index:2;margin-top:-8px;padding:4px 10px 10px;border-radius:0 0 8px 8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px #0002}
+.graph-line:has(>.task-peek)>.graph-task {border-radius:8px 8px 0 0}
 .graph-line>.chat-button .harness {display:block;width:16px;height:16px}
-.graph-line:has(>.chat-button) .graph-top {padding-right:28px}
+.graph-top {padding-right:26px}
+.graph-line:has(>.chat-button) .graph-top {padding-right:56px}
 .graph-line:has(>[aria-current=true])>.graph-task {background:var(--chosen);color:var(--chosen-ink)}
-.graph-title.has-fold {display:block}
 .graph-end {white-space:nowrap}
-.graph-fold {display:inline-grid;place-items:center;width:20px;height:16px;margin-left:2px;border-radius:5px;vertical-align:middle}
-.graph-fold>.chevron,.graph-fold svg {display:block}
-.graph-fold>.chevron {line-height:0}
-.graph-fold:hover {background:color-mix(in srgb,var(--text) 9%,transparent)}
 .graph-task {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;box-sizing:border-box;width:100%;min-height:72px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px #0002;color:var(--text);font:var(--font-body);text-align:left;cursor:pointer}
 .graph-task:hover,.graph-task.lit {box-shadow:0 0 0 1.5px var(--accent)}
 .graph-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:1px}

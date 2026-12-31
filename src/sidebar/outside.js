@@ -2,7 +2,7 @@
 // because the window of the user did that already.
 const PLACE = ['folder','machine','model','level','session','fork','choice','named','terminals'];
 const treeFields = {
-  project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',personal_memory:'personalMemory',lastLaunch:'lastLaunch'},
+  project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',lastLaunch:'lastLaunch'},
   chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown',source:'source',recall:'recall'}
 };
 // What the code of the sidebar expects where a row has no value.

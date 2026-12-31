@@ -4,9 +4,9 @@ const {KINDS,WHATS,LINK,dayOf,dateOf,clockOf,nearDayOf} = require('memory/words'
 const {createCard} = require('cards');
 const {createBreadcrumbs} = require('breadcrumbs');
 
-/** go(place). places: see memory/places.js. source(by, number): shows where this chat changed the record. permission(): the switch of the personal part. */
-module.exports = function createPages({chat,client,places,go,source,permission,needs}) {
-  const {to,PERSONAL} = places,{icon} = needs;
+/** go(place). places: see memory/places.js. source(by, number): shows where this chat changed the record. */
+module.exports = function createPages({chat,client,places,go,source,needs}) {
+  const {to,GLOBAL,CLOWNS} = places,{icon} = needs;
   const line = (className, ...inside) => create('p',{className},...inside);
   const link = (text, title, press) => button('memory-link',text,title,press);
   /** A row that leads to a place: its name, a text below it and a note on the right. Without `press` it only tells. */
@@ -71,13 +71,13 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
     }))) : [line('memory-quiet','No agent stored anything yet. Ask one to remember something.')]];
   }
   function scope({scope:id}) {
-    const isPersonal = id === PERSONAL,own = places.scopes().find(scope => scope.id === id),catalogs = places.catalogsOf(id);
-    const about = isPersonal ? 'What is true about you in each project. An agent reads it only where you permit it.'
-      : own?.isClown ? 'What this clown stores for itself. Only you and this clown can read it.'
-      : own?.isPrivate ? 'This project is private, so only its own agents read these records. The menu of the project in the sidebar changes this.' : 'The agents of this project write here. Agents of other projects can read it.';
-    return [heading(places.nameOf(id),own?.icon ?? icon('folder')),line('memory-quiet',about),...isPersonal ? permission() : [],
+    const own = places.scopes().find(scope => scope.id === id),catalogs = places.catalogsOf(id);
+    const about = id === GLOBAL ? 'What is useful in every project. All agents read this.'
+      : id === CLOWNS ? 'The clowns in no project share these records. Other agents do not read them.'
+      : own?.isPrivate ? 'This project is private, so only its own agents read these records. The menu of the project in the sidebar changes this.' : 'The agents of this project write here. Agents of unrelated projects do not read it.';
+    return [heading(places.nameOf(id),own?.icon ?? icon('folder')),line('memory-quiet',about),
       ...catalogs.length ? catalogs.map(catalog => lead({sign:icon('folder'),name:catalog.name,text:catalog.description,note:String(places.recordsOf(catalog.id).length),title:'Open this catalog',press:() => go(to.catalog(catalog))}))
-        : [line('memory-quiet',isPersonal ? 'Nothing about you yet.' : 'No records yet. Ask an agent to remember something.')]];
+        : [line('memory-quiet','No records yet. Ask an agent to remember something.')]];
   }
   function catalog({catalog:id}) {
     const own = client().catalog(id),records = places.recordsOf(id);
@@ -105,7 +105,7 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
     actions.add('minibtn','Delete','No agent finds it any more. You can undo this',() => client().remove(found));
     const who = whoIs(from),facts = line('memory-quiet',`m${number} · ${KINDS[kind]} · ${dateOf(date)} · from `,from && (isHere(from) || needs.chatOf(from)) ? link(who.name,isHere(from) ? 'Show where the agent stored it' : `Open the chat “${who.name}”`,() => source(from,number)) : who.name);
     const near = client().records().filter(one => one.number !== number && linksOf(one).includes(number));
-    return [...head,line('memory-summary',summary),...found.text ? [textOf(found)] : [],facts,...own && places.scopeOf(own) === PERSONAL ? permission() : [],actions.fault,actions.row,
+    return [...head,line('memory-summary',summary),...found.text ? [textOf(found)] : [],facts,actions.fault,actions.row,
       ...near.length ? [cardOf('Records that link here','links',near.map(recordRow))] : [],history];
   }
   const pages = {recent,scope,catalog,record};

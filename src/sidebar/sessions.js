@@ -266,12 +266,9 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    withSession,sessionOf:chat => shell.sessionOf(chat),openStep,privateProjects,personalMemory,chooseRecall,iconOf:markerOf,clownLook(id) {
+    withSession,sessionOf:chat => shell.sessionOf(chat),openStep,privateProjects,allProjects,chooseRecall,iconOf:markerOf,clownLook(id) {
       const clown = everyClown().find(item => item.clown === id),icon = knownIcon(clown?.appearance?.icon);
       return clown && (icon ? {icon:libraryIcons.get(icon) ?? icon,color:clown.appearance.color} : clownFaces.appearanceOf(clown.harness,clownFaces.looks[0]));
-    },clownIcon:id => {
-      const clown = everyClown().find(item => item.clown === id);
-      return clown && chatIcon(clown);
     },history:keptHistory,
     /** The ID of a row in Circus Core. */
     sharedId:coreIdOf,

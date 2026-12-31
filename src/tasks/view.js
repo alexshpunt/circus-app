@@ -8,6 +8,7 @@ const createList = require('tasks/list');
 const createPage = require('tasks/page');
 const createMilestones = require('tasks/milestones');
 const createGraph = require('tasks/graph');
+const createFolds = require('tasks/folds');
 const {createTaskFilter} = require('tasks/filter');
 const {STATUSES} = require('tasks/words');
 const TEXTS = ['description','state','findings','deviations','verification'];
@@ -33,7 +34,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   const menu = createRowMenu({root:document.body,name:'task-menu'});
   // folds: the cards that the user opened or closed. view: one of VIEWS. milestone: the ID of the one that is open. task: the
   // number of another task that lies over the view. graph: see tasks/graph.js. trail: the places before it, {view, milestone, task, scroll}.
-  const ui = {view:'mine',milestone:null,task:null,trail:[],folds:new Map(),scroll:0};
+  const ui = {view:'mine',milestone:null,task:null,trail:[],folds:createFolds(),scroll:0};
 
   // The project whose tasks the view shows, when it came along from another chat, see panels/held.js.
   let scope;
@@ -60,7 +61,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   function rowMenu(task, place, row) {
     const holder = holderOf(task);
     menu.open([{head:task.number + ' ' + task.title,icon:needs.icon('task')},
-      {name:'Open',icon:needs.icon('show'),key:'Enter',run:() => openTask(task.number)},
+      {name:'Open',icon:needs.icon('show'),run:() => openTask(task.number)},
       ...holder?.open && !holder.isHere ? [{name:'Go to the chat ' + holder.name,icon:needs.icon('window'),run:holder.open}] : [],
       ...isFree(task) ? [{name:'Start work',icon:needs.icon('newChat'),run:() => needs.start(task)}] : [],
       {name:'Copy number and title',icon:needs.textIcon('copy'),run:() => needs.copy(task.number + ': ' + task.title)}],
@@ -222,7 +223,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
     },
     put({trail,folds,graph:look,words,scope:next,...place}, isHome) {
       go(place,trail);
-      ui.folds = new Map(folds);
+      ui.folds = createFolds(folds);
       Object.assign(ui.graph,look);
       filter.setWords(words);
       scope = isHome ? undefined : next;

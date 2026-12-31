@@ -3,7 +3,7 @@ const AGENTS = ['claude','codex','pi','opencode'].map(id => ({id,program:null,ve
 const installed = (ids = ['claude','codex','pi'], more = {}) => ({list:AGENTS.map(agent => ids.includes(agent.id) ? {...agent,program:'/home/ada/bin/' + agent.id,version:'1.2.3',...more[agent.id]} : agent)});
 const small = model => ({model,effort:'low',prompt:null});
 const SETTINGS = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
-  personal_memory_without_project:true,profiles:[]};
+  profiles:[]};
 const OLD = {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
 const PROMPT = 'Write one short line about the finished work below, as the heading of its steps.\nSay what came out of it, not how it was done.';
 const hostWith = more => ({installs:installed(),keptSettings:SETTINGS,told:{defaultPrompt:PROMPT},...more});

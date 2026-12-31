@@ -36,7 +36,7 @@ const sampleShelf=window.frameElement?parent.runner:window;
 // Nothing in the app.
 const sampleMemory=()=>sampleShelf.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
 const settingsStep=(...args)=>appSettings.step(...args);
-const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
+const memorySettings=require('memory/settings')({source:settingsSource,Pop,esc,toast,
   ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
 const mcpSamples=!host.agents&&(sampleShelf.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const mcpServers=require('mcp/client')(mcpSamples||{
@@ -785,22 +785,8 @@ if(panels&&(cfg.synthetic||real)){
   // A private project makes all projects inside it private.
   const isPrivate=place=>!!place&&(!!place.private||isPrivate(place.parent));
   const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:isPrivate(place)});
-  const alone=()=>settingsSource.settings()?.personal_memory_without_project;
-  const access={
-    here(){
-      const [home]=around(),giver=home&&projects()?.personalMemory.giverOf(home),isFar=!samples&&!!machineOf();
-      if(isFar||item()?.clown)return {by:'Circus',canChange:false};
-      return home?{by:giver?.name,isOwn:giver===home,name:home.name,canChange:alone()!==undefined}:{by:alone()?'Settings':undefined,isOwn:true,name:'chats without a project',canChange:alone()!==undefined};
-    },
-    allowHere(isOn){
-      const [home]=around();
-      if(!home)return memorySettings.allowAlone(isOn);
-      projects().personalMemory.allow(home.id,isOn);
-    },
-    openSettings:()=>appSettings.open('memory'),watch:run=>settingsSource.watch(run)
-  };
   chatMemory=require('memory/index')({
-    shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,esc,toast,markdown:drawAnswer,access,entries:extensions.answerEntries,showPlace,
+    shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,esc,toast,markdown:drawAnswer,openSettings:()=>appSettings.open('memory'),entries:extensions.answerEntries,showPlace,
     repaint:()=>extensions.emit('entries'),agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
     chatOf({agent,session}){
       const found=samples?projects()?.chats().find(({name})=>name===session):projects()?.withSession({agent,session,machine:machineOf()});
@@ -814,7 +800,7 @@ if(panels&&(cfg.synthetic||real)){
     chat(){
       return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,
         projects:around().map(describe),
-        allProjects:()=>projects()?.personalMemory.all().map(({project})=>describe(project))??[],clownIcon:id=>projects()?.clownIcon(id)};
+        allProjects:()=>projects()?.allProjects().map(describe)??[]};
     },
     isHidden:()=>!!window.frameElement?.hidden
   });

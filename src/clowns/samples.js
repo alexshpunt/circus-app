@@ -66,7 +66,7 @@ module.exports = ({changed,tell}) => {
     }
     const {task,...about} = method === 'PATCH' ? body.changes : body,known = clowns.get(id);
     const clown = known ? {...known,...about,version:known.version + 1}
-      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,closed_projects:[],personal_memory:true,built_in,...about};
+      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,project:null,works_in:null,built_in,...about};
     clowns.set(clown.id,clown);
     if (!known) {
       if (!built_in) addRoutines(clown);

@@ -30,7 +30,7 @@ const groupBy = name => async stage => {
   await stage.press(['.pop-row,[role=menuitem],[role=menuitemradio]',name]);
 };
 const openTask = number => async ({press,see}) => {
-  await press(`.tasks-view [data-key="row-${number}"]`);
+  await press(`.tasks-view [data-key="open-${number}"]`);
   await see('.tasks-view .task-title');
 };
 const menuOf = number => async stage => {

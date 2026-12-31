@@ -38,7 +38,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   // What the machine knows about the folder of the chat.
   let folder, place;
   const viewer = viewers.create({root,isHome:true,changed:drawHead,looked,restore,
-    isShown:() => root.isConnected && panels.currentPane() === root.id,
+    isShown:() => root.isConnected && panels.shows(root.id),
     bring({file}) {
       tree.choose(file);
       tree.mark(file);
@@ -59,6 +59,9 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   filters.connect(() => {
     tree.readFilters();
     drawHead();
+    // A list can identify a restored script after Files has already shown its text.
+    const doc = viewer.current();
+    if (doc?.kind && doc.kind !== 'added' && filters.lookOf(doc.name)) viewer.look();
   },({name}) => {
     openView();
     tree.filterBy(name);

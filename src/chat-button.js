@@ -13,11 +13,11 @@ const chatButton = (chat, {press,key} = {}) => {
   return button;
 };
 
-/** A row, and the button over its right end. The row keeps the place of the button free, also without a chat. */
-const chatLine = (row, button) => {
+/** A row, and its buttons over its right end: the way to its page, and then the chat. The row keeps both places free, also when one is empty. */
+const chatLine = (row, button, go) => {
   const line = document.createElement('div');
-  line.className = 'chat-line';
-  line.append(row,...button ? [button] : []);
+  line.className = 'chat-line' + (go === undefined ? '' : ' has-goto');
+  line.append(row,...go ? [go] : [],...button ? [button] : []);
   return line;
 };
 
@@ -25,6 +25,8 @@ const css = `
 .chat-line {display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
 .chat-line>* {grid-area:1/1}
 .chat-line.chat-line.chat-line>:first-child {min-width:0;padding-right:40px}
+.chat-line.has-goto.has-goto.has-goto>:first-child {padding-right:68px}
+.chat-line>.goto-button {justify-self:end;margin-right:35px}
 .chat-line>.chat-button {justify-self:end;margin-right:5px;--plate-x:0px;--plate-y:0px}
 .chat-line>.chat-button .harness {display:block;width:16px;height:16px}
 /* The chat on the screen, as in the sidebar. */

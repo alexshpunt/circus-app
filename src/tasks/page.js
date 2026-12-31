@@ -93,7 +93,7 @@ module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,ne
     if (!links.length) return [];
     const made = card('links','Linked tasks','links',String(links.length));
     made.element.classList.add('task-links');
-    made.body.append(...links.map(({kind,...task}) => list.rowOf(task,STATUSES[task.status].icon,{link:kind})));
+    made.body.append(...links.map(({kind,...task}) => list.linkOf(task,kind)));
     return [made.element];
   }
   function logCard({log}) {

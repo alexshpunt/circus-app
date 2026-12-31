@@ -8,7 +8,7 @@ const run = (id, ago, state, text, more) => ({id,agent:'pi',session:null,started
 const POST = [run('p1',2,'done','The tax office wants the form until Friday.',{important:true}),run('p2',26,'done','Nothing important.'),run('p3',50,'failed','The mail server did not answer.')];
 const some = () => [routine('post','Morning post',{runs:POST}),routine('inbox','Clean the inbox',{when:HOURLY,next:Date.now() + HOUR / 2,runs:Array.from({length:8},(_, n) => run('i' + n,n + 1,'done','Nothing new.'))}),
   routine('walk','Remind me of the dentist',{when:{kind:'once',date:new Date(Date.now() + 3 * DAY).toISOString().slice(0,10),time:'09:30'},next:Date.now() + 3 * DAY}),routine('photos','Sort the photos',{paused:'user',next:null})];
-const record = {id:'mail',version:1,name:'Post clown',folder:'/home/ada/.circus/clowns/mail',agent:'pi',session:'mail',model:null,level:null,archived:false,icon:null,color:null,closed_projects:[],personal_memory:true};
+const record = {id:'mail',version:1,name:'Post clown',folder:'/home/ada/.circus/clowns/mail',agent:'pi',session:'mail',model:null,level:null,archived:false,icon:null,color:null};
 const world = (routines, more, about) => ({selected:'mail',list:[newChat(),project('Family',[project('Taxes',[],{private:true})],{private:true}),chat('retry','Payment retries'),
   chat('mail','Post clown','pi',{clown:'mail',folder:record.folder,appearance:{icon:'Mail',color:'Coral'},parked:!!about?.archived})],
   host:{answerCore:core({clowns:[{...record,...about}],routines,more}),told:{helpers:[],closed:[],done:[]}}});
@@ -64,19 +64,5 @@ module.exports = {place:'Routines of a clown',states:[
     const own = world(some());
     return {...own,talks:{mail:[{from_user:true,text:'Look after my letters.',time:new Date(Date.now() - DAY).toISOString()},{from_user:false,text:'I read them each morning.',time:new Date(Date.now() - DAY + 9000).toISOString()}]},
       host:{...own.host,keptEntries:{mail:[result('p1','done',{important:true,text:'The **tax office** wants the form until Friday.'}),result('p2','done'),result('p3','failed',{text:'The mail server did not answer.'}),result('p4','waiting',{text:'May I delete the old letters?'})]}}};
-  },open:({see}) => see(['button','Open the routine Morning post'])},
-  ...[['What a clown sees'],['Clown without the personal memory and a project',{personal_memory:false,closed_projects:['project-Family']}],['What a clown sees was not stored',undefined,true]].map(([name,about,fails]) => ({name,
-    world() {
-      return world([],({op,request}) => window.isFull && op === 'list' && request.path.startsWith('/clowns') && request.method !== 'GET' ? {result:{status:500,body:{error:'The disk is full'}}} : undefined,about);
-    },
-    async open({press,see}) {
-      await press(['button','Settings of this chat']);
-      await see(['.clown-projects','Family']);
-      if (!fails) return;
-      // The window writes this fault to the console too, which is right here.
-      for (const {contentWindow} of document.querySelectorAll('iframe')) contentWindow.console.error = () => {};
-      window.isFull = true;
-      await press('.clown-sight input');
-      await see(['.clown-sight .is-bad','The disk is full']);
-    }}))
+  },open:({see}) => see(['button','Open the routine Morning post'])}
 ]};

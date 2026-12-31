@@ -1,15 +1,16 @@
 // Keeps the records of the clowns in Circus Core and their rows in the list equal. A clown is a record with an ordinary chat.
 //
-// The row tells its name, its session, its model and whether it is in the archive, because only the windows change them. The
+// The row tells its name, its session, its model, its project and whether it is in the archive, because only the windows change them. The
 // look has two sides: the user changes it in a window, and the clown draws an icon for itself through Circus Core.
 
-const OWN = ['name','agent','session','model','level','archived'],LOOK = ['icon','color'];
+const OWN = ['name','agent','session','model','level','archived','project'],LOOK = ['icon','color'];
 const PATH = '/clowns';
 const isOther = (row, record, key) => (row[key] ?? null) !== (record[key] ?? null);
 
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
- * rows(): the clowns of this window: [{id, name, agent, session, model, level, archived, icon, color}], id: that of the record.
+ * rows(): the clowns of this window: [{id, name, agent, session, model, level, archived, project, icon, color}], id: that of the record.
+ *   project: its row in Circus Core, or undefined above the projects.
  * show(id, {icon, color}): the clown has another look now.
  * isChosen(icon): the user took this icon, so the clown must not change it.
  * deleted: {read(), write(ids)}: the clowns that the user deleted and that Circus Core still has, also for the next window.
@@ -48,6 +49,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   }
   const showLook = ({id,icon,color}) => show(id,{icon:icon ?? undefined,color:color ?? undefined});
   const hasReplacedIcon = (row, record) => !record.chosen && isOther(row,record,'icon') && isChosen(row.icon ?? '') && !!replaced.get(row.id)?.has(row.icon);
+  /** Resolves with the clowns that this window did not know. */
   async function read() {
     let found;
     try {
@@ -56,14 +58,17 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       if (error.status !== 404) throw error;
       // A Circus Core from before the clowns.
       isHere = false;
-      return changed();
+      changed();
+      return [];
     }
     isHere = true;
+    const fresh = found.filter(({id}) => !records.has(id) && !doomed.has(id));
     for (const id of records.keys()) if (!found.some(record => record.id === id)) records.delete(id);
     for (const record of found) take(record);
     changed();
     await Promise.all([...doomed].map(remove));
     tell();
+    return fresh;
   }
   function isOutdated(row, key) {
     const late = outdated.get(row.id);
@@ -78,7 +83,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       row = {...row,icon:record.icon,color:record.color};
     }
     // A row does not know its session and its model before its chat starts.
-    const own = OWN.filter(key => row[key] !== undefined && !isOutdated(row,key) && isOther(row,record,key));
+    const own = OWN.filter(key => row[key] !== undefined && key in record && !isOutdated(row,key) && isOther(row,record,key));
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
     return 'icon' in changes ? {...changes,chosen:!!row.icon && isChosen(row.icon)} : changes;
   }
@@ -120,18 +125,6 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   function expire() {
     for (const row of rows()) for (const key of OWN) isOutdated(row,key);
   }
-  let seeing = Promise.resolve();
-  /**
-   * The user opens or closes a private project or the personal memory for the clown. project: the ID of its row in Circus
-   * Core. Rejects with the reason.
-   */
-  function see(id, {project,isOpen}) {
-    // One after the other, because each change starts from the list of the one before it.
-    const change = seeing.then(() => store(id,({closed_projects:closed}) => project === undefined ? {personal_memory:isOpen}
-      : closed.includes(project) !== isOpen ? {} : {closed_projects:isOpen ? closed.filter(one => one !== project) : [...closed,project]}));
-    seeing = change.catch(() => {});
-    return change.finally(changed);
-  }
   function doom(id, isDoomed) {
     doomed[isDoomed ? 'add' : 'delete'](id);
     deleted.write([...doomed]);
@@ -149,7 +142,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,expire,see,remove,isHere:() => isHere,records:() => [...records.values()].filter(({id}) => !doomed.has(id)),
+  return {read,tell,expire,remove,isHere:() => isHere,
+    /** Whether a clown can be in a project. An older Circus Core knows only clowns above them. */
+    hasProjects:() => isHere && [...records.values()].every(record => 'project' in record),
+    records:() => [...records.values()].filter(({id}) => !doomed.has(id)),
     /** Makes the clown that comes with Circus under this key, or gives the one that is there. Nothing with a Circus Core from before these clowns. */
     async createBuiltIn(key, about) {
       try {
