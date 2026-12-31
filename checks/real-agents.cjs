@@ -515,6 +515,8 @@ const scenarios = {
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');
+    // The button shows under the pointer. The focus of the new row can be gone already.
+    await tree.locator('.row',{hasText:'Garden'}).first().hover();
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
     // Before that, the field of the chat on the screen would get the text.
     await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
