@@ -61,6 +61,38 @@ async function checkSight(app, named, choose, shot) {
   await close();
   await named('Coco').locator('.primary').click();
 }
+/** The clown that comes with Circus greets the user, goes into the archive and comes back. */
+async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
+  await named('Ringmaster').waitFor();
+  assert.equal(await panel.locator('.children .row').count(),1);
+  await named('Ringmaster').locator('.primary').click();
+  await app.getByRole('heading',{name:'Hi! I am Ringmaster.'}).waitFor();
+  await app.locator('#clownWords').getByText('I know how Circus works.',{exact:false}).waitFor();
+  for (const id of ['#machine','#folder','#openSession']) assert.equal(await app.locator(id).isVisible(),false,id);
+  await shot(page,'guide');
+  await named('Ringmaster').click({button:'right'});
+  const menu = app.locator('.sidebar-menu.show');
+  await menu.getByRole('menuitem',{name:'Archive',exact:true}).waitFor();
+  assert.equal(await menu.getByRole('menuitem',{name:'Delete',exact:true}).count(),0,'it comes with Circus');
+  await page.keyboard.press('Escape');
+  await named('Ringmaster').locator('.primary').press('F2');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Bob');
+  await page.keyboard.press('Enter');
+  await choose(named('Bob'),'Archive');
+  await panel.waitFor({state:'hidden'});
+  await create.click();
+  await dialog.getByText('Knows Circus and answers your questions about it').waitFor();
+  await shot(page,'guide-away');
+  await dialog.getByRole('button',{name:'Bring Back'}).click();
+  await named('Bob').waitFor();
+  await app.getByRole('heading',{name:'Hi! I am Bob.'}).waitFor();
+  await create.click();
+  assert.equal(await dialog.getByRole('button',{name:'Bring Back'}).count(),0);
+  await page.keyboard.press('Escape');
+  await choose(named('Bob'),'Archive');
+  await panel.waitFor({state:'hidden'});
+}
 async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');
   const rows = panel.locator('.children .row'),named = name => rows.filter({has:page.locator('.name').getByText(name,{exact:true})});
@@ -72,6 +104,7 @@ async function check(page) {
   const iconOf = name => named(name).locator('.primary img').first().getAttribute('src');
   await tree.waitFor();
   await followOperations(page);
+  await checkGuide(page,{app,tree,panel,dialog,named,choose,create});
 
   // Without a clown there is only the button in the header.
   await create.waitFor();

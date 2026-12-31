@@ -479,6 +479,8 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
+- **A new user finds one clown there,** the guide, which knows Circus. [Its definition](../src/clowns/built-in.js) comes with Circus: name, look, task and greeting. The greeting is a fixed text in the empty chat, so it costs nothing until the user writes.
+- **The guide comes once.** The user can put it away with **Archive** and has no Delete for it. **New clown** brings it back with its chat, its name and its look. An update never brings it back and never changes what the user chose.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
 - **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
 - **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.
