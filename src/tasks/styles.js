@@ -90,7 +90,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-page .task-label>span:first-child {flex:0 1 auto}
 .tasks-page .task-label .num {flex:none}
 .row-arrow {display:inline-grid;flex:none;place-items:center;width:16px;height:16px;margin-left:4px;vertical-align:middle}
-.tasks-page .view-row .row-arrow {overflow:visible}
+.tasks-page .task-label>.row-arrow.row-arrow {flex:none;overflow:visible}
 .row-arrow>.chevron {display:block;line-height:0}
 .tasks-page .task-row>small {display:flex;align-items:center;gap:6px}
 .tasks-page .task-row>.task-progress {display:grid;flex:none;grid-template-columns:16px 48px 52px;align-items:center;gap:6px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}

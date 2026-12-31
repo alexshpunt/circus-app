@@ -116,14 +116,14 @@ async function check(page) {
   // A task without parts tells what it is about: its text has a cap, and its steps follow. It stays open after a page and a restart.
   await row('DEV-14').click();
   const peek = tab.locator('.task-peek');
-  await peek.locator('.task-steps').waitFor();
+  await peek.locator('.task-steps').last().waitFor();
   assert.ok((await peek.boundingBox()).height < 340);
   await even();
   await shot(page,'peek');
   await open('DEV-14');
   await titled('A retry never charges a card twice');
   await back.click();
-  await peek.locator('.task-steps').waitFor();
+  await peek.locator('.task-steps').last().waitFor();
   assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('circus.task-folds')).some(([key,isOpen]) => key === 'fold-DEV-14' && isOpen)));
   await row('DEV-14').click();
   assert.ok(await peek.isHidden());

@@ -148,7 +148,7 @@ async function checkPrototype(page) {
   await card('Linked tasks').waitFor();
   assert.deepEqual(await names(),['Description','To-do','Linked tasks','Log'],'an empty section does not show');
   await tab.locator('[data-key="link-DEV-14"]').click();
-  await tab.locator('.task-peek .task-steps').waitFor();
+  await tab.locator('.task-peek .task-steps').last().waitFor();
   await openTask('link-DEV-14');
   await card('State').waitFor();
   await page.keyboard.press('Escape');

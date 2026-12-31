@@ -44,7 +44,7 @@ module.exports = {place:'Milestones and epics',states:[
     for (const arrow of ['ArrowRight','ArrowLeft','ArrowRight']) await key(arrow,'.tasks-view [data-key=milestone-m1]');
   }),
   levels('a task shows what it is about','all',press('row-SHOP-7')),
-  levels('the mouse shows the way to a page','all',stage => stage.hover(card('SHOP-7'))),
+  {...levels('the text of a task does not come','all',press('row-SHOP-7')),world:{host:{taskAnswer:{steps:[],status:200,tasks:TASKS,milestones:MILESTONES},fullTasks:{},answerList:({path}) => path === '/tasks/SHOP-7' ? {status:500,body:{error:'The database is locked'}} : undefined}}},
   levels('a milestone without tasks','milestones',press('open-milestone-m3')),
   levels('tasks without a milestone','milestones',press('open-loose')),
   levels('tasks without a milestone below their row','milestones',press('loose')),
