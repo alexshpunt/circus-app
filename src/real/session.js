@@ -324,6 +324,8 @@ const extensions=require('extensions/index')({
     /** The HTML of a row as in the page of a new tab: {name, icon, facts}. */
     row:row=>require('panels/new-tab').rowHtml(row,composerIcon),
     markdown:draftEditor.render,
+    /** The row of a message that came from outside of the turn, and the start of its text, see message/from-agent.js. */
+    messageRow:require('message/from-agent').rowHtml,startOf:require('message/from-agent').startOf,
     /**
      * A text of the agent, drawn as an answer in the chat is. place: {machine, folder} of its chat, when it is another one.
      * open({path, line}): shows a file that a link names. A text in the chat needs none.
@@ -506,7 +508,7 @@ function showReal(){
 // the whole time of the page, so such a chat draws all of them when it comes to the front or when its agent stops.
 let isBehind=false;
 const isOutOfSight=()=>!!window.frameElement?.hidden;
-function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront()}
+function comeToFront(){if(isBehind)showReal();chatTasks?.comeToFront();chatMemory?.comeToFront()}
 const planRows=require('plan/rows')({element:$('plans'),icon:composerIcon,draw:text=>drawAnswer(text)});
 const progressOf=require('plan/progress');
 let agentPlans=[],wasRunning=false,oldSteps='';
@@ -619,5 +621,5 @@ function saveReal(){
   cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
   host.save(window,cfg);
   // The session can be new.
-  chatTasks?.moved();
+  chatTasks?.moved();chatMemory?.moved();
 }

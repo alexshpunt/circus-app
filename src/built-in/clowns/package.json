@@ -1,0 +1,22 @@
+{
+  "name": "clowns",
+  "private": true,
+  "circus": {
+    "name": "clowns",
+    "title": "Clown routines",
+    "extensions": [
+      "./index.js"
+    ],
+    "window": "./window.js"
+  },
+  "files": [
+    "index.js",
+    "window.js",
+    "tab.js",
+    "views.js",
+    "page.js",
+    "result.js",
+    "dom.js",
+    "styles.js"
+  ]
+}

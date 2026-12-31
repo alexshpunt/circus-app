@@ -1,0 +1,257 @@
+// The tab Memory: the tree, the page of a record, the ways through it, delete and undo, the rows in the answers and the
+// permission for the personal part.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const {openView} = require('./lib/panel.cjs');
+const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const uneven = require('./lib/gaps.cjs');
+
+const PROTOTYPE = pathToFileURL('prototype.html').href + '#projects';
+const errors = [],shots = process.env.SHOTS;
+async function shot(page, name) {
+  if (!shots) return;
+  const places = [page,appOf(page)];
+  for (const [look,theme] of [['dark','ink'],['light','paper']]) {
+    await Promise.all(places.map(place => place.locator('html').first().evaluate((root, theme) => {root.dataset.theme = theme},theme)));
+    await page.waitForTimeout(300);
+    await page.screenshot({path:`${shots}/memory-${name}-${look}.png`});
+  }
+}
+/** The parts of the page that a check uses. */
+function partsOf(page) {
+  const app = appOf(page),tab = app.locator('#docMemory'),content = tab.locator('.memory-page'),tree = tab.locator('.file-tree');
+  return {
+    app,tab,content,tree,
+    title:text => content.locator('.memory-title').getByText(text,{exact:true}),
+    row:name => tree.locator('.tree-row').filter({has:page.locator('bdi').getByText(name,{exact:true})}),
+    lead:text => content.locator('.memory-row').filter({hasText:text}),
+    press:name => content.getByRole('button',{name,exact:true}),
+    note:number => app.locator(`[data-memory="${number}"]`),
+    write:(number, changes, chat) => page.evaluate(([number,changes,chat]) => window.runner.sampleMemory.write(number,changes,chat),[number,changes,chat]),
+    async open(name) {
+      await app.locator('#projects .row').filter({has:page.locator('.name').getByText(name,{exact:true})}).first().locator('.primary').click();
+      await app.locator('#paneTitle').filter({hasText:name}).waitFor();
+    }
+  };
+}
+const isEven = async app => assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[]);
+
+/** The tree next to the page. */
+async function checkWide(page) {
+  const {app,tab,content,tree,title,row,lead,press,open} = partsOf(page);
+  await app.locator('#projects').waitFor();
+  await open('Website');
+  await openView(app,'Memory');
+  await row('Pricing').waitFor();
+  assert.equal(await tab.locator('.review-head').isVisible(),false,'the tree alone has no way back');
+  assert.equal(await tree.locator('.pop-filter').isVisible(),false);
+  await isEven(app);
+  await shot(page,'tree');
+
+  // A record with a link, and with its history.
+  await row('Pricing').click();
+  await title('Pricing').waitFor();
+  await row('Trial').click();
+  await title('Trial').waitFor();
+  assert.equal(await tree.isVisible(),true);
+  assert.equal(await press('Delete').count(),1);
+  assert.equal(await content.locator('input,textarea,select').count(),0,'a record has no fields');
+  await lead('Corrected by this chat').filter({hasText:'Before: The trial asks for a card at the start'}).waitFor();
+  await lead('Yearly price').waitFor();
+  await isEven(app);
+  await shot(page,'record');
+  await content.locator('.memory-text .memory-link').getByText('Trial offers').click();
+  await title('Trial offers').waitFor();
+  await page.keyboard.press('Escape');
+  await title('Trial').waitFor();
+
+  // A folder has a page. Home leads to the tree from each place, with the folders as they were.
+  await row('Payments').click();
+  await title('Payments').waitFor();
+  await lead('Retries').click();
+  await title('Retries').waitFor();
+  await tab.locator('[data-home]').click();
+  await content.waitFor({state:'hidden'});
+  assert.equal(await row('Retries').isVisible(),true,'the open folder stays open');
+  assert.equal(await tab.locator('.review-head').isVisible(),false);
+
+  // The last changes by day.
+  await row('Recent changes').click();
+  await title('Recent changes').waitFor();
+  assert.deepEqual((await content.locator('.card-name').allTextContents()).slice(0,2),['Today','Yesterday']);
+  await isEven(app);
+  await shot(page,'recent');
+
+  // Behind another tab it takes no clicks.
+  await openView(app,'Files');
+  await tab.waitFor({state:'hidden'});
+  await openView(app,'Memory');
+
+  // A press on the chat of a change opens it.
+  await row('Retries').click();
+  await lead('Added by Backend').click();
+  await app.locator('#paneTitle').filter({hasText:'Backend'}).waitFor();
+}
+
+/** Delete, undo, a fault, an agent that was faster, and the rows in the answer. */
+async function checkChanges(page) {
+  const {app,tab,content,title,row,press,note,write,open} = partsOf(page);
+  const setCore = facts => page.evaluate(facts => {Object.assign(window.runner.sampleMemory,facts)},facts);
+  await app.locator('#projects').waitFor();
+  await open('Website');
+  const first = note(1);
+  await first.filter({hasText:'Remembered'}).filter({hasText:'Development / Pricing'}).waitFor();
+  await first.locator('summary').click();
+  await shot(page,'note');
+  await first.getByRole('button',{name:'Show in Memory'}).click();
+  await title('Yearly price').waitFor();
+
+  await setCore({writes:500});
+  await press('Delete').click();
+  await content.getByText('Circus Core did not answer.').waitFor();
+  await shot(page,'fault');
+  await press('Delete').click();
+  await content.getByText('Deleted. No agent finds it any more.').waitFor();
+  assert.equal(await row('Yearly price').count(),0);
+  assert.equal(await press('Undo').evaluate(element => element === document.activeElement),true,'Undo takes the place of Delete');
+  await first.getByText('The record changed again after this.').waitFor();
+  await shot(page,'deleted');
+  await content.locator('.memory-row.is-plain').filter({hasText:'Deleted by you'}).waitFor();
+  await press('Undo').click();
+  await press('Delete').waitFor();
+  await row('Yearly price').waitFor();
+
+  // What an agent does shows at once, in the page and in its chat.
+  const {number} = await write(null,{catalog:'Development/Releases',name:'Changelog',summary:'The changelog is for customers'},'Website');
+  await row('Changelog').waitFor({state:'attached'});
+  const added = note(number).first();
+  await added.filter({hasText:'Development / Releases'}).waitFor();
+  await added.locator('summary').click();
+  await added.getByRole('button',{name:'Undo'}).click();
+  await added.filter({hasText:'Not remembered'}).waitFor();
+  assert.equal(await row('Changelog').count(),0);
+  await added.getByRole('button',{name:'Do it again'}).click();
+  await added.locator('strong').getByText('Remembered',{exact:true}).waitFor();
+  await row('Changelog').waitFor({state:'attached'});
+  await added.getByRole('button',{name:'Undo'}).waitFor();
+
+  // The user decided about an older version.
+  await setCore({delay:600});
+  await press('Delete').click();
+  await write(1,{summary:'The yearly price is the first one'},'Backend');
+  await content.getByText('An agent changed this record first.').waitFor();
+  await setCore({delay:0});
+  await content.locator('.memory-summary').getByText('The yearly price is the first one').waitFor();
+}
+
+/** The panel has no room for the tree next to the page. */
+async function checkNarrow(page) {
+  const {app,tab,content,tree,title,row,lead,open} = partsOf(page);
+  await app.locator('#projects').waitFor();
+  await open('Website');
+  await openView(app,'Memory');
+  await row('Pricing').click();
+  assert.equal(await content.isVisible(),false,'a press on a folder only folds it');
+  await row('Yearly price').click();
+  await title('Yearly price').waitFor();
+  assert.equal(await tree.isVisible(),false);
+  await isEven(app);
+  await shot(page,'narrow-record');
+  await lead('Added by this chat').click();
+  await tab.locator('[data-back]').click();
+  await row('Yearly price').waitFor();
+  assert.equal(await row('Yearly price').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
+  await shot(page,'narrow-tree');
+}
+
+/** Who reads the personal part. */
+async function checkPermission(page) {
+  const {app,content,title,row,press,open} = partsOf(page);
+  await app.locator('#projects').waitFor();
+  await open('Website');
+  await openView(app,'Memory');
+  await row('Personal').filter({hasText:'Not for this chat'}).click();
+  await title('Personal').waitFor();
+  const allow = content.getByRole('checkbox',{name:'Agents in Development can read these'});
+  await allow.check();
+  await row('Personal').filter({hasNotText:'Not for this chat'}).waitFor();
+  assert.equal(await allow.evaluate(element => element === document.activeElement),true);
+  await shot(page,'personal');
+  await press('All projects').click();
+  const readers = app.locator('.memory-readers');
+  await readers.getByRole('checkbox',{name:'Development'}).waitFor();
+  assert.equal(await readers.getByRole('checkbox',{name:'Development'}).isChecked(),true);
+  assert.equal(await readers.getByRole('checkbox',{name:'Kitchen'}).isChecked(),false);
+  await shot(page,'settings');
+  await readers.getByRole('checkbox',{name:'Development'}).uncheck();
+  await page.keyboard.press('Escape');
+  await row('Personal').filter({hasText:'Not for this chat'}).waitFor();
+}
+
+/** The app: no records, a clown with a part of its own, a core that is too old and one with a fault. */
+async function checkApp(page) {
+  const {app,tab,content,tree,title,row,lead} = partsOf(page);
+  await openWithDisks(page,{disks:{'':createDisk('/home/ada/shop',{'readme.md':'# Shop'})},reply:'The shop runs.'});
+  await openChat(page,{title:'Shop',session:'shop',folder:'/home/ada/shop'});
+  await app.locator('#chat .reply').first().waitFor();
+  const tell = (...facts) => page.evaluate(facts => tellMemory(...facts),facts);
+  // The stand-in is not there yet when the page asks for the first time.
+  await tell({catalogs:[],records:[]});
+  await openView(app,'Memory');
+  await row('Personal').waitFor();
+  assert.deepEqual(await tree.locator('bdi').allTextContents(),['Recent changes','Personal']);
+  await shot(page,'empty');
+  await row('Recent changes').click();
+  await content.getByText('No agent stored anything yet').waitFor();
+
+  const clown = {id:'c1',name:'Bimbo',is_deleted:true},by = {agent:'pi',session:'gone'},time = new Date().toISOString();
+  const now = {catalog:'k1',name:'Jokes',summary:'The user likes short jokes',kind:'fact',date:'2026-12-30',text:'',is_deleted:false};
+  const lost = {...now,catalog:'k2',name:'Old joke'};
+  const step = {number:1,version:7,time,what:'added',by,now,before:null,place:{project:null,clown,catalog:'Humor'}};
+  await tell({catalogs:[{id:'k1',project:null,clown,name:'Humor',description:'What makes the user laugh'}],records:[{id:'r1',number:1,version:7,from:by,added:time,project:null,clown,...now}]},
+    [{...step,number:2,version:9,what:'deleted',now:{...lost,is_deleted:true},before:lost,place:{project:null,clown,catalog:'Puns'}},step]);
+  await lead('Old joke').filter({hasText:'Deleted in Bimbo (deleted) / Puns by a closed chat'}).click();
+  await title('Old joke').waitFor();
+  await row('Bimbo (deleted)').click();
+  await lead('What makes the user laugh').waitFor();
+  assert.equal(await content.locator('.memory-permission').count(),0);
+  await shot(page,'clown');
+
+  await tell({},[],404);
+  await tab.getByText('has no memory yet. It shows here after its update').waitFor();
+  await tell({},[],500);
+  await tab.getByText('The memory did not come: A fault').waitFor();
+  await shot(page,'failed');
+  await page.evaluate(() => {window.memoryAnswer = undefined});
+  await tab.getByRole('button',{name:'Try again'}).click();
+  await tree.waitFor();
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
+  try {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+      const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
+      page.setDefaultTimeout(10000);
+      page.on('pageerror',error => errors.push(error.stack ?? error.message));
+      if (address) await page.goto(address);
+      try {
+        await check(page);
+      } catch (error) {
+        if (shots) await page.screenshot({path:`${shots}/memory-failed-${check.name}.png`});
+        // The other parts are independent, and each of them can show a fault of its own.
+        faults.push(`${check.name}: ${error.stack}`);
+      }
+      await page.close();
+    }
+    assert.deepEqual([...faults,...errors],[]);
+    console.log('The tab shows the memory and its history, and the user takes a change back.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

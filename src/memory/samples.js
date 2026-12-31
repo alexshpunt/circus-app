@@ -1,0 +1,97 @@
+// An invented memory for the prototype, in the form in which Circus Core tells it. A sample project and a sample chat have
+// their names as IDs.
+const DAY = 24 * 60 * 60 * 1000;
+// {project: {catalog: what it holds}}. "personal" is the part of the user.
+const CATALOGS = {
+  Development:{Pricing:'Prices, plans and the trial, as the website shows them.',Payments:'How the backend charges, retries and checks the messages of the payment provider.',Releases:'When and how a new version goes out.'},
+  'Product launch':{Budget:'What the launch can cost, and who gets how much.',Competitors:'What other products offer, with the date when we looked.'},
+  Kitchen:{Materials:'What we chose for the kitchen, and why.'},
+  personal:{Appointments:'Dates that do not belong to one project.',Habits:'What the day looks like when it is a good one.',Books:'Ideas from books that are worth keeping.'}
+};
+// [project, catalog, name, chat, kind, days ago, summary, text]. The number of a record is its place in this list.
+const RECORDS = [
+  ['Development','Pricing','Yearly price','Website','decision',0,'The yearly price shows the monthly rate, with the amount due up front below it',
+    'The switch compares the two plans by their rate for one month. The amount that the customer pays today stands below it, in the same size as the rate.\n\n**Reason:** in the first draft people read the yearly amount as the price of one month.\n\nThe trial comes before the first payment, see [[m2]].'],
+  ['Development','Pricing','Trial','Website','decision',2,'The trial asks for no card','It runs for 14 days and then stops by itself. Do not add a field for a card to the first form.\n\nTwo competitors do the same: [[m8]].'],
+  ['Development','Pricing','Plan names','Website','decision',6,'The plans are Solo, Team and Studio','“Pro” is out: in the interviews nobody could say who it is for.'],
+  ['Development','Payments','Retries','Backend','lesson',5,'Every retry of a payment uses the same order ID','A new ID on a retry charged a test customer two times. The result of a payment is stored under its order ID before the request is acknowledged.'],
+  ['Development','Payments','Webhook secrets','Backend','fact',9,'The payment provider signs its webhooks with a different secret in the test mode, so a signature that fails on the preview server is usually not a fault in the code',
+    'The preview server reads the secret from its own environment and not from the shared file.\n\nCheck in this order:\n\n1. The mode in the header of the webhook.\n2. The secret of this mode on the server.\n3. The body: a proxy that formats the JSON again breaks the signature.\n\nA webhook can come two times. This is safe because of [[m4]].'],
+  ['Development','Releases','Release day','Release notes','decision',11,'New versions go out on Tuesday morning','Then the whole week is left for a fix.'],
+  ['Product launch','Budget','Launch limits','Budget','decision',3,'The launch has $2,000, and hosting stays at $100 or less','Design gets $900 and ads get $1,000. A larger amount for one part needs a smaller one for another part.'],
+  ['Product launch','Competitors','Trial offers','Competitor research','fact',4,'Two competitors offer a trial of 14 days without a card, and one offers 30 days with a card',''],
+  ['Kitchen','Materials','Countertop','Choose a countertop','decision',12,'The countertop is quartz with a matte finish','It needs no sealing. Hot pans go on a trivet next to the stove.'],
+  ['personal','Appointments','Tax appointment','Tax return','fact',1,'The tax appointment is on 14 January at 10:00','Bring the income statements, the receipts and the return of last year.'],
+  ['personal','Habits','Morning walks','Photo walk','fact',6,'Prefers walks in the morning, before the streets fill up',''],
+  ['personal','Books','Everyday things','Product name','reading',20,'“The Design of Everyday Things”: an error of a user is a fault of the design','Use this idea in the review of a form: first ask what the form let the user do wrong.']
+];
+// A correction after the record was stored: [number, chat, days ago, the summary before]
+const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Website',2,'Three competitors offer a trial of 14 days without a card']];
+
+/**
+ * chatOf(name): {agent, session} of a sample chat. For the checks: write(number, changes, by) is a change of an agent, and
+ * null as number makes a new record. `status` other than 200 is a fault of the next request that changes something, or of
+ * each one that reads. entries: {chat: [{id, time, data}]}, what the chats show.
+ */
+module.exports = function createSamples(chatOf) {
+  const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
+  const samples = {key:'samples',reads:200,writes:200,delay:0,entries:{}};
+  // As in Circus Core, a version tells only which one is newer.
+  let newest = 1000;
+  const tell = () => {for (const run of [...watchers]) run()};
+  for (const [project,all] of Object.entries(CATALOGS)) for (const [name,description] of Object.entries(all))
+    catalogs.push({id:project + '/' + name,project:project === 'personal' ? null : project,name,description});
+
+  function write(number, changes, {by = null,what,time = Date.now()} = {}) {
+    const old = records.get(number),own = old?.number ?? records.size + 1,before = old && old.now,now = {is_deleted:false,text:'',kind:'fact',date:new Date(time).toISOString().slice(0,10),...before,...changes};
+    const version = newest += 7;
+    records.set(own,{number:own,version,now,from:old ? old.from : by,added:old?.added ?? new Date(time).toISOString()});
+    steps.push({number:own,version,time:new Date(time).toISOString(),what:what ?? (!old ? 'added' : changes.is_deleted ? 'deleted' : changes.catalog && changes.catalog !== before.catalog ? 'moved' : 'corrected'),by,now,before:before ?? null});
+    return {number:own,version};
+  }
+  RECORDS.forEach(([project,catalog,name,chat,kind,days,summary,text], index) =>
+    write(null,{catalog:project + '/' + catalog,name,kind,summary,text},{by:chatOf(chat),time:Date.now() - days * DAY - index * 60000}));
+  for (const [number,chat,days,summary] of LATER) {
+    const {now} = records.get(number);
+    steps.find(step => step.number === number).now = {...now,summary};
+    records.get(number).now = {...now,summary};
+    write(number,{summary:now.summary},{by:chatOf(chat),time:Date.now() - days * DAY});
+  }
+  samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:records.get(1).version}}];
+
+  function answer(method, {pathname,searchParams}, body) {
+    if (method === 'GET') {
+      const sorted = steps.toSorted((a, b) => Date.parse(b.time) - Date.parse(a.time) || b.version - a.version),number = Number(searchParams.get('number'));
+      if (pathname === '/memory/steps') return sorted.filter(step => !number || step.number === number);
+      const shown = [...records.values()].filter(({now}) => !now.is_deleted).map(({now,...record}) => ({id:'r' + record.number,...record,...now,project:catalogs.find(({id}) => id === now.catalog).project}));
+      return {records:shown,catalogs:catalogs.filter(({id}) => shown.some(record => record.catalog === id))};
+    }
+    const {number,version} = body,made = steps.find(step => step.number === number && step.version === version);
+    if (pathname === '/memory/delete') write(number,{is_deleted:true},{what:'deleted'});
+    else write(number,made.before ?? {is_deleted:true},{what:'undone'});
+    setTimeout(tell);
+    return {id:'m' + number};
+  }
+  return Object.assign(samples,{
+    async ask({method,path,body}) {
+      if (samples.delay) await new Promise(resolve => setTimeout(resolve,samples.delay));
+      const kind = method === 'GET' ? 'reads' : 'writes',status = samples[kind];
+      if (kind === 'writes') samples.writes = 200;
+      if (status !== 200) return {status,body:{error:'Circus Core did not answer.'}};
+      if (method === 'POST' && records.get(body.number).version !== body.version) return {status:409,body:{error:'The record changed.'}};
+      return {status:200,body:structuredClone(answer(method,new URL(path,'http://samples'),body))};
+    },
+    watch(run) {
+      watchers.add(run);
+      return () => watchers.delete(run);
+    },
+    tell,
+    /** What the agent of a chat does, with the entry that its chat gets. */
+    write(number, changes, chat) {
+      const data = write(number,changes,{by:chatOf(chat)});
+      (samples.entries[chat] ??= []).push({id:'memory-' + data.number + '-' + data.version,time:Date.now(),data});
+      tell();
+      return data;
+    }
+  });
+};

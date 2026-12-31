@@ -11,7 +11,7 @@ function matchCodeSize(){
   if(Number.isFinite(ratio))document.documentElement.style.setProperty('--mono-size',13.2*ratio+'px');
 }
 document.fonts.load('13.2px RunnerMono').then(matchCodeSize,matchCodeSize);
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('work-group/filter').css+require('history/search-result').css+require('settings/history').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('work-group/filter').css+require('history/search-result').css+require('settings/history').css+require('memory/settings').css}));
 const stepFilter=require('work-group/filter')({area:$('activity'),turns:()=>turns??[],actionsOf:stepActions,hasFailed:actionFailed,toneOf:notice=>noticeWords(notice).tone,
   compactionsOf:compactEntries,open:options=>Pop.open(options),item:(...given)=>item(...given),
   older:{place:()=>real?.conversation.before,countFailed:()=>real.countFailed()},
@@ -140,8 +140,8 @@ function agentHtml(groups,turn,index){
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
     // The row of a message has its own time.
     const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
-    // The buttons belong to the finished reply, so a compaction or a notice after it stands below them.
-    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!hasOnlyNotices(part))+1;
+    // The buttons belong to the finished reply, so a compaction, a notice or a change of the system prompt after it stands below them.
+    const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!standsAlone(part,turn))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
@@ -166,8 +166,8 @@ $('main').addEventListener('click',event=>{
   if(b.hasAttribute('data-more'))return moreButton.press(b);
   if(b.hasAttribute('data-comment-call')){event.preventDefault();return contents.commentStep(b.closest('.call,.thought'))}
   const call=b.closest('.call');
-  // The text of a message has buttons of its own.
-  if(!call||call.matches('.hc'))return;
+  // The text of a message has buttons of its own, and so has a row that an extension draws.
+  if(!call?.dataset.j||call.matches('.hc'))return;
   event.preventDefault();
   const entry=turnOf(call.dataset.t).tools[call.dataset.j];
   const main=entry.source||entry.cmd||entry.path||describeStep(entry).target,output=stepOutput(entry)||call.querySelector('.tool-section:last-child pre .okc')?.parentElement.textContent||'';
@@ -184,7 +184,7 @@ $('main').addEventListener('toggle',event=>{
   const el=event.target;if(!el.isConnected)return;
   if(el.matches('.compact')&&el.open)return openCompactSummary(el);
   // A step opens only where the reader opened it. The other column stays as it was.
-  if(el.matches('.call')){
+  if(el.matches('.call[data-j]')){
     stepIn(turnOf(el.dataset.t),el.dataset.j)[el.id.startsWith('side-')?'sideOpen':'open']=el.open;
   }
 },true);

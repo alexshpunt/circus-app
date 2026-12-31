@@ -55,14 +55,16 @@ const ownColors = require('own-colors');
 function rowHtml(row,{composerIcon,fileFate,esc}) {
   const place = `role="treeitem" tabindex="-1" aria-level="${row.parents.length + 1}" style="--level:${row.parents.length}"`;
   if (row.all) return `<button class="tree-row" ${place}>${composerIcon('file')}<bdi>${esc(row.name)}</bdi></button>`;
-  if (row.folder) return `<button class="tree-row" ${place} aria-expanded="true" title="${esc(row.path)}">${composerIcon('folder')}<bdi>${esc(row.name)}</bdi>${chevron()}</button>`;
   const folder = row.within ? `<small>${esc(row.within)}</small>` : '';
-  return `<button class="tree-row" ${place} title="${esc(row.path)}">${fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
+  if (row.folder) return `<button class="tree-row" ${place} aria-expanded="true" title="${esc(row.title ?? row.path)}">${row.icon ?? composerIcon('folder')}<bdi>${esc(row.name)}</bdi>${chevron()}${folder}</button>`;
+  return `<button class="tree-row" ${place} title="${esc(row.title ?? row.path)}">${row.icon ? row.icon : fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
 }
 
 // `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
+// A row can bring its own `icon`, `title` and a note `within`. A folder with a `file` has a page, which
+// opens while opensFolders() says so.
 // With `source` the rows come from a disk (files/disk-tree.js): each folder when it opens, and a search as a list of its own.
-function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false}) {
+function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true}) {
   element.innerHTML = `<input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false">
     <div class="tree-rows" role="tree" aria-label="${label}"></div>
     <p class="tree-empty" hidden></p>`;
@@ -147,8 +149,8 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
   const rowOf = target => view().find(row => row.element === target.closest('.tree-row'));
   const focusRow = row => row?.element.focus();
   function showCounts() {
-    for (const {file,element:row} of view()) {
-      if (!file) continue;
+    for (const {file,folder,element:row} of view()) {
+      if (!file || folder) continue;
       const count = countOf(file), notes = row.lastElementChild;
       notes.hidden = !count;
       notes.lastElementChild.textContent = count;
@@ -162,8 +164,14 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     if (!row) return;
     if (row.file) pressed = row;
     if (row.all) show();
+    // A folder with a page of its own: the first press shows the page, and the next one folds the folder.
+    else if (row.folder && row.file && opensFolders()) {
+      const isChosen = row.file === chosenFile;
+      if (!isChosen) show(row.file);
+      fold(row,isChosen ? !row.open : true);
+    }
     // A second click on the chosen file brings all files back. A double click is one click.
-    else if (row.file) event.detail > 1 || show(row.file === chosenFile && rows[0]?.all ? undefined : row.file);
+    else if (row.file && !row.folder) event.detail > 1 || show(row.file === chosenFile && rows[0]?.all ? undefined : row.file);
     else if (!query()) fold(row,!row.open);
   };
   element.onkeydown = event => {
@@ -218,8 +226,9 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
       if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
     },
     showCurrent:() => paint()?.element.scrollIntoView({block:'nearest'}),
-    focus() {
-      const row = paint() || view().find(({shown}) => shown);
+    /** file: its row gets the focus, or the folder that hides it. Without it, the current row. */
+    focus(file) {
+      const row = seen(file && rowFor(file)) || paint() || view().find(({shown}) => shown);
       row ? focusRow(row) : filter.focus();
     },
     counts(count) {

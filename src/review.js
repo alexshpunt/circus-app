@@ -51,7 +51,7 @@ window.demo={
   // stop then. Two motions of one icon also cost much more: the browser draws the whole page again for each frame.
   perform:paused=>agentTurn.perform(paused||!!window.demo.projects),
   simulateAgent:event=>agentTurn.simulate(event),
-  get tasks(){return chatTasks},
+  get tasks(){return chatTasks},get memory(){return chatMemory},
   // For the menu of the chat in the sidebar.
   stop,rename,resetName,toast,restart:()=>{if(!connecting)restart()},
   // Resolves when the agent is gone.

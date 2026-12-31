@@ -61,6 +61,19 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
 - **An older Circus Core has no tasks.** Then only the tab says so.
 
+### The memory of the agents
+
+The agents store in Circus Core what a later chat needs, with `hc memory` and without a question. So the user must see what they wrote and remove what is wrong. The side panel has the tab **Memory** for this.
+
+- **The tab is a tree:** the projects around the chat, the nearest first, then the personal part, each with its catalogs and records. It is the tree of **Files**. In a narrow panel a record opens in its place.
+- **The only button of a record is Delete.** The user asks an agent for each other change. Undo takes the place of the button after it, and a deleted record keeps its history.
+- **Home leads to the tree with one press**, from any depth, and the folders stay as they were. The arrow leads to the place before.
+- **Each change names its chat**, with the icon from the sidebar. A press opens the chat, or shows the place in this one.
+- **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
+- **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
+- **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **An older Circus Core has no memory.** Then only the tab says so.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
@@ -339,7 +352,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
 - **History can show only a kind of steps**: those that failed, that took over 10 seconds or that changed files, and what changed the context. The bar over the steps has the choice and says how many of them there are. A kind that is rare in a long chat needs older parts, so up to ten of them load at once, and more when the user scrolls up. For failed steps the host counts those that are not loaded.
 - **A search of the agent in the history is a step of its own**, "Searched history", with what it found, by chat. A press on a found step opens its chat at this place. A link `#step-<ID>` in an answer does the same, so the agent can prove what it says. A step opens in History, and a message in the chat. A chat that is in no row opens [as from the search](./search.md#all-chats), without a start of its agent.
-- **"System prompt changed" is a step at the time of the change**: the user sees which instruction file, tool or skill came, went or has another text, and opens it to the diff. An agent that suddenly works in another way often has another prompt. The agent does not tell it. The host compares the versions, and names what it could not read.
+- **"System prompt changed" is a step at the time of the change**: the user sees which instruction file, tool or skill came, went or has another text, and opens it to the diff. An agent that suddenly works in another way often has another prompt. The agent does not tell it. The host compares the versions, and names what it could not read. A change after the answer stands below it as a row of its own, because it is no work of the agent.
 - A small model can write one line about each finished block. The line says what the agent did. It does not say that the work succeeded, because the model can be wrong.
 - The chat opens at its end. It never plays its past again.
 - **While the agent restarts**, a small clown runs on his ball above the message field, with the name of the agent below him. The conversation makes room for him and stays readable. Nothing else in the chat tells about the restart.
@@ -462,6 +475,18 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
+
+### Routines
+
+A routine is work that a clown does by a schedule. The clown writes and changes it, as the user says in the chat. So nothing in the tab edits its words or its time.
+
+- **The tab Routines has two views.** The timeline shows the results since yesterday, now, and the next starts. **All routines** also has the paused ones. A routine that runs all day has one row for its quiet runs of a day.
+- **The page of a routine tells what it does** and has its last runs. The user can start it, turn it off and delete it there. It asks before it deletes, because nothing brings the routine back.
+- **A change by the clown is visible.** The page tells what the clown changed and why, with **Undo**. For a routine that the clown made without a request, it tells the reason.
+- **A result is one row in the chat of the clown.** It starts no turn, and its buttons open the run and the routine.
+- **A run that goes on, failed or waits has a row below the clown.** The row of a finished run goes, and the timeline still opens its chat.
+- **An important result lights up the clown** until the user looks at its chat. After three failures in a row the routine stops, and the clown needs the user.
+- **Archive asks first** if the clown has routines that start by themselves, because they do not start from the archive.
 
 ## Hidden
 

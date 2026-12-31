@@ -1,6 +1,7 @@
 // A message of another agent. It is a step of the work and never stands in the place of the user, see docs/design.md.
 const {harnessIcon} = require('agents/icon');
 const {chevron} = require('chevron');
+const actionIcon = require('action-icons');
 
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const START = 400;
@@ -9,13 +10,16 @@ const startOf = text => text.slice(0,START)
   .replace(/^\s*(?:```.*|[-*_]{3,}|[#>]+|[-*+]|\d+[.)])(?:\s+|$)/gm,'')
   .replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g,'$1').replace(/\*\*|__|`/g,'').replace(/\s+/g,' ').trim();
 
+// The same drawing can stand in a part of the page that is hidden, and its gradients show nothing then.
+const ownColors = (drawing, id) => drawing.replace(/(id="|url\(#)/g,`$1${id}-`);
+
 /**
- * The step. id: of the element. turn, step: its place. message: {t, name, word, bad, text}. agent: the ID of its agent,
- * for the icon. tip: the title of the row. buttons, body: HTML.
+ * The step. id: of the element. turn, step: its place. message: {t, name, word, bad, good, text}. agent: the ID of its agent,
+ * for the icon, or icon: a name of action-icons.js. tip: the title of the row. buttons, body: HTML.
  */
-function rowHtml({id,turn,step,message:{t,word,bad,text},name,agent,tip,buttons,body,open}) {
+function rowHtml({id,turn,step,message:{t,word,bad,good,text},name,agent,icon,tip,buttons,body,open}) {
   return `<details class="call hc" id="${id}" data-t="${turn}" data-j="${step}" ${open ? 'open' : ''}><summary title="${esc(tip)}">
-    <time>${esc(t)}</time><span class="sender">${harnessIcon(agent)}</span><strong>${esc(name)}</strong>${word ? `<span class="word ${bad ? 'bad' : ''}">${esc(word)}</span>` : ''}${chevron()}
+    <time>${esc(t)}</time><span class="sender">${icon ? ownColors(actionIcon(icon),id) : harnessIcon(agent)}</span><strong>${esc(name)}</strong>${word ? `<span class="word ${bad ? 'bad' : good ? 'good' : ''}">${esc(word)}</span>` : ''}${chevron()}
     <span class="argument">${esc(startOf(text))}</span><div class="call-actions">${buttons}</div></summary>
     <div class="call-content"><div class="hc-body md">${body}</div></div></details>`;
 }
@@ -43,4 +47,4 @@ function createAgentMessages({senders,messageOf,isTask,markdown,once,copy,icons}
   return {html,press};
 }
 
-module.exports = {createAgentMessages,rowHtml};
+module.exports = {createAgentMessages,rowHtml,startOf};

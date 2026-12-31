@@ -34,6 +34,7 @@ The bar opens under the header, on one line with the field of the sidebar, and t
 The user looks for a word that was on the screen some minutes ago, and does not remember in which tab. So one field searches everything that the panel can show, and not only the tab **Resources**.
 
 - **The tasks of the project are in it** with all their texts, also while the tab **Tasks** is closed. The groups of the tab in use come first.
+- **The records of the memory are in it** that the tab **Memory** of this chat shows, with their text.
 - **How it opens.** The magnifier in the row of tabs, or Ctrl+Shift+F with the focus in the panel. The list lies over the current tab and all panes. It is not a tab of its own, so Escape leads back to the same place.
 - **What it finds.** The open tabs and all terminals, also those that no tab shows now. Then the questions, pictures, files, quotes and links of the whole chat, also from the part that is not loaded. All words have to be in the name or in one line.
 - **What it does not find.** The text of a closed tab or of a file that no tab shows, and words in a picture or a film. A web page in the browser is read only while it runs.

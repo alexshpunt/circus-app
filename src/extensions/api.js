@@ -104,10 +104,10 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * A tab that shows several things in turn, such as one of many terminals, calls shows({id, name}) each time before it
      * draws one, and shows() for the content without a thing, such as the list. A comment then stays with its thing, and
      * the agent reads its name. id: a text that stays the same after a restart. open(id) runs when the user goes to such a
-     * comment, with undefined for the list. The content can come later.
+     * comment, with undefined for the list. The content can come later. bar: as in addTabs().
      */
     addTab(options) {
-      const {create} = addTabs({...options,reopen:() => options.open()}),tab = create({goTo:options.open});
+      const {create} = addTabs({...options,reopen:() => options.open()}),tab = create({goTo:options.open,bar:options.bar});
       if (webPages) keepPageComments(tab,options);
       return tab;
     },
