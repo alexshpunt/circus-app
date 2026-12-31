@@ -165,6 +165,21 @@ async function startApp(browser, settings, other) {
     throw error;
   }
   const {page,app,reload} = first;
+  // The window brings the commands of its extensions, such as hc voice, to Circus Core a moment after its start. All of them
+  // come at once. A scenario with another core does not wait, because that core can be too old for them.
+  for (const end = Date.now() + 30_000; !other?.core;) {
+    try {
+      await run(hc,['voice','--help'],{env});
+      break;
+    } catch (error) {
+      if (Date.now() < end) {
+        await page.waitForTimeout(100);
+        continue;
+      }
+      await close();
+      throw error;
+    }
+  }
   return {
     page,app,model,home,folder,reload,storage:first.storage,
     /** What Circus Core knows, to tell after a failure what became of the agents and of their entries. */
