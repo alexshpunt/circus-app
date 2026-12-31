@@ -164,13 +164,15 @@ function useVoice() {
   await row(inChat).getByText('No credit left').waitFor();
   await shot('failed');
   assert.equal((await prompts()).length,2,'a comment without its words went to the agent');
+  // The chat draws a new message a moment after the agent gets it. Until then the last turn is the one before.
+  const deaf = at('#chat .turn').nth(await at('#chat .turn').count());
   await row(inChat).getByRole('button',{name:'Try again'}).click();
   await inChat.waitFor({state:'hidden'});
   prompt = await prompted(3);
   assert.deepEqual(prompt.map(({type}) => type),['text']);
   assert.match(prompt[0].text,/Yearly[^]*\n\nLook at the errors first$/);
-  await at('#chat .turn').last().locator('.bubble audio').waitFor();
-  await at('#chat .turn').last().locator('.transcript em').getByText(WORDS).waitFor();
+  await deaf.locator('.bubble audio').waitFor();
+  await deaf.locator('.transcript em').getByText(WORDS).waitFor();
   await shot('deaf');
 
   // The message has two open questions. A recording alone has its sign in the text, a notice names the question of the chosen field,

@@ -225,7 +225,8 @@ const scenarios = {
   },
 
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload,agent}) {
-    const speech = await startSpeech();
+    // The first message must still sound when the second one comes, also on a slow machine. So its sound is long.
+    const speech = await startSpeech('',{'The mugs are packed.':60});
     try {
       model.answer('How many mugs?','There are twelve mugs.');
       await chat.open();
@@ -250,7 +251,8 @@ const scenarios = {
       await page.waitForTimeout(1500);
       assert.ok(await kept.evaluate(audio => audio.paused),'an old message speaks again');
       assert.equal(speech.asked.filter(text => text === 'The mugs are packed.').length,1,'a kept sound costs again');
-      await kept.evaluate(audio => audio.play());
+      // The next message must not wait for the end of this long sound.
+      await kept.evaluate(async audio => {await audio.play(); audio.pause()});
       // The voice begins before the agent has written the end of its command.
       const end = Promise.withResolvers(),before = speech.asked.length;
       model.answer('Look at the mugs',{run:['hc voice say "I look at them. ','One mug',end.promise]});
