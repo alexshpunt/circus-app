@@ -52,7 +52,7 @@ const appSettings=require('settings/index')({
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast,settingsStep}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);

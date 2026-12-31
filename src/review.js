@@ -39,7 +39,7 @@ const chatFind=panels&&require('chat-find')({
   searchAll:text=>window.demo.projects?.searchAll(text),restore:restoreChat
 });
 window.demo={
-  showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
+  showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update();paintClown()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
   ...(panels&&{setTextWidth:widths=>textWidth.set(widths)}),
   focusDraft:()=>draftEditor.focus(),showFound:id=>showFound(id),find:chatFind,panelFind:panels?.search,

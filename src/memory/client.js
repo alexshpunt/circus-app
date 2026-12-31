@@ -9,7 +9,7 @@ const GATHER_MS = 100,LIMIT = 1000;
 module.exports = function createMemoryClient({ask,watch}) {
   // catalogs also has those that lost their last record, because a deleted record still names its place.
   const listeners = new Set(),catalogs = new Map(),longer = new Map();
-  let filled = [],records = [],byNumber = new Map(),steps = [],state = 'waiting',error = '',round = 0,timer;
+  let filled = [],records = [],byNumber = new Map(),steps = [],state = 'waiting',error = '',round = 0,newest,timer;
   /** A step names its place, because a deleted record can be the last one of its catalog. */
   function keepPlaces(changes) {
     for (const {now,place} of changes) if (place && !catalogs.has(now.catalog)) catalogs.set(now.catalog,{...place,id:now.catalog,name:place.catalog,description:''});
@@ -22,11 +22,13 @@ module.exports = function createMemoryClient({ask,watch}) {
     if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `The memory answered ${answer.status}`),{status:answer.status});
     return answer.body;
   }
-  async function read() {
+  /** Resolves when the newest state is here, also when a later read overtakes this one. */
+  const read = () => newest = readOnce();
+  async function readOnce() {
     const mine = ++round;
     try {
       const [all,changes] = await Promise.all([request('GET','/memory'),request('GET','/memory/steps?limit=' + LIMIT)]);
-      if (mine !== round) return;
+      if (mine !== round) return newest;
       [filled,records,steps] = [all.catalogs,all.records,changes];
       for (const catalog of filled) catalogs.set(catalog.id,catalog);
       keepPlaces(steps);
@@ -34,7 +36,7 @@ module.exports = function createMemoryClient({ask,watch}) {
       longer.clear();
       [state,error] = ['here',''];
     } catch (fault) {
-      if (mine !== round) return;
+      if (mine !== round) return newest;
       // A Circus Core from before the memory. It becomes newer while the window is open.
       if (fault.status === 404) [filled,records,steps,byNumber,state,error] = [[],[],[],new Map(),'old',''];
       else [state,error] = [state === 'here' ? 'here' : 'failed',fault.message];

@@ -29,6 +29,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
       values:['line','stack'],get:sidebar.helperLook,set:sidebar.setHelperLook},
     {name:'sidebar.projects',title:'Projects in the sidebar',about:'How a folded project looks: line shows its active chats in a second line, name shows only its name.',
       values:['line','name'],get:sidebar.projectLook,set:sidebar.setProjectLook},
+    {name:'clown.figure',title:'Moving figure of a clown',about:'A clown stands in its chat as a moving figure and shows what it does.',values:['on','off'],get:sidebar.clownFigure,set:sidebar.setClownFigure},
     ...Object.entries(QUESTIONS).map(([key,[title]]) => toggle({name:'ask.' + key.replace(/[A-Z]/g,letter => '-' + letter.toLowerCase()),title,about:title + '. Off: Circus acts at once.',
       get:() => sidebar.asks(key),set:value => sidebar.setAsks(key,value)})),
     width('alone','Width of the text','The width of the text in a chat without its side panel.'),
