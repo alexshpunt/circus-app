@@ -135,10 +135,13 @@ const nextStart = async (circus, window) => {
   await window.close();
   return circus.openApp(profile);
 };
-const askMugs = async ({chat,model}) => {
+const listOf = ({page}) => page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body);
+/** Ends when Core has the chat too, so that a hard end after it loses only what the window kept. */
+const askMugs = async ({chat,model,page}) => {
   model.answer('How many mugs?','There are twelve mugs.');
   await chat.send('How many mugs?');
   await chat.answered('There are twelve mugs.');
+  await becomes(async () => (await listOf({page})).rows.some(({fields}) => fields.session && fields.name === 'How many mugs?'),true,'the row in Core');
 };
 const chatNames = async window => (await rowsIn(window.page)).filter(({kind,harness}) => kind === 'chat' && harness === 'pi').map(({name,archived}) => name + (archived ? ' (archived)' : ''));
 const hasMugs = ({app}) => app.locator('#chat .reply',{hasText:'There are twelve mugs.'}).waitFor();
@@ -200,7 +203,7 @@ const scenarios = {
     await select(next,name);
     await hasMugs(next);
     await next.page.waitForTimeout(1500);
-    const drafts = await next.page.evaluate(async () => (await runner.agents.on().list({method:'GET',path:'/list?after=0'})).body.parts.filter(({key,value}) => key === 'draft' && value).map(({value}) => value.text));
+    const drafts = (await listOf(next)).parts.filter(({key,value}) => key === 'draft' && value).map(({value}) => value.text);
     assert.deepEqual(drafts,['And the plates'],'the draft is there once');
   },
 
@@ -229,10 +232,12 @@ const scenarios = {
     await askMugs(circus);
     const [name] = await chatNames(circus);
     await chooseIn(rowOf(circus,name),'Archive');
-    // The window does not know yet that the agent of this new chat rests, so it asks.
-    await projects(circus.page).locator('.confirm').getByRole('button',{name:'Stop and archive'}).click();
+    // The window asks when it does not know yet that the agent of this new chat rests.
+    const confirm = projects(circus.page).locator('.confirm').getByRole('button',{name:'Stop and archive'});
+    await confirm.or(rowOf(circus,'New chat')).first().waitFor();
+    if (await confirm.isVisible()) await confirm.click();
     await becomes(() => chatNames(circus),[name + ' (archived)'],'the archive');
-    await circus.page.waitForTimeout(1500);
+    await becomes(async () => (await listOf(circus)).rows.some(({fields}) => fields.session && fields.archived),true,'the archive in Core');
     let next = await startAgain(circus,structuredClone(old));
     await becomes(() => chatNames(next),[name + ' (archived)'],'the archived chat');
     assert.equal(await next.app.locator('#chat .reply').count(),0,'the archived chat is on the screen');
