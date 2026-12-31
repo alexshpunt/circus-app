@@ -13,7 +13,7 @@ function historyHtml(groups,turn,index){
       const shown=work.memberIds.filter(id=>stepFilter.takes(stepIn(turn,id),id));
       return shown.length?bareNotices(shown.map(id=>stepHtml(turn,index,id,true)).join('')):'';
     }
-    if(hasOnlyNotices(work))return bareNotices(work.memberIds.map(id=>stepHtml(turn,index,id,true)).join(''));
+    if(standsAlone(work,turn))return bareNotices(work.memberIds.map(id=>stepHtml(turn,index,id,true)).join(''));
     const rows=stepRows(work,turn,index,id=>stepHtml(turn,index,id,true),true);
     const key=index+'-'+work.id;
     const live=isUnfinished(work,turn);
