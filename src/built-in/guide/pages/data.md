@@ -9,7 +9,7 @@ What leaves the computer:
 
 - The conversation goes to the provider of the model of each agent, as it does without Circus.
 - Small jobs, such as the summary lines, also go to a model.
-- If the user chose a model in **Settings → Memory**, each message, the answer before it and up to 100 summaries of records go to it. While the switch there or in the chat is off, nothing goes to it.
+- If the user chose a model in **Settings → Memory**, each message of the user, the answer before it and up to 100 summaries of records go to it. While the switch there or in the chat is off, nothing goes to it.
 - Recordings and spoken texts go to a voice service only if the user chose one. The models on this computer send nothing.
 - Tasks go to Linear only if the copy is on.
 - The scripts of the agents send data to the MCP servers that the user added. Their logins and secrets stay on the computer where the agents run.

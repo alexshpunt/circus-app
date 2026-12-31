@@ -81,4 +81,40 @@ module.exports = require('cards').css + require('find-field') + `
 .tasks-page .task-links>.card-body {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:0 4px 4px}
 .tasks-page .card-empty {margin:0}
 .tasks-view button:disabled {cursor:default}
+.tasks-page .milestone-row {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:4px 8px;height:auto;padding-block:8px;text-align:left}
+.tasks-page .milestone-row>.milestone-name {font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.tasks-page .milestone-row>small {max-width:none}
+.tasks-page .milestone-row>:is(.milestone-words,.milestone-count) {grid-column:2/-1}
+.milestone-words {overflow:hidden;color:var(--ink-secondary);text-overflow:ellipsis;white-space:nowrap}
+.milestone-count {display:flex;align-items:center;gap:8px;min-width:0;color:var(--ink-secondary);white-space:nowrap}
+.tasks-view .milestone-count>span:not(.work-bar) {flex:none}
+.milestone-count>span:nth-child(3) {margin-left:4px}
+.tasks-page .view-row>.has-epic {display:flex;align-items:center;gap:6px}
+.has-epic>:is(svg,.ico) {display:block;flex:none;width:16px;height:16px}
+.has-epic>.ico>svg {display:block;width:16px;height:16px}
+.has-epic>span:last-child {min-width:0;overflow:hidden;text-overflow:ellipsis}
+.view-row small>.work-bar {flex:none;width:48px}
+.work-bar {display:flex;flex:0 1 200px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
+.work-bar i {height:100%;background:#22918b}
+.work-bar i+i {opacity:.4}
+.tasks-page .is-late {color:var(--err)}
+.epic {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.epic-line {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px}
+.tasks-view .epic-fold.epic-fold {display:grid;place-items:center;width:28px;height:28px;min-height:0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;cursor:pointer}
+.tasks-view .epic-fold.epic-fold:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+.epic-fold:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
+.task-links .epic-done {padding-left:0}
+.task-links .steps-done>summary {padding:6px 8px;gap:8px}
+.epic-parts {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-left:24px}
+.epic-done {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:4px}
+.task-place {min-width:0}
+.task-place>.breadcrumbs {min-width:0;margin:0 -8px 0 -4px}
+.task-number {flex:none}
+/* The titles are the content of a narrow list. The icon still tells which agent works. */
+@container (max-width:380px) {
+  .view-row small>.work-bar {display:none}
+  .tasks-page .task-line>.task-agent {width:36px;justify-content:center}
+  .task-line>.task-agent>span:not(.ico,.harness) {display:none}
+  .epic-parts {margin-left:12px}
+}
 `;

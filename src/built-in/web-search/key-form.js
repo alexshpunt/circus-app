@@ -35,9 +35,9 @@ module.exports = function createKeyForm({esc}, {save,leave}) {
   box.oninput = () => say('');
   box.onclick = ({target}) => {if (target.closest('[data-do=cancel]')) close()};
   return {
-    box,
+    box,close,
     open(chosen) {
-      service = chosen;
+      service = {...chosen};
       const {name,keyPage,isReady} = service;
       box.innerHTML = `<h3>${esc(name)}</h3>
         <label class="settings-field"><span>Key</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>

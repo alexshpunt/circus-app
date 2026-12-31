@@ -65,8 +65,11 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
     resume();
     focusChat();
   }
+  function back() {
+    if (!current?.takeBack?.()) close();
+  }
   return {
-    close,focus,
+    close,back,focus,
     /** The chat leaves the screen. */
     leave() {
       if (hide(true)) shown(false);
@@ -104,22 +107,23 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
      * sidebar/icons.js. run() can answer {text, restore}: the sidebar says what happened, with Undo.
      * buttonsOf(ids): the buttons of a group while the field shows only these rows of it.
      * besidePanel: the page takes only the place of the chat, and the user can work in the side panel next to it.
-     * choose(id): the user chose a row, or the page opens without one and id is undefined. takeEscape(): returns true when the page used the key itself.
+     * choose(id): the user chose a row, or the page opens without one and id is undefined. takeEscape() and takeBack() return true
+     * when the page used Esc or Back itself.
      * opened(), closed(returns): the page came into view, or went away. A page that keeps the chat belongs to its chat: when
      * the window shows another chat or another page, returns is true, and the page opens again after that.
      */
-    add({id,title,rows,choose,takeEscape,opened,closed,besidePanel = false,landing}) {
-      const view = document.createElement('section'),head = document.createElement('header'),back = document.createElement('button');
+    add({id,title,rows,choose,takeEscape,takeBack,opened,closed,besidePanel = false,landing}) {
+      const view = document.createElement('section'),head = document.createElement('header'),button = document.createElement('button');
       Object.assign(view,{id,className:'window-page',hidden:true,tabIndex:-1});
       view.setAttribute('aria-label',title);
-      Object.assign(back,{className:'icon-button page-back',title:'Back to the chat (Esc)',innerHTML:backIcon,onclick:close});
-      back.setAttribute('aria-label','Back to the chat');
+      Object.assign(button,{className:'icon-button page-back',title:'Back to the chat (Esc)',innerHTML:backIcon,onclick:back});
+      button.setAttribute('aria-label','Back to the chat');
       head.className = 'pane-head page-head';
-      head.append(back);
+      head.append(button);
       view.append(head);
       const isBeside = besidePanel && !!panel();
       (isBeside ? document.getElementById('main') : document.body).append(view);
-      const page = {view,head,title,rows,choose,takeEscape,opened,closed,isBeside,landing,keepsChat:false},isOpen = () => current === page;
+      const page = {view,head,title,rows,choose,takeEscape,takeBack,opened,closed,isBeside,landing,keepsChat:false},isOpen = () => current === page;
       return {
         view,head,isOpen,
         open:keepFocus => open(page,keepFocus),

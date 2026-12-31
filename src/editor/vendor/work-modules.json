@@ -35,6 +35,15 @@
   "tasks/view": [
     "../../tasks/view.js"
   ],
+  "tasks/milestones": [
+    "../../tasks/milestones.js"
+  ],
+  "tasks/samples-many": [
+    "../../tasks/samples-many.js"
+  ],
+  "tasks/progress": [
+    "../../tasks/progress.js"
+  ],
   "tasks/filter": [
     "../../tasks/filter.js"
   ],

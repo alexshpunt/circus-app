@@ -14,6 +14,7 @@ const {openView} = require('./lib/panel.cjs');
   await openNative(page);
   const app = appOf(page),at = selector => app.locator(selector);
   const dots = at('#chatOptions'),menu = at('.chat-options');
+  const chosen = menu.locator('div:has(> h2)').filter({hasText:'Text width'}).locator('.button-plate').first().locator('[aria-pressed=true]');
   const shot = name => process.env.SHOTS && page.screenshot({path:`${process.env.SHOTS}/text-width-${name}.png`});
   const open = async name => {
     await at('#projects').getByTitle(new RegExp('^Open '+name+'( · |$)')).click();
@@ -50,7 +51,7 @@ const {openView} = require('./lib/panel.cjs');
 
   const wide = await width();
   await dots.click();
-  assert.deepEqual(await menu.locator('[aria-pressed=true]').allInnerTexts(),['Wide']);
+  assert.deepEqual(await chosen.allInnerTexts(),['Wide']);
   await menu.evaluate(node => Promise.all(node.getAnimations().map(({finished}) => finished)));
   await shot('menu');
   const ends = await menu.evaluate(node => node.getBoundingClientRect().right - document.getElementById('chatOptions').getBoundingClientRect().right);
@@ -99,7 +100,7 @@ const {openView} = require('./lib/panel.cjs');
     const {clientWidth,offsetWidth} = main.querySelector('#chat'),bar = offsetWidth - clientWidth;
     return {space:main.clientWidth,chat:offsetWidth - bar,bar,panel:parseFloat(main.style.getPropertyValue('--right-size'))};
   });
-  const pressed = () => menu.locator('.button-plate [aria-pressed=true]').first().innerText();
+  const pressed = () => chosen.innerText();
   const LINES = {Wide:1040,Medium:780,Narrow:520},INSETS = 66;
   await openView(app,'Files');
   await shot('panel');

@@ -6,7 +6,7 @@ const createRecall = require('memory/recall-settings');
  * projects(): {all(), allow(id, isOn)} of the sidebar, see sidebar/personal-memory.js. source: see settings/source.js.
  * ask(), Pop: see memory/recall-settings.js.
  */
-module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toast}) {
+module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toast,settingsStep}) {
   const box = create('div',{className:'settings-memory'});
   box.innerHTML = `<h2>Memory</h2>
     <p>Agents store what a later chat needs. You see the records of a chat in its side panel, under Memory.</p>
@@ -14,7 +14,7 @@ module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toas
     <p>They are about you and not about one project. An agent that reads a record sends its text to the service of its model.</p>
     <p class="nowhere">This needs a newer Circus Core.</p>
     <div class="memory-readers"></div>`;
-  const recall = createRecall({ask,esc,Pop,settings:source.settings,turn:isOn => change({memory_recall:isOn})});
+  const recall = createRecall({ask,esc,Pop,settingsStep,settings:source.settings,turn:isOn => change({memory_recall:isOn})});
   box.querySelector('p').after(recall.box);
   const readers = box.querySelector('.memory-readers'),alone = () => source.settings()?.personal_memory_without_project;
   const rowHtml = (id, name, {by,depth = 0}) => `<label class="settings-switch" style="--depth:${depth}"${by && by.id !== id ? ` title="${esc(by.name)} gives it to this project"` : ''}><input type="checkbox" data-reader="${esc(id)}" ${by ? 'checked' : ''} ${by && by.id !== id ? 'disabled' : ''}><span>${esc(name)}</span></label>`;

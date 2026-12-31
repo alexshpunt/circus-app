@@ -376,7 +376,8 @@ function enableProjects(owner,initial){
   };
   owner.openChat=open;
   owner.openStored=stored=>{
-    const known=owner.projects.find(item=>sessionOf(item)?.real?.session===stored.real.session);
+    // A chat without a session is always a new one, also when another one has none yet.
+    const session=stored.real?.session,known=session&&owner.projects.find(item=>sessionOf(item)?.real?.session===session);
     if(known)owner.projects.select(known);else owner.projects.add(stored);
   };
   owner.projects=api(owner).createProjects({initial,shell,restore,announce:news=>reviewBar?.showNews(news),lastLaunch:()=>runner.lastLaunch()});

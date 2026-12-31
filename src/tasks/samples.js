@@ -1,5 +1,6 @@
 // Invented tasks for the prototype, in the form in which Circus Core tells them. The chat Backend works on DEV-14. The
 // sessions of the sample chats are their names.
+const createMany = require('tasks/samples-many');
 const HOUR = 3600000;
 const ago = hours => new Date(Date.now() - hours * HOUR).toISOString();
 const steps = (...all) => all.map(([state,text], at) => ({number:at + 1,text,state}));
@@ -40,16 +41,36 @@ const createTasks = () => [
   task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null,shared_in:null})
 ];
 
-/** For the checks: `tasks`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. */
+/** For the checks: `tasks`, `milestones`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. An older Circus Core has no `milestones`. */
 module.exports = function createSamples() {
-  const watchers = new Set(),samples = {tasks:createTasks(),own:{Website:steps(['done','Match the switch with the brief'],['now','Shorten the text of the yearly plan'],['next','Take screenshots for the phone'])},status:200,
+  const many = createMany(task),few = createTasks(),used = new Set(few.map(({milestone}) => milestone));
+  const watchers = new Set(),samples = {tasks:few,milestones:many.milestones.filter(({name}) => used.has(name)),own:{Website:steps(['done','Match the switch with the brief'],['now','Shorten the text of the yearly plan'],['next','Take screenshots for the phone'])},status:200,
     copies:[{project:'Product launch',project_id:'Product launch',linear:'Launch',copies:true,rounds:{minutes:30,ended:ago(.2),fault:null},waits:3,refused:[]}]};
   const isOpen = ({status}) => ['working','next','backlog'].includes(status),find = number => samples.tasks.find(task => task.number === number);
   const linked = numbers => numbers.map(find).filter(Boolean).map(({number,title,status}) => ({number,title,status}));
-  const briefOf = ({description,state,findings,deviations,verification,version,todo,blocks,blocked_by:waits,related,log,is_yours,...brief}) => ({...brief,
+  const partsOf = number => samples.tasks.filter(({parent_number:up}) => up === number),counted = all => [all.filter(({status}) => status === 'done').length,all.filter(({status}) => status !== 'canceled').length];
+  // A task without a milestone counts for that of its epic.
+  const levelsOf = ({number,milestone:own,parent_number:up}) => {
+    if (!samples.milestones) return {};
+    const parent = find(up),milestone = own ?? parent?.milestone,id = samples.milestones.find(({name}) => name === milestone)?.id,parts = partsOf(number);
+    return {milestone,milestone_id:id,...!own && id ? {milestone_from:up} : {},
+      ...parent ? {parent:{number:up,title:parent.title,status:parent.status}} : {},...parts.length ? {parts:counted(parts)} : {}};
+  };
+  const milestonesNow = () => {
+    const own = Map.groupBy(samples.tasks.filter(({number}) => !partsOf(number).length),task => levelsOf(task).milestone_id);
+    return samples.milestones?.map(one => ({...one,tasks:counted(own.get(one.id) ?? []),working:(own.get(one.id) ?? []).filter(({status}) => status === 'working').length}));
+  };
+  const briefOf = ({description,state,findings,deviations,verification,version,todo,blocks,blocked_by:waits,related,log,is_yours,parent_number:up,...brief}) => ({...brief,...levelsOf({...brief,parent_number:up}),
     steps:[todo.filter(({state}) => state === 'done').length,todo.length],waits_for:waits.map(find).filter(task => task && isOpen(task)).map(({number}) => number)});
   const fullOf = task => ({...task,...briefOf(task),blocks:linked(task.blocks),blocked_by:linked(task.blocked_by),related:linked(task.related)});
   return Object.assign(samples,{
+    /** As many milestones, epics and tasks as a real project has after a few months. */
+    grow() {
+      samples.milestones = many.milestones;
+      samples.tasks.push(...many.tasks);
+      for (const number of ['DEV-14','DEV-15']) find(number).parent_number = 'DEV-41';
+      samples.changed();
+    },
     key:'samples',
     addressOf:async session => session,
     async ask({path,body,method}) {
@@ -72,7 +93,7 @@ module.exports = function createSamples() {
       }
       const url = new URL(path,'http://samples'),number = url.pathname.split('/')[2];
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
-      return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf))} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};
+      return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf)),milestones:structuredClone(milestonesNow())} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};
     },
     watch(run) {
       watchers.add(run);

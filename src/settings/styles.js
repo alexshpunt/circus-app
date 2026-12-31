@@ -1,13 +1,16 @@
 // The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
 module.exports = `${require('settings/examples').css}
+#settings .page-head.nested .page-back {display:grid}
+#settings .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .page-head .breadcrumbs {max-width:65%}
 /* The sidebar of the window has the sections. */
-.sections-outside #settings nav {display:none}
+.sections-outside #settings .settings-body>nav {display:none}
 .sections-outside .settings-body.settings-body {grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .settings-body {flex:1;min-height:0;display:grid;grid-template-columns:clamp(160px,24cqi,220px) minmax(0,1fr)}
-#settings nav {padding:12px 8px;border-right:1px solid var(--divider)}
-#settings nav h2 {margin:0;padding:0 8px 4px;font:var(--font-body);color:var(--muted)}
-#settings nav button+h2 {margin-top:12px}
-#settings nav button {width:100%;height:32px;font:inherit;text-align:left}
+#settings .settings-body>nav {padding:12px 8px;border-right:1px solid var(--divider)}
+#settings .settings-body>nav h2 {margin:0;padding:0 8px 4px;font:var(--font-body);color:var(--muted)}
+#settings .settings-body>nav button+h2 {margin-top:12px}
+#settings .settings-body>nav button {width:100%;height:32px;font:inherit;text-align:left}
 .settings-page {min-height:0;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding:20px 20px 32px}
 .settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
 .settings-page :is(h2,h3,p,ul) {margin:0}
@@ -63,9 +66,9 @@ module.exports = `${require('settings/examples').css}
 #settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
 @container (max-width:680px) {
   .settings-body {grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
-  #settings nav {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--divider)}
-  #settings nav h2,#settings nav button+h2 {margin:0;padding:0 4px}
-  #settings nav button {width:auto;white-space:nowrap}
+  #settings .settings-body>nav {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--divider)}
+  #settings .settings-body>nav h2,#settings .settings-body>nav button+h2 {margin:0;padding:0 4px}
+  #settings .settings-body>nav button {width:auto;white-space:nowrap}
 }
 @container (max-width:480px) {
   .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}

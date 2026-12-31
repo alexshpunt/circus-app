@@ -3,8 +3,8 @@ const {chevron} = require('chevron');
 const createAddServer = require('mcp/add');
 const NAMES = {claude:'Claude Code',codex:'Codex',opencode:'OpenCode'};
 
-/** servers: from client.js. source: the settings. agents(): [{id, name, codemode}] of this machine, as in Settings → Tools. openTools(): goes to Settings → Tools. */
-module.exports = function createMcpSettings({servers,source,agents,openTools,harnessIcon,esc,toast}) {
+/** servers: from client.js. source: the settings. agents(): [{id, name, codemode}] of this machine, as in Settings → Tools. openTools(): goes to Settings → Tools. settingsStep: see step() in settings/index.js. */
+module.exports = function createMcpSettings({servers,source,agents,openTools,harnessIcon,esc,toast,settingsStep}) {
   const box = document.createElement('div');
   box.className = 'settings-mcp';
   box.innerHTML = `<h2>MCP servers</h2>
@@ -21,7 +21,7 @@ module.exports = function createMcpSettings({servers,source,agents,openTools,har
   /** A failed change leaves the list as it is, so the page draws it again. */
   const tried = work => work.catch(error => { toast(error.message); shown = ''; paint(); });
   const opened = new Set();
-  const add = createAddServer({servers,names:NAMES,harnessIcon,esc,added(id) { opened.clear(); paint(); list.querySelector(`[data-key="open ${id}"]`)?.focus(); }});
+  const add = createAddServer({servers,names:NAMES,harnessIcon,esc,settingsStep,added(id) { opened.clear(); paint(); list.querySelector(`[data-key="open ${id}"]`)?.focus(); }});
   box.querySelector('[data-place]').replaceWith(add.box);
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-do="${action}" data-id="${id}" data-key="${action} ${id}" title="${esc(title)}">${label}</button>`;
   function stateOf({state,tools,name}) {

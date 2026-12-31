@@ -80,7 +80,13 @@ async function check(browser, width, theme) {
     await field('address').fill(command);
     assert.equal(await field('name').inputValue(),'example');
   }
-  await press('Escape');
+  // The path above the page names the form, and Back closes only the form.
+  const head = app.locator('#settings .page-head');
+  assert.equal(await head.locator('h1').innerText(),'New server');
+  await head.locator('.page-back').click();
+  assert.equal(await mcp.locator('form').count(),0);
+  assert.ok(await mcp.isVisible(),'Back left the page of the servers');
+  await head.locator('h1').getByText('Settings',{exact:true}).waitFor();
 
   // A change of a server leaves the focus on the button below the list.
   const more = mcp.getByRole('button',{name:'Add a server…'});

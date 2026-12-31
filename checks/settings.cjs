@@ -77,7 +77,7 @@ async function checkSettings({page,app}) {
 // The sidebar has the sections. Without it they are next to the page.
 async function checkSidebar({page,app}) {
   const tree = page.locator('#list'),back = app.locator('.back'),sections = app.locator('#sections button');
-  const inside = app.locator('#settings nav'),title = app.locator('.settings-page h2');
+  const inside = app.locator('#settings .settings-body>nav'),title = app.locator('.settings-page h2');
   const seen = async () => [await tree.isVisible(),await back.isVisible(),await inside.isVisible()];
   const scroll = await tree.evaluate(box => {
     box.scrollTop = 40;

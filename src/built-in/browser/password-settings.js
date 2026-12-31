@@ -2,7 +2,7 @@
 const {siteOf,nameOf,count} = require('./password-names');
 const SKIPPED = {withoutAddress:'without an HTTPS address',withoutPassword:'without a password',unreadable:'not readable'};
 
-module.exports = function createPasswordSettings({source,menu,esc}) {
+module.exports = function createPasswordSettings({source,menu,esc,settingsStep}) {
   const box = document.createElement('div');
   box.className = 'passwords';
   box.innerHTML = `<h2>Passwords</h2>
@@ -25,7 +25,7 @@ module.exports = function createPasswordSettings({source,menu,esc}) {
   const action = name => find(`[data-do=${name}]`);
   const [offer,saved] = box.querySelectorAll('.password-list');
   // accounts: null until the app answers. review: the file that the user looks through, chosen: its marked accounts.
-  let accounts = null,review = null,chosen = new Set(),busy = false,listed = '';
+  let finish,accounts = null,review = null,chosen = new Set(),busy = false,listed = '';
 
   const skippedIn = file => Object.keys(SKIPPED).reduce((sum,reason) => sum + file[reason],0);
   function describeSkipped(file) {
@@ -92,6 +92,7 @@ ${file.file} still has its passwords as plain text. Delete it when you no longer
   const choose = () => run('choose',{},file => {
     if (!file) return;
     if (!file.logins.length) return say(report(0,file));
+    finish = settingsStep(box,'Import passwords',cancel);
     review = file;
     chosen = new Set(file.logins.keys());
     drawReview();
@@ -102,6 +103,7 @@ ${file.file} still has its passwords as plain text. Delete it when you no longer
     review = null;
     draw();
     action('choose').focus();
+    finish();
   }
   function importChosen() {
     // The user can still change the marks while the app imports.

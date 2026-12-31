@@ -79,10 +79,15 @@ async function checkSample(browser) {
   await appOf(page).locator('#sections').getByRole('button',{name:'Extensions'}).click();
   await appOf(page).locator('#sections').getByRole('button',{name:'Workflow'}).click();
   assert.equal(await field('instructions').inputValue(),'Answer with paths.');
-  await press('Cancel');
+  await appOf(page).locator('#settings .breadcrumbs').getByTitle('Back to Workflow').click();
+  assert.ok(await hasFocus(row('Scout').locator('[data-edit]')));
   await press('Edit',row('Scout'));
   assert.equal(await field('instructions').inputValue(),'','a cancelled change stays');
-  await press('Cancel');
+  await page.keyboard.press('Escape');
+  assert.ok(await hasFocus(row('Scout').locator('[data-edit]')));
+  await press('New profile');
+  await appOf(page).locator('.back').click();
+  assert.ok(await hasFocus(box.locator('[data-do=add]')));
 
   await row('Scout').locator('[data-more]').click();
   await choose('Move up');
@@ -127,7 +132,7 @@ async function checkHost(browser) {
   await page.evaluate(playHost,[coder]);
   await page.keyboard.press('Control+,');
   const {app,box,field,row,press,error} = partsOf(appOf(page));
-  await app.locator('#settings nav').getByRole('button',{name:'Workflow'}).click();
+  await app.locator('#settings .settings-body>nav').getByRole('button',{name:'Workflow'}).click();
   assert.equal(await row('Coder').locator('.runs').innerText(),'Pi · openai/large · high');
   assert.ok(await app.locator('.settings-page').evaluate(view => view.scrollWidth <= view.clientWidth),'the page is wider than the window');
 

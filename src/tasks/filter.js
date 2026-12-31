@@ -17,7 +17,7 @@ const KINDS = [
 ];
 /** One of the chosen values of each kind has to fit. but: the kind that does not count. */
 const passes = (task, chosen, but) => KINDS.every(kind => kind === but || !chosen[kind.id]?.length || kind.of(task).some(value => chosen[kind.id].includes(value)));
-const hasWords = ({number,title,milestone,labels,chat}, words) => fits([number,title,milestone,...labels ?? [],chat?.name].filter(Boolean).join(' '),words);
+const hasWords = ({number,title,milestone,parent,labels,chat}, words) => fits([number,title,milestone,parent?.title,...labels ?? [],chat?.name].filter(Boolean).join(' '),words);
 /** The values of a kind with the number of tasks that each one leaves next to the other filters. */
 function valuesOf(kind, tasks, chosen) {
   const known = kind.all ?? [...new Set([...tasks.flatMap(kind.of),...chosen[kind.id] ?? []])].sort(byName);
@@ -32,7 +32,7 @@ function stored() {
 function createTaskFilter({tasks,place,canGroupByProject,changed,Pop,icon,focusList}) {
   const element = document.createElement('div');
   element.className = 'tasks-filter';
-  element.innerHTML = `<div class="find-field">${icon('find')}<input type="text" placeholder="Filter tasks…" aria-label="Filter tasks" title="Number, title, milestone, label or chat" spellcheck="false">
+  element.innerHTML = `<div class="find-field">${icon('find')}<input type="text" placeholder="Filter tasks…" aria-label="Filter tasks" title="Number, title, epic, milestone, label or chat" spellcheck="false">
     <button type="button" class="icon-button clear" title="Clear" aria-label="Clear" hidden>${cross}</button>
     <button type="button" class="icon-button find-options" title="Choose filters" aria-label="Choose filters" aria-expanded="false">${sliders}</button></div>
     <div class="find-settings" role="group" aria-label="Filters" hidden></div>
@@ -128,7 +128,13 @@ function createTaskFilter({tasks,place,canGroupByProject,changed,Pop,icon,focusL
     event.stopPropagation();
   });
   return {
-    element,apply,isActive,reset,group:groupOf,
+    element,apply,isActive,reset,
+    /** The list shows only these. facts: the chosen values of each kind. */
+    only(facts) {
+      query.value = '';
+      keep({group:chosen().group,...facts});
+    },
+    group:groupOf,
     /** What the list depends on. */
     key:() => JSON.stringify([query.value,chosen(),groupOf()]),
     /** isShown: the view is the list. */

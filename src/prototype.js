@@ -33,8 +33,9 @@ if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 // Nothing in the app.
 const sampleMemory=()=>parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+const settingsStep=(...args)=>appSettings.step(...args);
 const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
-  ask:()=>sampleMemory()?.ask??host.agents?.list});
+  ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
 const mcpSamples=!host.agents&&(parent.runner.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const mcpServers=require('mcp/client')(mcpSamples||{
   ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='mcp')run()}),
@@ -45,10 +46,10 @@ mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
 const appSettings=require('settings/index')({
-  pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+  pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,settingsStep,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
-    require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.open('codemode'),harnessIcon,esc,toast}),
+    require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast,settingsStep}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
@@ -559,6 +560,9 @@ document.addEventListener('keydown',e=>{
   if(index<0)return;
   e.preventDefault();buttons[(index+buttons.length+(e.key==='ArrowRight'?1:-1))%buttons.length].click()
 });
+// The models that pick records for a message start when the user begins to write or to speak. A scene of the review can record
+// before the memory is ready.
+let beginMessage=()=>{};
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
@@ -692,8 +696,6 @@ if(panels&&(cfg.synthetic||real)){
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
 chatOptions?.add(textWidth.section);
-// The models that pick records for a message start when the user begins to write or to speak.
-let beginMessage=()=>{};
 if(panels&&(cfg.synthetic||real)){
   const item=()=>window.frameElement?.topic,machine=()=>cfg.synthetic?'':host.agents.machineOf(st.machine)??'';
   const recall=require('memory/chat-recall')({settings:()=>settingsSource.settings(),own:()=>item()?.recall,

@@ -84,7 +84,9 @@ function createCore() {
   // Edit without a new key keeps the old one, and Remove forgets it.
   await row('Serper').getByRole('button',{name:'Edit'}).click();
   assert.equal(await key.getAttribute('placeholder'),'Saved. Type a new one to replace it.');
-  await press('Cancel');
+  await key.fill('discard');
+  await app.locator('#settings .page-back').click();
+  assert.equal(await at.locator('input').count(),0);
   await row('Serper').getByRole('button',{name:'Remove'}).click();
   await at.getByText('Exa finds no pictures.').waitFor();
   assert.deepEqual([...core.keys.keys()],['exa']);
