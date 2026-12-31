@@ -84,7 +84,7 @@ async function checkPrototype(page) {
   const app = appOf(page),tree = app.locator('#projects'),find = selector => app.locator(selector);
   const tab = find('.tasks-view'),card = name => tab.locator('.fold-card').filter({has:page.locator('.card-name').getByText(name,{exact:true})});
   const names = () => tab.locator('.card-name').allTextContents(),row = number => tab.locator(`[data-key="row-${number}"]`);
-  const open = number => tab.locator(`[data-key="open-${number}"]`).click();
+  const openTask = number => tab.locator(`[data-key="open-${number}"]`).click();
   const open = async name => {
     await tree.locator('.row.topic,.row').filter({has:page.locator('.name').getByText(name,{exact:true})}).first().locator('.primary').click();
     await app.locator('#paneTitle').filter({hasText:name}).waitFor();
@@ -144,12 +144,12 @@ async function checkPrototype(page) {
   assert.deepEqual([await own.getAttribute('title'),await own.getAttribute('aria-current')],['This chat works on it','true']);
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await shot(page,'all');
-  await open('DEV-15');
+  await openTask('DEV-15');
   await card('Linked tasks').waitFor();
   assert.deepEqual(await names(),['Description','To-do','Linked tasks','Log'],'an empty section does not show');
   await tab.locator('[data-key="link-DEV-14"]').click();
   await tab.locator('.task-peek .task-steps').waitFor();
-  await open('link-DEV-14');
+  await openTask('link-DEV-14');
   await card('State').waitFor();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
@@ -169,7 +169,7 @@ async function checkPrototype(page) {
   assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true);
 
   // A task tells about its copy in Linear.
-  await open('DEV-15');
+  await openTask('DEV-15');
   await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:null,fault:'The title is too long'}});
   await tab.getByText('Linear did not take the last change: The title is too long').waitFor();
   await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:new Date().toISOString(),fault:null}});

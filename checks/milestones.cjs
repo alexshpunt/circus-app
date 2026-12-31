@@ -66,7 +66,7 @@ async function check(page) {
   await page.keyboard.press('Enter');
   await titled('Checkout 2.4');
   assert.ok(await tab.getByText('a payment that times out ends in one charge').isVisible());
-  const epic = tab.locator('.row-inside>.row-fold').filter({has:page.locator('[data-key="row-DEV-41"]')});
+  const epic = tab.locator('.card-body>.row-fold').filter({has:page.locator('[data-key="row-DEV-41"]')});
   assert.match(await row('DEV-41').getAttribute('title'),/Epic, 4 of 9 tasks done/);
   assert.ok(await row('DEV-14').isVisible(),'an epic in progress shows its tasks');
   await row('DEV-41').click();
