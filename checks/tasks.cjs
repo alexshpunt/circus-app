@@ -164,7 +164,7 @@ async function checkPlaces(page) {
   await shot(page,'clown');
 }
 
-/** Two chats of one group: both show a change at once, also the second one after the first one closed. */
+/** Two chats of one group: both show a change at once. */
 async function checkBeside(page) {
   const row = name => page.locator('#projects .row.topic').filter({has:page.getByText(name,{exact:true})});
   const chat = name => page.frameLocator(`iframe[title^="${name}"]`);
@@ -186,12 +186,6 @@ async function checkBeside(page) {
   });
   await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
   await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
-  await row('Backend').click({button:'right'});
-  await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
-  await page.locator('#projects').getByRole('button',{name:/^(Stop and delete|Delete)$/}).click();
-  await page.locator('iframe[title^="Backend"]').waitFor({state:'detached'});
-  await page.evaluate(() => window.runner.sampleTasks.changed('DEV-12',{title:'Prices for a year'}));
-  await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Prices for a year'}).waitFor();
 }
 
 /** The app with a host that has tasks, one that is too old, and one with a fault. */
@@ -241,6 +235,14 @@ async function checkApp(page) {
   await find('#docNew').getByText('Tasks',{exact:true}).click();
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await tab.getByText('Garden has no tasks yet').waitFor();
+
+  // The first chat reads the tasks for all. After it is gone, the other one still follows the changes.
+  await tree.locator('.row.topic',{hasText:'Shop'}).click({button:'right'});
+  await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
+  await tree.getByRole('button',{name:'Delete',exact:true}).click();
+  await page.locator('iframe[title^="Shop"]').waitFor({state:'detached'});
+  await tell([{number:3,text:'Water the plants',state:'now'}]);
+  await plan.filter({hasText:'Water the plants'}).waitFor();
 }
 
 (async () => {
