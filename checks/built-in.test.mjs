@@ -40,9 +40,10 @@ function waysIn(files, extensions) {
     .map(([file]) => file);
 }
 const filesOf = folder => Object.fromEntries(describe(folder).files.map(file => [file,read(`built-in/${folder}/${file}`)]));
-// The list of stand-ins only leaves the samples of an extension out of the app.
-const LEAVES_OUT = 'app/stand-ins.mjs';
-const core = Object.fromEntries(paths.filter(path => !path.startsWith('built-in/') && path !== LEAVES_OUT && /\.(m?js|json|html|css)$/.test(path))
+// The list of stand-ins only leaves the samples of an extension out of the app. The states open the extensions as the user does,
+// by the words on the screen, and they are only in the prototype.
+const NAMES_ALL = path => path === 'app/stand-ins.mjs' || path.startsWith('states/catalog/');
+const core = Object.fromEntries(paths.filter(path => !path.startsWith('built-in/') && !NAMES_ALL(path) && /\.(m?js|json|html|css)$/.test(path))
   .map(path => [path,read(path)]));
 const extensions = folders.map(folder => describe(folder).circus);
 

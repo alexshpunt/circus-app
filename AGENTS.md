@@ -46,6 +46,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 
 - Try each changed flow with the mouse and the keyboard, in a narrow and in a wide window. Include delays, a failure, a cancellation and a retry.
 - Extend a check in `checks/` instead of writing a script for one use. Take the browser of the checks from [browser.cjs](./checks/lib/browser.cjs).
+- A new error, menu, dialog, view or kind of step gets an entry in `src/states/catalog/` in the same commit, see [the states](./docs/states.md). The user looks for faults there, and CI refuses a changed line of the interface that no state shows.
 - [insets](./checks/insets.cjs) measures the gaps and the icons. Add each new bar or card with buttons to its views.
 - The checks and the prototype at `/` never reach a real model. Only [real-agents](./checks/real-agents.cjs), [core-update](./checks/core-update.cjs) and [shared-list](./checks/shared-list.cjs) start a real agent, and its model has fixed answers.
 - Never commit a recording of a real session, a real screenshot or another private file. Keep them in `.local/`.

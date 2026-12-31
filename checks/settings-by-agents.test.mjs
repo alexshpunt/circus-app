@@ -46,6 +46,16 @@ test('a change reaches the place of its page and leaves the other settings',asyn
   assert.equal(kept.painted,painted,'nothing changed, but the page was drawn again');
 });
 
+test('the records of the memory can go off only with a model that picks them',async () => {
+  const {catalogue,host,setHost} = createWindow(),isThere = () => catalogue.list().some(({name}) => name === 'memory.records');
+  assert.equal(isThere(),false,'an older host');
+  setHost({memory_recall:true,memory_model:null});
+  assert.equal(isThere(),false,'nobody picks them');
+  setHost({memory_recall:true,memory_model:'typesafe'});
+  await catalogue.change('memory.records','off');
+  assert.deepEqual(host(),{memory_recall:false,memory_model:'typesafe'});
+});
+
 test('a wrong value or name changes nothing and tells what is right',async () => {
   const {catalogue,kept} = createWindow();
   await assert.rejects(catalogue.change('sidebar.helpers','cards'),{hint:'Its values are: line, stack'});

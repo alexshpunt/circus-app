@@ -19,12 +19,8 @@ const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/
 // A line with only closing brackets joins the line before. Not for a source with template strings or comments after code.
 const withoutClosingLines = source => source.replace(/\n[ \t]*([})\];,]+)(?=\n)/g, '$1');
 
-/**
- * The prototype: the page with samples, simulated agents, the review bar and the UI kit. isApp: the page gets the name of
- * the Windows app Circus Prototype, see edition-prototype.js.
- */
-export function assemble(read, fixture, scenario = 'demo', validate, {isApp = false} = {}) {
-  if (isApp) return assemble(file => read(file === 'edition.js' || file.endsWith('/edition.js') ? 'edition-prototype.js' : file), fixture, scenario, validate);
+/** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
+export function assemble(read, fixture, scenario = 'demo', validate) {
   // Only enrich the matching fixture. A different recording can still play as-is.
   const samples = JSON.parse(read('replay-samples.json'))[scenario];
   const matches = samples.length === fixture.turns.length && samples.every(({beforeTool}, i) =>
@@ -51,12 +47,12 @@ const developmentCss = read => read('edition-development.js').match(/exports\.cs
 /**
  * The app: the same page without all of that. See app/stand-ins.mjs. version: a number that grows with the page. Without
  * it the page counts as older than all others, such as the one that the Windows app shows until its watcher works. isDevelopment:
- * the page gets the name and the look of the app that shows each commit, see edition-development.js.
+ * the page gets the name and the look of the app that shows each commit, see edition-development.js. edition: another file with a name.
  */
-export function assembleApp(read, validate, version = 0, {isDevelopment = false} = {}) {
+export function assembleApp(read, validate, version = 0, {isDevelopment = false, edition = isDevelopment ? 'edition-development.js' : 'edition.js'} = {}) {
   const readApp = file => {
     const {pathname} = new URL(file, 'file:///'), path = pathname.slice(1);
-    if (isDevelopment && path === 'edition.js') return read('edition-development.js');
+    if (path === 'edition.js') return read(edition);
     if (isDevelopment && path === 'kit.css') return read(file) + developmentCss(read);
     const text = standIns[path];
     return text === undefined ? read(file) : text.file ? read(text.file) : text;

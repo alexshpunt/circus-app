@@ -61,7 +61,7 @@ To use Circus Dev with another checkout, run the script there.
 
 ### Circus Prototype
 
-To look at the interface without real agents, run `bash windows/install.sh prototype`. **Circus Prototype** has sample chats and simulated agents, and its tent is orange. It follows `develop` and loads each new page by itself. See [the prototype](./docs/prototype.md).
+To look at the interface without real agents, run `bash windows/install.sh prototype`. **Circus Prototype** opens each state of the program from a list: each message, error, menu and page. Its agents are simulated, and its tent is orange. It follows `develop` and loads each new page by itself. See [the states](./docs/states.md).
 
 ## Use
 
@@ -120,6 +120,7 @@ When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminal
 | [Architecture](./docs/architecture.md) | The parts, and why they are split this way |
 | [Extensions](./docs/extensions.md) | How an extension changes the window |
 | [Prototype](./docs/prototype.md) | Try the interface in a browser, without agents |
+| [States](./docs/states.md) | Every state of the program in one list, and how to add one |
 | [Development](./docs/development.md) | Build, checks, UI kit and the map |
 | [Where the code is](./docs/source-map.md) | The files of each part |
 
