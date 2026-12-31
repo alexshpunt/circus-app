@@ -47,6 +47,9 @@ module.exports = require('cards').css + `
 .tasks-view .task-main:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
 .task-main .harness {display:block;width:16px;height:16px}
 .task-facts {margin:0;color:var(--ink-secondary)}
+.task-steps-box {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.task-steps-box>.steps-done>summary {gap:8px}
+.steps-done>.task-steps {margin-top:6px}
 .task-steps {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none;user-select:text}
 .task-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;overflow-wrap:anywhere}
 .task-sign {display:grid;place-items:center;height:19px}

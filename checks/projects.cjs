@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 const {followOperations,checkOperations} = require('./lib/operations.cjs');
@@ -35,6 +35,7 @@ async function check(browser, native) {
     } else await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await tree.waitFor();
     await followOperations(page);
+    await putGuideAway(app);
     const bar = at('#titlebar');
     const toggle = at('#sidebarToggle');
     const edge = tree.getByRole('separator',{name:'Sidebar width'});
@@ -114,7 +115,8 @@ async function check(browser, native) {
     assert.equal(await tree.locator(':focus').getAttribute('title'),'Open New chat');
     await key('ArrowUp');
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
-    await page.setViewportSize({width:1200,height:850});
+    // Some room stays free below the archive with the guide.
+    await page.setViewportSize({width:1200,height:900});
     const mark = button => button.getByRole('img').getAttribute('aria-label');
     const activeMark = () => mark(tree.locator('.current .primary'));
     assert.equal(await activeMark(),'Agent');
@@ -290,7 +292,8 @@ async function check(browser, native) {
     await checkLauncher();
     await visit('Website');
     assert.equal(await row('New chat').count(),0);
-    assert.equal(await tree.locator('.history').count(),0);
+    // Only the archive with the guide.
+    assert.equal(await tree.locator('.history').count(),1);
     assert.equal(await activeMark(),'Codex');
     assert.ok((await at('#caption').getAttribute('title')).endsWith(await activeMark()));
     const font = locator => locator.evaluate(el => {

@@ -147,10 +147,25 @@ function showConnection(){
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside();
+// A clown that comes with Circus says who it is before the first message, without its agent.
+let watchesClown=false;
+function showClownGreeting(){
+  const projects=window.demo?.projects,clowns=projects?.clowns;
+  if(!clowns)return;
+  // Its record can come after the page, and the user can give it another name.
+  if(!watchesClown){watchesClown=true;window.addEventListener('pagehide',clowns.watch(()=>{if(home)showClownGreeting()}))}
+  const greeting=clowns.greeting(projects.id());
+  if(!greeting)return;
+  document.querySelector('.hello .greet').textContent=`Hi! I am ${cfg.title||greeting.name}.`;
+  $('clownWords').textContent=greeting.text;
+}
 function markHome(){
   const {classList}=document.body;
   classList.toggle('home',isHome());
   classList.toggle('greets',home&&windowPages.keepsChat());
+  // A clown stays in its folder, so there is no place to choose.
+  classList.toggle('of-clown',home&&!!st.clown);
+  if(home&&st.clown)showClownGreeting();
   agentInstall?.hint.paint(home);
 }
 function context(takesFocus=true){
@@ -419,7 +434,7 @@ function recentMenu(){
 }
 // A new chat continues a session of its own choices. A running one looks through the sessions of all agents.
 function searchSessions(){
-  if(home&&!launch&&!connecting)openSession.show();else searchAllSessions();
+  if(home&&!st.clown&&!launch&&!connecting)openSession.show();else searchAllSessions();
 }
 function searchAllSessions(){
   if(real)return searchStored();
@@ -453,6 +468,7 @@ async function resetName(){
 }
 function keepName(){
   renderCaption();
+  if(home&&st.clown)showClownGreeting();
   save();
   host.changed(window);
 }

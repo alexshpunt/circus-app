@@ -35,6 +35,12 @@ function treeGaps(tree) {
   return Object.fromEntries(Object.entries(gaps).map(([name,values]) => [name,[...values]]));
 }
 
+// What ends a card: the gap between its two buttons, the gap to the right edge and the main button, which is the last.
+function ending(row) {
+  const [before,last] = [...row.querySelectorAll('button')].slice(-2),edge = button => button.getBoundingClientRect();
+  return [edge(last).left-edge(before).right,row.getBoundingClientRect().right-edge(last).right].map(Math.round).concat(last.innerText);
+}
+
 (async () => {
   const browser = await chromium.launch();
   try {
@@ -102,9 +108,11 @@ function treeGaps(tree) {
     await chooseIn(row('Release notes'),'Archive');
     await tree.locator('.confirm').waitFor();
     await look('close-chat');
+    assert.deepEqual(await tree.locator('.confirm div').evaluate(ending),[8,0,'Stop and archive'],'the end of the question');
     await page.keyboard.press('Escape');
     await at('#paneTitle').click();
     await look('chat-look');
+    assert.deepEqual(await at('#chatLook .actions').evaluate(ending),[8,0,'Apply'],'the end of the card');
     await at('#chatLook').getByRole('button',{name:'More icons'}).click();
     await look('chat-icons');
     await page.keyboard.press('Escape');

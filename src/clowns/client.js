@@ -12,11 +12,14 @@ const isOther = (row, record, key) => (row[key] ?? null) !== (record[key] ?? nul
  * rows(): the clowns of this window: [{id, name, agent, session, model, level, archived, icon, color}], id: that of the record.
  * show(id, {icon, color}): the clown has another look now.
  * isChosen(icon): the user took this icon, so the clown must not change it.
+ * deleted: {read(), write(ids)}: the clowns that the user deleted and that Circus Core still has, also for the next window.
  * changed(): the records are others, or Circus Core turned out to have no clowns. fault(text, error) logs.
  */
-module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,changed,fault}) {
+module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,deleted,changed,fault}) {
   // The last known record of each clown, which is what the row and the record had in common.
-  const records = new Map(),telling = new Set(),waiting = new Set(),doomed = new Set();
+  const records = new Map(),telling = new Set(),waiting = new Set(),doomed = new Set(deleted.read());
+  // By clown: the icons that it drew here and that it replaced later. The list of another window can still bring one.
+  const replaced = new Map();
   // By clown: the values of its row that another window changed in the record. The list brings them into the row later. To tell
   // them would undo that change, and two windows would do so in turn without an end.
   const outdated = new Map();
@@ -33,15 +36,18 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
     const known = records.get(record.id);
     if (known?.version >= record.version) return;
     records.set(record.id,record);
+    if (known?.icon && !known.chosen && isOther(known,record,'icon')) replaced.set(record.id,new Set(replaced.get(record.id)).add(known.icon));
     const row = rows().find(({id}) => id === record.id);
     if (row && known) {
       const late = OWN.filter(key => isOther(record,known,key) && !isOther(row,known,key));
       outdated.set(record.id,{...outdated.get(record.id),...Object.fromEntries(late.map(key => [key,row[key]]))});
     }
     // What the user changed here and Circus Core does not know yet stays.
-    if (!row || !LOOK.some(key => isOther(row,record,key)) || known && LOOK.some(key => isOther(row,known,key))) return;
-    show(record.id,{icon:record.icon ?? undefined,color:record.color ?? undefined});
+    if (!row || !LOOK.some(key => isOther(row,record,key)) || known && LOOK.some(key => isOther(row,known,key)) && !hasReplacedIcon(row,record)) return;
+    showLook(record);
   }
+  const showLook = ({id,icon,color}) => show(id,{icon:icon ?? undefined,color:color ?? undefined});
+  const hasReplacedIcon = (row, record) => !record.chosen && isOther(row,record,'icon') && isChosen(row.icon ?? '') && !!replaced.get(row.id)?.has(row.icon);
   async function read() {
     let found;
     try {
@@ -67,6 +73,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
     return false;
   }
   function changesOf(row, record) {
+    if (hasReplacedIcon(row,record)) {
+      showLook(record);
+      row = {...row,icon:record.icon,color:record.color};
+    }
     // A row does not know its session and its model before its chat starts.
     const own = OWN.filter(key => row[key] !== undefined && !isOutdated(row,key) && isOther(row,record,key));
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
@@ -94,16 +104,17 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
   });
   /** Tells Circus Core what is different in the rows. Without a connection the next read() does it. */
   function tell() {
-    for (const {id} of rows()) {
-      if (telling.has(id)) waiting.add(id);
-      if (telling.has(id) || !records.has(id)) continue;
-      telling.add(id);
-      tellOne(id).catch(error => {if (error.status) fault('The clown was not stored:',error)}).finally(() => {
-        telling.delete(id);
-        // The row changed again meanwhile.
-        if (waiting.delete(id)) tell();
-      });
-    }
+    for (const {id} of rows()) tellSoon(id);
+  }
+  function tellSoon(id) {
+    if (telling.has(id)) return void waiting.add(id);
+    if (!records.has(id)) return;
+    telling.add(id);
+    tellOne(id).catch(error => {if (error.status) fault('The clown was not stored:',error)}).finally(() => {
+      telling.delete(id);
+      // The row changed again meanwhile. Only this one: with all of them, several clowns would start each other without an end.
+      if (waiting.delete(id)) tellSoon(id);
+    });
   }
   /** The list brought rows of another window. What it brought is late no more, so the user can choose the old value again. */
   function expire() {
@@ -121,19 +132,34 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
     seeing = change.catch(() => {});
     return change.finally(changed);
   }
-  /** The user deleted the clown. Its folder stays. */
+  function doom(id, isDoomed) {
+    doomed[isDoomed ? 'add' : 'delete'](id);
+    deleted.write([...doomed]);
+  }
+  /** The user deleted the clown. Its folder stays. One that comes with Circus goes into the archive of Circus Core. */
   async function remove(id) {
-    doomed.add(id);
+    doom(id,true);
     try {
       const record = (await request('GET',PATH)).find(record => record.id === id);
       if (record) await request('DELETE',`${PATH}/${id}?version=${record.version}`);
       records.delete(id);
-      doomed.delete(id);
+      if (record?.built_in) for (const kept of await request('GET',PATH)) if (kept.id === id) take(kept);
+      doom(id,false);
     } catch (error) {
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,expire,see,remove,isHere:() => isHere,records:() => [...records.values()],
+  return {read,tell,expire,see,remove,isHere:() => isHere,records:() => [...records.values()].filter(({id}) => !doomed.has(id)),
+    /** Makes the clown that comes with Circus under this key, or gives the one that is there. Nothing with a Circus Core from before these clowns. */
+    async createBuiltIn(key, about) {
+      try {
+        const record = await request('PUT',`${PATH}/built-in/${key}`,about);
+        records.set(record.id,record);
+        return record;
+      } catch (error) {
+        if (error.status !== 404 && error.status !== 405) throw error;
+      }
+    },
     async create(about) {
       const record = await request('POST',PATH,about);
       records.set(record.id,record);

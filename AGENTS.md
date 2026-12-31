@@ -54,3 +54,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 ## Documentation
 
 Write documents and comments in plain English. Put a lasting decision with its reason into the page that owns the topic, in the same commit as the change. When a discussion needs a drawing, add a page to [the architecture map](./docs/development.md#architecture-map).
+
+## User guide
+
+The agents explain Circus to the user from the pages in `src/built-in/guide/pages`. The first line of each page names the files that it describes. When you change what the user sees or does there, change the page in the same commit. A new page also goes into `files` of the `package.json` next to it. `checks/guide.test.mjs` finds a name or a key that the app does not have, but not a wrong description.

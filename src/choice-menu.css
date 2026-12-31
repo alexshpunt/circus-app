@@ -24,7 +24,7 @@
 .pop.choice .foot{flex:none;min-height:var(--foot);margin-top:5px;padding:6px 8px 3px;border-top:1px solid var(--hairline);color:var(--muted)}
 .pop.choice .foot:empty{border-color:transparent}
 .pop.choice .foot b{display:block;font-weight:400;color:var(--text)}
-.pop.choice .foot>div{display:flex;gap:7px;margin:7px 0 3px}
+.pop.choice .foot>div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;margin:7px 0 3px}
 .pop.choice .foot .minibtn{color:var(--text)}
 @container (max-width:360px){
   .pop.choice .tabs{width:min(var(--groups),36cqw)}
