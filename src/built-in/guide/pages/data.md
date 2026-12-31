@@ -13,6 +13,6 @@ What leaves the computer:
 - Tasks go to Linear only if the copy is on.
 - A web search goes to its service, and the browser loads the pages that are open in it.
 
-A private project closes its chats and its memory to agents outside of it, and its tasks do not go to Linear. It does not hide the project from the provider of its own agents, and it is no wall: an agent can still open the files on the disk. The chats of the clowns are open to other agents, also when the clown can see private projects.
+A private project closes its chats and its memory to agents outside of it, and its tasks do not go to Linear. It does not hide the project from the provider of its own agents, and it is no wall: an agent can still open the files on the disk. Every other agent can read the chat of a clown, so what a clown writes there about a private project is not private any more.
 
 To remove a chat for good, delete it and then press **Delete history** in **Settings → History**. This stays: the own copy of the agent, tasks and memory that came from the chat, changed files, and for some hours a technical log.

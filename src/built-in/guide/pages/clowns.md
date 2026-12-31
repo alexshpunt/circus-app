@@ -11,4 +11,4 @@ The right button on a clown opens its menu. **New Clown Colors** changes its loo
 
 A routine is work that a clown does by a schedule. Ask the clown for it, such as “Each morning at eight, tell me which builds failed”. The tab **Routines** in the side panel of the clown shows the results and the next starts. The user can start, turn off and delete a routine there. Routines run only while the computer is on, and each run uses the subscription of the agent.
 
-What a clown can see is in the settings of its chat, under the three dots: the personal memory and each private project. At first a clown sees everything. The chats of the clowns are open to the other agents, also when the clown can see private projects.
+What a clown can see is in the settings of its chat, under the three dots: the personal memory and each private project. At first a clown sees everything. Every other agent can read the chat of a clown. So what a clown writes there about a private project is not private any more.
