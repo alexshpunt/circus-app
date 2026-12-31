@@ -530,6 +530,7 @@ const scenarios = {
     await tab.getByRole('radio',{name:'All tasks'}).click();
     const start = async answer => {
       model.answer('Work on the task ' + number,answer);
+      await tab.getByText(number + ': Count the plates').waitFor({state:'detached'});
       await tab.locator(`[data-key="row-${number}"]`).click({button:'right'});
       await app.getByRole('menuitem',{name:'Start work'}).click();
       await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
