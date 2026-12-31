@@ -1,4 +1,4 @@
-// The chat of a clown: its routines in the side panel, their results in the chat and what the clown sees.
+// What is rare in the chat of a clown: faults of its routines, their results in the chat and what the clown sees. The usual is in clown-routines.js.
 const {core} = require('sidebar');
 const HOUR = 3_600_000,ago = hours => new Date(Date.now() - hours * HOUR).toISOString();
 const then = (...steps) => async stage => {for (const step of steps) await step(stage)};
@@ -43,6 +43,8 @@ const ALL = ['.clown-bar .tab button,.clown-bar [role=tab]','All routines'];
 const page = (name, one, open, given) => tab(name,[one],then(press(ALL,'.set-row .routine-head'),sees('.routine-page'),open ?? (() => {})),given);
 /** Circus Core does not do what the user asks for. body: nothing, and it never answers. */
 const refuses = body => ({answer:({method,path}) => path.startsWith('/routines') && method !== 'GET' ? body ? {status:500,body:{error:body}} : new Promise(() => {}) : undefined});
+// What the window changed in the record of the clown.
+const kept = {};
 const FULL = 'The disk is full.';
 
 /** Results in the chat. */
@@ -59,36 +61,12 @@ const sight = (name, projects, open, given) => ({name:'What the clown sees: ' + 
   await open?.(stage);
 }});
 
-module.exports = {place:'Routines',states:[
-  tab('nothing yet',[]),
-  tab('timeline',MANY,sees('.day-now')),
-  tab('timeline of one',[digest()]),
-  tab('quiet runs are unfolded',MANY,press(['.day-row','runs'])),
-  tab('timeline while one runs and one needs the user',[shop({runs:[run(.1,'running',null)]}),digest({runs:[run(.2,'waiting','Shall I pay these three invoices?')]})],sees('.day-next.is-waiting')),
-  tab('all',MANY,press(ALL)),
-  tab('all, a group is folded',MANY,press(ALL,['.clown-list .card-head,.clown-list summary,.clown-list button','Again and again'])),
-  tab('very long names and many',Array.from({length:14},(_, n) => routine('r' + n,LONG + ' ' + (n + 1),{runs:[run(n + 1,'done',LONG)]})),press(ALL)),
-  tab('one is paused after failures',[backups({paused:'failures',failures:3,next:null}),digest()],press(ALL)),
-  tab('one was not turned off',MANY,then(press(ALL,'.set-row [data-act=turn]'),({hold}) => hold(['.toast,#toast',FULL])),refuses(FULL)),
-  tab('clown is in the archive',MANY,undefined,{clown:{archived:true}}),
+module.exports = {place:'Clowns, sight and faults',states:[
   tab('Circus Core has no routines',[],undefined,{answer:({path}) => path.startsWith('/routines') ? {status:404,body:{error:'Not found'}} : undefined}),
-  page('page of one',digest()),
-  page('page of one that the clown changed',shop(),sees('.page-changed','Undo')),
-  page('page of one that the clown made by itself',digest({edit:{at:ago(20),reason:'You asked for this on the last three Mondays.',before:null}}),sees('.page-origin','made it by itself')),
-  page('page of one that never ran',digest({runs:[]}),sees('.page-runs','It has not run yet')),
-  page('page with failures, a model and a clean start',backups({paused:'failures',failures:3,next:null}),sees('.page-state','Paused after 3 failures')),
-  page('page of one that waits for the user',digest({runs:[run(.2,'waiting','Shall I pay these three invoices?'),run(24,'done','Paid.')]}),sees('.page-state','Needs you')),
-  page('page with many runs',digest({runs:Array.from({length:20},(_, n) => run(n * 24 + 2,n % 5 ? 'done' : 'failed',n % 5 ? DIGEST : 'The mail server does not answer.'))}),press(['.page-runs button','Show 14 more'])),
   page('page with very long words',routine('long',LONG,{task:(LONG + '. ').repeat(8),runs:[run(3,'done',LONG)]})),
-  page('question before one is deleted',digest(),press('.routine-page [data-act=delete]')),
   page('one is deleted',digest(),then(press('.routine-page [data-act=delete]','.routine-page [data-act=sure]'),sees('.page-state','Deleting…')),refuses()),
   page('one was not deleted',digest(),then(press('.routine-page [data-act=delete]','.routine-page [data-act=sure]'),({hold}) => hold(['.toast,#toast',FULL])),refuses(FULL)),
-  page('one starts',digest(),then(press('.routine-page [data-act=run]'),sees('.page-state','Starting…')),refuses()),
   page('change is taken back',shop(),then(press('.routine-page [data-act=undo]'),sees('.page-state','Taking it back…')),refuses()),
-  page('change in the words of the user',digest(),then(press('.routine-page [data-act=tell]'),({until,find}) => until(() => find('#input')[0]?.value || find('#composer .ProseMirror')[0]?.textContent,'the words in the field'))),
-  results('done',[result(1,'Morning digest','done',DIGEST)]),
-  results('several',[result(1,'Morning digest','done',DIGEST),result(2,'Watch the shop','done','A customer wants to cancel an order of 40 lamps. Shall I accept it?',{important:true}),result(3,'Check the backups','failed','The disk with the backups is not connected.'),
-    result(4,'Pay the invoices','waiting','Shall I pay these three invoices?')]),
   results('unfolded',[result(1,'Morning digest','done',DIGEST)],press('#chat .answer-entry .hc')),
   results('without a text',[result(1,'Morning digest','done',null)],press('#chat .answer-entry .hc')),
   results('very long',[result(1,LONG,'done',(LONG + '. ').repeat(12))],press('#chat .answer-entry .hc')),
@@ -96,7 +74,6 @@ module.exports = {place:'Routines',states:[
   sight('no private project',[]),
   sight('private projects',[secret('Shop'),secret('Garden')]),
   sight('project inside a closed one',[secret('Shop',[secret('Suppliers')]),secret('Garden')],then(press(['.clown-projects label','Shop']),({until,find}) => until(() => find('.clown-projects input:disabled')[0],'the project inside is off')),{answer:({method,path,body}) => method === 'PATCH' && path.startsWith('/clowns') ?
-    {status:200,body:{id:'pip',version:body.version + 1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',archived:false,built_in:null,closed_projects:[],personal_memory:true,...body.changes}} : undefined}),
-  sight('without the personal memory',[secret('Shop')],sees('.clown-own'),{clown:{personal_memory:false}}),
-  sight('choice was not stored',[secret('Shop')],then(press(['.clown-projects label','Shop']),sees('.clown-sight .is-bad',FULL)),{answer:({path,body}) => path.startsWith('/clowns') && body?.changes?.closed_projects ? {status:500,body:{error:FULL}} : undefined})
+    {status:200,body:{id:'pip',version:body.version + 1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',archived:false,built_in:null,closed_projects:[],personal_memory:true,...Object.assign(kept,body.changes)}} : undefined}),
+  sight('without the personal memory',[secret('Shop')],sees('.clown-own'),{clown:{personal_memory:false}})
 ]};
