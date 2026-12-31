@@ -18,6 +18,8 @@ const EXCEPTIONS = [
   ['document-review/pricing.css',7,'a sample page, not a part of the interface'],
   ['built-in/browser/styles.js',6,'a sample web site, not a part of the interface'],
   ['built-in/terminals/example.js',1,'a sample of a terminal'],
+  ['states/catalog/chat.js',1,'a sample page in an answer, not a part of the interface'],
+  ['states/world.js',1,'a sample web site, not a part of the interface'],
   ['review/bar.css',3,'the windows of other programs around the prototype'],
   ['desktop.html',1,'the desktop around the prototype'],
   ['document-review/picture.css',1,'an emoji'],
