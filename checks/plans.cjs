@@ -40,7 +40,7 @@ let failed;
     console.error(errors.join('\n'));
   };
   const tell = (...updates) => page.evaluate(updates => {for (const update of updates) tell('shop',update)},updates);
-  const rows = find('#plans .field-row'),row = rows.first(),head = row.locator('summary');
+  const rows = find('#plans .field-row'),row = rows.first(),head = row.locator('>summary');
   const says = async (words, which = head) => {
     await which.filter({hasText:words}).waitFor();
     return (await which.innerText()).split(/\s*\n\s*/).filter(Boolean);
@@ -72,24 +72,37 @@ let failed;
   await says('3 of 7');
   assert.equal(await row.evaluate(({open,firstElementChild}) => open && firstElementChild === document.activeElement),true);
   assert.deepEqual([await row.locator('li.step-done').count(),await row.locator('li.step-now').count(),await row.locator('li').count()],[3,1,7]);
+  // The finished steps are one line. It opens them, and stays open while the plan goes on.
+  const fold = row.locator('.steps-done>summary'),finished = row.locator('li.step-done');
+  assert.equal((await fold.innerText()).trim(),'3 done');
+  assert.equal(await finished.first().isVisible(),false);
+  await looks('folded');
+  await fold.click();
+  await finished.first().waitFor();
+  await tell(plan(4));
+  await fold.filter({hasText:'4 done'}).waitFor();
+  assert.equal(await finished.last().isVisible(),true);
+  await tell(plan(3));
+  await fold.filter({hasText:'3 done'}).waitFor();
   assert.equal(await row.getByRole('img',{name:'Done'}).count(),3);
+  await head.focus();
   assert.equal(await row.locator('.plan-bar').evaluate(bar => Math.round(100 * bar.firstChild.getBoundingClientRect().width / bar.getBoundingClientRect().width)),43);
   await looks('open');
 
   // Each plan has a row of its own. A text has the name of its first line.
   await tell({sessionUpdate:'plan_update',plan:{type:'markdown',planId:'text',content:TEXT}});
   const second = rows.nth(1);
-  assert.deepEqual(await says('Migration',second.locator('summary')),['Migration','Text of the agent']);
+  assert.deepEqual(await says('Migration',second.locator('>summary')),['Migration','Text of the agent']);
   await head.click();
-  await second.locator('summary').click();
+  await second.locator('>summary').click();
   assert.equal(await second.locator('li').count(),2);
   await looks('two');
-  await second.locator('summary').click();
+  await second.locator('>summary').click();
 
   // A long plan scrolls inside of its row and opens at the step that runs.
   await tell(plan(24,{planId:'long',names:LONG}));
   const third = rows.nth(2);
-  await third.locator('summary').click();
+  await third.locator('>summary').click();
   await third.locator('li.step-now').waitFor();
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(({contentDocument}) => {
     const step = contentDocument?.querySelector('#plans .field-row:nth-child(3) li.step-now'),box = step?.closest('.field-row-content').getBoundingClientRect(),place = step?.getBoundingClientRect();

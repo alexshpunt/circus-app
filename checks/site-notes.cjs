@@ -95,7 +95,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await shot('menu',site);
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Say how it is tested');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await thread.waitFor({state:'hidden'});
   assert.equal(await shown('.review-count').innerText(),'1');
   await until('The page has no mark',async () => await look(site,lead) !== clean);
@@ -127,7 +127,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await thread.waitFor();
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Show it lit');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await thread.waitFor({state:'hidden'});
   assert.equal(await site.evaluate(() => seen.length),presses,'The press went through to the site');
   assert.equal(await shown('.review-count').innerText(),'2');
@@ -149,7 +149,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await shot('drawn');
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Move this up');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await thread.waitFor({state:'hidden'});
   // The wheel moves the page under the pen, and the drawing moves with it.
   let top = null;
@@ -253,7 +253,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await thread.waitFor();
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Use the whole page');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await thread.waitFor({state:'hidden'});
   await shown('[data-tool=pen]').click();
   await until('The grown page does not come back',() => places.get(2).covers.length === 0);
@@ -278,7 +278,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
   await thread.waitFor();
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Drop this step');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await thread.waitFor({state:'hidden'});
   await shown('[data-tool=box]').click();
   await until('The framed page does not come back',() => places.get(2).covers.length === 0);

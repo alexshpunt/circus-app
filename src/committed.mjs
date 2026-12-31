@@ -21,7 +21,7 @@ export function versionOf(commit = 'HEAD') {
 }
 
 /**
- * Gives the sources of the last commit and the version of their page to a function. The sources are the URL of a folder
+ * Gives the sources of the last commit, the version of their page and the commit to a function. The sources are the URL of a folder
  * that exists only during the call.
  */
 export async function withCommit(use) {
@@ -29,7 +29,7 @@ export async function withCommit(use) {
   try {
     const archive = execFileSync('git', ['-C', CHECKOUT, 'archive', commit, ...SOURCES], {maxBuffer: Infinity});
     execFileSync('tar', ['-x', '-C', folder], {input: archive});
-    return await use(pathToFileURL(folder + '/'), versionOf(commit));
+    return await use(pathToFileURL(folder + '/'), versionOf(commit), commit);
   } finally {
     rmSync(folder, {recursive: true});
   }

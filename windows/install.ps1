@@ -3,12 +3,15 @@
 param(
     [Parameter(Mandatory)][string]$Distribution,
     [Parameter(Mandatory)][string]$Checkout,
-    # The two apps, see Edition.cs.
-    [Parameter(Mandatory)][ValidateSet('Circus', 'CircusStable')][string]$Folder
+    # The apps, see Edition.cs.
+    [Parameter(Mandatory)][ValidateSet('Circus', 'CircusStable', 'CircusPrototype')][string]$Folder
 )
 $ErrorActionPreference = 'Stop'
-$name, $icon, $taskbarId = if ($Folder -eq 'CircusStable') { 'Circus', 'Circus.ico', 'Circus.Stable' }
-    else { 'Circus Dev', 'CircusDev.ico', 'Circus.Development' }
+$name, $icon, $taskbarId = switch ($Folder) {
+    'CircusStable' { 'Circus', 'Circus.ico', 'Circus.Stable' }
+    'CircusPrototype' { 'Circus Prototype', 'CircusPrototype.ico', 'Circus.Prototype' }
+    default { 'Circus Dev', 'CircusDev.ico', 'Circus.Development' }
+}
 $app = Join-Path $env:LOCALAPPDATA $Folder
 $next = "$app.next"
 $exe = Join-Path $app 'Circus.exe'
@@ -50,7 +53,7 @@ function Save-Shortcut {
 Copy-Item (Join-Path $next $icon) $iconFile -Force
 Save-Shortcut
 if (Get-Process Circus -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
-    Write-Host "$name runs. It finds this build as an update and installs it in a pause, or at its next start."
+    Write-Host "$name runs. It finds this build as an update and installs it when you press Update, or at its next start."
 }
 else {
     Install-Files

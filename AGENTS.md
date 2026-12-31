@@ -12,7 +12,7 @@ Several agents can edit one checkout at the same time. Changes without a commit 
 - Push to `develop`, never to `main`, and do not wait for others or for CI. [The rules of the branches](./docs/development.md#branches) say which failures are your work.
 - Each commit names its chat. `node .githooks/chat.mjs <commit>` gives you its address, so ask there about a change of another agent.
 
-Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), shows each commit of its checkout at once. Commit only a complete change.
+Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), offers each commit of its checkout to the user at once, behind the button **Update**. Commit only a complete change.
 
 ## Structure
 
@@ -53,3 +53,7 @@ Blocks marked as proposals in the kit are not a part of the product.
 ## Documentation
 
 Write documents and comments in plain English. Put a lasting decision with its reason into the page that owns the topic, in the same commit as the change. When a discussion needs a drawing, add a page to [the architecture map](./docs/development.md#architecture-map).
+
+## User guide
+
+The agents explain Circus to the user from the pages in `src/built-in/guide/pages`. The first line of each page names the files that it describes. When you change what the user sees or does there, change the page in the same commit. A new page also goes into `files` of the `package.json` next to it. `checks/guide.test.mjs` finds a name or a key that the app does not have, but not a wrong description.

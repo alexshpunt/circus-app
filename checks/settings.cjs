@@ -131,7 +131,7 @@ async function checkSidebar({page,app}) {
 async function checkSplit({page,app}) {
   const row = name => page.locator('#tree .row.topic').filter({has:page.getByText(name,{exact:true})}).locator('.name');
   const frames = page.locator('iframe:visible'),strips = page.locator('.chat-strip:visible');
-  const names = await page.locator('#tree .row.topic:has(.harness) .name').allTextContents();
+  const names = await page.locator('#tree .row.topic:has(.harness):not(#clowns *) .name').allTextContents();
   await row(names[2]).click();
   await page.locator('.chat-tab.current',{hasText:names[2]}).waitFor();
   const from = await row(names[1]).boundingBox(),area = await page.locator('.panes').boundingBox();
@@ -251,7 +251,7 @@ async function checkRealChat(browser) {
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.
 async function checkExamples({page,app}) {
-  const EXAMPLES = {'Work summaries':5,Tools:2,Limits:2,Extensions:6,Questions:5,Archive:2,Projects:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
+  const EXAMPLES = {'Work summaries':5,Tools:2,Limits:2,Extensions:7,Questions:5,Archive:2,Projects:2,Helpers:2,Terminals:2,'Voice messages':2,'Spoken messages':2};
   await openFromRow({page,app});
   for (const [name,count] of Object.entries(EXAMPLES)) {
     const section = app.locator('#sections button').filter({hasText:new RegExp(`^\\s*${name}\\s*$`)});

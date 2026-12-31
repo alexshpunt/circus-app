@@ -260,7 +260,7 @@ module.exports = function createWorkspace(options) {
   build();
   return {
     body:root.querySelector('.shell-body'),
-    toggle:root.getElementById('sidebarToggle'),
+    toggle:root.getElementById('sidebarToggle'),textWidth,
     show,loaded,drop:dropChat,join,hint:drop.hint,clearHint:drop.clearHint,ghost:drop.ghost,
     place() {if (space) place()},
     paint() {if (space) paintStrips(boxes().panes)},

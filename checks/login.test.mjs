@@ -188,7 +188,7 @@ test('the key of the user goes only to the agent',async () => {
 
 const actions = html => [...html.matchAll(/data-login="([^"]+)"/g)].map(([,action]) => action);
 for (const [name,facts,expected] of [
-  ['an agent with both ways',{},['begin','enter-key']],
+  ['an agent with both ways',{},['enter-key','begin']],
   ['an older Circus Core that would log the key',{keepsSecret:false},['begin']],
   ['an agent on another machine, whose browser the user does not see',{machine:'workstation'},['enter-key']],
   ['an agent without a login over ACP',{id:'pi',methods:[]},['again']],

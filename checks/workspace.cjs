@@ -30,7 +30,7 @@ async function run(browser, native) {
     assert.deepEqual(seen,wanted);
   };
   await page.locator('#projects').waitFor();
-  const chats = await page.locator('#projects #tree .row.topic:has(.harness) .name').allTextContents();
+  const chats = await page.locator('#projects #tree .row.topic:has(.harness):not(#clowns *) .name').allTextContents();
   const drop = async (from,x,y) => {
     await carry(page,from,x,y);
     await page.mouse.up();

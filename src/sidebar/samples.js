@@ -29,7 +29,7 @@ const linedProject = (name, chats, options) => project(name,{line:crew('chat',ch
 
 const archive = body => `<div class="entry"><div class="row history"><button class="primary" aria-expanded="true">${actionIcon('archive')}<span class="name">Archive</span>${chevron()}</button><button class="icon-button" title="Empty the archive" aria-label="Empty the archive">${actionIcon('trash')}</button></div><div class="children">${body}</div></div>`;
 const notice = (text, action) => `<div id="notice"><span>${text}</span>${action ? `<button>${action}</button>` : ''}</div>`;
-const question = (text, yes) => `<div class="confirm" style="position:relative"><p>${text}</p><label><input type="checkbox">Don’t ask again</label><div><button data-yes>${yes}</button><button>Cancel</button></div></div>`;
+const question = (text, yes) => `<div class="confirm" style="position:relative"><p>${text}</p><label><input type="checkbox">Don’t ask again</label><div><button>Cancel</button><button data-yes>${yes}</button></div></div>`;
 const tree = html => `<div id="tree">${html}</div>`;
 
 module.exports = {chat,calls,lined,stacked,project,linedProject,archive,notice,question,tree};

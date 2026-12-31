@@ -23,6 +23,9 @@
   "tasks/start": [
     "../../tasks/start.js"
   ],
+  "tasks/copy-settings": [
+    "../../tasks/copy-settings.js"
+  ],
   "tasks/words": [
     "../../tasks/words.js"
   ],

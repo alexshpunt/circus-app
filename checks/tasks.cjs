@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const uneven = require('./lib/gaps.cjs');
 
@@ -40,14 +40,16 @@ async function checkPrototype(page) {
   await tree.waitFor();
   await open('Backend');
 
-  // The head has the task, and the row above the field has its steps.
-  const button = find('#taskButton');
+  // The row above the field has the task and its steps, and the task stands nowhere else.
+  const button = find('#plans .plan-task');
   await button.waitFor();
-  assert.equal(await button.textContent(),'DEV-14 A retry never charges a card twice');
-  const plan = find('#plans .field-row'),head = plan.locator('summary');
+  assert.deepEqual(await button.locator('span:not(.ico)').allTextContents(),['DEV-14','A retry never charges a card twice']);
+  assert.equal(await find('#chatHeader').getByText('DEV-14').count(),0);
+  const plan = find('#plans .field-row'),head = plan.locator('>summary');
   await head.filter({hasText:'4 of 6'}).waitFor();
   assert.match(await head.innerText(),/To-do[^]*Test two requests at the same time/);
   await head.click();
+  await plan.locator('.steps-done>summary').filter({hasText:'4 done'}).click();
   const body = await fontOf(find('.tasks-view').first());
   assert.deepEqual(await fontOf(plan.locator('.md').first()),body,'a step has the body text');
   assert.deepEqual(await fontOf(plan.locator('.field-row-name')),body);
@@ -68,7 +70,18 @@ async function checkPrototype(page) {
   assert.equal(await tab.locator('.fold-card:not([open])').count(),0);
   assert.equal(await tab.locator('input,textarea,select').count(),0,'the tab has no fields');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  // The finished steps are one line here too, and it stays open after a change of the task.
+  const fold = card('To-do').locator('.steps-done>summary'),finished = card('To-do').locator('.is-done');
+  assert.equal((await fold.innerText()).trim(),'4 done');
+  assert.equal(await finished.first().isVisible(),false);
   await shot(page,'mine');
+  await fold.click();
+  await finished.first().waitFor();
+  await change('DEV-14',{priority:'low'});
+  await tab.locator('.task-signs').filter({hasText:'Low'}).waitFor();
+  assert.equal(await finished.first().isVisible(),true);
+  await change('DEV-14',{priority:'urgent'});
+  await fold.click();
 
   // The list of the project, and only of this one.
   await tab.getByRole('radio',{name:'All tasks'}).click();
@@ -135,6 +148,86 @@ async function checkPrototype(page) {
   await head.filter({hasText:'1 of 3'}).waitFor();
 }
 
+/** The row above the message field names the task of its steps and opens it. */
+async function checkRow(page) {
+  const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),row = find('#plans .field-row'),task = row.locator('.plan-task');
+  const change = (number, facts) => page.evaluate(([number,facts]) => window.runner.sampleTasks.changed(number,facts),[number,facts]);
+  const open = async name => {
+    await tree.locator('.row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})}).first().locator('.primary').click();
+    await find('#paneTitle').filter({hasText:name}).waitFor();
+  };
+  const even = async () => assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  const titled = words => tab.locator('.task-title').filter({hasText:words}).waitFor();
+  await tree.waitFor();
+  await open('Backend');
+
+  // The panel is closed, and the press opens only the task and not the steps.
+  await task.filter({hasText:'DEV-14'}).waitFor();
+  assert.equal(await task.innerText().then(text => text.replace(/\s+/g,' ')),'DEV-14 A retry never charges a card twice');
+  const [number,title] = await task.locator('span:not(.ico)').evaluateAll(all => all.map(part => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    return {left:part.getBoundingClientRect().left,right:range.getBoundingClientRect().right};
+  }));
+  assert.ok(title.left - number.right <= 8,'the title stands next to the number');
+  await even();
+  await shot(page,'row');
+  await task.click();
+  await titled('A retry never charges');
+  assert.equal(await row.evaluate(({open}) => open),false);
+  await even();
+  await shot(page,'row-narrow');
+  // The panel shows something else.
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await task.focus();
+  await page.keyboard.press('Enter');
+  await titled('A retry never charges');
+
+  // A task without steps keeps the row, and the focus stays when the first step comes.
+  const {todo} = await page.evaluate(() => window.runner.sampleTasks.tasks.find(({number}) => number === 'DEV-14'));
+  await task.focus();
+  await change('DEV-14',{todo:[]});
+  await row.filter({hasText:'No steps yet'}).waitFor();
+  await even();
+  await shot(page,'row-empty');
+  assert.equal(await task.evaluate(button => button === document.activeElement),true);
+  await change('DEV-14',{todo});
+  await row.filter({hasText:'4 of 6'}).waitFor();
+  assert.equal(await task.evaluate(button => button === document.activeElement),true);
+
+  // A helper has the task of its owner until it has one of its own.
+  await tree.locator('.fold[title*="helpers of Backend"]').click();
+  await open('Retry tests');
+  await task.filter({hasText:'Owner’s'}).filter({hasText:'DEV-14'}).waitFor();
+  await row.filter({hasText:'No steps yet'}).waitFor();
+  await even();
+  await shot(page,'row-helper');
+  await task.click();
+  await titled('A retry never charges');
+  await change('DEV-17',{status:'working',chat:{name:'Retry tests',agent:'codex',session:'Retry tests'}});
+  await task.filter({hasText:'DEV-17'}).waitFor();
+  assert.equal(await task.getByText('Owner’s').count(),0);
+
+  // Without a task the steps belong to the chat. They go with it into the task that it takes, and the row never loses them.
+  await open('Website');
+  await row.filter({hasText:'Only this chat'}).filter({hasText:'1 of 3'}).waitFor();
+  assert.equal(await task.count(),0);
+  await even();
+  await shot(page,'row-own');
+  await row.evaluate(row => {
+    window.shownRows = [];
+    new MutationObserver(() => window.shownRows.push(document.querySelector('#plans').innerText.replace(/\s+/g,' '))).observe(row.parentElement,{childList:true,subtree:true,characterData:true});
+  });
+  await page.evaluate(() => {
+    const samples = window.runner.sampleTasks,todo = samples.own.Website;
+    samples.own.Website = [];
+    samples.changed('DEV-11',{status:'working',todo,chat:{name:'Website',agent:'codex',session:'Website'}});
+  });
+  await task.filter({hasText:'DEV-11'}).waitFor();
+  assert.equal(await row.getByText('Only this chat').count(),0);
+  assert.ok((await row.evaluate(() => window.shownRows)).every(text => text.includes('1 of 3')),'the steps stay in view');
+}
+
 /** A press starts a chat on a free task, and the task can become free again. */
 async function checkStart(page) {
   const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),title = find('#paneTitle');
@@ -142,7 +235,7 @@ async function checkStart(page) {
   await tree.waitFor();
   await tree.locator('.row.topic').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).locator('.primary').click();
   await title.filter({hasText:'Backend'}).waitFor();
-  await find('#taskButton').click();
+  await find('#plans .plan-task').click();
   await tab.locator('.task-title').waitFor();
   assert.equal(await start.count(),0,'a task with a chat has no button');
   await tab.getByRole('radio',{name:'All tasks'}).click();
@@ -154,7 +247,7 @@ async function checkStart(page) {
   // Two presses make one chat.
   await start.evaluate(button => {button.click();button.click()});
   await title.filter({hasText:'DEV-15: Turn retries on again'}).waitFor();
-  await find('#taskButton').filter({hasText:'DEV-15'}).waitFor();
+  await find('#plans .plan-task').filter({hasText:'DEV-15'}).waitFor();
   await find('#chat').getByText('Work on the task DEV-15').waitFor();
   assert.match(await page.locator('iframe:visible').getAttribute('title'),/Claude/,'the agent of the button starts');
   const chats = tree.locator('.row.topic',{hasText:'DEV-15'});
@@ -163,7 +256,7 @@ async function checkStart(page) {
   await shot(page,'started');
 
   // The task becomes free, and its button is there at once.
-  await find('#taskButton').click();
+  await find('#plans .plan-task').click();
   await page.evaluate(() => window.runner.sampleTasks.changed('DEV-15',{chat:null,status:'next'}));
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await row('DEV-15').click();
@@ -172,7 +265,7 @@ async function checkStart(page) {
   await row('DEV-16').click({button:'right'});
   await app.getByRole('menuitem',{name:'Start work'}).click();
   await title.filter({hasText:'DEV-16: The receipt'}).waitFor();
-  await find('#taskButton').filter({hasText:'DEV-16'}).waitFor();
+  await find('#plans .plan-task').filter({hasText:'DEV-16'}).waitFor();
 }
 
 /** A chat outside of a project, a clown and two chats side by side. */
@@ -193,6 +286,7 @@ async function checkPlaces(page) {
   assert.deepEqual(await tab.locator('[data-key^="row-"]').evaluateAll(all => all.map(({dataset}) => dataset.key)),['row-TASK-1']);
   await shot(page,'outside');
 
+  await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('Pip');
   await dialog.locator('#new-task').fill('Look after my notes');
@@ -219,13 +313,13 @@ async function checkBeside(page) {
   await page.mouse.move(from.x + 20,from.y + 14);
   await page.mouse.move(area.x + area.width * .95,area.y + area.height / 2,{steps:4});
   await page.mouse.up();
-  for (const name of ['Backend','Release notes']) await chat(name).locator('#taskButton').waitFor();
+  for (const name of ['Backend','Release notes']) await chat(name).locator('#plans .plan-task').waitFor();
   await page.evaluate(() => {
     window.runner.sampleTasks.changed('DEV-14',{title:'One charge for each order'});
     window.runner.sampleTasks.changed('DEV-12',{title:'Pricing page'});
   });
-  await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
-  await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
+  await chat('Backend').locator('#plans .plan-task').filter({hasText:'One charge for each order'}).waitFor();
+  await chat('Release notes').locator('#plans .plan-task').filter({hasText:'Pricing page'}).waitFor();
 }
 
 /** The app with a host that has tasks, one that is too old, and one with a fault. */
@@ -235,7 +329,7 @@ async function checkApp(page) {
   await openChat(page,{title:'Shop',session:'shop',folder:'/home/ada/shop'});
   await find('#chat .reply').first().waitFor();
   const tell = steps => page.evaluate(steps => tellTasks(steps),steps);
-  const plan = find('#plans .field-row summary');
+  const plan = find('#plans .field-row>summary');
   // The own plan of the agent shows until the chat has steps in Circus.
   await page.evaluate(() => window.tell('shop',{sessionUpdate:'plan_update',plan:{type:'items',planId:'main',entries:[{content:'Plan of the agent',status:'in_progress'}]}}));
   await plan.filter({hasText:'Plan of the agent'}).waitFor();
@@ -310,10 +404,68 @@ async function checkApp(page) {
   await plan.filter({hasText:'Water the plants'}).waitFor();
 }
 
+// Settings → Linear: the interval, the last round, what waits, a fault, and the way to send at once.
+async function checkCopy(page) {
+  const app = appOf(page),box = app.locator('.settings-linear'),facts = box.locator('dl'),send = box.locator('[data-do=send]');
+  const change = facts => page.evaluate(facts => {
+    const {sampleTasks} = window.runner;
+    if (facts) Object.assign(sampleTasks.copies[0],facts);
+    else sampleTasks.copies = [];
+    sampleTasks.changed();
+  },facts);
+  await app.locator('#projects .row').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).first().locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Backend'}).waitFor();
+  await page.keyboard.press('Control+,');
+  const row = app.locator('#sections button').filter({hasText:/^\s*Linear\s*$/});
+  await row.click();
+  await facts.getByText('3 tasks wait').waitFor();
+  await shot(page,'copy');
+
+  await box.locator('[data-do=pick]').click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await box.locator('.settings-value>span').first().filter({hasText:'Every hour'}).waitFor();
+  assert.equal(await page.evaluate(() => window.runner.sampleTasks.copies[0].rounds.minutes),60);
+
+  const rounds = {minutes:60,ended:'2026-12-30T08:06:00Z',fault:'Linear: Rate limit exceeded'};
+  await change({rounds,waits:1,refused:['DEV-12: somebody changed the status there. The copy left it as it is']});
+  await box.getByText('Linear takes no more requests for now.').waitFor();
+  await facts.getByText('1 task waits').waitFor();
+  await box.locator('.refused li').filter({hasText:'DEV-12'}).waitFor();
+  await shot(page,'copy-fault');
+  await page.setViewportSize({width:420,height:900});
+  assert.equal(await box.evaluate(element => element.scrollWidth > element.clientWidth + 1),false,'nothing is wider than the page');
+  await shot(page,'copy-narrow');
+  await page.setViewportSize({width:1500,height:1000});
+
+  // It says what it does, and the focus stays on the button.
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await send.filter({hasText:'Sending…'}).waitFor();
+  assert.equal(await send.isDisabled(),true);
+  await facts.getByText('Nothing waits').waitFor();
+  await send.filter({hasText:'Send now'}).waitFor();
+  assert.equal(await box.locator('.settings-error').count(),0);
+  assert.equal(await send.evaluate(button => button === document.activeElement),true);
+
+  await page.evaluate(() => {window.runner.sampleTasks.status = 503});
+  await send.click();
+  await box.getByText('The changes were not sent: The sample has a fault').waitFor();
+  assert.equal(await send.isEnabled(),true);
+  await page.evaluate(() => {window.runner.sampleTasks.status = 200});
+  await send.click();
+  await box.locator('.settings-error').waitFor({state:'detached'});
+
+  // Without a project in Linear the page is not there.
+  await change();
+  await row.waitFor({state:'detached'});
+  await box.waitFor({state:'detached'});
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
+    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkRow,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkCopy,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       // A page that checkApp removed can end a drawing, and its icons do not move any more.

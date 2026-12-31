@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 
 const errors = [];
 async function shot(page, name) {
@@ -18,6 +18,8 @@ async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),clowns = tree.locator('#clowns'),dialog = tree.locator('dialog'),menu = app.locator('.sidebar-menu.show');
   const rowNamed = name => clowns.locator('.row').filter({has:page.locator('.name').getByText(name,{exact:true})});
   await tree.waitFor();
+  // The guide would take the room of the runs below the clown.
+  await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('Pip');
   await dialog.locator('#new-task').fill('Look after my shop');
@@ -122,8 +124,8 @@ async function check(page) {
   // A past run opens its chat, which names the clown.
   await open('Morning digest');
   await one.locator('.clown-run').first().click();
-  await app.locator('#ownerButton').getByText('Routine of Pip').waitFor();
-  await app.locator('#ownerButton').click();
+  await app.locator('#chatOrigin').getByTitle('Open Pip, the clown of this routine').waitFor();
+  await app.locator('#chatOrigin').getByText('Pip',{exact:true}).click();
   await inMenu('Archive');
   assert.match(await tree.locator('.confirm').innerText(),/routines do not start until you restore it/);
 }

@@ -140,6 +140,21 @@ async function fork({page,tree,row,choose,current}) {
   const names = await tree.locator('.row .name').allTextContents();
   assert.equal(names.indexOf('Fork: Payments'),names.indexOf('Payments') + 1);
 }
+// A copy names its source, also from the archive, until the source is deleted.
+async function sourceOfFork({page,app,row,choose,current}) {
+  const parts = app.locator('#chatOrigin button:visible'),open = async name => {
+    await row(name).locator('.primary').click();
+    await app.locator('#paneTitle').filter({hasText:name}).waitFor();
+  };
+  await open('Fork: Payments');
+  await parts.filter({hasText:/^Payments$/}).waitFor();
+  assert.equal(await app.locator('#chatOrigin').getByTitle('Copy of Payments').locator('svg').count(),1);
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/chat-menu-origin.png'});
+  await parts.click();
+  assert.equal(await current(),'Payments');
+  assert.ok(await app.locator('#chatOrigin').isHidden(),'an ordinary chat has no origin');
+  await open('Fork: Payments');
+}
 
 // The button below an answer opens a chat that ends with this answer. The chat before has two messages of the user.
 async function forkFromAnswer({page,app,tree,row,current}) {
@@ -231,7 +246,7 @@ async function sleep({page,app,tree,row,choice,choose,question,current}) {
   await row('Website').and(page.locator(':not(.asleep)')).waitFor();
 }
 
-async function remove({page,row,choose,question,current}) {
+async function remove({page,app,row,choose,question,current}) {
   await choose('Fork: Payments','Delete');
   await shot(page,'delete');
   await question.getByRole('button',{name:'Cancel'}).click();
@@ -240,6 +255,21 @@ async function remove({page,row,choose,question,current}) {
   await question.getByRole('button',{name:'Delete',exact:true}).click();
   await row('Fork: Payments').waitFor({state:'detached'});
   assert.notEqual(await current(),'Fork: Payments');
+  await row('Fork: Fork: Payments').locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Fork: Fork: Payments'}).waitFor();
+  assert.ok(await app.locator('#chatOrigin').isHidden(),'a deleted source is no place to go to');
+}
+async function archivedSource({app,row,choose,question}) {
+  await choose('Payments','Fork');
+  await app.locator('#paneTitle').filter({hasText:/^Fork: Payments$/}).waitFor();
+  await choose('Payments','Archive');
+  // One of its helpers can still work.
+  await row('Payments').or(question).first().waitFor();
+  if (await question.count()) await question.getByRole('button',{name:'Archive'}).click();
+  await row('Payments').waitFor({state:'detached'});
+  await app.locator('#chatOrigin button:visible').filter({hasText:/^Payments$/}).click();
+  await app.locator('#paneTitle').filter({hasText:/^Payments$/}).waitFor();
+  await app.locator('#restoreChat').waitFor();
 }
 
 (async () => {
@@ -251,11 +281,13 @@ async function remove({page,row,choose,question,current}) {
     await resetName(view);
     await changeIcon(view);
     await fork(view);
+    await sourceOfFork(view);
     await forkFromAnswer(view);
     await stopAndRestart(view);
     await remove(view);
     await clown(view);
     await sleep(view);
+    await archivedSource(view);
     assert.deepEqual(errors,[]);
     console.log('The menu of a chat restarts, forks, renames, stops and deletes it, and puts its agent to sleep.');
   } finally {

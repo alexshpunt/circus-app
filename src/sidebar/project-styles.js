@@ -1,6 +1,6 @@
 module.exports = `${require('look-choices')}${require('icon-picker').css}${require('color-choice').css}
 .project {border-radius:var(--radius)}
-:is(#list,#sections) > .project {
+:is(#list,#sections,#clowns) > .project {
   ${require('cards').carrier('var(--row)')}
 }
 /* A project is a card, open or closed. Its chats are cards on it, so it is never a recess. */
@@ -11,6 +11,7 @@ module.exports = `${require('look-choices')}${require('icon-picker').css}${requi
 .group {color:var(--ink)}
 nav:not(.dragging) .group:hover {background:color-mix(in srgb,var(--surface) 60%,var(--hover))}
 .project-icon {width:var(--glyph);height:var(--glyph);flex:none}
+.project-icon>svg {display:block;width:100%;height:100%}
 /* The field takes the place of the name: the text does not move. */
 .renaming input[type=text] {flex:1;height:26px;margin-left:-4px;padding:0 3px;font-weight:600;user-select:text}
 /* One choice of a project, next to its row. */

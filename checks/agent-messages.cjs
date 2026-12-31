@@ -107,11 +107,28 @@ async function theOwner(page) {
   return {app,woken};
 }
 
+// The agent got its task again with the message of the user, who sees one line and can open it.
+async function theTaskAgain(page) {
+  await page.evaluate(() => tell('Backend',{sessionUpdate:'user_message',messageId:'u6',content:[{type:'text',text:'And the docs'}],
+    _meta:{'app.circus/taskAgain':'# SHO-1 Charge once\n\n## State\nThe retries **pass**.\n\n## Open steps\n1. Send the key'}}));
+  await page.evaluate(() => tell('Backend',{sessionUpdate:'agent_message',messageId:'a6',content:[{type:'text',text:'I write them.'}]}));
+  const turn = appOf(page).locator('#chat .turn').last(),row = turn.locator('.hc'),summary = row.locator('summary');
+  await turn.getByText('I write them.').waitFor();
+  assert.equal(await turn.locator('.bubble').innerText(),'And the docs');
+  assert.match((await summary.innerText()).replace(/\s+/g,' '),/Got its task again SHO-1 Charge once State/);
+  assert.equal(await summary.locator('.sender svg').count(),1);
+  await shot(page,'task-again');
+  await summary.click();
+  assert.equal(await row.locator('.hc-body strong').innerText(),'pass');
+  await shot(page,'task-again-open');
+  await summary.click();
+}
+
 async function theHelper(page,{woken}) {
   await woken.first().hover();
   await woken.first().getByTitle('Go to Retry tests').click();
   const app = appOf(page);
-  await app.locator('#ownerButton',{hasText:'Helper of Backend'}).waitFor();
+  await app.locator('#chatOrigin button:visible',{hasText:'Backend'}).waitFor();
   const task = app.locator('#chat .hc');
   await task.getByText('Backend',{exact:true}).waitFor();
   assert.match(await task.locator('summary').innerText(),/gave the task/);
@@ -150,6 +167,7 @@ async function remembered(page) {
     page.setDefaultTimeout(8000);
     page.on('pageerror',error => errors.push(error.stack ?? error.message));
     const owner = await theOwner(page);
+    await theTaskAgain(page);
     await theHelper(page,owner);
     await narrow(page);
     await remembered(page);

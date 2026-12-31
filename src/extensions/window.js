@@ -11,10 +11,10 @@ const stored = require('extensions/stored');
 /**
  * builtIn: [{name, title, source, window, instructions, packages}], see bundle.mjs. packages(): those of the machine, where window is
  * the address of a script, see real/extensions.mjs. switches: see switches.js. agents: the link to
- * the agent hosts, or nothing. locks: see machine-locks.js. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
+ * the agent hosts, or nothing. settings: see settings/catalogue.js. locks: see machine-locks.js. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
  * sidebar/extensions.js.
  */
-module.exports = function createWindowHalves({builtIn,packages = () => [],switches,agents,locks,addButton,addList,openPage,chats}) {
+module.exports = function createWindowHalves({builtIn,packages = () => [],switches,settings,agents,locks,addButton,addList,openPage,chats}) {
   const running = new Map(),followers = new Set();
   const halves = () => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))].filter(({window}) => window);
   // The scripts of a package come from its folder, and the ones of a built-in extension are in the page.
@@ -81,6 +81,15 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
           const tell = guard(run);
           own.undo.push(stored.onTake((extension, key) => {if (extension === name) tell(key)}));
         }
+      },
+      /** The settings that an agent can change for the user. See settings/catalogue.js. */
+      settings:{
+        /** Adds some of the extension: a function that returns [{name, title, about, values, get(), set(value), accepts(value)}]. */
+        add(list) {own.undo.push(settings.add(guard(list)))},
+        /** Returns [{name, title, about, values, value}]. name: only this one. */
+        list:name => settings.list(name),
+        /** Resolves with {name, title, from, to}. */
+        change:(name, value) => settings.change(name,value)
       },
       /**
        * request(name, {ifAvailable}, use) and isTaken(name): locks for all windows of this computer, also of two installed Circus

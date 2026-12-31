@@ -7,8 +7,8 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   const into=()=>original?home:chosen();
   const drafts=()=>inChat().filter(m=>!m.sent);
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
-    buttons:[{id:'remove',label:'Remove'},{id:'save',label:'Save',title:'Save annotation (Enter)'},
-      {id:'send',label:'Send',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
+    buttons:[{id:'remove',label:'Remove'},{id:'save'},
+      {id:'send',label:'Send now',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
     comment:()=>current,canPoint:()=>!into()&&conversation.isOn(),place,fill,press,
     submit(ctrl){
       const inMessage=!into();
@@ -22,6 +22,8 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   function fill(){
     popup.input.value=current.comment||'';
     popup.button('remove').hidden=!original;
+    popup.button('save').textContent=(original?'Update':'Add')+' annotation';
+    popup.button('save').title=(into()?.documents??collection.documents).hint;
     check();
   }
   function place({box,kept}){

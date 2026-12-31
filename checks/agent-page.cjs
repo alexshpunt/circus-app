@@ -118,13 +118,18 @@ const {agent_options:_,...OLD} = NEW;
     await out.says('The login did not work','The service refused the code.');
     assert.ok(!(await out.box.innerText()).includes('message is still here'));
     await out.shot('failed');
-    await out.button('Use an API key…').focus();
+    await out.app.locator('[data-login=begin]:focus').waitFor();
+    await out.page.keyboard.press('Shift+Tab');
     await out.page.keyboard.press('Enter');
     await out.app.locator('.login-card input:focus').waitFor();
     await out.shot('key');
     await out.page.keyboard.type(KEY);
     await out.page.keyboard.press('Enter');
     await out.says('Codex checks the API key');
+    // The page says this a moment before the request reaches the agent.
+    await out.page.waitForFunction(() => window.logins.at(-1)?.params.methodId === 'api-key');
+    // The card changes before the request leaves.
+    await out.page.waitForFunction(() => window.logins.at(-1)?.params.methodId === 'api-key');
     assert.deepEqual((await out.logins()).at(-1),{methodId:'api-key',_meta:{'api-key':{apiKey:KEY}}});
     await out.page.evaluate(status => {window.loginStatus = status},IN);
     await out.end({result:{}});

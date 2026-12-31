@@ -156,10 +156,25 @@ function showConnection(){
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside();
+// A clown that comes with Circus says who it is before the first message, without its agent.
+let watchesClown=false;
+function showClownGreeting(){
+  const projects=window.demo?.projects,clowns=projects?.clowns;
+  if(!clowns)return;
+  // Its record can come after the page, and the user can give it another name.
+  if(!watchesClown){watchesClown=true;window.addEventListener('pagehide',clowns.watch(()=>{if(home)showClownGreeting()}))}
+  const greeting=clowns.greeting(projects.id());
+  if(!greeting)return;
+  document.querySelector('.hello .greet').textContent=`Hi! I am ${cfg.title||greeting.name}.`;
+  $('clownWords').textContent=greeting.text;
+}
 function markHome(){
   const {classList}=document.body;
   classList.toggle('home',isHome());
   classList.toggle('greets',home&&windowPages.keepsChat());
+  // A clown stays in its folder, so there is no place to choose.
+  classList.toggle('of-clown',home&&!!st.clown);
+  if(home&&st.clown)showClownGreeting();
   agentInstall?.hint.paint(home);
 }
 function context(takesFocus=true){
@@ -428,7 +443,7 @@ function recentMenu(){
 }
 // A new chat continues a session of its own choices. A running one looks through the sessions of all agents.
 function searchSessions(){
-  if(home&&!launch&&!connecting)openSession.show();else searchAllSessions();
+  if(home&&!st.clown&&!launch&&!connecting)openSession.show();else searchAllSessions();
 }
 function searchAllSessions(){
   if(real)return searchStored();
@@ -462,6 +477,7 @@ async function resetName(){
 }
 function keepName(){
   renderCaption();
+  if(home&&st.clown)showClownGreeting();
   save();
   host.changed(window);
 }
@@ -697,6 +713,9 @@ if(fileParts){
 }
 if(panels&&(cfg.synthetic||real)){
   const samples=parent.runner.sampleTasks??=require('tasks/samples')();
+  // The settings belong to this machine, also in a chat of another one.
+  const here=samples??{ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='tasks')run()})};
+  window.addEventListener('pagehide',require('tasks/copy-settings')({...here,add:appSettings.add,Pop,esc,toast}));
   // A sample chat has no session, so its name stands for it.
   const chatOf=({agent,session})=>{
     const {projects}=window.demo,found=samples?projects?.chats().find(({name})=>name===session):projects?.withSession({agent,session,machine:host.agents.machineOf(st.machine)});
@@ -705,7 +724,7 @@ if(panels&&(cfg.synthetic||real)){
   // The project of a task. A window that does not know it takes the one of this chat.
   const placeOf=({project_id:id})=>id?place=>(samples?place.name:window.demo.projects.sharedId(place.id))===id:undefined;
   chatTasks=require('tasks/index')({
-    shared:parent.runner,button:$('taskButton'),panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
+    shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
     source(){
       if(samples)return samples;
@@ -717,9 +736,11 @@ if(panels&&(cfg.synthetic||real)){
       const around=[];
       for(let place=item?.parent;place;place=place.parent)if(place.type==='group')around.push({name:place.name,isPrivate:!!place.private,
         id:samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)});
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
+      const owner=item&&window.demo.projects?.ownerOf();
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
-      function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
+      function holderOf(name){return samples.tasks.find(({chat})=>chat?.session===name)?.chat}
+      function chatAgent(){return holderOf(item?.name)?.agent??st.harness}
     },
     locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
     nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,

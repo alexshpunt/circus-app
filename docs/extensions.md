@@ -120,7 +120,11 @@ The tab Resources and the comments on a question in the chat added these on 2026
 - `command` runs a command that the extension added to `hc`.
 - `circus.shared` in `package.json` names the scripts of the extension that both halves use, so the window and `hc` cannot differ. They cannot use the page.
 - `circus.cjs` gives the half for `hc` the parts of `kit` that need no page: `named` and `zip`. The page builds this file and brings it to the core when a file of the extension imports it. See [core-kit.js](../src/extensions/core-kit.js).
-- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript belong to it, and the page brings them to the agent host together with the instructions. Two apps of different versions can be open at the same time. So the page also names its own version, the number of commits up to its last change, and the host keeps the extensions of the newest page that is connected. After a restart of the host, [the watcher](../src/real/host.mjs) brings them again.
+- `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript and Markdown belong to it, and the page brings them to the agent host together with the instructions. Two apps of different versions can be open at the same time. So the page also names its own version, the number of commits up to its last change, and the host keeps the extensions of the newest page that is connected. After a restart of the host, [the watcher](../src/real/host.mjs) brings them again.
+
+The settings by agents added this on 2026-12-31:
+
+- `settings` of the half in the window has the settings that an agent can change for the user, [as a list](../src/settings/catalogue.js) with their values. `add` puts some of the extension there, such as the font of the terminals.
 
 The spoken messages added these on 2026-12-28:
 
@@ -243,6 +247,15 @@ The card under the three dots of a chat has **Voice** and **Transcribed by**. Se
 - **A silent chat is silent in all windows and apps of this computer**, because one user hears them all. If it speaks in one app while the user turns it off in the other, it stops.
 - The window [keeps the voice](../src/built-in/voice/speaker.js) and [the transcriber](../src/speech/chat-source.js) under the ID of the chat, so they stay after a restart.
 
+### Settings by agents
+
+An agent changes a setting when the user asks for it, with [`hc settings`](../src/built-in/settings/core.ts).
+
+- **The window does the work**, because most settings are in its storage. The command writes a request into the history of the chat, and [one window](../src/built-in/settings/window.js) changes the setting and answers there. Without a window nothing changes, and the command says so.
+- **[One list](../src/settings/catalogue.js) names all of them**, with the same functions that the pages use. A new setting is not there by itself.
+- **Not in the list:** the private projects, what agents and clowns can read, the options of the agents, and all keys, passwords and logins. An agent that reads a bad text must not open them.
+- **The chat shows each change with Undo.** The row stays after a restart. The switch of the extension takes the command away from all agents.
+
 ### Creative Studio
 
 Agents make animations, 3D models, pictures and sounds as scripts, and the page **Creative Studio** shows the works of all projects in the sidebar. The user comments on a place of a work, and the agent gets the place with a picture.
@@ -250,7 +263,8 @@ Agents make animations, 3D models, pictures and sounds as scripts, and the page 
 - **[The studio](https://github.com/alexshpunt/creative-studio) is a product of its own and does not know Circus.** It has the engines, the viewers, the tools and a skill for each kind of work. A viewer also opens in a browser without Circus. The extension has the rest: the page, the comments, the look and the lines for the agents.
 - **Circus takes a fixed version of the studio**, as a package in [package.json](../src/built-in/creative-studio/package.json). For a new version change the address and the checksum there, and run [the check](../checks/by-hand/studio.cjs) with `node checks/by-hand/studio.cjs`.
 - **Run this check by hand also after a change of the extension.** CI does not run it: it downloads the studio and draws for minutes without a graphics card.
-- **The instructions only name the skill for each kind of work.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
+- **The instructions point to a skill for each kind of work and one for missing tools.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
+- **For a missing tool the agent follows `extend-creative-studio` as part of the work.** It extends an engine first. A new kind of work needs a viewer, a skill and registration here. For example, `animate-2d` uses `motion` for SVG animations. They share the player with character animations and keep the path below `animations/` so that two scripts with the same name can open separately.
 - **A viewer gets the look of Circus from [a program in between](../src/built-in/creative-studio/server/viewer.mjs)**, which also adds the comments. After a change of the buttons, menus or colors of Circus run `node tools/studio-look.mjs`. A test fails when you forget it.
 - **Circus finds the works in the folder of each project in the sidebar and of each chat, at any depth.** It passes over `node_modules`, hidden folders, the build output of Cargo and other file systems. The search of 40,000 folders takes one to two seconds, so it runs again after a rest of 19 times its length, and at least 10 seconds. The works that it knows are read each second.
 - **A project in a subfolder can have no chat of its own.** Then its comments go to a chat of the nearest folder above, and a new chat starts in the nearest project of the sidebar.

@@ -70,7 +70,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   await site.mouse.up();
   await thread.getByRole('button',{name:'Comment',exact:true}).click();
   await page.keyboard.type('Say how it is tested');
-  await thread.getByRole('button',{name:'Add to draft'}).click();
+  await thread.getByRole('button',{name:'Add annotation'}).click();
   await openChat('Website');
   await visit(NEWS,'News');
   assert.equal(await inAll('.browser'),2);

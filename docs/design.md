@@ -44,10 +44,13 @@ What the user said stands in italics below the player, because it is a reading o
 ### The plan of the agent
 
 - **The plan stands above the message field and not in the chat.** It changes during the whole work, and in the chat the steps would push it out of view.
-- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
+- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens the steps. The finished ones are one line, such as **12 done**, which opens them, because nobody needs a heap of finished steps in front of the open ones. The tab **Tasks** shows them the same way. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
 - **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
+- **The row has the task of the chat on its right**, with the number and the title. A press opens its page in the tab **Tasks**. The row is there as soon as the chat has a task, also without steps, and a finished to-do stays while the chat has the task. Without a task the row says **Only this chat**, because nobody else finds these steps.
+- **A helper without a task shows that of its owner**, marked with **Owner’s**. The steps in the row are always those of the chat on the screen.
+- **A narrow row keeps its room for the step.** First the title of the task leaves, then the bar. The number always stays.
 
 ### The tasks of the agents
 
@@ -61,9 +64,16 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The chat that works on a task is a button next to it.** A press goes there.
 - **A change of an agent moves nothing under the user.** The focus stays on the same task, also in another group, and the page waits while the user presses a button.
 - **The list has the tasks of the whole project.** A chat in a project inside of another one sees the tasks of the outermost one and of everything in it. A private project inside shares nothing with those around it.
-- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on.
-- **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
+- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on. The interval and the last round are the same for all tasks, so they are in **Settings → Linear**. The page is there only while a project has one in Linear.
+- **The task stands only in the row above the message field.** The head of the chat does not repeat it. What is on the screen already is not shown again in another place.
 - **An older Circus Core has no tasks.** Then only the tab says so.
+
+### Where a chat comes from
+
+- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. A press on a name opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
+- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
+- **The name of the chat keeps its room.** The names before it get shorter. Then they go into the list behind **…**, the outermost one first.
+- **The tab Memory has the same breadcrumbs** above a catalog and a record.
 
 ### The memory of the agents
 
@@ -279,6 +289,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
+- The buttons that finish a card, a form or a dialog stand next to each other on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
@@ -356,7 +367,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **A script of the agent is one step, with the calls inside of it.** The row sums them up, such as "Changed 1 file · also ran 1 command, read 1 file". It opens to the script, to one row for each call and to the result. An agent can do most of its work in scripts, so a step that says only "Ran a script" hides the work, and a step for each call makes the chat many times longer. The list opens itself only when a call in it failed. While the script runs, the line of the current step shows only the call that it makes now and how many there were, such as "3 calls · Running npm test". This line is always one line. The block below it, of six lines, has a longer command and the end of its output.
 - **A tool that Circus does not know says its name and its arguments**, and the tools that agents use often have a verb, such as "Clicked button “Send”". The table is in [call-names.js](../src/real/call-names.js). A name such as `mcp__shop__order` loses its prefix, because it is for programs.
 - **A result shows without what is only for the model**: headers, anchors and escape codes. A picture shows as a picture. **A short result shows at once, and a long one is folded and says its length**, so an opened step never pushes the chat out of sight. Of a command, the end stays in sight, because it says how the command ended. A very long output shows only a part and says how much is missing, because a script that reads a thousand files stopped the page for seconds.
-- **A message of another agent is a step, not a message of the user.** Only what the user wrote stands on the right. The row has the icon of the agent, the name of its chat, what happened, such as "finished" or "failed", and the start of the text. It opens to the whole text, and its arrow leads to that chat. A message during the work stands between the steps. One that woke the agent always stays in sight before the reply, because it tells why the agent works. The address of the terminal and the tags of Circus Core are only for agents, so the row does not show them.
+- **A message of another agent is a step, not a message of the user.** Only what the user wrote stands on the right. The row has the icon of the agent, the name of its chat, what happened, such as "finished" or "failed", and the start of the text. It opens to the whole text, and its arrow leads to that chat. A message during the work stands between the steps. One that woke the agent always stays in sight before the reply, because it tells why the agent works. The address of the terminal and the tags of Circus Core are only for agents, so the row does not show them. After a compaction Circus gives the agent its task again. This is such a row too, **Got its task again**, also when the text went to the agent inside the next message of the user.
 - **The subagents that the agent starts itself are one step with a list**: name, task, and the state with the time. They are not in the sidebar as the helpers of `hc` are, because they are a part of this work and the user cannot write to them. Those that start together share a step. It is open while the work goes on, and the folded work says how many there were. A row opens the work of its subagent in the side panel: the task from the agent, the steps, the result, and a line that only the agent writes to it. So this view has no message field. When a subagent asks for a permission, the chat shows the card, because the user answers there. A step that is about a subagent, such as one that waits for it, has a link to the same view. Without news about the end, the list says nothing about it and does not claim a success.
 - **A permission shows exactly what the user allows**: the command, and its folder when it is not that of the chat. A tool that runs no command shows its title. When the agent does not say what the permission is about, the card has only its text, because a guess would look like a command. A request that the agent takes back closes by itself.
 - **All work in the background stands under Terminals**, also a tool or a subagent. It goes on after the turn, so the chat does not show the agent at work. **Stop** stands there only when the agent permits it.
@@ -486,11 +497,17 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 
 A clown is an agent that stays. It has a name, a folder of its own and one chat, and it takes any work.
 
+- **The clowns stand in a panel like a project,** with the same frame, indent and fold. When it is folded, it shows the clowns that work or need the user, as a folded project shows its chats. It has no menu, and nothing can move into it.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
+- **A new user finds one clown there,** the guide, which knows Circus. [Its definition](../src/clowns/built-in.js) comes with Circus: name, look, task and greeting. The greeting is a fixed text in the empty chat, so it costs nothing until the user writes.
+- **The guide comes once.** The user can put it away with **Archive** and has no Delete for it. **New clown** brings it back with its chat, its name and its look. An update never brings it back and never changes what the user chose.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
+- **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
+- **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.
+- **If a change is not stored, the section tells the reason** and shows the choice that applies.
 
 ### Routines
 
@@ -520,11 +537,11 @@ A routine is work that a clown does by a schedule. The clown writes and changes 
 
 The user can comment on everything that the side panel or [an answer](#files-and-pages-in-an-answer) shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
-A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. The buttons say **Add annotation** and **Send now** over the chat and in each view, because **Save** next to **Send** did not say that the comment joins a list. Only for the answer to a question it is **Add to answer**. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
 **A comment can be a recording.** The microphone stands next to **Comment**, in the menu over a selection and in the window. It is there when the message field has one, except in a conversation, where the user talks already and [the finger](#a-conversation-without-buttons) has its place.
 
-- A recording is a file of the comment, so it takes the same keys and buttons: **Send** sends it at once, **Save** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
+- A recording is a file of the comment, so it takes the same keys and buttons: **Send now** sends it at once, **Add annotation** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
 - The agent gets it as a voice message, right after the words or the place that it is about. An agent that does not hear gets the text there. If nobody can make the text, nothing goes, and the window has the reason with **Try again**.
 - A press elsewhere does not close the window during a recording, so the user can scroll and look while speaking. When the chat leaves the screen, the recording ends and stays in its comment.
 - Several recordings in one message have their own text each, below its player, because each one is about another place.
