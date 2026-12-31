@@ -2,7 +2,7 @@
 // answers, and real viewers. The works are the samples of the studio. Neither CI nor run.mjs runs it, see "Creative Studio" in docs/extensions.md.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,writeFileSync} = require('node:fs');
+const {cpSync,existsSync,mkdtempSync,readFileSync,readdirSync,realpathSync,rmSync,writeFileSync} = require('node:fs');
 const {tmpdir} = require('node:os');
 const {chromium} = require('../lib/browser.cjs');
 const {startApp} = require('../lib/real-app.cjs');
@@ -49,7 +49,12 @@ let circus;
   circus = await startApp(browser);
   const {page,app,model,chat} = circus,eye = await browser.newPage();
   page.setDefaultTimeout(12000);
-  const VIEWERS = path.join(await findStudio(circus.home),'viewers');
+  const studio = await findStudio(circus.home),VIEWERS = path.join(studio,'viewers');
+  const pin = require('../../src/built-in/creative-studio/package.json').circus.packages.studio;
+  const {version} = require(path.join(studio,'package.json'));
+  assert.equal(path.basename(realpathSync(studio)),pin.sha256);
+  assert.ok(pin.url.endsWith('/v' + version + '/creative-studio-' + version + '.tar.gz'));
+  console.log('Installed Creative Studio',version,pin.sha256);
   for (const kind of ['anim','3d','2d','sound','motion']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
   for (let i = 1; i <= MANY; i++) cpSync(path.join(project('anim'),'animations/hop.js'),path.join(project('anim'),`animations/hop-${i}.js`));
   const programs = () => processesOf(circus.home).flatMap(({script,words}) => script.startsWith(SERVERS) ? [[script.slice(SERVERS.length),...words].join(' ').trim()] :
@@ -100,15 +105,17 @@ let circus;
   },(await frame.screenshot()).toString('base64'));
   const drawn = async view => {
     const frame = view.locator('iframe');
-    await frame.contentFrame().locator('canvas, #stage > svg').first().waitFor();
+    await frame.contentFrame().locator('canvas, #art > svg').first().waitFor();
     let share = 0;
     for (const end = Date.now() + DRAW_MS; Date.now() < end && share < LEAST_SHARE; await pause(500)) share = await drawnShare(frame);
     assert.ok(share >= LEAST_SHARE,'the viewer draws nothing');
     assert.equal(await view.locator('.card-empty').count(),0,'the view shows a fault');
   };
   const popup = app.locator('.review-thread:visible');
-  const comment = async (view, text) => {
-    const at = await middle(view,.5,.45);
+  const comment = async (view, text, target) => {
+    const frame = view.locator('iframe').contentFrame();
+    await frame.locator('.cs-comment').click();
+    const at = await middle(frame.locator(target));
     await page.mouse.click(...at);
     await popup.locator('[data-act=comment]').click();
     await popup.locator('textarea').fill(text);
@@ -174,6 +181,10 @@ let circus;
     for (const name of ['stool','hut','bell','flight','hop']) {
       await find(name);
       await drawn(view);
+      const frame = view.locator('iframe').contentFrame();
+      await frame.locator('.cs-row[data-id]').first().waitFor({timeout:DRAW_MS});
+      await frame.locator('.cs-comment').waitFor();
+      assert.equal(await frame.locator('.cs-scale').count(),['stool','hut'].includes(name) ? 0 : 1,name);
       await shot(name);
     }
     // A viewer with a fault of its own shows it.
@@ -197,7 +208,7 @@ let circus;
   });
   await step('comment',async () => {
     model.answer('And this','The knee is higher.');
-    await comment(view,'Lift the knee');
+    await comment(view,'Lift the knee','#frame');
     await files.locator('.review-count',{hasText:'1'}).waitFor();
     assert.equal(await view.locator('.picture-pin:not(.sent)').count(),1);
   });
@@ -252,16 +263,23 @@ let circus;
     assert.notEqual(await plane.getAttribute('transform'),pose);
     await time.press('ArrowRight');
     assert.equal(await plane.getAttribute('transform'),pose);
+    await frame.locator('#near').click();
+    await frame.locator('.cs-chosen[data-id="near"]').waitFor();
+    assert.equal(await popup.count(),0,'selection opened a comment');
+    await frame.locator('.cs-plus').click();
+    assert.equal(await frame.locator('.cs-mag').innerText(),'125%');
     await shot('flight');
     model.answer('Move the plane','The plane moved.');
-    await comment(view,'Move the plane');
+    await comment(view,'Move the plane','#art');
     await frame.locator('#marks button').waitFor();
     await time.press('End');
     await view.locator('.picture-pin').waitFor({state:'hidden'});
     await frame.locator('#marks button').click();
     await view.locator('.picture-pin').waitFor();
     await app.locator('#input').press('Enter');
-    assert.match(await asked('Move the plane'),/0\.017 s, x \d+, y \d+ in the 760 × 278 animation/);
+    const message = await asked('Move the plane');
+    const place = message.match(/0\.017 s, x (\d+), y (\d+) in the 760 × 278 animation/);
+    assert.ok(place && Math.hypot(+place[1] - 380,+place[2] - 139) < 5,'the center of the enlarged frame: ' + message);
     await chat.answered('The plane moved.');
   });
   await step('many works',async () => {
