@@ -7,9 +7,9 @@ Ask an agent for an animation, a 3D model, a picture, music or a sound, such as 
 
 The works are in the side panel of the chat, in the tab **Files**. Open one there to play it. The button **Assets** next to the search field shows only the works. **Work in Creative Studio** in the menu of a chat opens the same list.
 
-Select an object in the work or its name in **Layers**. The path shows which groups contain it. Use the eye to hide a layer or the circle to see it alone. Press **Escape** to leave solo and restore the previous view. In a picture, model or animation, use the wheel to zoom, **F** to frame the selection and **0** to fit the work.
+Select an object in the work or its name in the layer list. The path shows which groups contain it. Use the eye to hide a layer or the circle to see it alone. Press **Escape** to leave solo and restore the previous view. In a picture, model or animation, use the wheel to zoom, **F** to frame the selection and **0** to fit the work.
 
-In an animation, expand a row to see its motions. The gray bar shows when the object is present. Blue bars show motions. Diamonds mark keyframes. Drag along a row to go to a moment. Older scripts may not supply all these details. In a sound, use **Tracks** to mute a track or hear it alone.
+In an animation, expand a row to see its motions. The gray bar shows when the object is present. Blue bars show motions. Diamonds mark keyframes. Drag along a row to go to a moment. Older scripts may not supply all these details. In a sound, use the track list to mute a track or hear it alone.
 
 To comment instead of selecting, press **Comment** and click a place in the work. The agent gets the comment with a picture. Press **Escape** to return to selection.
 
