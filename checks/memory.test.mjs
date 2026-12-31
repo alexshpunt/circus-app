@@ -62,3 +62,20 @@ test('stands an old Circus Core, and keeps the records while it is away',async (
   await client.read();
   assert.equal(client.state(),'here');
 });
+test('asks for the older steps only of a record whose first step is not here',async () => {
+  const asked = [],now = {catalog:'k',name:'Long',is_deleted:false};
+  const step = (number, version, before) => ({number,version,what:before ? 'corrected' : 'added',by:null,now,before});
+  const latest = [...Array.from({length:999},(_, at) => step(1,2000 - at,now)),step(2,1000,null)],first = step(1,1,null);
+  const client = createClient({watch() {},async ask({path}) {
+    asked.push(path);
+    return {status:200,body:path === '/memory' ? {catalogs:[],records:[]} : path.includes('number=') ? [...latest.slice(0,999),first] : latest};
+  }});
+  await settle();
+  asked.length = 0;
+  assert.equal(client.stepsOf(2).length,1);
+  assert.deepEqual(asked,[]);
+  client.stepsOf(1);
+  await settle();
+  assert.equal(client.stepsOf(1).at(-1).version,1);
+  assert.deepEqual(asked,['/memory/steps?number=1&limit=1000']);
+});

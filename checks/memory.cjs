@@ -84,6 +84,11 @@ async function checkWide(page) {
   await isEven(app);
   await shot(page,'recent');
 
+  // Behind another tab it takes no clicks.
+  await openView(app,'Files');
+  await tab.waitFor({state:'hidden'});
+  await openView(app,'Memory');
+
   // A press on the chat of a change opens it.
   await row('Retries').click();
   await lead('Added by Backend').click();
@@ -113,6 +118,7 @@ async function checkChanges(page) {
   assert.equal(await press('Undo').evaluate(element => element === document.activeElement),true,'Undo takes the place of Delete');
   await first.getByText('The record changed again after this.').waitFor();
   await shot(page,'deleted');
+  await content.locator('.memory-row.is-plain').filter({hasText:'Deleted by you'}).waitFor();
   await press('Undo').click();
   await press('Delete').waitFor();
   await row('Yearly price').waitFor();

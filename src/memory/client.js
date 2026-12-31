@@ -43,16 +43,18 @@ module.exports = function createMemoryClient({ask,watch}) {
   }
   /** The changes of a record, the newest first. The old ones of a long history come later. */
   function stepsOf(number) {
-    if (steps.length >= LIMIT && !longer.has(number)) {
+    const recent = steps.filter(step => step.number === number),isWhole = steps.length < LIMIT || recent.at(-1)?.before === null;
+    if (!isWhole && !longer.has(number)) {
       const mine = round;
       longer.set(number,undefined);
       request('GET',`/memory/steps?number=${number}&limit=${LIMIT}`).then(found => {
         if (mine !== round) return;
         longer.set(number,keepPlaces(found));
         tell();
+      // The recent ones stay in view, and the next change of the memory asks again.
       },() => {});
     }
-    return longer.get(number) ?? steps.filter(step => step.number === number);
+    return longer.get(number) ?? recent;
   }
   /** The record, also a deleted one. */
   function get(number) {
