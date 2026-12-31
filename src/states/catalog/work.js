@@ -30,7 +30,7 @@ module.exports = {place:'Steps of the agent',states:[
   work('Command with a very long output',[call('b1','bash','execute',{command:'npm run build -- --verbose'},output(Array.from({length:300},(_, line) => `[${line}] built part ${line}`).join('\n')))],{last:openLast}),
   work('Command with colors',[call('b1','bash','execute',{command:'npm test'},output('\u001b[32m✓ pays once\u001b[0m\n\u001b[31m✗ pays twice\u001b[0m'))],{last:openLast}),
   work('Command failed',[call('b1','bash','execute',{command:'npm test'},{status:'failed',...output('1 test failed\n\nExpected 1, got 2\n\nCommand exited with code 1')})],{last:openLast}),
-  work('Command runs, its output comes',[call('b1','bash','execute',{command:'npm test'},{status:'in_progress',...output('✓ pays once\n✓ keeps the order\n')})],{ends:false,last:openLast}),
+  work('Command runs, its output comes',[call('b1','bash','execute',{command:'npm test'},{status:'in_progress',...output('✓ pays once\n✓ keeps the order\n')})],{ends:false}),
   work('File that was read',[read],{last:openLast}),
   work('File that is missing',[call('r1','read','read',{path:'src/none.js'},{status:'failed',...output('ENOENT: no such file src/none.js')})],{last:openLast}),
   work('Picture that was read',[call('r1','read','read',{path:'logo.svg'},{content:[{type:'content',content:{type:'image',mimeType:'image/svg+xml',data:btoa('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="#f3d9a4"/></svg>')}}]})],{last:openLast}),

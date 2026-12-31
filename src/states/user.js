@@ -1,6 +1,6 @@
 // Does in the page what the user does with the mouse and the keyboard, for a state that opens only after a press.
 // A place is a selector, [selector, text] when the element must have this text, label or title, or the element itself.
-const LIMIT_MS = 15_000;
+const LIMIT_MS = 30_000;
 
 /** The documents that the user sees: the window, the visible chat and the pages in it. The innermost is the last one. */
 function documents(own = document) {

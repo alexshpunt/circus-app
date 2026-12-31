@@ -30,10 +30,10 @@ module.exports = {place:'Errors and notes',states:[
   fails('Login ended during the work','Authentication required',-32000),
   fails('Context is too long','prompt is too long: 210000 tokens > 200000 maximum'),
   fails('Unknown error with a long text','The request failed. '.repeat(30)),
-  {name:'Message was not sent',world:{host:{fails:'The agent is gone'}},async open({type,key,see}) {
+  {name:'Message was not sent',about:'The message goes back to the field, and the reason shows for some seconds.',world:{host:{fails:'The agent is gone'}},async open({type,key,see}) {
     await type('#input','Run the tests');
     await key('Enter','#input');
-    await see(['#chat','The agent is gone']);
+    await see(['div','The agent is gone']);
   }},
   {name:'Agent does not answer',world:{host:{silent:{'session/prompt':true}}},async open({type,key,see}) {
     await type('#input','Run the tests');

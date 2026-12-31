@@ -1,4 +1,22 @@
 const {said,minutesAgo,text} = require('world');
+/** One second of a quiet tone as a WAV file. */
+function tone() {
+  const RATE = 8000,bytes = new Uint8Array(44 + RATE),view = new DataView(bytes.buffer),write = (at, words) => bytes.set(new TextEncoder().encode(words),at);
+  write(0,'RIFF');
+  view.setUint32(4,36 + RATE,true);
+  write(8,'WAVEfmt ');
+  view.setUint32(16,16,true);
+  view.setUint16(20,1,true);
+  view.setUint16(22,1,true);
+  view.setUint32(24,RATE,true);
+  view.setUint32(28,RATE,true);
+  view.setUint16(32,1,true);
+  view.setUint16(34,8,true);
+  write(36,'data');
+  view.setUint32(40,RATE,true);
+  for (let at = 0; at < RATE; at++) bytes[44 + at] = 128 + 60 * Math.sin(at / RATE * 440 * 2 * Math.PI) * (1 - at / RATE);
+  return bytes;
+}
 const CHART = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200"><rect width="480" height="200" fill="#e8eef9"/><path d="M40 160 L160 90 L280 120 L440 40" fill="none" stroke="#4678c8" stroke-width="8"/></svg>';
 /** A chat with this one answer. */
 const answer = (name, words, more = {}, open) => ({name,open,world:({files,SHOP,createDisk}) => ({
@@ -25,7 +43,7 @@ module.exports = {place:'Chat',states:[
     '---','```js\nexport const total = lines => lines.reduce((sum, { price }) => sum + price, 0);\n```','<details><summary>More</summary>Hidden until a press.</details>','Press <kbd>Ctrl</kbd> + <kbd>K</kbd>. This is <mark>marked</mark>.'].join('\n\n')),
   answer('Code: long block, diff and shell',['```js\n' + Array.from({length:45},(_, line) => `const line${line} = ${line};`).join('\n') + '\n```','```diff\n-  charge(order.total);\n+  charge(order.total, order.id);\n```','```sh\nnpm test -- --watch\n```'].join('\n\n')),
   answer('Files in the answer: picture, code, table, page, Markdown',['![The logo](logo.svg)','![The payment](src/pay.js:3-8)','![Prices](prices.csv)','![Shop](index.html)','![Read me](README.md)'].join('\n\n')),
-  answer('Sound and film in the answer','![Bell](bell.wav)\n\n![Oven](oven.mp4)',{files:{'bell.wav':new Uint8Array(400),'oven.mp4':new Uint8Array(400)}}),
+  answer('Sound and film in the answer','![Bell](bell.wav)\n\n![Oven](oven.mp4)',{files:{'bell.wav':tone(),'oven.mp4':new Uint8Array(400)}}),
   answer('File that is missing or too old for a view','![Plan](plans/none.md)\n\n![Archive](old.zip)\n\n[Gone](src/gone.js:3)',{files:{'old.zip':new Uint8Array([80,75,3,4])}}),
   answer('Live page in the answer','```html live\n<title>Price calculator</title><style>body{font:16px sans-serif;padding:16px}</style><form><label>Loaves <input type="number" value="3"></label> <button>Send</button></form>\n```\n\nThe block below shows only its source.\n\n```html\n<p>Hello</p>\n```'),
   answer('Picture without a frame','Done. <img src="logo.svg" alt="The logo" width="120" frame="none">'),
@@ -57,8 +75,8 @@ module.exports = {place:'Chat',states:[
   {name:'Edit of a sent message',open:({press}) => press(['#chat button','Edit'])},
   {name:'Selected text, with the comment bar',open:({select}) => select('#chat .reply','Store the result of the payment')},
   {name:'Search in the chat',async open({press,type}) {
-    await press(['button','Search in this chat']);
+    await press(['button','Find in this chat']);
     await type('input:focus','order');
   }},
-  {name:'Menu of the chat',open:({press}) => press('#paneMenu,[title="More"]')}
+  {name:'Settings of the chat',open:({press}) => press(['button','Settings of this chat'])}
 ]};

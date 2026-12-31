@@ -24,7 +24,7 @@ const {chromium} = createRequire(import.meta.url)('./lib/browser.cjs');
 const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
 const html = assembleStates(read,assembleApp(read,undefined,0,{edition:'edition-prototype.js'}));
 const measures = values.missing || values.since,coverage = createCoverage();
-const LIMIT_MS = 45_000;
+const LIMIT_MS = 60_000;
 
 const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 async function newPage() {

@@ -1,6 +1,6 @@
 const codex = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','chat-gpt'],keepsSecret:true}};
-const world = more => ({SHOP}) => ({agents:[codex],selected:'shop',list:[{type:'topic',id:'shop',session:'shop',name:'Shop',harness:'codex',path:SHOP,parked:false,awake:true,children:[],expanded:true}],
-  talks:{shop:[{from_user:true,text:'Hello',time:new Date().toISOString()},{from_user:false,text:'I am here.',time:new Date().toISOString()}]},host:{needsLogin:true},...more});
+const world = more => ({chat,newChat,said}) => ({agents:[codex],selected:'shop',list:[newChat(),chat('shop','Shop','codex')],
+  talks:{shop:[said(5,true,'Hello'),said(4,false,'I am here.')]},host:{needsLogin:true},...more});
 const login = (name, last, more) => ({name,world:world(more),async open(stage) {
   await stage.type('#input','Move all dates to the new format.');
   await stage.key('Enter','#input');
