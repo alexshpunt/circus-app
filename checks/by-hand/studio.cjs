@@ -163,6 +163,7 @@ let circus;
       await shot('viewer-failed');
     } finally { writeFileSync(server,source); }
     await find('hop');
+    await drawn(view);
     for (let i = 0; i < 40 && viewers() > 1; i++) await page.waitForTimeout(500);
     assert.equal(viewers(),1,'a viewer runs after the user left its work');
   });
