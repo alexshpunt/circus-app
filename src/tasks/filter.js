@@ -129,6 +129,10 @@ function createTaskFilter({tasks,place,canGroupByProject,changed,Pop,icon,focusL
   });
   return {
     element,apply,isActive,reset,
+    words:() => query.value,
+    setWords(words) {
+      query.value = words;
+    },
     /** The list shows only these. facts: the chosen values of each kind. */
     only(facts) {
       query.value = '';

@@ -18,7 +18,7 @@ const VIEWS = ['mine','milestones','all'],MENU_WAIT_MS = 150;
  * chatOf({agent, session}): the chat in the sidebar as {name, open()}, or nothing. copy(text).
  * Pop: the menu of a button. start(task): a new chat works on it. nextAgent(task): the agent that this chat gets.
  */
-module.exports = function createTasksView({panels,documents,chat,client,mine,ownSteps,subscribe,...needs}) {
+module.exports = function createTasksView({panels,documents,chat:ownChat,client,mine,ownSteps,subscribe,...needs}) {
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('tasks/styles')}));
   const root = document.createElement('section'),bar = document.createElement('div'),page = document.createElement('div');
   root.className = 'review-frame tasks-view';
@@ -34,6 +34,10 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   // number of another task that lies over the view. trail: the places before it, {view, milestone, task, scroll}.
   const ui = {view:'mine',milestone:null,task:null,trail:[],folds:new Map(),scroll:0};
 
+  // The project whose tasks the view shows, when it came along from another chat, see panels/held.js.
+  let scope;
+  const chat = () => ({...ownChat(),...scope});
+
   /** The tasks of the whole project around the chat, or those without one. On another machine nothing knows the projects. */
   const tasks = () => ownOf(client().all());
   const milestones = () => ownOf(client().milestones());
@@ -48,7 +52,7 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   function holderOf(task) {
     if (!task.chat) return;
     const found = needs.chatOf(task.chat);
-    return {name:found?.name ?? task.chat.name,icon:needs.agentIcon(task.chat.agent),isHere:isHere(task),open:found?.open};
+    return {name:found?.name ?? task.chat.name,icon:needs.agentIcon(task.chat.agent),isHere:isHere(task),open:found && (() => panels.held.takeAlong('tasks',found.open))};
   }
   /** An agent can start on it. */
   const isFree = task => !task.chat && client().isOpen(task);
@@ -110,7 +114,7 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     const key = root.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
     const top = page.scrollTop,shown = root.dataset.shown;
     const milestone = milestones().find(({id}) => id === ui.milestone);
-    root.dataset.shown = ui.view + ' ' + (milestone?.id ?? '') + ' ' + (task?.number ?? '');
+    root.dataset.shown = known.state() + ' ' + ui.view + ' ' + (milestone?.id ?? '') + ' ' + (task?.number ?? '');
     drawBar();
     filter.draw(known.state() === 'here' && !task && ui.view === 'all');
     if (known.state() !== 'here') drawState(known);
@@ -119,7 +123,7 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     else if (ui.view === 'milestones') milestone ? plan.draw(milestone) : plan.drawAll();
     else list.draw();
     page.scrollTop = shown === root.dataset.shown ? top : ui.scroll;
-    ui.scroll = 0;
+    if (known.state() === 'here') ui.scroll = 0;
     if (!key) return;
     // The focus stays on the same thing, also when its row moved to another group.
     const next = root.querySelector(`[data-key="${CSS.escape(key)}"]`) ?? root;
@@ -204,6 +208,23 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
     go({view,milestone,task},task ? [{view,milestone,task:null,scroll:0}] : []);
     reveal();
   });
+  // “This chat” is another one after the way to a chat, so its task goes along by its number.
+  const lasting = place => place.view === 'mine' && !place.task ? {...place,task:mine()?.number ?? null} : place;
+  panels.held.offer('tasks',{key:root.id,open:reveal,
+    take(isLeaving) {
+      const {project,projectName,isFar,isClown} = chat(),now = {...placeNow(),scroll:root.checkVisibility() ? page.scrollTop : ui.scroll};
+      return {...isLeaving ? lasting(now) : now,trail:isLeaving ? ui.trail.map(lasting) : ui.trail,folds:[...ui.folds],words:filter.words(),
+        scope:isLeaving ? {project,projectName,isFar,isClown} : scope};
+    },
+    put({trail,folds,words,scope:next,...place}) {
+      go(place,trail);
+      ui.folds = new Map(folds);
+      filter.setWords(words);
+      scope = next;
+      drawn = undefined;
+      delete root.dataset.shown;
+      draw();
+    }});
   // The search of the panel has all tasks of the project, also while this tab is closed.
   panels.addToSearch({name:'Tasks',owns:key => key === root.id,read:() => tasks().map(task => ({
     name:task.number + ' ' + task.title,note:STATUSES[task.status].name,icon:'task',group:{name:'Tasks',icon:'task'},isTab:true,

@@ -277,7 +277,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     sharedId:coreIdOf,
     asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,startFor,startWork,
-    select:requestTopic,
+    select:requestTopic,takePanel:workspace.takePanel,
     // A stored session of an agent gets its row next to the chat in use.
     add(stored) {
       const {harness,folder} = stored.state;
