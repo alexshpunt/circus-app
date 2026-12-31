@@ -126,6 +126,8 @@ const {agent_options:_,...OLD} = NEW;
     await out.page.keyboard.type(KEY);
     await out.page.keyboard.press('Enter');
     await out.says('Codex checks the API key');
+    // The page says this a moment before the request reaches the agent.
+    await out.page.waitForFunction(() => window.logins.at(-1)?.params.methodId === 'api-key');
     assert.deepEqual((await out.logins()).at(-1),{methodId:'api-key',_meta:{'api-key':{apiKey:KEY}}});
     await out.page.evaluate(status => {window.loginStatus = status},IN);
     await out.end({result:{}});
