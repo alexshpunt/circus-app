@@ -63,7 +63,7 @@ async function filterTasks({page,tab,names,row,card,find}) {
   await shot(page,'filter');
 
   // The choice comes back with the view. The task that is open has no field over it.
-  await row('DEV-16').click();
+  await tab.locator('[data-key="open-DEV-16"]').click();
   await card('Description').waitFor();
   assert.equal(await field.isVisible(),false);
   await page.keyboard.press('Escape');
@@ -84,6 +84,7 @@ async function checkPrototype(page) {
   const app = appOf(page),tree = app.locator('#projects'),find = selector => app.locator(selector);
   const tab = find('.tasks-view'),card = name => tab.locator('.fold-card').filter({has:page.locator('.card-name').getByText(name,{exact:true})});
   const names = () => tab.locator('.card-name').allTextContents(),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const open = number => tab.locator(`[data-key="open-${number}"]`).click();
   const open = async name => {
     await tree.locator('.row.topic,.row').filter({has:page.locator('.name').getByText(name,{exact:true})}).first().locator('.primary').click();
     await app.locator('#paneTitle').filter({hasText:name}).waitFor();
@@ -143,15 +144,17 @@ async function checkPrototype(page) {
   assert.deepEqual([await own.getAttribute('title'),await own.getAttribute('aria-current')],['This chat works on it','true']);
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await shot(page,'all');
-  await row('DEV-15').click();
+  await open('DEV-15');
   await card('Linked tasks').waitFor();
   assert.deepEqual(await names(),['Description','To-do','Linked tasks','Log'],'an empty section does not show');
   await tab.locator('[data-key="link-DEV-14"]').click();
+  await tab.locator('.task-peek .task-steps').waitFor();
+  await open('link-DEV-14');
   await card('State').waitFor();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await row('DEV-15').waitFor();
-  assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
+  assert.equal(await tab.locator('[data-key="open-DEV-15"]').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
 
   await filterTasks({page,tab,names,row,card,find});
 
@@ -166,7 +169,7 @@ async function checkPrototype(page) {
   assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true);
 
   // A task tells about its copy in Linear.
-  await row('DEV-15').click();
+  await open('DEV-15');
   await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:null,fault:'The title is too long'}});
   await tab.getByText('Linear did not take the last change: The title is too long').waitFor();
   await change('DEV-15',{linear:{url:'https://linear.app/shop/issue/SHO-9',copied:new Date().toISOString(),fault:null}});
@@ -287,6 +290,7 @@ async function checkRow(page) {
 async function checkStart(page) {
   const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),title = find('#paneTitle');
   const start = tab.getByRole('button',{name:'Start work'}),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const open = number => tab.locator(`[data-key="open-${number}"]`).click();
   await tree.waitFor();
   await tree.locator('.row.topic').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).locator('.primary').click();
   await title.filter({hasText:'Backend'}).waitFor();
@@ -294,7 +298,7 @@ async function checkStart(page) {
   await tab.locator('.task-title').waitFor();
   assert.equal(await start.count(),0,'a task with a chat has no button');
   await tab.getByRole('radio',{name:'All tasks'}).click();
-  await row('DEV-15').click();
+  await open('DEV-15');
   await start.waitFor();
   assert.equal(await tab.locator('.task-start').innerText().then(text => text.replace(/\s+/g,' ')),'Start work Waits for DEV-14');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
@@ -314,7 +318,7 @@ async function checkStart(page) {
   await find('#plans .plan-task').click();
   await page.evaluate(() => window.runner.sampleTasks.changed('DEV-15',{chat:null,status:'next'}));
   await tab.getByRole('radio',{name:'All tasks'}).click();
-  await row('DEV-15').click();
+  await open('DEV-15');
   await start.waitFor();
   await page.keyboard.press('Escape');
   await row('DEV-16').click({button:'right'});
@@ -327,6 +331,7 @@ async function checkStart(page) {
 async function checkPlaces(page) {
   const app = appOf(page),tree = app.locator('#projects'),dialog = tree.locator('dialog'),tab = app.locator('.tasks-view');
   const names = () => tab.locator('.card-name').allTextContents(),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const open = number => tab.locator(`[data-key="open-${number}"]`).click();
   const chatRow = name => tree.locator('.row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})});
   const showAll = async () => {
     await page.keyboard.press('Control+j');

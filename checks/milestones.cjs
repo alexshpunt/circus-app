@@ -21,7 +21,7 @@ const columnsOf = tab => tab.evaluate(view => {
   const placesOf = (names, placeOf) => [...new Set([...view.querySelectorAll(names)].filter(one => one.checkVisibility()).map(one => placeOf(one.getBoundingClientRect(),one)))];
   return {row:placesOf('.task-row',({right}) => Math.round(right)),chat:placesOf('.chat-button',({right,width,height}) => [Math.round(right),width,height].join(' ')),
     icon:placesOf('.task-progress>.ico',({left,width}) => Math.round(left) + ' ' + Math.round(width)),bar:placesOf('.task-progress>.work-bar',({left,width}) => Math.round(left) + ' ' + Math.round(width)),number:placesOf('.task-progress>span:last-child',({right}) => Math.round(right)),
-    arrow:placesOf('.epic-fold',({left}, one) => Math.round(left - one.previousElementSibling.getBoundingClientRect().right))};
+    arrow:placesOf('.row-arrow',({left}, one) => Math.round(left - one.previousElementSibling.getBoundingClientRect().right))};
 });
 async function sameColumns(tab, where) {
   const columns = await columnsOf(tab);
@@ -33,6 +33,7 @@ async function sameColumns(tab, where) {
 async function check(page) {
   const app = appOf(page),tab = app.locator('.tasks-view'),view = name => tab.getByRole('radio',{name});
   const title = tab.locator('.task-title'),back = tab.locator('[data-key=back]'),way = tab.locator('.breadcrumbs button:visible'),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const open = number => tab.locator(`[data-key="open-${number}"]`).click();
   const milestone = name => tab.locator('.milestone-row').filter({hasText:name}),titled = text => title.getByText(text,{exact:true}).waitFor();
   const even = async () => assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[]);
   await app.locator('#projects').waitFor();
@@ -52,13 +53,23 @@ async function check(page) {
   await shot(page,'all');
 
   // One milestone: its description, its epics with their tasks and the other tasks.
+  const top = await milestone('Checkout 2.4').boundingBox();
   await milestone('Checkout 2.4').click();
+  await row('DEV-41').waitFor();
+  assert.ok(await row('DEV-14').isVisible(),'a press on a milestone shows its epics and tasks');
+  assert.deepEqual(await milestone('Checkout 2.4').boundingBox(),top,'the row does not move');
+  await even();
+  await shot(page,'unfolded');
+  await milestone('Checkout 2.4').click();
+  assert.ok(await row('DEV-41').isHidden());
+  await milestone('Checkout 2.4').press('Tab');
+  await page.keyboard.press('Enter');
   await titled('Checkout 2.4');
   assert.ok(await tab.getByText('a payment that times out ends in one charge').isVisible());
-  const epic = tab.locator('.epic').filter({has:page.locator('[data-key="row-DEV-41"]')});
+  const epic = tab.locator('.row-inside>.row-fold').filter({has:page.locator('[data-key="row-DEV-41"]')});
   assert.match(await row('DEV-41').getAttribute('title'),/Epic, 4 of 9 tasks done/);
   assert.ok(await row('DEV-14').isVisible(),'an epic in progress shows its tasks');
-  await epic.getByTitle(/^Hide the tasks of/).click();
+  await row('DEV-41').click();
   assert.ok(await row('DEV-14').isHidden());
   await row('DEV-41').press('ArrowRight');
   assert.ok(await row('DEV-14').isVisible(),'the keys open an epic as in a tree');
@@ -66,10 +77,10 @@ async function check(page) {
   await shot(page,'one');
 
   // Each step back leads to the place before.
-  await row('DEV-41').click();
+  await open('DEV-41');
   await titled('Payments survive a bad connection');
   assert.deepEqual(await way.evaluateAll(all => all.map(({title}) => title)),['Milestone: Checkout 2.4']);
-  await row('DEV-14').click();
+  await open('DEV-14');
   await titled('A retry never charges a card twice');
   assert.deepEqual(await way.evaluateAll(all => all.map(({title}) => title)),['Milestone: Checkout 2.4','Epic: Payments survive a bad connection (DEV-41)']);
   assert.equal(await tab.locator('.task-facts').getByText('Checkout 2.4').count(),0,'the milestone stands once on the page');
@@ -86,20 +97,36 @@ async function check(page) {
 
   // The tasks without a milestone are one press away.
   await tab.locator('[data-key=loose]').click();
+  assert.ok(await row('DEV-101').isVisible());
+  await open('loose');
   assert.equal(await view('All tasks').getAttribute('aria-checked'),'true');
   assert.ok((await tab.locator('.tasks-chips').innerText()).includes('No milestone'));
   await tab.getByRole('button',{name:'Clear all'}).click();
 
   // With all tasks the parts stand below their epic. A filter names the epic at each of them.
-  assert.ok(await epic.locator('.epic-parts').locator('[data-key="row-DEV-14"]').isVisible());
+  assert.ok(await epic.locator('.row-inside').locator('[data-key="row-DEV-14"]').isVisible());
   await sameColumns(tab,'All tasks');
   await shot(page,'list');
   await tab.getByLabel('Filter tasks').fill('bad connection');
   await tab.locator('.tasks-filter [role=status]').getByText(/^10 of/).waitFor();
-  assert.equal(await tab.locator('.epic').count(),0);
   assert.equal(await row('DEV-14').locator('small').innerText(),'Payments survive a bad connection');
   await shot(page,'filter');
   await tab.getByRole('button',{name:'Clear',exact:true}).click();
+
+  // A task without parts tells what it is about: its text has a cap, and its steps follow. It stays open after a page and a restart.
+  await row('DEV-14').click();
+  const peek = tab.locator('.task-peek');
+  await peek.locator('.task-steps').waitFor();
+  assert.ok((await peek.boundingBox()).height < 340);
+  await even();
+  await shot(page,'peek');
+  await open('DEV-14');
+  await titled('A retry never charges a card twice');
+  await back.click();
+  await peek.locator('.task-steps').waitFor();
+  assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('circus.task-folds')).some(([key,isOpen]) => key === 'fold-DEV-14' && isOpen)));
+  await row('DEV-14').click();
+  assert.ok(await peek.isHidden());
 
   await app.locator('#divider').press('End');
   await page.waitForTimeout(300);
@@ -108,7 +135,7 @@ async function check(page) {
   await app.locator('#divider').press('Home');
 
   // In a narrow panel the number stays whole, and the milestone shows its flag.
-  await row('DEV-14').click();
+  await open('DEV-14');
   await titled('A retry never charges a card twice');
   await app.locator('#divider').press('End');
   await page.waitForTimeout(300);
@@ -123,7 +150,7 @@ async function check(page) {
   await page.evaluate(() => window.runner.sampleTasks.changed('DEV-41',{status:'done'}));
   await tab.locator('.tasks-page>.fold-card').first().locator('[data-key="row-DEV-14"]').waitFor();
   await view('Milestones').click();
-  await milestone('Launch in Spain').click();
+  await open(await milestone('Launch in Spain').getAttribute('data-key'));
   await titled('Launch in Spain');
   await page.evaluate(() => {
     const samples = window.runner.sampleTasks;
@@ -147,7 +174,7 @@ async function check(page) {
   });
   await view('Milestones').waitFor({state:'detached'});
   assert.equal(await view('All tasks').getAttribute('aria-checked'),'true');
-  await row('DEV-14').click();
+  await open('DEV-14');
   await tab.locator('.task-facts').getByText('Checkout 2.4').waitFor();
   assert.ok(await tab.locator('.breadcrumbs').isHidden());
 }

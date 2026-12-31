@@ -27,7 +27,7 @@ const FULL = {
 const tasks = (all, more) => ({taskAnswer:{steps:[],status:200,tasks:all},fullTasks:FULL,...more});
 const tasksOf = view('Tasks','.tasks-view'),openTask = number => async ({press,see}) => {
   await press('.tasks-view [data-key=view-all]');
-  await press(`.tasks-view [data-key="row-${number}"]`);
+  await press(`.tasks-view [data-key="open-${number}"]`);
   await see('.tasks-view [data-key=back]');
 };
 const toAll = async ({press,see}) => {
@@ -97,8 +97,18 @@ module.exports = {place:'Tasks, memory and terminals',states:[
   tasksOf('finished task',tasks(TASKS.slice(1)),async ({press,see}) => {
     await press('.tasks-view [data-key=view-all]');
     await press(['.tasks-view summary','Done']);
-    await press('.tasks-view [data-key="row-SHOP-2"]');
+    await press('.tasks-view [data-key="open-SHOP-2"]');
     await see('.tasks-view [data-key=back]');
+  }),
+  tasksOf('a row shows the text and the steps',tasks(TASKS),async stage => {
+    await toAll(stage);
+    await stage.press('.tasks-view [data-key="row-SHOP-4"]');
+    await stage.see('.tasks-view .peek-part');
+  }),
+  tasksOf('a row without a text',tasks(TASKS,{fullTasks:{...FULL,'SHOP-5':{...FULL['SHOP-5'],description:'',todo:[]}}}),async stage => {
+    await toAll(stage);
+    await stage.press('.tasks-view [data-key="row-SHOP-5"]');
+    await stage.see('.tasks-view .task-peek p');
   }),
   tasksOf('still load',tasks(TASKS,{isWorkSlow:true})),
   tasksOf('did not load',{taskAnswer:{steps:[],status:500,tasks:[]}}),

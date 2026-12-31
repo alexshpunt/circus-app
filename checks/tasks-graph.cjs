@@ -37,7 +37,7 @@ async function check(page) {
   await shot('all');
 
   // An open epic shows its tasks, and an arrow leads from each one to those that wait for it.
-  await key('fold-DEV-70').click();
+  await key('row-DEV-70').click();
   await key('row-DEV-73').waitFor();
   await key('fit').click();
   assert.ok((await free('with an open epic')).waits >= 4);
@@ -46,6 +46,17 @@ async function check(page) {
   await key('row-DEV-73').hover();
   assert.ok(await graph.locator('.graph-task.lit').count() >= 3);
   await shot('epic');
+
+  // A task without parts unfolds on the sheet, the others make room, and the card stays under the pointer.
+  const before = await boxOf('row-DEV-73');
+  await key('row-DEV-73').click();
+  await graph.locator('.task-peek').waitFor();
+  await free('with an open task');
+  near((await boxOf('row-DEV-73')).y,before.y,'the card stays');
+  await shot('task');
+  await key('row-DEV-73').click();
+  assert.equal(await graph.locator('.task-peek').count(),0);
+  await key('fit').click();
 
   // The others make room for the card in the hand, and the end of the way does not open its page.
   const [card,other] = [await boxOf('row-DEV-76'),await boxOf('row-DEV-73')];
@@ -62,7 +73,7 @@ async function check(page) {
   assert.ok(await key('tidy').isVisible());
 
   // The way to a task and back leads to the same place.
-  await key('row-DEV-76').click({position:{x:12,y:6}});
+  await key('open-DEV-76').click();
   await tab.locator('.task-title').waitFor();
   await key('back').click();
   await key('row-DEV-76').waitFor();
