@@ -1,6 +1,5 @@
-const {said,text} = require('world');
+const {said,text} = require('world'),{picture:draw} = require('side-panel');
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAPABAPOZpAAAACwAAAAAAQABAAACAkQBADs=';
-const PICTURE = '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="#e8eef9"/><path d="M40 240 L160 120 L280 180 L440 60" fill="none" stroke="#4678c8" stroke-width="10"/></svg>';
 /** The user drops these files on the chat: [name, type, text or bytes]. */
 async function drop({see}, files, place = '#composer') {
   const target = await see(place),view = target.ownerDocument.defaultView,data = new view.DataTransfer();
@@ -8,7 +7,7 @@ async function drop({see}, files, place = '#composer') {
   for (const type of ['dragenter','dragover','drop']) target.dispatchEvent(new view.DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:data}));
   await see('.attachment-shelf .thumbnail');
 }
-const picture = name => [name,'image/svg+xml',PICTURE];
+const picture = name => [name,'image/png',draw()];
 const attached = (name, files, last, more) => ({name,...more,async open(stage) {
   await drop(stage,files);
   await last?.(stage);
@@ -41,7 +40,7 @@ const offers = (name, words, last) => ({name,about:'An extension of the agent wr
 /** The agent can go back before the message, and a new chat can go on after the answer. */
 async function markPlaces({host,see}) {
   host.tell('retry',{sessionUpdate:'cursor_update',cursorId:'c0',anchor:{type:'user_message',messageId:'m0',position:'before'},capabilities:{rewind:{},fork:{}}});
-  host.tell('retry',{sessionUpdate:'cursor_update',cursorId:'c1',anchor:{type:'agent_message',messageId:'m1',position:'after'},capabilities:{fork:{}}});
+  host.tell('retry',{sessionUpdate:'cursor_update',cursorId:'c2',anchor:{type:'agent_message',messageId:'m1',position:'after'},capabilities:{fork:{}}});
   await see('#chat [data-edit]:not([aria-disabled=true]):not(:disabled)');
 }
 const edits = (name, last, more) => ({name,...more,async open(stage) {
@@ -53,13 +52,17 @@ const edits = (name, last, more) => ({name,...more,async open(stage) {
 const LONG = 'Check each order of the last week and tell me which one was paid twice.';
 
 module.exports = {place:'Files, emoji and offers',states:[
-  attached('Picture is attached',[picture('chart.svg')]),
-  attached('Files of all kinds are attached',[picture('chart.svg'),['plan.md','text/markdown','# Plan'],['orders 2026-12 (2).zip','application/zip',new Uint8Array(90_000)],['bell.wav','audio/wav',require('sound').tone()]],({type}) => type('#input','Look at these')),
-  attached('More files than fit',Array.from({length:14},(_, index) => index % 2 ? ['a-long-name-of-a-file-' + index + '.csv','text/csv','a,b'] : picture(index + '.svg'))),
-  attached('Attached picture is open',[picture('chart.svg'),picture('second.svg')],({press}) => press('.attachment-shelf .open-image')),
-  attached('Attached picture and its menu',[picture('chart.svg')],({pressRight}) => pressRight('.attachment-shelf .thumbnail img')),
-  attached('Files of a new chat',[picture('chart.svg'),['plan.md','text/markdown','# Plan']],undefined,{world:{selected:'new'}}),
-  attached('Attached files in a narrow window',[picture('chart.svg'),['plan.md','text/markdown','# Plan'],picture('second.svg')],undefined,{width:420}),
+  attached('Picture is attached',[picture('chart.png')]),
+  attached('Files of all kinds are attached',[picture('chart.png'),['plan.md','text/markdown','# Plan'],['orders 2026-12 (2).zip','application/zip',new Uint8Array(90_000)],['bell.wav','audio/wav',require('sound').tone()]],({type}) => type('#input','Look at these')),
+  attached('More files than fit',Array.from({length:14},(_, index) => index % 2 ? ['a-long-name-of-a-file-' + index + '.csv','text/csv','a,b'] : picture(index + '.png'))),
+  attached('Attached picture is open',[picture('chart.png'),picture('second.png')],({press}) => press('.attachment-shelf .open-image')),
+  attached('Attached picture and its menu',[picture('chart.png')],async ({press,pressRight,see}) => {
+    await press('.attachment-shelf .open-image');
+    await pressRight('#imageViewer img');
+    await see('.picture-menu');
+  }),
+  attached('Files of a new chat',[picture('chart.png'),['plan.md','text/markdown','# Plan']],undefined,{world:{selected:'new'}}),
+  attached('Attached files in a narrow window',[picture('chart.png'),['plan.md','text/markdown','# Plan'],picture('second.png')],undefined,{width:420}),
   {name:'File did not reach the computer',world:({createDisk,SHOP,files}) => {
     const disk = createDisk(SHOP,files);
     disk.refuseFiles('There is no space left on the device');
@@ -93,10 +96,6 @@ module.exports = {place:'Files, emoji and offers',states:[
   }),
   gifs('GIFs did not load',() => ({error:'KLIPY does not answer.'}),({see}) => see(['.emoji-picker','KLIPY does not answer.'])),
   reacted('Reactions of the user and the agent',reaction('m0','agent','🎉'),reaction('m1','user','🚀')),
-  {...reacted('Reaction of the agent and its tooltip',reaction('m0','agent','👍')),async open({hover,see}) {
-    await hover('#chat .reaction');
-    await see(['div','The agent reacted with']);
-  }},
   {name:'Choice of a reaction',async open({press,see}) {
     await press(['#chat button','React']);
     await see('.emoji-picker');

@@ -98,8 +98,12 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     const send = reply => fromApp({type:'agents',message:{...reply,machine}});
     const line = (session,direction,message) =>
       send({op:'line',agent:agentOf(session),session,line:{time:new Date().toISOString(),agent:agentOf(session),direction,message}});
+    // window.answerCore(message): what a state tells for a message, as {result} or {error}. Nothing: this host answers it.
+    const told = window.answerCore && await window.answerCore(message);
+    if (told) return send(told.error ? {op:'error',id:message.id,message:told.error} : {op:'done',id:message.id,result:told.result});
     // window.told: what the host knew before the page came, such as {news, helpers}.
-    const introduce = () => send({op:'ready',agents,folders:['~'],settings,extensions,shells,...window.told});
+    // window.hostFails: why the host did not start.
+    const introduce = () => window.hostFails ? send({op:'unavailable',message:window.hostFails}) : send({op:'ready',agents,folders:['~'],settings,extensions,shells,...window.told});
     const setShells = next => {
       shells = next;
       sessionStorage.setItem('shells',JSON.stringify(shells));
@@ -220,6 +224,9 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       (window.unanswered ??= []).push(method);
       return silent === true || line(session,'from_agent',{id,error:{code:-32603,message:silent}});
     }
+    // window.answerAgent({method, params, agent}): the same for a request to an agent.
+    const given = window.answerAgent?.({method,params,agent:message.agent});
+    if (given) return line(session,'from_agent',{id,...(given.error ? {error:{code:-32603,message:given.error}} : {result:given.result})});
     // window.laterOptions: the options that the agent tells with its first session.
     const known = agents.find(({id}) => id === message.agent) ?? agents[0];
     if (method === 'session/new' && window.laterOptions) {

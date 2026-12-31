@@ -1,7 +1,8 @@
 const {text} = require('world');
 const step = (id, command, {seconds = 1,line,length,...more} = {}) => ({toolCallId:id,name:'bash',title:'bash',kind:'execute',rawInput:{command},
   content:[{type:'content',content:text('ok')[0]}],...more,_meta:{'app.circus/durationMs':seconds * 1000,...(line && {'app.circus/workLine':line}),...(length && {'app.circus/workPart':length})}});
-const edited = {toolCallId:'e1',name:'edit',title:'edit',kind:'edit',rawInput:{path:'src/pay.js'},content:[{type:'diff',path:'/home/ada/shop/src/pay.js',oldText:'charge(total)',newText:'charge(total, id)'}]};
+const edited = {toolCallId:'e1',name:'edit',title:'edit',kind:'edit',rawInput:{path:'src/pay.js'},content:[{type:'diff',changes:[{path:'/home/ada/shop/src/pay.js'}],
+  patch:{text:'--- a/src/pay.js\n+++ b/src/pay.js\n@@ -5,1 +5,1 @@\n-charge(order.total)\n+charge(order.total, order.id)\n'}}]};
 const failed = step('b2','npm test',{status:'failed',seconds:14});
 const SETTINGS = {summaries:{enabled:true,prompt:null,agents:{}},extensions_off:[]};
 const LINE = 'Made the payment safe to repeat and ran the tests';
@@ -11,7 +12,10 @@ const history = (name, last, {steps = [step('b1','npm ci',{seconds:3}),edited,fa
     stage.work('retry','Make the payment safe');
     for (const one of steps) stage.step('retry',one);
     stage.write('retry','The payment is safe.');
+    // Two blocks at the same moment are one.
+    if (more.length) await stage.pause(1100);
     for (const one of more) stage.step('retry',one);
+    if (more.length) await stage.pause(50);
     if (more.length) stage.write('retry','The tests pass too.','said2');
     stage.rest('retry');
     await stage.see(['#chat','The payment is safe.']);
