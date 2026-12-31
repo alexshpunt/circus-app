@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './load-modules.mjs';
 
-const createClient = load('tasks/client'),{timeOf,dayOf,wholeOf} = load('tasks/words');
+const createClient = load('tasks/client'),createStart = load('tasks/start'),{timeOf,dayOf,wholeOf} = load('tasks/words');
 const settle = () => new Promise(resolve => setTimeout(resolve,150));
 
 function start(tasks) {
@@ -83,4 +83,49 @@ test('a chat has the tasks of the outermost project around it, but not out of a 
   assert.equal(whole(place('part'),place('inner',true),place('whole')),'inner');
   assert.equal(whole(place('part'),place('whole',true)),'whole');
   assert.equal(whole(),undefined);
+});
+
+test('two windows start one chat for a task, and none when another agent was faster',async () => {
+  const held = new Set(),opened = [],said = [];
+  const locks = {async request(name, _, use) {
+    if (held.has(name)) return use(null);
+    held.add(name);
+    try {
+      return await use({name});
+    } finally {
+      held.delete(name);
+    }
+  }};
+  const core = start([task('A-1',{linear:{url:'https://linear.app/x/issue/A-1'}}),task('A-2'),task('A-3')]);
+  await settle();
+  const open = Promise.withResolvers();
+  const press = () => createStart({client:() => core.client,machine:() => '',locks,toast:text => said.push(text),openChat:async (_, words) => {
+    opened.push(words);
+    await open.promise;
+  }});
+  const first = press()(task('A-1'));
+  await press()(task('A-1'));
+  assert.deepEqual([opened.map(({name}) => name),said],[['A-1: A-1'],['A-1 starts already']]);
+  assert.match(opened[0].text,/https:\/\/linear\.app\/x\/issue\/A-1/);
+  open.resolve();
+  await first;
+  // The window did not hear of these changes yet.
+  core.tasks = [task('A-1'),task('A-2',{chat:{name:'Roses',agent:'pi',session:'s'}}),task('A-3',{status:'done'})];
+  await press()(task('A-2'));
+  await press()(task('A-3'));
+  assert.deepEqual([opened.length,said.slice(1)],[1,['Roses works on A-2 already','A-3 is not open any more']]);
+});
+
+test('asks again for a task of a private project, until Circus Core knows the project of the new chat',async () => {
+  const answers = [404,404,200],asked = [];
+  const client = createClient({watch() {},addressOf:async session => 't-' + session,async ask({method,path,body}) {
+    if (method === 'GET') return {status:200,body:{tasks:[]}};
+    asked.push([path,body]);
+    return {status:answers.shift(),body:{error:'No task A-1'}};
+  }});
+  await client.take('A-1','s');
+  assert.deepEqual([asked.length,asked[0]],[3,['/tasks/take',{terminal:'t-s',number:'A-1'}]]);
+  answers.push(409);
+  await assert.rejects(client.take('A-1','s'),/No task A-1/);
+  assert.equal(asked.length,4);
 });

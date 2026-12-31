@@ -5,6 +5,9 @@
   "tasks/client": [
     "../../tasks/client.js"
   ],
+  "tasks/start": [
+    "../../tasks/start.js"
+  ],
   "tasks/words": [
     "../../tasks/words.js"
   ],

@@ -13,6 +13,27 @@ function startChat(parent) {
   chat.fresh = true;
   selectTopic(chat);
 }
+// Where a chat for a task goes. isPlace(project): undefined for the top level. here: the choices of the chat on the screen.
+function placeFor(isPlace) {
+  if (!isPlace) return state.root;
+  return descendants(state.root).find(item => item.type === 'group' && isPlace(item)) ?? projectOf(state.selected);
+}
+// The last launch in the project, if there was one, and on the machine of the task: an agent elsewhere cannot reach the task.
+function startFor(isPlace, here) {
+  const start = startOf({parent:placeFor(isPlace)});
+  if ((start.machine ?? here.machine) !== here.machine) return {...here,from:'user'};
+  return start.harness ? start : {...here,folder:start.folder,from:'user'};
+}
+/** A new chat that sends its first message by itself. work: see startWork in prototype.js. Resolves when its start ended. */
+function startWork(isPlace, work, here) {
+  const parent = placeFor(isPlace),start = startFor(isPlace,here);
+  const chat = attach(parent,topic('New chat',parent.path,start.from === 'user' ? {stored:{state:start}} : undefined));
+  const frame = shell.open(chat.id);
+  return new Promise(ended => {
+    frame.addEventListener('load',() => frame.contentWindow.demo.startWork({...work,ended}),{once:true});
+    selectTopic(chat);
+  });
+}
 const formEnd = label => `<div id="validation" class="error" role="alert"></div>
   <div class="actions">${cancel}<button>${label}</button></div>`;
 const createFolderMenu = require('folders/index');

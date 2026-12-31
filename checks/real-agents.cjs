@@ -12,6 +12,18 @@ const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
 
+/** The project reaches Circus Core a moment after the window made it. */
+async function untilThere(ask) {
+  for (let left = 20;;) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (!--left) throw error;
+      await new Promise(resolve => setTimeout(resolve,250));
+    }
+  }
+}
+
 const scenarios = {
   async 'a message gets its answer'({chat,model}) {
     model.answer('How many mugs?','There are ','twelve mugs.');
@@ -494,6 +506,55 @@ const scenarios = {
     await reload();
     await chat.answered('There are twelve mugs.');
     await looks();
+  },
+
+  async 'a free task of a private project gets a chat with one press, and the next chat goes on'({page,app,chat,model,hc,hcIn}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    await chat.open();
+    const tree = app.locator('#projects'),tab = app.locator('.tasks-view');
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    // Before that, the field of the chat on the screen would get the text.
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const number = await untilThere(async () => (await hc('tasks','new','Count the plates','--project','Garden')).number);
+    await tree.locator('.row',{hasText:'Garden'}).first().click({button:'right'});
+    await page.getByRole('menuitem',{name:/^Private/}).click();
+    await page.keyboard.press('Escape');
+
+    await app.locator('#actToggle').click();
+    await app.locator('#docNew').getByText('Tasks',{exact:true}).click();
+    await tab.getByRole('radio',{name:'All tasks'}).click();
+    model.answer('Work on the task ' + number,'I count the plates.');
+    const start = async () => {
+      await tab.getByText(number + ': Count the plates').waitFor({state:'detached'});
+      await tab.locator(`[data-key="row-${number}"]`).click({button:'right'});
+      await app.getByRole('menuitem',{name:'Start work'}).click();
+      await app.locator('#paneTitle').filter({hasText:number + ': Count the plates'}).waitFor();
+      await chat.answered('I count the plates.');
+      await app.locator('#taskButton').filter({hasText:number}).waitFor();
+    };
+    /** The agent that has the task now: its address and what it reads. */
+    const holder = async () => {
+      for (const {address,agent} of (await hc('ls')).terminals) {
+        const task = agent === 'pi' && (await hcIn(address,'tasks','show')).task;
+        if (task?.number === number) return {address,task};
+      }
+    };
+    await start();
+    const first = await holder();
+    assert.equal(first.task.status,'working');
+    await hcIn(first.address,'tasks','edit',number,'--state','Nine plates so far.','--version',String(first.task.version));
+    await hcIn(first.address,'tasks','leave');
+
+    await tree.locator('.row.topic',{hasText:'How many mugs?'}).locator('.primary').click();
+    await start();
+    const second = await holder();
+    assert.notEqual(second.address,first.address);
+    assert.equal(second.task.state,'Nine plates so far.');
   },
 
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {

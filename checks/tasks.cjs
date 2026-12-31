@@ -135,6 +135,46 @@ async function checkPrototype(page) {
   await head.filter({hasText:'1 of 3'}).waitFor();
 }
 
+/** A press starts a chat on a free task, and the task can become free again. */
+async function checkStart(page) {
+  const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),title = find('#paneTitle');
+  const start = tab.getByRole('button',{name:'Start work'}),row = number => tab.locator(`[data-key="row-${number}"]`);
+  await tree.waitFor();
+  await tree.locator('.row.topic').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).locator('.primary').click();
+  await title.filter({hasText:'Backend'}).waitFor();
+  await find('#taskButton').click();
+  await tab.locator('.task-title').waitFor();
+  assert.equal(await start.count(),0,'a task with a chat has no button');
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await row('DEV-15').click();
+  await start.waitFor();
+  assert.equal(await tab.locator('.task-start').innerText().then(text => text.replace(/\s+/g,' ')),'Start work Waits for DEV-14');
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await shot(page,'start');
+  // Two presses make one chat.
+  await start.evaluate(button => {button.click();button.click()});
+  await title.filter({hasText:'DEV-15: Turn retries on again'}).waitFor();
+  await find('#taskButton').filter({hasText:'DEV-15'}).waitFor();
+  await find('#chat').getByText('Work on the task DEV-15').waitFor();
+  assert.match(await page.locator('iframe:visible').getAttribute('title'),/Claude/,'the agent of the button starts');
+  const chats = tree.locator('.row.topic',{hasText:'DEV-15'});
+  assert.equal(await chats.count(),1);
+  assert.equal(await page.evaluate(() => window.runner.sampleTasks.tasks.find(({number}) => number === 'DEV-15').status),'working');
+  await shot(page,'started');
+
+  // The task becomes free, and its button is there at once.
+  await find('#taskButton').click();
+  await page.evaluate(() => window.runner.sampleTasks.changed('DEV-15',{chat:null,status:'next'}));
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await row('DEV-15').click();
+  await start.waitFor();
+  await page.keyboard.press('Escape');
+  await row('DEV-16').click({button:'right'});
+  await app.getByRole('menuitem',{name:'Start work'}).click();
+  await title.filter({hasText:'DEV-16: The receipt'}).waitFor();
+  await find('#taskButton').filter({hasText:'DEV-16'}).waitFor();
+}
+
 /** A chat outside of a project, a clown and two chats side by side. */
 async function checkPlaces(page) {
   const app = appOf(page),tree = app.locator('#projects'),dialog = tree.locator('dialog'),tab = app.locator('.tasks-view');
@@ -236,6 +276,34 @@ async function checkApp(page) {
   await tab.getByRole('radio',{name:'All tasks'}).click();
   await tab.getByText('Garden has no tasks yet').waitFor();
 
+  // An agent that does not start leaves the task free. The next try takes it before the first message.
+  const task = {number:'TASK-1',title:'Water the roses',status:'next',priority:'medium',project:null,project_id:null,shared_in:null,chat:null,changed:'2026-01-01T00:00:00Z',steps:[0,0]};
+  await tree.getByTitle('New chat',{exact:true}).click();
+  await openChat(page,{title:'Loose',session:'loose',folder:'/home/ada/shop'});
+  await find('#chat .reply').first().waitFor();
+  await page.evaluate(task => {
+    window.silent = {'session/new':'The agent is broken'};
+    tellTasks([],200,[task]);
+  },task);
+  await find('#actToggle').click();
+  await find('#docNew').getByText('Tasks',{exact:true}).click();
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await tab.locator('[data-key="row-TASK-1"]').click({button:'right'});
+  await app.getByRole('menuitem',{name:'Start work'}).click();
+  await find('#retryLaunch').waitFor();
+  await find('#chat').getByText('The agent is broken').waitFor();
+  assert.deepEqual(await page.evaluate(() => [window.taken ?? [],window.prompts]),[[],[]]);
+  await page.evaluate(() => Object.assign(window,{silent:{},takeFails:'“Roses” works on TASK-1'}));
+  await find('#retryLaunch').click();
+  await find('#chat').getByText('“Roses” works on TASK-1').waitFor();
+  assert.deepEqual(await page.evaluate(() => [window.taken,window.prompts]),[[{terminal:'t-empty',number:'TASK-1'}],[]]);
+  await page.evaluate(() => {window.takeFails = ''});
+  await find('#retryLaunch').click();
+  await page.waitForFunction(() => window.prompts.length === 1);
+  assert.match((await page.evaluate(() => window.prompts))[0],/^Work on the task TASK-1: Water the roses\n\n.*hc tasks take TASK-1/);
+  await tree.locator('.row.topic.current',{hasText:'TASK-1: Water the roses'}).waitFor();
+  await tree.locator('.row.topic',{hasText:'Plants'}).locator('.primary').click();
+
   // The first page of the window reads the tasks for all. When it is gone, the others still follow the changes.
   await page.evaluate(() => document.querySelector('iframe').remove());
   await tell([{number:3,text:'Water the plants',state:'now'}]);
@@ -245,10 +313,11 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
+    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
-      page.on('pageerror',error => errors.push(error.stack ?? error.message));
+      // A page that checkApp removed can end a drawing, and its icons do not move any more.
+      page.on('pageerror',error => /setting 'currentTime'/.test(error.message) || errors.push(error.stack ?? error.message));
       if (address) await page.goto(address);
       try {
         await check(page);
