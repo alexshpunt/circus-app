@@ -9,7 +9,7 @@ const step = (now, what, more) => ({number:now.number,version:now.version,time:m
 const memory = (records, steps, more) => ({memoryAnswer:{all:{catalogs:CATALOGS,records},steps,status:200},...more});
 
 /** The row of a record in the answer. */
-const note = (name, steps, {records = [RETRIES,KEYS],version = 1,last} = {}) => ({name:'Record in the answer: ' + name,world:{host:{...memory(records,steps),
+const note = (name, steps, {records = [RETRIES,KEYS],version = 1,host = memory(records,steps),last} = {}) => ({name:'Record in the answer: ' + name,world:{host:{...host,
   keptEntries:{retry:[{id:'n1',timestamp:minutesAgo(1),customType:'memory',data:{number:1,version}}]}}},async open(stage) {
   await stage.see('#chat .memory-note summary');
   // The chat draws its answers again after the start.
@@ -23,7 +23,7 @@ const row = name => ['#docMemory .tree-row,#docMemory .memory-row',name];
 const page = (name, host, rows, world, last) => ({name:'Memory: ' + name,world:{host,...world},async open(stage) {
   await openView(stage,'Memory');
   // Only a wide panel shows a page next to the tree.
-  if (rows[0] === 'Shop') {
+  if (['Shop','Clowns','Project 1 of this machine'].includes(rows[0])) {
     await stage.press('#expandPanel');
     await stage.pause(500);
   }
@@ -32,6 +32,13 @@ const page = (name, host, rows, world, last) => ({name:'Memory: ' + name,world:{
   await last?.(stage);
 }});
 const both = memory([RETRIES,KEYS],[step(RETRIES,'added'),step(KEYS,'added',{by:other,time:minutesAgo(3000)})]);
+
+/** The records of projects that are not around the chat. */
+const of = id => {
+  const host = memory([RETRIES,KEYS].map(record => ({...record,project:id})),[step(RETRIES,'added')]);
+  host.memoryAnswer.all.catalogs = CATALOGS.map(catalog => ({...catalog,project:id}));
+  return host;
+};
 
 module.exports = {place:'Memory, in the answer and in rare places',states:[
   note('added',[step(RETRIES,'added')]),
@@ -53,5 +60,12 @@ module.exports = {place:'Memory, in the answer and in rare places',states:[
   page('project without a record',{memoryAnswer:{all:{catalogs:[],records:[]},steps:[],status:200}},['Shop']),
   page('nothing stored yet',memory([],[]),['Recent changes']),
   page('private project',both,['Shop'],{list:[newChat(),project('Shop',[chat('retry','Payment retries')],{private:true})]}),
+  page('clowns in no project',of('clowns'),['Clowns'],{list:[newChat(),chat('mail','Post clown','pi',{clown:'mail'})],selected:'mail'}),
+  page('project of another machine',of('project-Far'),['Project 1 of this machine'],{list:[newChat(),chat('far','Far shop','pi',{machine:'workstation'})],selected:'far',talks:{far:[]}}),
+  page('clowns of another machine',of('clowns'),['Clowns'],{list:[newChat(),chat('far','Far shop','pi',{machine:'workstation'})],selected:'far',talks:{far:[]}}),
+  note('its project is not around the chat',[step(RETRIES,'added')],{host:of('project-Gone'),last:async stage => {
+    await stage.press(['#chat .memory-note button','Show in Memory']);
+    await stage.see(['#docMemory .memory-page','Another project']);
+  }}),
   page('user deleted a record',memory([RETRIES,{...KEYS,is_deleted:true}],[step({...KEYS,is_deleted:true},'deleted',{by:null})]),['Recent changes','Keys of the bank'])
 ]};
