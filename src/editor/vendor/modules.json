@@ -203,6 +203,9 @@
   "below-button": [
     "../../below-button.js"
   ],
+  "clowns/built-in": [
+    "../../clowns/built-in.js"
+  ],
   "clowns/client": [
     "../../clowns/client.js"
   ],

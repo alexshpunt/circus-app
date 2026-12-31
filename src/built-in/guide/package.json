@@ -1,7 +1,7 @@
 {
   "name": "guide",
   "private": true,
-  "description": "Tells the agents what an answer can show in Circus, and how to work with Herdr Core",
+  "description": "Tells the agents what an answer can show in Circus and how to work with Herdr Core, and gives them the user guide",
   "circus": {
     "name": "guide",
     "title": "Guide for agents",
@@ -30,9 +30,33 @@
       "- Start a helper with `hc agents start --title \"<title>\" \"<task>\"`, not with a subagent tool of your own: the user sees only a helper of `hc` as a chat. The title is a few words by which the user finds this chat. Its answer comes to you as a message, so do not wait for it and do not poll it.",
       "- As soon as you checked the result of a helper and need nothing more from it, close it with `hc agents close <address>`.",
       "- When you have done all that the user asked for, also when it was only a question, run `hc agents done` right before your last answer. Your chat lights up then, and the user comes to look. Without it the user sees that you wait for something. So leave it out when you stop to wait for a build, a check or a helper, when you ask something, and when another agent gave you the task.",
+      "- When the user asks how something in Circus works or what it can do, run `hc guide` first. It has the user guide of the installed version. Do not answer from memory.",
       "- Before you do anything else with `hc`, read its manual: `hc --skill`.",
       "- You can add a command of your own to `hc`, for all agents and terminals of this machine: run `hc --skill extensions` first."
-    ]
+    ],
+    "core": "./core.ts"
   },
-  "files": []
+  "files": [
+    "core.ts",
+    "pages/abilities.md",
+    "pages/agents.md",
+    "pages/archive.md",
+    "pages/chats.md",
+    "pages/clowns.md",
+    "pages/comments.md",
+    "pages/creative-studio.md",
+    "pages/data.md",
+    "pages/helpers.md",
+    "pages/memory-and-tasks.md",
+    "pages/messages.md",
+    "pages/missing.md",
+    "pages/projects.md",
+    "pages/questions.md",
+    "pages/settings.md",
+    "pages/shortcuts.md",
+    "pages/side-panel.md",
+    "pages/start.md",
+    "pages/updates.md",
+    "pages/voice.md"
+  ]
 }
