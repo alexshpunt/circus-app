@@ -61,7 +61,7 @@ const {openView} = require('./lib/panel.cjs');
   await page.keyboard.press('Enter');
   await page.keyboard.type('Group the digits');
   await shot('comment');
-  await at('.review-thread:visible').getByRole('button',{name:'Add to draft'}).click();
+  await at('.review-thread:visible').getByRole('button',{name:'Add annotation'}).click();
   await at('.review-thread:visible').waitFor({state:'hidden'});
   assert.equal(await shown('.review-count').innerText(),'1');
   await shown('[data-go=reload]').click();

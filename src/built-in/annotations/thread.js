@@ -89,7 +89,8 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       if(a.mark.attachments?.length)body.append(popup.files(a.mark.attachments));
     }
     const home=homeOf(a);
-    popup.button('save').textContent=(editing?'Update ':'Add to ')+home.name;
+    // The same words as over the chat. Only another place than the message has its name here, such as an answer.
+    popup.button('save').textContent=home.name==='draft'?(editing?'Update':'Add')+' annotation':(editing?'Update ':'Add to ')+home.name;
     popup.button('save').title=home.hint;
     input.value=a.text;
     input.hidden=actions.hidden=!!a.job;

@@ -190,7 +190,7 @@ function useVoice() {
   await selectLine('There are two ways.');
   await record(inChat);
   await shot('for-answer');
-  await inChat.getByRole('button',{name:'Save'}).click();
+  await inChat.getByRole('button',{name:'Add annotation'}).click();
   await at('.toast').getByText('Added to your answer: Which way?').waitFor();
   await inAnswer.getByText('1 annotation').waitFor();
   const tag = ways.locator('.quote-tag');
