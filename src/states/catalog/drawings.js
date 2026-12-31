@@ -9,7 +9,7 @@ const marks = (name, last, more) => ({name,...more,world:{talks:{retry:[said(5,t
   await last(stage);
 }});
 /** The user drew a line on the picture and quotes it. */
-const quoted = (name, last) => fileState(name,'media/shop.png',picture(),{sees:'#docFiles .picture-frame img',async last(stage) {
+const quoted = (name, last) => fileState(name,'media/shop.png',picture,{sees:'#docFiles .picture-frame img',async last(stage) {
   await stage.press(['#docFiles .picture-bar button','Draw']);
   await stage.drag('#docFiles .picture-frame',[[.2,.3],[.4,.6],[.6,.3]]);
   await stage.press(POPUP + ' [data-act=quote]');

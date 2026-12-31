@@ -34,9 +34,10 @@ function sound() {
   for (const [at,value] of [[20,1],[22,1],[32,1],[34,8]]) view.setUint16(at,value,true);
   return btoa(String.fromCharCode(...bytes));
 }
+const TONE = sound();
 /** The answers of `hc voice`: a value, or a function of the words after the command. */
 const hc = (given = {}) => {
-  const answers = {show:texts(),speech:speech(),credit:CREDIT,turns:{judge:'agent',chime:true,judges:JUDGES},speak:{data:sound(),mimeType:'audio/wav'},...given};
+  const answers = {show:texts(),speech:speech(),credit:CREDIT,turns:{judge:'agent',chime:true,judges:JUDGES},speak:{data:TONE,mimeType:'audio/wav'},...given};
   return ([name,action,...words]) => {
     if (name !== 'voice') return {error:'Circus Core is too old for this.'};
     const answer = answers[action] ?? answers.show;
@@ -115,7 +116,7 @@ module.exports = {place:'Speech',states:[
   said('player at rest','The tests passed.',{state:'spoken',speech:{...SPEAKS,isOn:false}},({see}) => see('.spoken audio')),
   said('voice is off','The tests passed.',{state:'off',speech:{...SPEAKS,isOn:false},speak:{error:'this computer has no sound of this message'}},({see}) => see(['.spoken button','Listen'])),
   said('it was not spoken','The tests passed.',{speak:{error:'The service has no money left.'}},({see}) => see(['.spoken-problem','no money left'])),
-  said('voice used other words','I fix it in ten minutes.',{speak:{data:sound(),mimeType:'audio/wav',said:'I fix it in a couple of minutes.'}},({see}) => see(['.spoken','The voice used other words'])),
+  said('voice used other words','I fix it in ten minutes.',{speak:{data:TONE,mimeType:'audio/wav',said:'I fix it in a couple of minutes.'}},({see}) => see(['.spoken','The voice used other words'])),
   said('very long message','The orders of the shop are all paid, and the update is ready. '.repeat(12)),
   card('as in the settings'),
   card('speech is off',{speech:{...SPEAKS,isOn:false}},({see}) => see(['.chat-voice','Turn on in Settings…'])),

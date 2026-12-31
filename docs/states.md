@@ -31,7 +31,7 @@ When the simulated host cannot do what a state needs, extend it. The checks use 
 
 ## The rule
 
-A change of the interface brings its states: a new error, a new menu or a new kind of step gets an entry in the same commit. The job `states` in CI refuses a change with interface code that no state runs, and names the lines.
+A change of the interface brings its states: a new error, a new menu or a new kind of step gets an entry in the same commit. CI opens all states on several machines in the jobs `states`. Then the job `states-of-changes` refuses a change with interface code that no state runs, and names the lines.
 
 ## The check
 

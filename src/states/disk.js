@@ -1,7 +1,8 @@
 // The disk of a simulated machine, for the states and the checks. It works in the page and in Node.js.
 const PART_BYTES = 1024 * 1024;
 const KEPT = '/home/ada/.local/state/circus/attachments/';
-const toBytes = content => typeof content === 'string' ? new TextEncoder().encode(content) : Uint8Array.from(content);
+// A function makes the bytes only when a state needs them.
+const toBytes = content => typeof content === 'function' ? toBytes(content()) : typeof content === 'string' ? new TextEncoder().encode(content) : Uint8Array.from(content);
 const fromBase64 = data => Uint8Array.from(atob(data),sign => sign.charCodeAt(0));
 function toBase64(bytes) {
   let text = '';

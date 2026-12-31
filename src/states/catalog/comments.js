@@ -16,9 +16,9 @@ const onLine = async (stage, number, words) => {
 };
 const code = (name, last, about) => fileState(name,'src/pay.js',undefined,{last,about});
 const text = (name, last, more) => fileState(name,'plan.md',PLAN,{sees:['#docFiles .md','Order the flour'],last,...more});
-const shop = (name, last) => fileState(name,'media/shop.png',picture(),{sees:'#docFiles .picture-frame img',last});
-const bell = (name, last) => fileState(name,'media/bell.wav',sound(),{sees:'#docFiles .sound-bar',last});
-const movie = (name, last) => fileState(name,'media/film.webm',film(),{sees:'#docFiles .film-bar',last});
+const shop = (name, last) => fileState(name,'media/shop.png',picture,{sees:'#docFiles .picture-frame img',last});
+const bell = (name, last) => fileState(name,'media/bell.wav',sound,{sees:'#docFiles .sound-bar',last});
+const movie = (name, last) => fileState(name,'media/film.webm',film,{sees:'#docFiles .film-bar',last});
 const FRAME = '#docFiles .picture-frame',WAVE = '#docFiles .sound-frame canvas';
 const tool = name => ['#docFiles .picture-bar button',name];
 const draw = async (stage, name, points) => {

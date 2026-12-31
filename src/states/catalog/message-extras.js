@@ -7,7 +7,8 @@ async function drop({see}, files, place = '#composer') {
   for (const type of ['dragenter','dragover','drop']) target.dispatchEvent(new view.DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:data}));
   await see('.attachment-shelf .thumbnail');
 }
-const picture = name => [name,'image/png',draw()];
+let drawn;
+const picture = name => [name,'image/png',drawn ??= draw()];
 const attached = (name, files, last, more) => ({name,...more,async open(stage) {
   await drop(stage,files);
   await last?.(stage);

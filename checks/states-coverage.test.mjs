@@ -31,6 +31,12 @@ test('a part that ran in one of several pages is not missing',() => {
   assert.deepEqual(coverage.missing(CARD),[]);
 });
 
+test('the parts of a run on several machines give one result',() => {
+  const [one,two] = ['return showReady(card);',"card.textContent = 'The update did not start';"].map(part => ran(CARD,part,'return card;')),whole = createCoverage();
+  for (const part of [one,two]) whole.add(part.save());
+  assert.deepEqual(whole.missing(CARD).map(({text}) => text),['return card;']);
+});
+
 test('a file that begins like another one is not mistaken for it',() => {
   const start = "const menu = require('row-menu');\nconst place = require('at-pointer');\n",one = start + Array.from({length:12},(_, index) => `const one${index} = 'number ${index}';`).join('\n'),
     two = start + Array.from({length:12},(_, index) => `const two${index} = 'number ${index}';`).join('\n');

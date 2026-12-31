@@ -1,6 +1,8 @@
 // Which code of src/ ran in the page. The browser tells it for its scripts and style sheets, and these hold the files of src/
 // with some lines left out.
 import {createHash} from 'node:crypto';
+import {deserialize,serialize} from 'node:v8';
+import {gunzipSync,gzipSync} from 'node:zlib';
 
 /** Collects what ran in several pages. */
 export function createCoverage() {
@@ -12,6 +14,16 @@ export function createCoverage() {
     return texts.get(key);
   }
   return {
+    /** All of it as bytes, for a run in parts on several machines. */
+    save:() => gzipSync(serialize([...texts])),
+    /** Adds what another part saved. */
+    add(bytes) {
+      for (const [key,{text,isStyle,ran}] of deserialize(gunzipSync(bytes))) {
+        const own = texts.get(key)?.ran;
+        if (own) for (let at = 0; at < own.length; at++) own[at] |= ran[at];
+        else texts.set(key,{text,isStyle,ran});
+      }
+    },
     /** entries: of page.coverage.stopJSCoverage(). */
     addScripts(entries) {
       for (const {source,functions} of entries) {
