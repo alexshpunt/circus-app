@@ -29,6 +29,10 @@ const press = (...keys) => async stage => {
   for (const key of keys) await stage.press(`.tasks-view [data-key="${key}"]`);
 };
 
+const GRAPH = '.tasks-view .graph-view',card = number => `.tasks-view [data-key="row-${number}"]`;
+const turnWheel = (stage, deltaY) => stage.see(GRAPH).then(view => view.dispatchEvent(new view.ownerDocument.defaultView.WheelEvent('wheel',{deltaY,clientX:200,clientY:300,bubbles:true,cancelable:true})));
+const withoutLinks = TASKS.map(one => ({...one,waits_for:[]}));
+
 module.exports = {place:'Milestones and epics',states:[
   levels('all milestones','milestones'),
   levels('finished milestones are open','milestones',press('milestones-finished')),
@@ -40,6 +44,29 @@ module.exports = {place:'Milestones and epics',states:[
   levels('finished tasks of an epic are open','all',press('epic-SHOP-10-done')),
   levels('an epic is closed','all',press('epic-SHOP-10')),
   levels('search names the epic','all',({type}) => type('.tasks-view .tasks-filter input','bad connection')),
+  levels('the graph','graph'),
+  levels('an epic of the graph is open','graph',press('fold-SHOP-10')),
+  levels('tasks without an epic are open in the graph','graph',press('row-loose-none'),{tasks:[...TASKS,...['8','9','11'].map(number => task('SHOP-' + number,'Pack order ' + number,'next'))]}),
+  levels('only what waits in the graph','graph',press('linked')),
+  levels('nothing waits in the graph','graph',press('linked'),{tasks:withoutLinks}),
+  levels('no open tasks in the graph','graph',undefined,{tasks:[]}),
+  levels('the graph from far away','graph',stage => turnWheel(stage,150).then(() => turnWheel(stage,150)).then(() => turnWheel(stage,150))),
+  levels('the graph is larger and moved','graph',async stage => {
+    await press('zoom-all','zoom-in','zoom-out','fit')(stage);
+    await stage.drag(GRAPH,[[.5,.97],[.6,.8]]);
+    for (const key of ['+','-','0','-']) await stage.key(key,{on:GRAPH});
+  }),
+  levels('the mouse shows what waits for a task','graph',async stage => {
+    await press('fold-SHOP-10')(stage);
+    await stage.hover(card('SHOP-4'));
+  }),
+  levels('a card is in the hand','graph',stage => stage.drag(card('SHOP-10'),[[.3,.8],[.3,1.2],[.4,1.9]],true)),
+  levels('a card has another place','graph',stage => stage.drag(card('SHOP-10'),[[.3,.8],[.3,1.2],[.4,1.9]])),
+  levels('the cards are back in order','graph',async stage => {
+    await stage.drag(card('SHOP-10'),[[.3,.8],[.3,1.2],[.4,1.9]]);
+    await press('tidy')(stage);
+  }),
+  levels('menu of a card','graph',stage => stage.pressRight(card('SHOP-7'))),
   levels('page of an epic','all',press('row-SHOP-10')),
   levels('from a task up to its epic','all',async stage => {
     await press('row-SHOP-4')(stage);

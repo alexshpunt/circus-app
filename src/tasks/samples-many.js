@@ -26,6 +26,10 @@ const EPICS = [
   [5,'done','A checkout without a mouse',4,['Show the focus on all fields of the checkout','Close the card dialog with Escape','Read the errors aloud','Try it with three screen readers']],
   [6,'done','Move the shops in groups',5,['Copy the shops at night','Compare both copies','Move the ten smallest shops','Move all other shops','Turn the old servers off']]
 ];
+const WAITS = [['Send the customer back','Warn when a payment waits'],['Collect the tax rules','Put the tax rate'],['Give each receipt a number','Send a corrected receipt'],['Put the tax rate','Send a corrected receipt'],
+  ['Get the contract with the bank','Add Bizum to the checkout'],['Add Bizum to the checkout','Refund a payment with Bizum'],['Add Bizum to the checkout','Show Bizum only'],['Show Bizum only','Test with real phones'],['Refund a payment with Bizum','Test with real phones'],
+  ['Check the length of all buttons','Read all texts with a person'],['Read all texts with a person','Call the ten largest shops'],['Write the invitation','Call the ten largest shops'],['Call the ten largest shops','Collect what stops them'],
+  ['Test with real phones','Call the ten largest shops'],['Ask ten owners','Show sales and returns of a month'],['Show sales and returns of a month','Compare a month'],['Show sales and returns of a month','Save the page as a file']];
 const WHAT = ['The search finds','The list keeps','An email tells about','Support can change','The page loads faster with','An owner can export','The phone shows','A filter for','A clear error for','Remove the old code for','Test','Undo for','A shorter text for','The help page explains','Two people can edit','Remember'];
 const ABOUT = ['a changed address','orders with a gift','products without a picture','a return after thirty days','a discount code that ended','prices with four digits','a customer with two accounts','large orders of a company','an item that is sold out','saved carts','the opening hours of a shop','a delivery to a neighbor','reviews with pictures','a second currency','a vacation of the shop','an order that was split'];
 const LABELS = ['payments','website','receipts','support','email','warehouse'],PRIORITY = ['medium','high','low','medium','urgent','low'];
@@ -52,5 +56,13 @@ module.exports = function createMany(task) {
     add(what + ' ' + about,isFinished ? at % 23 ? 'done' : 'canceled' : at % 10 < 8 ? 'next' : 'backlog',
       {milestone:MILESTONES[(isFinished ? [0,5,6,5,6,2] : [0,1,2,3])[where]]?.name});
   }));
+  // [what must end first, what waits for it], by the first words of the titles.
+  const find = words => tasks.find(({title}) => title.startsWith(words));
+  for (const [first,then] of WAITS) {
+    const [a,b] = [find(first),find(then)];
+    if (!a || !b) throw new Error('No sample task: ' + first + ' → ' + then);
+    a.blocks = [...a.blocks,b.number];
+    b.blocked_by = [...b.blocked_by,a.number];
+  }
   return {milestones,tasks};
 };

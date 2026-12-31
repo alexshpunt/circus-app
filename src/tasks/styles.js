@@ -120,4 +120,54 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
   .task-progress>.work-bar {grid-area:2/1}
   .tasks-page .task-progress>span:last-child {grid-area:1/1;line-height:16px}
 }
+/* The graph: a sheet of squared paper. The squares have the color of the lines in the sidebar and keep their size at each zoom. */
+.tasks-page:has(>.graph-view) {display:grid;grid-template-rows:minmax(0,1fr);gap:0;align-content:stretch;padding:0;overflow:clip}
+.graph-view {--grain:#e7dfd1;position:relative;min-height:0;overflow:clip;outline:none;border-top:1px solid var(--rule,var(--grain));cursor:grab;touch-action:none;user-select:none;
+  background:linear-gradient(color-mix(in srgb,var(--grain) 55%,transparent) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,color-mix(in srgb,var(--grain) 55%,transparent) 1px,transparent 1px) 0 0/24px 24px}
+[data-theme=ink] .graph-view {--grain:#383531}
+.graph-view.is-moving,.graph-view.is-moving * {cursor:grabbing}
+.graph-sheet {position:absolute;inset:0 auto auto 0;width:0;height:0;transform-origin:0 0}
+.graph-tools {position:absolute;inset:8px 8px auto;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px;pointer-events:none;cursor:default}
+.graph-tools button {pointer-events:auto}
+.graph-tools .minibtn {background-color:var(--panel,var(--bg))}
+.graph-tools [aria-pressed=true] {background:var(--chosen,color-mix(in srgb,var(--accent) 18%,transparent));font-weight:600}
+.graph-tools .count {color:var(--ink-secondary)}
+.graph-zoom {display:flex;gap:4px;margin-left:auto}
+.graph-line {display:grid;grid-template-columns:minmax(0,1fr);position:absolute;top:0;left:0;width:216px}
+.graph-line.is-held {z-index:3}
+.graph-line.is-held>.graph-task {box-shadow:0 0 0 1.5px var(--accent),0 10px 24px rgb(0 0 0/.18)}
+.graph-line:has(>.graph-milestone) {width:240px}
+.graph-task.graph-milestone {min-height:96px;background:color-mix(in srgb,var(--grain) 50%,var(--panel,var(--bg)))}
+.graph-milestone .graph-title {font-weight:600}
+.is-far .graph-milestone .graph-top {display:none}
+.is-far .graph-milestone .graph-title {font-size:24px;line-height:27px;-webkit-line-clamp:3}
+.graph-belongs {fill:none;stroke:color-mix(in srgb,var(--ink-secondary) 45%,transparent);stroke-width:1.25}
+.graph-line>* {grid-area:1/1}
+.graph-line>.chat-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3;--plate-x:0px;--plate-y:0px}
+.graph-line>.chat-button .harness {display:block;width:16px;height:16px}
+.graph-line:has(>.chat-button) .graph-top {padding-right:28px}
+.graph-line:has(>[aria-current=true])>.graph-task {background:var(--chosen);color:var(--chosen-ink)}
+.graph-title.has-fold {display:block}
+.graph-end {white-space:nowrap}
+.graph-fold {display:inline-grid;place-items:center;width:20px;height:16px;margin-left:2px;border-radius:5px;vertical-align:middle}
+.graph-fold>.chevron,.graph-fold svg {display:block}
+.graph-fold>.chevron {line-height:0}
+.graph-fold:hover {background:color-mix(in srgb,var(--text) 9%,transparent)}
+.graph-task {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;box-sizing:border-box;width:100%;min-height:72px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px #0002;color:var(--text);font:var(--font-body);text-align:left;cursor:pointer}
+.graph-task:hover,.graph-task.lit {box-shadow:0 0 0 1.5px var(--accent)}
+.graph-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:1px}
+.graph-top {display:flex;align-items:center;gap:6px;min-width:0;min-height:20px;color:var(--ink-secondary);white-space:nowrap}
+.graph-top>:is(.ico,.color-icon,svg),.graph-top>.ico>svg {display:block;flex:none;width:16px;height:16px}
+.graph-top>.work-bar {flex:0 1 48px}
+.graph-title {display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.graph-lines {position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.graph-wire {fill:none;stroke-linejoin:round;stroke:var(--ink-secondary);stroke-width:1.5}
+.graph-tip {fill:var(--ink-secondary)}
+.graph-wire.lit {stroke:var(--accent);stroke-width:2.5}
+.graph-tip.lit {fill:var(--accent)}
+.graph-sheet.dims .graph-task:not(.lit) {opacity:.45}
+.graph-sheet.dims :is(.graph-wire,.graph-tip):not(.lit) {opacity:.2}
+@container (max-width:380px) {
+  .graph-tools .count {display:none}
+}
 `;

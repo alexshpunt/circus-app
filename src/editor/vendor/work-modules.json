@@ -38,6 +38,12 @@
   "tasks/milestones": [
     "../../tasks/milestones.js"
   ],
+  "tasks/graph": [
+    "../../tasks/graph.js"
+  ],
+  "tasks/graph-order": [
+    "../../tasks/graph-order.js"
+  ],
   "tasks/samples-many": [
     "../../tasks/samples-many.js"
   ],
