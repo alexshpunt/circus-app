@@ -196,7 +196,8 @@ async function check(page) {
     try {
       await check(page);
     } catch (error) {
-      await shot(page,'failed');
+      // The page can be gone too, and its fault must not hide this one.
+      await shot(page,'failed').catch(() => {});
       throw error;
     }
     await page.close();
