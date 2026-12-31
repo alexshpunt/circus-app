@@ -6,7 +6,8 @@ const TOOLS = [tool('search','Finds pages by words'),tool('update_page','Changes
 const server = (name, more) => ({id:name,name,note:'',on:true,address:`https://mcp.example.com/${name}`,is_web:true,secrets:'',state:'ready',reason:null,url:null,login:false,account:null,tools:TOOLS,...more});
 const NOTION = server('notion',{note:'Pages of the team',login:true,account:'ada@example.com'});
 const POSTGRES = server('postgres',{address:'npx -y postgres-mcp',is_web:false,secrets:'DATABASE_URL=postgres://localhost',tools:[TOOLS[0]]});
-const FOUND = [{key:'notion',name:'notion',address:NOTION.address,agents:['claude','codex'],is_there:true},{key:'draw',name:'draw',address:'npx -y draw-mcp',agents:['opencode'],is_there:false}];
+const FOUND = [{key:'notion',name:'notion',address:NOTION.address,agents:['claude','codex'],is_there:true},{key:'draw',name:'draw',address:'npx -y draw-mcp',agents:['opencode'],is_there:false},
+  {key:'files',name:'files',address:'npx -y files-mcp',agents:['claude'],is_there:false}];
 
 /** post(path, body, list): what Circus Core does with a change. It can change the list or return an answer. */
 const answers = ({servers = [],found = [],status = 200,error,post}) => {
@@ -40,6 +41,10 @@ const fill = values => async stage => {
 };
 const refuse = error => () => ({status:400,body:{error}});
 const NEW = {address:'https://mcp.example.com/docs',name:'docs'};
+const wrong = (name, values, text) => page(name,{servers:[NOTION]},async stage => {
+  await fill(values)(stage);
+  await stage.see(['.mcp-form .settings-error',text]);
+});
 const remove = {servers:[NOTION,POSTGRES],post(path, body, list) {
   if (path.endsWith('/remove')) list.shift();
   if (path.endsWith('/restore')) list.unshift(NOTION);
@@ -55,6 +60,17 @@ module.exports = {place:'MCP servers',states:[
     {...POSTGRES,state:'failed',reason:'The command ended with code 1: DATABASE_URL is not set',tools:[]},server('playwright',{on:false,state:'off'})]},
     sees('2 tools','Needs a login','Waits for your browser','Connects','DATABASE_URL is not set','Off')),
   page('Details of a server with a login',{servers:[NOTION]},details('notion',sees('ada@example.com','changes data'))),
+  page('Details of a login without an account',{servers:[{...NOTION,account:null}]},details('notion',sees('Logged in'))),
+  page('Login waits for the browser',{servers:[server('sentry',{state:'login',tools:[]})],post(path, body, list) { if (path.endsWith('/login')) list[0].state = 'waiting'; }},async stage => {
+    await press('Log in')(stage);
+    await stage.see(['.mcp-state','Waits for your browser']);
+  }),
+  page('List changes while the user types',{servers:[NOTION,POSTGRES]},details('notion',async ({type,host,see}) => {
+    await type('.mcp-details [data-note]','Pages and tasks of the team');
+    host.answerList = answers({servers:[NOTION,{...POSTGRES,on:false,state:'off'}]});
+    host.fromApp({type:'agents',message:{op:'work_changed',topic:'mcp'}});
+    await see(['.mcp-state','Off']);
+  })),
   page('Details of a server that is a command',{servers:[POSTGRES]},details('postgres',sees('npx -y postgres-mcp'))),
   page('One tool is off',{servers:[NOTION],post(path, {tool}, list) { if (tool) list[0].tools.find(({name}) => name === tool.name).on = tool.on; }},
     details('notion',async ({press,see}) => {
@@ -79,6 +95,15 @@ module.exports = {place:'MCP servers',states:[
     await fill({})(stage);
     await stage.see(['.mcp-form .settings-error','Enter the address']);
   }),
+  wrong('New server with a wrong name',{...NEW,name:'1 docs'},'begins with a letter'),
+  wrong('New server with a name of the list',{...NEW,name:'notion'},'already has a server with the name notion'),
+  wrong('New server with a wrong secret',{...NEW,secrets:'4711'},'as NAME=value'),
+  wrong('Name of a command comes from its package',{address:'npx -y @example/mcp-server-notion@latest'},'the name notion'),
+  page('New server was closed with Escape',{},async stage => {
+    await press('Add a server…')(stage);
+    await stage.key('Escape','.mcp-form [name=address]');
+    await stage.see(['.settings-mcp button','Add a server…']);
+  }),
   page('New server was refused',{post:path => path === '/mcp' && refuse('Scripts already have a function with the name docs. Choose another name.')()},async stage => {
     await fill(NEW)(stage);
     await stage.see(['.mcp-form .settings-error','Choose another name']);
@@ -92,9 +117,14 @@ module.exports = {place:'MCP servers',states:[
     await stage.see(['.mcp-state','Connects']);
   }),
   page('Servers of the agents',{servers:[NOTION],found:FOUND},async stage => {
-    await press('Add from agents (1)…')(stage);
-    await stage.press('.mcp-choices input:not(:disabled)');
+    await press('Add from agents (2)…')(stage);
+    await stage.press('.mcp-choices [value=draw]');
     await stage.see(['.mcp-choices','Already in the list']);
+  }),
+  page('Two servers of the agents are chosen',{servers:[NOTION],found:FOUND},async stage => {
+    await press('Add from agents (2)…')(stage);
+    for (const key of ['draw','files']) await stage.press(`.mcp-choices [value=${key}]`);
+    await stage.see(['.mcp-form .mainbtn','Add 2 servers']);
   }),
   page('No agent works with scripts',{servers:[NOTION]},sees('nobody uses this list'),{agents:[]}),
   page('No agent on this machine can do it',{},sees('They need Linux or WSL'),{codemode:false}),

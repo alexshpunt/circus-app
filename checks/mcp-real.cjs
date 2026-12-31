@@ -1,11 +1,14 @@
 // Settings → MCP servers with the real Circus Core and the real codemode: a server that is a command, one with a login and one of
 // Claude Code. CODEMODE=<path> takes this codemode instead of the one that Circus Core installs.
 const assert = require('node:assert/strict');
-const {mkdirSync,readFileSync,readdirSync,writeFileSync} = require('node:fs');
+const {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
+const {setTimeout:sleep} = require('node:timers/promises');
 const {chromium} = require('./lib/browser.cjs');
 const {startApp} = require('./lib/real-app.cjs');
 
+// Circus Core installs its programs one after the other, and the browser comes first.
+const INSTALL_LIMIT = 10 * 60_000;
 const KEY = 'secret-of-the-check-4711',{CODEMODE,SHOTS} = process.env;
 
 /** The files below the folder with one of the words, without what the user has there. */
@@ -18,11 +21,12 @@ function filesWith(folder, words) {
 async function play(circus, web) {
   const {page,app,home} = circus,command = `node ${path.resolve('checks/lib/mcp-server.mjs')}`;
   const agents = path.join(home,'state',readdirSync(path.join(home,'state'),{recursive:true}).find(name => path.basename(name) === 'agents'));
+  const program = path.join(agents,'programs/bin/codemode');
   if (CODEMODE) {
-    const program = path.join(agents,'programs/bin/codemode');
     mkdirSync(path.dirname(program),{recursive:true});
     writeFileSync(program,`#!/bin/sh\nexec node "${path.resolve(CODEMODE)}" "$@"\n`,{mode:0o755});
   }
+  for (const end = Date.now() + INSTALL_LIMIT; !existsSync(program); await sleep(1000)) assert.ok(Date.now() < end,'Circus Core did not install codemode');
   const claude = JSON.stringify({mcpServers:{helper:{command:'node',args:[...command.split(' ').slice(1),'helper'],env:{TOKEN:'x'}}}});
   writeFileSync(path.join(home,'.claude.json'),claude);
 
