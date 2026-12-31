@@ -99,7 +99,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     const line = (session,direction,message) =>
       send({op:'line',agent:agentOf(session),session,line:{time:new Date().toISOString(),agent:agentOf(session),direction,message}});
     // window.told: what the host knew before the page came, such as {news, helpers}.
-    const introduce = () => send({op:'ready',agents,folders:['~'],settings,extensions,shells,...window.told});
+    // window.hostFails: why the host did not start.
+    const introduce = () => window.hostFails ? send({op:'unavailable',message:window.hostFails}) : send({op:'ready',agents,folders:['~'],settings,extensions,shells,...window.told});
     const setShells = next => {
       shells = next;
       sessionStorage.setItem('shells',JSON.stringify(shells));

@@ -44,15 +44,12 @@ const choice = (name, {options = [models(),levels(LEVELS,'medium')],used = 48_00
 }});
 
 module.exports = {place:'Models, context and limits',states:[
-  choice('Models of several providers'),
+  choice('Models of several providers',{last:({press}) => press(['.pop.show button','OpenRouter'])}),
   choice('Last models come first',{stored:{'circus.recent-models':{pi:['OpenAI/gpt-6.3','Anthropic/claude-opus-5-5']}}}),
   choice('Models of one provider',{options:[models(['Anthropic']),levels(LEVELS,'medium')]}),
   choice('Search for a model',{last:({type}) => type('.pop.show input','luna')}),
   choice('No model has these words',{last:({type}) => type('.pop.show input','bread')}),
-  choice('Very long name of a model',{last:async ({type,hover}) => {
-    await type('.pop.show input','very-long');
-    await hover(['.pop.show .pop-row','a-very-long-name']);
-  }}),
+  choice('Very long name of a model',{last:({type}) => type('.pop.show input','very-long')}),
   choice('Model is too small for the chat',{used:240_000,last:async ({type,press,see}) => {
     await type('.pop.show input','luna');
     await press(['.pop.show .pop-row','gpt-6-luna']);
@@ -65,7 +62,10 @@ module.exports = {place:'Models, context and limits',states:[
   choice('Models in a narrow window',{width:420}),
 
   usage('Context is nearly empty',{used:2000,last:null}),
-  usage('Reading of the context',{last:({hover}) => hover('#contextUsage')}),
+  usage('Reading of the context',{last:async ({hover,see}) => {
+    await hover('#contextChip');
+    await see('.tooltip');
+  }}),
   usage('Context is nearly full',{used:193_000,last:null}),
   usage('Agent tells only the total of the context'),
   usage('Parts of the context',{report:REPORT}),

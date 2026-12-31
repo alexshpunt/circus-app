@@ -7,12 +7,9 @@ const zoomed = (name, presses, keys) => ({name,async open({key,see}) {
 }});
 const tooltip = (name, place) => ({name:'Tooltip: ' + name,async open({hover,see}) {
   await hover(place);
-  await see('[role=tooltip]');
+  await see('.tooltip');
 }});
-const lost = (name, reason, more) => ({name,...more,async open({host,see}) {
-  host.fromApp({type:'agents',message:{op:'unavailable',message:reason}});
-  await see('#chat');
-}});
+const lost = (name, reason, more = {}) => ({name,world:kit => ({...more.world?.(kit),host:{hostFails:reason}}),open:({see}) => see(['div',reason.slice(0,40)])});
 
 module.exports = {place:'Window',states:[
   narrow('chat','Conversation'),
@@ -32,16 +29,15 @@ module.exports = {place:'Window',states:[
   narrow('message-field','Menu of the plus with skills and prompts'),
   narrow('voice','Recording did not become text'),
   narrow('voice','Choice of the voice'),
-  {name:'Narrow: list of the chats is open',width:420,open:({press}) => press(['button','Projects and chats'])},
+  {name:'Narrow: list of the chats is open',width:420,open:({press}) => press('#sidebarToggle')},
   {name:'Narrow: side panel is open',width:420,open:({press}) => press(['button','Open side panel'])},
   {name:'Very narrow window',width:300},
   {name:'Window of a middle width',width:760},
-  {name:'List of the chats is closed',open:({press}) => press(['button','Projects and chats'])},
+  {name:'List of the chats is closed',open:({press}) => press('#sidebarToggle')},
   {name:'Window fills the screen',async open({host,see}) {
     host.fromApp({type:'size',maximized:true});
     await see(['button','Restore']);
   }},
-  {name:'Main menu',open:({press}) => press(['button','Main menu (F10)'])},
   {name:'Very long name of the chat',world:({list}) => ({list:list().map(item => item.name === 'Shop' ? {...item,children:item.children.map(chat => chat.id === 'retry' ? {...chat,name:'Payment retries that must never charge a customer twice, also when the bank answers late and the user presses the button again'} : chat)} : item)})},
   zoomed('Larger text',4,'Control+='),
   zoomed('Largest text',7,'Control+='),
