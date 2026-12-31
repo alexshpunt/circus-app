@@ -59,8 +59,41 @@ const page = (name, open, given = {}) => ({name,world:tools => ({...withFiles(on
   await open?.(stage);
 }});
 /** Circus starts again and the panel of the chat shows only the works, as before. */
-const restored = (path, files = []) => ({...withFiles(onDisk(files))(),selected:'retry',list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{saved:{layout:{look:{open:true,expanded:false},
-  space:{root:{id:'pane1',tabs:['files'],active:'files'},active:'files'},tabs:{files:{by:'files',label:'Files',state:{only:'Assets',path}}}}}})])]});
+const restored = (path, files = [], split = false) => {
+  const pane = {id:'pane1',tabs:['files'],active:'files'};
+  const root = split ? {dir:'column',sizes:[.5,.5],children:[pane,{id:'pane2',tabs:['changes'],active:'changes'}]} : pane;
+  const tabs = {files:{by:'files',label:'Files',state:{only:'Assets',path}}};
+  if (split) tabs.changes = {by:'changes',label:'Changes'};
+  return {...withFiles(onDisk(files))(),selected:'retry',list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{saved:{layout:{look:{open:true,expanded:false},
+    space:{root,active:'files'},tabs}}})])]};
+};
+const restoredAnimation = (name, {split,off} = {}) => ({name,world:tools => {
+    const files = [thing('motion','Flight',['animations'])],{host} = world({files})(tools);
+    const list = Promise.withResolvers();
+    return {...restored('art/animations/flight.js',files,split),host:{
+      ...off && {keptSettings:{summaries:{enabled:false,prompt:null,agents:{}},extensions_off:['creative-studio']}},
+      giveList:list.resolve,
+      async answerCore(message) {
+        if (message.op === 'open_server' && message.server === 'assets') await list.promise;
+        return host.answerCore(message);
+      }
+    }};
+  },async open(stage) {
+    await stage.see(['#docFiles .code-block','export const size']);
+    if (split) {
+      await stage.press('#docChanges');
+      await stage.see(['.pane-tab.in-use','Changes']);
+    }
+    if (off) {
+      await stage.key('Control+,');
+      await stage.press(['#sections button','Extensions']);
+      await stage.press('.settings-extensions input[data-extension="creative-studio"]:not(:checked)');
+      await stage.key('Escape');
+    }
+    stage.host.giveList();
+    await stage.see(['#docFiles .file-path>span','Flight']);
+    await showWork(stage,'motion');
+  }});
 const again = (name, words, given) => ({name,world:tools => ({...restored(),...world(given)(tools)}),
   open:({see}) => see(['#docFiles .tree-empty',words])});
 /** A work in its viewer. */
@@ -83,22 +116,9 @@ module.exports = {place:'Creative Studio',states:[
   again('No works in the folder any more','There are no assets',{files:[]}),
   again('Works are searched','Looking for the assets',{isReading:true}),
   again('Works did not come','did not come',{listFails:'The disk is full.'}),
-  {name:'Animation restored before the list of works',world:tools => {
-    const files = [thing('motion','Flight',['animations'])],{host} = world({files})(tools);
-    const list = Promise.withResolvers();
-    return {...restored('art/animations/flight.js',files),host:{
-      giveList:list.resolve,
-      async answerCore(message) {
-        if (message.op === 'open_server' && message.server === 'assets') await list.promise;
-        return host.answerCore(message);
-      }
-    }};
-  },async open(stage) {
-    await stage.see(['#docFiles .code-block','export const size']);
-    stage.host.giveList();
-    await stage.see(['#docFiles .file-path>span','Flight']);
-    await showWork(stage,'motion');
-  }},
+  restoredAnimation('Animation restored before the list of works'),
+  restoredAnimation('Animation restored beside Changes',{split:true}),
+  restoredAnimation('Animation restored before Studio starts',{off:true}),
   {name:'Works among the files of the project',world:tools => ({...withFiles(onDisk(FEW))(),...world()(tools)}),async open(stage) {
     await openView(stage,'Files');
     await stage.see(ONLY);
