@@ -2,7 +2,7 @@
 // decides who can read what (list/access.rs of the host). This window shows everything, because it belongs to the user.
 const PRIVATE_NOTE = 'Agents outside this project cannot read its chats and its memory with hc, and Linear gets no copy of its tasks. What is in Linear already stays there. ' +
   'It is a rule for hc and not a wall: an agent with a shell can still open the files.\n\n' +
-  'The model that chooses memories still gets each message of this project, with the summaries of up to 100 records.';
+  'The model that chooses memories still gets each message that you write in this project, with the summaries of up to 100 records.';
 
 function privateRow(project) {
   const around = ancestors(project).find(place => place.private);
