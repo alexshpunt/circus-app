@@ -5,6 +5,12 @@ Agents make animations, 3D models, pictures and sounds, and the user comments on
 
 Ask an agent for an animation, a 3D model, a picture, music or a sound, such as “Make an animation of a fox that jumps over a fence”. The agent writes it as a script, so each later change is exact.
 
-The works are in the side panel of the chat, in the tab **Files**. Open one there to play it. The button **Assets** next to the search field shows only the works. **Work in Creative Studio** in the menu of a chat opens the same list. The user can comment on a place or a moment, and the agent gets the comment with a picture.
+The works are in the side panel of the chat, in the tab **Files**. Open one there to play it. The button **Assets** next to the search field shows only the works. **Work in Creative Studio** in the menu of a chat opens the same list.
+
+Select an object in the work or its name in **Layers**. The path shows which groups contain it. Use the eye to hide a layer or the circle to see it alone. Press **Escape** to leave solo and restore the previous view. In a picture, model or animation, use the wheel to zoom, **F** to frame the selection and **0** to fit the work.
+
+In an animation, expand a row to see its motions. The gray bar shows when the object is present. Blue bars show motions. Diamonds mark keyframes. Drag along a row to go to a moment. Older scripts may not supply all these details. In a sound, use **Tracks** to mute a track or hear it alone.
+
+To comment instead of selecting, press **Comment** and click a place in the work. The agent gets the comment with a picture. Press **Escape** to return to selection.
 
 The works are files in the folder of the project. A work on another machine shows only its script.
