@@ -215,7 +215,8 @@ let failed;
   // The settings lie over the list and go away again.
   await find('body').evaluate(() => window.demo.openSettings('extensions'));
   await rows.filter({hasText:OLD}).waitFor({state:'detached'});
-  assert.equal(await page.locator('#projects .finder').isVisible(),false);
+  // The field of the sidebar searches the settings there, and not the Inbox.
+  assert.equal(await page.locator('#projects .finder input[type=text]').getAttribute('placeholder'),'Search settings…');
   await back.click();
   await rows.filter({hasText:OLD}).waitFor();
   assert.deepEqual(await names(),[OLD,PAY,NAME]);
