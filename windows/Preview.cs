@@ -7,8 +7,14 @@ namespace Circus;
 // One feed per application, independent of the lifetime of the first window.
 internal sealed class Preview : IDisposable
 {
+    /// <summary>The page of the windows. It changes only at the start and when the user takes the next one.</summary>
     public byte[] Page { get; private set; }
-    public event Action? Changed;
+    /// <summary>The page changed. True when the user asked for it, so that no window waits.</summary>
+    public event Action<bool>? Changed;
+    /// <summary>The commit of a newer page that waits for the user, or null.</summary>
+    public string? NextCommit => next?.Commit;
+    /// <summary>Another page waits now, or none.</summary>
+    public event Action? NextChanged;
     public event Action<JsonElement>? AgentMessage;
     /// <summary>A message of the watcher to the app itself: its name and its value.</summary>
     public event Action<string, JsonElement>? AppMessage;
@@ -20,6 +26,9 @@ internal sealed class Preview : IDisposable
     // The files of extensions that the watcher still reads, by the number of the request.
     readonly ConcurrentDictionary<int, TaskCompletionSource<string?>> reading = new();
     int lastReading;
+    volatile NextPage? next;
+    string pageCommit = "";
+    bool hasPageOfWatcher;
     // The addresses of the running servers of extensions, from the watcher.
     volatile string[] servers = [];
 
@@ -52,6 +61,7 @@ internal sealed class Preview : IDisposable
             case JsonValueKind.Object: AgentMessage?.Invoke(message); break;
             // At once: the page can ask for the address with the next message.
             case JsonValueKind.Array when message[0].GetString() == "servers": servers = message[1].Deserialize<string[]>()!; break;
+            case JsonValueKind.Array when message[0].GetString() == "page": pageCommit = message[1].GetString()!; break;
             case JsonValueKind.Array when message[0].GetString() == "extension": TakeExtension(message[1]); break;
             case JsonValueKind.Array: AppMessage?.Invoke(message[0].GetString()!, message[1]); break;
         }
@@ -61,10 +71,31 @@ internal sealed class Preview : IDisposable
     {
         if (!html.StartsWith("<!doctype html>")) return;
         var bytes = Encoding.UTF8.GetBytes(html);
-        if (bytes.AsSpan().SequenceEqual(Page)) return;
-        Page = bytes;
-        Changed?.Invoke();
+        var isShown = bytes.AsSpan().SequenceEqual(Page);
+        // The first one belongs to the start: the page in the build can be older.
+        if (!hasPageOfWatcher)
+        {
+            hasPageOfWatcher = true;
+            if (isShown) return;
+            Page = bytes;
+            Changed?.Invoke(false);
+            return;
+        }
+        // A reload in the middle of the work disturbs the user, so each later page waits.
+        next = isShown ? null : new(bytes, pageCommit);
+        NextChanged?.Invoke();
     }
+
+    /// <summary>The user takes the page that waits.</summary>
+    public void ShowNext()
+    {
+        if (next is not { } page) return;
+        next = null;
+        Page = page.Html;
+        Changed?.Invoke(true);
+    }
+
+    sealed record NextPage(byte[] Html, string Commit);
 
     /// <summary>The text of a file of an extension. Null when there is none or the watcher does not answer.</summary>
     public async Task<string?> ReadExtension(string address)

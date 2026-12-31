@@ -24,8 +24,14 @@ function validate(...documents) {
 // gets only commits.
 async function send() {
   try {
-    const html = await withCommit((root, version) => appPreview(validate, root, version, {isDevelopment:!FOLLOWED}));
+    let commit;
+    const html = await withCommit((root, version, name) => {
+      commit = name;
+      return appPreview(validate, root, version, {isDevelopment:!FOLLOWED});
+    });
     if (previous === html) return;
+    // The app names the page with it while the page waits for the user.
+    sendToApp('page',commit);
     process.stdout.write(JSON.stringify(html) + '\n');
     previous = html;
   } catch {

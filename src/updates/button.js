@@ -1,4 +1,4 @@
-// The button in the caption of the window while an update is ready, and the question before a restart that loses something.
+// The button in the caption of the window while an update is ready, and the question before an update that loses something.
 const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg>';
 
 /**
@@ -25,8 +25,11 @@ module.exports = function createUpdateButton({caption,root,updates,resized,focus
   const show = require('prompt-dialog')(dialog);
 
   function ask({ready,losses}) {
-    show('Restart Circus now?',`<p>Version ${ready.version} is ready. If you restart now:</p><ul></ul>
-      <div class="actions"><button type="button" value="cancel">Not now</button><button>Restart</button></div>`,() => {
+    const words = ready.isPage
+      ? ['Update Circus now?','A new version of the interface is ready. If you update now:','Update']
+      : ['Restart Circus now?',`Version ${ready.version} is ready. If you restart now:`,'Restart'];
+    show(words[0],`<p>${words[1]}</p><ul></ul>
+      <div class="actions"><button type="button" value="cancel">Not now</button><button>${words[2]}</button></div>`,() => {
       updates.install(true);
       dialog.close();
     });
@@ -34,9 +37,9 @@ module.exports = function createUpdateButton({caption,root,updates,resized,focus
   }
   function paint() {
     const {ready,restarting,losses} = updates.state() ?? {},hidden = !ready;
-    label.textContent = restarting ? 'Restarting…' : 'Update';
+    label.textContent = !restarting ? 'Update' : ready?.isPage ? 'Updating…' : 'Restarting…';
     button.disabled = !!restarting;
-    button.title = ready ? `Restart Circus with version ${ready.version}` : '';
+    button.title = !ready ? '' : ready.isPage ? 'Load the new interface. The agents work on.' : `Restart Circus with version ${ready.version}`;
     button.setAttribute('aria-label',button.title);
     if (losses && ready && !dialog.open) ask({ready,losses});
     if (hidden !== button.hidden || !hidden) {

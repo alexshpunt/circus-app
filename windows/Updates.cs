@@ -56,11 +56,13 @@ internal sealed class Updates : IDisposable
         folder.Start();
     }
 
-    public object State => new
+    /// <param name="page">The commit of a newer page. The app shows it without a restart, so a build that waits comes first.</param>
+    public object StateWith(string? page) => new
     {
         type = "update", version = Build.Current.Version, commit = Build.Current.Commit, checkedAt,
         work = step ?? (building ? "building" : null),
-        ready = ready == null ? null : new { version = ready.Version, commit = ready.Commit },
+        ready = ready != null ? new { version = ready.Version, commit = ready.Commit, isPage = false }
+            : page != null ? new { version = "", commit = page, isPage = true } : null,
         error = buildError ?? checkError ?? StartError()
     };
 

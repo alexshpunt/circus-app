@@ -26,14 +26,6 @@ internal sealed class SessionWindow : WindowFrame
     /// <summary>The window could not show its page.</summary>
     public string? Failure { get; private set; }
 
-    static readonly TimeSpan PauseInWork = TimeSpan.FromSeconds(10);
-
-    [DllImport("user32.dll")]
-    static extern nint GetForegroundWindow();
-    [DllImport("user32.dll")]
-    static extern bool GetLastInputInfo(ref LastInput input);
-    struct LastInput { public int Size; public uint Time; }
-
     public SessionWindow(Preview preview)
     {
         this.preview = preview;
@@ -147,7 +139,7 @@ internal sealed class SessionWindow : WindowFrame
         {
             case "minimize": WindowState = FormWindowState.Minimized; break;
             case "toggle": WindowState = Maximized ? FormWindowState.Normal : FormWindowState.Maximized; break;
-            case "refresh": OnPageChanged(); break;
+            case "refresh": OnPageChanged(false); break;
             case "drag": BeginInvoke(DragCaption); break;
             case "close": BeginInvoke(Close); break;
             case "agents": preview.SendToAgents(message.GetProperty("message")); break;
@@ -176,7 +168,7 @@ internal sealed class SessionWindow : WindowFrame
             pages = true, passwords = true, databases = true, folderDialog = true, exportFolder = true, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
-        OnPageChanged();
+        OnPageChanged(false);
     }
 
     public void Post(object message)
@@ -255,12 +247,12 @@ internal sealed class SessionWindow : WindowFrame
         if (IsHandleCreated && !IsDisposed) BeginInvoke(() => Post(new { type = "agents", message }));
     }
 
-    void OnPageChanged()
+    void OnPageChanged(bool asked)
     {
         if (IsHandleCreated && !IsDisposed)
             BeginInvoke(() =>
             {
-                if (ready && !IsDisposed && rendered != preview.Page) CapturePage();
+                if (ready && !IsDisposed && rendered != preview.Page) CapturePage(asked);
             });
     }
 
@@ -279,15 +271,6 @@ internal sealed class SessionWindow : WindowFrame
         }
     }
 
-    /// <summary>Whether the user typed or moved the pointer in this window a moment ago.</summary>
-    public bool UserWorksHere()
-    {
-        var input = new LastInput { Size = Marshal.SizeOf<LastInput>() };
-        GetLastInputInfo(ref input);
-        var idle = TimeSpan.FromMilliseconds((uint)Environment.TickCount - input.Time);
-        return GetForegroundWindow() == Handle && idle < PauseInWork;
-    }
-
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (ready && !canClose && e.CloseReason == CloseReason.UserClosing)
@@ -299,7 +282,8 @@ internal sealed class SessionWindow : WindowFrame
         base.OnFormClosing(e);
     }
 
-    async void CapturePage()
+    /// <param name="asked">The user agreed to what a reload loses.</param>
+    async void CapturePage(bool asked = false)
     {
         if (capturing) return;
         capturing = true;
@@ -315,7 +299,12 @@ internal sealed class SessionWindow : WindowFrame
         }
         capturing = false;
         if (IsDisposed) return;
-        if (!closing && restore is JsonElement state && state.TryGetProperty("deferred", out _)) return;
+        if (!closing && restore is JsonElement state && state.TryGetProperty("deferred", out _))
+        {
+            if (!asked) return;
+            // The page has stored a copy without the files, and it takes that one.
+            restore = null;
+        }
         ready = false;
         if (closing)
         {

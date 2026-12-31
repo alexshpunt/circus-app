@@ -95,6 +95,7 @@ A broken commit must not take Circus from the user. So a second app can stand ne
 - **One build runs as both.** The folder of the app tells which one it is, see [Edition.cs](../windows/Edition.cs): the name, the icon, the button in the taskbar and the branch that it follows. An option of the command line would stop an older build, which can come back after a failed update.
 - **The present app became Circus Dev** and kept its folder, so nobody lost data. The finished one is in `CircusStable`.
 - **Circus has a checkout of its own**, `~/.local/share/circus/stable`. Its watcher [moves it forward](../src/follow.mjs) with `main` each minute. Nobody works in it, so an edit or a broken worktree cannot stop the updates.
+- **An open window changes only when the user presses Update.** The apps look for updates all the time and prepare them, but a reload or a restart by itself took the user out of the work, often several times in an hour. Until 2026-12-31 Circus Dev loaded each new page at once, and a pause of 10 seconds was enough for a restart. A start of the app still takes the newest version, because it interrupts nothing.
 - **Both use the same Circus Core**, with the same chats. Circus does not help when the core is broken.
 - **Only one of them speaks.** The browser keeps the locks of two apps apart, so [the Windows program holds them too](../windows/MachineLocks.cs).
 - **What the core does not keep is separate**: the places of the windows, the zoom, the logins of web pages and the databases of extensions.

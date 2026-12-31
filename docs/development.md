@@ -13,11 +13,11 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus and `w
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
 
-Circus Dev shows the last commit of its checkout, not the files on disk. So an edit that is not complete cannot break the open window.
+Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window.
 
 ## Branches
 
-Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: [the keeper](#the-keeper-of-develop) moves it forward to a commit of `develop` that passed all checks. [The installed Circus](./architecture.md#two-apps-next-to-each-other) follows `main`, so each move reaches its users within minutes.
+Push your work to `develop`. It is the default branch, and all agents push there. Nobody commits to `main`: [the keeper](#the-keeper-of-develop) moves it forward to a commit of `develop` that passed all checks. [The installed Circus](./architecture.md#two-apps-next-to-each-other) follows `main`, so each move is offered to its users within minutes.
 
 - **Do not wait and do not test again because others pushed.** If `develop` moved, merge `origin/develop` and push. A run of your branch stays valid when others push after it. Test again only the files where the merge had a conflict.
 - **A failure that was there before your commit is not your work.** Compare with the last run of `develop` without your commit. The chat that broke it repairs it, and [the keeper](#the-keeper-of-develop) tells it.
@@ -170,7 +170,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 [windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. The nightly run has it only as a part of a release. You can also start each check by hand:
 
-- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
+- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks that the app looks for its agents where they were, in WSL or on Windows.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.

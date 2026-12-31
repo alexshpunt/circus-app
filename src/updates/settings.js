@@ -5,12 +5,12 @@ const WORK = {
   building:'Building a new version…',
   downloading:'Preparing the new version…'
 };
-const nameOf = ({version,commit}) => commit ? `${version} (${commit.slice(0,7)})` : version;
+const nameOf = ({version,commit,isPage}) => isPage ? `New interface (${commit.slice(0,7)})` : commit ? `${version} (${commit.slice(0,7)})` : version;
 
 module.exports = function createUpdateSettings({updates}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Updates</h2>
-    <p>Circus looks for a new version every hour. It installs one while you do something else and nothing is lost, or when it starts the next time.</p>
+    <p>Circus looks for new versions by itself. It installs one only when you press Update, or when you start Circus the next time.</p>
     <dl class="settings-facts"><dt>Installed</dt><dd data-fact="installed"></dd><dt>Ready to install</dt><dd data-fact="ready"></dd><dt>Last check</dt><dd data-fact="checked"></dd></dl>
     <p role="status"></p>
     <p class="settings-error" role="alert"></p>
@@ -21,7 +21,7 @@ module.exports = function createUpdateSettings({updates}) {
   install.onclick = () => updates.install();
 
   function describe({work,ready,error,restarting}) {
-    if (restarting) return 'Circus restarts…';
+    if (restarting) return ready?.isPage ? 'Circus loads the new interface…' : 'Circus restarts…';
     if (work) return WORK[work];
     if (ready) return 'The new version is ready.';
     return error ? '' : 'Circus is up to date.';
@@ -37,6 +37,7 @@ module.exports = function createUpdateSettings({updates}) {
     find('.settings-error').textContent = error ?? '';
     check.disabled = !!work || !!restarting;
     install.disabled = !ready || !!restarting;
+    install.textContent = ready?.isPage ? 'Update' : 'Restart and update';
     install.title = ready ? '' : 'No new version is ready';
   }
   // The host of the agents can be the very part that needs the update, so this section opens without it.

@@ -1,5 +1,6 @@
 // Starts the built app as on a computer without WSL, waits until its window shows the page, saves a file from it, and closes it as a user does.
-// Usage: WindowsStart.exe <Circus.exe> <picture of the window>
+// Then a newer page comes during the work, see NewPage.cs.
+// Usage, from the root of the checkout: WindowsStart.exe <Circus.exe> <picture of the window>
 // The app keeps its data next to its file, so give it a build of its own and not the installed app.
 using System.Diagnostics;
 using System.Drawing;
@@ -9,13 +10,12 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Net.Sockets;
-using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Automation;
 using Microsoft.Win32;
 
-internal static class Check
+internal static partial class Check
 {
     // The first start on a new machine also creates the profile of WebView2.
     static readonly TimeSpan StartLimit = TimeSpan.FromSeconds(90), PageLimit = TimeSpan.FromSeconds(30), CloseLimit = TimeSpan.FromSeconds(20), SaveLimit = TimeSpan.FromSeconds(20);
@@ -26,6 +26,14 @@ internal static class Check
     static int Main(string[] args)
     {
         var (program, picture) = (args[0], args[1]);
+        var folder = Path.GetDirectoryName(Path.GetFullPath(program))!;
+        var isGood = Run(program, picture, port => SaveFiles(port, folder), "Circus started, showed its page, saved a file and closed without an error.");
+        using var pages = new PagesOfWatcher(folder);
+        return Run(program, picture, port => TakeNewPage(port, pages), "A newer page waited for the user, and Update showed it.") && isGood ? 0 : 1;
+    }
+
+    static bool Run(string program, string picture, Func<int, Task> check, string success)
+    {
         // The installer waits for the same event to learn whether a build works.
         var name = "Circus.Started." + Guid.NewGuid().ToString("N");
         using var started = new EventWaitHandle(false, EventResetMode.ManualReset, name);
@@ -38,17 +46,17 @@ internal static class Check
             WaitForStart(app, started);
             var field = WaitForMessageField(app);
             Console.WriteLine($"The page shows its message field at {field}.");
-            SaveFiles(port, Path.GetDirectoryName(Path.GetFullPath(program))!).GetAwaiter().GetResult();
+            check(port).GetAwaiter().GetResult();
             SavePicture(picture);
             Close(app);
-            Console.WriteLine("Circus started, showed its page, saved a file and closed without an error.");
-            return 0;
+            Console.WriteLine(success);
+            return true;
         }
         catch (Exception error)
         {
             Console.WriteLine($"FAILED {error.Message}");
             if (!app.HasExited) SavePicture(picture);
-            return 1;
+            return false;
         }
         finally
         {
@@ -134,15 +142,8 @@ internal static class Check
     static async Task SaveFileFromPage(int port, string name, string file)
     {
         const string text = "Saved by the page";
-        using var limit = new CancellationTokenSource(SaveLimit);
-        using var http = new HttpClient();
-        var pages = await http.GetFromJsonAsync<JsonElement>($"http://127.0.0.1:{port}/json/list", limit.Token);
-        var page = pages.EnumerateArray().First(item => item.GetProperty("type").GetString() == "page");
-        using var socket = new ClientWebSocket();
-        await socket.ConnectAsync(new Uri(page.GetProperty("webSocketDebuggerUrl").GetString()!), limit.Token);
         var press = $"Object.assign(document.createElement('a'),{{href:URL.createObjectURL(new Blob(['{text}'])),download:'{name}'}}).click()";
-        var command = new { id = 1, method = "Runtime.evaluate", @params = new { expression = press, userGesture = true } };
-        await socket.SendAsync(JsonSerializer.SerializeToUtf8Bytes(command), WebSocketMessageType.Text, true, limit.Token);
+        await Evaluate(port, press);
         try
         {
             for (var end = DateTime.UtcNow + SaveLimit; DateTime.UtcNow < end; await Task.Delay(200))

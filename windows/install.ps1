@@ -50,7 +50,7 @@ function Save-Shortcut {
 Copy-Item (Join-Path $next $icon) $iconFile -Force
 Save-Shortcut
 if (Get-Process Circus -ErrorAction SilentlyContinue | Where-Object Path -eq $exe) {
-    Write-Host "$name runs. It finds this build as an update and installs it in a pause, or at its next start."
+    Write-Host "$name runs. It finds this build as an update and installs it when you press Update, or at its next start."
 }
 else {
     Install-Files
