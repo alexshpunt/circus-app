@@ -56,11 +56,14 @@ module.exports = function createSamples() {
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
       return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf))} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};
     },
-    watch:run => watchers.add(run),
+    watch(run) {
+      watchers.add(run);
+      return () => watchers.delete(run);
+    },
     /** facts: what is new in the task. */
     changed(number, facts) {
       if (number) Object.assign(find(number),{changed:new Date().toISOString()},facts);
-      for (const run of watchers) run();
+      for (const run of [...watchers]) run();
     }
   });
 };

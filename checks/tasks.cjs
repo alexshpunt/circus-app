@@ -186,10 +186,11 @@ async function checkBeside(page) {
   });
   await chat('Backend').locator('#taskButton').filter({hasText:'One charge for each order'}).waitFor();
   await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Pricing page'}).waitFor();
-  await page.evaluate(() => {
-    document.querySelector('iframe[title^="Backend"]').remove();
-    window.runner.sampleTasks.changed('DEV-12',{title:'Prices for a year'});
-  });
+  await row('Backend').click({button:'right'});
+  await page.getByRole('menuitem',{name:'Archive',exact:true}).click();
+  await page.getByRole('button',{name:'Stop and archive'}).click();
+  await page.locator('iframe[title^="Backend"]').waitFor({state:'detached'});
+  await page.evaluate(() => window.runner.sampleTasks.changed('DEV-12',{title:'Prices for a year'}));
   await chat('Release notes').locator('#taskButton').filter({hasText:'DEV-12 Prices for a year'}).waitFor();
 }
 
