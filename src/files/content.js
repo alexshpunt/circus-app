@@ -147,6 +147,8 @@ module.exports = function createContent({disk,prepare,draw,notes,shown,done,form
         // Without the machine the panel keeps what it has. The next look tries again.
         return;
       }
+      // An extension can recognize a file after Files restores it, without a change on disk.
+      if (entry.kind !== 'added' && entry.kind !== 'problem' && formatOf(entry.name)) entry.stale = true;
       if (now?.size === facts?.size && now?.modified === facts?.modified && !await usesChanged(entry.file) && !entry.stale) return;
       // The new content must not take the comment that the user writes.
       if (hasOpenComment(entry)) return void (entry.stale = true);

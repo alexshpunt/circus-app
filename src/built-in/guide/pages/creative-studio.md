@@ -13,4 +13,4 @@ In an animation, expand a row to see its motions. The gray bar shows when the ob
 
 To comment instead of selecting, press **Comment** and click a place in the work. The agent gets the comment with a picture. Press **Escape** to return to selection.
 
-The works are files in the folder of the project. A work on another machine shows only its script.
+The works are files in the folder of the project. When you reopen a chat, you may see a script until Studio finds the work. Files then opens the viewer for you. A work on another machine shows only its script.
