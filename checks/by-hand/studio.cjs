@@ -10,6 +10,7 @@ const {startApp} = require('../lib/real-app.cjs');
 const SERVERS = path.join(__dirname,'../../src/built-in/creative-studio/server/'),WORKS = mkdtempSync(path.join(tmpdir(),'studio-works-')),project = kind => path.join(WORKS,kind);
 process.once('exit',() => rmSync(WORKS,{recursive:true,force:true}));
 const DOWNLOAD_MS = 120000;
+const MANY = 20;
 /** The build machine draws without a graphics card. */
 const DRAW_MS = 90000;
 /** An empty viewer has only its background there. */
@@ -50,6 +51,7 @@ let circus;
   page.setDefaultTimeout(12000);
   const VIEWERS = path.join(await findStudio(circus.home),'viewers');
   for (const kind of ['anim','3d','2d','sound','motion']) cpSync(path.join(VIEWERS,kind,'tests/project'),project(kind),{recursive:true});
+  for (let i = 1; i <= MANY; i++) cpSync(path.join(project('anim'),'animations/hop.js'),path.join(project('anim'),`animations/hop-${i}.js`));
   const programs = () => processesOf(circus.home).flatMap(({script,words}) => script.startsWith(SERVERS) ? [[script.slice(SERVERS.length),...words].join(' ').trim()] :
     script.startsWith(VIEWERS) ? ['a viewer'] : []);
   const viewers = () => programs().filter(name => name.startsWith('viewer.mjs')).length;
@@ -261,6 +263,17 @@ let circus;
     assert.match(await asked('Move the plane'),/0\.017 s, x \d+, y \d+ in the 760 × 278 animation/);
     await chat.answered('The plane moved.');
   });
+  await step('many works',async () => {
+    // A browser keeps about 16 views with WebGL.
+    for (let i = 1; i <= MANY; i++) {
+      await find('hop-' + i);
+      await drawn(view);
+    }
+    await find('hop');
+    await drawn(view);
+    await shot('after-many');
+    await find('flight');
+  });
   await step('off',async () => {
     // The window from before the restart said nothing, so Circus keeps its servers for five minutes.
     await page.waitForTimeout(Math.max(0,restarted + 315000 - Date.now()));
@@ -272,7 +285,9 @@ let circus;
     await page.getByRole('button',{name:'Back',exact:true}).click();
     await files.waitFor();
     await shot('after-off');
-    assert.equal(await app.locator('.studio-view').count(),0);
+    // A page that the user left draws again when it opens.
+    assert.equal(await view.count(),0);
+    assert.equal(await title.innerText(),'flight.js');
     // A program waits some seconds for the next user.
     for (let i = 0; i < 40 && programs().length; i++) await page.waitForTimeout(500);
     assert.deepEqual(programs(),[],'a program still runs');
