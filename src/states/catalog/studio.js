@@ -59,8 +59,9 @@ const page = (name, open, given = {}) => ({name,world:tools => ({...withFiles(on
   await open?.(stage);
 }});
 /** Circus starts again and the panel of the chat shows only the works, as before. */
-const again = (name, words, given) => ({name,world:tools => ({...withFiles()(),selected:'retry',list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{saved:{layout:{look:{open:true,expanded:false},
-  space:{root:{id:'pane1',tabs:['files'],active:'files'},active:'files'},tabs:{files:{by:'files',label:'Files',state:{only:'Assets'}}}}}})])],...world(given)(tools)}),
+const restored = (path, files = []) => ({...withFiles(onDisk(files))(),selected:'retry',list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{saved:{layout:{look:{open:true,expanded:false},
+  space:{root:{id:'pane1',tabs:['files'],active:'files'},active:'files'},tabs:{files:{by:'files',label:'Files',state:{only:'Assets',path}}}}}})])]});
+const again = (name, words, given) => ({name,world:tools => ({...restored(),...world(given)(tools)}),
   open:({see}) => see(['#docFiles .tree-empty',words])});
 /** A work in its viewer. */
 const shown = (name, open, given, [title,tool] = ['Oven','3d']) => page(name,async stage => {
@@ -82,6 +83,22 @@ module.exports = {place:'Creative Studio',states:[
   again('No works in the folder any more','There are no assets',{files:[]}),
   again('Works are searched','Looking for the assets',{isReading:true}),
   again('Works did not come','did not come',{listFails:'The disk is full.'}),
+  {name:'Animation restored before the list of works',world:tools => {
+    const files = [thing('motion','Flight',['animations'])],{host} = world({files})(tools);
+    const list = Promise.withResolvers();
+    return {...restored('art/animations/flight.js',files),host:{
+      giveList:list.resolve,
+      async answerCore(message) {
+        if (message.op === 'open_server' && message.server === 'assets') await list.promise;
+        return host.answerCore(message);
+      }
+    }};
+  },async open(stage) {
+    await stage.see(['#docFiles .code-block','export const size']);
+    stage.host.giveList();
+    await stage.see(['#docFiles .file-path>span','Flight']);
+    await showWork(stage,'motion');
+  }},
   {name:'Works among the files of the project',world:tools => ({...withFiles(onDisk(FEW))(),...world()(tools)}),async open(stage) {
     await openView(stage,'Files');
     await stage.see(ONLY);
