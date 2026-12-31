@@ -151,14 +151,15 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
-  async 'an agent changes a setting, and the user takes it back'({app,chat,model,hc,hcIn}) {
+  async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hc,hcIn}) {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
     await chat.send('How many mugs?');
     await chat.answered('There are twelve mugs.');
     const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi');
     const valueOf = async () => (await hcIn(address,'settings','archive')).settings[0].value;
-    assert.equal(await valueOf(),'on');
+    // The core can learn some moments after the first answer whose chat this is.
+    for (let tries = 1; await valueOf().catch(error => {if (tries > 5) throw error}) !== 'on'; tries++) await page.waitForTimeout(500);
     assert.equal((await hcIn(address,'settings','set','archive','off')).to,'off');
     assert.equal(await valueOf(),'off');
     await app.locator('#chat .setting-change').getByRole('button',{name:'Undo'}).click();
