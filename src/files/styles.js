@@ -3,7 +3,12 @@ module.exports = `
 /* Without a file the tree has the whole panel. */
 :is(#docFiles,.tree-view).no-file .file-tree {width:100%;border:0}
 :is(#docFiles,.tree-view).no-file .review-stage {display:none}
-:is(#docFiles,.tree-view) .files-toggle {margin-right:auto}
+/* Where the file is. The folders give way first, and the name stays. */
+#docFiles.no-file .files-toggle {display:none}
+.file-path {flex:1;display:flex;align-items:center;min-width:0;margin-right:8px;white-space:nowrap}
+.file-path .breadcrumbs {flex:0 1000 auto}
+.file-path .breadcrumbs.is-folded {flex:none}
+.file-path>span {min-width:0;padding-inline:6px;overflow:hidden;text-overflow:ellipsis}
 /* In a view of an extension. It takes the box, also one that is a row or a column. */
 .file-view {flex:1;min-width:0}
 .file-view .review-file {padding-inline:8px;overflow:hidden;text-overflow:ellipsis}

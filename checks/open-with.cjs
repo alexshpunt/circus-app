@@ -83,12 +83,14 @@ const {openView,openFile} = require('./lib/panel.cjs');
   const tree = at('#docFiles .file-tree'),row = name => tree.locator('.tree-row').getByText(name,{exact:true});
   const showTree = async () => {if (!await tree.isVisible()) await at('#docFiles .files-toggle').click()};
   await showTree();
-  // The menu opens at the pointer. Without room below, it opens up from the pointer.
+  // The menu opens at the pointer. Without room below, it opens up from the pointer, and without room beside it, at the edge.
   const press = async (name,dx) => {
     const box = await row(name).boundingBox(),x = Math.round(box.x + dx),y = Math.round(box.y + box.height / 2);
     await page.mouse.click(x,y,{button:'right'});
     const place = await menu.boundingBox();
-    return {left:Math.round(place.x - x),top:Math.round(place.y - y),bottom:Math.round(place.y + place.height - y)};
+    const edge = page.viewportSize().width - place.x - place.width;
+    assert.ok(edge >= 0,'The menu is in the window');
+    return {left:edge <= 12 && place.x < x ? 0 : Math.round(place.x - x),top:Math.round(place.y - y),bottom:Math.round(place.y + place.height - y)};
   };
   const near = (value,name) => assert.ok(Math.abs(value) <= 1,name + ': ' + value);
   let place = await press('Brief.md',30);
@@ -102,7 +104,7 @@ const {openView,openFile} = require('./lib/panel.cjs');
   near(place.left,'left at the bottom');
   near(place.bottom,'bottom at the bottom');
   await page.keyboard.press('Escape');
-  assert.match(await at('#docFiles .files-toggle').innerText(),/provider-agreement/);
+  assert.match(await at('#docFiles .file-path>span').innerText(),/provider-agreement/);
   await showTree();
   await row('docs').click({button:'right'});
   assert.deepEqual(await rows.allInnerTexts(),['VS Code','Cursor','Sublime text','File Explorer','Copy path','Choose apps…']);
@@ -114,7 +116,7 @@ const {openView,openFile} = require('./lib/panel.cjs');
   assert.equal(await at('#docFiles.tree-beside').count(),0,'The panel is narrow');
   await row('README.md').dblclick();
   await says('Prototype: the default app opens README.md');
-  assert.match(await at('#docFiles .files-toggle').innerText(),/README/);
+  assert.match(await at('#docFiles .file-path>span').innerText(),/README/);
   assert.equal(await at('.review-thread:visible').count(),0);
   assert.equal(await at('#docFiles').evaluate(() => String(getSelection())),'');
   if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/open-with.png`});

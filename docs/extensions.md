@@ -152,6 +152,7 @@ The marks of a conversation added this on 2026-12-29:
 - `chats.open` of the window script also opens a new chat, and `chats.describe` gives the name, the icon and the folder of a chat. `chats.write` sends a message to a chat that is not open.
 - `createTarget` keeps comments that wait for a chat. `sent(marks)` takes only these from the list, and `wait(marks)` puts them back when the message did not arrive.
 - `addFileKind` with `picks: false` is for a view that sets marks of its own, as a picture does. Its marks are comments of the file, so the list and the count of Files have them. Circus adds no button to select an element.
+- `addFileFilter` adds a button next to the search of Files that shows only some files. It also gives these files a name, a kind and an icon in the tree and in the breadcrumbs.
 - `picture` of `addComments` gives the agent a picture of the commented place. `kit.markedPicture` draws the numbers on it.
 
 Each call that adds something also notes how to take it back. So an extension goes off in all open chats at once, and no extension has to clean up. An error in a function of an extension turns it off in this chat and shows its name. The chat, the message and the other extensions go on.
@@ -258,17 +259,18 @@ An agent changes a setting when the user asks for it, with [`hc settings`](../sr
 
 ### Creative Studio
 
-Agents make animations, 3D models, pictures and sounds as scripts, and the page **Creative Studio** shows the works of all projects in the sidebar. The user comments on a place of a work, and the agent gets the place with a picture.
+Agents make animations, 3D models, pictures and sounds as scripts, and **Files** shows each script as the work that it makes. The user comments on a place of a work, and the agent gets the place with a picture.
 
-- **[The studio](https://github.com/alexshpunt/creative-studio) is a product of its own and does not know Circus.** It has the engines, the viewers, the tools and a skill for each kind of work. A viewer also opens in a browser without Circus. The extension has the rest: the page, the comments, the look and the lines for the agents.
+- **[The studio](https://github.com/alexshpunt/creative-studio) is a product of its own and does not know Circus.** It has the engines, the viewers, the tools and a skill for each kind of work. A viewer also opens in a browser without Circus. The extension has the rest: the works in Files, the comments, the look and the lines for the agents.
+- **The works have no page of their own.** The user makes and discusses them in a chat, so they stand in the files of this chat. In the tree each one has a readable name, its kind and an icon. The button **Assets** next to the search shows only the works. **Work in Creative Studio** in the menu of a chat opens Files with this filter and opens no work by itself.
 - **Circus takes a fixed version of the studio**, as a package in [package.json](../src/built-in/creative-studio/package.json). For a new version change the address and the checksum there, and run [the check](../checks/by-hand/studio.cjs) with `node checks/by-hand/studio.cjs`.
 - **Run this check by hand also after a change of the extension.** CI does not run it: it downloads the studio and draws for minutes without a graphics card.
 - **The instructions point to a skill for each kind of work and one for missing tools.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
 - **For a missing tool the agent follows `extend-creative-studio` as part of the work.** It extends an engine first. A new kind of work needs a viewer, a skill and registration here. For example, `animate-2d` uses `motion` for SVG animations. They share the player with character animations and keep the path below `animations/` so that two scripts with the same name can open separately.
 - **A viewer gets the look of Circus from [a program in between](../src/built-in/creative-studio/server/viewer.mjs)**, which also adds the comments. After a change of the buttons, menus or colors of Circus run `node tools/studio-look.mjs`. A test fails when you forget it.
 - **Circus finds the works in the folder of each project in the sidebar and of each chat, at any depth.** It passes over `node_modules`, hidden folders, the build output of Cargo and other file systems. The search of 40,000 folders takes one to two seconds, so it runs again after a rest of 19 times its length, and at least 10 seconds. The works that it knows are read each second.
-- **A project in a subfolder can have no chat of its own.** Then its comments go to a chat of the nearest folder above, and a new chat starts in the nearest project of the sidebar.
-- **The viewers and [the list of works](../src/built-in/creative-studio/server/assets.mjs) run on the computer with the window.** Works on another machine are not on the page yet.
+- **A project in a subfolder can have no chat of its own.** Then its works stand in the files of each chat in a folder above it.
+- **The viewers and [the list of works](../src/built-in/creative-studio/server/assets.mjs) run on the computer with the window.** Works on another machine are plain scripts in Files.
 
 ## Extensions of the core
 

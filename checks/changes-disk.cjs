@@ -179,7 +179,7 @@ async function main() {
   await empty.getByText('This folder has no uncommitted changes.').waitFor();
   await open('Plain',plain);
   await empty.getByText('This folder is not in a Git repository').waitFor();
-  assert.equal((await changes('.files-toggle').innerText()).trim(),'Changes');
+  assert.equal((await changes('.files-count').innerText()).trim(),'Changes');
   await shot('no-git');
   problem = 'The machine is away';
   await open('Broken',clean.folder);

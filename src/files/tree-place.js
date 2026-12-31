@@ -29,11 +29,13 @@ module.exports = function createTreePlace({root,toggle,box,tree,options,name,sav
     if (!beside && !box.hidden) tree().focus();
   };
   document.addEventListener('pointerdown',event => {
-    if (floating && !event.target.closest('.file-tree,.files-toggle')) set(false);
+    // The names of the folders above a file lead into the tree.
+    if (floating && !event.target.closest('.file-tree,.files-toggle,.file-path,.pop')) set(false);
   },true);
   return {
     place,
     beside:() => beside,
+    show:() => set(true),
     leave() {
       if (!beside) set(false);
       toggle.focus({preventScroll:true});

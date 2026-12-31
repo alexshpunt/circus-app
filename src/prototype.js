@@ -20,6 +20,7 @@ const extensionSwitches=require('extensions/switches')(host.agents);
 const menuRows={chat:new Set(),file:new Set()};
 // What extensions put into Artifacts of Files.
 const shownFiles=new Set();
+const fileFilters=require('files/filters')();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
 const {harnessIcon}=require('agents/icon');
 const agentSource=require('settings/agents')({
@@ -683,7 +684,7 @@ extensions.begin({
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
-  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows,shownFiles
+  comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows,shownFiles,fileFilters
 });
 if(fileParts){
   const {projectFiles,openWith,openReal,system,disk}=fileParts;
@@ -699,7 +700,7 @@ if(fileParts){
   });
   filesReview=require('files/index')({
     ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
-    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith
+    viewers:fileViewers,options:cfg,save,panels,Pop,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith,filters:fileFilters,projectName:require('links/names').nameOf(st.folder)
   });
 }
 if(panels&&(cfg.synthetic||real)){

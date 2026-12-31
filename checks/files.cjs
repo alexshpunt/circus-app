@@ -29,7 +29,7 @@ async function main() {
       await row(name).click();
       if (await files('.file-tree').isVisible()) await files('.file-tree input').fill('');
     } else await row(name).click();
-    assert.equal((await files('.files-toggle').innerText()).trim(),name);
+    assert.equal((await files('.file-path>span').innerText()).trim(),name);
   };
   const comment = async text => {
     await popup.waitFor();
@@ -50,8 +50,8 @@ async function main() {
   // Without a file the project fills the panel, with its folders folded.
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await openFiles();
-  assert.deepEqual(await files('.tree-row:visible bdi').allInnerTexts(),['docs','public','src/payments','test','package.json','README.md']);
-  assert(await files('.files-toggle').isDisabled());
+  assert.deepEqual(await files('.tree-row:visible bdi').allInnerTexts(),['assets','docs','public','src/payments','test','package.json','README.md']);
+  assert(await files('.files-toggle').isHidden());
   await shot('tree');
   await row('docs').click();
   await row('payments.md').click();
@@ -68,10 +68,17 @@ async function main() {
   assert.deepEqual(await lastNote(),['README.md · How a payment works','The store looks for a payment of this order.']);
 
   await sheetPage.getByText('the payment notes').click();
-  assert.equal((await files('.files-toggle').innerText()).trim(),'payments.md','A link opens the file');
+  assert.equal((await files('.file-path>span').innerText()).trim(),'payments.md','A link opens the file');
 
   // Code has the comments of Changes.
   await openFile('gateway.js');
+  // The names above the file lead to its folders in the tree.
+  assert.deepEqual(await files('.file-path .breadcrumbs button:visible').allInnerTexts(),['api','src','payments']);
+  await files('.file-path').getByRole('button',{name:'payments'}).click();
+  assert(await files('.tree-row:focus').filter({hasText:'src/payments'}).isVisible());
+  assert.equal(await files('.file-path>span').innerText(),'gateway.js','The file stays');
+  await files('.files-toggle').click();
+  assert(await files('.file-tree').isHidden());
   await sheetPage.locator('.code-row .number').nth(2).click();
   await comment('Why here?');
   assert.match((await lastNote())[0],/^gateway\.js · line 3$/);
@@ -169,12 +176,12 @@ async function main() {
   await files('.pricing').first().waitFor();
   await files('.files-toggle').click();
   assert.deepEqual(await files('.tree-row:visible bdi').allInnerTexts(),['Artifacts','Pricing.html','Brief.md','Mobile.png','Switch.mp4','Saving.gif','Welcome.wav','Camera.glb',
-    'docs','public','src/payments','test','package.json','README.md']);
+    'assets','docs','public','src/payments','test','package.json','README.md']);
   await row('README.md').click();
   assert.equal(await sheetPage.locator('.md h1').innerText(),'Lantern Checkout');
   await at('#chat a[href="#pricing-gif"]').click();
   await files('.film-bar').waitFor();
-  assert.equal((await files('.files-toggle').innerText()).trim(),'Saving.gif');
+  assert.equal((await files('.file-path>span').innerText()).trim(),'Saving.gif');
   assert.deepEqual(await at('#paneTabs [role=tab]').allInnerTexts(),['Files']);
   assert.deepEqual(errors,[]);
   await browser.close();
