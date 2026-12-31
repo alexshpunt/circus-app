@@ -3,7 +3,9 @@
 
 Which page of the settings has what.
 
-**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once.
+**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** button.
+
+Inside a section, **Back** or Esc goes back one step. To go farther, press a name at the top. For example, from **All agents → Codex → Tools**, press **All agents** to go straight to the list. Leaving a form this way discards unsaved edits. At the top level, **Back** returns to the chats.
 
 The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the archive, the helpers and projects in the sidebar, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
 

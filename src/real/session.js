@@ -292,6 +292,8 @@ const extensions=require('extensions/index')({
     pickValue:require('settings/pick'),
     /** Examples of the values of a setting, see settings/examples.js. */
     examples:require('settings/examples').createExamples,
+    /** A form inside a section of Settings. The function it returns ends the step. */
+    settingsStep:appSettings.step,
     /** A field for a number, see number-field.js. */
     numberField:require('number-field').createNumberField,
     /** The tabs of a row, see tabs/look.js. */

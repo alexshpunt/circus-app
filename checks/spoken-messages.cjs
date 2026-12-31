@@ -157,7 +157,7 @@ function createVoice() {
   await shot('settings-no-credit');
   voice.credit = [{...billing,text:'$74.75 left. This key can spend $3.00 more of its limit of $10.00.'}];
   await openrouter.getByRole('button',{name:'Edit'}).click();
-  await form.getByRole('button',{name:'Cancel'}).click();
+  await at('#settings .breadcrumbs').getByTitle('Back to Spoken messages').click();
   await openrouter.getByText('$74.75 left. This key can spend $3.00 more').waitFor();
   assert.equal(await openrouter.getByRole('link',{name:'Open billing'}).getAttribute('href'),billing.page);
   assert.equal(await isOn.isChecked(),true);
@@ -179,6 +179,9 @@ function createVoice() {
   assert.equal(voice.turns.judge,'nobody');
   await choose('judge','TypeSafe');
   const keyForm = at('.voice form:visible');
+  await keyForm.locator('[name=key]').press('Escape');
+  await talkRow('judge').waitFor();
+  await choose('judge','TypeSafe');
   await keyForm.locator('[name=key]').fill('wrong');
   await keyForm.getByRole('button',{name:'Save'}).click();
   await keyForm.getByText('TypeSafe does not accept this key.').waitFor();

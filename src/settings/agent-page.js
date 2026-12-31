@@ -7,7 +7,7 @@ const pickValue = require('settings/pick');
  * agent: one of source.list(). menu(anchor, items, pick): opens a menu. openTools(): goes to Settings → Tools.
  * working(id): the names of the chats whose agent works now.
  */
-module.exports = function createAgentPage({source,agent:{id,name},menu,openTools,working,toast,esc}) {
+module.exports = function createAgentPage({source,agent:{id,name},menu,openTools,working,toast,esc,settingsStep}) {
   const box = document.createElement('div'),own = `As in ${name}`;
   box.className = 'settings-agent-page';
   const row = (label, control) => `<div class="settings-row"><span>${esc(label)}</span><div>${control}</div></div>`;
@@ -15,7 +15,7 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
   const now = () => source.list().find(agent => agent.id === id);
   const agentOptions = () => source.options(id);
   const nameOf = ({options:chosen}, {id,values}) => id in chosen ? values.find(({value}) => value === chosen[id])?.name ?? String(chosen[id]) : own;
-  let shown = '',asks = false;
+  let shown = '',asks = false,finish;
   const terminal = ({command,then}) => `run <code>${esc(command)}</code> in a terminal${then ? ` and enter <code>${esc(then)}</code>` : ''}`;
   function loginButtons({browser,key}) {
     return (key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : '') + (browser ? button('login','Log in',`Log in to ${name}`) : '');
@@ -64,12 +64,17 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     const agent = now();
     // The agents that work can end while the question is open.
     if (asks && !(agent.isIn && working(id).length)) asks = false;
+    if (!finish && (agent.loginStep || asks)) finish = settingsStep(box,asks ? 'Log out' : 'Log in',asks ? acts.stay : () => source.login(id));
     const html = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
       <p>Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
     if (html === shown) return;
     const active = box.contains(document.activeElement) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
     const typed = active && active.matches('input') ? active.value : undefined;
     box.innerHTML = shown = html;
+    if (finish && !agent.loginStep && !asks) {
+      finish();
+      finish = undefined;
+    }
     if (!active) return;
     const next = box.querySelector('input') ?? (option ? box.querySelector(`[data-option="${CSS.escape(option)}"]`) : action ? box.querySelector(`[data-do=${action}]`) : login && box.querySelector(`[data-login=${login}]`))
       // The main button is the last one of a card. The question before a logout begins at Cancel.

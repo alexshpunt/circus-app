@@ -29,7 +29,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
       <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
   const find = query => box.querySelector(query);
-  let speech,edited = null;
+  let speech,finish,edited = null;
   const choices = kit.examples({label:'A spoken message in the chat',place:'chat',options:[
     {value:true,name:'Agents can speak',html:`<div class="spoken"><audio controls></audio>${SAID}</div>`},
     {value:false,name:'Agents only write',html:`<div class="spoken"><button class="minibtn">Listen</button>${SAID}</div>`}
@@ -41,11 +41,13 @@ module.exports = function createSpokenPage({kit,transcription}) {
     edited = null;
     paint();
     credit.load(speech.credit,{isNew:true});
-    find(`[data-setup="${id}"]`).focus();
+    finish();
+    find(`[data-setup="${id}"]`).focus({preventScroll:true});
   }});
   box.append(editor.form);
 
   const conversation = transcription && createConversationRows({kit,transcription,failed:text => say(text),setUp(judge) {
+    finish = kit.settingsStep(box,judge.name,judgeEditor.close);
     edited = judge;
     judgeEditor.open(judge);
     paint();
@@ -55,6 +57,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
   const judgeEditor = createEditor({save:({id,key}) => conversation.choose({judge:id,key}),kit,speaks:true},{leave() {
     edited = null;
     paint();
+    finish();
     conversation.focus();
   }});
   box.append(judgeEditor.form);
@@ -134,6 +137,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
     else if (setup) {
       sample.stop();
       edited = state().services.find(({id}) => id === setup);
+      finish = kit.settingsStep(box,edited.name,editor.close);
       editor.open(edited);
       paint();
     } else if (action) run(action,id);

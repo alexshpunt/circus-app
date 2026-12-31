@@ -33,11 +33,12 @@ if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 // Nothing in the app.
 const sampleMemory=()=>parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+const settingsStep=(...args)=>appSettings.step(...args);
 const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
-  ask:()=>sampleMemory()?.ask??host.agents?.list});
+  ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
 const appSettings=require('settings/index')({
-  pages:windowPages,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+  pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,settingsStep,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),

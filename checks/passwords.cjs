@@ -101,7 +101,7 @@ const FILE = {
     assert.match(await offered.nth(1).innerText(),/<b>work<\/b> · replaces the saved password/);
     assert.match(await offered.nth(2).innerText(),/wiki\.example\.net:8443\s+No username/);
     assert.match(await part('[data-skipped]').innerText(),/2 duplicates, 2 invalid \(1 without an HTTPS address, 1 without a password\)/);
-    await press('cancel');
+    await at('#settings .breadcrumbs').getByTitle('Back to Passwords').click();
     await savedRows.first().waitFor();
     assert.deepEqual([asked.at(-1).op,asked.at(-1).offer,await savedRows.count()],['cancel',4,1],'a cancelled import changed something');
 

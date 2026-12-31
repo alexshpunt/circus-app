@@ -1,5 +1,7 @@
 // The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
 // above or next to the chosen one.
+const {createBreadcrumbs} = require('breadcrumbs');
+const actionIcon = require('action-icons');
 const LOOKS = {
   Agents:{icon:'Bot',color:'Blue'},
   Chat:{icon:'Chat',color:'Violet'},
@@ -14,9 +16,10 @@ const LOOKS = {
  * last: the section stays below those that come later.
  * known: whether the settings came from the agent host. A section with a known() of its own does not need that host.
  */
-module.exports = function createSettings({sections:first,known,toast,pages}) {
+module.exports = function createSettings({sections:first,known,toast,pages,Pop,harnessIcon}) {
   const sections = [...first];
-  const page = pages.add({id:'settings',title:'Settings',choose:open,rows:() => ({
+  const page = pages.add({id:'settings',title:'Settings',choose:open,takeBack:back,takeEscape:back,rows:() => ({
+    backTitle:'Back (Esc)',
     groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
       .map(section => ({id:section.id,name:section.name,icon:section.icon,agent:section.agent,chosen:section === current}))}))
   })});
@@ -24,16 +27,74 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
   const groups = () => [...new Set(sections.map(({group}) => group))];
   const items = group => sections.filter(section => section.group === group)
     .map(({id,name}) => `<button class="pop-row" data-section="${id}">${name}</button>`).join('');
-  page.head.insertAdjacentHTML('beforeend','<h1>Settings</h1>');
+  const path = createBreadcrumbs({Pop,leads:true}),title = document.createElement('h1'),button = page.head.querySelector('.page-back');
+  page.head.append(path.element,title);
+  new ResizeObserver(path.fit).observe(page.head);
   view.insertAdjacentHTML('beforeend','<div class="settings-body"><nav aria-label="Sections"></nav><div class="settings-page"></div></div>');
-  view.querySelector('nav').onclick = event => {
+  view.querySelector('.settings-body>nav').onclick = event => {
     const {section} = event.target.closest('button')?.dataset ?? {};
     if (section) open(section);
   };
-  let current;
+  const body = view.querySelector('.settings-page');
+  // The sidebar starts a path. Links inside Settings extend it. A section keeps its unfinished form across sidebar visits.
+  const forms = new WeakMap();
+  let current,parents = [];
+
+  function place() {
+    return {section:current,top:body.scrollTop,focus:document.activeElement};
+  }
+  function restore({top,focus}) {
+    if (body.contains(focus)) focus.focus({preventScroll:true});
+    else if (!body.contains(document.activeElement)) view.focus({preventScroll:true});
+    body.scrollTop = top;
+    if (body.contains(document.activeElement)) document.activeElement.scrollIntoView({block:'nearest'});
+  }
+  function header() {
+    const form = forms.get(current),nested = !!form || !!parents.length;
+    const part = ({name,agent},open) => ({name,icon:agent ? harnessIcon(agent) : actionIcon('settings'),title:'Back to ' + name,open});
+    const parts = parents.map(({section},index) => part(section,() => returnTo(index)));
+    if (form) parts.push(part(current,form.leave));
+    page.head.classList.toggle('nested',nested);
+    button.ariaLabel = nested ? 'Back' : 'Back to the chat';
+    button.title = button.ariaLabel + ' (Esc)';
+    title.textContent = form?.name ?? (nested ? current.name : 'Settings');
+    path.show(parts);
+    path.fit();
+  }
+  function returnTo(index) {
+    // When a link skips the page of an agent, also leave its login or logout form.
+    forms.get(current)?.leave();
+    const target = parents[index];
+    parents.length = index;
+    choose(target.section);
+    page.open();
+    restore(target);
+  }
+  function back() {
+    const form = forms.get(current);
+    if (form) form.leave();
+    else if (parents.length) returnTo(parents.length - 1);
+    else return false;
+    return true;
+  }
+  /** Start before the list goes away. Finish after the form has restored the list, on Save as well as Cancel. */
+  function step(box,name,leave) {
+    const section = sections.find(item => item.box.contains(box));
+    if (!section) return () => {};
+    const form = {name,leave,place:section === current && place()};
+    forms.set(section,form);
+    if (section === current) header();
+    return () => {
+      if (forms.get(section) !== form) return;
+      forms.delete(section);
+      if (section !== current) return;
+      header();
+      if (page.isOpen() && form.place) restore(form.place);
+    };
+  }
 
   function drawNav() {
-    view.querySelector('nav').innerHTML = groups().map(group => `<h2>${group}</h2>${items(group)}`).join('');
+    view.querySelector('.settings-body>nav').innerHTML = groups().map(group => `<h2>${group}</h2>${items(group)}`).join('');
     markChosen();
   }
   drawNav();
@@ -43,18 +104,22 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
       button.toggleAttribute('aria-current',button.dataset.section === current?.id);
     }
   }
-  function choose(id) {
-    current = sections.find(section => section.id === id);
+  function choose(section) {
+    current = section;
     markChosen();
-    view.querySelector('.settings-page').replaceChildren(current.box);
+    body.replaceChildren(current.box);
+    body.scrollTop = 0;
+    header();
     current.paint();
     current.shown?.();
   }
   const isKnown = section => (section.known ?? known)();
-  function open(id = [current,...sections].find(section => section && isKnown(section))?.id) {
+  function open(id = [current,...sections].find(section => section && isKnown(section))?.id,inside = false) {
     const section = sections.find(section => section.id === id);
     if (!section || !isKnown(section)) return toast('The settings come from the agent host, and it does not answer yet.');
-    choose(id);
+    if (inside && page.isOpen()) parents.push(place());
+    else parents = [];
+    choose(section);
     page.open();
   }
   function redraw() {
@@ -62,7 +127,7 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
     page.update();
   }
   return {
-    open,
+    open,step,enter:id => open(id,true),
     /** Returns the function that takes the section away. */
     add(section) {
       const last = sections.findIndex(({last}) => last);
@@ -70,10 +135,14 @@ module.exports = function createSettings({sections:first,known,toast,pages}) {
       redraw();
       return () => {
         sections.splice(sections.indexOf(section),1);
+        parents = parents.filter(item => item.section !== section);
         if (current === section) {
           current = undefined;
-          if (page.isOpen()) choose(sections.find(isKnown).id);
-        }
+          if (page.isOpen()) {
+            if (parents.length) returnTo(parents.length - 1);
+            else choose(sections.find(isKnown));
+          }
+        } else if (current) header();
         redraw();
       };
     },

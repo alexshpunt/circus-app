@@ -16,7 +16,7 @@ module.exports = function createPage({kit,run}) {
     </div>`;
   const find = query => box.querySelector(query),chooser = find('.settings-pick'),list = find('ul'),parts = find('.search-services');
   // The answer of the core, and the service in the form.
-  let state = {used:null,services:[]},edited = null;
+  let finish,state = {used:null,services:[]},edited = null;
   const credit = createCredit(kit,{changed:() => paint()});
   const form = createKeyForm(kit,{save:async (id, key) => {state = await run('connect',id,'--key',key)},leave:closeForm});
   box.append(form.box);
@@ -69,6 +69,7 @@ module.exports = function createPage({kit,run}) {
     paint();
     if (ready().length) loadCredit({isNew:true});
     focus(id);
+    finish();
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:ready().map(({id,name}) => ({name,current:id === state.used,id})),
     onPick:({id}) => change('use',id)});
@@ -77,6 +78,7 @@ module.exports = function createPage({kit,run}) {
     if (forget) change('forget',forget);
     if (!edit) return;
     edited = state.services.find(({id}) => id === edit);
+    finish = kit.settingsStep(box,edited.name,form.close);
     paint();
     form.open(edited);
   };
