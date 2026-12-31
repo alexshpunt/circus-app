@@ -64,15 +64,13 @@ function rowHtml(row,{composerIcon,fileFate,esc,lookOf}) {
 // `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
 // A row can bring its own `icon`, `title` and a note `within`. A folder with a `file` has a page, which
 // opens while opensFolders() says so.
-// menu(button) opens the settings of the tree. Without it the tree has no button for them.
 // `filters` are those of files/filters.js, and fileAt(path) gives the file for a path that they name.
 // With `source` the rows come from a disk (files/disk-tree.js): each folder when it opens, and a search as a list of its own.
-function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true,filters,fileAt,menu}) {
-  element.innerHTML = `<div class="tree-head"><input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false">${menu ? `<button type="button" class="tree-more" title="More" aria-label="More" aria-haspopup="menu">${require('more-icon')}</button>` : ''}</div>
+function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true,filters,fileAt}) {
+  element.innerHTML = `<div class="tree-head"><input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false"></div>
     <div class="tree-rows" role="tree" aria-label="${label}"></div>
     <p class="tree-empty" hidden></p>`;
-  const [head,list,empty] = element.children,[filter,more] = head.children;
-  if (more) more.onclick = () => menu(more);
+  const [head,list,empty] = element.children,[filter] = head.children;
   // The page shows only the chosen file, or all of them. Then the current file is the one at its top.
   let currentFile, marked = false, chosenFile, countOf = () => 0;
   // The rows of a search on the disk stand in place of the tree.
@@ -135,7 +133,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
       button.setAttribute('aria-pressed',String(name === only));
       button.title = name === only ? 'Show all files' : `Show only ${name.toLowerCase()}`;
       button.setAttribute('aria-label',`Show only ${name.toLowerCase()}`);
-      if (!button.isConnected) head.insertBefore(button,more ?? null);
+      if (!button.isConnected) head.append(button);
     }
     filter.placeholder = `Filter ${used ? used.name.toLowerCase() : 'files'}…`;
     filter.setAttribute('aria-label',filter.placeholder.slice(0,-1));
@@ -195,6 +193,19 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     if (folded) for (const parent of row?.parents || []) parent.open = true;
     draw();
     if (file && !(row === pressed && inArtifacts(row))) source?.reach(file);
+  }
+  /** Goes to a folder of the project: opens it and puts it at the top. Without a path, to the top of the tree. */
+  async function goTo(path) {
+    // Folders that hold only another folder share a row.
+    const find = () => base().find(row => row.folder && !row.group && (row.path === path || row.path.startsWith(path + '/')));
+    filter.value = '';
+    if (path && kept && !find()) filterBy();
+    if (path && !kept) await source?.reachFolder(path);
+    const row = path ? find() : base()[0];
+    if (path && row) for (const folder of [...row.parents,row]) folder.open = true;
+    draw();
+    row?.element.scrollIntoView({block:'start'});
+    focusRow(row);
   }
   // In a folded folder the folder stands for its file.
   const seen = row => !row ? undefined : row.shown ? row : row.parents.find(({shown,open}) => shown && !open);
@@ -276,7 +287,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
     /** Shows only the files of this filter, or all without a name. The filter can come later. */
     filterBy,
     filteredBy:() => only,
-    rowOf,
+    rowOf,goTo,
     /** The disk has other rows now. */
     setRows(next) {
       rows = next;

@@ -559,7 +559,6 @@ const textWidth=host.hasProjects?.(window)?require('text-width')({
   resetPanel:()=>panels.resetWidth(),
   fit(){panels.fit();fitDraftToColumns();followColumns();chatOptions?.place()}
 }):null;
-const treeSide=textWidth&&require('files/tree-side')({Pop,choose:side=>window.demo.chooseTreeSide(side)});
 const panels=textWidth?createPanels():null;
 const tabKeys=panels&&require('tabs/chat-keys')({main:$('main'),panels,
   blocked:()=>Pop.isOpen()||!!document.querySelector('dialog[open]'),covered:()=>windowPages.isOpen()});

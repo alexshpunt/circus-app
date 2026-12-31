@@ -12,7 +12,7 @@ const used = [];
 const typeAhead = require('workspace/type-ahead')();
 // The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
-let update, textWidth, treeSide;
+let update, textWidth;
 
 function build() {
   typeAhead.listen(shell.page.document);
@@ -50,7 +50,6 @@ function build() {
   sashes = require('workspace/sashes')({area,least,place});
   listenToTabs();
   textWidth = require('workspace/text-width')({page:shell.page,changed() {if (space) place()}});
-  treeSide = require('workspace/tree-side')({page:shell.page,changed() {if (space) place()}});
 }
 // The bar over a chat belongs to its tabs, also next to them.
 function stripAt(x, y) {
@@ -179,7 +178,6 @@ function loaded(id) {
   chat.demo.look.isFront = () => space?.active === id;
   chat.demo.look.searchPage = () => chats.search('',true);
   chat.demo.chooseTextWidth = textWidth.set;
-  chat.demo.chooseTreeSide = treeSide.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));
   if (wanted?.active === id) commit();
@@ -207,7 +205,6 @@ function place() {
     const {classList} = frame.contentDocument.body,first = y === 0;
     frame.contentDocument.documentElement.style.setProperty('--update-room',room+'px');
     frame.contentWindow.demo.setTextWidth(textWidth.value);
-    frame.contentWindow.demo.setTreeSide(treeSide.value);
     // An open page takes the place of all groups.
     classList.toggle('grouped',grouped && pane.active !== covered);
     classList.toggle('room-left',first && x === 0 && chats.sidebarHidden());

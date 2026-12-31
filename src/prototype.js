@@ -695,12 +695,12 @@ if(fileParts){
   changesReview=require('changes/index')({
     // A real chat shows all uncommitted changes of its folder. Here only the example with edits has some.
     ...disk?{disk}:{files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[]},
-    options:cfg,save,panels,contents,composerIcon,textIcon,openWith:openReal||openWith,treeMenu:treeSide?.open,
+    options:cfg,save,panels,contents,composerIcon,textIcon,openWith:openReal||openWith,
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
     ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
-    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith,filters:fileFilters,treeMenu:treeSide?.open
+    viewers:fileViewers,options:cfg,save,panels,Pop,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith,filters:fileFilters,projectName:require('links/names').nameOf(st.folder)
   });
 }
 if(panels&&(cfg.synthetic||real)){

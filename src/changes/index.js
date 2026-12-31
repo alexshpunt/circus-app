@@ -14,8 +14,8 @@ const treeRoom = split => split ? 980 : 660;
 const PATIENCE_MS = 300;
 
 /** `files` are the changes of the sample project. A real chat has `disk` in their place, and the view follows it (changes/source.js). */
-module.exports = function startChanges({files = [],disk,options,save,panels,contents,composerIcon,textIcon,steps,openWith,treeMenu}) {
-  const {editDiff,diffText,changeCount,fileName,counted,fileFate,chevron,esc} = steps;
+module.exports = function startChanges({files = [],disk,options,save,panels,contents,composerIcon,textIcon,steps,openWith}) {
+  const {editDiff,diffText,changeCount,fileName,counted,fileFate,esc} = steps;
   const layout = require('changes/layout')(steps);
 
   const root = document.createElement('section');
@@ -23,7 +23,8 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   root.hidden = true;
   root.setAttribute('aria-label','Changes');
   root.innerHTML = `<div class="review-head"><div class="review-bar">
-    <button class="files-toggle" aria-expanded="false" title="File tree">${composerIcon('folder')}<span></span>${chevron()}</button>
+    <button type="button" class="files-toggle icon-button" aria-expanded="false" title="File tree" aria-label="File tree">${composerIcon('folder')}</button>
+    <span class="files-count"></span>
     <div class="file-steps button-plate" role="group" aria-label="Files">
       <button data-step="-1" title="Previous file" aria-label="Previous file">${textIcon('send')}</button>
       <button data-step="1" title="Next file" aria-label="Next file">${textIcon('send')}</button>
@@ -70,7 +71,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   sheet.shots = drawing;
   const {annotations,show,close,refresh} = notes;
   const treeBox = find('.file-tree');
-  const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc,menu:treeMenu});
+  const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc});
   openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted',disk && (row => disk.find(row.path)));
   const docOf = element => docs.find(doc => doc.element === element?.closest('.changed-file'));
   const {rowsAt,place,noteAt,create} = require('changes/line-notes')({page,docOf,fileName,notes,anchor:{changes:true},pressed(event) {
@@ -175,7 +176,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     const at = docs.indexOf(doc);
     stepper.children[0].disabled = at <= 0;
     stepper.children[1].disabled = at === docs.length - 1;
-    toggle.children[1].textContent = !docs.length ? isKnown ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
+    find('.files-count').textContent = !docs.length ? isKnown ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
   }
   function jump(doc) {
     doc.element.open = true;
@@ -316,8 +317,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     refresh();
   }
   function refreshHead() {
-    toggle.disabled = stepper.hidden = docs.length < 2;
-    toggle.lastElementChild.hidden = docs.length < 2;
+    toggle.hidden = stepper.hidden = docs.length < 2;
     views.hidden = !docs.length;
     find('.files-total').hidden = !docs.length;
     drawTotal();

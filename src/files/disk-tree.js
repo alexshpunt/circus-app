@@ -69,22 +69,24 @@ module.exports = function createDiskTree({disk,fileOf,change}) {
     if (isCut) parts.push(`The search knows only the first ${names.length} files of this folder`);
     return parts.join('. ');
   }
+  const reachFolder = path => attempt(async () => {
+    const mine = top;
+    let folder = top;
+    if (!folder.rows) await read(folder);
+    for (const name of path.split('/').filter(Boolean)) {
+      folder = folder.rows?.find(row => row.folder && row.name === name);
+      if (!folder || mine !== top) return;
+      folder.open = true;
+      if (!folder.rows) await read(folder);
+    }
+    publish();
+  });
   return {
     note:() => problem || (top.rows ? 'No files here' : 'Loading…'),
     open:row => attempt(() => read(row)),
     /** Opens the folders down to a file. */
-    reach:file => attempt(async () => {
-      const mine = top;
-      let folder = top;
-      if (!folder.rows) await read(folder);
-      for (const name of folderOf(file.path).split('/').filter(Boolean)) {
-        folder = folder.rows?.find(row => row.folder && row.name === name);
-        if (!folder || mine !== top) return;
-        folder.open = true;
-        if (!folder.rows) await read(folder);
-      }
-      publish();
-    }),
+    reach:file => reachFolder(folderOf(file.path)),
+    reachFolder,
     /** {rows, note}. `again` runs when the names are here. */
     search(text,again) {
       if (!names) {

@@ -3,7 +3,8 @@
 const {rowsOf,artifactRows,createTree} = require('files/tree');
 const {findPlace} = require('contents/places');
 const {readView} = require('panel-find/parts');
-const {shown,folderOf,inside} = require('links/names');
+const {shown,folderOf,inside,isFull} = require('links/names');
+const {createBreadcrumbs} = require('breadcrumbs');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
 // The width for the work with a filter: the tree and a wide view of the file.
@@ -11,7 +12,7 @@ const FILTER_ROOM = 960;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js).
  * `shownFiles()` gives the paths of the files that its answers show, the newest first. */
-module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith,filters,treeMenu}) {
+module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith,filters,Pop,projectName}) {
   const {fileName,counted,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -23,10 +24,14 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   root.hidden = true;
   root.setAttribute('aria-label','Files');
   root.innerHTML = viewers.markup(`<button type="button" class="files-toggle icon-button" aria-expanded="false" title="File tree" aria-label="File tree">${composerIcon('folder')}</button>
-    <div class="file-path"><span></span><span></span><span></span></div>
+    <div class="file-path"><span></span></div>
     <div class="open-with button-plate" role="group" aria-label="Open in another app"></div>`,'<nav class="file-tree" aria-label="Project files" hidden></nav>');
   const find = selector => root.querySelector(selector);
   const toggle = find('.files-toggle'), treeBox = find('.file-tree'), pathBox = find('.file-path');
+  const crumbs = createBreadcrumbs({Pop,leads:true});
+  crumbs.element.setAttribute('aria-label','Folders of the file');
+  pathBox.prepend(crumbs.element);
+  new ResizeObserver(() => crumbs.fit()).observe(pathBox);
 
   const made = (artifacts?.documents || []).map(({name,...file}) => ({path:name,...file}));
   const rows = [...artifactRows(made),...rowsOf(files,{all:false})];
@@ -50,7 +55,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     tree.setRows([...shownRows,...projectRows]);
   }});
   const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true,
-    filters,fileAt:disk ? fileAt : path => docAt(path)?.file,menu:treeMenu});
+    filters,fileAt:disk ? fileAt : path => docAt(path)?.file});
   filters.connect(() => {
     tree.readFilters();
     drawHead();
@@ -94,11 +99,19 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     treePlace.place();
   }
 
+  /** The project, the folders and the name of the file. A file from another place has its path in one piece. */
   function drawPath(doc) {
-    const path = doc ? shown(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file'),within = doc ? shown(folderOf(doc.name)) : '';
-    const name = doc && filters.lookOf(doc.name)?.name || (doc ? fileName(doc.name) : path);
-    [within,within && path[within.length],name].forEach((text,index) => {pathBox.children[index].textContent = text});
-    pathBox.title = doc ? path : '';
+    const project = disk ? fileName(folder?.path ?? '') : projectName,isOther = !!doc && isFull(doc.name),name = pathBox.lastElementChild;
+    const folders = doc && !isOther ? folderOf(doc.name).split('/').filter(Boolean) : [];
+    crumbs.show(!doc || isOther || !project ? [] : [{name:project,title:'Go to the top of the tree',open:() => goTo('')},
+      ...folders.map((name,index) => ({name,title:'Go to this folder in the tree',open:() => goTo(folders.slice(0,index + 1).join('/'))}))]);
+    name.textContent = !doc ? project : filters.lookOf(doc.name)?.name ?? (isOther ? shown(doc.name) : fileName(doc.name));
+    name.title = doc ? shown(doc.name) : '';
+    crumbs.fit();
+  }
+  function goTo(path) {
+    treePlace.show();
+    tree.goTo(path);
   }
 
   // The comments from before, and the question that the example has.

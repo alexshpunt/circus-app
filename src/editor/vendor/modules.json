@@ -594,9 +594,6 @@
   "workspace/text-width": [
     "../../workspace/text-width.js"
   ],
-  "workspace/tree-side": [
-    "../../workspace/tree-side.js"
-  ],
   "text-width": [
     "../../text-width.js"
   ],
@@ -815,9 +812,6 @@
   ],
   "files/tree-place": [
     "../../files/tree-place.js"
-  ],
-  "files/tree-side": [
-    "../../files/tree-side.js"
   ],
   "files/filters": [
     "../../files/filters.js"

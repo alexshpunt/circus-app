@@ -29,8 +29,8 @@ module.exports = function createTreePlace({root,toggle,box,tree,options,name,sav
     if (!beside && !box.hidden) tree().focus();
   };
   document.addEventListener('pointerdown',event => {
-    // The menu of the tree belongs to it.
-    if (floating && !event.target.closest('.file-tree,.files-toggle,.pop')) set(false);
+    // The names of the folders above a file lead into the tree.
+    if (floating && !event.target.closest('.file-tree,.files-toggle,.file-path,.pop')) set(false);
   },true);
   return {
     place,
