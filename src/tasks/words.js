@@ -17,6 +17,8 @@ exports.countOf = steps => `${steps.filter(({state}) => state === 'done').length
 /** The steps as a plan of the row above the message field, see real/plans.js. */
 exports.planOf = steps => ({planId:'circus-to-do',type:'items',name:'To-do',
   entries:steps.map(({text,state}) => ({content:text,status:{done:'completed',now:'in_progress',next:'pending'}[state]}))});
+/** The first line of a text without its marks. */
+exports.plainOf = text => text.trim().split('\n')[0].replace(/[*`#]|^- /g,'');
 
 const TIME = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit'}),DAY = new Intl.DateTimeFormat('en',{day:'numeric',month:'short'});
 const YEAR = new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'});

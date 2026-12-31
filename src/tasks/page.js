@@ -1,6 +1,6 @@
 // One task: its facts, its steps, the texts that the agent keeps in it, and what happened to it.
 const {createCard} = require('cards');
-const {STATUSES,PRIORITIES,countOf,timeOf} = require('tasks/words');
+const {STATUSES,PRIORITIES,countOf,timeOf,plainOf} = require('tasks/words');
 const drawSteps = require('tasks/steps');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const TEXTS = {
@@ -9,8 +9,8 @@ const TEXTS = {
 };
 const LINKS = {blocked_by:'Waits for',blocks:'Blocks',related:'Related'};
 
-module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFree,needs,openTask,back}) {
-  const {icon} = needs;
+module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,needs,openTask,back,openMilestone,nameOfPlace,list,tasks}) {
+  const {icon} = needs,way = require('tasks/milestones').wayUp({Pop:needs.Pop,icon,openMilestone,openTask});
   const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
   function card(key, name, look, note = '') {
     const made = createCard({name,lead:nodeOf(icon(look)),open:ui.folds.get(key) ?? true,toggled:open => ui.folds.set(key,open)});
@@ -19,15 +19,18 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFr
     return made;
   }
   // The number, and the way back if the user came from another place.
-  function placeOf({number}) {
+  function placeOf(task) {
+    const {number} = task;
     const line = nodeOf('<div class="task-place"></div>'),from = ui.trail.at(-1);
     if (from) {
-      const name = from.task ?? (from.view === 'all' ? 'All tasks' : mine()?.number ?? 'This chat');
-      const button = nodeOf(`<button type="button" class="minibtn" data-key="back" title="Back to ${esc(name)} (Esc)">${require('back-icon')}<span>${esc(name)}</span></button>`);
+      const name = nameOfPlace(from);
+      const button = nodeOf(`<button type="button" class="minibtn" data-key="back" title="Back to ${esc(name)} (Esc)">${require('back-icon')}${task.milestone_id || task.parent ? '' : `<span>${esc(name)}</span>`}</button>`);
+      button.ariaLabel = 'Back to ' + name;
       button.onclick = back;
       line.append(button);
     }
-    line.append(nodeOf(`<span>${number}</span>`));
+    way.show(task);
+    line.append(way.element,nodeOf(`<span class="task-number">${number}</span>`));
     return line;
   }
   function copyLine({linear}) {
@@ -36,9 +39,9 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFr
   }
   function top(task) {
     const box = nodeOf('<div class="task-top"></div>'),priority = PRIORITIES[task.priority],status = STATUSES[task.status];
-    const facts = [chat().isClown && (task.project ?? 'No project'),task.milestone,...task.labels ?? []].filter(Boolean).join(' · ');
+    const facts = [chat().isClown && (task.project ?? 'No project'),!task.milestone_id && task.milestone,...task.labels ?? []].filter(Boolean).join(' · ');
     box.innerHTML = `<div class="task-title" role="heading" aria-level="2">${esc(task.title)}</div>
-      <div class="task-signs"><span>${icon(status.icon)}${status.name}</span><span>${icon(priority.icon)}${priority.name}${task.reason ? ': ' + esc(task.reason) : ''}</span></div>
+      <div class="task-signs">${task.parts ? `<span>${icon('epic')}Epic</span>` : ''}<span>${icon(status.icon)}${status.name}</span><span>${icon(priority.icon)}${priority.name}${task.reason ? ': ' + esc(task.reason) : ''}</span></div>
       ${facts ? `<p class="task-facts">${esc(facts)}</p>` : ''}${copyLine(task)}`;
     box.prepend(placeOf(task));
     // The user looks at the chat of the task already, unless he came here from the list.
@@ -61,11 +64,19 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFr
   function textCard(full, key) {
     const text = full[key];
     if (!text.trim()) return [];
-    const [name,look] = TEXTS[key],made = card(key,name,look,text.trim().split('\n')[0].replace(/[*`#]|^- /g,''));
+    const [name,look] = TEXTS[key],made = card(key,name,look,plainOf(text));
     const box = nodeOf('<div class="task-text"></div>');
     box.append(needs.markdown(text));
     made.element.classList.add('task-words');
     made.body.append(box);
+    return [made.element];
+  }
+  function partsCard({number,parts}) {
+    const rows = list.partsOf(tasks(),number);
+    if (!rows.length) return [];
+    const made = card('parts','Tasks','task',parts?.join(' of '));
+    made.element.classList.add('task-links');
+    made.body.append(...rows);
     return [made.element];
   }
   function todoCard({todo}) {
@@ -101,8 +112,9 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFr
   return {
     /** full: the texts, when they are there. */
     draw(task, full) {
-      page.replaceChildren(top(task),...!full ? [] : [...textCard(full,'description'),...textCard(full,'state'),...todoCard(full),
+      page.replaceChildren(top(task),...!full ? [] : [...textCard(full,'description'),...partsCard(task),...textCard(full,'state'),...todoCard(full),
         ...['findings','deviations','verification'].flatMap(key => textCard(full,key)),...linksCard(full),...logCard(full)]);
+      way.fit();
     }
   };
 };

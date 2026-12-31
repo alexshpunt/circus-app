@@ -1,0 +1,154 @@
+// The levels of the tab Tasks: the milestones with their progress, the page of one, the epics with their tasks, the way up, and
+// a Circus Core that has no milestones.
+const assert = require('node:assert/strict');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require('./lib/browser.cjs');
+const {appOf} = require('./lib/app.cjs');
+const uneven = require('./lib/gaps.cjs');
+
+const shots = process.env.SHOTS;
+async function shot(page, name) {
+  if (!shots) return;
+  for (const [look,theme] of [['dark','ink'],['light','paper']]) {
+    for (const place of [page,appOf(page)]) await place.locator('html').first().evaluate((root, theme) => {root.dataset.theme = theme},theme);
+    await page.waitForTimeout(300);
+    await page.screenshot({path:`${shots}/milestones-${name}-${look}.png`});
+  }
+}
+
+async function check(page) {
+  const app = appOf(page),tab = app.locator('.tasks-view'),view = name => tab.getByRole('radio',{name});
+  const title = tab.locator('.task-title'),back = tab.locator('[data-key=back]'),way = tab.locator('.breadcrumbs button:visible'),row = number => tab.locator(`[data-key="row-${number}"]`);
+  const milestone = name => tab.locator('.milestone-row').filter({hasText:name}),titled = text => title.getByText(text,{exact:true}).waitFor();
+  const even = async () => assert.deepEqual((await app.locator('body').evaluate(uneven)).problems,[]);
+  await app.locator('#projects').waitFor();
+  await app.locator('#projects .row.topic').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).first().locator('.primary').click();
+  await app.locator('#plans .plan-task').click();
+  await titled('A retry never charges a card twice');
+  await page.evaluate(() => window.runner.sampleTasks.grow());
+
+  // The overview has the state, the date and the progress of each one, in the order of the user.
+  await view('Milestones').click();
+  await milestone('Launch in Spain').waitFor();
+  assert.deepEqual(await tab.locator('.card-name').allTextContents(),['In progress','Planned','Finished']);
+  assert.match(await milestone('Checkout 2.4').innerText(),/Due .*\n[\s\S]*\d+ of \d+ done\n?\s*\d+ in progress/);
+  assert.match(await milestone('The warehouse').locator('small').innerText(),/^Was due /);
+  assert.ok(await milestone('Checkout 2.3').isHidden(),'the finished ones are closed');
+  await even();
+  await shot(page,'all');
+
+  // One milestone: its description, its epics with their tasks and the other tasks.
+  await milestone('Checkout 2.4').click();
+  await titled('Checkout 2.4');
+  assert.ok(await tab.getByText('a payment that times out ends in one charge').isVisible());
+  const epic = tab.locator('.epic').filter({has:page.locator('[data-key="row-DEV-41"]')});
+  assert.match(await row('DEV-41').getAttribute('title'),/Epic, 4 of 9 tasks done/);
+  assert.ok(await row('DEV-14').isVisible(),'an epic in progress shows its tasks');
+  await epic.getByRole('button',{name:/^Hide the tasks of/}).click();
+  assert.ok(await row('DEV-14').isHidden());
+  await epic.getByRole('button',{name:/^Show the tasks of/}).click();
+  await even();
+  await shot(page,'one');
+
+  // Each step back leads to the place before.
+  await row('DEV-41').click();
+  await titled('Payments survive a bad connection');
+  assert.deepEqual(await way.evaluateAll(all => all.map(({title}) => title)),['Milestone: Checkout 2.4']);
+  await row('DEV-14').click();
+  await titled('A retry never charges a card twice');
+  assert.deepEqual(await way.evaluateAll(all => all.map(({title}) => title)),['Milestone: Checkout 2.4','Epic: Payments survive a bad connection (DEV-41)']);
+  assert.equal(await tab.locator('.task-facts').getByText('Checkout 2.4').count(),0,'the milestone stands once on the page');
+  await even();
+  await shot(page,'task');
+  await way.first().click();
+  await titled('Checkout 2.4');
+  for (const place of ['A retry never charges a card twice','Payments survive a bad connection','Checkout 2.4']) {
+    await back.click();
+    await titled(place);
+  }
+  await page.keyboard.press('Escape');
+  await milestone('Launch in Spain').waitFor();
+
+  // The tasks without a milestone are one press away.
+  await tab.locator('[data-key=loose]').click();
+  assert.equal(await view('All tasks').getAttribute('aria-checked'),'true');
+  assert.ok((await tab.locator('.tasks-chips').innerText()).includes('No milestone'));
+  await tab.getByRole('button',{name:'Clear all'}).click();
+
+  // With all tasks the parts stand below their epic. A filter names the epic at each of them.
+  assert.ok(await epic.locator('.epic-parts').locator('[data-key="row-DEV-14"]').isVisible());
+  await shot(page,'list');
+  await tab.getByLabel('Filter tasks').fill('bad connection');
+  await tab.locator('.tasks-filter [role=status]').getByText(/^10 of/).waitFor();
+  assert.equal(await tab.locator('.epic').count(),0);
+  assert.equal(await row('DEV-14').locator('small').innerText(),'Payments survive a bad connection');
+  await shot(page,'filter');
+  await tab.getByRole('button',{name:'Clear',exact:true}).click();
+
+  // In a narrow panel the number stays whole, and the milestone shows its flag.
+  await row('DEV-14').click();
+  await titled('A retry never charges a card twice');
+  await app.locator('#divider').press('End');
+  await page.waitForTimeout(300);
+  await shot(page,'narrow');
+  const [number,frame] = await Promise.all([tab.locator('.task-number'),tab].map(place => place.boundingBox()));
+  assert.ok(number.x + number.width <= frame.x + frame.width,'the number is cut');
+  assert.ok(await way.count() >= 1,'the way up is there');
+  await app.locator('#divider').press('Home');
+
+  // A finished epic does not hide its open task, and a removed milestone closes its page.
+  await view('All tasks').click();
+  await page.evaluate(() => window.runner.sampleTasks.changed('DEV-41',{status:'done'}));
+  await tab.locator('.tasks-page>.fold-card').first().locator('[data-key="row-DEV-14"]').waitFor();
+  await view('Milestones').click();
+  await milestone('Launch in Spain').click();
+  await titled('Launch in Spain');
+  await page.evaluate(() => {
+    const samples = window.runner.sampleTasks;
+    samples.milestones = samples.milestones.filter(({name}) => name !== 'Launch in Spain');
+    samples.changed();
+  });
+  await milestone('Checkout 2.4').waitFor();
+  assert.equal(await milestone('Launch in Spain').count(),0);
+  await page.evaluate(() => {
+    const samples = window.runner.sampleTasks;
+    samples.milestones = [];
+    samples.changed();
+  });
+  await tab.getByText('Product launch has no milestones yet. Ask an agent to make one.').waitFor();
+
+  // An older Circus Core tells nothing about them, so the view goes away.
+  await page.evaluate(() => {
+    const samples = window.runner.sampleTasks;
+    samples.milestones = undefined;
+    samples.changed();
+  });
+  await view('Milestones').waitFor({state:'detached'});
+  assert.equal(await view('All tasks').getAttribute('aria-checked'),'true');
+  await row('DEV-14').click();
+  await tab.locator('.task-facts').getByText('Checkout 2.4').waitFor();
+  assert.ok(await tab.locator('.breadcrumbs').isHidden());
+}
+
+(async () => {
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),errors = [];
+  try {
+    const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
+    page.setDefaultTimeout(10000);
+    page.on('pageerror',error => errors.push(error.stack ?? error.message));
+    await page.goto(pathToFileURL('prototype.html').href + '#projects');
+    try {
+      await check(page);
+    } catch (error) {
+      if (shots) await page.screenshot({path:`${shots}/milestones-failed.png`});
+      throw error;
+    }
+    assert.deepEqual(errors,[]);
+    console.log('The milestones and epics show their progress, and each task leads up to them and back.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
