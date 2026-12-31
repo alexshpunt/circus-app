@@ -14,7 +14,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -31,7 +31,10 @@ const agentMenus=require('settings/agent-menus')({Pop,pickers:{model:modelPicker
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
-const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,esc,toast});
+// Nothing in the app.
+const sampleMemory=()=>parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
+  ask:()=>sampleMemory()?.ask??host.agents?.list});
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
@@ -552,7 +555,7 @@ function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
 const voiceNotes=require('speech/voice-note')({
   assets:host.images,save:saveRecording,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
   isDeaf:()=>!!real&&!real.takesAudio(),prepare:src=>real.prepareRecording(src),
-  drawSound,clock,reasonOf,changed:()=>extensions.emit('recording')
+  drawSound,clock,reasonOf,changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
 });
 // During a conversation the user marks things too, so Escape first closes the window of a comment or stops the tool.
 function givesEscape(e){
@@ -679,6 +682,19 @@ if(panels&&(cfg.synthetic||real)){
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
 chatOptions?.add(textWidth.section);
+// The models that pick records for a message start when the user begins to write or to speak.
+let beginMessage=()=>{};
+if(panels&&(cfg.synthetic||real)){
+  const item=()=>window.frameElement?.topic,machine=()=>cfg.synthetic?'':host.agents.machineOf(st.machine)??'';
+  const recall=require('memory/chat-recall')({settings:()=>settingsSource.settings(),own:()=>item()?.recall,
+    choose:choice=>window.demo.projects.chooseRecall(item(),choice),isFar:()=>!!machine()});
+  chatOptions.add(recall.section);
+  beginMessage=require('memory/early-start')({fields:[$('input'),$('rich')],isOn:recall.isOn,started:parent.runner.memoryStarts??=new Map(),machine,
+    ask(){
+      const session=cfg.real?.session,samples=sampleMemory();
+      return (samples?samples.ask:host.agents.on(st.machine).list)({method:'POST',path:'/memory/wake',body:session?{chat:{agent:st.harness,session}}:{}});
+    }});
+}
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
@@ -742,7 +758,7 @@ if(panels&&(cfg.synthetic||real)){
   });
 }
 if(panels&&(cfg.synthetic||real)){
-  const samples=parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+  const samples=sampleMemory();
   // The sidebar comes after the page.
   const projects=()=>window.demo.projects,machineOf=()=>host.agents.machineOf(st.machine),item=()=>window.frameElement?.topic;
   // A sample chat has no session, and a sample project no ID, so their names stand for them.
@@ -790,6 +806,7 @@ if(panels&&(cfg.synthetic||real)){
   });
   if(samples){
     let count=0;
+    for(const data of samples.recalls[item()?.name]??[])setTimeout(()=>demoEntries.addEntry('memory_recall',data));
     const put=()=>{for(const {data} of (samples.entries[item()?.name]??[]).slice(count)){count++;demoEntries.addEntry('memory',data)}};
     window.addEventListener('pagehide',samples.watch(put));
     setTimeout(put);

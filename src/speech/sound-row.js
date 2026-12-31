@@ -4,6 +4,7 @@ const lockedInCall=['input','rich','shelf'];
 
 function openSoundRow(row,mode){
   speechMode=mode;
+  beginMessage();
   selection=[$('input').selectionStart,$('input').selectionEnd];
   const composer=$('composer');
   composer.classList.add('recording');
