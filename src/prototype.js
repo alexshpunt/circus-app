@@ -704,6 +704,9 @@ if(fileParts){
 }
 if(panels&&(cfg.synthetic||real)){
   const samples=parent.runner.sampleTasks??=require('tasks/samples')();
+  // The settings belong to this machine, also in a chat of another one.
+  const here=samples??{ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='tasks')run()})};
+  window.addEventListener('pagehide',require('tasks/copy-settings')({...here,add:appSettings.add,Pop,esc,toast}));
   // A sample chat has no session, so its name stands for it.
   const chatOf=({agent,session})=>{
     const {projects}=window.demo,found=samples?projects?.chats().find(({name})=>name===session):projects?.withSession({agent,session,machine:host.agents.machineOf(st.machine)});

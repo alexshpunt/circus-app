@@ -64,7 +64,7 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The chat that works on a task is a button next to it.** A press goes there.
 - **A change of an agent moves nothing under the user.** The focus stays on the same task, also in another group, and the page waits while the user presses a button.
 - **The list has the tasks of the whole project.** A chat in a project inside of another one sees the tasks of the outermost one and of everything in it. A private project inside shares nothing with those around it.
-- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on.
+- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on. The interval and the last round are the same for all tasks, so they are in **Settings → Linear**. The page is there only while a project has one in Linear.
 - **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
 - **An older Circus Core has no tasks.** Then only the tab says so.
 
