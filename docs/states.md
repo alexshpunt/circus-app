@@ -25,7 +25,7 @@ module.exports = {place:'Message field',states:[
 - `stored` has the values of `localStorage` at the start.
 - `open(stage)` does the rest. The stage has [the hands of the user](../src/states/user.js), such as `press`, `type`, `hover` and `see`, the agent with `work`, `step`, `write` and `rest`, and `host`, the window with `tell`, `ask` and `fromApp`.
 
-A state ends with `see` for the thing that it is about. Then the check fails when this thing is gone. Prefer a change of the world to many presses, and use the texts that the user sees and not the classes. A state never waits for a fixed time when it can wait for a thing.
+A state ends with `see` for the thing that it is about. Then the check fails when this thing is gone. Prefer a change of the world to many presses, and use the texts that the user sees and not the classes. A state never waits for a fixed time when it can wait for a thing. `hold` is for a message that goes away by itself: it stays until the next press.
 
 When the simulated host cannot do what a state needs, extend it. The checks use the same host.
 
