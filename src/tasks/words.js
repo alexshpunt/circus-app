@@ -28,3 +28,11 @@ exports.timeOf = (time, now = new Date()) => {
   const day = exports.dayOf(time,now),clock = TIME.format(new Date(time));
   return day === 'today' ? clock : day + ', ' + clock;
 };
+/**
+ * The outermost project around a chat. All projects in it share their tasks, but a private one shares nothing with those around
+ * it. around: see tasks/index.js. Circus Core does the same for `hc tasks`.
+ */
+exports.wholeOf = around => {
+  const end = around.findIndex(({isPrivate}) => isPrivate);
+  return around.at(end);
+};

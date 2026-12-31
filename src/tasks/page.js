@@ -30,12 +30,16 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,need
     line.append(nodeOf(`<span>${number}</span>`));
     return line;
   }
+  function copyLine({linear}) {
+    if (linear?.fault) return `<p class="task-facts errc" role="status">Linear did not take the last change: ${esc(linear.fault)}</p>`;
+    return linear?.copied ? `<p class="task-facts" role="status">Copied to Linear, ${timeOf(linear.copied)}</p>` : '';
+  }
   function top(task) {
     const box = nodeOf('<div class="task-top"></div>'),priority = PRIORITIES[task.priority],status = STATUSES[task.status];
     const facts = [chat().isClown && (task.project ?? 'No project'),task.milestone,...task.labels ?? []].filter(Boolean).join(' · ');
     box.innerHTML = `<div class="task-title" role="heading" aria-level="2">${esc(task.title)}</div>
       <div class="task-signs"><span>${icon(status.icon)}${status.name}</span><span>${icon(priority.icon)}${priority.name}${task.reason ? ': ' + esc(task.reason) : ''}</span></div>
-      ${facts ? `<p class="task-facts">${esc(facts)}</p>` : ''}`;
+      ${facts ? `<p class="task-facts">${esc(facts)}</p>` : ''}${copyLine(task)}`;
     box.prepend(placeOf(task));
     // The user looks at the chat of the task already, unless he came here from the list.
     const holder = holderOf(task);

@@ -32,10 +32,10 @@ module.exports = function createTasksView({panels,documents,chat,client,mine,own
   // view. trail: the places before it, {view, task, scroll}.
   const ui = {view:'mine',task:null,trail:[],folds:new Map(),scroll:0};
 
-  /** The tasks of the project of the chat, or those without one. On another machine nothing knows the projects. */
+  /** The tasks of the whole project around the chat, or those without one. On another machine nothing knows the projects. */
   function tasks() {
     const {project,isFar,isClown} = chat(),all = client().all();
-    return isFar || isClown ? all : all.filter(({project_id:own}) => (own ?? null) === (project ?? null));
+    return isFar || isClown ? all : all.filter(({shared_in:whole,project_id:own}) => (whole ?? own ?? null) === (project ?? null));
   }
   const isHere = ({chat:holder}) => !!holder?.session && holder.session === chat().session && holder.agent === chat().agent;
   /** Who works on the task: {name, icon, isHere, open()}. A chat that this window does not show has no open(). */

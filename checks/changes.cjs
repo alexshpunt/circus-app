@@ -23,17 +23,17 @@ async function main() {
     await at('#docChanges').waitFor();
   };
 
-  const row = name => at('.tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)});
-  const currentRow = () => at('.tree-row[aria-current]').evaluateAll(rows => rows.map(entry => entry.querySelector('bdi').textContent).join());
+  const row = name => at('#docChanges .tree-row').filter({has:page.locator(`bdi:text-is("${name}")`)});
+  const currentRow = () => at('#docChanges .tree-row[aria-current]').evaluateAll(rows => rows.map(entry => entry.querySelector('bdi').textContent).join());
   const topOf = name => file(name).evaluate(card => Math.abs(Math.round(card.getBoundingClientRect().top - card.parentElement.getBoundingClientRect().top)));
 
   // The files as a tree. In a narrow panel it floats over the diff, in a wide one it stands next to it.
   async function checkTree() {
-    const toggle = at('.files-toggle'), tree = at('.file-tree'), [back,next] = [at('[data-step="-1"]'),at('[data-step="1"]')];
+    const toggle = at('#docChanges .files-toggle'), tree = at('#docChanges .file-tree'), [back,next] = [at('[data-step="-1"]'),at('[data-step="1"]')];
     assert(await tree.isHidden());
     await toggle.click();
     await shot('tree-over');
-    assert.deepEqual(await at('.tree-row bdi').allInnerTexts(),
+    assert.deepEqual(await at('#docChanges .tree-row bdi').allInnerTexts(),
       ['All files','docs','payments.md','src/payments','charge.js','gateway.js','pending.js','store.js','test','charge.test.js']);
     assert.deepEqual(await at('.changed-file strong').allInnerTexts(),['payments.md','charge.js','gateway.js','pending.js','store.js','charge.test.js']);
     assert.equal(await currentRow(),'payments.md');
@@ -64,7 +64,7 @@ async function main() {
     await toggle.click();
     assert.equal(await currentRow(),'store.js');
     await page.keyboard.press('Escape');
-    assert(await tree.isHidden() && await at('.files-toggle:focus').count());
+    assert(await tree.isHidden() && await at('#docChanges .files-toggle:focus').count());
     await toggle.click();
     await at('.diff-page').click({position:{x:460,y:300}});
     assert(await tree.isHidden());
@@ -75,13 +75,13 @@ async function main() {
     await row('charge.js').click();
     await next.click();
     assert.equal(await cards(),'gateway.js');
-    assert.equal(await at('.tree-row[aria-selected=true]').innerText(),'gateway.js');
+    assert.equal(await at('#docChanges .tree-row[aria-selected=true]').innerText(),'gateway.js');
     await shot('tree-one-file');
     await page.waitForTimeout(600);
     await row('gateway.js').click();
     assert.equal(await cards(),all);
     assert.equal(await currentRow(),'gateway.js');
-    assert.equal(await at('.tree-row[aria-selected=true]').innerText(),'All files');
+    assert.equal(await at('#docChanges .tree-row[aria-selected=true]').innerText(),'All files');
     await next.click();
     assert.equal(await topOf('pending.js'),0);
     // A double click is one click.
@@ -94,7 +94,7 @@ async function main() {
     assert.equal(await currentRow(),'charge.test.js');
     assert(await next.isDisabled());
     await at('.diff-page').evaluate(element => {element.scrollTop = 0});
-    await at('.tree-row[aria-current]:has-text("payments.md")').waitFor();
+    await at('#docChanges .tree-row[aria-current]:has-text("payments.md")').waitFor();
     assert(await back.isDisabled());
     // A folded folder stands for its file.
     await row('src/payments').click();
@@ -104,12 +104,12 @@ async function main() {
     // The filter looks into folded folders. Escape clears it.
     const filter = tree.locator('input');
     await filter.fill('GATE');
-    assert.deepEqual(await at('.tree-row:visible bdi').allInnerTexts(),['src/payments','gateway.js']);
+    assert.deepEqual(await at('#docChanges .tree-row:visible bdi').allInnerTexts(),['src/payments','gateway.js']);
     await filter.press('Enter');
     await filter.press('Enter');
     assert.equal(await cards(),'gateway.js');
     await filter.fill('nothing');
-    assert(await at('.tree-empty').isVisible());
+    assert(await at('#docChanges .tree-empty').isVisible());
     await filter.press('Escape');
     // Arrows move through the tree and open its folders.
     await filter.press('ArrowDown');
@@ -135,7 +135,7 @@ async function main() {
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await openChanges();
   assert.equal(await at('.changed-file').count(),6);
-  assert.equal(await at('.files-toggle').innerText(),'6 files');
+  assert.equal(await at('#docChanges .files-toggle').innerText(),'6 files');
   assert.match(await at('.files-total').innerText(),/^\+\d+ −\d+$/);
   await checkTree();
   assert.match(await file('store.js').locator('summary').innerText(),/New/);
@@ -254,7 +254,7 @@ async function main() {
   // A narrow window.
   await page.setViewportSize({width:700,height:700});
   await shot('narrow');
-  await at('.files-toggle').click();
+  await at('#docChanges .files-toggle').click();
   await shot('narrow-tree');
   await page.keyboard.press('Escape');
   const overflow = await at('#docChanges').evaluate(element => element.querySelector('.review-bar').scrollWidth - element.clientWidth);

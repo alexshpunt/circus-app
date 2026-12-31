@@ -98,11 +98,11 @@ async function check(page, shot) {
       await menu.waitFor();
       const box = await rect(menu), large = tool === 'box' && x < .1;
       await shot(name.replaceAll(/[ ,]/g, '-'));
-      assert.ok(inside(box, await rect(at('.review-stage'))), name + ' is outside the panel');
+      assert.ok(inside(box, await rect(at('.review-stage:visible'))), name + ' is outside the panel');
       if (tool === 'arrow') {
         for (let k = 0; k <= 40; k++) assert.ok(!meets(box, from.map((n, i) => n + (to[i] - n) * k / 40)), name + ' is covered');
         // It is at the end where the pointer went up. A tall picture continues below the panel, so the visible end counts.
-        const stage = await rect(at('.review-stage')), end = [to[0], Math.min(to[1], stage.bottom)];
+        const stage = await rect(at('.review-stage:visible')), end = [to[0], Math.min(to[1], stage.bottom)];
         const away = Math.hypot(Math.max(0, box.left - end[0], end[0] - box.right), Math.max(0, box.top - end[1], end[1] - box.bottom));
         // At the top and bottom of a panel the menu stands beside the end. Without the room for it, it is at the other end.
         const hasRoom = Math.max(end[0] - stage.left, stage.right - end[0]) > box.right - box.left + 14;
@@ -111,7 +111,7 @@ async function check(page, shot) {
         assert.ok(box.top >= Math.max(from[1], to[1]) || box.bottom <= Math.min(from[1], to[1]), name + ' is covered');
       }
       await comment.click();
-      assert.ok(inside(await rect(menu), await rect(at('.review-stage'))), name + ': the comment is outside the panel');
+      assert.ok(inside(await rect(menu), await rect(at('.review-stage:visible'))), name + ': the comment is outside the panel');
       await comment.click();
       await key('Escape');
       await key('Control+z');
