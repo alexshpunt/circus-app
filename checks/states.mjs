@@ -34,6 +34,7 @@ async function newPage() {
   return page;
 }
 const first = await newPage();
+first.on('pageerror',({stack}) => console.error('The list of the states does not open: ' + stack));
 await first.goto('https://runner.invalid/');
 const all = await first.evaluate(() => [...document.querySelectorAll('#list button')].map(({dataset}) => dataset.id));
 await first.close();
@@ -70,7 +71,8 @@ await Promise.all(Array.from({length:Number(values.jobs)},async () => {
     await page.close();
     if (!errors.length) continue;
     failed.push(id);
-    console.log(`FAIL ${id}\n  ${[...new Set(errors)].join('\n  ')}`);
+    // The page tells the problem of a state in the console too.
+    console.log(`FAIL ${id}\n  ${[...new Set(errors)].filter((error, index) => !index || !error.includes(errors[0])).join('\n  ')}`);
   }
 }));
 await browser.close();

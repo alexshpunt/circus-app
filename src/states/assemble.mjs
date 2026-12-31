@@ -16,7 +16,7 @@ export function assembleStates(read, app) {
     KIT_CSS:read('kit.css'),
     APP:embedded(app),
     PLAYER:embedded(statePlayer(read)),
-    SHELL:'(()=>{const require=' + joinModules(modulesOf(read,[])) + ';\n' + read('states/shell.js') + '\n})()'
+    SHELL:'(()=>{const require=' + joinModules(modulesOf(read,['disk','world'])) + ';\n' + read('states/shell.js') + '\n})()'
   };
   return read('states/shell.html').replace(/\/\*(KIT_CSS|APP|PLAYER|SHELL)\*\//g,(_,name) => parts[name]);
 }

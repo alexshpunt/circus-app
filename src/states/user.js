@@ -1,5 +1,5 @@
 // Does in the page what the user does with the mouse and the keyboard, for a state that opens only after a press.
-// A place is a selector, or [selector, text] when the element must have this text, label or title.
+// A place is a selector, [selector, text] when the element must have this text, label or title, or the element itself.
 const LIMIT_MS = 15_000;
 
 /** The documents that the user sees: the window, the visible chat and the pages in it. The innermost is the last one. */
@@ -18,6 +18,7 @@ const names = element => [element.getAttribute('title'),element.getAttribute('ar
 const rootsIn = root => [root,...[...root.querySelectorAll('*')].filter(({shadowRoot}) => shadowRoot).flatMap(({shadowRoot}) => rootsIn(shadowRoot))];
 /** All visible elements at the place, those whose name is the whole text first. */
 function find(place) {
+  if (place.ownerDocument) return [place];
   const [selector,text] = [place].flat(),all = documents().flatMap(rootsIn).flatMap(root => [...root.querySelectorAll(selector)]).filter(isVisible);
   if (text === undefined) return all;
   const whole = all.filter(element => names(element).includes(text));
@@ -58,7 +59,7 @@ async function pressRight(place) {
   return element;
 }
 async function hover(place) {
-  const element = place.ownerDocument ? place : await see(place);
+  const element = await see(place);
   for (const type of ['pointerover','pointerenter','mouseover','mouseenter','pointermove','mousemove']) send(element,type);
   return element;
 }
