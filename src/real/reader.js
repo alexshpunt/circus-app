@@ -30,6 +30,7 @@ const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
 const AUDIO = 'app.circus/audio';
 const FROM_CORE = 'app.circus/fromCore';
+const TASK_AGAIN = 'app.circus/taskAgain';
 // The core writes with such an ID what a terminal sends to the agent.
 const TERMINAL = 'circus-terminal/';
 const COMPACTION_REASON = 'app.circus/compactionReason';
@@ -263,6 +264,16 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     turn.messages.push(...items);
     texts.set(id,{turn,item:items[0]});
   }
+  function readUserMessage({messageId,content,_meta}) {
+    takeUserMessage(messageId,messageOf(content ?? []));
+    takeTaskAgain(messageId,_meta?.[TASK_AGAIN]);
+  }
+  // After a compaction the next message brings the agent its task. The user did not write that part.
+  function takeTaskAgain(id, text) {
+    const turn = text && texts.get(id)?.turn;
+    if (!turn || turn.messages.some(({agentId,isTaskAgain}) => isTaskAgain && agentId === id)) return;
+    turn.messages.push({...readAgentMessages.taskAgain(text),agentId:id,at:now,t:stamp()});
+  }
   function promptAnswered(entry, {result,error}) {
     if (entry.told) {
       if (!error && sent.includes(entry)) takeAgentMessages(result?.messageId ?? entry.id,entry.told);
@@ -454,8 +465,8 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   const updates = {
-    user_message:({messageId,content}) => takeUserMessage(messageId,messageOf(content ?? [])),
-    user_message_chunk:({messageId,content}) => takeUserMessage(messageId,messageOf(content)),
+    user_message:readUserMessage,
+    user_message_chunk:readUserMessage,
     agent_message({messageId,content,_meta}) {
       const extension = _meta?.[EXTENSION_TEXT];
       if (extension) takeNote(extension,content ?? []);

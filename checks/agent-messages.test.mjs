@@ -75,6 +75,25 @@ test('a message during the work is a part of it, and one after the reply starts 
   assert.deepEqual(shown(),[['Start',['One','Two']],['',['Three']],['More',[]]]);
 });
 
+test('the task after a compaction is a step, also when it came inside a message of the user',() => {
+  const {state,hear,call,reply,update,conversation} = chat();
+  const steps = () => conversation.turns.map(({user,messages}) => [user,messages.map(({isTaskAgain,text}) => [isTaskAgain,text])]);
+  hear('u1','Start');
+  state('running');
+  call('c1');
+  hear('u2','<hc from="Task">\nYour context was compacted, so Circus gives you your task again. This is no new request.\n\n# Pay\n\nOnce</hc>');
+  reply('a1','Done');
+  state('idle');
+  // Codex sends the parts of a message one by one.
+  update('user_message',{messageId:'u3',content:[]});
+  update('user_message_chunk',{messageId:'u3',content:{type:'text',text:'Go on'}});
+  for (let time = 0; time < 2; time++) {
+    update('user_message_chunk',{messageId:'u3',content:{type:'text',text:''},_meta:{'app.circus/taskAgain':'# Pay'}});
+  }
+  assert.deepEqual(steps(),[['Start',[[true,'# Pay\n\nOnce']]],['Go on',[[true,'# Pay']]]]);
+  assert.deepEqual(read('<hc from="Task">Look</hc>'),[{name:'Task',text:'Look'}],'a script can have this name');
+});
+
 test('a message after stopped work starts a turn',() => {
   const {state,hear,call,shown} = chat();
   hear('u1','Start');
