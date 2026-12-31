@@ -17,7 +17,11 @@ async function install(stage, agent = 'pi') {
   await stage.see([`[data-row="${agent}"]`,'Installing']);
   return terminalOf(stage,agent);
 }
-const end = ({host}, terminal) => host.playApp({op:'finish_shell',terminal});
+/** The installer ends after its text is on the screen. Before that, nothing listens to its terminal. */
+async function end({host,see}, terminal) {
+  await see(['.setup-log',host.outputs[terminal].trim().split('\n').pop().trim().slice(0,40)]);
+  host.playApp({op:'finish_shell',terminal});
+}
 const asks = question => async stage => {
   stage.host.print(await install(stage),'Pi Installer\nChecks the computer…\n' + question);
   await stage.see('.setup-question');
@@ -25,7 +29,7 @@ const asks = question => async stage => {
 const fails = output => async stage => {
   const terminal = await install(stage);
   stage.host.print(terminal,output);
-  end(stage,terminal);
+  await end(stage,terminal);
   await stage.see(['[data-row="pi"]','Failed']);
 };
 const first = (name, open) => ({name:'First start: ' + name,world:({newChat}) => ({selected:'new',list:[newChat()],talks:{},host:{installs:NONE}}),async open(stage) {
@@ -92,7 +96,7 @@ module.exports = {place:'Agents',states:[
     const terminal = await install(stage);
     stage.host.print(terminal,'Installed to /home/ada/bin/pi');
     stage.host.installs = installed(['pi'],{pi:{version:null}});
-    end(stage,terminal);
+    await end(stage,terminal);
     await stage.see(['[data-row="pi"]','the program does not start']);
   }),
   first('installation is cancelled',async stage => {
@@ -104,7 +108,7 @@ module.exports = {place:'Agents',states:[
     const terminal = await install(stage);
     stage.host.print(terminal,'pi 1.2.3 installed');
     stage.host.installs = installed(['pi']);
-    end(stage,terminal);
+    await end(stage,terminal);
     await stage.see(['[data-row="pi"]','Installed · 1.2.3']);
   }),
   first('skipped, a new chat has no agent',async ({press,see}) => {

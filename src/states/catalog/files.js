@@ -48,11 +48,12 @@ module.exports = {place:'Files',states:[
     await stage.see(note('knows only the first'));
   }},
   tree('Menu of a file in the tree',{},{},({pressRight}) => pressRight(['#docFiles .tree-row','README.md']),'.pop.show'),
-  tree('Menu of a script in the tree',{},{},async ({press,pressRight}) => {
-    await press(['#docFiles .tree-row','src']);
-    await pressRight(['#docFiles .tree-row','pay.js']);
+  tree('Menu of a script in the tree',{},{},async ({press,pressRight,see}) => {
+    await press('#docFiles .tree-row[title="src"]');
+    await see(['#docFiles .tree-row','bank.js']);
+    await pressRight('#docFiles .tree-row[title="src/pay.js"]');
   },'.pop.show'),
-  tree('Menu of a folder in the tree',{},{},({pressRight}) => pressRight(['#docFiles .tree-row','src']),'.pop.show'),
+  tree('Menu of a folder in the tree',{},{},({pressRight}) => pressRight('#docFiles .tree-row[title="src"]'),'.pop.show'),
   tree('Menu of the program for the project',{},{},({press}) => press(['#docFiles button','Open in…']),'.pop.show'),
   fileState('Files of the answers stand first','README.md',undefined,{last:async ({press,see}) => {
     await press('#docFiles .files-toggle');

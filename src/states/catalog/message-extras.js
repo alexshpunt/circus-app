@@ -139,9 +139,10 @@ module.exports = {place:'Files, emoji and offers',states:[
   {name:'New chat from an answer did not start',world:{host:{silent:{'session/fork':'The session is gone'}}},async open(stage) {
     await markPlaces(stage);
     await stage.press('#chat [data-fork]');
+    await stage.see(['.chat-tab','Fork: Payment retries']);
     await stage.pause(800);
     await stage.type('#input','And with a card?');
     await stage.key('Enter','#input');
-    await stage.see(['div','The session is gone']);
+    await stage.hold(['.toast','The session is gone']);
   }}
 ]};

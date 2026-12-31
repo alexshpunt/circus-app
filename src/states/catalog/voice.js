@@ -38,13 +38,15 @@ async function openMicrophone({host,see}, {hears = true,...microphone} = {}) {
   await see('#dictate');
   return given;
 }
+/** The recording has some sound. On a slow computer its first second is over before anybody looks. */
+const runs = ({until,find}, place) => until(() => find(place).some(({textContent}) => /[1-9]/.test(textContent)),'the time of the recording');
 /** The user records a voice message. last(stage): what comes after it. */
 const record = (name, {voice,microphone,about,draft,host,world,last} = {}) => ({name,about,world:kit => ({disks:withRecordings(kit),host:{...useVoice(voice),...host},...world}),async open(stage) {
   await openMicrophone(stage,microphone);
   if (draft) await stage.type('#input',draft);
   await stage.press('#dictate');
   await stage.see('#dictation');
-  if (!microphone?.fails && microphone?.opens !== false) await stage.see(['#dictation .time','0:01']);
+  if (!microphone?.fails && microphone?.opens !== false) await runs(stage,'#dictation .time');
   await last?.(stage);
 }});
 const send = then => async stage => {
@@ -84,7 +86,7 @@ const comment = (name, {voice,microphone,last} = {}) => ({name,world:kit => ({di
   await openMicrophone(stage,microphone);
   await stage.select('#chat .reply','Store the result of the payment');
   await stage.press('.feedback-popup [data-act=voice]');
-  if (!microphone?.fails) await stage.see(['.feedback-popup .time','0:01']);
+  if (!microphone?.fails) await runs(stage,'.feedback-popup .time');
   await last?.(stage);
 }});
 /** The card under the three dots of the chat. by, voice: the own choice of this chat. */
@@ -110,10 +112,10 @@ module.exports = {place:'Voice',states:[
   record('Recording did not reach the agent',{host:{fails:'The agent is gone'},last:send(({see}) => see(['#dictation','The agent is gone']))}),
   record('Voice message is sent and becomes text',{voice:{written:never()},last:send(({see}) => see(['#chat .transcript','Transcribing']))}),
   record('Voice message is sent as its text',{microphone:{hears:false},last:send(({see}) => see(['#chat .transcript',WORDS]))}),
-  {name:'Voice message begins a new chat',world:({agents}) => ({selected:'new',agents:agents().map(agent => ({...agent,audio:true})),host:useVoice()}),async open({press,see}) {
+  {name:'Voice message begins a new chat',world:({agents}) => ({selected:'new',agents:agents().map(agent => ({...agent,audio:true})),host:useVoice()}),async open({press,see,until,find}) {
     giveMicrophone(await chatFrame(see));
     await press('#dictate');
-    await see(['#dictation .time','0:01']);
+    await runs({until,find},'#dictation .time');
   }},
   {name:'Nobody writes recordings down',about:'The agent does not hear either, so the message field has no microphone.',world:{host:useVoice(NOBODY)},open:({see}) => see('#input')},
 
