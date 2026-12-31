@@ -54,6 +54,18 @@ const STORED_MS = 1500;
       async close() {
         await page.waitForTimeout(STORED_MS);
         await page.close();
+      },
+      /** Leaves the layout as an older version stored it, and gives the text from before. The page also stores its window by a timer, so it must not write any more. */
+      async closeAsOlder(name,olderName) {
+        await page.waitForTimeout(STORED_MS);
+        const text = await page.evaluate(([name,olderName]) => {
+          const text = localStorage.getItem('circus.window');
+          localStorage.setItem('circus.window',text.replaceAll(name,olderName));
+          Storage.prototype.setItem = () => {};
+          return text;
+        },[name,olderName]);
+        await page.close();
+        return text;
       }
     };
   }
@@ -113,14 +125,7 @@ const STORED_MS = 1500;
   assert.ok(await window.at('#input').isVisible());
 
   // A layout from the time before the automatic width has its width in another field. The panel starts with the automatic one.
-  await window.page.waitForTimeout(STORED_MS);
-  const older = await window.page.evaluate(() => {
-    const text = localStorage.getItem('circus.window');
-    localStorage.setItem('circus.window',text.replaceAll('userWidth','width'));
-    return text.includes('userWidth');
-  });
-  assert.ok(older,'the layout has the width of the user');
-  await window.page.close();
+  assert.match(await window.closeAsOlder('userWidth','width'),/userWidth/,'the layout has the width of the user');
   window = await start();
   await window.until(window.rows,layout);
   const automatic = await window.width();
@@ -199,13 +204,7 @@ const STORED_MS = 1500;
   await window.page.evaluate(() => tell('Five',{sessionUpdate:'usage_update',used:1000,size:2000}));
   await window.at('#contextChip').click();
   await window.until(window.rows,['Usage**']);
-  await window.page.waitForTimeout(STORED_MS);
-  assert.ok(await window.page.evaluate(() => {
-    const text = localStorage.getItem('circus.window');
-    localStorage.setItem('circus.window',text.replaceAll('Usage','Context'));
-    return text.includes('docUsage');
-  }),'the layout has the tab');
-  await window.page.close();
+  assert.match(await window.closeAsOlder('Usage','Context'),/docUsage/,'the layout has the tab');
   window = await start();
   await window.until(window.rows,['Usage**']);
   await window.at('#usageContext').getByRole('heading',{name:'Context'}).waitFor();
