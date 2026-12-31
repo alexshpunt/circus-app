@@ -517,7 +517,7 @@ const scenarios = {
     await page.keyboard.press('Enter');
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
     // A new chat has another field than one with messages.
-    await app.getByText('Write a message…').first().click();
+    await app.locator('#composer').click();
     await page.keyboard.type('How many mugs?');
     await page.keyboard.press('Enter');
     await chat.answered('There are twelve mugs.');
