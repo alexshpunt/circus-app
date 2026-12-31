@@ -82,7 +82,7 @@ async function check(page) {
     await popup.locator('[data-act=comment]').click();
     await input.waitFor();
   };
-  await select('#chat .reply .response strong');
+  await select('#chat .reply .response strong:text-is("Yearly")');
   const reference = await toolbar();
   await key('Escape');
   await select('.pricing h1');
