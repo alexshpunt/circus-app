@@ -67,8 +67,14 @@ window.demo={
   // The window shows this chat from now on.
   comeToFront,
   // With what the user typed in the views of extensions and in a question of the agent.
-  draft:()=>({...(launch?.saved??real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
-  restoreDraft({fields,answer,...draft}){extensions.restore(fields);agentTurn.form.restore(answer);draftEditor.restore(draft)},startWith,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
+  draft:()=>({...(launch?{...launch.saved,...(launch.phase==='failed'&&{waits:{text:turns.at(-1).user,error:launch.error,isArchived:launch.isArchived}})}:real?.login.draft()??draftEditor.snapshot()),fields:extensions.snapshot(),answer:agentTurn.form.save()}),
+  // waits: {text, error} of a message that no agent has yet, because the login is missing or the agent did not start.
+  // isArchived: the user can look at the chat there, and nothing goes out.
+  restoreDraft({fields,answer,waits,...draft},isArchived){
+    extensions.restore(fields);agentTurn.form.restore(answer);
+    if(waits&&real&&home)launchWith(waits.text,draft,isArchived?{error:'The chat was in the archive',isArchived:true,...waits}:waits);
+    else draftEditor.restore(draft);
+  },startWith,begin(text){if(!home)return;addToMessage(text);begin()},takeDraft:draftEditor.take,
   takeComment(id,comment){savedMarks.take(id,comment);contents.refresh();save()},
   simulate,variant,palette,showRecents,searchSessions,home:()=>home,examples,clock,phase,nextEvent,snapshot,render,restoreFocus};
 if(cfg.review)preview(cfg.review);

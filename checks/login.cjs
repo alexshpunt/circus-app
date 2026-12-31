@@ -5,25 +5,22 @@ const {chromium} = require('./lib/browser.cjs');
 const uneven = require('./lib/gaps.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {appOf} = require('./lib/app.cjs');
-const {reloadNative} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',time = new Date().toISOString(),shots = process.env.SHOTS;
 const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','chat-gpt'],keepsSecret:true}};
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   const errors = [];
-  // isNew: a chat without a session, whose start needs the login already.
-  async function open(width, isNew) {
+  async function open(width) {
     const page = await browser.newPage({viewport:{width,height:760}});
     page.setDefaultTimeout(8000);
     page.on('pageerror',error => errors.push(error.message));
     await openWithDisks(page,{agent,talks:{shop:[{from_user:true,text:'Hello',time},{from_user:false,text:'I am here.',time}]},disks:{'':createDisk(FOLDER,{})}});
     await page.evaluate(() => {window.needsLogin = true});
-    if (isNew) await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'codex',folder}}),FOLDER);
-    else await openChat(page,{title:'Shop',session:'shop',folder:FOLDER,agent:'codex'});
+    await openChat(page,{title:'Shop',session:'shop',folder:FOLDER,agent:'codex'});
     const app = appOf(page);
     // Until then the former chat is in front, and a press would go to its field.
-    await app.locator(isNew ? '#folder' : '#chat',{hasText:isNew ? FOLDER : 'I am here.'}).waitFor();
+    await app.locator('#chat',{hasText:'I am here.'}).waitFor();
     const card = app.locator('#chat .login-card'),button = name => card.getByRole('button',{name,exact:true});
     return {page,app,card,button,
       sent:() => page.evaluate(() => window.prompts),
@@ -101,12 +98,6 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   assert.deepEqual(await narrow.sent(),['Move all dates to the new format.']);
   assert.ok(!(await narrow.page.content()).includes('sk-example') && !(await narrow.app.locator('html').innerHTML()).includes('sk-example'));
 
-  // A new chat: the message is nowhere else, so it comes back as a draft after a reload.
-  const fresh = await open(1200,true);
-  await fresh.send('Count the mugs.');
-  await fresh.says('Codex needs a login','Your message waits and goes out after the login.');
-  await reloadNative(fresh.page);
-  await fresh.page.waitForFunction(() => [...document.querySelectorAll('iframe')].some(frame => frame.contentDocument?.querySelector('#input')?.value === 'Count the mugs.'));
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('A chat says that its agent needs a login, and its message goes out one time after it.');

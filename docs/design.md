@@ -22,7 +22,7 @@ The interface answers each action on the next paint, also when the work itself i
 - Keep the input after a failure and after a cancellation.
 - Ignore a result that comes after a newer request.
 
-A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
+A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that waits for a login, or for **Retry** after a failed start, keeps its chat in the list also after a new start of Circus. The chat opens by itself then: a message that waits for a login goes out one time as soon as the login is there, as its card says, and a failed start waits for the user. From the archive nothing goes out: the chat shows its message with **Retry**. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
 
 ## Messages that wait
 

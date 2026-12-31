@@ -61,9 +61,16 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
   }
   return {
     view,heard,
-    /** Without a session nobody has the message of a new chat, so its draft comes back after a reload. */
-    keepDraft(saved) {draft = saved},
-    draft:() => waiting() && !hasSession() ? draft : undefined,
+    /** Without a session nobody has the message of a new chat, so the window keeps it for its next start, see waits in review.js. */
+    keepDraft(saved, user) {draft = {saved,user}},
+    draft() {
+      // A message on its way is not at the agent either, because the agent has no session yet.
+      const text = !hasSession() && (waiting()?.user ?? conversation.unsent().map(({value}) => value).join('\n\n'));
+      if (!text || !draft) return;
+      // The user can write more meanwhile, and then the message has both texts.
+      const saved = text === draft.user ? draft.saved : {attached:[],refs:[],text,start:text.length,end:text.length};
+      return {...saved,waits:{text}};
+    },
     /** watchNews: see real/link. */
     watch:watchNews => watchNews('auth/status_update',news => {
       if (news.agent === agent()?.id && news.machine === machine()) heard(news.params.state);

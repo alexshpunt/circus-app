@@ -1,5 +1,5 @@
 // After a start or a reload of the window every chat with a real agent opens again, not only those on the screen.
-// An opened chat reads its session and connects to its agent. Chats that sleep and the archive stay asleep.
+// An opened chat reads its session and connects to its agent, or sends the message that waits for a login. Chats that sleep and the archive stay asleep.
 
 // Each session can start an agent and tell a long conversation, so only a few open at the same time.
 const TOGETHER = 3;
@@ -32,7 +32,7 @@ function openLater(chats) {
   openNext();
 }
 function reconnectAll() {
-  unopened = topics(state.root).filter(item => item.awake && shell.isReal(item) && !shell.frame(item.id));
+  unopened = topics(state.root).filter(item => item.awake && (shell.isReal(item) || shell.waits(item)) && !shell.frame(item.id));
   // Otherwise the chat on the screen still loads and goes first.
   if (shell.ready(state.selected.id)) openNext();
 }

@@ -287,14 +287,18 @@ function begin(){
   const saved=draftEditor.snapshot(),user=draftEditor.markdown().trim();
   draftEditor.clear();launchWith(user,saved);
 }
-// saved: the draft that comes back after a cancelled start.
-function launchWith(user,saved){
+// saved: the draft that comes back after a cancelled start. before: {error} of this start before the window started again.
+function launchWith(user,saved,before){
   launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
   home=false;
+  // The next start of the window must not take the agent of another chat.
+  st.from='user';
   // A clown has its name, and its folder is no place for other chats.
-  if(!st.clown){cfg.title=unnamedSession();reportLaunch()}
-  context();launchTurn();
+  if(!st.clown){cfg.title=unnamedSession();if(!before)reportLaunch()}
+  context();
+  if(!before?.error)return launchTurn();
+  busy(true);failLaunch(before.error,before.isArchived);
 }
 
 $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();home?begin():submit(e.altKey)}else if(e.key==='Tab'&&e.shiftKey){e.preventDefault();pickLevel()}};

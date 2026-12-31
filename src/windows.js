@@ -134,7 +134,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
         projects.sessions[session.id]={session:{...session,state:api(frame).snapshot()},draft:api(frame).draft()};
       }
     }
-    return {zoom:api(main.current||main).zoom.percent,state:w.demo.snapshot(),draft:w.demo.draft(),review:frames.get(active)?.review,projects};
+    return {zoom:api(main.current||main).zoom.percent,state:w.demo.snapshot(),draft:main.topic?.gone?undefined:w.demo.draft(),review:frames.get(active)?.review,projects};
   }
   // A review state is a throwaway view, and the app itself keeps the chat of the window only while it runs.
   function captureForRestart(){
@@ -238,7 +238,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       main.restoreProjects=restore?.projects;
       main.addEventListener('load',()=>{
         if(restore?.zoom)api(main).zoom.restore(restore.zoom);
-        if(restore?.draft)api(main)?.restoreDraft(restore.draft);
+        if(restore?.draft)api(main)?.restoreDraft(restore.draft,main.topic?.parked);
         if(restore?.review)reviewBar?.restore(restore.review);
         // Without its projects the page is broken, such as by a source edit. Its state would replace the real one.
         loaded=!!main.projects;
