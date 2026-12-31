@@ -3,8 +3,8 @@ const {chevron} = require('chevron');
 const createAddServer = require('mcp/add');
 const NAMES = {claude:'Claude Code',codex:'Codex',opencode:'OpenCode'};
 
-/** servers: from client.js. scripted(): the names of the agents that work with scripts. openTools(): goes to Settings → Tools. */
-module.exports = function createMcpSettings({servers,scripted,openTools,harnessIcon,esc,toast}) {
+/** servers: from client.js. source: the settings. agents(): [{id, name, codemode}] of this machine, as in Settings → Tools. openTools(): goes to Settings → Tools. */
+module.exports = function createMcpSettings({servers,source,agents,openTools,harnessIcon,esc,toast}) {
   const box = document.createElement('div');
   box.className = 'settings-mcp';
   box.innerHTML = `<h2>MCP servers</h2>
@@ -26,7 +26,7 @@ module.exports = function createMcpSettings({servers,scripted,openTools,harnessI
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-do="${action}" data-id="${id}" data-key="${action} ${id}" title="${esc(title)}">${label}</button>`;
   function stateOf({state,tools,name}) {
     const on = tools.filter(tool => tool.on).length;
-    if (state === 'ready') return `${on === tools.length ? tools.length : `${on} of ${tools.length}`} tools`;
+    if (state === 'ready') return `${on === tools.length ? on : `${on} of ${tools.length}`} ${tools.length === 1 ? 'tool' : 'tools'}`;
     return {off:'Off',connecting:'Connects…',login:'Needs a login',waiting:'Waits for your browser…',failed:'Does not work'}[state] ?? name;
   }
   const actionOf = ({id,state,name}) => ({
@@ -38,7 +38,7 @@ module.exports = function createMcpSettings({servers,scripted,openTools,harnessI
     const {id,name,address,note,account,tools,login,is_web:isWeb} = server;
     const rows = tools.map(tool => `<li><label class="settings-switch"><input type="checkbox" data-tool="${esc(tool.name)}" data-id="${id}" data-key="tool ${id} ${esc(tool.name)}"${tool.on ? ' checked' : ''}><span><code>${esc(tool.name)}</code> <span class="mcp-text">${esc([tool.description,tool.changes && 'changes data'].filter(Boolean).join(' · '))}</span></span></label></li>`).join('');
     return `<div class="mcp-details">
-      <dl class="settings-facts"><dt>${isWeb ? 'Address' : 'Command'}</dt><dd>${esc(address)}</dd>${login ? `<dt>Login</dt><dd>${esc(account ?? 'Logged in')}</dd>` : ''}<dt>In a script</dt><dd><code>tools.${esc(name.replaceAll('-','_'))}.${esc(tools[0]?.name ?? 'name')}(…)</code></dd></dl>
+      <dl class="settings-facts"><dt>${isWeb ? 'Address' : 'Command'}</dt><dd>${esc(address)}</dd>${login ? `<dt>Login</dt><dd>${esc(account ?? 'Logged in')}</dd>` : ''}<dt>In a script</dt><dd><code>tools.${esc(name.replaceAll('-','_'))}.${esc((tools[0]?.name ?? 'name').replace(/\W/g,'_'))}(…)</code></dd></dl>
       <label class="settings-field"><span>What it is for. Agents read this line to know when to use the server.</span><input data-note="${id}" data-key="note ${id}" value="${esc(note)}" placeholder="Such as: tasks and projects of the team"></label>
       <label class="settings-field"><span>${isWeb ? 'Secret headers' : 'Secrets'}, one on each line, as NAME=value. They stay on this machine. A change connects again.</span><textarea data-secrets="${id}" data-key="secrets ${id}" rows="${Math.max(1,server.secrets.split('\n').length)}" spellcheck="false" placeholder="None">${esc(server.secrets)}</textarea></label>
       ${rows && `<ul class="mcp-tools" aria-label="Tools of ${esc(name)}">${rows}</ul>`}
@@ -53,11 +53,13 @@ module.exports = function createMcpSettings({servers,scripted,openTools,harnessI
   }
   let shown = '';
   function paint() {
-    const agents = scripted(),state = servers.state(),isHere = state === 'here';
-    problem.textContent = {old:'This needs a newer Circus Core.',failed:`Circus Core did not answer: ${servers.error()}`}[state] ?? '';
+    const here = agents(),isAble = !here.length || here.some(({codemode}) => codemode),state = servers.state(),isHere = isAble && state === 'here';
+    const names = here.filter(({id,codemode}) => codemode && source.settings()?.codemode_agents?.includes(id)).map(({name}) => name);
+    problem.textContent = !isAble ? 'No agent on this machine can work with scripts. They need Linux or WSL.'
+      : {old:'This needs a newer Circus Core.',failed:`Circus Core did not answer: ${servers.error()}`}[state] ?? '';
     problem.hidden = !problem.textContent;
     who.hidden = add.box.hidden = !isHere;
-    who.innerHTML = agents.length ? `Now: ${agents.map(esc).join(', ')}. <button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Tools…</button>`
+    who.innerHTML = names.length ? `Now: ${names.map(esc).join(', ')}. <button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Tools…</button>`
       : 'No agent works with scripts now, so nobody uses this list. <button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Turn it on in Tools…</button>';
     add.paint();
     const html = servers.all().map(row).join('');

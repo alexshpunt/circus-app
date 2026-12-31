@@ -1,4 +1,4 @@
-<!-- Describes: src/settings, src/built-in -->
+<!-- Describes: src/settings, src/mcp, src/built-in -->
 # Settings
 
 Which page of the settings has what.
@@ -18,6 +18,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Linear**: how often changed tasks go to Linear, the last round and what waits. Only with a project in Linear.
 - **Work summaries**: the short line above the finished steps of an agent.
 - **Tools**: scripts of the agents.
+- **MCP servers**: one list of servers for the scripts of all agents. See below.
 - **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.
 - **Terminals**: the font and the colors.
 - **Passwords**: the passwords of the built-in browser.
@@ -27,3 +28,12 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Updates**: the version and the last error.
 
 The window has no dark theme. A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.
+
+## MCP servers
+
+The list is for agents that work with scripts, see **Tools**: Claude Code, Codex and OpenCode, on Linux or WSL. Pi and agents without scripts do not use it.
+
+- **Add a server…** takes an address or a command. The button next to it copies servers from the settings of Claude Code, Codex and OpenCode, without their logins. Those settings do not change.
+- **Log in** opens the browser. One login is enough for all agents, and it stays after a restart.
+- A press on the name of a server shows its tools, its secrets, **Log out** and **Remove**. The check boxes turn the server or single tools off. Scripts do not ask before they call a tool.
+- A script sees a change at once. An agent that has the same server in its own settings leaves out its own copy from its next start.

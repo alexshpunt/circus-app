@@ -79,7 +79,7 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
     const wrong = !value('address') ? ['address','Enter the address or the command of the server.']
       : !/^[A-Za-z][\w-]*$/.test(name) ? ['name','The name needs letters, digits, - or _, and begins with a letter.']
       : servers.all().some(server => server.name === name) ? ['name',`The list already has a server with the name ${name}.`]
-      : value('secrets').split('\n').some(line => line.trim() && !/^[\w-]+=./.test(line.trim())) ? ['secrets','Write each secret as NAME=value.'] : undefined;
+      : value('secrets').split('\n').some(line => line.trim() && !/^[\w-]+\s*=/.test(line.trim())) ? ['secrets','Write each secret as NAME=value.'] : undefined;
     if (wrong) {
       form.querySelector('.settings-error').textContent = wrong[1];
       return form.elements[wrong[0]].focus();

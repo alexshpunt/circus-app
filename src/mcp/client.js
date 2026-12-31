@@ -65,9 +65,14 @@ module.exports = function createMcpClient({ask,watch,openPage}) {
     note:(id, note) => change(id,{note}),
     keep:(id, secrets) => change(id,{secrets}),
     retry:id => act(id,'/retry'),
-    login(id) {
-      logins.add(id);
-      return act(id,'/login').catch(fault => { logins.delete(id); throw fault; });
+    async login(id) {
+      try {
+        await request('POST',`/mcp/${encodeURIComponent(id)}/login`,{});
+        // Not before: an answer from the time before the login would end the wait for its page.
+        logins.add(id);
+      } finally {
+        await read();
+      }
     },
     cancel:id => act(id,'/cancel'),
     logout:id => act(id,'/logout'),

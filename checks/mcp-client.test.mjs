@@ -35,6 +35,19 @@ test('the window that starts a login opens its page once',async () => {
   assert.deepEqual(other.opened,[]);
 });
 
+test('an answer from before the login does not end the wait for its page',async () => {
+  let now = server({state:'login'}),release;
+  const held = new Promise(resolve => { release = resolve; });
+  const {client,opened,news} = start(({path,method}) => method === 'POST' ? held.then(() => ({status:200,body:{}}))
+    : path === '/mcp' ? {status:200,body:{servers:[now]}} : undefined);
+  const login = client.login('a');
+  await news();
+  now = server({state:'waiting',url:'https://login.example.com'});
+  release();
+  await login;
+  assert.deepEqual(opened,['https://login.example.com']);
+});
+
 test('a refused change tells the reason and reads the list again',async () => {
   const {client,asked} = start(({method,path}) => method === 'POST' ? {status:400,body:{error:'The server is not in the list any more.'}}
     : path === '/mcp' ? {status:200,body:{servers:[]}} : undefined);
