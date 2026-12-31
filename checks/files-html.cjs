@@ -56,7 +56,7 @@ async function main() {
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/html-${name}.png`})};
   const popup = files$('.review-thread:visible'),count = files$('.review-count'),gone = files$('.gone-text');
   const frame = files$('.review-page:not([hidden]) iframe'),site = frame.contentFrame();
-  const title = async () => (await files$('.files-toggle').innerText()).trim();
+  const title = async () => (await files$('.file-path>span').innerText()).trim();
   const link = at('#chat .reply a').filter({hasText:'the page'});
   async function until(what,ready) {
     for (let tries = 0; tries < 100; tries++) {

@@ -1,4 +1,4 @@
-// The scripts of Creative Studio in the example project. The works that they make are in built-in/creative-studio/samples.js.
+// The scripts in the example project that make animations, models, pictures and sounds. An extension shows their works.
 const script = (...lines) => lines.join('\n') + '\n';
 module.exports = [
   {path:'assets/animations/parcel-drop.js',text:script("import {scene,ease} from 'studio/anim';",'',"export default scene({seconds:2},({parcel,time}) => {","  parcel.y = ease.bounce(time) * 120;",'});')},

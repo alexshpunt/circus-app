@@ -876,8 +876,8 @@
   "files/samples/docx": [
     "../../files/samples/docx.js"
   ],
-  "files/samples/studio": [
-    "../../files/samples/studio.js"
+  "files/samples/scripts": [
+    "../../files/samples/scripts.js"
   ],
   "files/samples/pptx": [
     "../../files/samples/pptx.js"

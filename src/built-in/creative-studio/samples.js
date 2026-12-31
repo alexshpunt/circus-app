@@ -1,4 +1,4 @@
-// Works for the prototype, which has no studio. Their scripts are in files/samples/studio.js.
+// Works for the prototype, which has no studio. Their scripts are in files/samples/scripts.js.
 const works = [
   ['anim','parcel-drop','assets/animations/parcel-drop.js'],
   ['anim','onboarding/first-order-welcome-with-confetti','assets/animations/onboarding/first-order-welcome-with-confetti.js'],

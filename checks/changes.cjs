@@ -51,7 +51,7 @@ async function main() {
     await row('store.js').click();
     assert(await tree.isHidden(),'A choice closes the floating tree');
     assert.equal(await cards(),'store.js');
-    assert.equal(await toggle.innerText(),'5 of 6');
+    assert.equal(await at('#docChanges .files-count').innerText(),'5 of 6');
     assert.equal(await at('.files-total').innerText(),'+9');
     assert.equal(await place(),before,'The other controls keep their place');
     await shot('one-file');
@@ -59,14 +59,14 @@ async function main() {
     await row('All files').click();
     assert.equal(await cards(),all);
     assert((await topOf('store.js')) <= 8);
-    assert.equal(await toggle.innerText(),'6 files');
+    assert.equal(await at('#docChanges .files-count').innerText(),'6 files');
     // Escape and a press outside close it too.
     await toggle.click();
     assert.equal(await currentRow(),'store.js');
     await page.keyboard.press('Escape');
     assert(await tree.isHidden() && await at('#docChanges .files-toggle:focus').count());
     await toggle.click();
-    await at('.diff-page').click({position:{x:460,y:300}});
+    await at('.diff-page').click({position:{x:40,y:300}});
     assert(await tree.isHidden());
 
     await at('#expandPanel').click();
@@ -135,7 +135,7 @@ async function main() {
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await openChanges();
   assert.equal(await at('.changed-file').count(),6);
-  assert.equal(await at('#docChanges .files-toggle').innerText(),'6 files');
+  assert.equal(await at('#docChanges .files-count').innerText(),'6 files');
   assert.match(await at('.files-total').innerText(),/^\+\d+ −\d+$/);
   await checkTree();
   assert.match(await file('store.js').locator('summary').innerText(),/New/);

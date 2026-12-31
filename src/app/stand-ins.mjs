@@ -1,7 +1,7 @@
 // The app and the prototype are built from the same files. The prototype also has samples and views that only simulate
 // their work. The app gets these texts in their place: a path from src/ and what the file is there, as text or as another
 // file of src/. A path without a line here goes into both. When a view gets real content, delete its line.
-const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js','files/samples/studio.js',
+const empty = ['steps/example.js','files/sheet-sample.js','files/samples/docx.js','files/samples/pptx.js','files/samples/pdf.js','files/samples/scripts.js',
   'review/photo-walk.js','document-review/sound-sample.js','document-review/model-sample.js','document-review/film-sample.js',
   'document-review/pricing.css','built-in/browser/pages.js','built-in/browser/sample-history.js',
   'review/bar.css','review/bar.html','terminal-samples/ansi.js','terminal-samples/programs.js','terminal-samples/shell.js',

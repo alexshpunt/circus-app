@@ -9,7 +9,7 @@ module.exports = picture => [
     '> A second request with the same key returns the first payment. The buyer never pays twice.','','See [the payment notes](docs/payments.md) for timeouts and retries.')},
   {path:'package.json',text:text('{','  "name": "lantern-checkout",','  "version": "2.4.0",','  "type": "module",','  "scripts": {','    "start": "node src/server.js",','    "test": "node --test"','  },','  "dependencies": {','    "fastify": "^5.2.0"','  }','}')},
   ...changes.map(({path,after}) => ({path,text:after})),
-  ...require('files/samples/studio'),
+  ...require('files/samples/scripts'),
   {path:'docs/provider-agreement.docx',unit:'Page',pages:require('files/samples/docx')},
   {path:'docs/refund-policy.pdf',unit:'Page',pages:require('files/samples/pdf')},
   {path:'docs/checkout-review.pptx',unit:'Slide',pages:require('files/samples/pptx')},
