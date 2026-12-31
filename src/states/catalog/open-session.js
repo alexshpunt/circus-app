@@ -1,6 +1,6 @@
 const {row,core,LONG} = require('sidebar'),{chat,newChat,minutesAgo,said} = require('world');
 const NAMES = ['Faster start page','Photos of each cake','Refund of a double order','Prices for the winter','Move to the new bank'];
-const list = (names = NAMES) => ({method}) => method === 'session/list' ? {result:{sessions:names.map((title, n) => ({sessionId:'s' + n,title,cwd:'/home/ada',updatedAt:minutesAgo(40 * 5 ** n)}))}} : undefined;
+const list = (names = NAMES) => ({method}) => method === 'session/list' ? {result:{sessions:names.map((title, n) => ({sessionId:'s' + n,title,cwd:'/home/ada',updatedAt:minutesAgo(40 * 5 ** Math.min(n,5))}))}} : undefined;
 const talks = w => ({...w.talks(),s0:[said(41,true,'The start page is slow.'),said(40,false,'The photos are too large. Smaller ones load in half of the time.')]});
 /** The new chat with the list open. last: what the user does then. */
 const open = (name, host, last, more) => ({name,world:w => ({selected:'new',talks:talks(w),host:{answerCore:core(),...host},...more?.()}),async open(stage) {
