@@ -78,6 +78,18 @@ The agents store in Circus Core what a later chat needs, with `hc memory` and wi
 - **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
 - **An older Circus Core has no memory.** Then only the tab says so.
 
+### MCP servers for the scripts
+
+Each agent has its own settings and its own login for a server, and its scripts can use neither. So Settings → MCP servers has one list for all agents that work with scripts.
+
+- **One login is enough for all agents.** Circus Core keeps it, not the agent. Only the window in which the user starts a login opens its page.
+- **Servers come from the user or from the settings of the agents.** Circus copies the address and never the login, and it does not change those settings. A server that is in the list already shows there as such.
+- **A row tells the state of its server:** the number of the tools, a login that is missing, or the reason of a failure. The button in the row does what helps.
+- **A press on the name opens the details:** the line that tells the agents when to use the server, the secrets and a check box for each tool. A tool that changes data says so.
+- **Scripts do not ask before a call.** The page says this below the list, because the check boxes are the only limit.
+- **Undo takes the place of a removed server.** It brings back the login too.
+- **An older Circus Core has no list.** Then only the page says so.
+
 ### Settings of one chat
 
 The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.

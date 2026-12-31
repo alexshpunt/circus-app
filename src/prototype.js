@@ -14,7 +14,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('agents/setup-styles')+require('chat-options').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('agents/setup-styles')+require('chat-options').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -31,10 +31,19 @@ const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
 const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,esc,toast});
+const mcpSamples=!host.agents&&(parent.runner.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
+const mcpServers=require('mcp/client')(mcpSamples||{
+  ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='mcp')run()}),
+  // The login needs the browser that knows the user.
+  openPage:url=>require('links/index').open(url,true)
+});
+mcpServers.watch(()=>appSettings.paint());
+window.addEventListener('pagehide',mcpServers.stop);
 const appSettings=require('settings/index')({
   pages:windowPages,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.open('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
+    require('mcp/settings')({servers:mcpServers,scripted:()=>(host.agents?.agents()??HARNESSES[st.machine]).filter(({id})=>settingsSource.settings()?.codemode_agents?.includes(id)).map(({name})=>name),openTools:()=>appSettings.open('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
     require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
