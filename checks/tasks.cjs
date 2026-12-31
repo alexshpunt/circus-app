@@ -28,6 +28,58 @@ const boxOf = place => place.evaluate(element => {
   return {left,middle:top + height / 2};
 });
 
+/** Words, filters and groups: several at once, counts, chips, and what stays. */
+async function filterTasks({page,tab,names,row,card,find}) {
+  const field = tab.getByLabel('Filter tasks'),options = tab.getByTitle('Choose filters'),count = tab.locator('.tasks-filter [role=status]'),chips = tab.locator('.tasks-chips .minibtn');
+  const pick = name => tab.locator('.find-settings label').filter({hasText:name}),counted = text => count.getByText(text,{exact:true}).waitFor();
+  const group = async name => {
+    await tab.locator('[data-group]').click();
+    await find('.pop .pop-row').filter({hasText:name}).click();
+  };
+  await counted('9 tasks');
+  await field.fill('retry');
+  await counted('1 of 9 tasks');
+  await field.fill('nothing like this');
+  await tab.getByText('No task fits the filter.').waitFor();
+  await tab.getByRole('button',{name:'Show all tasks'}).click();
+  await counted('9 tasks');
+
+  await options.click();
+  assert.match(await pick('No milestone').innerText(),/4$/);
+  await pick('Checkout 2.4').click();
+  assert.match(await pick('High').innerText(),/1$/,'a count follows the other filters');
+  await pick('High').click();
+  await pick('Medium').click();
+  await counted('3 of 9 tasks');
+  await shot(page,'filter-open');
+  await page.keyboard.press('Escape');
+  assert.equal(await tab.locator('.find-settings').isVisible(),false);
+  assert.deepEqual(await chips.allInnerTexts(),['High priority','Medium priority','Checkout 2.4']);
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await chips.first().click();
+  await counted('2 of 9 tasks');
+  await group('Milestone');
+  assert.deepEqual(await names(),['Checkout 2.4']);
+  await shot(page,'filter');
+
+  // The choice comes back with the view. The task that is open has no field over it.
+  await row('DEV-16').click();
+  await card('Description').waitFor();
+  assert.equal(await field.isVisible(),false);
+  await page.keyboard.press('Escape');
+  await counted('2 of 9 tasks');
+  await tab.getByRole('button',{name:'Clear all'}).click();
+  await counted('9 tasks');
+  assert.deepEqual(await names(),['Checkout 2.4','No milestone','Done']);
+  await group('Priority');
+  assert.deepEqual(await names(),['Urgent','High','Medium','Low','Done']);
+  await field.fill('kitchen');
+  await field.press('Escape');
+  await counted('9 tasks');
+  await group('Status');
+  assert.deepEqual(await names(),['In progress','Next','Backlog','Done']);
+}
+
 async function checkPrototype(page) {
   const app = appOf(page),tree = app.locator('#projects'),find = selector => app.locator(selector);
   const tab = find('.tasks-view'),card = name => tab.locator('.fold-card').filter({has:page.locator('.card-name').getByText(name,{exact:true})});
@@ -68,7 +120,7 @@ async function checkPrototype(page) {
   await card('Log').waitFor();
   assert.deepEqual(await names(),['Description','State','To-do','Findings','Deviations','Verification','Linked tasks','Log']);
   assert.equal(await tab.locator('.fold-card:not([open])').count(),0);
-  assert.equal(await tab.locator('input,textarea,select').count(),0,'the tab has no fields');
+  assert.equal(await tab.locator('input,textarea,select').filter({visible:true}).count(),0,'a task has no fields');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   // The finished steps are one line here too, and it stays open after a change of the task.
   const fold = card('To-do').locator('.steps-done>summary'),finished = card('To-do').locator('.is-done');
@@ -99,6 +151,8 @@ async function checkPrototype(page) {
   await page.keyboard.press('Escape');
   await row('DEV-15').waitFor();
   assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
+
+  await filterTasks({page,tab,names,row,card,find});
 
   // A change of an agent keeps the focus, also when the row moves to another group.
   await change('DEV-15',{status:'backlog',title:'Retries for slow connections'});

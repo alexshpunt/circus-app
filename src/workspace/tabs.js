@@ -38,6 +38,7 @@ function paintStrips(panes) {
 function tellWidth(strip, id) {
   const page = shell.ready(id) && shell.frame(id)?.contentDocument;
   if (!page) return;
+  page.body.classList.toggle('several-chats',strip.children.length > 1);
   const {maxWidth} = strip.style;
   strip.hidden = false;
   strip.style.maxWidth = 'none';
