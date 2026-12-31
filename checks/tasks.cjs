@@ -135,6 +135,86 @@ async function checkPrototype(page) {
   await head.filter({hasText:'1 of 3'}).waitFor();
 }
 
+/** The row above the message field names the task of its steps and opens it. */
+async function checkRow(page) {
+  const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),row = find('#plans .field-row'),task = row.locator('.plan-task');
+  const change = (number, facts) => page.evaluate(([number,facts]) => window.runner.sampleTasks.changed(number,facts),[number,facts]);
+  const open = async name => {
+    await tree.locator('.row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})}).first().locator('.primary').click();
+    await find('#paneTitle').filter({hasText:name}).waitFor();
+  };
+  const even = async () => assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  const titled = words => tab.locator('.task-title').filter({hasText:words}).waitFor();
+  await tree.waitFor();
+  await open('Backend');
+
+  // The panel is closed, and the press opens only the task and not the steps.
+  await task.filter({hasText:'DEV-14'}).waitFor();
+  assert.equal(await task.innerText().then(text => text.replace(/\s+/g,' ')),'DEV-14 A retry never charges a card twice');
+  const [number,title] = await task.locator('span:not(.ico)').evaluateAll(all => all.map(part => {
+    const range = document.createRange();
+    range.selectNodeContents(part);
+    return {left:part.getBoundingClientRect().left,right:range.getBoundingClientRect().right};
+  }));
+  assert.ok(title.left - number.right <= 8,'the title stands next to the number');
+  await even();
+  await shot(page,'row');
+  await task.click();
+  await titled('A retry never charges');
+  assert.equal(await row.evaluate(({open}) => open),false);
+  await even();
+  await shot(page,'row-narrow');
+  // The panel shows something else.
+  await tab.getByRole('radio',{name:'All tasks'}).click();
+  await task.focus();
+  await page.keyboard.press('Enter');
+  await titled('A retry never charges');
+
+  // A task without steps keeps the row, and the focus stays when the first step comes.
+  const {todo} = await page.evaluate(() => window.runner.sampleTasks.tasks.find(({number}) => number === 'DEV-14'));
+  await task.focus();
+  await change('DEV-14',{todo:[]});
+  await row.filter({hasText:'No steps yet'}).waitFor();
+  await even();
+  await shot(page,'row-empty');
+  assert.equal(await task.evaluate(button => button === document.activeElement),true);
+  await change('DEV-14',{todo});
+  await row.filter({hasText:'4 of 6'}).waitFor();
+  assert.equal(await task.evaluate(button => button === document.activeElement),true);
+
+  // A helper has the task of its owner until it has one of its own.
+  await tree.locator('.fold[title*="helpers of Backend"]').click();
+  await open('Retry tests');
+  await task.filter({hasText:'Owner’s'}).filter({hasText:'DEV-14'}).waitFor();
+  await row.filter({hasText:'No steps yet'}).waitFor();
+  await even();
+  await shot(page,'row-helper');
+  await task.click();
+  await titled('A retry never charges');
+  await change('DEV-17',{status:'working',chat:{name:'Retry tests',agent:'codex',session:'Retry tests'}});
+  await task.filter({hasText:'DEV-17'}).waitFor();
+  assert.equal(await task.getByText('Owner’s').count(),0);
+
+  // Without a task the steps belong to the chat. They go with it into the task that it takes, and the row never loses them.
+  await open('Website');
+  await row.filter({hasText:'Only this chat'}).filter({hasText:'1 of 3'}).waitFor();
+  assert.equal(await task.count(),0);
+  await even();
+  await shot(page,'row-own');
+  await row.evaluate(row => {
+    window.shownRows = [];
+    new MutationObserver(() => window.shownRows.push(document.querySelector('#plans').innerText.replace(/\s+/g,' '))).observe(row.parentElement,{childList:true,subtree:true,characterData:true});
+  });
+  await page.evaluate(() => {
+    const samples = window.runner.sampleTasks,todo = samples.own.Website;
+    samples.own.Website = [];
+    samples.changed('DEV-11',{status:'working',todo,chat:{name:'Website',agent:'codex',session:'Website'}});
+  });
+  await task.filter({hasText:'DEV-11'}).waitFor();
+  assert.equal(await row.getByText('Only this chat').count(),0);
+  assert.ok((await row.evaluate(() => window.shownRows)).every(text => text.includes('1 of 3')),'the steps stay in view');
+}
+
 /** A press starts a chat on a free task, and the task can become free again. */
 async function checkStart(page) {
   const app = appOf(page),find = selector => app.locator(selector),tree = find('#projects'),tab = find('.tasks-view'),title = find('#paneTitle');
@@ -313,7 +393,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
+    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkRow,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       // A page that checkApp removed can end a drawing, and its icons do not move any more.

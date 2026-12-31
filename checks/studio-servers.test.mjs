@@ -51,16 +51,18 @@ test('the works of each kind of project, by the folders of the sidebar',async t 
     'anim/package.json':project('anim','animations'),'anim/animations/idle.js':'','anim/animations/steps/walk.js':'','anim/animations/note.md':'',
     'model/package.json':project('3d','scenes'),'model/scenes/figure.js':'','model/scenes/figure/head.js':'',
     'picture/package.json':project('2d','scenes'),'picture/scenes/night/tower/scene.js':'','picture/scenes/night/tower/sky.js':'',
+    'motion/package.json':project('motion','animations'),'motion/animations/sky/flight.js':'',
     'shop/package.json':'{"name":"shop"}','broken/package.json':'{'
   });
-  const {address} = await start('assets','~/anim','~/anim/animations','~/model','~/picture','~/shop','~/broken');
+  const {address} = await start('assets','~/anim','~/anim/animations','~/model','~/picture','~/motion','~/shop','~/broken');
   const next = await listen(t,address),{projects,files} = await next();
-  assert.deepEqual(projects,{'~/anim':'~/anim','~/anim/animations':'~/anim','~/model':'~/model','~/picture':'~/picture'});
+  assert.deepEqual(projects,{'~/anim':'~/anim','~/anim/animations':'~/anim','~/model':'~/model','~/picture':'~/picture','~/motion':'~/motion'});
   assert.deepEqual(files.map(({tool,name,path,folders}) => [tool,name,path,folders]),[
     ['anim','idle','~/anim/animations/idle.js',[]],
     ['anim','walk','~/anim/animations/steps/walk.js',['~/anim/animations/steps']],
     ['3d','figure','~/model/scenes/figure.js',[]],
-    ['2d','night/tower','~/picture/scenes/night/tower/scene.js',['~/picture/scenes/night']]
+    ['2d','night/tower','~/picture/scenes/night/tower/scene.js',['~/picture/scenes/night']],
+    ['motion','sky/flight','~/motion/animations/sky/flight.js',['~/motion/animations/sky']]
   ]);
   assert.deepEqual(files[2].files,['~/model/scenes/figure.js','~/model/scenes/figure/head.js']);
 
