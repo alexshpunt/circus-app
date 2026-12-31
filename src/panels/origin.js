@@ -40,7 +40,7 @@ const css=`
 .tabbed #chatOrigin:not([hidden])+#paneTitle {flex:1 1 var(--chats-width,0)}
 /* Several tabs stay in place when another one of them comes to the front, so the names stand after them. */
 .several-chats #chatOrigin {margin:0}
-.several-chats #chatOrigin:not([hidden])+#paneTitle {order:-1;margin-left:0}
+.several-chats #chatOrigin:not([hidden])+#paneTitle {order:-1;margin-left:-7px}
 .several-chats #chatOrigin>span:last-child:not(.is-copy) {display:none}
 :is(#giveBack,#restoreChat) {flex:none;height:32px;min-height:0;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
 #giveBack:disabled {opacity:.5;cursor:default}
