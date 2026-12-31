@@ -64,7 +64,15 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     const agent = now();
     // The agents that work can end while the question is open.
     if (asks && !(agent.isIn && working(id).length)) asks = false;
-    if (!finish && (agent.loginStep || asks)) finish = settingsStep(box,asks ? 'Log out' : 'Log in',asks ? acts.stay : () => source.login(id));
+    if (!finish && (agent.loginStep || asks)) {
+      // The card replaces its button. Look up the new one on the way back.
+      const action = asks ? 'logout' : agent.loginStep === 'key' ? 'key' : 'login';
+      finish = settingsStep(box,asks ? 'Log out' : 'Log in',() => {
+        if (action === 'logout') acts.stay();
+        else source.login(id);
+        box.querySelector(`[data-do=${action}]`)?.focus({preventScroll:true});
+      });
+    }
     const html = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
       <p>Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
     if (html === shown) return;

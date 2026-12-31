@@ -410,7 +410,7 @@ function fitDraftToColumns(){
 function reserveDraftSpace(){
   if(document.body.matches('.home,.editing'))return;
   const stack=document.querySelector('.compose-stack');
-  const clown=restarting.view,height=stack.offsetHeight+$('status').offsetHeight+clown.offsetHeight;
+  const clown=restarting.view.hidden&&clownChat?.view.dataset.place==='field'?clownChat.view:restarting.view,height=stack.offsetHeight+$('status').offsetHeight+clown.offsetHeight;
   const main=$('main');
   const plus=$('attach').getBoundingClientRect();
   const edge=!clown.hidden ? clown.getBoundingClientRect().top : plus.height ? plus.top+plus.height/2 : $('composer').getBoundingClientRect().top;
@@ -423,6 +423,18 @@ const dockObserver=new ResizeObserver(reserveDraftSpace);
 dockObserver.observe(document.querySelector('.compose-stack'));
 dockObserver.observe($('status'));
 dockObserver.observe($('attach'));
+let clownChat;
+function paintClown(){
+  if(!st.clown)return;
+  clownChat??=createClownChat();
+  // An extension and the checks move the figure too. The first paint can be before the page has its parts.
+  if(window.demo)window.demo.clownFigure=clownChat;
+  clownChat.paint({turn:turns.at(-1),isRunning:st.running,isFailed:launch?.phase==='failed',isHome:home});
+}
+function createClownChat(){
+  return require('clown-figure/chat')({parts:{main:$('main'),chat:$('chat'),stack:document.querySelector('.compose-stack')},
+    look:()=>window.demo?.projects?.clownLook(st.clown),isOn:()=>window.demo?.projects?.clownFigure()!=='off',changed:()=>reserveDraftSpace()});
+}
 function renderQueue(){
   queueList??=createQueueList();
   queueList.paint();
@@ -484,6 +496,7 @@ function renderTurn(x,i){
 function renderProgress(turn){
   if(turn!==turns.at(-1))return;
   renderTurn(turn,turns.length-1);
+  paintClown();
   followColumns();
 }
 function render(keepScroll){
@@ -524,6 +537,7 @@ function renderComposer() {
   document.body.classList.toggle('asleep',agentTurn.asleep() || home);
   agentTurn.paint();
   followTries();
+  paintClown();
   renderQueue();
   renderSuggestions();
 }

@@ -42,7 +42,7 @@ const appSettings=require('settings/index')({
     require('settings/codemode')({source:settingsSource,agents:()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)})),stepHtml:callHtml,harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects)]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);

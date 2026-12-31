@@ -43,6 +43,25 @@ test('deletes nothing that an agent changed meanwhile',async () => {
   await assert.rejects(client.remove(old),/An agent changed this record first/);
   assert.equal(client.get(1).summary,'Newer');
 });
+test('a change waits for its new state, also when a later read overtakes its own',async () => {
+  const core = createSamples(session => ({agent:'pi',session})),waiting = [];
+  let isHeld = false;
+  const client = createClient({watch() {},ask(request) {
+    return isHeld && request.method === 'GET' ? new Promise(resolve => waiting.push(() => resolve(core.ask(request)))) : core.ask(request);
+  }});
+  await settle();
+  isHeld = true;
+  let isDone = false;
+  const removal = client.remove(client.get(9)).then(() => isDone = true);
+  await settle();
+  const later = client.read();
+  for (const answer of waiting.splice(0,2)) answer();
+  await settle();
+  assert.equal(isDone,false);
+  for (const answer of waiting.splice(0)) answer();
+  await Promise.all([removal,later]);
+  assert.equal(client.get(9).is_deleted,true);
+});
 test('names the place of a record whose catalog was never here',async () => {
   const now = {catalog:'k',name:'Old',is_deleted:true};
   const client = createClient({watch() {},ask:async ({path}) => ({status:200,body:path === '/memory' ? {catalogs:[],records:[]} : [{number:1,version:3,what:'deleted',by:null,now,before:null,place:{project:'p',clown:null,catalog:'Jokes'}}]})});

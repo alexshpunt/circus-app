@@ -2,10 +2,12 @@
 // A chat keeps its harness mark and a neutral card until the user picks its own.
 // The icon is a name from icon-library.js, or an uploaded image as a data URL.
 // The color is a project color name or '#rrggbb'.
-function chatIcon({appearance,harness}) {
+function chatIcon({appearance,harness,clown}) {
   const icon = knownIcon(appearance?.icon);
   if (!icon) return harnessIcon(harness);
-  return `<img class="harness" draggable="false" alt="" src="${libraryIcons.get(icon) ?? icon}">`;
+  const picture = libraryIcons.get(icon) ?? icon;
+  // A clown wears its eyes, nose and hat also on a picture of the user.
+  return `<img class="harness" draggable="false" alt="" src="${clown ? clownFaces.maskOf(picture,appearance.color) : picture}">`;
 }
 // Lay the color over the card and the chat header, so every state keeps its own background.
 function chatTint(color) {

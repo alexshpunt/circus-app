@@ -29,6 +29,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
       values:['line','stack'],get:sidebar.helperLook,set:sidebar.setHelperLook},
     {name:'sidebar.projects',title:'Projects in the sidebar',about:'How a folded project looks: line shows its active chats in a second line, name shows only its name.',
       values:['line','name'],get:sidebar.projectLook,set:sidebar.setProjectLook},
+    {name:'clown.figure',title:'Moving figure of a clown',about:'A clown stands in its chat as a moving figure and shows what it does.',values:['on','off'],get:sidebar.clownFigure,set:sidebar.setClownFigure},
     ...Object.entries(QUESTIONS).map(([key,[title]]) => toggle({name:'ask.' + key.replace(/[A-Z]/g,letter => '-' + letter.toLowerCase()),title,about:title + '. Off: Circus acts at once.',
       get:() => sidebar.asks(key),set:value => sidebar.setAsks(key,value)})),
     width('alone','Width of the text','The width of the text in a chat without its side panel.'),
@@ -42,7 +43,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
       get:() => known().provider_limits,set:value => change(settings => {settings.provider_limits = value})})],
     // Without a model that picks the records there is nothing to turn on.
     // No state: the list is for `hc settings`, and the page of the memory shows the switch.
-    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message. Off: no message goes to it, and an agent finds records only with hc memory. A chat can have its own choice.',
+    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message of the user, but not for those of agents. Off: no message goes to it, and an agent finds records only with hc memory. A chat can have its own choice.',
       get:() => known().memory_recall,set:value => change(settings => {settings.memory_recall = value})})],
     ...extensions().map(({name,title}) => toggle({name:'extension.' + name,title:`Extension ${title}`,about:`The extension ${title}, in all chats.`,
       get:() => switches.isOn(name),set:value => switches.set(name,value)}))

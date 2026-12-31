@@ -167,6 +167,26 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
+  async 'a clown moves its figure with a command'({page,app,chat,model,hc,hcIn}) {
+    model.answer('Count the mugs','There are twelve mugs.');
+    const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
+    await panel.locator('.group').hover();
+    await panel.getByRole('button',{name:'New clown',exact:true}).click();
+    await dialog.locator('#new-name').fill('Pip');
+    await dialog.locator('.clown-agents label',{has:page.locator('[value=pi]')}).click();
+    await dialog.locator('#new-task').fill('Count the mugs');
+    await dialog.getByRole('button',{name:'Create'}).click();
+    await chat.answered('There are twelve mugs.');
+    const {terminals} = await hc('ls'),{address} = terminals.find(({agent}) => agent === 'pi'),pose = name => app.locator(`.clown-figure[data-pose=${name}]`);
+    await pose('rest').waitFor();
+    const move = () => hcIn(address,'clown','move','bow').catch(() => {});
+    // The core can learn some moments after the first answer whose chat this is.
+    for (let tries = 1; !await move() && tries < 6; tries++) await page.waitForTimeout(500);
+    await pose('bow').waitFor();
+    await pose('rest').waitFor();
+    await assert.rejects(hcIn(address,'clown','move','fly'),/bow, juggle, glad/);
+  },
+
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {
     const speech = await startSpeech();
     try {
@@ -528,6 +548,8 @@ const scenarios = {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
     const tree = app.locator('#projects'),tab = app.locator('.tasks-view');
+    // The clown of Circus comes from the core a little later and moves the list down, away from the pointer.
+    await tree.locator('#clowns').waitFor();
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');

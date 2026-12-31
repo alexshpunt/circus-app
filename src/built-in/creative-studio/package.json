@@ -14,8 +14,8 @@
     },
     "packages": {
       "studio": {
-        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.2.0/creative-studio-0.2.0.tar.gz",
-        "sha256": "364f13a4afafd67b5a2bc77cb450200c42ccda3bf8d20daa53f28c141a68a939"
+        "url": "https://github.com/alexshpunt/creative-studio/releases/download/v0.3.1/creative-studio-0.3.1.tar.gz",
+        "sha256": "a18a1e931a16f22dbc6bee14ead6b5ac16fc5a5a6e13dfe84e77e836850bfab3"
       }
     },
     "instructions": [
@@ -25,6 +25,7 @@
       "- A 3D model or a 3D scene: `{studio}/skills/model-3d/SKILL.md`",
       "- A drawn or painted picture, an illustration or a background: `{studio}/skills/paint-2d/SKILL.md`",
       "- Music or a sound effect: `{studio}/skills/make-sound/SKILL.md`",
+      "Build a new animation as a scene with stable layer IDs, named objects and motion tracks. Give each custom track a stable ID unique within its layer. For example, two planes need separate layer IDs, but each can have a track called `flight`. Use the times from the script, not guesses from frames.",
       "If the work needs a tool that the studio lacks, follow `{studio}/skills/extend-creative-studio/SKILL.md` without a separate request. After the studio release, update the package and instructions in `src/built-in/creative-studio/package.json` of circus-app and register any new kind in the extension.",
       "If the project with the work is in the folder of this chat or in a subfolder of it, Circus starts the viewer itself, and the user finds the work in Files of this chat, with the button Assets. Then do not start it. In another folder start it as the skill says."
     ]

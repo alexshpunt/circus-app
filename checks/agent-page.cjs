@@ -96,6 +96,7 @@ const {agent_options:_,...OLD} = NEW;
   await busy.shot('asks');
   await busy.app.locator('#settings .page-back').click();
   await busy.says('Logged in','ada@example.com');
+  await busy.box.locator('[data-do=logout]:focus').waitFor();
   assert.equal(await busy.page.evaluate(() => window.loginStatus.state),'authenticated');
   await busy.button('Log out').click();
   await busy.box.getByRole('alertdialog').getByRole('button',{name:'Log out',exact:true}).click();
@@ -126,6 +127,17 @@ const {agent_options:_,...OLD} = NEW;
     await agent.click();
     if (width > 1000) {
       await out.app.locator('.back').click();
+      await agent.click();
+      // The list and the agent page share the login. Esc also works with a key in the list.
+      await out.button('Use an API key…').click();
+      await out.app.locator('#sections').getByRole('button',{name:'All agents'}).click();
+      const key = out.app.locator('.setup-rows .login-card input:visible');
+      await key.fill(KEY);
+      await key.press('Escape');
+      await key.waitFor({state:'detached'});
+      assert.deepEqual(errors,[]);
+      await out.app.locator('[data-setup=login]:focus').waitFor();
+      assert.equal(await head.locator('.breadcrumbs').isVisible(),false);
       await agent.click();
     }
     await out.shot('out');

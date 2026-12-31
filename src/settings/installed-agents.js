@@ -31,7 +31,10 @@ module.exports = function createAgentsSettings({source,settingsStep,...parts}) {
     if (active === last) return;
     finish?.();
     active = last;
-    finish = last && settingsStep(box,'Log in to ' + logins.get(last),() => source.login(last));
+    finish = last && settingsStep(box,'Log in to ' + logins.get(last),() => {
+      source.login(last);
+      list.rowOf(last)?.querySelector('[data-setup=login]')?.focus({preventScroll:true});
+    });
   }
   return {id:'agents',group:'Agents',name:'All agents',icon:'Apps',box,paint,known:() => true};
 };
