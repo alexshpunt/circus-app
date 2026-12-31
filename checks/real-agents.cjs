@@ -516,7 +516,10 @@ const scenarios = {
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
-    await chat.send('How many mugs?');
+    // A new chat has another field than one with messages.
+    await app.getByText('Write a message…').first().click();
+    await page.keyboard.type('How many mugs?');
+    await page.keyboard.press('Enter');
     await chat.answered('There are twelve mugs.');
     const number = await untilThere(async () => (await hc('tasks','new','Count the plates','--project','Garden')).number);
     await tree.locator('.row',{hasText:'Garden'}).first().click({button:'right'});
