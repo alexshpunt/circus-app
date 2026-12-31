@@ -199,7 +199,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
   }
   const edges = all => ({left:Math.min(...all.map(({toX}) => toX)),top:Math.min(...all.map(({toY}) => toY)),right:Math.max(...all.map(({toX,width}) => toX + width)),bottom:Math.max(...all.map(({toY,height}) => toY + height))});
   function fit(all = [...nodes.values()], least = ZOOM.min) {
-    if (!all.length) return;
+    if (!all.length) return void (look.camera = {x:0,y:0,zoom:1});
     const {left,top,right,bottom} = edges(all),width = view.clientWidth - 32,height = view.clientHeight - TOP - 16;
     const zoom = Math.max(Math.min(width / (right - left),height / (bottom - top),1),least),isWide = (right - left) * zoom > width,isHigh = (bottom - top) * zoom > height;
     look.camera = {zoom,x:isWide ? left - 16 / zoom : (left + right) / 2 - view.clientWidth / 2 / zoom,y:isHigh ? top - TOP / zoom : (top + bottom) / 2 - (TOP + height / 2) / zoom};
@@ -322,7 +322,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
       const before = old.get(node.key),parent = [...nodes.values()].find(({inside}) => inside.includes(node)),start = before ?? old.get(parent?.key);
       Object.assign(node,start ? {x:start.x,y:start.y} : {x:node.toX,y:node.toY});
     }
-    if (!look.camera) fit(undefined,.7);
+    if (!look.camera || !old.size) fit(undefined,.7);
     else if (still) {
       const now = nodes.get(still.key);
       look.camera = {...look.camera,x:look.camera.x + now.toX - still.x,y:look.camera.y + now.toY - still.y};
