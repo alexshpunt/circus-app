@@ -226,6 +226,7 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     on('zoom-all',() => zoomTo(1));
     on('zoom-in',() => zoomTo(look.camera.zoom * 1.25));
     tools.querySelector('[data-key=tidy]').hidden = !moved.size;
+    tools.querySelector('.graph-zoom').hidden = !nodes.size;
     return tools;
   }
 

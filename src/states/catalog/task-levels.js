@@ -46,6 +46,9 @@ module.exports = {place:'Milestones and epics',states:[
   levels('search names the epic','all',({type}) => type('.tasks-view .tasks-filter input','bad connection')),
   levels('the graph','graph'),
   levels('an epic of the graph is open','graph',stage => stage.key('ArrowRight',card('SHOP-10'))),
+  levels('an epic of the graph is closed again','graph',async ({key}) => {
+    for (const arrow of ['ArrowRight','ArrowLeft']) await key(arrow,card('SHOP-10'));
+  }),
   levels('tasks without an epic are open in the graph','graph',press('row-loose-none'),{tasks:[...TASKS,...['8','9','11'].map(number => task('SHOP-' + number,'Pack order ' + number,'next'))]}),
   levels('only what waits in the graph','graph',press('linked'),{tasks:TASKS.map(one => one.number === 'SHOP-7' ? {...one,waits_for:['SHOP-4']} : one)}),
   levels('nothing waits in the graph','graph',press('linked'),{tasks:withoutLinks}),

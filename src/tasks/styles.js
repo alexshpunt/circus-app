@@ -132,7 +132,7 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .graph-tools .minibtn {background-color:var(--panel,var(--bg))}
 .graph-tools [aria-pressed=true] {background:var(--chosen,color-mix(in srgb,var(--accent) 18%,transparent));font-weight:600}
 .graph-tools .count {color:var(--ink-secondary)}
-.graph-zoom {display:flex;gap:4px;margin-left:auto}
+.graph-zoom:not([hidden]) {display:flex;gap:4px;margin-left:auto}
 .graph-line {display:grid;grid-template-columns:minmax(0,1fr);position:absolute;top:0;left:0;width:216px}
 .graph-line.is-held {z-index:3}
 .graph-line.is-held>.graph-task {box-shadow:0 0 0 1.5px var(--accent),0 10px 24px rgb(0 0 0/.18)}
@@ -166,7 +166,9 @@ module.exports = require('cards').css + require('chat-button').css + require('fi
 .graph-wire.lit {stroke:var(--accent);stroke-width:2.5}
 .graph-tip.lit {fill:var(--accent)}
 .graph-sheet.dims .graph-task:not(.lit) {opacity:.45}
-.graph-sheet.dims :is(.graph-wire,.graph-tip):not(.lit) {opacity:.2}
+.graph-sheet.dims :is(.graph-wire,.graph-tip,.graph-belongs):not(.lit) {opacity:.2}
+/* The words stand on the sheet and not under the buttons. */
+.graph-view>.tasks-empty {position:absolute;inset:48px 16px auto;pointer-events:none}
 @container (max-width:380px) {
   .graph-tools .count {display:none}
 }
