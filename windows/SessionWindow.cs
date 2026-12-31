@@ -162,11 +162,11 @@ internal sealed class SessionWindow : WindowFrame
         pages!.CloseAll();
         passwords!.ForgetFile();
         locks.Dispose();
-        // The prototype simulates the agents and what else belongs to the user.
+        // The page of the prototype plays the agents and what else belongs to the user, see docs/states.md.
         var isReal = !Edition.Current.IsPrototype;
         Post(new
         {
-            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal, isPrototype = !isReal,
+            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
             pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;

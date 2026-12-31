@@ -3,6 +3,8 @@ const {all} = require('catalog');
 const KEPT = 'states.open',FOLDED = 'states.folded';
 const at = id => document.getElementById(id),pageOfApp = JSON.parse(at('app').textContent),player = JSON.parse(at('player').textContent);
 const bridge = window.chrome?.webview;
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('icon-button').css + require('find-field')}));
+at('search').insertAdjacentHTML('beforebegin',require('find-icons').panel);
 let current,address;
 
 const escaped = text => text.replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
@@ -34,6 +36,7 @@ function fold(isFolded) {
   document.body.classList.toggle('folded',isFolded);
   localStorage.setItem(FOLDED,isFolded);
   at('fold').title = isFolded ? 'Show the states' : 'Hide the states';
+  at('fold').setAttribute('aria-label',at('fold').title);
   at('fold').setAttribute('aria-expanded',String(!isFolded));
 }
 function move(by) {

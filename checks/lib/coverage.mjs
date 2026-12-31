@@ -72,13 +72,17 @@ function withoutState(text) {
 }
 
 const isCode = line => line.trim() && !/^\s*(?:\/\/|\/?\*)/.test(line);
-/** Where each line of the file begins in the text, or -1. undefined when the file is not there. */
-function placesOf(lines, text) {
+/**
+ * Where each line of the file begins in the text, or -1. undefined when the file is not there. A page can also hold a file in
+ * a string, with \n and not with an end of the line. Such a copy runs in another page.
+ */
+function placesOf(lines, code) {
+  const text = code + '\n';
   const known = lines.flatMap((line, index) => isCode(line) && line.trim().length > 12 ? [index] : []),count = lines.filter(isCode).length;
   let best;
   // Two lines together are in few other files. A page can have only a part of a file, such as its style sheet.
   for (let first = 0; first < Math.min(known.length,60) && (!best || best.found < count / 2); first++) {
-    const [line,next] = known.slice(first,first + 2).map(index => lines[index]);
+    const [line,next] = known.slice(first,first + 2).map(index => lines[index] + '\n');
     for (let from = text.indexOf(line); from >= 0; from = text.indexOf(line,from + 1)) {
       const then = next === undefined ? from : text.indexOf(next,from);
       if (then < 0) break;
@@ -95,7 +99,7 @@ function follow(lines, text, first, start) {
   let last = start,found = 0;
   for (let index = first; index < lines.length; index++) {
     if (!isCode(lines[index])) continue;
-    const place = text.indexOf(lines[index],last);
+    const place = text.indexOf(lines[index] + '\n',last);
     // The build puts another text in the place of a line such as /*SLOT*/.
     if (place < 0 || place - last > 4000 && !/\/\*[A-Z_]+\*\//.test(lines.slice(Math.max(0,index - 6),index).join())) continue;
     places[index] = place;

@@ -1,6 +1,8 @@
 // The page of Circus Prototype: the page of the product as it is, with a simulated world around it and the list of all states.
-import {joinModules} from '../modules.mjs';
+import {joinModules,readModules} from '../modules.mjs';
 
+// What the panel of the states takes from the product.
+const SHARED = ['icon-button','find-field','check-rows','find-icons','action-icons'];
 const embedded = value => JSON.stringify(value).replaceAll('<','\\u003c');
 /** The modules of the states. A file of the catalogue is in the list of its index. */
 function modulesOf(read, names) {
@@ -16,7 +18,7 @@ export function assembleStates(read, app) {
     KIT_CSS:read('kit.css'),
     APP:embedded(app),
     PLAYER:embedded(statePlayer(read)),
-    SHELL:'(()=>{const require=' + joinModules(modulesOf(read,['disk','world'])) + ';\n' + read('states/shell.js') + '\n})()'
+    SHELL:'(()=>{const require=' + joinModules([...readModules(read,SHARED),...modulesOf(read,['disk','world'])]) + ';\n' + read('states/shell.js') + '\n})()'
   };
   return read('states/shell.html').replace(/\/\*(KIT_CSS|APP|PLAYER|SHELL)\*\//g,(_,name) => parts[name]);
 }

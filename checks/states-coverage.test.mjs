@@ -38,6 +38,12 @@ test('a file that begins like another one is not mistaken for it',() => {
   assert.deepEqual(ran(one + '\n' + two,"const two3 = 'number 3';").missing(two),[{line:6,text:"const two3 = 'number 3';"}]);
 });
 
+test('a copy of the file in a string did not run',() => {
+  const coverage = ran(CARD,"card.textContent = 'The update did not start';"),holder = `const page = ${JSON.stringify(CARD)};`;
+  coverage.addScripts([{source:holder,functions:[{ranges:[{startOffset:0,endOffset:holder.length,count:1}]}]}]);
+  assert.deepEqual(coverage.missing(CARD).map(({line}) => line),[5]);
+});
+
 test('a file that no page has gives nothing',() => assert.equal(ran('const something = 1;').missing(CARD),undefined));
 
 test('a rule that no element used is missing, but not one for the mouse',() => {
