@@ -132,7 +132,12 @@ let failed;
   const form = ask(chat,NAME),rightOf = async place => {const {x,width} = await place.boundingBox();return Math.round(x + width)};
   assert.equal(await rightOf(form.getByRole('button',{name:'Not needed'})),await rightOf(form.locator('.answer-field')));
   assert.equal(await rightOf(all.last()),await rightOf(form));
-  await ask(chat,NAME).locator('.answer-input').fill('');
+  // The field of an answer grows and shrinks with its words.
+  const field = ask(chat,NAME).locator('.answer-input'),heightOf = async () => (await field.boundingBox()).height,oneLine = await heightOf();
+  await field.fill('Trio\nor Team\nor Pair');
+  assert.ok(await heightOf() > oneLine * 2,'the field did not grow with its lines');
+  await field.fill('');
+  assert.equal(await heightOf(),oneLine);
   await both.waitFor();
   assert.equal(await all.count(),0);
   await keepsAll('#chat');

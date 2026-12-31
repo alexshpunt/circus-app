@@ -6,7 +6,7 @@ module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,c
   const upload = Object.assign(document.createElement('input'),{type:'file',multiple:true,hidden:true});
   const plus = Object.assign(document.createElement('button'),{type:'button',className:'iconbtn attach',title:'Add file',innerHTML:composerIcon('plus')});
   plus.setAttribute('aria-label','Add file');
-  let files = [];
+  let files = [],measured;
   const report = next => {
     files = next;
     changed({text:field.value,files});
@@ -58,10 +58,15 @@ module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,c
     /** files: the references of the attachments. */
     paint({text,files:next,placeholder}) {
       files = next;
+      shelf.paint(files);
       if (field.value !== text) field.value = text;
       field.placeholder = placeholder;
       field.setAttribute('aria-label',placeholder);
-      shelf.paint(files);
+      // To measure the height lays out the whole chat, and a chat can have many fields. So only new words are measured.
+      // The field itself has what the user typed already, so it cannot tell if the words are new.
+      const words = JSON.stringify([text,placeholder]);
+      if (words === measured) return;
+      measured = words;
       autoGrow(field);
     }
   };
