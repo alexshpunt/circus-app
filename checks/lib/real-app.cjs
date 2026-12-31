@@ -167,6 +167,14 @@ async function startApp(browser, settings, other) {
   const {page,app,reload} = first;
   return {
     page,app,model,home,folder,reload,storage:first.storage,
+    /** What Circus Core knows, to tell after a failure what became of the agents and of their entries. */
+    async diagnosis() {
+      const terminals = await run(hc,['ls','--all'],{env}).then(({stdout}) => stdout.trim(),error => error.message);
+      const log = path.join(env.XDG_STATE_HOME,'herdr-core',env.HC_SESSION,'agents.log');
+      let tail;
+      try { tail = readFileSync(log,'utf8').slice(-3000); } catch (error) { tail = error.message; }
+      return `Terminals: ${terminals}\nThe log of the agents:\n${tail}`;
+    },
     /** A second app on this computer. storage: that of an app that ended. */
     async openApp(storage) {
       const other = await openApp(browser,{home,env,storage});

@@ -18,18 +18,21 @@ module.exports = async function playScenarios(browser,scenarios,{name:check,isEr
   const [only] = process.argv.slice(2),failed = [];
   const queue = Object.entries(scenarios).filter(([name]) => !only || name.includes(only));
   async function playOne(name,play) {
-    const errors = [],start = Date.now();
+    const errors = [],warnings = [],start = Date.now();
     let circus;
     try {
       circus = await startApp(browser);
       circus.page.on('pageerror',error => errors.push(error.stack));
-      circus.page.on('console',message => {if (isError(message)) errors.push(message.text())});
+      circus.page.on('console',message => {
+        if (isError(message)) errors.push(message.text());
+        else if (['warning','error'].includes(message.type())) warnings.push(message.text().slice(0,300));
+      });
       await play(circus);
       assert.deepEqual(errors,[]);
       console.log(`${name}: ${((Date.now() - start) / 1000).toFixed(1)}s`);
     } catch (error) {
       failed.push(name);
-      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus?.model.asked)?.slice(0,2000)}\nThe chat shows: ${circus && JSON.stringify(await looksOf(circus))}\n${error.stack}`);
+      console.error(`Failed: ${name}\n${errors.join('\n')}\nThe model got: ${JSON.stringify(circus?.model.asked)?.slice(0,2000)}\nThe chat shows: ${circus && JSON.stringify(await looksOf(circus))}\n${error.stack}\nWarnings of the page: ${JSON.stringify(warnings.slice(-20))}\n${await circus?.diagnosis()}`);
       if (process.env.SHOTS) await circus?.page.screenshot({path:`${process.env.SHOTS}/${check}-${name.replaceAll(' ','-')}.png`}).catch(() => {});
     } finally {
       await circus?.close();
