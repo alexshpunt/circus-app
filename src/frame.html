@@ -36,6 +36,8 @@
 .toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; z-index: 80; display: none; }
 .hello { display:flex; flex-direction:column; align-items:center; min-height:0; text-align:center; }
 .hello .greet { margin:0; font:var(--font-large); }
+#clownWords { max-width:56ch; margin:8px 0 0; color:var(--muted); }
+#clownWords:empty,.of-clown .launcher.place { display:none!important; }
 .circus-stage {
   display:grid; place-items:center; width:244px; height:160px; max-width:100%; min-height:0;
   grid-template: minmax(0,1fr) / minmax(0,1fr); margin-bottom:8px; pointer-events:none;
@@ -215,7 +217,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
   <div class="col" id="chat"></div>
   <div class="divider" id="divider"><button class="iconbtn" id="actToggle" title="Hide Activity (Ctrl+J)"></button></div>
   <div class="col" id="activity"></div>
-  <div class="dockwrap"><div class="hello"><div class="circus-stage"></div><h1 class="greet">Hi! What are we working on?</h1></div><div id="status" hidden></div>
+  <div class="dockwrap"><div class="hello"><div class="circus-stage"></div><h1 class="greet">Hi! What are we working on?</h1><p id="clownWords"></p></div><div id="status" hidden></div>
     <button class="jump" id="jump">Jump to latest</button>
     <div class="compose-stack"><div id="plans"></div><div id="extensionErrors"></div><div id="extensionViews"></div><div id="extensionLines"></div><div id="ask"></div><div class="draft-shell"><section id="shelf" hidden></section><div class="composer" id="composer">
       <input type="file" id="file" hidden multiple>
@@ -573,7 +575,7 @@ const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   shown:open=>chatLook.shown?.(open),
   focus:()=>chatLook.focus?chatLook.focus():$('paneTitle').focus()
 }});
-const showOwner=panels&&require('owner-button').create($('ownerButton'),$('giveBack'),toast);
+const showOwner=panels&&require('origin').create({place:$('chatOrigin'),back:$('giveBack'),header:$('chatHeader'),name:$('paneTitle'),Pop,toast});
 const chatLook={toggle:()=>titleSettings.toggle()};
 const toggleAct=panels?panels.toggle:classicActivity();
 const historyAction=panels?'Show in history':'Go to in Activity';

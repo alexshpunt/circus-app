@@ -38,15 +38,15 @@ async function foldAndOpen(page) {
 
   // The icon opens its helper, and the owner stays folded.
   await icons.first().click();
-  const back = app.locator('#ownerButton');
-  await back.filter({hasText:'Helper of Backend'}).waitFor();
+  const back = app.locator('#chatOrigin button:visible');
+  await back.filter({hasText:/^Backend$/}).waitFor();
   await tree.locator('.dot.on').waitFor();
   assert.equal(await row('Retry tests').count(),0);
   await shot(page,'helper');
   await back.click();
   await tree.locator('.row.topic.current',{hasText:'Backend'}).waitFor();
   await app.locator('#paneTitle',{hasText:'Backend'}).waitFor();
-  assert.ok(await app.locator('#ownerButton').isHidden(),'a chat of the user has no owner');
+  assert.ok(await app.locator('#chatOrigin').isHidden(),'a chat of the user belongs to no other one');
 }
 
 // The settings put the helpers under the card, as a stack.
@@ -227,7 +227,7 @@ async function realHelpers(page) {
   // The user talks with the helper, and gives it back. The first attempt fails.
   await row('Scout').locator('.primary').click();
   const back = app.getByRole('button',{name:'Give back'});
-  await app.locator('#ownerButton',{hasText:'Helper of Owner'}).waitFor();
+  await app.locator('#chatOrigin button:visible',{hasText:'Owner'}).waitFor();
   assert.ok(await back.isHidden(),'nobody took the helper from its owner');
   await page.evaluate(() => follow({scoutWithUser:true}));
   await back.waitFor();
@@ -237,7 +237,7 @@ async function realHelpers(page) {
   await back.click();
   await back.waitFor({state:'hidden'});
   assert.deepEqual(await page.evaluate(() => givenBack),['Scout','Scout']);
-  await app.locator('#ownerButton').click();
+  await app.locator('#chatOrigin button:visible').click();
   await tree.locator('.row.topic.current',{hasText:'Owner'}).waitFor();
   for (const name of ['Scout','Owner']) await tree.getByTitle(`Hide 1 helper of ${name}`).click();
 
@@ -264,6 +264,24 @@ async function savedWithTag(page) {
   await shot(page,'saved-with-tag');
 }
 
+// Two levels stand before the name. Without room the names go into a list, and the name of the chat stays.
+async function wayOfHelper(page, app) {
+  const parts = app.locator('#chatOrigin button:visible'),names = page.locator('.chat-strip:visible'),size = page.viewportSize();
+  await parts.filter({hasText:'Scout'}).waitFor();
+  assert.deepEqual(await parts.allTextContents(),['Owner','Scout']);
+  assert.match(await parts.last().getAttribute('title'),/Scout, the owner of this helper/);
+  await shot(page,'levels');
+  await page.setViewportSize({width:390,height:700});
+  await parts.filter({hasText:'…'}).waitFor();
+  assert.ok(await names.evaluate(({scrollWidth,clientWidth}) => scrollWidth <= clientWidth),'the name of the chat is whole');
+  await parts.first().click();
+  assert.deepEqual((await app.locator('.pop .pop-row:visible').allInnerTexts()).map(text => text.trim()).slice(0,1),['Owner']);
+  await shot(page,'levels-narrow');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize(size);
+  await parts.filter({hasText:'Owner'}).waitFor();
+}
+
 // An agent closes its helpers for good.
 async function closedHelpers(page, {app,tree,row,namesIn}) {
   const current = name => tree.locator('.row.topic.current',{hasText:name}).waitFor();
@@ -276,7 +294,7 @@ async function closedHelpers(page, {app,tree,row,namesIn}) {
   await row('Free').waitFor({state:'detached'});
   await row('Deeper').locator('.primary').click();
   await current('Deeper');
-  await app.locator('#ownerButton',{hasText:'Helper of Scout'}).waitFor();
+  await wayOfHelper(page,app);
   const before = await frames();
   await closeHelpers('Deeper','Free');
   await row('Deeper').waitFor({state:'detached'});

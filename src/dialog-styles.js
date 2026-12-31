@@ -9,7 +9,7 @@ dialog:has(>.prompt)::backdrop {background:#3624091c}
 .prompt :is(p,ul) {margin:0}
 .prompt ul {padding-left:18px}
 .prompt input[type=text] {width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none}
-:is(.prompt .actions,.card-form .actions,.card-actions) {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+:is(.prompt .actions,.card-form .actions,.card-actions) {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .card-actions.card-actions {justify-content:start}
 .card-actions.card-actions[hidden] {display:none}
 .card-actions button {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

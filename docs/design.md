@@ -44,7 +44,7 @@ What the user said stands in italics below the player, because it is a reading o
 ### The plan of the agent
 
 - **The plan stands above the message field and not in the chat.** It changes during the whole work, and in the chat the steps would push it out of view.
-- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens all steps. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
+- **One plan is one row**: the step that runs, a bar and the count of the finished steps. A press opens the steps. The finished ones are one line, such as **12 done**, which opens them, because nobody needs a heap of finished steps in front of the open ones. The tab **Tasks** shows them the same way. A long plan scrolls inside of the row and opens at the step that runs, so the field stays in view.
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
 - **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
@@ -64,9 +64,16 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 - **The chat that works on a task is a button next to it.** A press goes there.
 - **A change of an agent moves nothing under the user.** The focus stays on the same task, also in another group, and the page waits while the user presses a button.
 - **The list has the tasks of the whole project.** A chat in a project inside of another one sees the tasks of the outermost one and of everything in it. A private project inside shares nothing with those around it.
-- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on.
-- **The button in the head gives its room to the name of the chat.** Up to 480 px it is only an icon, and up to 380 px it is not there. The tab Tasks still has the task.
+- **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on. The interval and the last round are the same for all tasks, so they are in **Settings → Linear**. The page is there only while a project has one in Linear.
+- **The task stands only in the row above the message field.** The head of the chat does not repeat it. What is on the screen already is not shown again in another place.
 - **An older Circus Core has no tasks.** Then only the tab says so.
+
+### Where a chat comes from
+
+- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. A press on a name opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
+- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
+- **The name of the chat keeps its room.** The names before it get shorter. Then they go into the list behind **…**, the outermost one first.
+- **The tab Memory has the same breadcrumbs** above a catalog and a record.
 
 ### The memory of the agents
 
@@ -272,7 +279,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
-- The buttons that finish a card, a form or a dialog stand on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
+- The buttons that finish a card, a form or a dialog stand next to each other on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
@@ -480,10 +487,13 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 
 A clown is an agent that stays. It has a name, a folder of its own and one chat, and it takes any work.
 
+- **The clowns stand in a panel like a project,** with the same frame, indent and fold. When it is folded, it shows the clowns that work or need the user, as a folded project shows its chats. It has no menu, and nothing can move into it.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
+- **A new user finds one clown there,** the guide, which knows Circus. [Its definition](../src/clowns/built-in.js) comes with Circus: name, look, task and greeting. The greeting is a fixed text in the empty chat, so it costs nothing until the user writes.
+- **The guide comes once.** The user can put it away with **Archive** and has no Delete for it. **New clown** brings it back with its chat, its name and its look. An update never brings it back and never changes what the user chose.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
 - **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
 - **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.

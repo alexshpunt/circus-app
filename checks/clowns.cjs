@@ -9,7 +9,8 @@ const {followOperations,checkOperations} = require('./lib/operations.cjs');
 const errors = [];
 async function shot(page, name) {
   if (!process.env.SHOTS) return;
-  const paint = theme => Promise.all([page,appOf(page)].map(place => place.locator('html').first().evaluate((root,theme) => {root.dataset.theme = theme},theme)));
+  const places = [page.locator('html').first(),page.locator('.shell').first(),appOf(page).locator('html').first()];
+  const paint = theme => Promise.all(places.map(place => place.evaluate((root,theme) => {root.dataset.theme = theme},theme)));
   for (const [look,theme] of [['dark','ink'],['light','paper']]) {
     await paint(theme);
     await page.waitForTimeout(500);
@@ -61,6 +62,39 @@ async function checkSight(app, named, choose, shot) {
   await close();
   await named('Coco').locator('.primary').click();
 }
+/** The clown that comes with Circus greets the user, goes into the archive and comes back. */
+async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
+  await named('Ringmaster').waitFor();
+  assert.equal(await panel.locator('.children .row').count(),1);
+  await named('Ringmaster').locator('.primary').click();
+  await app.getByRole('heading',{name:'Hi! I am Ringmaster.'}).waitFor();
+  await app.locator('#clownWords').getByText('I know how Circus works.',{exact:false}).waitFor();
+  for (const id of ['#machine','#folder','#openSession']) assert.equal(await app.locator(id).isVisible(),false,id);
+  await shot(page,'guide');
+  await named('Ringmaster').click({button:'right'});
+  const menu = app.locator('.sidebar-menu.show');
+  await menu.getByRole('menuitem',{name:'Archive',exact:true}).waitFor();
+  assert.equal(await menu.getByRole('menuitem',{name:'Delete',exact:true}).count(),0,'it comes with Circus');
+  await page.keyboard.press('Escape');
+  await named('Ringmaster').locator('.primary').press('F2');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Bob');
+  await page.keyboard.press('Enter');
+  await choose(named('Bob'),'Archive');
+  await panel.waitFor({state:'hidden'});
+  await create.click();
+  await dialog.getByText('Knows Circus and answers your questions about it').waitFor();
+  await shot(page,'guide-away');
+  await dialog.getByRole('button',{name:'Bring Back'}).click();
+  await named('Bob').waitFor();
+  await app.getByRole('heading',{name:'Hi! I am Bob.'}).waitFor();
+  await panel.locator('.group').hover();
+  await create.click();
+  assert.equal(await dialog.getByRole('button',{name:'Bring Back'}).count(),0);
+  await page.keyboard.press('Escape');
+  await choose(named('Bob'),'Archive');
+  await panel.waitFor({state:'hidden'});
+}
 async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');
   const rows = panel.locator('.children .row'),named = name => rows.filter({has:page.locator('.name').getByText(name,{exact:true})});
@@ -72,6 +106,7 @@ async function check(page) {
   const iconOf = name => named(name).locator('.primary img').first().getAttribute('src');
   await tree.waitFor();
   await followOperations(page);
+  await checkGuide(page,{app,tree,panel,dialog,named,choose,create});
 
   // Without a clown there is only the button in the header.
   await create.waitFor();
@@ -108,7 +143,7 @@ async function check(page) {
   await shot(page,'panel');
 
   // The name of another clown is taken.
-  await panel.locator('.history').hover();
+  await panel.locator('.group').hover();
   await panel.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('pip');
   await dialog.locator('#new-name').press('Enter');
@@ -116,6 +151,8 @@ async function check(page) {
   await dialog.locator('#new-name').fill('Coco');
   await dialog.locator('#new-name').press('Enter');
   await named('Coco').waitFor();
+  // Its chat takes the focus when it opens, and a name that the user changes at this moment would lose it.
+  await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
   assert.deepEqual(await rows.locator('.name').allTextContents(),['Pip','Coco']);
 
   await named('Pip').click({button:'right'});
@@ -134,11 +171,25 @@ async function check(page) {
   await checkSight(app,named,choose,shot.bind(null,page));
 
   // The panel folds, and the last clown takes it away.
-  await panel.locator('.history .primary').click();
+  // It has the frame of a project, and its cards end where those of a project end.
+  const edges = place => place.evaluateAll(all => all.slice(0,1).map(card => [card,card.querySelector('.children .row')].map(box => {
+    const {left,right} = box.getBoundingClientRect();
+    return [left,right];
+  })));
+  assert.deepEqual(await edges(panel.locator('> .project')),await edges(tree.locator('#list > .project:has(> .children .row)')));
+  await page.locator('#agentChat').focus();
+  await page.locator('#agentChat').selectOption({label:'Pepe'});
+  await page.locator('#agentEvent').selectOption({label:'Asks a question'});
+  await named('Pepe').and(tree.locator('.s-needs')).waitFor();
+  await panel.locator('.group .primary').click();
   assert.equal(await rows.count(),0);
-  await panel.locator('.history .primary').click();
+  await panel.locator('.crew .dot.s-needs[title^="Open Pepe"]').waitFor();
+  await panel.locator('.crew .calls').getByText('1 needs you').waitFor();
+  await shot(page,'folded');
+  await page.locator('#agentEvent').selectOption({label:'Finishes'});
+  await panel.locator('.crew .calls.s-needs').waitFor({state:'detached'});
+  await panel.locator('.group .primary').click();
   // It asks first, because its routines do not start in the archive.
-  await app.locator('#chat').getByText('I saved this message in Coco').waitFor();
   await choose(named('Coco'),'Archive');
   const confirm = tree.locator('.confirm').getByRole('button',{name:/^(Stop and archive|Archive)$/});
   await Promise.race([confirm.waitFor(),named('Coco').waitFor({state:'detached'})]);
@@ -162,7 +213,8 @@ async function check(page) {
     try {
       await check(page);
     } catch (error) {
-      await shot(page,'failed');
+      // The page can be gone too, and its fault must not hide this one.
+      await shot(page,'failed').catch(() => {});
       throw error;
     }
     await page.close();

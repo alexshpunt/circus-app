@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 const {openView} = require('./lib/panel.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {projectRow} = require('./lib/projects.cjs');
@@ -237,6 +237,7 @@ async function checkClown(page) {
   const {app,content,row,title} = partsOf(page),tree = app.locator('#projects');
   await projectRow(tree,'Product launch').click({button:'right'});
   await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Private/}).click();
+  await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await tree.locator('dialog #new-name').fill('Pip');
   await tree.locator('dialog #new-task').fill('Look after my notes');

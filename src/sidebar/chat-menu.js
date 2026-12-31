@@ -98,7 +98,7 @@ function addFork(item, more) {
   operation('Fork');
   const {path,harness,appearance} = item,parent = projectOf(item);
   const row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
-  const fork = topic('Fork: '+item.name,path,{harness,...more,...(appearance && {appearance:{...appearance}})});
+  const fork = topic('Fork: '+item.name,path,{harness,source:coreIdOf(item.id),...more,...(appearance && {appearance:{...appearance}})});
   fork.parent = parent;
   parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
   return fork;

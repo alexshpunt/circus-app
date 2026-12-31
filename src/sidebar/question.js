@@ -34,7 +34,7 @@ function ask({item,key,label,text,yes,run}) {
   box.setAttribute('role','dialog');
   box.setAttribute('aria-label',label);
   box.innerHTML = `<p>${text}</p>${key ? '<label><input type="checkbox">Don’t ask again</label>' : ''}
-    <div><button data-yes>${yes}</button><button data-no>Cancel</button></div>`;
+    <div><button data-no>Cancel</button><button data-yes>${yes}</button></div>`;
   nav.append(box);
   placeAtRow(box,item);
   confirming = {box,item,key,run};

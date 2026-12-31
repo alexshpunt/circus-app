@@ -85,6 +85,11 @@ const routineParts = {
     return item && isClown(item) ? {name:item.name,agent:item.harness,isAway:!!item.parked,routines:routinesOf(item)} : null;
   },
   sight:id => sightOf(get(id)),
+  /** What a clown that comes with Circus says before the first message. Nothing for the others. */
+  greeting(id) {
+    const item = get(id),greeting = item && builtInOf(item)?.greeting;
+    return greeting && {name:item.name,text:greeting};
+  },
   /** project: the ID of its row, or none for the personal memory. */
   see:(id, project, isOpen) => clowns.see(get(id).clown,{project:project && coreIdOf(project),isOpen}),
   watch(run) {

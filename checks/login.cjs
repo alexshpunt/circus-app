@@ -91,6 +91,8 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   await narrow.page.keyboard.type('sk-example');
   await narrow.page.keyboard.press('Enter');
   await narrow.says('Codex checks the API key');
+  // The card changes before the request leaves.
+  await narrow.page.waitForFunction(() => window.logins.at(-1)?.params.methodId === 'api-key');
   assert.deepEqual(await narrow.logins(),[{methodId:'api-key',_meta:{'api-key':{apiKey:'sk-example'}}}]);
   await narrow.end({result:{}});
   await narrow.card.waitFor({state:'detached'});

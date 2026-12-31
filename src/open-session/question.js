@@ -9,7 +9,7 @@ module.exports = function askFirst({session,anchor,yes,no}) {
   box.setAttribute('role','dialog');
   box.setAttribute('aria-label','The session is open in a terminal');
   box.innerHTML = `<p><b></b> is open in the terminal <span></span>. If you write in both places, the conversation splits into two branches.</p>
-    <div><button class="minibtn" data-yes title="Open the session here too">Open Anyway</button><button class="minibtn" data-no title="Cancel (Esc)">Cancel</button></div>`;
+    <div><button class="minibtn" data-no title="Cancel (Esc)">Cancel</button><button class="minibtn" data-yes title="Open the session here too">Open Anyway</button></div>`;
   box.querySelector('b').textContent = session.title;
   box.querySelector('span').textContent = session.terminal;
   document.body.append(box);

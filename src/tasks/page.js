@@ -71,7 +71,7 @@ module.exports = function createTaskPage({page,ui,client,chat,mine,holderOf,isFr
   function todoCard({todo}) {
     if (!todo.length) return [];
     const made = card('todo','To-do','todo',countOf(todo));
-    made.body.append(drawSteps(todo,icon));
+    made.body.append(drawSteps(todo,icon,ui.folds));
     return [made.element];
   }
   function linksCard(full) {

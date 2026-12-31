@@ -47,6 +47,9 @@ module.exports = require('cards').css + `
 .tasks-view .task-main:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
 .task-main .harness {display:block;width:16px;height:16px}
 .task-facts {margin:0;color:var(--ink-secondary)}
+.task-steps-box {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.task-steps-box>.steps-done>summary {gap:8px}
+.steps-done>.task-steps {margin-top:6px}
 .task-steps {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:0;padding:0;list-style:none;user-select:text}
 .task-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;overflow-wrap:anywhere}
 .task-sign {display:grid;place-items:center;height:19px}
@@ -67,18 +70,4 @@ module.exports = require('cards').css + `
 .tasks-page .task-links>.card-body {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:0 4px 4px}
 .tasks-page .card-empty {margin:0}
 .tasks-view button:disabled {cursor:default}
-
-#taskButton {display:flex;align-items:center;gap:6px;height:32px;min-width:0;min-height:0;flex:0 1 auto;max-width:45%;padding:0 10px;cursor:pointer;font:var(--font-body);color:var(--text);white-space:nowrap}
-#taskButton[hidden] {display:none}
-#taskButton>.ico,#taskButton>.ico>svg {display:block;flex:none;width:16px;height:16px}
-#taskButton>span:last-child {overflow:hidden;text-overflow:ellipsis}
-/* The tabs of the chats need the room. The name is in the tooltip. */
-@media (max-width:480px) {
-  #taskButton>span:last-child {display:none}
-}
-@media (max-width:380px) {
-  #taskButton {display:none}
-}
-#taskButton:focus-visible {outline:none}
-#taskButton:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
 `;

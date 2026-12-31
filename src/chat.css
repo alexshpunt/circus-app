@@ -177,4 +177,4 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 
 .session-question{width:300px;padding:12px;font:var(--font-body)}
 .session-question p{margin:0 0 10px;overflow-wrap:anywhere}
-.session-question div{display:flex;gap:8px}
+.session-question div{display:flex;justify-content:flex-end;gap:8px}

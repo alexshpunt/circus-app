@@ -41,10 +41,9 @@ module.exports = `
 }
 .confirm p {margin-bottom:6px;color:inherit;overflow-wrap:anywhere}
 .confirm label {margin-bottom:6px}
-.confirm:not(.piece) div {display:flex;flex-wrap:wrap;gap:8px}
+.confirm:not(.piece) div {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .confirm:not(.piece) button {padding:0 14px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .confirm:not(.piece) button:hover {background:var(--raised-hover)!important}
-.confirm [data-yes] {flex:1 0 auto}
 @media (prefers-reduced-motion:reduce) {
   .light,.harness,.project-icon {animation:none!important}
 }
