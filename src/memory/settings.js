@@ -4,7 +4,8 @@ const createRecall = require('memory/recall-settings');
 
 /**
  * projects(): {all(), allow(id, isOn)} of the sidebar, see sidebar/personal-memory.js. source: see settings/source.js.
- * ask(), Pop: see memory/recall-settings.js. */
+ * ask(), Pop: see memory/recall-settings.js.
+ */
 module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toast}) {
   const box = create('div',{className:'settings-memory'});
   box.innerHTML = `<h2>Memory</h2>

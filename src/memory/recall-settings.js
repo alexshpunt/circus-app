@@ -64,7 +64,7 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
     find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers…'
       : model ? `Each message, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
       : lost ? 'This model is not there any more, so your agents get no records by themselves. Choose another one.'
-      : 'Your agents get no records by themselves. They find them only when they search with hc memory.';
+      : 'Your agents get no records by themselves. They find them only when they search with hc memory. Choose a model to change this.';
     find('[data-local]').textContent = describeLocal(told.local);
   }
   /** Circus Core tries the model before it takes it. */
@@ -75,6 +75,7 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
     try {
       if (key) await request('POST','/memory/key',{service:id,key});
       await request('POST','/memory/model',{model:id});
+      told.chosen = id;
       return true;
     } catch (error) {
       say(error.message);
