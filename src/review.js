@@ -41,7 +41,7 @@ const chatFind=panels&&require('chat-find')({
 window.demo={
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   panelTabs:()=>panels?.closed,
-  ...(panels&&{setTextWidth:widths=>textWidth.set(widths)}),
+  ...(panels&&{setTextWidth:widths=>textWidth.set(widths),setTreeSide:side=>treeSide.set(side)}),
   focusDraft:()=>draftEditor.focus(),showFound:id=>showFound(id),find:chatFind,panelFind:panels?.search,
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},

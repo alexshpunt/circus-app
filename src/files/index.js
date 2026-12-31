@@ -6,10 +6,12 @@ const {readView} = require('panel-find/parts');
 const {shown,folderOf,inside} = require('links/names');
 // The least width of the panel that has room for the tree next to the file.
 const TREE_ROOM = 660;
+// The width for the work with a filter: the tree and a wide view of the file.
+const FILTER_ROOM = 960;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js).
  * `shownFiles()` gives the paths of the files that its answers show, the newest first. */
-module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith}) {
+module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith,filters}) {
   const {fileName,counted,chevron,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
@@ -46,7 +48,17 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     projectRows = next;
     tree.setRows([...shownRows,...projectRows]);
   }});
-  const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true});
+  const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true,
+    filters,fileAt:disk ? fileAt : path => docAt(path)?.file});
+  filters.connect(() => {
+    tree.readFilters();
+    drawHead();
+  },({name}) => {
+    openView();
+    tree.filterBy(name);
+    treePlace.show();
+    panels.widen(FILTER_ROOM);
+  });
   const paintOpen = openWith.button(find('.open-with'),() => viewer.current()?.file,() => folder);
   openWith.rows(treeBox,tree,undefined,disk && (row => disk.find(row.path)));
   require('files/double-press')({box:treeBox,fileAt:target => tree.rowOf(target)?.file,
@@ -58,7 +70,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     if (!root.isConnected) document.getElementById('documents').append(root);
     panels.openReview(root,viewer.current()?.source || '','Files','folder',undefined,{by:'files',state:() => {
       const doc = viewer.current();
-      return {path:doc?.isText ? undefined : doc?.name};
+      return {path:doc?.isText ? undefined : doc?.name,only:tree.filteredBy()};
     }});
   }
   function openView() {
@@ -76,7 +88,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     const doc = viewer.current();
     root.classList.toggle('no-file',!doc);
     toggle.disabled = !doc;
-    toggle.children[1].textContent = doc ? fileName(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file');
+    toggle.children[1].textContent = doc ? filters.lookOf(doc.name)?.name ?? fileName(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file');
     toggle.title = doc && shown(doc.name) || 'Project files';
     paintOpen();
     treePlace.place();
@@ -148,8 +160,9 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   notes.refresh();
   panels.offer({name:'Files',icon:'folder',facts:[made.length && counted(made.length,'artifact'),!disk && counted(files.length,'file')].filter(Boolean).join(' · '),open:openView});
   if (made.length) open(docs[0]);
-  panels.returns('files',({path}) => {
+  panels.returns('files',({path,only}) => {
     openView();
+    tree.filterBy(only);
     const entry = path && docAt(path);
     if (entry) open(entry);
   });

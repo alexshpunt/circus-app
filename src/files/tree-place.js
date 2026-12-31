@@ -34,6 +34,7 @@ module.exports = function createTreePlace({root,toggle,box,tree,options,name,sav
   return {
     place,
     beside:() => beside,
+    show:() => set(true),
     leave() {
       if (!beside) set(false);
       toggle.focus({preventScroll:true});

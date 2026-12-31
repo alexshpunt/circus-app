@@ -26,14 +26,13 @@
       "- A drawn or painted picture, an illustration or a background: `{studio}/skills/paint-2d/SKILL.md`",
       "- Music or a sound effect: `{studio}/skills/make-sound/SKILL.md`",
       "If the work needs a tool that the studio lacks, follow `{studio}/skills/extend-creative-studio/SKILL.md` without a separate request. After the studio release, update the package and instructions in `src/built-in/creative-studio/package.json` of circus-app and register any new kind in the extension.",
-      "If the project with the work is in the folder of this chat or in a subfolder of it, Circus starts the viewer itself, and the user finds the work on the page Creative Studio. Then do not start it. In another folder start it as the skill says."
+      "If the project with the work is in the folder of this chat or in a subfolder of it, Circus starts the viewer itself, and the user finds the work in Files of this chat, with the button Assets. Then do not start it. In another folder start it as the skill says."
     ]
   },
   "files": [
     "index.js",
     "icons.js",
-    "outbox.js",
-    "page.js",
+    "samples.js",
     "styles.js",
     "viewer.js",
     "window.js",
