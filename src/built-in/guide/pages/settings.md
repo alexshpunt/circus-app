@@ -5,6 +5,8 @@ Which page of the settings has what.
 
 **Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** button.
 
+**Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
+
 Inside a section, **Back** or Esc goes back one step. To go farther, press a name at the top. For example, from **All agents → Codex → Tools**, press **All agents** to go straight to the list. Leaving a form this way discards unsaved edits. At the top level, **Back** returns to the chats.
 
 The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.

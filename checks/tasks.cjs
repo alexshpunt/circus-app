@@ -139,7 +139,8 @@ async function checkPrototype(page) {
   await tab.getByRole('radio',{name:'All tasks'}).click();
   assert.deepEqual(await names(),['In progress','Next','Backlog','Done']);
   assert.equal(await row('KIT-1').count(),0);
-  assert.equal(await tab.locator('[data-key="agent-DEV-14"]').textContent(),'This chat');
+  const own = tab.locator('[data-key="agent-DEV-14"]');
+  assert.deepEqual([await own.getAttribute('title'),await own.getAttribute('aria-current')],['This chat works on it','true']);
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
   await shot(page,'all');
   await row('DEV-15').click();

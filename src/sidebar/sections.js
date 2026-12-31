@@ -12,11 +12,19 @@ const onPage = () => nav.classList.contains('on-page');
 const pageButtons = (buttons = []) => buttons.map(({icon:kind,name},index) =>
   `<button class="icon-button" data-button="${index}" title="${esc(name)}" aria-label="${esc(name)}">${icon(kind)}</button>`).join('');
 
-function pageRow({id,name,about,icon,agent,chat:owner,state:mark,word,title = '',chosen,buttons}) {
+// The places of a page that the field found, below its row as the messages of a found chat.
+const SHOWN_PLACES = 5;
+function pagePlaces(id, hits) {
+  if (!hits?.length) return '';
+  const words = wordsOf(query.value),more = hits.length - SHOWN_PLACES;
+  const place = ({block,quote},at) => `<button data-section="${esc(id)}" data-hit="${at}"><span>${block ? `<b>${marked(block,words,esc)}:</b> ` : ''}${marked(quote,words,esc)}</span></button>`;
+  return `<div class="hits">${hits.slice(0,SHOWN_PLACES).map(place).join('')}${more > 0 ? `<span class="rest">${more} more on this page</span>` : ''}</div>`;
+}
+function pageRow({id,name,about,icon,agent,chat:owner,state:mark,word,title = '',chosen,buttons,hits}) {
   const classes = ['row section',about && 'two-lines',chosen && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
   const lines = about ? `<span class="lines">${text('name',name)}<small>${esc(about)}</small></span>` : text('name',name);
   return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
-    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div></div>`;
+    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div>${pagePlaces(id,hits)}</div>`;
 }
 // A row with rows of its own is a folder: a group inside the group. closed: the user opens it first.
 const met = new Set(),keyOf = ({id,name}) => id ?? name;
@@ -83,8 +91,8 @@ function closeSections(exit = false) {
   else if (exit) chat().demo.pages.close();
   else chat().demo.pages.back();
 }
-function chooseSection(id) {
-  if (pageRows) return chat().demo.pages.choose(id);
+function chooseSection(id, hit) {
+  if (pageRows) return chat().demo.pages.choose(id,hit);
   openList.chosen = id;
   openList.choose(id);
   updateList();
@@ -107,14 +115,16 @@ function showSections(page) {
   }
   chosenRow = id;
   // The rows change also while the user is in them.
-  const had = sections.contains(root.activeElement),{section,group:name} = had && root.activeElement.closest('.row').querySelector('.primary').dataset || {};
-  const at = sectionButtons().findIndex(({dataset}) => section !== undefined ? dataset.section === section : dataset.group === name),top = isNew ? 0 : sections.scrollTop;
+  const had = sections.contains(root.activeElement),held = had && (root.activeElement.closest('.row')?.querySelector('.primary') ?? root.activeElement);
+  const {section,group:name,hit} = held.dataset ?? {};
+  const isHeld = ({dataset}) => section !== undefined ? dataset.section === section && dataset.hit === hit : dataset.group === name;
+  const at = sectionButtons().findIndex(isHeld),top = isNew ? 0 : sections.scrollTop;
   sections.innerHTML = shownPage.groups.map(pageGroup).join('') || `<div class="empty">${esc(shownPage.empty ?? '')}</div>`;
   sections.scrollTop = top;
   if (!had) return;
   // The row that takes the place of a cleared one gets the focus.
   const buttons = sectionButtons();
-  (buttons.find(({dataset}) => section !== undefined ? dataset.section === section : dataset.group === name) ?? buttons[Math.min(at,buttons.length - 1)] ?? $('.back')).focus({preventScroll:true});
+  (buttons.find(isHeld) ?? buttons[Math.min(at,buttons.length - 1)] ?? $('.back')).focus({preventScroll:true});
 }
 function foldGroup(button, open = button.getAttribute('aria-expanded') !== 'true') {
   if (open) folded.delete(button.dataset.group);
@@ -122,7 +132,7 @@ function foldGroup(button, open = button.getAttribute('aria-expanded') !== 'true
   button.setAttribute('aria-expanded',open);
   button.closest('.project').querySelector('.children').hidden = !open;
 }
-const sectionButtons = () => [...sections.querySelectorAll('.primary')].filter(button => button.checkVisibility());
+const sectionButtons = () => [...sections.querySelectorAll('.primary,.hits button')].filter(button => button.checkVisibility());
 /** The group or the row of the page that this element of the sidebar shows. */
 function pageItem(row) {
   const {section,group} = row.querySelector('.primary').dataset;
@@ -190,8 +200,9 @@ nav.addEventListener('click',({target}) => {
   const group = target.closest('[data-group]'),row = target.closest('[data-section]');
   if (group) foldGroup(group);
   if (!row) return;
+  const {section,hit} = row.dataset,found = hit === undefined ? undefined : flatRows(shownPage.groups).find(({id}) => id === section).hits[hit];
   if (overlayMode()) showPanel(false);
-  chooseSection(row.dataset.section);
+  chooseSection(section,found);
 });
 // The arrows walk over the way back, the groups and the rows, and fold a group, as they do in the tree.
 nav.addEventListener('keydown',event => {

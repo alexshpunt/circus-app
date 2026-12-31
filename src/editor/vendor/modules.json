@@ -155,6 +155,9 @@
   "cards": [
     "../../cards.js"
   ],
+  "chat-button": [
+    "../../chat-button.js"
+  ],
   "number-field": [
     "../../number-field.js"
   ],
@@ -488,6 +491,9 @@
   ],
   "sidebar/samples": [
     "../../sidebar/samples.js"
+  ],
+  "settings/search": [
+    "../../settings/search.js"
   ],
   "settings/pick": [
     "../../settings/pick.js"

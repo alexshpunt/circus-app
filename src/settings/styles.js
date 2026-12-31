@@ -64,6 +64,8 @@ module.exports = `${require('settings/examples').css}
 .settings-agent .minibtn[hidden] {display:none}
 .settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
 #settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
+/* The place that the search of the sidebar found. */
+.settings-page .settings-found {border-radius:4px;background:#ffe39a80;box-shadow:0 0 0 4px #ffe39a80;transition:background .3s,box-shadow .3s}
 @container (max-width:680px) {
   .settings-body {grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
   #settings .settings-body>nav {display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;border-right:0;border-bottom:1px solid var(--divider)}

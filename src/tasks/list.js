@@ -5,7 +5,8 @@ const {STATUSES,PRIORITIES,countOf,dayOf} = require('tasks/words');
 const {createDone} = require('plan/done');
 const {chevron} = require('chevron');
 const drawSteps = require('tasks/steps');
-const {progressBar} = require('tasks/progress');
+const {progressCell} = require('tasks/progress');
+const {chatButton,chatLine} = require('chat-button');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const EMPTY = {working:'No chat works on a task.',next:'Nothing is planned.',backlog:'The backlog is empty.',done:'Nothing is done yet.'};
 const OPEN_FIRST = ['working','next'],ORDER = Object.keys(STATUSES),RANKS = Object.keys(PRIORITIES);
@@ -15,54 +16,55 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
   const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
   const isOpen = task => client().isOpen(task);
 
+  /** What the row tells next to its progress. */
   function noteOf(task) {
-    if (task.parts) return task.parts.join(' of ');
+    if (task.parts) return '';
     if (!isOpen(task)) return dayOf(task.changed);
-    if (task.status !== 'working' && task.waits_for?.length) return 'After ' + task.waits_for.join(', ');
-    return task.steps[1] ? task.steps.join(' of ') : '';
+    return task.status !== 'working' && task.waits_for?.length ? 'After ' + task.waits_for.join(', ') : '';
   }
-  /** look: the icon that tells how the rows of the group differ. isFlat: an epic is not above its tasks, so each one names it. */
-  function rowOf(task, look = PRIORITIES[task.priority].icon, isFlat = false) {
-    const {number,title,parts,parent} = task,isInEpic = isFlat && !!parent,hasSteps = !parts && isOpen(task) && task.steps[1] > 0;
-    const note = isInEpic ? parent.title : noteOf(task),isCount = hasSteps && note === task.steps.join(' of ');
-    const facts = [STATUSES[task.status].name,PRIORITIES[task.priority].name + ' priority',isInEpic ? 'Epic: ' + note : parts ? `Epic, ${note} tasks done` : isCount ? note + ' steps done' : note];
-    const mark = isInEpic ? icon('epic') : parts ? icon('epic') + progressBar(task) : '';
-    const row = nodeOf(`<button type="button" class="view-row${isOpen(task) ? '' : ' off'}" data-key="row-${number}" title="${esc(number + ' ' + title + '\n' + facts.filter(Boolean).join(' · '))}">
-      ${icon(look)}<span><span class="num">${number}</span>${esc(title)}</span><small${mark ? ' class="has-epic"' : ''}>${mark}<span>${esc(note)}</span></small></button>`);
-    row.onclick = () => openTask(number);
+  /**
+   * look: the icon that tells how the rows of the group differ. isFlat: an epic is not above its tasks, so each one names it.
+   * link: how a task on a page belongs to the task of that page. fold: {isOpen, name, key, turn()} of an epic with its tasks below it.
+   */
+  function rowOf(task, look = PRIORITIES[task.priority].icon, {isFlat = false,link,fold} = {}) {
+    const {number,title,parts,parent} = task,isInEpic = isFlat && !!parent,note = link ?? (isInEpic ? parent.title : noteOf(task));
+    const counts = parts ?? (isOpen(task) && task.steps?.[1] ? task.steps : undefined),count = counts?.join(' of ');
+    const facts = [STATUSES[task.status].name,task.priority && PRIORITIES[task.priority].name + ' priority',isInEpic && !link ? 'Epic: ' + note : note,parts ? `Epic, ${count} tasks done` : count && count + ' steps done'];
+    // A text without a progress takes the place of it.
+    const progress = counts || !note ? progressCell(counts,parts ? icon('epic') : '') : '';
+    const row = nodeOf(`<button type="button" class="view-row task-row${isOpen(task) ? '' : ' off'}" data-key="${link ? 'link' : 'row'}-${number}" title="${esc(number + ' ' + title + '\n' + facts.filter(Boolean).join(' · '))}">
+      ${icon(look)}<span class="task-label"><span><span class="num">${number}</span>${esc(title)}</span>${fold ? `<span class="epic-fold" data-key="${fold.key}">${chevron()}</span>` : ''}</span>${note ? `<small>${isInEpic && !link ? icon('epic') : ''}<span>${esc(note)}</span></small>` : ''}${progress}</button>`);
+    row.onclick = event => event.target.closest('.epic-fold') ? fold.turn() : openTask(number);
     row.oncontextmenu = event => {
       event.preventDefault();
       const {left,bottom} = row.getBoundingClientRect();
       rowMenu(task,event.clientX ? {x:event.clientX,y:event.clientY} : {x:left + 12,y:bottom},row);
     };
     const holder = holderOf(task);
-    if (!holder) return row;
-    // Two buttons in one line: the task, and the chat that works on it.
-    const line = nodeOf('<div class="task-line"></div>');
-    const agent = nodeOf(`<button type="button" class="minibtn task-agent" data-key="agent-${number}" title="${esc(holder.isHere ? 'This chat works on it' : holder.open ? 'Go to the chat ' + holder.name : holder.name + ' works on it, and this window does not show it')}">${holder.icon}<span>${esc(holder.isHere ? 'This chat' : holder.name)}</span></button>`);
-    agent.disabled = !holder.isHere && !holder.open;
-    agent.onclick = () => holder.isHere ? show() : holder.open();
-    line.append(row,agent);
-    return line;
+    return chatLine(row,holder && chatButton(holder,{press:() => show(),key:'agent-' + number}));
   }
   /** An epic with its parts below it. What is done there is one line, as in a to-do. */
   function epicOf(epic, look, tree) {
-    const key = 'epic-' + epic.number,line = nodeOf('<div class="epic-line"></div>'),box = nodeOf('<div class="epic"></div>');
-    const button = nodeOf(`<button type="button" class="epic-fold" data-key="${key}">${chevron()}</button>`);
-    const inside = nodeOf('<div class="epic-parts"></div>');
-    const draw = isShown => {
-      button.setAttribute('aria-expanded',isShown);
-      button.title = button.ariaLabel = (isShown ? 'Hide' : 'Show') + ' the tasks of ' + epic.title;
-      inside.hidden = !isShown;
-      if (!isShown || inside.children.length) return;
-      inside.append(...partsOf(epic.number,tree,key));
-    };
-    button.onclick = () => {
+    const key = 'epic-' + epic.number,box = nodeOf('<div class="epic"></div>'),inside = nodeOf('<div class="epic-parts"></div>');
+    const line = rowOf(epic,look,{fold:{key,turn() {
       const next = inside.hidden;
       ui.folds.set(key,next);
       draw(next);
+    }}});
+    const row = line.firstChild,arrow = row.querySelector('.epic-fold');
+    // A button in a button is not possible, so the keys open it as in a tree: right and left.
+    row.addEventListener('keydown',event => {
+      if (event.key !== (inside.hidden ? 'ArrowRight' : 'ArrowLeft')) return;
+      event.preventDefault();
+      arrow.click();
+    });
+    const draw = isShown => {
+      row.setAttribute('aria-expanded',isShown);
+      arrow.firstChild.classList.toggle('right',!isShown);
+      arrow.title = (isShown ? 'Hide' : 'Show') + ' the tasks of ' + epic.title + (isShown ? ' (Left)' : ' (Right)');
+      inside.hidden = !isShown;
+      if (isShown && !inside.children.length) inside.append(...partsOf(epic.number,tree,key));
     };
-    line.append(rowOf(epic,look),button);
     box.append(line,inside);
     draw(ui.folds.get(key) ?? epic.status === 'working');
     return box;
@@ -105,7 +107,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
   // The newest of the finished tasks comes first.
   const inOrder = all => all.toSorted((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status)
     || (isOpen(a) ? RANKS.indexOf(a.priority) - RANKS.indexOf(b.priority) : b.changed.localeCompare(a.changed)));
-  const flat = {draw:(task, look) => rowOf(task,look,true)};
+  const flat = {draw:(task, look) => rowOf(task,look,{isFlat:true})};
   /** place: the milestone whose page has the groups. */
   function byStatus(all, place) {
     const tree = filter.isActive() && !place ? {...flat,tops:all} : treeOf(all),isWhole = !place && !filter.isActive();
@@ -123,7 +125,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
   };
   /** The status is on the row, because the group is another thing. All finished tasks have one group. */
   function byKind(kind, all) {
-    const {of,name,look,rank = () => 0} = GROUPS[kind],done = all.filter(task => !isOpen(task)),rowOfTask = task => rowOf(task,STATUSES[task.status].icon,true);
+    const {of,name,look,rank = () => 0} = GROUPS[kind],done = all.filter(task => !isOpen(task)),rowOfTask = task => rowOf(task,STATUSES[task.status].icon,{isFlat:true});
     const groups = [...Map.groupBy(all.filter(isOpen),of)].map(([id,own]) => ({id,name:name(id,own),own}))
       .sort((a, b) => !a.id - !b.id || rank(a.id) - rank(b.id) || a.name.localeCompare(b.name,'en',{numeric:true}));
     return [...groups.map(({id,name,own}) => group({key:kind + '-' + id,name,look:look(id),isOpened:true,tasks:own,rowOfTask})),
@@ -147,6 +149,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
   });
   const empty = words => nodeOf(`<div class="tasks-empty"><p>${words}</p></div>`);
   return {
+    rowOf,
     /** The tasks of one milestone. */
     groupsOf:(all, place) => byStatus(inOrder(all),place),
     /** The parts of an epic on its page. all: also the other tasks, because an epic can be in another one. */

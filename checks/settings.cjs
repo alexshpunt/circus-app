@@ -281,6 +281,29 @@ async function checkExamples({page,app}) {
 }
 
 // Long work gets a line for each part while the agent works.
+// The field over the sections finds a field of a page that did not show yet, and a press leads to it.
+async function checkFind({page,app}) {
+  await openFromRow({page,app});
+  const field = page.locator('.finder input[type=text]'),rows = app.locator('#sections [data-section]:not([data-hit])');
+  const title = app.locator('.settings-page h2').first(),marked = app.locator('.settings-page .settings-found');
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('terminals font');
+  assert.deepEqual((await rows.allInnerTexts()).map(text => text.trim()),['Terminals']);
+  await page.keyboard.press('Enter');
+  assert.equal(await title.innerText(),'Terminals');
+  assert.match(await marked.innerText(),/^Font/);
+  await field.fill('codex login');
+  await app.locator('#sections [data-hit]').first().click();
+  assert.equal(await title.innerText(),'Codex');
+  await field.fill('nothing has this');
+  assert.match(await app.locator('#sections').innerText(),/Nothing found/);
+  await field.press('Escape');
+  assert.equal(await field.inputValue(),'');
+  assert.ok(await rows.count() > 10);
+  await app.locator('#settings').focus();
+  await page.keyboard.press('Escape');
+}
+
 async function checkParts(page, app, summarize) {
   await page.evaluate(() => workLong());
   const group = app.locator('#chat .work-group').last(),parts = group.locator('.work-part'),apart = group.locator(':scope > .work-list > .call');
@@ -325,6 +348,7 @@ async function checkParts(page, app, summarize) {
   try {
     const wide = await openSample(browser);
     await checkExamples(wide);
+    await checkFind(await openSample(browser));
     await openFromRow(wide);
     await checkSettings(wide);
     await checkSidebar(wide);
