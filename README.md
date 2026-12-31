@@ -1,6 +1,13 @@
-# Circus
+<p align="center">
+  <img src="./docs/circus.svg" width="270" alt="Circus"><br>
+  Run and control coding agents in one window.
+</p>
 
-Circus is a desktop window for coding agents. Choose a machine, a folder, an agent and a model, then send a message. It works with Codex, Claude Code, Pi and OpenCode.
+<a href="https://raw.githubusercontent.com/alexshpunt/circus-app/develop/docs/footlights.svg">
+  <img src="./docs/footlights.svg" width="100%" alt="Footlights: the tent opens and coding agents perform in the circus ring. Click to replay.">
+</a>
+
+Circus works with Codex, Claude Code, Pi and OpenCode. We plan to support any agent that uses the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/).
 
 - **Several chats in one window**, as tabs and next to each other, sorted into projects.
 - **The agents work on** when you close the window. They run in [Circus Core](https://github.com/alexshpunt/circus-core), our fork of Herdr Core.

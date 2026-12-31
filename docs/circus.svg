@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="76" viewBox="0 0 270 76">
+  <title>Circus</title>
+  <style>
+    svg { color: #282049; }
+    @media (prefers-color-scheme: dark) {
+      svg { color: #e6dfff; }
+    }
+  </style>
+  <g transform="translate(2 8) scale(2)">
+    <path fill="currentColor" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 30 29H24Q17 23 16 13Q15 23 8 29H2L4 21Z"/>
+    <path fill="#f74230" d="M15 1Q20 4 26 2L22 7 15 6Z"/>
+    <circle cx="16" cy="24" r="3.5" fill="#ef382d"/>
+  </g>
+  <text x="76" y="61" fill="currentColor" font-family="system-ui, sans-serif" font-size="64" font-weight="800" letter-spacing="-3.5" textLength="190" lengthAdjust="spacingAndGlyphs">Circus</text>
+</svg>
