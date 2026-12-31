@@ -43,7 +43,7 @@ module.exports = `
 }
 .ask>textarea:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
 .ask>textarea::placeholder {color:var(--muted)}
-.ask-actions {display:flex;flex-wrap:wrap;gap:8px}
+.ask-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .ask-actions button {width:auto;height:32px;padding:0 14px;border-radius:6px;font:inherit}
 .ask-actions .mainbtn {min-width:120px}
 @keyframes ring {50% {box-shadow:var(--raised-edge),0 0 0 4px #ffb52e80}}

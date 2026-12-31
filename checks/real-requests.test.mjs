@@ -52,7 +52,7 @@ test('a question with a link closes when the user did what it asks for',() => {
   const {conversation,prompt,agent,page} = chat();
   prompt('p1','Sign in');
   agent(link);
-  assert.deepEqual(waitsOf(conversation),{text:'Sign in https://example.com/in',answers:['Continue','Cancel']});
+  assert.deepEqual(waitsOf(conversation),{text:'Sign in https://example.com/in',answers:['Cancel','Continue']});
   agent({method:'elicitation/complete',params:{elicitationId:'another'}});
   assert.ok(waitsOf(conversation));
   agent({method:'elicitation/complete',params:{elicitationId:'e1'}});
