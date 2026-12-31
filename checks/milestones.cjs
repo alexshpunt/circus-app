@@ -20,11 +20,13 @@ async function shot(page, name) {
 const columnsOf = tab => tab.evaluate(view => {
   const placesOf = (names, placeOf) => [...new Set([...view.querySelectorAll(names)].filter(one => one.checkVisibility()).map(one => placeOf(one.getBoundingClientRect(),one)))];
   return {row:placesOf('.task-row',({right}) => Math.round(right)),chat:placesOf('.chat-button',({right,width,height}) => [Math.round(right),width,height].join(' ')),
-    bar:placesOf('.task-progress>.work-bar',({left,width}) => Math.round(left) + ' ' + Math.round(width)),number:placesOf('.task-progress>span:last-child',({right}) => Math.round(right)),
+    icon:placesOf('.task-progress>.ico',({left,width}) => Math.round(left) + ' ' + Math.round(width)),bar:placesOf('.task-progress>.work-bar',({left,width}) => Math.round(left) + ' ' + Math.round(width)),number:placesOf('.task-progress>span:last-child',({right}) => Math.round(right)),
     arrow:placesOf('.epic-fold',({left}, one) => Math.round(left - one.previousElementSibling.getBoundingClientRect().right))};
 });
 async function sameColumns(tab, where) {
   const columns = await columnsOf(tab);
+  // A narrow list has no room for the icons.
+  if (!columns.icon.length) delete columns.icon;
   for (const [name,places] of Object.entries(columns)) assert.equal(places.length,1,`${where}: the column ${name} has one place, not ${places.join(' and ')}`);
 }
 
