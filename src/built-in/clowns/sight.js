@@ -7,7 +7,7 @@ module.exports = function addSight(circus, store, id) {
   const own = create('small',{className:'clown-own',textContent:'It keeps notes of its own. Only you and this clown read them.'});
   const list = create('div',{className:'clown-projects'}),fault = create('small',{className:'is-bad',role:'alert'});
   const box = create('div',{className:'clown-sight'},personal,own,list,
-    create('small',{textContent:'The clown gets no memory, chats and tasks from what is off. This is no sandbox: it can still open your files.'}),fault);
+    create('small',{textContent:'The clown gets no memory, chats or tasks from what is off. This is no sandbox: it can still open your files.'}),fault);
   const section = circus.addChatSettings({title:'What it sees',box,paint});
   let shown = '';
   async function see(project, isOpen) {

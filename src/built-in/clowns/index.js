@@ -1,5 +1,5 @@
-// The chat of a clown: the tab Routines, what the clown sees, and a row for each result that a routine told. Other chats have only the rows, because
-// a fork of a clown has them too.
+// The chat of a clown: the tab Routines, what the clown sees, and a row for each result that a routine told. Other chats
+// have only the rows, because a fork of a clown has them too.
 const createTab = require('./tab');
 const addSight = require('./sight');
 const addResults = require('./result');
