@@ -10,7 +10,7 @@ const answer = (body, status = 200) => ({status,body});
 const recalls = ({chosen = 'typesafe',isOn = true,local = LOCAL,fails,choose,status = 200,...more} = {}) => {
   let model = chosen;
   return {keptSettings:{...SETTINGS,memory_model:chosen,memory_recall:isOn},...more,answerList({method,path,body}) {
-    if (path === '/memory/models') return status === 200 ? answer({models:MODELS,chosen:model,local}) : answer({error:'A fault'},status);
+    if (path === '/memory/models') return status === 200 ? answer({models:MODELS,chosen:model,local}) : answer(null,status);
     if (method !== 'POST' || !/^\/memory\/(model|key|wake)$/.test(path)) return;
     if (path === '/memory/wake') return answer(null);
     if (fails) return answer({error:fails},400);
@@ -84,6 +84,15 @@ module.exports = {place:'Records of the memory with a message',states:[
     await stage.press(['.memory-recall button','Save']);
     await stage.see(['.memory-recall .settings-error','Paste the key']);
   }),
+  page('a new key for the service',{},async ({press,see}) => {
+    await press(['.memory-recall button','Change key']);
+    await see('.memory-recall input[placeholder^="Saved"]');
+  }),
+  page('the key works',{},async stage => {
+    await typeKey(stage);
+    await stage.gone('.memory-recall input[type=password]');
+    await stage.see(['.memory-recall .settings-pick','OpenRouter']);
+  }),
   page('looks if the key works',{choose:never},async stage => {
     await typeKey(stage);
     await stage.see(['.memory-recall button','Checking…']);
@@ -100,11 +109,12 @@ module.exports = {place:'Records of the memory with a message',states:[
   }},
   {name:'Settings: the models did not come',world:{host:hostWith(recalls({status:500}))},async open(stage) {
     await openPage(stage,'Memory');
-    await stage.see(['.memory-recall .settings-error','did not come']);
+    await stage.see(['.memory-recall .settings-error','Circus Core answered 500']);
   }},
   card('as in Settings',{},'It is on in Settings'),
   card('on only here',{isOn:false},'Only this chat: the agent gets',choose('On')),
   card('off only here',{},'Only this chat: no message',choose('Off')),
+  {name:'Chat: the user begins to write',about:'The models start now, and nothing shows it.',world:{host:hostWith(recalls())},open:({type}) => type('#input','Which key does the bank want?')},
   row('records came',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}]},'From the memory'),
   row('the search failed',{failed:'the search took longer than 5 s'},'No records')
 ]};
