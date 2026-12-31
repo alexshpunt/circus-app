@@ -33,7 +33,7 @@ module.exports = {place:'Helpers of agents',states:[
   search('one service without pictures',{show:services('exa','exa')},sees('.web-search','$8.20 left.')),
   search('two services',{show:services('brave','exa','brave')},sees('.web-search','used up')),
   search('another service finds the pictures',{show:services('exa','exa','brave')},sees('.web-search','so Brave Search finds them')),
-  search('choice of the service',{show:services('brave','exa','brave')},press('.web-search .settings-pick')),
+  search('choice of the service',{show:services('brave','exa','brave')},then(sees('.web-search','used up'),press('.web-search .settings-pick'),sees('.pop,.menu,.popover','Exa'))),
   search('asks for the credit',{show:services('exa','exa'),credit:never},sees('.web-search','Asking for the credit…')),
   search('credit did not come',{show:services('exa','exa'),credit:wrong('The service does not answer.')},sees('.web-search','The service does not answer.')),
   search('services did not come',{show:wrong('Circus Core is too old for this.')},sees('.web-search .settings-error','too old')),
