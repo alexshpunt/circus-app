@@ -35,7 +35,7 @@ internal sealed class Updates : IDisposable
 
     public Updates(Uri? address)
     {
-        manifest = address ?? Edition.Current.Releases ?? new Uri(Path.Combine(InstallFolder.Feed, "manifest.json"));
+        manifest = address ?? Edition.Current.Releases ?? new Uri(Path.Combine(Edition.Current.IsPrototype ? InstallFolder.DevelopmentFeed : InstallFolder.Feed, "manifest.json"));
         ready = InstallFolder.ReadyBuild();
         timer.Tick += async (_, _) => await Check();
         timer.Start();

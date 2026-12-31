@@ -195,7 +195,7 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
   bridge.addEventListener('message',({data})=>{
     if(data.type==='catalog')catalog(data);
     if(data.type==='agents')takeAgentMessage(data.message);
-    if(data.type==='update'||data.type==='update_losses')runner.updates.receive(data);
+    if(data.type==='update'||data.type==='update_losses')runner.updates?.receive(data);
     if(data.type==='page')runner.pages?.receive(data);
     if(data.type==='passwords')runner.passwords?.receive(data);
     if(data.type==='databases')runner.databases?.receive(data);
@@ -211,6 +211,8 @@ if(location.origin==='https://runner.invalid' && window.chrome?.webview){
       // Where the agents of this computer run. An older app has them in WSL.
       runner.system=data.system;
       runner.maximized=data.maximized;
+      // The app Circus Prototype takes its own updates without a word, and its page shows those of the sample.
+      if(data.isPrototype)delete runner.updates;
       // The prototype without agents simulates them.
       if(data.agents||!reviewBar)runner.agents=connectAgents(data.agents?agentTransport:noAgents,PAGE_VERSION);
       if(data.pages)runner.pages=connectPages();

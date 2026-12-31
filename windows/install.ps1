@@ -3,12 +3,15 @@
 param(
     [Parameter(Mandatory)][string]$Distribution,
     [Parameter(Mandatory)][string]$Checkout,
-    # The two apps, see Edition.cs.
-    [Parameter(Mandatory)][ValidateSet('Circus', 'CircusStable')][string]$Folder
+    # The apps, see Edition.cs.
+    [Parameter(Mandatory)][ValidateSet('Circus', 'CircusStable', 'CircusPrototype')][string]$Folder
 )
 $ErrorActionPreference = 'Stop'
-$name, $icon, $taskbarId = if ($Folder -eq 'CircusStable') { 'Circus', 'Circus.ico', 'Circus.Stable' }
-    else { 'Circus Dev', 'CircusDev.ico', 'Circus.Development' }
+$name, $icon, $taskbarId = switch ($Folder) {
+    'CircusStable' { 'Circus', 'Circus.ico', 'Circus.Stable' }
+    'CircusPrototype' { 'Circus Prototype', 'CircusPrototype.ico', 'Circus.Prototype' }
+    default { 'Circus Dev', 'CircusDev.ico', 'Circus.Development' }
+}
 $app = Join-Path $env:LOCALAPPDATA $Folder
 $next = "$app.next"
 $exe = Join-Path $app 'Circus.exe'

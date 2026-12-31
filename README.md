@@ -34,6 +34,10 @@ To work on Circus, run `bash windows/install.sh` without `stable`. This installs
 
 To use Circus Dev with another checkout, run the script there.
 
+### Circus Prototype
+
+To look at the interface without real agents, run `bash windows/install.sh prototype`. **Circus Prototype** has sample chats and simulated agents, and its tent is orange. It follows `develop` and loads each new page by itself. See [the prototype](./docs/prototype.md).
+
 ## Use
 
 Open a new chat, choose the folder, the agent, the model and the level, and send a message. The agents run commands and change files on your computer, and each message costs tokens. The next new chat starts with the same choices.

@@ -19,8 +19,12 @@ const withoutComments = source => source.replace(/^[ \t]*(\/\/.*|\/\*\*[^]*?\*\/
 // A line with only closing brackets joins the line before. Not for a source with template strings or comments after code.
 const withoutClosingLines = source => source.replace(/\n[ \t]*([})\];,]+)(?=\n)/g, '$1');
 
-/** The prototype: the page with samples, simulated agents, the review bar and the UI kit. */
-export function assemble(read, fixture, scenario = 'demo', validate) {
+/**
+ * The prototype: the page with samples, simulated agents, the review bar and the UI kit. isApp: the page gets the name of
+ * the Windows app Circus Prototype, see edition-prototype.js.
+ */
+export function assemble(read, fixture, scenario = 'demo', validate, {isApp = false} = {}) {
+  if (isApp) return assemble(file => read(file === 'edition.js' || file.endsWith('/edition.js') ? 'edition-prototype.js' : file), fixture, scenario, validate);
   // Only enrich the matching fixture. A different recording can still play as-is.
   const samples = JSON.parse(read('replay-samples.json'))[scenario];
   const matches = samples.length === fixture.turns.length && samples.every(({beforeTool}, i) =>

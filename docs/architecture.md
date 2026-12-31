@@ -96,7 +96,8 @@ A broken commit must not take Circus from the user. So a second app can stand ne
 - **The present app became Circus Dev** and kept its folder, so nobody lost data. The finished one is in `CircusStable`.
 - **Circus has a checkout of its own**, `~/.local/share/circus/stable`. Its watcher [moves it forward](../src/follow.mjs) with `main` each minute. Nobody works in it, so an edit or a broken worktree cannot stop the updates.
 - **An open window changes only when the user presses Update.** The apps look for updates all the time and prepare them, but a reload or a restart by itself took the user out of the work, often several times in an hour. Until 2026-12-31 Circus Dev loaded each new page at once, and a pause of 10 seconds was enough for a restart. A start of the app still takes the newest version, because it interrupts nothing.
-- **Both use the same Circus Core**, with the same chats. Circus does not help when the core is broken.
+- **Circus Prototype is one more edition of the same build.** Its page is [the prototype](./prototype.md), so it has no agents, no chats and no passwords of the user. It follows `develop` in the checkout `~/.local/share/circus/prototype` and shows each new page at once, because it has no work to disturb. A new build comes at its next start, from the packages of Circus Dev: a second build of each commit would only cost time.
+- **Circus and Circus Dev use the same Circus Core**, with the same chats. Circus does not help when the core is broken.
 - **Only one of them speaks.** The browser keeps the locks of two apps apart, so [the Windows program holds them too](../windows/MachineLocks.cs).
 - **What the core does not keep is separate**: the places of the windows, the zoom, the logins of web pages and the databases of extensions.
 

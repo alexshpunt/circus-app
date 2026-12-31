@@ -72,8 +72,8 @@ internal sealed class Preview : IDisposable
         if (!html.StartsWith("<!doctype html>")) return;
         var bytes = Encoding.UTF8.GetBytes(html);
         var isShown = bytes.AsSpan().SequenceEqual(Page);
-        // The first one belongs to the start: the page in the build can be older.
-        if (!hasPageOfWatcher)
+        // The first one belongs to the start: the page in the build can be older. The prototype has no work to disturb.
+        if (!hasPageOfWatcher || Edition.Current.IsPrototype)
         {
             hasPageOfWatcher = true;
             if (isShown) return;

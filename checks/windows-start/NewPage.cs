@@ -11,6 +11,8 @@ internal static partial class Check
     static readonly TimeSpan Quiet = TimeSpan.FromSeconds(12), AnswerLimit = TimeSpan.FromSeconds(20);
     const string PageName = "document.querySelector('meta[name=check]')?.content";
 
+    const string HasProjects = "[...frames.keys()].some(frame => frame.projects)";
+
     static async Task TakeNewPage(int port, PagesOfWatcher pages)
     {
         // The page of the start comes without a question.
@@ -23,6 +25,28 @@ internal static partial class Check
 
         await Evaluate(port, "runner.updates.install()");
         await WaitFor(port, $"{PageName} === 'second' && !!runner.updates.state() && !runner.updates.state().ready");
+    }
+
+    static async Task FollowPages(int port, PagesOfWatcher pages)
+    {
+        await WaitFor(port, $"{PageName} === 'first' && {HasProjects}");
+        if (!await IsTrue(port, "!runner.agents && !runner.updates")) throw new InvalidOperationException("The prototype has real agents or updates.");
+        pages.Offer();
+        await WaitFor(port, $"{PageName} === 'second' && {HasProjects}");
+    }
+
+    /// <summary>The program without the data of an earlier start.</summary>
+    static void CopyApp(string from, string to)
+    {
+        if (Directory.Exists(to)) Directory.Delete(to, recursive: true);
+        foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+        {
+            var name = Path.GetRelativePath(from, file);
+            if (name.StartsWith("WebView2" + Path.DirectorySeparatorChar)) continue;
+            var target = Path.Combine(to, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
     }
 
     static async Task WaitFor(int port, string condition)
@@ -66,12 +90,13 @@ internal sealed class PagesOfWatcher : IDisposable
     readonly string program, original, offer;
 
     /// <param name="app">The folder of the app.</param>
-    public PagesOfWatcher(string app)
+    /// <param name="name">The page in windows/ that it gives, from node src/build.mjs.</param>
+    public PagesOfWatcher(string app, string name = "app.html")
     {
         program = Path.Combine(app, "wsl", "src", "windows-agents.mjs");
         offer = Path.Combine(app, "check-offer");
         original = File.ReadAllText(program);
-        var page = JsonSerializer.Serialize(Path.GetFullPath(Path.Combine("windows", "app.html")));
+        var page = JsonSerializer.Serialize(Path.GetFullPath(Path.Combine("windows", name)));
         File.WriteAllText(program, $$"""
             import { existsSync, readFileSync } from 'node:fs';
             const html = readFileSync({{page}},'utf8');

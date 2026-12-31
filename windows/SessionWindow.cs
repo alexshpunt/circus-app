@@ -162,10 +162,12 @@ internal sealed class SessionWindow : WindowFrame
         pages!.CloseAll();
         passwords!.ForgetFile();
         locks.Dispose();
+        // The prototype simulates the agents and what else belongs to the user.
+        var isReal = !Edition.Current.IsPrototype;
         Post(new
         {
-            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = true,
-            pages = true, passwords = true, databases = true, folderDialog = true, exportFolder = true, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal, isPrototype = !isReal,
+            pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged(false);

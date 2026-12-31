@@ -188,9 +188,10 @@ internal sealed partial class Watcher : IDisposable
         info.ArgumentList.Add("exec /usr/bin/node \"$CIRCUS_APP/wsl/src/windows-preview.mjs\"");
         // WSL translates the paths of the variables with /p.
         info.Environment["CIRCUS_APP"] = InstallFolder.App;
-        info.Environment["CIRCUS_FEED"] = publishes ? InstallFolder.Feed : "";
+        info.Environment["CIRCUS_FEED"] = publishes && !Edition.Current.IsPrototype ? InstallFolder.Feed : "";
         info.Environment["CIRCUS_FOLLOW"] = Edition.Current.Follows ?? "";
-        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p:CIRCUS_FOLLOW".TrimStart(':');
+        info.Environment["CIRCUS_PROTOTYPE"] = Edition.Current.IsPrototype ? "1" : "";
+        info.Environment["WSLENV"] = $"{Environment.GetEnvironmentVariable("WSLENV")}:CIRCUS_APP/p:CIRCUS_FEED/p:CIRCUS_FOLLOW:CIRCUS_PROTOTYPE".TrimStart(':');
         return info;
     }
 

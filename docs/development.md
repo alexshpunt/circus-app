@@ -5,11 +5,11 @@ Enable the hooks of the repository once in each clone, if `git config core.hooks
 Edit the sources in `src/`. Do not edit the generated pages. No package install is needed to assemble them.
 
 ```sh
-node src/build.mjs          # writes prototype.html and the two pages of the Windows apps
+node src/build.mjs          # writes prototype.html and the pages of the Windows apps
 node src/build.mjs --check  # refuses a second version of shared elements
 ```
 
-No page is in Git. The Windows build embeds `windows/app.html` for Circus and `windows/app-development.html` for Circus Dev. [The command of the checks](#checks) builds both first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
+No page is in Git. The Windows build embeds `windows/app.html` for Circus, `windows/app-development.html` for Circus Dev and `windows/app-prototype.html` for Circus Prototype. [The command of the checks](#checks) builds them first. Build them yourself before you open `prototype.html` or start one file of `checks/` directly.
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. The server listens on loopback only.
 
@@ -170,7 +170,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 [windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. The nightly run has it only as a part of a release. You can also start each check by hand:
 
-- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
+- `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The same program in the folder `CircusPrototype` must show the page at once. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks that the app looks for its agents where they were, in WSL or on Windows.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.

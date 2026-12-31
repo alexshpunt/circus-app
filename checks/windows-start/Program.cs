@@ -28,8 +28,14 @@ internal static partial class Check
         var (program, picture) = (args[0], args[1]);
         var folder = Path.GetDirectoryName(Path.GetFullPath(program))!;
         var isGood = Run(program, picture, port => SaveFiles(port, folder), "Circus started, showed its page, saved a file and closed without an error.");
-        using var pages = new PagesOfWatcher(folder);
-        return Run(program, picture, port => TakeNewPage(port, pages), "A newer page waited for the user, and Update showed it.") && isGood ? 0 : 1;
+        using (var pages = new PagesOfWatcher(folder))
+            isGood &= Run(program, picture, port => TakeNewPage(port, pages), "A newer page waited for the user, and Update showed it.");
+        // Only the name of its folder makes the app the prototype.
+        var prototype = Path.Combine(Path.GetDirectoryName(folder)!, "CircusPrototype");
+        CopyApp(folder, prototype);
+        using (var pages = new PagesOfWatcher(prototype, "app-prototype.html"))
+            isGood &= Run(Path.Combine(prototype, "Circus.exe"), picture, port => FollowPages(port, pages), "The prototype started without agents and showed a newer page by itself.");
+        return isGood ? 0 : 1;
     }
 
     static bool Run(string program, string picture, Func<int, Task> check, string success)
