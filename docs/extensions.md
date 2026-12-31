@@ -122,6 +122,10 @@ The tab Resources and the comments on a question in the chat added these on 2026
 - `circus.cjs` gives the half for `hc` the parts of `kit` that need no page: `named` and `zip`. The page builds this file and brings it to the core when a file of the extension imports it. See [core-kit.js](../src/extensions/core-kit.js).
 - `circus.core` in `package.json` of a built-in extension names its half for `hc`. The files in TypeScript and Markdown belong to it, and the page brings them to the agent host together with the instructions. Two apps of different versions can be open at the same time. So the page also names its own version, the number of commits up to its last change, and the host keeps the extensions of the newest page that is connected. After a restart of the host, [the watcher](../src/real/host.mjs) brings them again.
 
+The settings by agents added this on 2026-12-31:
+
+- `settings` of the half in the window has the settings that an agent can change for the user, [as a list](../src/settings/catalogue.js) with their values. `add` puts some of the extension there, such as the font of the terminals.
+
 The spoken messages added these on 2026-12-28:
 
 - `addToAnswers` draws the entries of one type in the answers, each at the time when it came. The extension draws into its place, and a redraw of the chat does not touch it. So a sound in it plays on.
@@ -242,6 +246,15 @@ The card under the three dots of a chat has **Voice** and **Transcribed by**. Se
 - **A recording goes only to the transcriber of its chat.** The page sends the choice with each recording, as `hc voice transcribe --source … --model …`. A watcher that is too old for this refuses the recording and does not give it to the general service.
 - **A silent chat is silent in all windows and apps of this computer**, because one user hears them all. If it speaks in one app while the user turns it off in the other, it stops.
 - The window [keeps the voice](../src/built-in/voice/speaker.js) and [the transcriber](../src/speech/chat-source.js) under the ID of the chat, so they stay after a restart.
+
+### Settings by agents
+
+An agent changes a setting when the user asks for it, with [`hc settings`](../src/built-in/settings/core.ts).
+
+- **The window does the work**, because most settings are in its storage. The command writes a request into the history of the chat, and [one window](../src/built-in/settings/window.js) changes the setting and answers there. Without a window nothing changes, and the command says so.
+- **[One list](../src/settings/catalogue.js) names all of them**, with the same functions that the pages use. A new setting is not there by itself.
+- **Not in the list:** the private projects, what agents and clowns can read, the options of the agents, and all keys, passwords and logins. An agent that reads a bad text must not open them.
+- **The chat shows each change with Undo.** The row stays after a restart. The switch of the extension takes the command away from all agents.
 
 ### Creative Studio
 

@@ -110,8 +110,8 @@ function redraw(box, html) {
 }
 // The line of a project comes with its first active chat and goes with the last one.
 function patchLines() {
-  for (const row of list.querySelectorAll('.row.group')) {
-    const project = get(row.dataset.id),entry = row.parentElement,line = entry.querySelector(':scope > .crew'),isLined = showsCrew(project);
+  for (const row of tree.querySelectorAll('.row.group:not(.history)')) {
+    const project = rowItem(row),entry = row.parentElement,line = entry.querySelector(':scope > .crew'),isLined = showsCrew(project);
     if (isLined === !!line) continue;
     entry.classList.toggle('lined',isLined);
     if (isLined) {
@@ -127,7 +127,7 @@ function patchLines() {
 function patchFolded() {
   patchLines();
   for (const box of tree.querySelectorAll('.edges')) redraw(box,helperEdges(get(box.dataset.id)));
-  const lines = [...tree.querySelectorAll('.crew')].map(box => ({place:get(box.dataset.id),box,dots:box.firstElementChild}));
+  const lines = [...tree.querySelectorAll('.crew')].map(box => ({place:rowItem(box),box,dots:box.firstElementChild}));
   for (const {place,box} of lines) {
     const old = box.querySelector('.calls'),word = callWord(place);
     if ((old?.outerHTML ?? '') === word) continue;

@@ -1,6 +1,7 @@
 // Settings → Terminals: the themes, the font, the size and who types.
 const themes = require('./colors');
 const installed = require('./installed');
+const {sizes:{min:MIN,max:MAX}} = require('./stored-look');
 
 const SIDES = {light:'Light',dark:'Dark'};
 const FOOT = action => `<footer class="term-foot"><span>shop · 12s</span>${action}</footer>`;
@@ -8,7 +9,6 @@ const TYPING = [
   {value:'free',name:'At any time',html:FOOT('')},
   {value:'take',name:'After Take over',html:FOOT('<button class="minibtn">Take over</button>')}
 ];
-const MIN = 8,MAX = 32;
 
 module.exports = function createSettings({look,kit}) {
   const {esc,pickValue} = kit,box = document.createElement('div');

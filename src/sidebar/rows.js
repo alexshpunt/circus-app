@@ -12,10 +12,11 @@ function creationLabel(label,parent) {
   return parent === state.root ? label : label+' in '+parent.name;
 }
 function creationActions(parent) {
+  if (isClownsRow(parent)) return createClownButton();
   return action('project',creationLabel('New project',parent))
     + action('chat',creationLabel('New chat',parent));
 }
-const markerOf = item => item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
+const markerOf = item => isClownsRow(item) ? `<span class="project-icon">${actionIcon('clown')}</span>` : item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
 const rowLabel = item => markerOf(item) + text('name',item.name);
 function topicRow(item,{fold = ''} = {}) {
   const current = item === state.selected;
@@ -25,18 +26,19 @@ function topicRow(item,{fold = ''} = {}) {
     ${rowAction(item)}
   </div>`;
 }
-function groupRow(item,appearance) {
+function groupRow(item) {
   const {classes,word,title} = groupState(item);
   // In the archive a press brings the project back, so there it does not open.
   const [arrow,fold,create] = item.parked ? ['','',''] : [chevron(),`aria-expanded="${item.expanded}"`,isHidden(item) ? '' : creationActions(item)];
   return `<div class="row group ${classes}" data-id="${item.id}">
-    ${light}${primary(projectIcon(appearance)+text('name',item.name)+arrow+word,title,fold)}
+    ${light}${primary(rowLabel(item)+arrow+word,title,fold)}
     ${create}${rowAction(item)}
   </div>`;
 }
 // The projects and chats that have a row of their own in a project. A helper without its owner is one of them.
 const rowsIn = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
 function visibleChildren(parent) {
+  if (isClownsRow(parent)) return parent.children;
   return rowsIn(parent).filter(child => !isClown(child) && (isDraft(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent))));
 }
 function entry(item) {
@@ -49,8 +51,8 @@ function entry(item) {
   const body = item.expanded && !item.parked
     ? `<div class="children">${children.map(entry).join('') + archiveSection(item) || empty}</div>`
     : '';
-  const appearance = projectAppearance(item),isLined = showsCrew(item);
-  return `<div class="entry project${isLined ? ' lined' : ''}" ${projectStyle(appearance)}>${groupRow(item,appearance)}${isLined ? crewLine(item) : body}</div>`;
+  const isLined = showsCrew(item);
+  return `<div class="entry project${isLined ? ' lined' : ''}" ${projectStyle(projectAppearance(item))}>${groupRow(item)}${isLined ? crewLine(item) : body}</div>`;
 }
 // Each project keeps the chats and projects that were closed in it, and the top level has an archive of its own.
 function archiveSection(parent) {
