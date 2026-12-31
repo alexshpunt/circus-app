@@ -164,7 +164,6 @@ ${require('sidebar/project-styles')}
 h2 {font:inherit;font-weight:600}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
-.actions {justify-content:space-between}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
 input[type=text]:focus {outline:none}
 ${require('dialog-styles')}

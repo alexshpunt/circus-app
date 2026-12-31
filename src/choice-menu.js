@@ -13,7 +13,8 @@ const PLAY_SMALL='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5v9l
  * facts(row): the HTML below the rows. Without it there is no such place.
  * more: {name, title, run}, a quiet row below the groups.
  * sound: {listen(row), playing()}, for rows with canListen. playing() gives the ID of the row that sounds.
- * question(row): {text, buttons: [{name, title, off, run}]} to ask below the rows before the choice, or nothing.
+ * question(row): {text, buttons: [{name, title, off, run}]} to ask below the rows before the choice, or nothing. Cancel stands before
+ *   the buttons, so the main one is the last.
  * pick(row): the menu is closed then.
  */
 function choiceMenu({name,label,groups,general=[],current,start,search,facts,more,sound,question,pick}){
@@ -59,10 +60,10 @@ function choiceMenu({name,label,groups,general=[],current,start,search,facts,mor
   }
   function ask({text,buttons}){
     isAsking=true;
-    const answers=[...buttons.map(({run,...button})=>({...button,run(){Pop.close(true);run()}})),{name:'Cancel',title:'Back to the rows',run:cancel}];
+    const answers=[{name:'Cancel',title:'Back to the rows',run:cancel},...buttons.map(({run,...button})=>({...button,run(){Pop.close(true);run()}}))];
     foot.innerHTML=`<b>${esc(text)}</b><div>${answers.map(({name,title,off})=>`<button type="button" class="minibtn" title="${esc(title)}"${off?' disabled':''}>${esc(name)}</button>`).join('')}</div>`;
     foot.querySelectorAll('button').forEach((button,n)=>{button.onclick=answers[n].run});
-    foot.querySelector('button:enabled').focus();
+    [...foot.querySelectorAll('button:enabled')].at(-1).focus();
   }
   function cancel(){showFacts();focus()}
   function open(next){
