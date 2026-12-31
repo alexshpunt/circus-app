@@ -24,7 +24,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   // By clown: the values of its row that another window changed in the record. The list brings them into the row later. To tell
   // them would undo that change, and two windows would do so in turn without an end.
   const outdated = new Map();
-  let isHere = false;
+  let isHere = false,isOld = false;
   // Circus Core stores a name with single spaces.
   const rows = () => shownRows().map(row => ({...row,name:row.name.trim().replace(/\s+/g,' ')}));
 
@@ -58,10 +58,12 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       if (error.status !== 404) throw error;
       // A Circus Core from before the clowns.
       isHere = false;
+      isOld = true;
       changed();
       return [];
     }
     isHere = true;
+    isOld = false;
     const fresh = found.filter(({id}) => !records.has(id) && !doomed.has(id));
     for (const id of records.keys()) if (!found.some(record => record.id === id)) records.delete(id);
     for (const record of found) take(record);
@@ -143,8 +145,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
     }
   }
   return {read,tell,expire,remove,isHere:() => isHere,
+    /** Whether the user can make a clown. Before the first answer nothing speaks against it. */
+    canCreate:() => !isOld,
     /** Whether a clown can be in a project. An older Circus Core knows only clowns above them. */
-    hasProjects:() => isHere && [...records.values()].every(record => 'project' in record),
+    hasProjects:() => !isOld && [...records.values()].every(record => 'project' in record),
     records:() => [...records.values()].filter(({id}) => !doomed.has(id)),
     /** Makes the clown that comes with Circus under this key, or gives the one that is there. Nothing with a Circus Core from before these clowns. */
     async createBuiltIn(key, about) {

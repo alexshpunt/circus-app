@@ -527,6 +527,8 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 A clown is an agent that stays. It has a name, a folder of its own and one chat, and it takes any work.
 
 - **The clowns stand in a panel like a project,** with the same frame, indent and fold. When it is folded, it shows the clowns that work or need the user, as a folded project shows its chats. It has no menu, and nothing can move into it.
+- **The button New clown is always there,** also while Circus Core restarts. Only a Circus Core from before the clowns has none.
+- **A clown keeps its name and its agent** until the user changes them. The first message never becomes the name of a clown.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **A clown can be in a project.** The menu of the project has **New Clown**. The clown stands in the list as each other chat, with its icon, and moves only from project to project. The archive and the deletion of the project take it along, and the question names its routines.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.

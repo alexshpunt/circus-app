@@ -17,7 +17,7 @@ const clownsInPanel = () => state.root.children.filter(item => isClown(item) && 
 const clownsRow = () => ({id:'clowns:',type:'history',name:'Clowns',about:'Show or hide the clowns',parent:state.root,children:clownsInPanel(),
   opens:'clownsFolded',expanded:!state.root.clownsFolded});
 const isClownsRow = item => item.id === 'clowns:';
-const createClownButton = () => clowns?.isHere() ? action('clown','New clown') : '';
+const createClownButton = () => clowns?.canCreate() ? action('clown','New clown') : '';
 function drawClowns() {
   const panel = clownsRow(),create = createClownButton(),isShown = panel.children.length > 0,scroll = clownBox.querySelector('.children')?.scrollTop ?? 0;
   clownBox.hidden = !isShown;
@@ -145,8 +145,18 @@ function startClowns(agents) {
       retry = setTimeout(read,LIST_WAIT_MS);
       return;
     }
-    // Circus Core is not there. It tells when it comes back.
-    await clowns.read().then(repairClowns).then(offerBuiltIn).catch(error => {if (error.status) console.error('The clowns were not read:',error)});
+    let fresh;
+    try {
+      fresh = await clowns.read();
+    } catch (error) {
+      if (error.status) console.error('The clowns were not read:',error);
+      // Circus Core restarts, such as after an update. Not each start of it tells the window.
+      clearTimeout(retry);
+      retry = setTimeout(read,LIST_WAIT_MS);
+      return;
+    }
+    repairClowns(fresh);
+    await offerBuiltIn();
     await readRoutines();
   }
   link?.watchWork(topic => {

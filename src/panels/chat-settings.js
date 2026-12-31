@@ -41,6 +41,7 @@ module.exports=function createChatSettings({$,Pop,session}){
     build();
     update();
     name.value=kept.title||session.unnamed();
+    resetName.hidden=session.keepsName();
     resetName.disabled=!kept.named;
     panel.hidden=false;
     button.setAttribute('aria-expanded','true');

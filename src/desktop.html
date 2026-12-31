@@ -254,7 +254,9 @@ function enableProjects(owner,initial){
         state:{folder:item.path||'~',...(item.harness && {harness:item.harness})},
         ...item.stored
       };
-      if(!item.harness&&session.state.from!=='user')session.state=owner.projects.startOf(item);
+      // A clown keeps its agent, its folder and its name. An earlier version took them away before the first message.
+      if(item.clown)Object.assign(session,{named:true,state:{...session.state,clown:item.clown}});
+      else if(!item.harness&&session.state.from!=='user')session.state=owner.projects.startOf(item);
       frame=createFrame(session,null,owner);
       frame.owner=owner;
       frame.topic=item;

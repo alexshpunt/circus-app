@@ -94,7 +94,7 @@ const agentTurn=Object.assign(require('agents/turn')({
       st.queue=[];replayIndex=-1;heldRun=undefined;finish(turn);st.queue=queue;
     },
     send(text,marks,plan){
-      if(home){home=false;cfg.title=unnamedSession();context()}
+      if(home){home=false;if(!st.clown)cfg.title=unnamedSession();context()}
       send(text,undefined,undefined,marks,plan);
     }
   }

@@ -52,8 +52,9 @@ function restoreChat(id) {
 }
 // Answer whether the row changed.
 function readSession(info, item) {
-  const {name,harness,launching} = item;
-  Object.assign(item,{name:info?.title || name,harness:info?.harness ?? null,launching:!!info?.launching});
+  // An empty chat has no agent yet, but a clown has its own from the start.
+  const {name,harness,launching} = item,own = isClown(item) ? harness : null;
+  Object.assign(item,{name:info?.title || name,harness:info?.harness ?? own,launching:!!info?.launching});
   return name !== item.name || harness !== item.harness || !!launching !== item.launching;
 }
 // Answer whether the page must leave the focus alone.

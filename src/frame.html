@@ -585,6 +585,8 @@ const titleSettings=panels&&require('chat-settings')({$,Pop,session:{
   reset(title){chatName.reset(cfg,title);renderCaption()},
   defaultName:()=>defaultName(),
   resetIcon:textIcon('undo'),
+  // A clown has no default name.
+  keepsName:()=>!!st.clown,
   unnamed:()=>unnamedSession(),
   save:()=>save(),
   // The tab of the chat stands for its name in a window with several chats.

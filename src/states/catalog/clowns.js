@@ -12,8 +12,11 @@ const world = (clowns = three(), more = {}, extra) => ({list:[newChat(),chat('re
 /** Each clown is in the project Shop. */
 const inShop = (clowns = [clown('mail','Post clown')], more, about) => ({list:[newChat(),project('Shop',[chat('retry','Payment retries'),...clowns],about),chat('budget','Budget','claude')],
   host:{answerCore:core({clowns:clowns.map(one => record(one,{project:'project-Shop',works_in:'/home/ada/shop'})),...more}),told:{helpers:[],closed:[],done:[]}}});
-/** The window knows the clowns. */
-const isRead = ({see}) => see(['button','New clown']);
+/** The first two questions for the clowns fail, and then Circus Core has one that the list does not have. */
+function restarting() {
+  let tries = 0;
+  return world([],{clowns:[record(clown('mail','Post clown'))],more:({op,request}) => op === 'list' && request.path === '/clowns' && ++tries < 3 ? {error:'Circus Core restarts'} : undefined});
+}
 const panel = (name, open, make = world) => ({name,world:() => make(),open});
 const dialog = (name, last, make) => panel(name,async stage => {
   await stage.press(['button','New clown']);
@@ -27,7 +30,8 @@ const create = async ({type,press}, name) => {
 
 module.exports = {place:'Clowns',states:[
   panel('No clowns yet',({see}) => see(['button','New clown']),() => world([])),
-  panel('Circus Core has no clowns',({see}) => see(row('Payment retries')),() => world([],{clowns:undefined})),
+  panel('Circus Core has no clowns',async ({see,gone}) => {await see(row('Payment retries'));await gone(['button','New clown'])},() => world([],{clowns:undefined})),
+  panel('Circus Core restarted while the window started',({see}) => see(row('Post clown')),restarting),
   panel('One clown',({see}) => see(row('Post clown')),() => world([clown('mail','Post clown')])),
   panel('Several clowns',({see}) => see(row('Garden'))),
   panel('Clowns are folded',async ({press,gone}) => {await press(row('Clowns'));await gone(row('Garden'))}),
@@ -38,6 +42,14 @@ module.exports = {place:'Clowns',states:[
   }),
   panel('Clown has an important result',({see}) => see('.row.unread'),() => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','done',{important:true,text:'The tax office wrote.'})]})]})),
   panel('Clown is open',({see}) => see(['#chat .turn','Where is it']),() => world(three(),{},{selected:'mail'})),
+  panel('First message to a clown that lost its agent',async ({press,type,key,see}) => {
+    await press(row('Ringmaster'));
+    await see('body.of-clown #input');
+    await type('#input','Introduce yourself');
+    await key('Enter','#input');
+    await see(['#chat .turn','Introduce yourself']);
+    await see(row('Ringmaster'));
+  },() => world([{...clown('guide','Ringmaster',null),session:undefined}])),
   panel('Menu of a clown',stage => menu(stage,'Post clown')),
   panel('Clown got new colors',async stage => {await choose(stage,'Post clown','New Clown Colors');await stage.pause(300)}),
   panel('Clown went to the archive',async stage => {await choose(stage,'Garden','Archive');await stage.see(row('Archive'))},
@@ -59,9 +71,9 @@ module.exports = {place:'Clowns',states:[
     () => world(three(),{routines:[routine('r1','mail','Morning post',{runs:[run('run1','r1','running')]})]})),
   panel('Routine is paused after failures',({see}) => see(['.row .word','Needs you']),() => world(three(),{routines:[routine('r1','mail','Morning post',{paused:'failures',failures:3,next:null})]})),
   panel('Clown in a project',({see}) => see(row('Post clown')),inShop),
-  panel('Menu of a project with New Clown',async stage => {await isRead(stage);await menu(stage,'Shop');await stage.see(['button','New Clown'])},inShop),
-  panel('Menu of a project on another computer',async stage => {await isRead(stage);await menu(stage,'Shop');await stage.see(['button','New Clown'])},() => inShop(undefined,{},{lastLaunch:{machine:'studio',folder:'/srv/shop'}})),
-  panel('New clown in a project',async stage => {await isRead(stage);await choose(stage,'Shop','New Clown');await stage.see(['dialog[open]','New clown in Shop'])},inShop),
+  panel('Menu of a project with New Clown',async stage => {await menu(stage,'Shop');await stage.see(['button','New Clown'])},inShop),
+  panel('Menu of a project on another computer',async stage => {await menu(stage,'Shop');await stage.see(['button','New Clown'])},() => inShop(undefined,{},{lastLaunch:{machine:'studio',folder:'/srv/shop'}})),
+  panel('New clown in a project',async stage => {await choose(stage,'Shop','New Clown');await stage.see(['dialog[open]','New clown in Shop'])},inShop),
   panel('Question before a project with the routine of a clown goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Shop','Archive');await stage.see(['.confirm','A routine of its clowns does not start'])},
     () => inShop(undefined,{routines:[routine('r1','mail','Morning post')]})),
   panel('Question before a project with the routines of a clown goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Shop','Archive');await stage.see(['.confirm','2 routines of its clowns do not start'])},

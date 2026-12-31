@@ -232,8 +232,17 @@ test('a clown that comes with Circus is made once and is never deleted',async ()
 test('a Circus Core from before the clowns has none',async () => {
   const core = createCore(),{client} = createWindow(core);
   core.isOld = true;
+  assert.equal(client.canCreate(),true,'nothing is known yet');
   await client.read();
   assert.equal(client.isHere(),false);
+  assert.equal(client.canCreate(),false);
+});
+test('the user can make a clown while Circus Core restarts',async () => {
+  const core = createCore(),{client} = createWindow(core);
+  core.away = true;
+  await assert.rejects(client.read());
+  assert.equal(client.canCreate(),true);
+  assert.equal(client.hasProjects(),true);
 });
 test('Circus knows the faces that it drew',() => {
   load('agents/icon').setAgents({piLogo:'<svg viewBox="0 0 1 1"></svg>',harnesses:[]});
