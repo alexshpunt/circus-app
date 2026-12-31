@@ -434,6 +434,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **The tab Tasks goes along from task to task.** A press on the button of a chat there opens the chat, and its side panel shows the same list: with the view, the words, the open groups, the place and the width. The row of the open chat is marked, so the user goes through the work of many agents without a new search for each one.
   - A pin next to the name says that the tab is held. Its tooltip tells the rest.
   - The own panel of the chat waits behind it and stays as it was, also open or closed. It is back when the user closes the held tab, or comes to the chat in another way, such as from the sidebar.
+  - The list belongs to the chat that it came from. A press that leads back there brings it home: it is an own tab of this chat again, without the pin, in front of the others and in the state that it has now.
   - What the user opens meanwhile, such as a file, stands next to the held tab and belongs to the chat. It joins the own panel, which is then open.
   - In a group the list stays in its chat, because it is on the screen already. In a narrow window, where the panel covers the chat, the button only leads to the chat.
   - A held tab is there again after a restart. Each view can have this, see [held.js](../src/panels/held.js), but only Tasks uses it.

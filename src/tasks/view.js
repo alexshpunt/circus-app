@@ -216,11 +216,11 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
       return {...isLeaving ? lasting(now) : now,trail:isLeaving ? ui.trail.map(lasting) : ui.trail,folds:[...ui.folds],words:filter.words(),
         scope:isLeaving ? {project,projectName,isFar,isClown} : scope};
     },
-    put({trail,folds,words,scope:next,...place}) {
+    put({trail,folds,words,scope:next,...place}, isHome) {
       go(place,trail);
       ui.folds = new Map(folds);
       filter.setWords(words);
-      scope = next;
+      scope = isHome ? undefined : next;
       drawn = undefined;
       delete root.dataset.shown;
       draw();

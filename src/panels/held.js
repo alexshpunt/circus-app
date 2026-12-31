@@ -11,7 +11,7 @@ const pin = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-w
  */
 module.exports = function createHeld({tiles,tabs,look,show,close,width,isCompact,travel}) {
   document.head.append(Object.assign(document.createElement('style'),{textContent:css}));
-  // The views that can go along: {key, take(isLeaving), put(state), open()} by their name.
+  // The views that can go along: {key, take(isLeaving), put(state, isHome), open()} by their name.
   const views = new Map();
   // by: the name of the held view, and view: itself. own: the panel behind it as {space, look, tab, state}.
   // tab: how the view opens again after a restart, if it is a tab of the own panel too.
@@ -48,18 +48,28 @@ module.exports = function createHeld({tiles,tabs,look,show,close,width,isCompact
     if (focused === document.body) document.activeElement.blur();
     else focused.focus({preventScroll:true});
   }
-  /** guest: {by, state, look}. A view that this window does not have does not come along. */
-  function hold({by,state,look:wanted}) {
+  /** guest: {by, home, state, look}. home: the chat where the view is an own tab. A view that this window does not have does not come along. */
+  function hold({by,home,state,look:wanted}) {
     release();
     const view = views.get(by);
     if (!view) return;
     const before = view.take(),known = tiles.order().includes(view.key),back = tabs.get(view.key)?.comesBack,then = known && back.state?.();
-    held = {by,view,own:{look:look(),state:before,tab:known && {...back,state:() => then},space:tiles.swap()}};
+    held = {by,home,view,own:{look:look(),state:before,tab:known && {...back,state:() => then},space:tiles.swap()}};
     quietly(() => {
       view.put(state);
       view.open();
       mark(true);
       show(wanted);
+    });
+  }
+  /** The view is back in the chat that it came from, and is an own tab there again. */
+  function comeHome({by,state}) {
+    release();
+    const view = views.get(by);
+    if (view) quietly(() => {
+      view.put(state,true);
+      view.open();
+      show({...look(),open:true,expanded:false});
     });
   }
   /** The own panel is back. */
@@ -74,9 +84,10 @@ module.exports = function createHeld({tiles,tabs,look,show,close,width,isCompact
     show(next);
     view.put(own.state);
   }
+  const guestOf = () => ({by:held.by,home:held.home,state:held.view.take(),look:look()});
   return {
-    hold,release,
-    /** Says that a view can go along. take(isLeaving) gives its state as plain data, and put(state) sets it. */
+    hold,comeHome,release,
+    /** Says that a view can go along. take(isLeaving) gives its state as plain data, and put(state, isHome) sets it. */
     offer(by, view) {
       views.set(by,view);
     },
@@ -91,11 +102,11 @@ module.exports = function createHeld({tiles,tabs,look,show,close,width,isCompact
     },
     /** The own panel, for the storage. */
     own:() => held ? merged() : {space:tiles.snapshot(),look:look(),tabs},
-    snapshot:() => held && {by:held.by,state:held.view.take(),look:look()},
+    snapshot:() => held && guestOf(),
     /** The own panel changes behind the held tab. */
     behind(run) {
       if (!held) return run();
-      const guest = {by:held.by,state:held.view.take(),look:look()};
+      const guest = guestOf();
       release();
       run();
       hold(guest);
@@ -103,7 +114,7 @@ module.exports = function createHeld({tiles,tabs,look,show,close,width,isCompact
     /** Goes to another chat with this view, except when the panel would cover that chat. */
     takeAlong(by, open) {
       if (isCompact()) return open();
-      travel({by,state:views.get(by).take(true),look:{open:true,expanded:false,userWidth:width()}},open);
+      travel({by,home:held?.by === by ? held.home : undefined,state:views.get(by).take(true),look:{open:true,expanded:false,userWidth:width()}},open);
     }
   };
 };

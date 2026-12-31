@@ -123,17 +123,35 @@ const full = brief => ({...brief,description:'Text',state:'',findings:'',deviati
   await window.dismiss('Tasks');
   await window.until(window.tabs,[]);
 
-  // The first chat gets the list back in the state of the last one, and its own state after it.
+  // The list comes home to the first chat: an own tab there again, in front of the others and in the state that it has now.
   await window.choose('One');
+  await openView(window.app,'Files');
+  const home = await window.width();
+  await window.at('.pane-tab:visible').filter({hasText:'Tasks'}).getByRole('tab').click();
   await window.jump('Two');
+  await window.jump('Three');
   await window.tasks.getByLabel('Filter tasks').fill('Work of');
   await window.tasks.locator('.tasks-filter [role=status]').getByText('3 of 64').waitFor();
+  await window.at('#divider').press('ArrowRight');
   await window.jump('One');
-  assert.ok(await window.isHeld());
-  assert.equal(await window.tasks.getByLabel('Filter tasks').inputValue(),'Work of');
+  await window.until(window.tabs,['Tasks*','Files']);
+  assert.deepEqual([await window.isHeld(),await window.width(),await window.tasks.getByLabel('Filter tasks').inputValue()],[false,home,'Work of']);
   await window.dismiss('Tasks');
-  await window.until(window.isHeld,false);
-  assert.equal(await window.tasks.getByLabel('Filter tasks').inputValue(),'work');
+  await window.until(window.tabs,['Files*']);
+  await window.dismiss('Files');
+  await window.until(window.tabs,[]);
+  await window.choose('Two');
+  await window.until(window.tabs,['Files','Resources*']);
+
+  // On another way the first chat has its list as it was.
+  await window.choose('One');
+  await openView(window.app,'Tasks');
+  await window.tasks.getByRole('radio',{name:'All tasks'}).click();
+  await window.tasks.getByLabel('Filter tasks').fill('work');
+  await window.jump('Two');
+  await window.tasks.getByLabel('Filter tasks').fill('Work of');
+  await window.choose('One');
+  assert.deepEqual([await window.isHeld(),await window.tasks.getByLabel('Filter tasks').inputValue()],[false,'work']);
 
   // The held tab is there after a restart, and the own panel behind it too. The other chats are asleep then.
   await window.jump('Two');

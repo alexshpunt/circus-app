@@ -138,7 +138,7 @@ function commit() {
   if (covered && covered !== space.active) leaveScreen(shell.frame(covered));
   place();
   // The tab stays where it is while its chat stays on the screen, such as in a group.
-  if (along && !shownChats().includes(along.from)) shell.frame(space.active).contentWindow.demo.heldTab?.hold(along.guest);
+  if (along && !shownChats().includes(along.from)) shell.frame(space.active).contentWindow.demo.heldTab?.[along.guest.home === space.active ? 'comeHome' : 'hold'](along.guest);
   along = undefined;
   shell.activate(space.active,pressed);
   resumePage();
@@ -239,7 +239,8 @@ function letGo() {
 }
 /** open() leads to another chat, and the tab goes along, see panels/held.js. */
 function takePanel(guest, open) {
-  going = {from:space.active,guest};
+  const from = space.active;
+  going = {from,guest:{...guest,home:guest.home ?? from}};
   try {
     open();
   } finally {
