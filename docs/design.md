@@ -76,6 +76,8 @@ The agents store in Circus Core what a later chat needs, with `hc memory` and wi
 - **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
 - **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
 - **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **The answer shows which records came with the message**, in the row **From the memory**. A press on a name opens the record. If the search failed, the row is there too, with the reason, because the agent then does not know what the memory has.
+- **The user chooses who picks these records**, in Settings → Memory. At first it is nobody, because the message and the summaries go to the service of this model. The page names the service. Circus Core tries a model and its key before it takes them.
 - **An older Circus Core has no memory.** Then only the tab says so.
 
 ### Settings of one chat
