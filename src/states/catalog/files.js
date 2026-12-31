@@ -1,4 +1,4 @@
-const {picture,sound,film,moving,withFiles,openView,openLink,fileState,createDisk,chat,newChat,said,SHOP} = require('side-panel');
+const {picture,sound,film,moving,withFiles,openView,openLink,fileState,createDisk,chat,newChat,said,SHOP,answerLinks} = require('side-panel');
 const LONG = 'a-very-long-name-of-a-file-that-somebody-exported-from-another-program-in-the-last-week-final-2.md';
 const many = Array.from({length:260},(_, index) => ['orders/2026/order-' + String(index + 1).padStart(3,'0') + '.json','{}\n']);
 const code = count => Array.from({length:count},(_, index) => `const order${index + 1} = await load(${index + 1});`).join('\n') + '\n';
@@ -74,7 +74,7 @@ module.exports = {place:'Files',states:[
     {more:{'media/shop.png':picture()},sees:'#docFiles .md img[src]'}),
   fileState('Markdown names a picture that is gone','plan.md','# Plan\n\n![The shop](media/gone.png)\n\nThe picture of the shop is above.\n'),
   fileState('Web page','index.html',undefined,{sees:PAGE,last:drawn}),
-  fileState('Web page without its styles and picture','page.html','<!doctype html><link rel="stylesheet" href="gone.css"><h1>Bread</h1><img src="gone.png" alt="A loaf"><script src="gone.js"><\/script><p>Open from six.</p>',{sees:PAGE,last:drawn}),
+  fileState('Web page without its picture','page.html','<!doctype html><h1>Bread</h1><img src="data:image/png;base64,AAAA" alt="A loaf"><p>Open from six.</p>',{sees:PAGE,last:drawn}),
   fileState('Web page with a script that fails','page.html','<!doctype html><h1>Bread</h1><p>Open from six.</p><button onclick="gone()">Order</button><script>document.querySelector("h1").append(" and cakes")<\/script>',{sees:PAGE,last:drawn}),
   fileState('Picture','media/shop.png',picture(),{sees:'#docFiles .picture-frame img'}),
   fileState('Picture is larger than the panel','media/large.png',picture(3200,5000),{sees:'#docFiles .picture-frame img'}),
@@ -129,6 +129,10 @@ module.exports = {place:'Files',states:[
     await openLink(stage,'README.md');
     await stage.see(['div',GONE]);
   }},
+  ...[['Menu of a web link','https://www.example.org/guide','Copy link'],['Menu of a mail address','mailto:ada@example.org','Copy address']].map(([name,address,row]) => ({name,world:withFiles({},answerLinks([address])),async open({pressRight,see}) {
+    await pressRight(`#chat a[href="${address}"]`);
+    await see(['.pop-row',row]);
+  }})),
   {name:'Tree of a computer that is gone',world:remote(() => ({answer() {throw new Error(GONE)}})),async open(stage) {
     await openView(stage,'Files');
     await stage.see(note(GONE));

@@ -76,6 +76,20 @@ module.exports = {place:'Comments and drawings',states:[
     await stage.key('Enter','#input');
     await stage.see(['#chat','Why does it return here?']);
   }),
+  code('Sent comment is open',async stage => {
+    await onLine(stage,5,'Why does it return here?');
+    await stage.key('Enter','#input');
+    await stage.see(['#chat','Why does it return here?']);
+    await stage.press('#docFiles .review-count');
+    await stage.press('#docFiles .review-list .jump-note');
+    await stage.see([box,'Sent']);
+  }),
+  code('Comment without words is not sent',async stage => {
+    await onLine(stage,5);
+    await stage.press(act('comment'));
+    await stage.press(act('send'));
+    await stage.see([box,'Enter a comment']);
+  }),
   {name:'Text of a comment is gone',about:'The agent changed the line after the comment.',world:() => {
     const world = withFiles({},{...answerLinks(['src/pay.js']),change:disk => {window.ownDisk = disk}})();
     return world;
@@ -104,7 +118,7 @@ module.exports = {place:'Comments and drawings',states:[
     await stage.press('#docFiles .draw-view');
     await stage.see('#docFiles .picture-bar');
     await stage.press(tool('Box'));
-    await stage.drag('#docFiles .review-page',[[.05,.075],[.2,.1],[.65,.13]]);
+    await stage.drag('#docFiles .review-page',[[.05,.1],[.2,.12],[.65,.17]]);
     await stage.see(box);
   }),
   text('Tools for a drawing on a text',async stage => {

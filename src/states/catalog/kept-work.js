@@ -118,6 +118,11 @@ module.exports = {place:'Tasks, memory and terminals',states:[
   memoryOf('still loads',memory({isWorkSlow:true})),
   memoryOf('did not load',{memoryAnswer:{all:{},steps:[],status:500}}),
   memoryOf('Circus Core is too old',{memoryAnswer:{all:{},steps:[],status:404}}),
+  ...[['page of a project','Payments','Retries','Shop'],['page of a catalog','Payments','Retries','Payments'],['page about the user','Habits','Morning walks','Personal']].map(([name,catalog,record,place]) => memoryOf(name,memory(),async stage => {
+    await openRows(catalog,record)(stage);
+    await stage.press(['#docMemory .memory-page a,#docMemory .memory-page button',place]);
+    await stage.gone(['#docMemory .memory-page','History']);
+  })),
   memoryOf('over the whole window',memory(),async stage => {
     await stage.press('#expandPanel');
     await openRows('Payments','Retries')(stage);
