@@ -1,6 +1,6 @@
 // The words of the memory, for the tab, the answers and the search.
 const DAY = 24 * 60 * 60 * 1000;
-const KINDS = {fact:'Fact',decision:'Decision',lesson:'Lesson',reading:'Reading',episode:'Episode'};
+const KINDS = {fact:'Fact',decision:'Decision',lesson:'Lesson',reading:'Reading',interpretation:'Interpretation',episode:'Episode'};
 const WHATS = {added:'Added',corrected:'Corrected',moved:'Moved',deleted:'Deleted',undone:'Taken back'};
 // A text links to another record with its number.
 const LINK = /\[\[m(\d+)\]\]/g;
