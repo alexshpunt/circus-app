@@ -21,7 +21,7 @@ module.exports = {place:'Questions',states:[
   asks('Urgent question',[SOON]),
   asks('An option is chosen',[PAY],({press}) => press(['label,button,[role=radio]','Webhook'])),
   asks('Own answer is typed',[FREE],({type}) => type('#chat textarea, #chat input[type=text]','The Oven')),
-  {name:'Questions are answered',world:{talks:{retry:[said(5,true,'Plan the payments'),said(4,false,'There are two ways.\n\n' + PAY),said(3,true,'Which way to pay?\nLedger'),said(2,false,'Then I take the ledger.')]}}},
+  {name:'Questions are answered',world:{talks:{retry:[said(5,true,'Plan the payments'),said(4,false,'There are two ways.\n\n' + PAY),said(3,true,'**Which way to pay?** Ledger'),said(2,false,'Then I take the ledger.')]}}},
   asks('Broken question',[block('')]),
   request('Permission for a command','session/request_permission',{title:'Allow this command?',description:'It clears the old build.',options:yesNo,subject:{type:'command',command:'rm -rf dist',cwd:'/srv/shop'}}),
   request('Permission with more than two answers','session/request_permission',{title:'Allow this command?',options:always,subject:{type:'command',command:'npm install left-pad',cwd:'/home/ada/shop'}}),
@@ -34,8 +34,10 @@ module.exports = {place:'Questions',states:[
   request('Agent asks for a choice','elicitation/create',form({answer:{type:'string',oneOf:[{const:'a',title:'Ledger'},{const:'b',title:'Webhook'}]}},'Which way?')),
   request('Agent asks for several choices','elicitation/create',form({answer:{type:'array',items:{anyOf:[{const:'a',title:'Start'},{const:'b',title:'Team'}]}}},'Which plans?')),
   request('Agent asks for several fields','elicitation/create',form({name:{type:'string',title:'Name'},count:{type:'integer',title:'Loaves'},gift:{type:'boolean',title:'It is a gift'}},'The order',['name'])),
-  {name:'Permission in another chat',async open({host,pause}) {
-    host.ask('tiles',{id:'r2',method:'session/request_permission',params:{sessionId:'tiles',title:'Allow this command?',options:yesNo,subject:{type:'command',command:'npm test'}}});
-    await pause(400);
+  {name:'Permission in another chat',async open({host,see,pause}) {
+    // The other chats connect after the open one.
+    await pause(3000);
+    host.ask('budget',{id:'r2',method:'session/request_permission',params:{sessionId:'budget',title:'Allow this command?',options:yesNo,subject:{type:'command',command:'npm test'}}});
+    await see(['.row .word','Needs you']);
   }}
 ]};

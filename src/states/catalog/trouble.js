@@ -30,10 +30,10 @@ module.exports = {place:'Errors and notes',states:[
   fails('Login ended during the work','Authentication required',-32000),
   fails('Context is too long','prompt is too long: 210000 tokens > 200000 maximum'),
   fails('Unknown error with a long text','The request failed. '.repeat(30)),
-  {name:'Message was not sent',about:'The message goes back to the field, and the reason shows for some seconds.',world:{host:{fails:'The agent is gone'}},async open({type,key,see}) {
+  {name:'Message was not sent',about:'The message goes back to the field, and the reason shows for some seconds.',world:{host:{fails:'The agent is gone'}},async open({type,key,hold}) {
     await type('#input','Run the tests');
     await key('Enter','#input');
-    await see(['div','The agent is gone']);
+    await hold(['.toast','The agent is gone']);
   }},
   {name:'Agent does not answer',world:{host:{silent:{'session/prompt':true}}},async open({type,key,see}) {
     await type('#input','Run the tests');
@@ -52,15 +52,12 @@ module.exports = {place:'Errors and notes',states:[
     await key('Enter','#input');
     await pause(400);
   }},
-  {name:'Connection to the agents is lost',async open({host,pause}) {
-    host.fromApp({type:'agents',message:{op:'lost',text:'The agent host stopped.'}});
-    await pause(300);
-  }},
-  {name:'Agents restarted during the work',async open({work,host,pause}) {
-    work('retry');
-    await pause(200);
-    host.fromApp({type:'agents',message:{op:'restarted'}});
-    await pause(300);
+  {name:'Agents restarted during the work',world:{host:{silent:{'session/prompt':true}}},async open({type,key,see,host,pause}) {
+    await type('#input','Run the tests');
+    await key('Enter','#input');
+    await see(['#chat','Run the tests']);
+    host.restartHost();
+    await pause(400);
   }},
   {name:'No agent host on the computer',world:{start:{agents:false},host:{}},open:({pause}) => pause(300)}
 ]};

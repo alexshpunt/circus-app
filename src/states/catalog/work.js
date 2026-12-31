@@ -1,7 +1,19 @@
 const {text,said} = require('world');
 const call = (id, name, kind, rawInput, more) => ({toolCallId:id,name,title:name,kind,rawInput,...more});
 const output = words => ({content:[{type:'content',content:text(words)[0]}]});
-const edit = (path, oldText, newText) => ({content:[{type:'diff',path,oldText,newText}]});
+/** The whole file as one hunk of a Git patch. */
+const edit = (path, before, after) => {
+  const old = (before ?? '').split('\n').slice(0,-1),next = after.split('\n').slice(0,-1);
+  const common = old.filter(line => next.includes(line)),lines = [];
+  for (const line of common.concat(undefined)) {
+    while (old.length && old[0] !== line) lines.push('-' + old.shift());
+    while (next.length && next[0] !== line) lines.push('+' + next.shift());
+    if (line !== undefined) {lines.push(' ' + old.shift());next.shift();}
+  }
+  const count = sign => lines.filter(line => line[0] !== sign).length;
+  const text = [`diff --git a${path} b${path}`,before === null ? '--- /dev/null' : `--- a${path}`,`+++ b${path}`,`@@ -${before === null ? 0 : 1},${count('+')} +1,${count('-')} @@`,...lines,''].join('\n');
+  return {content:[{type:'diff',changes:[{path}],patch:{text}}]};
+};
 /** The agent did these steps and answered, or it still works. */
 const work = (name, steps, {ends = true,opens = ends,about,last} = {}) => ({name,about,async open(stage) {
   stage.work('retry','Work on it');
