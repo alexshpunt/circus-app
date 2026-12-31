@@ -13,7 +13,7 @@ function workPreference(key){
 // Work with nothing after it was cut short when the turn stopped. Work before a reply was finished.
 function markLastWork(groups,turn){
   const work=groups.at(-1)?.parts.at(-1);
-  if(work?.kind==='work'&&!hasOnlyNotices(work))Object.assign(work,{last:true,stopped:/^(Stopped|Interrupted)\.$/.test(turn.notice)});
+  if(work?.kind==='work'&&!standsAlone(work,turn))Object.assign(work,{last:true,stopped:/^(Stopped|Interrupted)\.$/.test(turn.notice)});
   return groups;
 }
 // Unfinished work has the same heading while it runs, waits for the user or has failed.
@@ -26,7 +26,7 @@ function spentTime(turn){
 }
 function nowLine(groups,turn){
   const work=groups.at(-1)?.parts.at(-1);
-  const headed=work?.kind==='work'&&work.memberIds.length&&!hasOnlyNotices(work);
+  const headed=work?.kind==='work'&&work.memberIds.length&&!standsAlone(work,turn);
   return agentTurn.now(turn,headed?'':spentTime(turn));
 }
 function workHeading(group,startedAt){
@@ -38,7 +38,7 @@ function workHeading(group,startedAt){
 function workHtml(group,turn,index){
   // Before the first step the line below says it all.
   if(!group.memberIds.length)return '';
-  if(hasOnlyNotices(group))return bareNotices(group.memberIds.map(id=>stepHtml(turn,index,id)).join(''));
+  if(standsAlone(group,turn))return bareNotices(group.memberIds.map(id=>stepHtml(turn,index,id)).join(''));
   const live=isUnfinished(group,turn),key=index+'-'+group.id,{failed,warnings}=live?{failed:[]}:noticesOf(group,turn);
   const preference=workPreference(key);
   // Folding must not take the steps away from a reader who does not follow the latest content.

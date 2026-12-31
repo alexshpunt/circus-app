@@ -1,7 +1,8 @@
 // The row of a notice from the agent, in the chat and in History. It looks like the row of a step, see call-row-styles.js.
 const {wordsOf:noticeWords,isWaiting:waitsForTry,countdown:tryCountdown,counted:countedNotices,retryStep}=require('notice/words');
 const isNotice=id=>id[0]==='n';
-const hasOnlyNotices=part=>part.kind==='work'&&part.memberIds.length>0&&part.memberIds.every(isNotice);
+// The host tells a change of the system prompt, so it is no work of the agent and folds under no heading of its own.
+const standsAlone=(part,turn)=>part.kind==='work'&&part.memberIds.length>0&&part.memberIds.every(id=>isNotice(id)||stepIn(turn,id).name==='prompt');
 function noticeHtml(notice,index,id,side=false){
   const key=placeOfStep(side)+index+'-'+id,{name,tone,lead,reason,fact,body}=noticeWords(notice),{count,retry}=notice;
   const facts=[lead&&esc(lead),reason&&`<span class="${{failed:'errc',warned:'warnc'}[tone]??''}">${esc(reason)}</span>`,fact&&esc(fact)].filter(Boolean).join(' · ');
@@ -14,7 +15,7 @@ function noticeHtml(notice,index,id,side=false){
     <div class="call-actions">${stepButtons(side)}<button data-copy-notice title="Copy">${ICONS.copy}</button></div></summary>
     <div class="call-content notice-text">${body.filter(Boolean).map(text=>`<p>${esc(text)}</p>`).join('')}${tries&&`<ol>${tries}</ol>`}${often}</div></details>`);
 }
-// Without a step around them, notices have no heading to fold under.
+// Without work around them, these rows have no heading to fold under.
 const bareNotices=rows=>`<div class="work-list kept-notices">${rows}</div>`;
 // Finished work folds. What failed must stay in sight, and a warning must not go without a trace.
 function noticesOf(work,turn){

@@ -100,8 +100,6 @@ async function check(page) {
   await shot(page,'waiting');
 
   // The third failure pauses the routine, and the clown needs the user.
-  await page.keyboard.press('Escape');
-  await one.locator('.page-top button').click().catch(() => {});
   await view('All routines').click();
   await open('Check the backups');
   await one.getByRole('button',{name:'Run now'}).click();

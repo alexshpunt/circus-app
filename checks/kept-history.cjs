@@ -57,7 +57,8 @@ function playAgent({SESSION,TURNS,PART}) {
     closed_chats:() => []
   };
   window.changePrompt = () => {
-    const since = timeOf(29,0);
+    // After the answer: an agent can tell a new prompt before its next request.
+    const since = timeOf(29,5);
     versions.push({since,changed:[{kind:'skills',name:'write-tests'}],missing:['tools']});
     changes[since] = [{kind:'skills',name:'write-tests',before:null,after:'Use it for tests.'}];
     line('host',{jsonrpc:'2.0',method:'_circus/prompt_changed',params:{sessionId:SESSION}});
@@ -140,6 +141,10 @@ function playAgent({SESSION,TURNS,PART}) {
     await last.waitFor();
     await last.locator('summary').first().click();
     await last.getByText('Not known: tools').waitFor();
+    // Alone it stands as a row below the answer, not in a group of work without a time.
+    await chat.locator('#chat .reply-wrap + .kept-notices',{hasText:'System prompt changed'}).waitFor();
+    assert.equal(await chat.locator('#chat .work-heading').getByText('Worked',{exact:true}).count(),0);
+    await shoot(page,'prompt-alone');
     await choose('Failed steps');
     await step('make old').waitFor();
     assert.equal(await steps.count(),2);

@@ -3,7 +3,7 @@
   "private": true,
   "circus": {
     "name": "clowns",
-    "title": "Routines",
+    "title": "Clown routines",
     "extensions": [
       "./index.js"
     ],
