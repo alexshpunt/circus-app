@@ -79,8 +79,9 @@ const terminals = (name, open) => page('Terminals',name,async stage => {
 
 module.exports = {place:'Settings',states:[
   {name:'Agent host does not answer yet',world:{talks:{},host:{isSilentHost:true}},async open({key,press,see,pause,hold}) {
-    await see('#composer .ProseMirror,#input');
-    await pause(1000);
+    // The keys work only after the chat has its tab.
+    await see(['[role=tab]','Payment retries']);
+    await pause(300);
     await key('Control+,');
     await press(['#sections button','Work summaries']);
     await hold(['.toast,#toast','The settings come from the agent host']);
