@@ -1,11 +1,23 @@
 // The plans of the agent above the message field, each in a row of its own. The row has the step that runs, a bar and the
-// count of the finished steps. It opens and shows all steps, or the text of a plan in Markdown.
+// count of the finished steps. It opens and shows all steps, or the text of a plan in Markdown. On its right is the task.
 const {createFieldRow} = require('field-row');
 const progressOf = require('plan/progress');
 const css = `
+#plans {container-type:inline-size}
 .plan-bar {width:64px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
 .plan-bar i {display:block;height:100%;border-radius:3px;background:#22918b;transition:width .25s}
 #plans .field-row-end>small {font-variant-numeric:tabular-nums}
+.plan-task {display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:42cqi;height:26px;margin-left:4px;padding:0 8px;color:var(--text)}
+/* The spans of a row grow, and those of this button do not. */
+#plans .plan-task>* {flex:none;white-space:nowrap}
+.plan-task>.ico,.plan-task>.ico>* {display:block;width:16px;height:16px}
+.plan-task>small,#plans .plan-here {color:var(--ink-secondary)}
+#plans .plan-task>.plan-task-title {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.plan-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+#plans .plan-here {margin-left:8px}
+/* The step needs the room. The tooltip has the title. */
+@container (max-width:560px) {#plans .plan-task>.plan-task-title {display:none}}
+@container (max-width:420px) {.plan-bar {display:none}}
 .plan-steps {list-style:none;margin:0;padding:0}
 .plan-steps>li {display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding:3px 0}
 .plan-state,.plan-state .ico {display:grid;place-items:center}
@@ -87,23 +99,56 @@ module.exports = function createPlanRows({element,icon,draw}) {
     };
   }
 
+  /** The row of a task without steps. */
+  const createEmpty = row => ({name,note}) => row.show({icon:icon('stepNext'),name,note});
+  /** The task of the steps, or that they have none. The button opens it. */
+  function createPlace(row) {
+    const button = Object.assign(document.createElement('button'),{type:'button',className:'minibtn plan-task'});
+    const here = Object.assign(document.createElement('small'),{className:'plan-here',textContent:'Only this chat',title:'These steps belong only to this chat, and to no task'});
+    let drawn;
+    return {button,show({task,isOnlyHere}) {
+      if (!isOnlyHere || task) here.remove();
+      else row.end.append(here);
+      if (!task) return void button.remove();
+      const {number,title,owner,open} = task,key = JSON.stringify([number,title,owner]);
+      button.onclick = open;
+      if (drawn !== key) {
+        drawn = key;
+        button.innerHTML = `<span class="ico" aria-hidden="true">${icon('task')}</span>${owner === undefined ? '' : '<small>Owner’s</small>'}<span></span><span class="plan-task-title"></span>`;
+        button.lastChild.textContent = title;
+        button.lastChild.previousSibling.textContent = number;
+        button.title = `Open the task of ${owner === undefined ? 'this chat' : owner + ', which this chat helps'}: ${number} ${title}`;
+        button.setAttribute('aria-label',button.title);
+      }
+      if (!button.isConnected) row.end.append(button);
+    }};
+  }
+  const KINDS = {items:createSteps,markdown:createText,empty:createEmpty};
+  const kindOf = ({type,entries}) => type === 'items' && !entries.length ? 'empty' : type;
+
   return {
-    /** plans: see real/plans.js. isWorking: the agent works, so the step that runs moves. */
+    /**
+     * plans: see real/plans.js. isWorking: the agent works, so the step that runs moves. A plan can also have {task, isOnlyHere, note}:
+     * the task as {number, title, owner, open()}, or that it belongs to no task, and the words of a plan without steps.
+     */
     paint(plans, isWorking) {
       element.classList.toggle('plans-move',isWorking);
       const ids = new Set(plans.map(({planId}) => planId));
       for (const [id,{row}] of rows) if (!ids.has(id)) { row.element.remove(); rows.delete(id); }
       plans.forEach((plan, at) => {
         let known = rows.get(plan.planId);
-        // The agent can change steps into a text.
-        if (known?.type !== plan.type) {
+        const kind = kindOf(plan),hadFocus = known && known.place.button === document.activeElement;
+        // The agent can change steps into a text, and the first step can come.
+        if (known?.kind !== kind) {
           known?.row.element.remove();
-          const row = createFieldRow();
-          known = {row,type:plan.type,update:(plan.type === 'items' ? createSteps : createText)(row)};
+          const row = createFieldRow({opens:kind !== 'empty'});
+          known = {row,kind,update:KINDS[kind](row),place:createPlace(row)};
           rows.set(plan.planId,known);
         }
         known.update(plan);
+        known.place.show(plan);
         if (element.children[at] !== known.row.element) element.insertBefore(known.row.element,element.children[at] ?? null);
+        if (hadFocus) known.place.button.focus({preventScroll:true});
       });
     }
   };

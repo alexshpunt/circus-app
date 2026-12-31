@@ -48,6 +48,9 @@ What the user said stands in italics below the player, because it is a reading o
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
 - **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
+- **The row has the task of the chat on its right**, with the number and the title. A press opens its page in the tab **Tasks**. The row is there as soon as the chat has a task, also without steps, and a finished to-do stays while the chat has the task. Without a task the row says **Only this chat**, because nobody else finds these steps.
+- **A helper without a task shows that of its owner**, marked with **Owner’s**. The steps in the row are always those of the chat on the screen.
+- **A narrow row keeps its room for the step.** First the title of the task leaves, then the bar. The number always stays.
 
 ### The tasks of the agents
 
@@ -267,7 +270,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
-- The buttons that finish a card, a form or a dialog stand on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents had them on the left until 2026-12-31.
+- The buttons that finish a card, a form or a dialog stand on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
