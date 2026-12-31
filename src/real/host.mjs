@@ -166,7 +166,12 @@ export class AgentHost {
         await this.#keepEntry({agent,session,...entry});
         reply({op:'done',id});
       }
-      else if (op === 'list') reply({op:'done',id,result:await this.#askList(request)});
+      else if (op === 'list') {
+        const result = await this.#askList(request);
+        reply({op:'done',id,result});
+        // The choice is one of the settings, but Circus Core tries the model first and stores it itself.
+        if (request.path === '/memory/model' && result.status < 400) await this.#tellSettings();
+      }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
       else if (op === 'command') reply({op:'done',id,result:await this.#command(argv)});
       // With `by` it is an op of its own: a watcher from before would send the recording to the one of the settings.

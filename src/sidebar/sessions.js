@@ -266,7 +266,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
-    withSession,sessionOf:chat => shell.sessionOf(chat),openStep,privateProjects,personalMemory,iconOf:markerOf,clownIcon:id => {
+    withSession,sessionOf:chat => shell.sessionOf(chat),openStep,privateProjects,personalMemory,chooseRecall,iconOf:markerOf,clownIcon:id => {
       const clown = everyClown().find(item => item.clown === id);
       return clown && chatIcon(clown);
     },history:keptHistory,

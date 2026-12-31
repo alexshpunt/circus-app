@@ -8,19 +8,23 @@ const megabytes = bytes => Math.round(bytes / 1e6);
 /** Where the texts go. A model of Pi is named by its service there. */
 const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your login in Pi' : by;
 
-/** ask(): the function of the memory of this machine, see memory/client.js, or nothing before Circus Core is there. */
-module.exports = function createRecallSettings({ask,esc,Pop}) {
+/**
+ * ask(): the function of the memory of this machine, see memory/client.js, or nothing before Circus Core is there.
+ * settings(), turn(isOn): the switch, which keeps the model.
+ */
+module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
   const box = create('div',{className:'memory-recall'});
   box.innerHTML = `<h3>Records with each message</h3>
     <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries.</p>
     <p data-old hidden>This needs a newer Circus Core.</p>
+    <label class="settings-switch" hidden><input type="checkbox"><span>Records come with each message</span></label>
     <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
       <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button></div></div>
     <p class="facts" data-note></p>
     <p class="facts" data-local aria-live="polite"></p>
     <form novalidate hidden></form>
     <p class="settings-error" role="alert"></p>`;
-  const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]');
+  const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]'),power = find('.settings-switch');
   // What the machine told last, what the user waits for, and the service in the form.
   let told,choosing,edited,isAsking = false,nextLook;
   const say = text => {find('.settings-error').textContent = text};
@@ -59,13 +63,18 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
     find('[data-old]').hidden = true;
     row.hidden = false;
     pick.innerHTML = pickValue(esc(model ? nameOf(model) : lost || 'Nobody'),names.map(esc));
+    // Without a model it has no effect, and an older Circus Core does not know it.
+    const isOn = settings()?.memory_recall;
+    power.hidden = !model || isOn === undefined;
+    power.firstChild.checked = isOn;
     pick.disabled = choosing !== undefined;
     keyButton.hidden = !model?.keyPage || !!edited || choosing !== undefined;
     find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers…'
+      : model && isOn === false ? 'It is off. No message goes to the model, and your agents find records only when they search with hc memory. One chat can have its own choice under its three dots.'
       : model ? `Each message, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
       : lost ? 'This model is not there any more, so your agents get no records by themselves. Choose another one.'
       : 'Your agents get no records by themselves. They find them only when they search with hc memory. Choose a model to change this.';
-    find('[data-local]').textContent = describeLocal(told.local);
+    find('[data-local]').textContent = isOn === false ? '' : describeLocal(told.local);
   }
   /** Circus Core tries the model before it takes it. */
   async function choose(id, key) {
@@ -120,6 +129,7 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
     save.textContent = 'Save';
     field.focus();
   };
+  power.onchange = ({target}) => turn(target.checked);
   keyButton.onclick = () => openForm(chosen());
   pick.onclick = () => Pop.open({anchor:pick,width:260,onPick:item => item.run(),items:[
     {name:'Nobody',current:!told.chosen,run:() => choose(null)},
@@ -129,7 +139,7 @@ module.exports = function createRecallSettings({ask,esc,Pop}) {
       return choose(model.id);
     }}))
   ]});
-  return {box,shown() {
+  return {box,paint() {if (told) draw()},shown() {
     say('');
     return look();
   }};

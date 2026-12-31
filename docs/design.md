@@ -88,6 +88,8 @@ The agents store in Circus Core what a later chat needs, with `hc memory` and wi
 - **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
 - **The answer shows which records came with the message**, in the row **From the memory**. A press on a name opens the record. If the search failed, the row is there too, with the reason, because the agent then does not know what the memory has.
 - **The user chooses who picks these records**, in Settings → Memory. At first it is nobody, because the message and the summaries go to the service of this model. The page names the service. Circus Core tries a model and its key before it takes them.
+- **A switch turns the records off and keeps the model**, because the user needs them often but not always. It is in Settings → Memory and in [the settings of one chat](#settings-of-one-chat), and an agent can turn the general one with `hc settings`. The choice of a chat does not count for its helpers. Without a model neither switch is there.
+- **The models start before the message.** After a rest they need some seconds. So the page tells Circus Core when the user begins to write or to speak, and never the text. A look at a chat is no sign, although Circus puts the cursor into the field then. A press into the field is one, and so are the way back from another program and the first key of a shortcut that another program takes, such as one for dictation.
 - **An older Circus Core has no memory.** Then only the tab says so.
 
 ### Settings of one chat

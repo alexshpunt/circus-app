@@ -83,9 +83,9 @@ function sharedRows(place = state.root) {
 const projectRow = ({name,path,appearance,parked,closedWith,hidden,private:isPrivate,personalMemory,lastLaunch}) =>
   ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,private:isPrivate,personal_memory:personalMemory,lastLaunch}});
 function chatRow(item) {
-  const {name,harness,appearance,parked,closedWith,hidden,awake,read,clown,source} = item,session = shell.sessionOf(item);
+  const {name,harness,appearance,parked,closedWith,hidden,awake,read,clown,source,recall} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),
-    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,clown,source,...(harness && placeOf(item))}};
+    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,clown,source,recall,...(harness && placeOf(item))}};
 }
 // Until its first message a chat follows the last launch of its window. After it, the page can clear a model or a level that its
 // agent does not offer here. Another window can have it, so the list keeps it for this session.

@@ -14,18 +14,20 @@ module.exports = function createMemorySettings({source,projects,ask,Pop,esc,toas
     <p>They are about you and not about one project. An agent that reads a record sends its text to the service of its model.</p>
     <p class="nowhere">This needs a newer Circus Core.</p>
     <div class="memory-readers"></div>`;
-  const recall = createRecall({ask,esc,Pop});
+  const recall = createRecall({ask,esc,Pop,settings:source.settings,turn:isOn => change({memory_recall:isOn})});
   box.querySelector('p').after(recall.box);
   const readers = box.querySelector('.memory-readers'),alone = () => source.settings()?.personal_memory_without_project;
   const rowHtml = (id, name, {by,depth = 0}) => `<label class="settings-switch" style="--depth:${depth}"${by && by.id !== id ? ` title="${esc(by.name)} gives it to this project"` : ''}><input type="checkbox" data-reader="${esc(id)}" ${by ? 'checked' : ''} ${by && by.id !== id ? 'disabled' : ''}><span>${esc(name)}</span></label>`;
   function paint() {
+    recall.paint();
     const isKnown = alone() !== undefined,focused = box.contains(document.activeElement) && document.activeElement.dataset.reader;
     box.querySelector('.nowhere').hidden = isKnown;
     readers.innerHTML = !isKnown ? '' : (projects()?.all() ?? []).map(project => rowHtml(project.id,project.name,project)).join('') + rowHtml('','Chats without a project',{by:alone() && {id:''}});
     if (focused !== false) readers.querySelector(`[data-reader="${CSS.escape(focused)}"]`)?.focus();
   }
-  function allowAlone(isOn) {
-    source.changeSettings({...structuredClone(source.settings()),personal_memory_without_project:isOn}).catch(error => {
+  const allowAlone = isOn => change({personal_memory_without_project:isOn});
+  function change(settings) {
+    source.changeSettings({...structuredClone(source.settings()),...settings}).catch(error => {
       toast('The settings were not saved: ' + error.message);
       paint();
     });

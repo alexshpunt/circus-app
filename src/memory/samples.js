@@ -35,7 +35,7 @@ const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Webs
  */
 module.exports = function createSamples(chatOf) {
   const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
-  const samples = {key:'samples',reads:200,writes:200,delay:0,entries:{},recalls:{},decisions:{chosen:'typesafe',local:{state:'ready',received:278e6,total:278e6},models:[
+  const samples = {key:'samples',reads:200,writes:200,delay:0,starts:0,entries:{},recalls:{},decisions:{chosen:'typesafe',local:{state:'ready',received:278e6,total:278e6},models:[
     {id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://console.typesafe.ai'},
     {id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://openrouter.ai/keys'},
     {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true}]}};
@@ -86,6 +86,10 @@ module.exports = function createSamples(chatOf) {
   }
   return Object.assign(samples,{
     async ask({method,path,body}) {
+      if (path === '/memory/wake') {
+        samples.starts++;
+        return {status:204,body:null};
+      }
       if (samples.delay) await new Promise(resolve => setTimeout(resolve,samples.delay));
       const kind = method === 'GET' ? 'reads' : 'writes',status = samples[kind];
       if (kind === 'writes') samples.writes = 200;
