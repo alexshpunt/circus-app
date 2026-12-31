@@ -91,13 +91,13 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 
 The agents store in Circus Core what a later chat needs, with `hc memory` and without a question. So the user must see what they wrote and remove what is wrong. The side panel has the tab **Memory** for this.
 
-- **The tab is a tree:** the projects around the chat, the nearest first, then the personal part, each with its catalogs and records. It is the tree of **Files**. In a narrow panel a record opens in its place.
+- **The tab is a tree:** the projects around the chat, the nearest first, then the global memory, each with its catalogs and records. It is the tree of **Files**. In a narrow panel a record opens in its place.
 - **The only button of a record is Delete.** The user asks an agent for each other change. Undo takes the place of the button after it, and a deleted record keeps its history.
 - **Home leads to the tree with one press**, from any depth, and the folders stay as they were. The arrow leads to the place before.
 - **Each change names its chat**, with the icon from the sidebar. A press opens the chat, or shows the place in this one.
 - **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
-- **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
-- **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **There are two kinds of memory, without a permission.** The global memory is for all agents, and the memory of a project is for the agents that work there. The user does not have to decide who reads what. The tab only tells if a project is private: the menu of the project changes this.
+- **A clown has no rule of its own.** It reads what each other agent of its project reads. The clowns in no project share one memory, and their tab shows it as **Clowns**.
 - **The answer shows which records the agent got for the message**, in the row **From the memory**. If the agent was ready before the search, the row says **Records came too late**, because the user must not think that the agent knew them. A press on a name opens the record. If the search failed, the row is there too, with the reason, because the agent then does not know what the memory has.
 - **The user chooses who picks these records**, in Settings → Memory. At first it is nobody, because the message and the summaries go to the service of this model. The page names the service. Circus Core tries a model and its key before it takes them.
 - **A switch turns the records off and keeps the model**, because the user needs them often but not always. It is in Settings → Memory and in [the settings of one chat](#settings-of-one-chat), and an agent can turn the general one with `hc settings`. The choice of a chat does not count for its helpers. Without a model neither switch is there.
@@ -540,9 +540,7 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **A new user finds one clown there,** the guide, which knows Circus. [Its definition](../src/clowns/built-in.js) comes with Circus: name, look, task and greeting. The greeting is a fixed text in the empty chat, so it costs nothing until the user writes.
 - **The guide comes once.** The user can put it away with **Archive** and has no Delete for it. **New clown** brings it back with its chat, its name and its look. An update never brings it back and never changes what the user chose.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
-- **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
-- **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.
-- **If a change is not stored, the section tells the reason** and shows the choice that applies.
+- **What it sees** is what each other agent of its project sees, so there is nothing to choose. The clowns in no project are a project of their own, and a private project is closed to them.
 
 ### Routines
 

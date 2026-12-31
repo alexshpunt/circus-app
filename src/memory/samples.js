@@ -1,12 +1,12 @@
 // An invented memory for the prototype, in the form in which Circus Core tells it. A sample project and a sample chat have
 // their names as IDs.
 const DAY = 24 * 60 * 60 * 1000;
-// {project: {catalog: what it holds}}. "personal" is the part of the user.
+// {project: {catalog: what it holds}}. "global" is for all projects.
 const CATALOGS = {
   Development:{Pricing:'Prices, plans and the trial, as the website shows them.',Payments:'How the backend charges, retries and checks the messages of the payment provider.',Releases:'When and how a new version goes out.'},
   'Product launch':{Budget:'What the launch can cost, and who gets how much.',Competitors:'What other products offer, with the date when we looked.'},
   Kitchen:{Materials:'What we chose for the kitchen, and why.'},
-  personal:{Appointments:'Dates that do not belong to one project.',Habits:'What the day looks like when it is a good one.',Books:'Ideas from books that are worth keeping.'}
+  global:{Writing:'How each text sounds, in every project.',Tools:'What works on this computer, and what does not.',Books:'Ideas from books that are worth keeping.'}
 };
 // [project, catalog, name, chat, kind, days ago, summary, text]. The number of a record is its place in this list.
 const RECORDS = [
@@ -21,9 +21,9 @@ const RECORDS = [
   ['Product launch','Budget','Launch limits','Budget','decision',3,'The launch has $2,000, and hosting stays at $100 or less','Design gets $900 and ads get $1,000. A larger amount for one part needs a smaller one for another part.'],
   ['Product launch','Competitors','Trial offers','Competitor research','fact',4,'Two competitors offer a trial of 14 days without a card, and one offers 30 days with a card',''],
   ['Kitchen','Materials','Countertop','Choose a countertop','decision',12,'The countertop is quartz with a matte finish','It needs no sealing. Hot pans go on a trivet next to the stove.'],
-  ['personal','Appointments','Tax appointment','Tax return','fact',1,'The tax appointment is on 14 January at 10:00','Bring the income statements, the receipts and the return of last year.'],
-  ['personal','Habits','Morning walks','Photo walk','fact',6,'Prefers walks in the morning, before the streets fill up',''],
-  ['personal','Books','Everyday things','Product name','reading',20,'“The Design of Everyday Things”: an error of a user is a fault of the design','Use this idea in the review of a form: first ask what the form let the user do wrong.']
+  ['global','Tools','Printer','Tax return','fact',1,'The printer prints on both sides only from a PDF','Export a document first. Other formats print on one side, without a warning.'],
+  ['global','Writing','Short sentences','Photo walk','decision',6,'Texts for customers have short sentences and no exclamation marks',''],
+  ['global','Books','Everyday things','Product name','reading',20,'“The Design of Everyday Things”: an error of a user is a fault of the design','Use this idea in the review of a form: first ask what the form let the user do wrong.']
 ];
 // A correction after the record was stored: [number, chat, days ago, the summary before]
 const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Website',2,'Three competitors offer a trial of 14 days without a card']];
@@ -43,7 +43,7 @@ module.exports = function createSamples(chatOf) {
   let newest = 1000;
   const tell = () => {for (const run of [...watchers]) run()};
   for (const [project,all] of Object.entries(CATALOGS)) for (const [name,description] of Object.entries(all))
-    catalogs.push({id:project + '/' + name,project:project === 'personal' ? null : project,name,description});
+    catalogs.push({id:project + '/' + name,project,name,description});
 
   function write(number, changes, {by = null,what,time = Date.now()} = {}) {
     const old = records.get(number),own = old?.number ?? records.size + 1,before = old && old.now,now = {is_deleted:false,text:'',kind:'fact',date:new Date(time).toISOString().slice(0,10),...before,...changes};

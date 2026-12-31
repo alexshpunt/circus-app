@@ -8,8 +8,8 @@ const createTreePlace = require('files/tree-place');
 // The least width of the panel that has room for the tree next to the page, as in Files.
 const TREE_ROOM = 660;
 
-/** places: see memory/places.js. access: see memory/index.js. subscribe(run): after each change. showHere(number): the row in this chat. */
-module.exports = function createMemoryView({panels,documents,chat,client,places,access,subscribe,showHere,...needs}) {
+/** places: see memory/places.js. subscribe(run): after each change. showHere(number): the row in this chat. */
+module.exports = function createMemoryView({panels,documents,chat,client,places,subscribe,showHere,...needs}) {
   const {icon} = needs,root = document.createElement('section');
   root.className = 'review-frame memory-tab tree-view no-file';
   root.id = 'docMemory';
@@ -28,22 +28,13 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
   const past = [];
   let current,isPressed = false,isLate = false,drawn;
 
-  function permission() {
-    const {by,isOwn,name,canChange} = access.here();
-    if (!canChange) return [];
-    const input = create('input',{type:'checkbox',checked:!!by,disabled:!!by && !isOwn});
-    input.onchange = () => access.allowHere(input.checked);
-    const line = create('label',{className:'settings-switch memory-permission',title:by && !isOwn ? by + ' gives it to this project. Change it in Settings' : 'This changes nothing for agents of other projects'},
-      input,create('span',{textContent:`Agents in ${name} can read these`}));
-    return [create('div',{className:'memory-permissions'},line,button('minibtn','All projects','See in Settings who reads your personal records',access.openSettings))];
-  }
   function source(by, number) {
     if (by.session === chat().session && by.agent === chat().agent) return showHere(number);
     const found = needs.chatOf(by);
     if (found) found.open();
     else needs.toast('This chat is closed. Settings → History has the deleted chats');
   }
-  const pages = createPages({chat,client,places,go,source,permission,needs});
+  const pages = createPages({chat,client,places,go,source,needs});
   const tree = createTree({element:nav,rows:[],show:go,leave:() => treePlace.leave(),composerIcon:icon,esc:needs.esc,label:'Memory',folded:true,
     // Without room for a page next to the tree, a press only folds a catalog, so the user stays in the tree.
     opensFolders:() => treePlace.beside()});
@@ -100,7 +91,7 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     const rows = isReady ? places.rows() : [];
     // Each chat once, because the search for a chat goes through the whole sidebar.
     const authors = current && isReady ? [...new Map(known.steps().filter(({by}) => by).map(({by}) => [by.agent + ' ' + by.session,by])).values()] : [];
-    const content = JSON.stringify([known.state(),known.error(),current?.key,rows.map(({print}) => print),new Date().toDateString(),access.here(),
+    const content = JSON.stringify([known.state(),known.error(),current?.key,rows.map(({print}) => print),new Date().toDateString(),
       current && isReady && [known.records(),known.steps(),current.number && known.stepsOf(current.number),authors.map(by => needs.chatOf(by)?.name)]]);
     if (content === drawn) return;
     drawn = content;
@@ -111,10 +102,10 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
     if (!isReady) return drawState(known);
     tree.setRows(rows);
     if (current) {
-      const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,isSwitch = !!document.activeElement.closest('.memory-permission'),top = page.scrollTop;
+      const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,top = page.scrollTop;
       page.replaceChildren(...pages.draw(current));
       page.scrollTop = isMoved ? 0 : top;
-      if (hadFocus && !isMoved) (page.querySelector(isSwitch ? '.memory-permission input' : '.memory-actions button') ?? page).focus({preventScroll:true});
+      if (hadFocus && !isMoved) (page.querySelector('.memory-actions button') ?? page).focus({preventScroll:true});
     }
     tree.choose(current);
     treePlace.place();

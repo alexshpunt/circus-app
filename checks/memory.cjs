@@ -1,5 +1,5 @@
 // The tab Memory: the tree, the page of a record, the ways through it, delete and undo, the rows in the answers and the
-// permission for the personal part.
+// global memory.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
@@ -167,28 +167,17 @@ async function checkNarrow(page) {
   await shot(page,'narrow-tree');
 }
 
-/** Who reads the personal part. */
-async function checkPermission(page) {
-  const {app,content,title,row,press,open} = partsOf(page);
+/** The global memory next to the one of the project. Nobody chooses who reads them. */
+async function checkGlobal(page) {
+  const {app,content,title,row,open} = partsOf(page);
   await app.locator('#projects').waitFor();
   await open('Website');
   await openView(app,'Memory');
-  await row('Personal').filter({hasText:'Not for this chat'}).click();
-  await title('Personal').waitFor();
-  const allow = content.getByRole('checkbox',{name:'Agents in Development can read these'});
-  await allow.check();
-  await row('Personal').filter({hasNotText:'Not for this chat'}).waitFor();
-  assert.equal(await allow.evaluate(element => element === document.activeElement),true);
-  await shot(page,'personal');
-  await press('All projects').click();
-  const readers = app.locator('.memory-readers');
-  await readers.getByRole('checkbox',{name:'Development'}).waitFor();
-  assert.equal(await readers.getByRole('checkbox',{name:'Development'}).isChecked(),true);
-  assert.equal(await readers.getByRole('checkbox',{name:'Kitchen'}).isChecked(),false);
-  await shot(page,'settings');
-  await readers.getByRole('checkbox',{name:'Development'}).uncheck();
-  await page.keyboard.press('Escape');
-  await row('Personal').filter({hasText:'Not for this chat'}).waitFor();
+  await row('Global').click();
+  await title('Global').waitFor();
+  await content.getByText('All agents read this').waitFor();
+  assert.equal(await content.getByRole('checkbox').count(),0);
+  await shot(page,'global');
 }
 
 /** Which records came with the message, and the model that picks them: its key, a key that does not work, and nobody. */
@@ -311,8 +300,6 @@ async function checkSwitch(page) {
 /** A clown works for all projects, and its tab tells which of them are private. */
 async function checkClown(page) {
   const {app,content,row,title} = partsOf(page),tree = app.locator('#projects');
-  await projectRow(tree,'Product launch').click({button:'right'});
-  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Private/}).click();
   await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await tree.locator('dialog #new-name').fill('Pip');
@@ -320,14 +307,15 @@ async function checkClown(page) {
   await tree.locator('dialog').getByRole('button',{name:'Create'}).click();
   await app.locator('#chat').getByText('Look after my notes').waitFor();
   await openView(app,'Memory');
-  await row('Kitchen').filter({hasNotText:'Private'}).waitFor();
-  // It is inside the private one.
-  await row('Development').filter({hasText:'Private'}).click();
-  await title('Development').waitFor();
-  await content.getByText('This project is private').waitFor();
+  await row('Clowns').waitFor();
+  assert.equal(await row('Product launch').count(),0,'a clown reads no project from the outside');
+  await row('Clowns').click();
+  await title('Clowns').waitFor();
+  await content.getByText('The clowns in no project share these records').waitFor();
+  await shot(page,'clowns');
 }
 
-/** The app: no records, a clown with a part of its own, a core that is too old and one with a fault. */
+/** The app: no records, a record of a chat that is gone, a core that is too old and one with a fault. */
 async function checkApp(page) {
   const {app,tab,content,tree,title,row,lead} = partsOf(page);
   await openWithDisks(page,{disks:{'':createDisk('/home/ada/shop',{'readme.md':'# Shop'})},reply:'The shop runs.'});
@@ -337,24 +325,22 @@ async function checkApp(page) {
   // The stand-in is not there yet when the page asks for the first time.
   await tell({catalogs:[],records:[]});
   await openView(app,'Memory');
-  await row('Personal').waitFor();
-  assert.deepEqual(await tree.locator('bdi').allTextContents(),['Recent changes','Personal']);
+  await row('Global').waitFor();
+  assert.deepEqual(await tree.locator('bdi').allTextContents(),['Recent changes','Global']);
   await shot(page,'empty');
   await row('Recent changes').click();
   await content.getByText('No agent stored anything yet').waitFor();
 
-  const clown = {id:'c1',name:'Bimbo',is_deleted:true},by = {agent:'pi',session:'gone'},time = new Date().toISOString();
+  const by = {agent:'pi',session:'gone'},time = new Date().toISOString();
   const now = {catalog:'k1',name:'Jokes',summary:'The user likes short jokes',kind:'fact',date:'2026-12-30',text:'',is_deleted:false};
   const lost = {...now,catalog:'k2',name:'Old joke'};
-  const step = {number:1,version:7,time,what:'added',by,now,before:null,place:{project:null,clown,catalog:'Humor'}};
-  await tell({catalogs:[{id:'k1',project:null,clown,name:'Humor',description:'What makes the user laugh'}],records:[{id:'r1',number:1,version:7,from:by,added:time,project:null,clown,...now}]},
-    [{...step,number:2,version:9,what:'deleted',now:{...lost,is_deleted:true},before:lost,place:{project:null,clown,catalog:'Puns'}},step]);
-  await lead('Old joke').filter({hasText:'Deleted in Bimbo (deleted) / Puns by a closed chat'}).click();
+  const step = {number:1,version:7,time,what:'added',by,now,before:null,place:{project:'global',catalog:'Humor'}};
+  await tell({catalogs:[{id:'k1',project:'global',name:'Humor',description:'What makes the user laugh'}],records:[{id:'r1',number:1,version:7,from:by,added:time,project:'global',...now}]},
+    [{...step,number:2,version:9,what:'deleted',now:{...lost,is_deleted:true},before:lost,place:{project:'global',catalog:'Puns'}},step]);
+  await lead('Old joke').filter({hasText:'Deleted in Global / Puns by a closed chat'}).click();
   await title('Old joke').waitFor();
-  await row('Bimbo (deleted)').click();
+  await row('Global').click();
   await lead('What makes the user laugh').waitFor();
-  assert.equal(await content.locator('.memory-permission').count(),0);
-  await shot(page,'clown');
 
   await tell({},[],404);
   await tab.getByText('has no memory yet. It shows here after its update').waitFor();
@@ -369,7 +355,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkSwitch,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkGlobal,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkSwitch,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

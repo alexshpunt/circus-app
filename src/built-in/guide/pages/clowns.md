@@ -15,4 +15,4 @@ In its chat a clown stands on its ball as a small moving figure and shows what i
 
 A routine is work that a clown does by a schedule. Ask the clown for it, such as “Each morning at eight, tell me which builds failed”. The tab **Routines** in the side panel of the clown shows the results and the next starts. The user can start, turn off and delete a routine there. Routines run only while the computer is on, and each run uses the subscription of the agent.
 
-What a clown can see is in the settings of its chat, under the three dots: the personal memory and each private project. At first a clown sees everything. Every other agent can read the chat of a clown. So what a clown writes there about a private project is not private any more.
+A clown sees what each other agent of its project sees: the memory, the chats and the history. The clowns in no project share one memory, and private projects are closed to them. Every other agent can read the chat of a clown that is in no private project. So do not tell such a clown what must stay in a private project.

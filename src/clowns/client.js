@@ -125,18 +125,6 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   function expire() {
     for (const row of rows()) for (const key of OWN) isOutdated(row,key);
   }
-  let seeing = Promise.resolve();
-  /**
-   * The user opens or closes a private project or the personal memory for the clown. project: the ID of its row in Circus
-   * Core. Rejects with the reason.
-   */
-  function see(id, {project,isOpen}) {
-    // One after the other, because each change starts from the list of the one before it.
-    const change = seeing.then(() => store(id,({closed_projects:closed}) => project === undefined ? {personal_memory:isOpen}
-      : closed.includes(project) !== isOpen ? {} : {closed_projects:isOpen ? closed.filter(one => one !== project) : [...closed,project]}));
-    seeing = change.catch(() => {});
-    return change.finally(changed);
-  }
   function doom(id, isDoomed) {
     doomed[isDoomed ? 'add' : 'delete'](id);
     deleted.write([...doomed]);
@@ -154,7 +142,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,expire,see,remove,isHere:() => isHere,
+  return {read,tell,expire,remove,isHere:() => isHere,
     /** Whether a clown can be in a project. An older Circus Core knows only clowns above them. */
     hasProjects:() => isHere && [...records.values()].every(record => 'project' in record),
     records:() => [...records.values()].filter(({id}) => !doomed.has(id)),

@@ -23,14 +23,6 @@ module.exports = `
 .is-failed .clown-state,.is-bad small,small.is-bad {color:var(--err)}
 .clown-list .is-important .clown-state {color:var(--ok);font-weight:600}
 
-.clown-sight,.clown-projects {display:grid;grid-template-columns:minmax(0,1fr)}
-.clown-sight [hidden] {display:none}
-.clown-sight>small {color:var(--ink-secondary)}
-.clown-sight>.clown-own {margin:-4px 0 4px 24px}
-.clown-sight>small:empty {display:none}
-.clown-projects>label {padding-left:calc(var(--depth) * 24px)}
-.clown-projects span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.clown-projects label:has(:disabled) {opacity:.5}
 
 /* The timeline */
 .is-time {gap:2px}

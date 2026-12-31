@@ -20,7 +20,6 @@
     "views.js",
     "page.js",
     "result.js",
-    "sight.js",
     "dom.js",
     "styles.js",
     "core.ts"

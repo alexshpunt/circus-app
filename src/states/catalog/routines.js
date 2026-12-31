@@ -23,8 +23,8 @@ const LONG = 'Compare the prices of all shops in the old town with ours and tell
 /** The world of a user with the clown Pip. given: {routines, clown, answer(request), list, entries, talk}. */
 const withClown = ({routines = [],clown,answer,projects = [],entries,talk} = {}) => ({chat,said,newChat}) => {
   const clowns = [
-    {id:'pip',version:1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',model:null,level:null,archived:false,icon:null,color:null,closed_projects:[],personal_memory:true,built_in:null,...clown},
-    {id:'guide',version:1,name:'Ringmaster',folder:'/home/ada/.circus/clowns/guide',agent:'pi',session:null,archived:true,closed_projects:[],personal_memory:true,built_in:'guide'}];
+    {id:'pip',version:1,name:'Pip',folder:'/home/ada/.circus/clowns/pip',agent:'pi',session:'pip',model:null,level:null,archived:false,icon:null,color:null,built_in:null,...clown},
+    {id:'guide',version:1,name:'Ringmaster',folder:'/home/ada/.circus/clowns/guide',agent:'pi',session:null,archived:true,built_in:'guide'}];
   // Circus Core keeps what the user changes, because the window reads its list again.
   const keep = ({method,path,body}) => {
     if (method !== 'PATCH' || !path.startsWith('/clowns')) return;
@@ -61,14 +61,7 @@ const results = (name, entries, open, given) => ({name:'Result in the chat: ' + 
   await open?.(stage);
 }});
 
-const secret = (name, children = [], more) => ({chat,project}) => project(name,[...children.map(make => make({chat,project})),chat('in-' + name,'Plans of ' + name)],{private:true,...more});
-const sight = (name, projects, open, given) => ({name:'What the clown sees: ' + name,world:tools => withClown({projects:projects.map(make => make(tools)),...given})(tools),async open(stage) {
-  await stage.press('#chatOptions');
-  await stage.see('.clown-sight');
-  await open?.(stage);
-}});
-
-module.exports = {place:'Clowns, sight and faults',states:[
+module.exports = {place:'Clowns, faults',states:[
   tab('Circus Core has no routines',[],undefined,{answer:({path}) => path.startsWith('/routines') ? {status:404,body:{error:'Not found'}} : undefined}),
   page('page with very long words',routine('long',LONG,{task:(LONG + '. ').repeat(8),runs:[run(3,'done',LONG)]})),
   page('one is deleted',digest(),then(press('.routine-page [data-act=delete]','.routine-page [data-act=sure]'),sees('.page-state','Deleting…')),refuses()),
@@ -77,9 +70,5 @@ module.exports = {place:'Clowns, sight and faults',states:[
   results('unfolded',[result(1,'Morning digest','done',DIGEST)],press('#chat .answer-entry .hc')),
   results('without a text',[result(1,'Morning digest','done',null)],press('#chat .answer-entry .hc')),
   results('very long',[result(1,LONG,'done',(LONG + '. ').repeat(12))],press('#chat .answer-entry .hc')),
-  results('its routine is gone',[result(1,'Old newsletter','done','Four links.',{routine:'gone'})],then(async ({hover}) => hover('#chat .answer-entry .hc'),press('#chat .answer-entry [data-routine]'),({hold}) => hold(['.toast,#toast','not there any more']))),
-  sight('no private project',[]),
-  sight('private projects',[secret('Shop'),secret('Garden')]),
-  sight('project inside a closed one',[secret('Shop',[secret('Suppliers')]),secret('Garden')],then(press(['.clown-projects label','Shop']),({until,find}) => until(() => find('.clown-projects input:disabled')[0],'the project inside is off'))),
-  sight('without the personal memory',[secret('Shop')],sees('.clown-own'),{clown:{personal_memory:false}})
+  results('its routine is gone',[result(1,'Old newsletter','done','Four links.',{routine:'gone'})],then(async ({hover}) => hover('#chat .answer-entry .hc'),press('#chat .answer-entry [data-routine]'),({hold}) => hold(['.toast,#toast','not there any more'])))
 ]};

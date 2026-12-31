@@ -1,13 +1,14 @@
 // The places of the memory that the tab of a chat shows, and their rows in the tree.
-const PERSONAL = 'personal';
-/** The part that a catalog belongs to. */
-const scopeOf = ({project,clown}) => clown ? 'clown ' + clown.id : project ?? PERSONAL;
+// As Circus Core names them.
+const GLOBAL = 'global',CLOWNS = 'clowns';
+/** The place that a catalog belongs to: a project or the global memory. */
+const scopeOf = ({project}) => project;
 
 /**
- * chat(): {projects, isFar, isClown}, see memory/index.js. client(): see memory/client.js. readsPersonal(): this chat can use
- * the personal part. A clown can have a part of its own, and only this clown and the user read it. The `file` of a row is its place: {key, type, scope, catalog, number}.
+ * chat(): {projects, isFar, isClown}, see memory/index.js. client(): see memory/client.js. The `file` of a row is its place:
+ * {key, type, scope, catalog, number}.
  */
-module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
+module.exports = function createPlaces({chat,client,icon}) {
   // A row that stays the same keeps its object, so it stays open and in focus.
   const known = new Map(),places = new Map();
   let firstCatalog;
@@ -21,16 +22,15 @@ module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
     catalog:catalog => place('catalog ' + catalog.id,{type:'catalog',scope:scopeOf(catalog),catalog:catalog.id}),
     record:number => place('record ' + number,{type:'record',number})
   };
-  const personal = () => ({id:PERSONAL,name:'Personal',icon:icon('person')});
-  const clowns = () => [...new Map(client().catalogs().filter(({clown}) => clown).map(({clown}) => [clown.id,clown])).values()].map(({id,name,is_deleted:isDeleted}) =>
-    ({name:isDeleted ? name + ' (deleted)' : name,icon:chat().clownIcon(id) ?? icon('person'),id:'clown ' + id,isClown:true}));
-  /** The projects around the chat, the nearest first, the personal part and those of the clowns: [{id, name, icon, isPrivate, isClown}]. */
+  const global = () => ({id:GLOBAL,name:'Global',icon:icon('memory')}),clowns = () => ({id:CLOWNS,name:'Clowns',icon:icon('person')});
+  /** The projects around the chat, the nearest first, and the global memory: [{id, name, icon, isPrivate}]. */
   function scopes() {
     const {projects,isFar,isClown,allProjects} = chat();
-    if (!isFar && !isClown) return [...projects,personal(),...clowns()];
-    // A clown works for all projects. Of another machine the window does not know the projects.
-    const ids = [...new Set(client().catalogs().map(({project}) => project).filter(Boolean))];
-    return [...ids.map((id, at) => allProjects().find(project => project.id === id) ?? {id,name:isFar ? 'Project ' + (at + 1) + ' of this machine' : 'A deleted project',icon:icon('folder')}),personal(),...clowns()];
+    // The clowns in no project have one together.
+    if (!isFar) return [...isClown && !projects.length ? [clowns()] : projects,global()];
+    // Of another machine the window does not know which projects are around the chat.
+    const ids = [...new Set(client().catalogs().map(scopeOf))].filter(id => id && id !== GLOBAL);
+    return [...ids.map((id, at) => id === CLOWNS ? clowns() : allProjects().find(project => project.id === id) ?? {id,name:'Project ' + (at + 1) + ' of this machine',icon:icon('folder')}),global()];
   }
   const catalogsOf = scope => client().catalogs().filter(catalog => scopeOf(catalog) === scope).sort((a, b) => a.name.localeCompare(b.name));
   const recordsOf = catalog => client().records().filter(record => record.catalog === catalog).sort((a, b) => a.name.localeCompare(b.name));
@@ -49,7 +49,7 @@ module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
     const [first] = shown.flatMap(({id}) => catalogsOf(id));
     if (first) firstCatalog ??= to.catalog(first).key;
     for (const {id,name,icon:sign,isPrivate} of shown) {
-      const note = id === PERSONAL ? readsPersonal() ? '' : 'Not for this chat' : isPrivate ? 'Private' : '';
+      const note = isPrivate ? 'Private' : '';
       const scope = row(to.scope(id),{folder:true,name,title:name,within:note,icon:sign,parents:[]});
       all.push(scope);
       for (const catalog of catalogsOf(id)) {
@@ -64,8 +64,8 @@ module.exports = function createPlaces({chat,client,readsPersonal,icon}) {
   function pathOf(catalog) {
     const found = client().catalog(catalog);
     if (!found) return 'a deleted catalog';
-    const scope = scopeOf(found),name = [...scopes(),...chat().allProjects()].find(({id}) => id === scope)?.name ?? found.clown?.name ?? 'Another project';
+    const scope = scopeOf(found),name = [...scopes(),...chat().allProjects(),clowns()].find(({id}) => id === scope)?.name ?? 'Another project';
     return name + ' / ' + found.name;
   }
-  return {PERSONAL,iconOf:scope => scopes().find(({id}) => id === scope)?.icon ?? icon('folder'),scopeOf,to,scopes,catalogsOf,recordsOf,rows,pathOf,nameOf:scope => scopes().find(({id}) => id === scope)?.name ?? 'Another project'};
+  return {GLOBAL,CLOWNS,iconOf:scope => scopes().find(({id}) => id === scope)?.icon ?? icon('folder'),scopeOf,to,scopes,catalogsOf,recordsOf,rows,pathOf,nameOf:scope => scopes().find(({id}) => id === scope)?.name ?? 'Another project'};
 };

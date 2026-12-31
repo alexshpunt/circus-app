@@ -17,51 +17,6 @@ async function shot(page, name) {
     await page.screenshot({path:`${process.env.SHOTS}/clowns-${name}-${look}.png`});
   }
 }
-/** The private projects and the personal memory in the settings of the chat of a clown. */
-async function checkSight(app, named, choose, shot) {
-  const tree = app.locator('#projects'),dots = app.locator('#chatOptions'),card = app.locator('.chat-options');
-  const boxes = card.locator('.clown-sight input'),box = name => card.getByRole('checkbox',{name,exact:true});
-  const names = () => boxes.evaluateAll(all => all.map(box => box.closest('label').textContent.trim()));
-  const states = () => boxes.evaluateAll(all => all.map(({checked,disabled}) => disabled ? 'around' : checked ? 'on' : 'off'));
-  const open = async name => {
-    await named(name).locator('.primary').click();
-    await dots.click();
-    await card.locator('.clown-sight').waitFor();
-  };
-  const close = () => app.locator('body').press('Escape');
-  await open('Pepe');
-  assert.deepEqual(await names(),['Personal memory'],'a project that is not private is not here');
-  await close();
-  for (const name of ['Development','Product launch']) await choose(projectRow(tree,name),/^Private/);
-  await open('Pepe');
-  assert.deepEqual(await names(),['Personal memory','Product launch','Development']);
-  assert.deepEqual(await states(),['on','on','on'],'a new clown sees everything');
-  await shot('sight');
-  const note = card.getByText('It keeps notes of its own.',{exact:false});
-  assert.equal(await note.isVisible(),false);
-  await box('Personal memory').uncheck();
-  await note.waitFor();
-  await box('Product launch').press('Space');
-  await card.locator('.clown-projects input:disabled').waitFor({state:'attached'});
-  assert.deepEqual(await states(),['off','off','around'],'who does not see a project sees nothing in it');
-  assert.equal(await box('Product launch').evaluate(node => node === document.activeElement),true,'the focus stays');
-  await shot('sight-closed');
-  await close();
-  await open('Coco');
-  assert.deepEqual(await states(),['on','on','on'],'the choice is for one clown');
-  await close();
-  await open('Pepe');
-  await box('Product launch').check();
-  await card.locator('.clown-projects input:disabled').waitFor({state:'detached'});
-  assert.deepEqual(await states(),['off','on','on']);
-  await close();
-  await choose(projectRow(tree,'Product launch'),/^Private/);
-  await choose(projectRow(tree,'Development'),/^Private/);
-  await open('Pepe');
-  assert.deepEqual(await names(),['Personal memory']);
-  await close();
-  await named('Coco').locator('.primary').click();
-}
 /** The clown that comes with Circus greets the user, goes into the archive and comes back. */
 async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await named('Ringmaster').waitFor();
@@ -205,7 +160,6 @@ async function check(page) {
   await page.keyboard.press('Enter');
   await named('Pepe').waitFor();
 
-  await checkSight(app,named,choose,shot.bind(null,page));
 
   // The panel folds, and the last clown takes it away.
   // It has the frame of a project, and its cards end where those of a project end.

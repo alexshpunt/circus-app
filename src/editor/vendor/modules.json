@@ -722,7 +722,7 @@
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
     "../../sidebar/private.js",
-    "../../sidebar/personal-memory.js",
+    "../../sidebar/memory.js",
     "../../sidebar/hidden.js",
     "../../sidebar/chat-menu.js",
     "../../sidebar/menus.js",
