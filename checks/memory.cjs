@@ -191,6 +191,118 @@ async function checkPermission(page) {
   await row('Personal').filter({hasText:'Not for this chat'}).waitFor();
 }
 
+/** Which records came with the message, and the model that picks them: its key, a key that does not work, and nobody. */
+async function checkRecall(page) {
+  const {app,open,title} = partsOf(page);
+  await open('Website');
+  const got = app.locator('.memory-note').filter({hasText:'From the memory'});
+  await got.locator('summary').click();
+  await shot(page,'recall');
+  await got.getByRole('button',{name:'Trial offers'}).click();
+  await title('Trial offers').waitFor();
+
+  await page.evaluate(() => {window.runner.sampleMemory.decisions.local = {state:'loading',received:120e6,total:278e6}});
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
+  const settings = app.locator('.memory-recall'),pick = settings.locator('.settings-pick'),choose = async name => {
+    await pick.click();
+    await app.locator('.pop.show .pop-row').filter({hasText:name}).click();
+  };
+  await settings.getByText('120 of 278 MB').waitFor();
+  await isEven(app);
+  await shot(page,'recall-settings');
+  await page.evaluate(() => {window.runner.sampleMemory.decisions.local.state = 'ready'});
+  await settings.getByText('120 of 278 MB').waitFor({state:'detached'});
+
+  await choose('OpenRouter');
+  const key = settings.locator('input[type=password]');
+  await key.fill('wrong');
+  await key.press('Enter');
+  await settings.getByRole('alert').filter({hasText:'OpenRouter'}).waitFor();
+  assert.equal(await key.inputValue(),'wrong');
+  await shot(page,'recall-key');
+  await key.fill('right');
+  await key.press('Enter');
+  await key.waitFor({state:'detached'});
+  await pick.filter({hasText:'Jev · OpenRouter'}).waitFor();
+  const chosen = () => page.evaluate(() => window.runner.sampleMemory.decisions.chosen);
+  assert.equal(await chosen(),'openrouter');
+  await choose('Nobody');
+  await settings.getByText('get no records by themselves').waitFor();
+  assert.equal(await chosen(),null);
+}
+
+/** The switch in Settings, the choice of one chat, and the signs that start the models before a message. */
+async function checkSwitch(page) {
+  const {app,open} = partsOf(page),field = app.locator('#input'),card = app.locator('.chat-options'),choice = name => card.locator('.chat-recall').getByRole('button',{name,exact:true});
+  const settings = app.locator('.memory-recall'),power = settings.getByRole('checkbox');
+  const inSettings = async run => {
+    await page.keyboard.press('Control+,');
+    await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
+    await settings.locator('.settings-pick').waitFor();
+    await run();
+    await page.keyboard.press('Escape');
+    await field.waitFor();
+  };
+  /** How many starts this makes, when the last one is long ago. */
+  const startsOf = async run => {
+    const before = await page.evaluate(() => {
+      window.runner.memoryStarts.clear();
+      return window.runner.sampleMemory.starts;
+    });
+    await run();
+    await page.waitForTimeout(500);
+    return await page.evaluate(() => window.runner.sampleMemory.starts) - before;
+  };
+  await app.locator('#projects').waitFor();
+  await open('Website');
+  await field.focus();
+  assert.equal(await startsOf(() => open('Backend')),0,'a look at a chat, where Circus puts the cursor into the field');
+  const signs = {
+    'a press into the field':() => field.click(),
+    'a letter':() => page.keyboard.type('a'),
+    'a text that another program inserts':() => page.keyboard.insertText('dictated'),
+    'the first key of a shortcut of another program':() => page.keyboard.press('Control')
+  };
+  for (const [name,run] of Object.entries(signs)) assert.equal(await startsOf(run),1,name);
+  assert.equal(await startsOf(async () => {
+    for (const run of Object.values(signs)) await run();
+  }),1,'one start for all signs of a minute');
+  assert.equal(await startsOf(() => page.keyboard.press('Control+a')),0,'a shortcut of Circus');
+  const leave = isAway => field.evaluate((_,isAway) => {
+    window.top.document.hasFocus = () => !isAway;
+    window.dispatchEvent(new Event('blur'));
+    setTimeout(() => window.dispatchEvent(new Event('focus')),50);
+  },isAway);
+  assert.equal(await startsOf(() => leave(true)),1,'the way back from another program');
+  assert.equal(await startsOf(() => leave(false)),0,'the way back from another page of Circus');
+
+  await app.locator('#chatOptions').click();
+  await card.getByText('It is on in Settings.').waitFor();
+  await isEven(app);
+  await choice('Off').click();
+  await card.getByText('no message goes to the model').waitFor();
+  await shot(page,'recall-chat');
+  await page.keyboard.press('Escape');
+  assert.equal(await startsOf(() => field.click()),0,'this chat has them off');
+  await open('Website');
+  assert.equal(await startsOf(() => field.click()),1,'another chat has its own choice');
+
+  await inSettings(async () => {
+    await power.uncheck();
+    await settings.getByText('It is off.').waitFor();
+    await settings.locator('.settings-pick').filter({hasText:'Jev'}).waitFor();
+    await isEven(app);
+    await shot(page,'recall-off');
+  });
+  assert.equal(await startsOf(() => field.click()),0,'all chats have them off');
+  await app.locator('#chatOptions').click();
+  await card.getByText('It is off in Settings.').waitFor();
+  await choice('On').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await startsOf(() => field.click()),1,'only this chat has them on');
+}
+
 /** A clown works for all projects, and its tab tells which of them are private. */
 async function checkClown(page) {
   const {app,content,row,title} = partsOf(page),tree = app.locator('#projects');
@@ -252,7 +364,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkSwitch,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

@@ -72,11 +72,11 @@ The agents keep their tasks in Circus Core with `hc tasks`. The user runs many o
 
 ### Where a chat comes from
 
-- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. A press on a name opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
+- **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. Each name is a button with the icon of its chat, so the user sees that it leads somewhere. A press opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
 - **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
 - **The tabs of a group do not move.** With several tabs in one group, the breadcrumbs stand after them.
-- **The name of the chat keeps its room.** The names before it get shorter. Then they go into the list behind **…**, the outermost one first.
-- **The tab Memory has the same breadcrumbs** above a catalog and a record.
+- **The name of the chat keeps its room.** The names before it get shorter. Then they show only their icon, and at last they go into the list behind **…**, the outermost one first.
+- **The tab Memory has the same breadcrumbs** above a catalog and a record, with the icon of the project and of the catalog.
 
 ### The memory of the agents
 
@@ -89,6 +89,10 @@ The agents store in Circus Core what a later chat needs, with `hc memory` and wi
 - **The answer has a row for each change of the agent**, such as **Remembered · Development / Pricing**. The user can take the change back there and does not have to open the tab.
 - **The personal part is closed until the user permits it for a project.** The permission also applies to the projects inside. The tab changes it for its own project, and Settings → Memory shows all of them. The tab only tells if a project is private: the menu of the project changes this.
 - **A clown without access to the personal part has a part of its own.** Only this clown and the user read it. It stays after the clown is deleted, because only a deliberate action removes text.
+- **The answer shows which records came with the message**, in the row **From the memory**. A press on a name opens the record. If the search failed, the row is there too, with the reason, because the agent then does not know what the memory has.
+- **The user chooses who picks these records**, in Settings → Memory. At first it is nobody, because the message and the summaries go to the service of this model. The page names the service. Circus Core tries a model and its key before it takes them.
+- **A switch turns the records off and keeps the model**, because the user needs them often but not always. It is in Settings → Memory and in [the settings of one chat](#settings-of-one-chat), and an agent can turn the general one with `hc settings`. The choice of a chat does not count for its helpers. Without a model neither switch is there.
+- **The models start before the message.** After a rest they need some seconds. So the page tells Circus Core when the user begins to write or to speak, and never the text. A look at a chat is no sign, although Circus puts the cursor into the field then. A press into the field is one, and so are the way back from another program and the first key of a shortcut that another program takes, such as one for dictation.
 - **An older Circus Core has no memory.** Then only the tab says so.
 
 ### MCP servers for the scripts

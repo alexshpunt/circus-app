@@ -12,7 +12,7 @@ function originsOf(chat) {
     const owner = ownerOf(item),from = owner && !owner.gone ? owner : sourceOf(item);
     // An agent can claim the chat that it is a copy of.
     if (!from || from === chat || origins.some(origin => origin.chat === from)) break;
-    origins.unshift({chat:from,isCopied:from !== owner,open:() => openFound(from)});
+    origins.unshift({chat:from,icon:chatIcon(from),isCopied:from !== owner,open:() => openFound(from)});
     item = from;
   }
   return origins;

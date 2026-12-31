@@ -3,7 +3,7 @@
 const PLACE = ['folder','machine','model','level','session','fork','choice','named','terminals'];
 const treeFields = {
   project:{name:'name',folder:'path',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',private:'private',personal_memory:'personalMemory',lastLaunch:'lastLaunch'},
-  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown',source:'source'}
+  chat:{name:'name',harness:'harness',appearance:'appearance',archived:'parked',archivedWith:'closedWith',hidden:'hidden',clown:'clown',source:'source',recall:'recall'}
 };
 // What the code of the sidebar expects where a row has no value.
 const withoutValue = {name:'',path:'',harness:null,parked:false};
@@ -24,7 +24,8 @@ function changeFromOutside(changes) {
     else if (!item) continue;
     else if (change.op === 'move') moveRow(item,change);
     else if (change.op === 'set') setRow(item,change.fields ?? {});
-    if (change.op === 'set' && change.fields?.archived) away.add(item);
+    // An empty chat that takes a row can be another object after that.
+    if (change.fields?.archived && get(change.id)) away.add(get(change.id));
   }
   leaveRows([...away]);
   for (const {op,id} of changes) if (op === 'remove' && get(id)) removeRow(get(id));
@@ -56,7 +57,7 @@ function put(item, {parent,before}) {
 // Returns the chats whose agents this window has to follow now.
 function addRow(change) {
   const {id,kind,parent} = change,known = get(id);
-  if (known) return [];
+  if (known) return takeRow(known,change);
   // A newer version has other kinds of rows. They stay in the list, and this window shows neither them nor what is in them.
   if (!treeFields[kind] || parent && !get(parent)) return [];
   const item = kind === 'project' ? node('group','',[],{id,path:''}) : topic('','',{id});
@@ -69,6 +70,15 @@ function addRow(change) {
   }
   setRow(item,fields);
   return kind === 'chat' && !item.parked && item.awake && shell.isReal(item) ? [item] : [];
+}
+// The app stores a window only now and then. After a crash or a power cut the first message of a chat can be in the list, and
+// the chat is still empty in the older window. It has the same ID, so it becomes this row.
+function takeRow(item, change) {
+  if (item.type !== 'topic' || !isDraft(item) || item.gone || item.closed || item.forking) return [];
+  item.listed = true;
+  moveRow(item,change);
+  setRow(item,shared.get(item.id).fields);
+  return [];
 }
 function moveRow(item, change) {
   // It goes into a row that this window does not show.

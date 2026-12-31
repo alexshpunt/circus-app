@@ -146,9 +146,26 @@ module.exports = function createListClient({ask,copy,pairs,keepPairs,newId,colle
     const [now] = copy.queue();
     return {...now,changes:[...now.changes.map((change, at) => added.get(at) ?? change),...along]};
   }
+  /** A window from before a crash can still show an empty chat that was deleted later, and Core never takes a deleted ID again.
+   * What the user begins in this chat is new, so it goes out once more, for a row with another ID. */
+  function addAgain(operation, results) {
+    const again = new Set();
+    for (const [at,{op,id}] of operation.changes.entries()) {
+      if (op !== 'add' || results[at]?.skipped !== 'removed') continue;
+      const core = newId();
+      pair(ids.ownOf(id),core);
+      rename(id,core);
+      again.add(core);
+    }
+    if (!again.size) return false;
+    eachQueued(change => change.op === 'part' && again.has(change.row) ? {...change,from:0,was:null} : change);
+    const [now] = copy.queue();
+    copy.replace(operation.id,{...now,id:newId(),changes:now.changes.filter(({id,row}) => again.has(id ?? row))});
+    return true;
+  }
   /** Core took the operation, and its news are in the copy. */
   function settle(operation, {rev,results}) {
-    copy.replace(operation.id);
+    if (!addAgain(operation,results)) copy.replace(operation.id);
     for (const [at,result] of results.entries()) {
       const change = operation.changes[at];
       // The row was there already, such as the same helper from another window.

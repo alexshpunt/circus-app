@@ -12,8 +12,6 @@ module.exports = `
 .memory-lead {display:grid;flex:none;place-items:center;width:16px;height:20px}
 .memory-lead>*,.memory-row>.ico>* {display:block;width:16px;height:16px}
 .memory-row>.ico {flex:none;width:16px;height:16px;margin-top:1px}
-/* The first name begins at the edge of the page, as the text below it. */
-.memory-crumbs {margin-left:-6px}
 .memory-quiet {color:var(--ink-secondary)}
 .memory-summary {font-weight:600;user-select:text}
 .memory-tab .memory-text>*+* {margin-top:8px}
@@ -36,5 +34,6 @@ module.exports = `
 #main .memory-note .call-content p {white-space:pre-line}
 #main .memory-note .call-content .memory-problem {color:var(--err)}
 .memory-note .memory-actions {justify-content:flex-start;margin-top:8px}
+.memory-got {margin:8px 0 0;padding-left:20px}
 #documents .memory-permission:has(:disabled) {opacity:.6;cursor:default}
 `;

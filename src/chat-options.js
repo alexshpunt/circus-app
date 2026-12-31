@@ -5,7 +5,8 @@
 /**
  * button: opens the card. isMenu(node): whether the node is in a menu that a section opened, which lies outside the card.
  * closeMenus(): closes them. rows(): [{name, run}], the buttons above the settings, each time the card opens. Returns {add(section), place()}. A section is {title, scope, box, paint}. scope: which
- * chats it changes, or a function that tells it. paint() runs before the card shows. add() returns the way back, and the last added one is the first.
+ * chats it changes, or a function that tells it. paint() runs before the card shows. isShown(): whether the
+ * section has a use now, without it always. add() returns the way back, and the last added one is the first.
  */
 module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   const card = document.createElement('section'),actions = document.createElement('div'),sections = new Map();
@@ -45,7 +46,10 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   }
   function open() {
     paintActions();
-    for (const {paint} of sections.values()) paint?.();
+    for (const [part,{paint,isShown}] of sections) {
+      part.hidden = !!isShown && !isShown();
+      paint?.();
+    }
     card.hidden = false;
     end = Infinity;
     button.setAttribute('aria-expanded','true');
@@ -76,7 +80,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
     leave();
   });
   return {
-    add({title,scope,box,paint}) {
+    add({title,scope,box,paint,isShown}) {
       const part = document.createElement('div');
       const chats = document.createElement('span'),name = () => {chats.textContent = ` · ${typeof scope === 'function' ? scope() : scope}`};
       part.innerHTML = '<h2></h2>';
@@ -84,7 +88,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
       name();
       part.append(box);
       actions.after(part);
-      sections.set(part,{paint,name});
+      sections.set(part,{paint,name,isShown});
       return () => {
         sections.delete(part);
         part.remove();

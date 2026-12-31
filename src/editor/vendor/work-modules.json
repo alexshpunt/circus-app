@@ -74,6 +74,18 @@
   "memory/notes": [
     "../../memory/notes.js"
   ],
+  "memory/chat-recall": [
+    "../../memory/chat-recall.js"
+  ],
+  "memory/early-start": [
+    "../../memory/early-start.js"
+  ],
+  "memory/recall-notes": [
+    "../../memory/recall-notes.js"
+  ],
+  "memory/recall-settings": [
+    "../../memory/recall-settings.js"
+  ],
   "memory/settings": [
     "../../memory/settings.js"
   ],
