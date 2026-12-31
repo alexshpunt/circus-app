@@ -31,12 +31,14 @@ const agentMenus=require('settings/agent-menus')({Pop,pickers:{model:modelPicker
 const agentSetup=require('agents/setup-source')(host,cfg.agentSetup);
 if(agentSetup?.scene)HARNESSES[st.machine]=HARNESSES['new-computer'];
 const setupParts=agentSetup&&{source:agentSetup,icons:{agent:harnessIcon,done:require('action-icons')('done'),copy:textIcon('copy')},copyText:copy};
+// All chats share their samples. In the sandbox of a review the parent is closed to the page, so it has its own.
+const sampleShelf=window.frameElement?parent.runner:window;
 // Nothing in the app.
-const sampleMemory=()=>parent.runner.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
+const sampleMemory=()=>sampleShelf.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
 const settingsStep=(...args)=>appSettings.step(...args);
 const memorySettings=require('memory/settings')({source:settingsSource,projects:()=>demo.projects?.personalMemory,Pop,esc,toast,
   ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
-const mcpSamples=!host.agents&&(parent.runner.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
+const mcpSamples=!host.agents&&(sampleShelf.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const mcpServers=require('mcp/client')(mcpSamples||{
   ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='mcp')run()}),
   // The login needs the browser that knows the user.
