@@ -10,15 +10,17 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
   // search: the number of the last way to a question. A new one ends those before it.
   let blocks = [],used,search = 0;
   circus.addBlock(LANGUAGE,(box, {source,before,reply}) => {
-    const known = blocks.find(block => block.box === box);
-    if (known) known.reply = reply;
+    let block = blocks.find(block => block.box === box);
+    if (block) block.reply = reply;
     else {
       const number = findBlocks(before).filter(block => block.source === source).length;
-      const block = {box,reply,key:keyOf(chat.id,{source,number}),question:parseQuestion(source)};
+      block = {box,reply,key:keyOf(chat.id,{source,number}),question:parseQuestion(source)};
       blocks.push(block);
       box.addEventListener('focusin',() => {used = block});
     }
-    paint();
+    // Only the blocks of this question can look different now. To paint all would take a time that grows with the square
+    // of their number.
+    paint(block.key);
   });
   // A press on a text takes the focus away from the form. The key still belongs to the answer until the user goes to
   // another control, such as the message field.
@@ -75,15 +77,16 @@ module.exports = function createBlocks(circus, {getStore,contexts}) {
     block.form.paint();
     if (question.group.questions.at(-1) === question) paintEnd(block.end,question.group);
   }
-  function paint() {
+  /** only: the key of the question whose blocks to paint. Without it all are painted. */
+  function paint(only) {
     blocks = blocks.filter(({box}) => box.isConnected)
       .sort(({box}, other) => box.compareDocumentPosition(other.box) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
     // An agent can ask the same again. Only the last one is open.
     const latest = new Map(blocks.map(block => [block.key,block]));
-    for (const block of blocks) paintBlock(block,latest.get(block.key) === block);
+    for (const block of blocks) if (only === undefined || block.key === only) paintBlock(block,latest.get(block.key) === block);
   }
   return {
-    paint,
+    paint:() => paint(),
     /** Goes to a question in the chat, also in a part that is not loaded yet. starts: the keys go to its form. */
     async reveal(key, {starts = false} = {}) {
       const own = ++search,find = () => blocks.findLast(block => block.key === key);
