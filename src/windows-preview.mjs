@@ -1,4 +1,4 @@
-import { appPreview, prototypePreview } from './live.mjs';
+import { appPreview, statesPreview } from './live.mjs';
 import { watchCommits, withCommit } from './committed.mjs';
 import { Script } from 'node:vm';
 import { FEED, FOLLOWED, IS_PROTOTYPE } from './checkout.mjs';
@@ -27,7 +27,7 @@ async function send() {
     let commit;
     const html = await withCommit((root, version, name) => {
       commit = name;
-      return IS_PROTOTYPE ? prototypePreview(validate, root) : appPreview(validate, root, version, {isDevelopment:!FOLLOWED});
+      return IS_PROTOTYPE ? statesPreview(validate, root, version) : appPreview(validate, root, version, {isDevelopment:!FOLLOWED});
     });
     if (previous === html) return;
     // The app names the page with it while the page waits for the user.

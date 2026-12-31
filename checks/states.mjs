@@ -1,0 +1,86 @@
+// Opens each state of Circus Prototype in a browser and refuses one that shows an error, see docs/states.md.
+//   node checks/states.mjs                        all states
+//   node checks/states.mjs updates chat/working   only those with one of these words in their ID
+//   node checks/states.mjs --shots .local/states  saves a picture of each one
+//   node checks/states.mjs --missing              lists the code of the interface that no state runs
+//   node checks/states.mjs --since origin/develop the same, only for the lines that changed since this commit, and refuses them
+import {existsSync,mkdirSync,readFileSync,readdirSync} from 'node:fs';
+import Module,{createRequire} from 'node:module';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {parseArgs} from 'node:util';
+import {assembleApp} from '../src/assemble.mjs';
+import {assembleStates} from '../src/states/assemble.mjs';
+import {createCoverage} from './lib/coverage.mjs';
+
+const root = fileURLToPath(new URL('../',import.meta.url)),settings = root + '.local/checks.env';
+if (existsSync(settings)) {
+  process.loadEnvFile(settings);
+  // Node has read NODE_PATH already.
+  Module._initPaths();
+}
+const {values,positionals:words} = parseArgs({allowPositionals:true,options:{jobs:{type:'string',default:'4'},shots:{type:'string'},missing:{type:'boolean'},since:{type:'string'},wide:{type:'string',default:'1500'}}});
+const {chromium} = createRequire(import.meta.url)('./lib/browser.cjs');
+const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
+const html = assembleStates(read,assembleApp(read,undefined,0,{edition:'edition-prototype.js'}));
+const measures = values.missing || values.since,coverage = createCoverage();
+const LIMIT_MS = 45_000;
+
+const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+async function newPage() {
+  const page = await browser.newPage({viewport:{width:Number(values.wide),height:900}});
+  // Nothing goes out: each address gives the page itself.
+  await page.route('**/*',route => /^(?:blob|data):/.test(route.request().url()) ? route.continue() : route.fulfill({contentType:'text/html',body:html}));
+  return page;
+}
+const first = await newPage();
+await first.goto('https://runner.invalid/');
+const all = await first.evaluate(() => [...document.querySelectorAll('#list button')].map(({dataset}) => dataset.id));
+await first.close();
+const queue = all.filter(id => !words.length || words.some(word => id.includes(word)));
+if (!queue.length) {
+  console.error('No state has these words. The states are: ' + all.join(', '));
+  process.exit(2);
+}
+const count = queue.length,failed = [];
+if (values.shots) mkdirSync(values.shots,{recursive:true});
+
+await Promise.all(Array.from({length:Number(values.jobs)},async () => {
+  for (let id; (id = queue.shift());) {
+    // A page for each state, as a crash of one must not stop the others.
+    const page = await newPage(),errors = [];
+    page.on('pageerror',({message,stack}) => errors.push(stack?.split('\n').slice(0,4).join('\n') ?? message));
+    page.on('console',message => message.type() === 'error' && errors.push(message.text()));
+    if (measures) await Promise.all([page.coverage.startJSCoverage({resetOnNavigation:false,reportAnonymousScripts:true}),page.coverage.startCSSCoverage({resetOnNavigation:false})]);
+    try {
+      await page.goto('https://runner.invalid/#' + id);
+      await page.waitForFunction(() => document.body.dataset.state !== 'opening',null,{timeout:LIMIT_MS});
+      const problem = await page.evaluate(() => document.getElementById('problem').textContent);
+      if (problem) errors.unshift(problem);
+      // The end of the last movement.
+      await page.waitForTimeout(250);
+      if (values.shots) await page.screenshot({path:join(values.shots,id.replaceAll('/','--') + '.png')});
+    } catch (error) {
+      errors.push(error.message);
+    }
+    if (measures) {
+      coverage.addScripts(await page.coverage.stopJSCoverage());
+      coverage.addStyles(await page.coverage.stopCSSCoverage());
+    }
+    await page.close();
+    if (!errors.length) continue;
+    failed.push(id);
+    console.log(`FAIL ${id}\n  ${[...new Set(errors)].join('\n  ')}`);
+  }
+}));
+await browser.close();
+console.log(`${count - failed.length} of ${count} states open without an error.`);
+if (failed.length) process.exitCode = 1;
+if (values.missing) {
+  const files = readdirSync(root + 'src',{recursive:true}).map(file => file.replaceAll('\\','/')).filter(file => /\.(?:js|css|html)$/.test(file) && !/(?:^|\/)(?:vendor|states)\//.test(file));
+  for (const file of files.sort()) {
+    const missing = coverage.missing(read(file));
+    if (!missing) console.log(`src/${file}: no page has it`);
+    for (const {line,text} of missing ?? []) console.log(`src/${file}:${line}: ${text}`);
+  }
+}

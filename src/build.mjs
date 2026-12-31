@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { assemble, assembleApp } from './assemble.mjs';
+import { assembleStates } from './states/assemble.mjs';
 
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const output = new URL('../prototype.html', import.meta.url);
@@ -19,5 +20,5 @@ if (process.argv.includes('--check')) {
   // The Windows apps show these pages until the watcher gives the current one, see windows/Edition.cs.
   writeFileSync(new URL('../windows/app.html', import.meta.url), assembleApp(read));
   writeFileSync(new URL('../windows/app-development.html', import.meta.url), assembleApp(read, undefined, 0, {isDevelopment: true}));
-  writeFileSync(new URL('../windows/app-prototype.html', import.meta.url), assemble(read, JSON.parse(read('example.json')), 'demo', undefined, {isApp: true}));
+  writeFileSync(new URL('../windows/app-prototype.html', import.meta.url), assembleStates(read, assembleApp(read, undefined, 0, {edition: 'edition-prototype.js'})));
 }
