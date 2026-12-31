@@ -1,4 +1,4 @@
-const {hostWith,openPage} = require('catalog/settings').parts;
+const {hostWith,openPage} = require('catalog/settings').parts,{quiet} = require('catalog/extensions').parts;
 const SHOP = 'https://lanterns.example/',DOCS = 'https://developer.example.com/guides/idempotent-requests',LOCAL = 'http://localhost:3000/checkout';
 const LONG = 'A very long title of a page about the repair of old brass lamps, their shades and their switches, for the shop in the old town';
 const MIN = 60_000,DAY = 24 * 60 * MIN;
@@ -32,21 +32,34 @@ function database({visits = VISITS,saved = SAVED,fails = {},isSlow} = {}) {
 }
 
 // The web pages. The Windows app paints them over the window, so here a picture stands at their place.
-const picture = title => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMin slice"><rect width="600" height="800" fill="#fff"/>
+const picture = (title, isMarked) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" preserveAspectRatio="xMidYMin slice"><rect width="600" height="800" fill="#fff"/>${isMarked ? '<path d="M32 88h300v32H32Z" fill="#f6dfa6"/>' : ''}
   <g font-family="sans-serif" fill="#333"><text x="32" y="56" font-size="22" font-weight="700" fill="#a4541f">${title}</text><text x="32" y="112" font-size="28">Light for small rooms</text>
   <text x="32" y="144" font-size="15">Lamps that we repair for as long as you keep them.</text></g><g fill="#f8efe6">${[0,1,2].map(at => `<rect x="${32 + at * 184}" y="176" width="168" height="190" rx="10"/>`).join('')}</g>
   <g fill="#d99a2b">${[0,1,2].map(at => `<path d="M${96 + at * 184} 216h40l20 56h-80Z"/>`).join('')}</g></svg>`);
 const TITLES = {[SHOP]:'Lantern Goods',[DOCS]:'Idempotent requests',[LOCAL]:'Checkout'};
+// A text and a lamp in the picture, in its own pixels.
+const WORDS = {x:32,y:88,width:300,height:32},BUTTON = {x:32,y:176,width:168,height:190};
+const SITE = {};
 /** answer(url): what the page says of itself, or nothing while it does not answer. */
 const pagesOf = (answer = () => ({})) => {
   let state = {},shown;
   const tell = (id, event, data) => window.fromApp({type:'page',id,event,...data});
-  return ({id,op,url}) => {
+  const view = {x:0,y:0,width:600,height:800,full:[600,800]};
+  return ({id,op,url,message}) => {
+    // The script in the page: it finds the marks of the comments. SITE.choose() is a selection of the user there.
+    const say = message => tell(id,'site',{message});
+    if (op === 'tell') {
+      if (message.settle) say({settled:{number:message.settle,view,content:null}});
+      if (message.notes?.length) say({places:Object.fromEntries(message.notes.map(({id,place}) => [id,[place.element ? BUTTON : WORDS]])),whole:true});
+      return;
+    }
     if (op === 'go') {
       const own = answer(url);
       shown = own && !own.failed;
       state = own ? {url,title:TITLES[url] ?? url,loading:false,back:true,forward:false,...own} : {url,title:'',loading:true,back:false,forward:false};
       tell(id,'state',state);
+      SITE.choose = chosen => say({chosen});
+      if (shown && !own.isSilent) say({hello:true,view});
     }
     if (op === 'picture') tell(id,'picture',{url:shown ? picture(state.title) : ''});
   };
@@ -68,14 +81,20 @@ async function visit(stage, url, isShown = true) {
   await stage.type('.browser .address',url);
   await stage.key('Enter','.browser .address');
   if (!isShown) return;
+  await paint(stage,url);
+}
+/** Puts the picture at the place of the page. isMarked: with the mark that the script in the page draws on a comment. */
+async function paint(stage, url, isMarked) {
   await stage.see('.browser .site-stage[aria-busy=false]');
   const place = await stage.see('.browser .site-place'),root = place.getRootNode(),style = place.ownerDocument.createElement('style');
   place.dataset.page = url;
-  style.textContent = `.site-place[data-page="${url}"] {background:#fff url("${picture(TITLES[url] ?? url)}") top / 100% auto no-repeat !important}`;
+  style.textContent = `.site-place[data-page="${url}"] {background:#fff url("${picture(TITLES[url] ?? url,isMarked)}") top / 100% auto no-repeat !important}`;
   (root.head ?? root).append(style);
 }
 /** An empty tab of the browser. */
 const empty = (name, given, open) => ({name,world:world(given),async open(stage) {
+  // The errors of the database go to the console, and here that is right.
+  if (given?.data?.fails) quiet(stage);
   await openBrowser(stage);
   await open?.(stage);
 }});
@@ -125,6 +144,29 @@ const choose = async ({press,see}) => {
   await see('.password-review li');
 };
 
+const THREAD = '.browser .review-thread';
+const text = () => ({place:{text:'Light for small rooms'},quote:'Light for small rooms',scope:'Lantern Goods',rects:[WORDS]});
+const lamp = {place:{element:true,css:['main > .lamp:first-child']},quote:'Harbor lamp',scope:'Lantern Goods',rects:[BUTTON]};
+/** A page where the user marks something. */
+const marked = (name, chosen, open, given) => site('Comment: ' + name,SHOP,given,async stage => {
+  await stage.see('.browser .inspect:enabled');
+  if (chosen) {
+    SITE.choose(chosen);
+    await stage.see(THREAD);
+  }
+  await open?.(stage);
+});
+const write = words => async ({press,type}) => {
+  await press(THREAD + ' [data-act="comment"]');
+  await type(THREAD + ' textarea',words);
+};
+const keep = words => async stage => {
+  await write(words)(stage);
+  await stage.key('Enter',THREAD + ' textarea');
+  await stage.gone(THREAD);
+  await paint(stage,SHOP,true);
+};
+
 module.exports = {place:'Browser',states:[
   empty('Empty tab without bookmarks',{data:{saved:[]}}),
   empty('Empty tab with bookmarks',undefined,({see}) => see('.bookmark-rows .view-row')),
@@ -154,6 +196,18 @@ module.exports = {place:'Browser',states:[
   empty('Menu of an empty tab',undefined,menu),
   site('Menu of a page',SHOP,{passwords:{list:() => ACCOUNTS}},menu),
   site('Menu of a page without HTTPS',LOCAL,{passwords:{list:() => ACCOUNTS}},menu),
+  marked('text is selected',text()),
+  marked('is written',text(),write('Say how small')),
+  marked('is on the page',text(),keep('Say how small')),
+  marked('list of the page',text(),async stage => {
+    await keep('Say how small')(stage);
+    await stage.press('.browser .review-count');
+    await stage.see('.browser .review-list .jump-note');
+  }),
+  marked('element is being chosen',undefined,({press}) => press('.browser .inspect')),
+  marked('element is chosen',lamp,write('Show the price')),
+  marked('pen is on',undefined,({press}) => press('.browser [data-tool=pen]')),
+  site('Comment: page takes none',DOCS,{answer:() => ({isSilent:true})}),
   empty('Several tabs of the browser',undefined,async stage => {
     await visit(stage,SHOP);
     for (const url of [DOCS,LOCAL]) {
@@ -163,9 +217,9 @@ module.exports = {place:'Browser',states:[
       await visit(stage,url);
     }
   }),
-  {name:'Link of an answer is open',world:({said}) => ({...world(),talks:{retry:[said(5,true,'Where is the guide?'),said(4,false,`Read [the guide](${DOCS}) first.`)]}}),async open({press,see}) {
-    await press(['#chat a','the guide']);
-    await see('.browser .site-stage[aria-busy=false]');
+  {name:'Link of an answer is open',world:({said}) => ({...world(),talks:{retry:[said(5,true,'Where is the guide?'),said(4,false,`Read [the guide](${DOCS}) first.`)]}}),async open(stage) {
+    await stage.press(['#chat a','the guide']);
+    await paint(stage,DOCS);
   }},
   list('History','history',undefined,({see}) => see('.visits [data-visit]')),
   list('History has more visits than fit','history',{data:{visits:many(250)}},({see}) => see('.visits [data-visit]')),
@@ -186,10 +240,10 @@ module.exports = {place:'Browser',states:[
     await press('.visits [data-do=clear]');
     await see(['.pop-row,[role=menuitem]','Clear all']);
   }),
-  list('History: visit was not removed','history',{data:{fails:{'DELETE FROM visits WHERE id':FULL}}},async ({press,see}) => {
+  list('History: visit was not removed','history',{data:{fails:{'DELETE FROM visits WHERE id':FULL}}},async ({press,see,hold}) => {
     await see('.visits [data-visit]');
     await press('.visits .visit-remove');
-    await see(['div','The history did not change: ' + FULL]);
+    await hold(['.toast,#toast','The history did not change: ' + FULL]);
   }),
   list('Bookmarks','bookmarks',undefined,({see}) => see('.visits [data-visit]')),
   list('Bookmarks are empty','bookmarks',{data:{saved:[]}},({see}) => see(['.visits','No bookmarks yet.'])),
@@ -201,7 +255,7 @@ module.exports = {place:'Browser',states:[
   list('Bookmarks did not open','bookmarks',{data:{fails:{'SELECT id, url, title FROM bookmarks WHERE id < ? AND 1':'The database is locked'}}},({see}) => see(['.visits','Try again'])),
   key('choice of the account',{accounts:accounts(ACCOUNTS.slice(0,2))},({see}) => see(['.pop-row,[role=menuitem]','ada.work@example.com'])),
   key('no account for this site',{accounts:accounts([])},({see}) => see(['div','No saved accounts for'])),
-  key('app did not answer',{accounts() {throw new Error('The passwords cannot be read.')}},({see}) => see(['div','The passwords cannot be read.'])),
+  key('app did not answer',{accounts() {throw new Error('The passwords cannot be read.')}},({hold}) => hold(['.toast,#toast','The passwords cannot be read.'])),
   key('page changed meanwhile',{accounts:() => ({origin:null})},({see}) => see(['div','The page changed'])),
   filled('page has no sign-in form','none','This page shows no sign-in form.'),
   filled('only the username is filled in','username','The username is filled in.'),
