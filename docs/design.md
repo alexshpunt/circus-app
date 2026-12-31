@@ -478,6 +478,7 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 
 A clown is an agent that stays. It has a name, a folder of its own and one chat, and it takes any work.
 
+- **The clowns stand in a panel like a project,** with the same frame, indent and fold. When it is folded, it shows the clowns that work or need the user, as a folded project shows its chats. It has no menu, and nothing can move into it.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.

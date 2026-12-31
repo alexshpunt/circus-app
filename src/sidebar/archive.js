@@ -48,7 +48,7 @@ function withoutRow(item, change) {
 // The nearest chat in the tree follows the row that closes with all that is in it.
 function neighbor(item, closing) {
   const stays = chat => !chat.parked && !isLauncher(chat) && !isHidden(chat) && !closing.includes(chat);
-  const rows = [...tree.querySelectorAll('.row:is(.topic,.group):not(.history)')].map(row => get(row.dataset.id))
+  const rows = [...tree.querySelectorAll('.row:is(.topic,.group):not(.history)')].map(rowItem)
     .filter(place => place === item || place.type === 'topic' && stays(place));
   const at = rows.indexOf(item);
   return rows[at+1] ?? rows[at-1] ?? topics(state.root).find(stays);

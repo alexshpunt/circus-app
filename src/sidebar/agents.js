@@ -68,12 +68,12 @@ function groupState(item) {
     return {classes:'asleep',word,title:`Restore ${item.name}${back ? ' with '+chatCount(back) : ''}`};
   }
   // The row already shows the name.
-  return {classes,word,title:(item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
+  return {classes,word,title:(item.about || item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
 // A chat has × only while it rests, so a press by mistake stops no work. A project in use closes only from its menu.
 function rowAction(item) {
   // A clown stays. Its menu archives it.
-  if (isClown(item) && !item.parked) return '';
+  if (isClownsRow(item) || isClown(item) && !item.parked) return '';
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
   if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
@@ -105,8 +105,8 @@ function patchAgents() {
   operation();
   if (activeHidden().length) return render();
   for (const row of tree.querySelectorAll('.row:not(.history)')) {
-    const item = get(row.dataset.id);
-    if (item.type === 'group') {
+    const item = rowItem(row);
+    if (item.type !== 'topic') {
       patchState(row,groupState(item),['group']);
       patchAction(row,item);
       continue;
@@ -154,8 +154,8 @@ const perform = require('agents/performers').createTroupe(stage);
 let performs = new Set();
 function showAgents() {
   announced.clear();
-  for (const item of descendants(state.root)) {
-    announced.set(item.id,item.type === 'group' ? /s-(\w+)/.exec(groupState(item).classes)?.[1] : agentState(item));
+  for (const item of [clownsRow(),...descendants(state.root)]) {
+    announced.set(item.id,item.type !== 'topic' ? /s-(\w+)/.exec(groupState(item).classes)?.[1] : agentState(item));
   }
   const keys = [...new Set([...tree.querySelectorAll('.s-working')].map(({dataset}) => dataset.moves ?? dataset.id))];
   for (const {id} of topics(state.root)) if (!keys.includes(id) && workMark(id)) keys.push(id);

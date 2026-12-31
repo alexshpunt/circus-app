@@ -8,18 +8,19 @@ const isClown = item => !!item.clown;
 const everyClown = () => descendants(state.root).filter(item => isClown(item) && !item.gone);
 const clownsInPanel = () => state.root.children.filter(item => isClown(item) && !item.parked && !item.gone);
 
-const clownsRow = () => ({id:'clowns:',type:'history',name:'Clowns',parent:state.root,opens:'clownsFolded'});
+// The panel has the element of a project, but it is no place: nothing moves into it, and it has no menu.
+const clownsRow = () => ({id:'clowns:',type:'history',name:'Clowns',about:'Show or hide the clowns',parent:state.root,children:clownsInPanel(),
+  opens:'clownsFolded',expanded:!state.root.clownsFolded});
+const isClownsRow = item => item.id === 'clowns:';
+const createClownButton = () => clowns?.isHere() ? action('clown','New clown') : '';
 function drawClowns() {
-  const shown = clownsInPanel(),open = !state.root.clownsFolded,scroll = clownBox.querySelector('.children')?.scrollTop ?? 0;
-  const create = clowns?.isHere() ? action('clown','New clown') : '';
-  clownBox.hidden = !shown.length;
-  clownBox.innerHTML = !shown.length ? '' : `<div class="entry"><div class="row history" data-id="clowns:">
-    ${primary(actionIcon('clown')+text('name','Clowns')+chevron(),'Show or hide the clowns',`aria-expanded="${open}"`)}${create}</div>
-    ${open ? `<div class="children">${shown.map(entry).join('')}</div>` : ''}</div>`;
-  if (open && shown.length) clownBox.querySelector('.children').scrollTop = scroll;
+  const panel = clownsRow(),create = createClownButton(),isShown = panel.children.length > 0,scroll = clownBox.querySelector('.children')?.scrollTop ?? 0;
+  clownBox.hidden = !isShown;
+  clownBox.innerHTML = isShown ? entry(panel) : '';
+  if (isShown && panel.expanded) clownBox.querySelector('.children').scrollTop = scroll;
   // The panel has the button. Without a clown there is no panel, so the button stands with the others.
   const button = head.querySelector('[data-action=clown]');
-  if (shown.length || !create) button?.remove();
+  if (isShown || !create) button?.remove();
   else if (!button) head.querySelector('.create').insertAdjacentHTML('afterbegin',create);
 }
 
