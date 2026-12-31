@@ -61,7 +61,7 @@ async function panel(browser) {
   await at('#projects').getByTitle('Open Backend',{exact:true}).click();
   await at('#chat .bubble').first().waitFor();
   await page.keyboard.press('Control+j');
-  await at('.view-row').filter({hasText:'14 files'}).click();
+  await at('.view-row').filter({hasText:'23 files'}).click();
   for (const name of ['Changes','Terminals','History']) await openView(app,name);
   await until(tabs,['Files','Changes','Terminals','History*']);
 
