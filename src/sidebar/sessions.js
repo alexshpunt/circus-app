@@ -270,7 +270,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       return clown && chatIcon(clown);
     },history:keptHistory,
     /** The ID of a row in Circus Core. */
-    sharedId:id => state.root.shared?.pairs?.find(([own]) => own === id)?.[1] ?? id,
+    sharedId:coreIdOf,
     asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,
     select:requestTopic,

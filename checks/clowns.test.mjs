@@ -8,7 +8,7 @@ const FACE = 'face of Circus',OWN = 'picture of the user';
 
 /** Circus Core with one clown. core.away: it does not run. core.meets(run): once, right before the next change. */
 function createCore() {
-  const core = {sent:[],away:false,clowns:new Map([['pip',{id:'pip',version:1,name:'Pip',agent:'pi',session:null,model:null,level:null,icon:FACE,color:'Blue',chosen:false,archived:false}]]),
+  const core = {sent:[],away:false,clowns:new Map([['pip',{id:'pip',version:1,name:'Pip',agent:'pi',session:null,model:null,level:null,icon:FACE,color:'Blue',chosen:false,archived:false,closed_projects:[],personal_memory:true}]]),
     change(id, changes) {
       const clown = core.clowns.get(id);
       core.clowns.set(id,{...clown,...changes,version:clown.version + 1});
@@ -134,6 +134,23 @@ test('a change and a deletion without a connection are told when Circus Core is 
   await client.read();
   assert.equal(core.clowns.size,0);
   assert.deepEqual(faults,[]);
+});
+test('the user closes and opens projects for a clown, also in two windows at once',async () => {
+  const core = createCore(),windows = [createWindow(core),createWindow(core)],[one,two] = windows.map(({client}) => client);
+  for (const client of [one,two]) await client.read();
+  await Promise.all([one.see('pip',{project:'diary',isOpen:false}),one.see('pip',{project:'taxes',isOpen:false}),one.see('pip',{isOpen:false})]);
+  await two.see('pip',{project:'letters',isOpen:false});
+  await one.see('pip',{project:'taxes',isOpen:true});
+  const {closed_projects,personal_memory} = core.clowns.get('pip');
+  assert.deepEqual({closed_projects,personal_memory},{closed_projects:['diary','letters'],personal_memory:false});
+  const {length} = core.sent;
+  await one.see('pip',{project:'diary',isOpen:false});
+  assert.equal(core.sent.length,length,'it is closed already');
+  core.away = true;
+  await assert.rejects(one.see('pip',{isOpen:true}),/does not run/);
+  core.away = false;
+  await one.see('pip',{isOpen:true});
+  assert.equal(core.clowns.get('pip').personal_memory,true,'a failure does not stop the next change');
 });
 test('a Circus Core from before the clowns has none',async () => {
   const core = createCore(),{client} = createWindow(core);

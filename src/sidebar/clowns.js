@@ -54,7 +54,10 @@ function startClowns(agents) {
     tell:(clown, result) => tellRoutines({clown,result})}),ask = link ? request => link.list(request) : sample?.ask;
   clownAgents = agents;
   clowns = require('clowns/client')({ask,rows:clownRows,show:showClownLook,
-    isChosen:icon => !clownFaces.isFace(icon),changed:render,fault:(...words) => console.error(...words)});
+    isChosen:icon => !clownFaces.isFace(icon),changed() {
+      render();
+      tellRoutines({});
+    },fault:(...words) => console.error(...words)});
   watchRows = clowns.tell;
   startRoutines(ask,sample?.historyOf);
   let retry;

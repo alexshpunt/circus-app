@@ -477,6 +477,9 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
+- **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
+- **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.
+- **If a change is not stored, the section tells the reason** and shows the choice that applies.
 
 ### Routines
 
