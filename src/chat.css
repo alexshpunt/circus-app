@@ -181,6 +181,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 
 /* The figure of the clown. It never takes a press, and the text ends above it or beside it. */
 .clown-figure{pointer-events:none;color:var(--muted);flex:none}
+/* No state: a hidden figure leaves nothing to see. */
 .clown-figure[hidden]{display:none}
 .clown-figure svg{display:block;width:100%;height:100%;overflow:visible}
 .clown-figure[data-place=field]{align-self:flex-end;width:80px;height:88px;margin:0 14px -2px 0;position:relative;z-index:1}
