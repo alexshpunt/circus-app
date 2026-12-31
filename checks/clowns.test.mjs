@@ -179,6 +179,25 @@ test('a clown that was deleted without Circus Core stays deleted in the next win
   assert.equal(core.clowns.size,0);
   assert.deepEqual(deleted.ids,[]);
 });
+test('several clowns that change at once do not wait for each other without an end',async () => {
+  const core = createCore(),rows = ['pip','bob','coco'].map(id => ({id,name:id,agent:'claude',archived:false}));
+  for (const {id} of rows) core.clowns.set(id,{...core.clowns.get('pip'),id,name:id});
+  let looks = 0;
+  const client = createClient({ask:core.ask,rows() {
+    // An endless chain of promises would stop the whole test run.
+    if (++looks > 200) throw new Error('The rows are read without an end');
+    return rows;
+  },show() {},isChosen:() => false,deleted:{read:() => [],write() {}},changed() {},fault(...fault) {
+    throw new Error(fault.join(' '));
+  }});
+  await client.read();
+  rows[0].name = 'Pepe';
+  client.tell();
+  client.tell();
+  await settle();
+  assert.equal(core.clowns.get('pip').name,'Pepe');
+  assert.ok(looks < 60,`${looks} looks at the rows`);
+});
 test('an icon that the clown replaced is no choice of the user',async () => {
   const core = createCore(),{row,client} = createWindow(core);
   await client.read();

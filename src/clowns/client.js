@@ -104,16 +104,17 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
   });
   /** Tells Circus Core what is different in the rows. Without a connection the next read() does it. */
   function tell() {
-    for (const {id} of rows()) {
-      if (telling.has(id)) waiting.add(id);
-      if (telling.has(id) || !records.has(id)) continue;
-      telling.add(id);
-      tellOne(id).catch(error => {if (error.status) fault('The clown was not stored:',error)}).finally(() => {
-        telling.delete(id);
-        // The row changed again meanwhile.
-        if (waiting.delete(id)) tell();
-      });
-    }
+    for (const {id} of rows()) tellSoon(id);
+  }
+  function tellSoon(id) {
+    if (telling.has(id)) return void waiting.add(id);
+    if (!records.has(id)) return;
+    telling.add(id);
+    tellOne(id).catch(error => {if (error.status) fault('The clown was not stored:',error)}).finally(() => {
+      telling.delete(id);
+      // The row changed again meanwhile. Only this one: with all of them, several clowns would start each other without an end.
+      if (waiting.delete(id)) tellSoon(id);
+    });
   }
   /** The list brought rows of another window. What it brought is late no more, so the user can choose the old value again. */
   function expire() {
