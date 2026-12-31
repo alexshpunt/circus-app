@@ -35,7 +35,8 @@ module.exports = {place:'Clowns',states:[
   panel('Clown is open',({see}) => see(['#chat .turn','Where is it']),() => world(three(),{},{selected:'mail'})),
   panel('Menu of a clown',stage => menu(stage,'Post clown')),
   panel('Clown got new colors',async stage => {await choose(stage,'Post clown','New Clown Colors');await stage.pause(300)}),
-  panel('Clown went to the archive',async stage => {await stage.pause(5000);await choose(stage,'Garden','Archive');await stage.see(row('Archive'))}),
+  panel('Clown went to the archive',async stage => {await choose(stage,'Garden','Archive');await stage.see(row('Archive'))},
+    () => world([...three().slice(0,2),clown('garden','Garden','codex',{awake:false})])),
   panel('Question before a clown with a routine goes to the archive',async stage => {await stage.pause(5000);await choose(stage,'Post clown','Archive');await stage.see(['.confirm','does not start until you restore it'])},
     () => world(three(),{routines:[routine('r1','mail','Morning post')]})),
   panel('Question before a clown at work goes to the archive',async stage => {
