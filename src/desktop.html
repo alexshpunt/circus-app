@@ -186,7 +186,7 @@ open(session={},simulate,owner){
     if(owner){
       if(!frames.has(frame))return;
       const saved=owner.savedChats[data.id];
-      if(saved)api(frame).restoreDraft(saved.draft);
+      if(saved)api(frame).restoreDraft(saved.draft,frame.topic.parked);
       connectChat(frame);
       api(frame).zoom.restore(api(owner.current).zoom.percent);
       if(!runner.native)frame.contentWindow.showSize(owner.box.classList.contains('restored'));
@@ -280,6 +280,8 @@ function enableProjects(owner,initial){
     },
     // A fork from an answer has no session before its first message.
     isReal:item=>!!sessionOf(item)?.real?.session,
+    // A message of this chat waits for a login or for its agent, so nobody has a session for it.
+    waits:item=>!!shell.draftOf(item)?.waits,
     // The turns of a chat of the samples.
     historyOf:item=>sessionOf(item)?.history??item.history,
     // Where the agent of a chat keeps its session.

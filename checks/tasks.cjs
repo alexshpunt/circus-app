@@ -316,7 +316,8 @@ async function checkApp(page) {
     for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
-      page.on('pageerror',error => errors.push(error.stack ?? error.message));
+      // A page that checkApp removed can end a drawing, and its icons do not move any more.
+      page.on('pageerror',error => /setting 'currentTime'/.test(error.message) || errors.push(error.stack ?? error.message));
       if (address) await page.goto(address);
       try {
         await check(page);

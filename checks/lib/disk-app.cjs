@@ -275,6 +275,7 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
       agent.options = agent.options.map(option => option.configId === params.configId ? {...option,currentValue:params.value} : option);
       return line(session,'from_agent',{id,result:{configOptions:agent.options}});
     }
+    if (window.startFails && method === 'session/new') return line(session,'from_agent',{id,error:{code:-32603,message:window.startFails}});
     if (window.needsLogin && ['session/new','session/prompt'].includes(method)) return line(session,'from_agent',{id,error:{code:-32000,message:'Authentication required'}});
     // The chat shows the message before the failure comes.
     if (method === 'session/prompt' && window.fails) return setTimeout(message => line(session,'from_agent',{id,error:{code:-32603,message}}),300,window.fails);
@@ -339,6 +340,7 @@ function playApp({reply,extensions,talks:first,part,pages,agent}) {
  * `pages` has the updates that the host stored for a session by its ID, such as for that of a subagent.
  * `part` is how many messages of a talk come at once: the chat asks for the older ones.
  * `agent` is the agent of all chats. While window.needsLogin is true, it takes no message, see window.logins and endLogin().
+ * While window.startFails has a text, the agent does not start and says it.
  * It plays again after a reload. `session` is the chat that the window itself starts with, so the
  * page loads once more, now with the agent. `start` has more fields of the first message from the app.
  */

@@ -299,16 +299,20 @@ function startWork(given){
   launchWith(given.text,{refs:[],text:given.text,start:given.text.length,end:given.text.length,attached:[]});
 }
 function endWork(){work?.ended();work=undefined}
-// saved: the draft that comes back after a cancelled start.
-function launchWith(user,saved){
+// saved: the draft that comes back after a cancelled start. before: {error} of this start before the window started again.
+function launchWith(user,saved,before){
   // The user wrote another message in place of the one about the task.
   if(work&&!user.includes(work.number))endWork();
   launch={saved,phase:'connect'};
   turns.push({user,t:(cfg.synthetic||real||ask)?clock.date().toTimeString().slice(0,8):localStamp(examples[0],examples[0].t),tools:[],launch:'connect'});
   home=false;
+  // The next start of the window must not take the agent of another chat.
+  st.from='user';
   // A clown has its name, and its folder is no place for other chats.
-  if(!st.clown){cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);reportLaunch()}
-  context();launchTurn();
+  if(!st.clown){if(!before||!cfg.named)cfg.title=unnamedSession();if(work)chatName.rename(cfg,work.name);if(!before)reportLaunch()}
+  context();
+  if(!before?.error)return launchTurn();
+  busy(true);failLaunch(before.error,before.isArchived);
 }
 
 $('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();home?begin():submit(e.altKey)}else if(e.key==='Tab'&&e.shiftKey){e.preventDefault();pickLevel()}};
@@ -725,7 +729,9 @@ if(panels&&(cfg.synthetic||real)){
     for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
     return found;
   };
-  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:false});
+  // A private project makes all projects inside it private.
+  const isPrivate=place=>!!place&&(!!place.private||isPrivate(place.parent));
+  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:isPrivate(place)});
   const alone=()=>settingsSource.settings()?.personal_memory_without_project;
   const access={
     here(){
@@ -753,9 +759,8 @@ if(panels&&(cfg.synthetic||real)){
       return {key:machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
     },
     chat(){
-      const own=around();
       return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,
-        projects:own.map((place,at)=>({...describe(place),isPrivate:own.slice(at).some(place=>place.private)})),
+        projects:around().map(describe),
         allProjects:()=>projects()?.personalMemory.all().map(({project})=>describe(project))??[],clownIcon:id=>projects()?.clownIcon(id)};
     },
     isHidden:()=>!!window.frameElement?.hidden

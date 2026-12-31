@@ -188,7 +188,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       // Before the list was shared, a window kept only whether the last result was new to the user.
       if (item.done && !item.unread) item.read ??= item.done;
       // Older snapshots also stored the launcher selection on unstarted rows.
-      const saved = restore.sessions?.[initial.id+':'+item.id]?.session
+      const {session,draft} = restore.sessions?.[initial.id+':'+item.id] ?? {};
+      const saved = session
         ?? (item.main && (initial.real || initial.history) ? initial : undefined);
       item.name = chatNameOf(item.name);
       for (const kept of [saved,item.stored]) if (kept?.title) kept.title = chatNameOf(kept.title);
@@ -199,7 +200,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
         if (saved?.history && !saved.history.some(turn => turn.pricing)) saved.history.push(pricing);
       }
       // The messages of a real agent are in its journal, so such a chat has a session instead of a history.
-      const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real;
+      const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real || draft?.waits;
       item.harness = started
         ? saved?.state.harness ?? item.stored?.state.harness ?? item.harness ?? sample?.harness ?? 'pi'
         : isClown(item) ? item.harness : null;
@@ -235,7 +236,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     loaded(item) {
       workspace.loaded(item.id);
       // Only the session of a real agent opens later.
-      if (!shell.isReal(item)) chatOpened(item);
+      if (!shell.isReal(item)) sessionOpened(item);
       setTimeout(openNext);
     },
     opened:sessionOpened,

@@ -98,7 +98,8 @@ module.exports = function createPages({chat,client,places,go,source,permission,n
       return lead({sign:who.sign,name:`${WHATS[what]} by ${who.name}`,text:was,note:dayOf(time),title:!by ? 'You did this' : 'Show where it happened',press:by && (() => source(by,number))});
     }));
     if (isDeleted) {
-      if (steps[0].what === 'deleted' || steps[0].what === 'undone') actions.add('minibtn','Undo','Bring the record back',() => client().undo(found));
+      // Circus Core refuses each other change of a deleted record, so its last change is the one that deleted it.
+      actions.add('minibtn','Undo','Bring the record back',() => client().undo(found));
       return [...head,line('memory-quiet','Deleted. No agent finds it any more.'),actions.fault,actions.row,history];
     }
     actions.add('minibtn','Delete','No agent finds it any more. You can undo this',() => client().remove(found));

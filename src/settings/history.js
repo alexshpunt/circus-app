@@ -9,6 +9,8 @@ const READS = [
 
 // Agents close many helpers, so the list grows by this number.
 const SHOWN = 20;
+/** The host clears its file for some seconds, or longer when the disk is full. */
+const LOOK_AGAIN_MS = 2000;
 
 /** sidebar: gives the sidebar of the window, which knows the chats. A page without one has no deleted chats. */
 module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,harnessIcon,trash}) {
@@ -22,11 +24,12 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
     <p class="nowhere"></p>
     <section data-kept><h3>Deleted chats</h3><p data-none>No deleted chats. A chat that you delete comes here, and its history stays.</p>
     <p data-about>Their histories stay until you delete them here. The helpers that agents closed are here too.</p>
+    <p role="status" data-clearing></p>
     <ul class="settings-agents" data-chats></ul><button class="minibtn" data-more>Show more</button></section>
     <dialog aria-labelledby="heading"></dialog>`;
   const dialog = box.querySelector('dialog'),show = createDialog(dialog);
   const kept = () => sidebar()?.history;
-  let limit = SHOWN;
+  let limit = SHOWN,nextLook;
   const $ = name => box.querySelector(`[data-${name}]`),row = box.querySelector('.settings-row');
   const chosen = () => source.settings()?.agents_read;
 
@@ -34,6 +37,15 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
     paintReads();
     paintChats();
     kept()?.ask(paintChats);
+    paintClearing();
+  }
+  async function paintClearing() {
+    clearTimeout(nextLook);
+    const isClearing = await kept()?.isClearing();
+    $('clearing').hidden = !isClearing;
+    $('clearing').textContent = isClearing ? 'A deleted history is out of all lists. Circus still removes the rest of its text from the disk.' : '';
+    clearTimeout(nextLook);
+    if (isClearing && box.checkVisibility()) nextLook = setTimeout(paintClearing,LOOK_AGAIN_MS);
   }
   function paintReads() {
     const reads = READS.find(({value}) => value === chosen());
@@ -95,6 +107,7 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
         if (!isGone) return await askToErase(chat,at,true);
         dialog.close();
         withoutChat(at,'erase');
+        paintClearing();
         toast('Deleted the history of '+chat.name);
       } catch (error) {
         lock(false);

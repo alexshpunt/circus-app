@@ -591,12 +591,18 @@ function launchReal(own,turn){
   };
   real.open().then(take).then(begin,error=>{
     // The chat keeps the message and shows the way to the login.
-    if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved);return begin()}
+    if(launch===own&&require('real/login-needed').isLoginError(error)){real.login.keepDraft(own.saved,turn.user);return begin()}
     if(launch!==own)return;
     clearLaunchTimers();
-    launch.phase='failed';launch.error=error.message;turn.launch='failed';work?.ended();
-    render();$('retryLaunch').focus();
+    work?.ended();
+    failLaunch(error.message);
+    $('retryLaunch').focus();
   });
+}
+// isArchived: nobody tried to start the agent, because the chat was in the archive.
+function failLaunch(error,isArchived=false){
+  Object.assign(launch,{phase:'failed',error,isArchived});turns.at(-1).launch='failed';
+  render();
 }
 function restartReal(){
   real.restart().then(()=>status(''),error=>status(error.message)).finally(()=>{

@@ -22,7 +22,7 @@ The interface answers each action on the next paint, also when the work itself i
 - Keep the input after a failure and after a cancellation.
 - Ignore a result that comes after a newer request.
 
-A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
+A message shows in the chat at once. If the agent does not start, the message stays there with **Try again**, or it goes back to the message field. A message that waits for a login, or for **Retry** after a failed start, keeps its chat in the list also after a new start of Circus. The chat opens by itself then: a message that waits for a login goes out one time as soon as the login is there, as its card says, and a failed start waits for the user. From the archive nothing goes out: the chat shows its message with **Retry**. A message that still waits for its agent survives a reload of the window: the next page sends it. If nobody can tell whether the agent has it already, such as after a restart of the agent host, it goes back to the message field and is not sent twice.
 
 ## Messages that wait
 
@@ -465,7 +465,8 @@ A deleted chat leaves the sidebar, and its history stays. **Settings → History
 - **Delete history** removes the messages, the steps, the pictures and the recordings for good. It always asks and has no **Don’t ask again**, because nothing brings them back.
 - **A fork needs the messages of its source.** So the question names all forks, and the only answers are **Delete with its forks** and **Cancel**. If the forks changed in the meantime, nothing goes and the question comes again. A fork that is open stops first.
 - **Only the user can do it.** `hc` has no command for it.
-- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first. Pieces of the text can also stay in unused parts of the history file. No chat and no search shows them.
+- **What stays:** the session files of the agent, which Circus never deletes, and for some hours the text in the journal of the agent host. The question names the first.
+- The chat leaves the lists at once. The host then needs some seconds to remove the last pieces of the text from its file, and the page says so until it is done.
 - The chat of a deleted clown comes back as an ordinary chat, because the clown itself is gone.
 - A chat without a message is not in the list. A chat that was deleted before this list existed is not in it either.
 

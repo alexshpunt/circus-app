@@ -356,7 +356,7 @@ function icons() {
   const h = HH();
 }
 function launchFailure(){
-  if(real)return {title:'Could not start '+HH().name+'.',reason:launch.error+'.',change:'Change agent…'};
+  if(real)return {title:launch.isArchived?'The message waits.':'Could not start '+HH().name+'.',reason:launch.error.replace(/\.$/,'')+'.',change:'Change agent…'};
   const machine=MACHINES.find(m=>m.id===st.machine);
   return {title:'Could not connect to '+machine.name,reason:'Connection timed out.',change:'Change connection…'};
 }
