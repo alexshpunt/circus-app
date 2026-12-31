@@ -18,7 +18,6 @@ const EXCEPTIONS = [
   ['document-review/pricing.css',7,'a sample page, not a part of the interface'],
   ['built-in/browser/styles.js',6,'a sample web site, not a part of the interface'],
   ['built-in/terminals/example.js',1,'a sample of a terminal'],
-  ['states/catalog/chat.js',1,'a sample page in an answer, not a part of the interface'],
   ['states/world.js',1,'a sample web site, not a part of the interface'],
   ['review/bar.css',3,'the windows of other programs around the prototype'],
   ['desktop.html',1,'the desktop around the prototype'],
@@ -34,7 +33,8 @@ test('only what is not text of the interface has a size of its own',() => {
   const allowed = {}, found = {};
   for (const [file,count] of EXCEPTIONS) allowed[file] = (allowed[file] ?? 0) + count;
   for (const file of readdirSync(src,{recursive:true}).map(name => name.replaceAll('\\','/'))) {
-    if (!/\.(css|js|html)$/.test(file) || /vendor|creative-studio/.test(file)) continue;
+    // The pages and the files that a state shows are samples.
+    if (!/\.(css|js|html)$/.test(file) || /vendor|creative-studio|^states\/catalog\//.test(file)) continue;
     const sizes = readFileSync(join(src,file),'utf8').match(SIZE);
     if (sizes) found[file] = sizes.length;
   }
