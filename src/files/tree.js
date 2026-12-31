@@ -58,7 +58,7 @@ function rowHtml(row,{composerIcon,fileFate,esc,lookOf}) {
   const look = row.file && !row.folder && lookOf?.(row.path);
   const folder = look && !row.within ? `<small class="tree-kind"><span>${esc(look.kind)}</span></small>` : row.within ? `<small>${esc(row.within)}</small>` : '';
   if (row.folder) return `<button class="tree-row" ${place} aria-expanded="true" title="${esc(row.title ?? row.path)}">${row.icon ?? composerIcon('folder')}<bdi>${esc(row.name)}</bdi>${chevron()}${folder}</button>`;
-  return `<button class="tree-row" ${place} title="${esc(row.title ?? row.path)}">${look ? `<span class="ico" aria-hidden="true">${look.icon}</span>` : row.icon ? row.icon : fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(look ? look.name : row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
+  return `<button class="tree-row" ${place} title="${esc(row.title ?? row.path)}">${look ? `<span class="ico" aria-hidden="true">${ownColors(look.icon)}</span>` : row.icon ? row.icon : fileFate ? sign(fileFate(row.file)) : ownColors(composerIcon('file'))}<bdi>${esc(look ? look.name : row.name)}</bdi>${folder}<span class="tree-notes" hidden>${composerIcon('prompt')}<span></span></span></button>`;
 }
 
 // `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
@@ -121,7 +121,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
   function readFilters() {
     const all = filters.all(),filled = all.filter(({name,files}) => name === only || files()?.length),used = all.find(({name}) => name === only);
     for (const {name,icon} of filled) if (!buttons.has(name)) {
-      const button = Object.assign(document.createElement('button'),{type:'button',className:'tree-only',innerHTML:icon});
+      const button = Object.assign(document.createElement('button'),{type:'button',className:'tree-only',innerHTML:ownColors(icon)});
       button.onclick = () => filterBy(only === name ? undefined : name);
       buttons.set(name,button);
     }
