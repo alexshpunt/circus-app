@@ -16,7 +16,7 @@ function appOf(page) {
 
 /** The guide is in each new list. A check of a list without clowns puts it away first. */
 async function putGuideAway(app) {
-  const clowns = app.locator('#clowns');
+  const clowns = app.locator('#projects #clowns');
   await clowns.locator('.children .row').filter({hasText:'Ringmaster'}).click({button:'right'});
   await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Archive',exact:true}).click();
   await clowns.waitFor({state:'hidden'});
