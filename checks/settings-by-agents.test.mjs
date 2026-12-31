@@ -7,11 +7,11 @@ import addCommands from '../src/built-in/settings/core.ts';
 const {createCatalogue,ownSettings} = load('settings/catalogue');
 
 function createWindow() {
-  const kept = {archive:true,helpers:'line',projects:'line',asks:{},width:{alone:'wide',beside:'narrow'},off:[],painted:0};
+  const kept = {archive:true,helpers:'line',projects:'line',figure:'on',asks:{},width:{alone:'wide',beside:'narrow'},off:[],painted:0};
   let host = {summaries:{enabled:false,part_size:10,agents:{}},provider_limits:true,agents_read:'all'};
   const catalogue = createCatalogue({changed() {kept.painted++},own:() => ownSettings({
     sidebar:{keepsClosed:() => kept.archive,setKeepsClosed(value) {kept.archive = value},helperLook:() => kept.helpers,setHelperLook(value) {kept.helpers = value},
-      projectLook:() => kept.projects,setProjectLook(value) {kept.projects = value},asks:key => kept.asks[key] ?? true,setAsks(key, value) {kept.asks[key] = value}},
+      clownFigure:() => kept.figure,setClownFigure(value) {kept.figure = value},projectLook:() => kept.projects,setProjectLook(value) {kept.projects = value},asks:key => kept.asks[key] ?? true,setAsks(key, value) {kept.asks[key] = value}},
     source:{settings:() => host,async changeSettings(settings) {host = settings}},
     textWidth:{get value() {return kept.width},set(place, value) {kept.width = {...kept.width,[place]:value}}},
     switches:{isOn:name => !kept.off.includes(name),async set(name, on) {kept.off = on ? [] : [name]}},

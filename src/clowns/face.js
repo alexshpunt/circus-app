@@ -13,22 +13,24 @@ const looks = [
   {hat:'#46557a',trim:'#ffc533',nose:'#f4262f',color:'Slate',kind:'top'}
 ];
 const INK = '#1f1733';
-const eye = (x,y,r = 3.2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width=".9"/><circle cx="${x}" cy="${y + .3}" r="${r * .58}" fill="${INK}"/>`;
+// The eyes are drawn around their middle, so the moving figure can close them and turn them. line: the color of a closed eye.
+const eye = (x,y,r = 3.2) => ({x,y,white:`<circle r="${r}" fill="#fff" stroke="${INK}" stroke-width=".9"/>`,pupil:`<circle cy=".3" r="${r * .58}" fill="${INK}"/>`});
+const slot = (x,y,width,height) => ({x,y,pupil:`<path fill="${INK}" d="M${-width / 2} ${-height / 2}h${width}v${height}h${-width}z"/>`});
+const sign = (x,y,path) => ({x,y,line:'#fff',pupil:`<path d="${path}" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`});
 /** A mark with 24 units on each side. */
 const markAt = (svg,x,y,size) => svg.replace(/<title>.*?<\/title>/,'').replace(/<svg [^>]*>/,`<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24">`);
 // hat: where it stands, askew on a corner.
 const heads = {
-  claude:() => ({hat:[22,13],nose:[16,22.6],body:markAt(harnessMarks.claude,.5,6.2,31) + `<path d="M6.6 16.2h3.6v5.4H6.6zM21.8 16.2h3.6v5.4h-3.6z" fill="${INK}"/>`}),
-  codex:() => ({hat:[21.5,11],nose:[16,22.8],
+  claude:() => ({hat:[22,13],nose:[16,22.6],eyes:[slot(8.4,18.9,3.6,5.4),slot(23.6,18.9,3.6,5.4)],body:markAt(harnessMarks.claude,.5,6.2,31)}),
+  codex:() => ({hat:[21.5,11],nose:[16,22.8],eyes:[sign(7.8,18.8,'M-2-3.4l4 3.4-4 3.4'),sign(24.5,20.8,'M-2.2 0h4.4')],
     body:`<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a99cff"/><stop offset="1" stop-color="#3b43f5"/></linearGradient></defs>
-      <path transform="translate(16 32) scale(1.22) translate(-16 -31.2)" fill="url(#c)" d="M11 12.4a6 6 0 0 1 10 0a5.6 5.6 0 0 1 6 7.4a5.8 5.8 0 0 1-3.6 8.6a5.9 5.9 0 0 1-9 2.2a5.9 5.9 0 0 1-8.5-4.3a5.7 5.7 0 0 1-.7-8.2a5.6 5.6 0 0 1 5.8-5.7z"/>
-      <path d="M5.8 15.4l4 3.4-4 3.4M22.3 20.8h4.4" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`}),
-  pi:() => ({hat:[20,10.5],size:.9,nose:[19,23],eyes:eye(13,17.1,3) + eye(25.2,17.1,3),
+      <path transform="translate(16 32) scale(1.22) translate(-16 -31.2)" fill="url(#c)" d="M11 12.4a6 6 0 0 1 10 0a5.6 5.6 0 0 1 6 7.4a5.8 5.8 0 0 1-3.6 8.6a5.9 5.9 0 0 1-9 2.2a5.9 5.9 0 0 1-8.5-4.3a5.7 5.7 0 0 1-.7-8.2a5.6 5.6 0 0 1 5.8-5.7z"/>`}),
+  pi:() => ({hat:[20,10.5],size:.9,nose:[19,23],eyes:[eye(13,17.1,3),eye(25.2,17.1,3)],
     body:PI_MARK().replace(/<svg [^>]*>/,'<svg x="4" y="8" width="24" height="24" viewBox="165 165 470 470">')}),
-  opencode:() => ({hat:[21.5,11.5],nose:[16,23],eyes:`<path fill="${INK}" d="M9.3 14.6h3.6v4.8H9.3zM19.1 14.6h3.6v4.8h-3.6z"/>`,
+  opencode:() => ({hat:[21.5,11.5],nose:[16,23],eyes:[slot(11.1,17,3.6,4.8),slot(20.9,17,3.6,4.8)],
     body:'<path fill="#2b2727" stroke="#fff" stroke-opacity=".5" stroke-width=".7" d="M4.3 9.3h23.4v22.3H4.3z"/><path fill="#f8f5f0" d="M8 13h16v15H8z"/><path fill="#c9c5c0" d="M8 21h16v7H8z"/>'}),
-  antigravity:() => ({hat:[21,10.5],nose:[16,22.6],eyes:eye(11.9,15.9,3.1) + eye(20.1,15.9,3.1),body:markAt(harnessMarks.antigravity,1,3.5,30)}),
-  other:({hat}) => ({hat:[20.5,11.8],nose:[16,23.4],eyes:eye(11.3,17.3,3) + eye(20.7,17.3,3),
+  antigravity:() => ({hat:[21,10.5],nose:[16,22.6],eyes:[eye(11.9,15.9,3.1),eye(20.1,15.9,3.1)],body:markAt(harnessMarks.antigravity,1,3.5,30)}),
+  other:({hat}) => ({hat:[20.5,11.8],nose:[16,23.4],eyes:[eye(11.3,17.3,3),eye(20.7,17.3,3)],
     body:`<g fill="${hat}"><circle cx="5" cy="16.5" r="4.6"/><circle cx="27" cy="16.5" r="4.6"/><circle cx="4.6" cy="23.5" r="4.2"/><circle cx="27.4" cy="23.5" r="4.2"/></g><circle cx="16" cy="21" r="10.8" fill="#ffe2c4"/>`})
 };
 const hats = {
@@ -37,15 +39,51 @@ const hats = {
   jester:({hat,trim}) => `<path d="M0 2Q-7.5 2-7-.5-6.8-4-10-5.5-5-10.5 0-5.5z" fill="${hat}"/><path d="M0 2Q7.5 2 7-.5 6.8-4 10-5.5 5-10.5 0-5.5z" fill="${trim}"/><circle cx="-9.8" cy="-4.6" r="2.4" fill="${trim}"/><circle cx="9.8" cy="-4.6" r="2.4" fill="${hat}"/>`,
   top:({hat,trim}) => `<path d="M-6-9.5H6L5 0H-5z" fill="${hat}"/><path d="M-5.3-3.8H5.3L5 0H-5z" fill="${trim}"/><rect x="-9" y="-1.2" width="18" height="3.4" rx="1.7" fill="${hat}"/>`
 };
+const picture = body => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + body + '</svg>');
+const headOf = (agent, look) => (Object.hasOwn(heads,agent) ? heads[agent] : heads.other)(look);
+/** The layers of a face. The still icon and the moving figure are both made of them. */
+function layersOf({hat:[x,y],nose,size = 1,noseSize = 1,eyes}, look) {
+  const isJester = look.kind === 'jester';
+  return {
+    look,eyes,nose,hat:{x:isJester ? x - 2 : x,y,turn:isJester ? 14 : 24,size},
+    noseShape:`<g transform="scale(${noseSize})"><circle r="4.7" fill="${look.nose}" stroke="#fff"/><circle cx="-1.5" cy="-1.5" r="1.2" fill="#fff" fill-opacity=".85"/></g>`,
+    hatShape:`<g stroke="#fff" stroke-width=".8" stroke-linejoin="round" paint-order="stroke">${hats[look.kind](look)}</g>`
+  };
+}
+const facePartsOf = ({eyes,nose,noseShape,hat,hatShape}) => eyes.map(({x,y,white = '',pupil}) => `<g transform="translate(${x} ${y})">${white}${pupil}</g>`).join('')
+  + `<g transform="translate(${hat.x} ${hat.y}) rotate(${hat.turn}) scale(${hat.size})">${hatShape}</g><g transform="translate(${nose})">${noseShape}</g>`;
 function portrait(agent, look) {
-  const {hat:[x,y],nose:[u,v],size = 1,body,eyes = ''} = (Object.hasOwn(heads,agent) ? heads[agent] : heads.other)(look);
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="clown" viewBox="0 0 32 32">${body}${eyes}
-    <g transform="translate(${look.kind === 'jester' ? x - 2 : x} ${y}) rotate(${look.kind === 'jester' ? 14 : 24}) scale(${size})" stroke="#fff" stroke-width=".8" stroke-linejoin="round" paint-order="stroke">${hats[look.kind](look)}</g>
-    <circle cx="${u}" cy="${v}" r="4.7" fill="${look.nose}" stroke="#fff"/><circle cx="${u - 1.5}" cy="${v - 1.5}" r="1.2" fill="#fff" fill-opacity=".85"/></svg>`;
+  const head = headOf(agent,look);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="clown" viewBox="0 0 32 32">${head.body}${facePartsOf(layersOf(head,look))}</svg>`;
+}
+// Where the face stands on a picture of the user. It is small, so the picture stays clear below it, also at 16 px. The eyes have a
+// white of their own, so they are clear on each picture.
+const ON_PICTURE = {hat:[25,3.4],size:.74,nose:[16,20.4],noseSize:.62,eyes:[eye(11.2,14.4,2.5),eye(20.8,14.4,2.5)]};
+/** The face of a clown in layers. bare: its icon without eyes, nose and hat. An icon that is no face of Circus is bare as it is. */
+function faceOf({icon,color}) {
+  const look = looks.find(look => look.color === color) ?? looks[0];
+  if (isFace(icon)) {
+    const drawn = decodeURIComponent(icon),agent = Object.keys(heads).find(agent => drawn.includes(heads[agent](look).body)) ?? 'other',head = headOf(agent,look);
+    return {...layersOf(head,look),bare:picture(head.body)};
+  }
+  return {...layersOf(ON_PICTURE,look),bare:icon,isPicture:true};
+}
+// The picture is a little smaller than the icon, so the hat stands on it as on the figure.
+const masked = new Map(),KEPT = 60;
+/** The icon of a clown with a picture of the user: the same eyes, nose and hat as on its figure. */
+function maskOf(icon, color) {
+  if (isFace(icon)) return icon;
+  const key = color + icon;
+  if (masked.has(key)) return masked.get(key);
+  if (masked.size >= KEPT) masked.clear();
+  const {eyes,nose,noseShape,hat,hatShape} = faceOf({icon,color});
+  const drawn = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4.6 36.6 36.6"><clipPath id="p"><rect width="32" height="32" rx="7"/></clipPath><image href="${icon.replaceAll('&','&amp;').replaceAll('"','&quot;')}" width="32" height="32" preserveAspectRatio="xMidYMid slice" clip-path="url(#p)"/>${facePartsOf({eyes,nose,noseShape,hat,hatShape})}</svg>`);
+  masked.set(key,drawn);
+  return drawn;
 }
 const appearanceOf = (agent, look) => ({icon:'data:image/svg+xml,' + encodeURIComponent(portrait(agent,look)),color:look.color});
 /** Some looks in a random order. */
 const deal = count => looks.map(look => [Math.random(),look]).sort(([a],[b]) => a - b).slice(0,count).map(([,look]) => look);
 /** The icon is one that Circus drew, and no choice of the user. */
 const isFace = icon => icon.startsWith('data:image/svg+xml,') && icon.includes(encodeURIComponent('class="clown"'));
-module.exports = {looks,appearanceOf,deal,isFace};
+module.exports = {looks,appearanceOf,deal,isFace,faceOf,maskOf};

@@ -1,4 +1,4 @@
-<!-- Describes: src/clowns, src/sidebar/clowns.js, src/built-in/clowns -->
+<!-- Describes: src/clowns, src/sidebar/clowns.js, src/built-in/clowns, src/clown-figure, src/settings/clowns.js -->
 # Clowns
 
 Agents that stay, have a name and a memory, and can work by a schedule.
@@ -8,6 +8,8 @@ A clown is an agent that stays. It has a name, a look, one chat and a folder of 
 **New clown** makes one. The user gives it a name and tells it what it is for. Clowns that come with Circus and were put away are there too, with **Bring Back**.
 
 The right button on a clown opens its menu. **New Clown Colors** changes its look. **Archive** puts it away and stops its routines. **Delete** removes it, but its folder stays. A clown that comes with Circus has no Delete.
+
+In its chat a clown stands on its ball as a small moving figure and shows what it does: it runs while it works, and it falls when something fails. Its head is its icon. **Settings → Clowns** turns the figure off. If the system of the user reduces motion, the figure stands still.
 
 A routine is work that a clown does by a schedule. Ask the clown for it, such as “Each morning at eight, tell me which builds failed”. The tab **Routines** in the side panel of the clown shows the results and the next starts. The user can start, turn off and delete a routine there. Routines run only while the computer is on, and each run uses the subscription of the agent.
 
