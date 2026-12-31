@@ -69,6 +69,8 @@ const agentTerminals = (name, list, last, outputs = {}) => ({name:'Terminals: ' 
   await see('#docExtension-terminals');
   await last?.(stage);
 }});
+/** The user types in a terminal of the agent only after a press on Take over. */
+const TAKE = {'circus.terminals.look':{typing:'take'}};
 const own = (name, last, host) => ({name:'Terminals: ' + name,world:{host},async open(stage) {
   await openView(stage,'Terminals');
   await last?.(stage);
@@ -167,6 +169,20 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     await press(['#docExtension-terminals button','Stop']);
     await see(['div','It is still busy']);
   }),world:{host:{stopFails:'It is still busy'}}},
+  {...agentTerminals('one of the agent, the user can take it over',[['tests','unit-tests']],({see}) => see(['#docExtension-terminals button','Take over'])),stored:TAKE},
+  {...agentTerminals('user took one over',[['tests','unit-tests']],async ({press,see}) => {
+    await press(['#docExtension-terminals button','Take over']);
+    await see(['#docExtension-terminals button','Hand back']);
+  }),stored:TAKE},
+  agentTerminals('menu of one of the agent',[['tests','unit-tests'],['server','dev-server']],async stage => {
+    await stage.pressRight(['#docExtension-terminals [role=tab]','unit-tests']);
+    await stage.see(['[role=menuitem],.pop-row','Open in a tab of its own']);
+  }),
+  agentTerminals('one of the agent in a tab of its own',[['tests','unit-tests']],async stage => {
+    await stage.pressRight(['#docExtension-terminals [role=tab]','unit-tests']);
+    await stage.press(['[role=menuitem],.pop-row','Open in a tab of its own']);
+    await stage.see(['#paneTabs [aria-selected=true]','unit-tests']);
+  }),
   plan('steps',PLAN),
   plan('steps are open',PLAN,openPlan),
   plan('one step',[['in_progress','Read the payment']],openPlan),
