@@ -16,7 +16,11 @@ const fails = ({work,host}) => {
   work('mail');
   host.tell('mail',{sessionUpdate:'state_update',state:'idle',stopReason:'error',error:{code:-32603,message:'The model is overloaded.'}});
 };
-const moves = name => ({host}) => host.addEntry('mail','clown-move',{name,time:Date.now()});
+/** The figure takes a movement when it stands in the open chat for a moment. */
+const moves = name => async ({host,pause}) => {
+  await pause(1300);
+  host.addEntry('mail','clown-move',{name,time:Date.now()});
+};
 const PICTURE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
 module.exports = {place:'Figure of a clown',states:[
@@ -43,9 +47,9 @@ module.exports = {place:'Figure of a clown',states:[
     stage.step('mail',READS);
   }),
   figure('Bows by a command','bow',moves('bow')),
-  figure('Juggles by a command','juggle',async stage => {moves('juggle')(stage);await stage.pause(700)}),
+  figure('Juggles by a command','juggle',async stage => {await moves('juggle')(stage);await stage.pause(700)}),
   figure('Has a picture of the user','rest',undefined,{icon:PICTURE}),
-  {...figure('Stands beside the text','rest',undefined,{width:2000}),about:'There is room on the right.'},
+  {...figure('Stands beside the text','rest',undefined,{stored:{'circus.text-width':'narrow'}}),about:'There is room on the right.'},
   {...figure('Stands on the message field','rest',undefined,{width:700}),about:'There is no room beside the text.'},
-  {name:'Is off',world:() => world(look('Mail')),stored:{'circus.clown-figure':'off'},open:({see}) => see(['#chat','Three letters.'])}
+  {name:'Is off',world:() => world(look('Mail')),stored:{'circus.clown-figure':'off'},async open({see,gone}) {await see(['#chat','Three letters.']);await gone('.clown-figure')}}
 ]};

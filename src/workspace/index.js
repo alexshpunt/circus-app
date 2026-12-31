@@ -10,6 +10,8 @@ let groups = [];
 // The chats in the order of their use, the last one at the end.
 const used = [];
 const typeAhead = require('workspace/type-ahead')();
+// going: {from, guest}, the tab that goes along to the chat that opens now. along: the same until this chat is there.
+let going, along;
 // The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
 let update, textWidth;
@@ -113,6 +115,7 @@ function show(id) {
   if (used.includes(id)) used.splice(used.indexOf(id),1);
   used.push(id);
   wanted = next;
+  along = going;
   for (const pane of layout.panes(next.root)) shell.open(pane.active);
   if (shell.ready(id)) commit();
   else typeAhead.start();
@@ -134,6 +137,9 @@ function commit() {
   wanted = null;
   if (covered && covered !== space.active) leaveScreen(shell.frame(covered));
   place();
+  // The tab stays where it is while its chat stays on the screen, such as in a group.
+  if (along && !shownChats().includes(along.from)) shell.frame(space.active).contentWindow.demo.heldTab?.[along.guest.home === space.active ? 'comeHome' : 'hold'](along.guest);
+  along = undefined;
   shell.activate(space.active,pressed);
   resumePage();
   typeAhead.finish(shell.current().document);
@@ -194,6 +200,7 @@ function boxes() {
 function place() {
   const {panes,lines} = boxes();
   const room = update.room(body.classList.contains('narrow'));
+  letGo();
   const seen = new Set(),grouped = layout.chats(space).length > 1;
   body.classList.toggle('grouped',grouped);
   for (const {pane,x,y,w,h} of panes) {
@@ -223,6 +230,22 @@ function place() {
   sashes.paint(lines);
   chats.changed();
   shell.remember();
+}
+
+// A tab that came along ends with the visit to its chat. A page over the chats is no end of it.
+function letGo() {
+  const shown = shownChats();
+  for (const frame of shell.frames()) if (!shown.includes(frame.topic.id) && shell.ready(frame.topic.id)) frame.contentWindow.demo.heldTab?.release();
+}
+/** open() leads to another chat, and the tab goes along, see panels/held.js. */
+function takePanel(guest, open) {
+  const from = space.active;
+  going = {from,guest:{...guest,home:guest.home ?? from}};
+  try {
+    open();
+  } finally {
+    going = undefined;
+  }
 }
 
 function leave(id) {
@@ -263,7 +286,7 @@ module.exports = function createWorkspace(options) {
   return {
     body:root.querySelector('.shell-body'),
     toggle:root.getElementById('sidebarToggle'),textWidth,
-    show,loaded,drop:dropChat,join,hint:drop.hint,clearHint:drop.clearHint,ghost:drop.ghost,
+    show,takePanel,loaded,drop:dropChat,join,hint:drop.hint,clearHint:drop.clearHint,ghost:drop.ghost,
     place() {if (space) place()},
     paint() {if (space) paintStrips(boxes().panes)},
     shown:id => shownChats().includes(id) && !shell.frame(id)?.hidden,

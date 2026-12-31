@@ -4,5 +4,12 @@ exports.progressBar = ({tasks,parts,working = 0}) => {
   return `<span class="work-bar" aria-hidden="true"><i style="width:${shareOf(done)}%"></i><i style="width:${shareOf(working)}%"></i></span>`;
 };
 
-/** The same in a row: the stack of an epic, the bar and the number. Each part has its place, also when another one is not there. */
-exports.progressCell = (counts, stack = '') => `<span class="task-progress">${counts ? stack + exports.progressBar({parts:counts}) + `<span>${counts.join(' of ')}</span>` : ''}</span>`;
+/**
+ * The same in a row: an icon that tells what the bar counts, the bar and the number. icon(name) as HTML. An epic counts its tasks,
+ * and a task the steps of its to-do. Each part has its place, also when another one is not there.
+ */
+exports.progressCell = (counts, icon, isEpic) => {
+  if (!counts) return '<span class="task-progress"></span>';
+  const count = counts.join(' of ');
+  return `<span class="task-progress" title="${count} ${isEpic ? 'tasks' : 'steps'} done">${icon(isEpic ? 'epic' : 'todo')}${exports.progressBar({parts:counts})}<span>${count}</span></span>`;
+};

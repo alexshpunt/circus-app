@@ -11,7 +11,7 @@ function createPanels(){
   let docSerial=0;
   const currentPane=()=>workspace.dataset.pane;
   $('addPane').innerHTML=composerIcon('plus');
-  let expanded=false,tiles,search;
+  let expanded=false,tiles,search,held;
   function expand(value){
     expanded=value;
     workspace.classList.toggle('expanded',expanded);
@@ -74,7 +74,7 @@ function createPanels(){
   const addTab=pane=>openPane('docNew',pane&&{pane});
   // The chosen view stands where the new tab was. An open one keeps its place.
   function chooseView(offer){
-    const pane=tiles.paneOf('docNew'),before=new Set(panelTabs.keys());
+    const pane=tiles.paneOf('docNew'),before=new Set(tiles.order());
     offer.open();
     const key=currentPane();
     if(!before.has(key)){
@@ -121,10 +121,16 @@ function createPanels(){
     record.tab.remove();
     tiles.take(key);
     if(key.startsWith('doc'))record.view.hidden=true;
+    // The own panel of the chat still has it.
+    if(held.isBehind(key))return;
     if(!kept.includes(key))record.view.remove();
     panelTabs.delete(key);
   }
   function dropPane(key){
+    if(held.isHeld(key)){
+      held.release();
+      return (panelTabs.get(currentPane())?.button??$('actToggle')).focus({preventScroll:true});
+    }
     remember(key);
     if(key==='draft'&&tiles.shown().includes('draft'))return setDraftLayout('bottom');
     if(key!==currentPane()){
@@ -141,6 +147,7 @@ function createPanels(){
   function takeView(key){
     closed.forget(entry=>entry.key===key);
     if(!panelTabs.has(key))return;
+    held.forget(key);
     removeTab(key);
     paintPane(currentPane()&&tiles.active()||'');
     fitDraftToColumns();
@@ -233,6 +240,7 @@ function createPanels(){
   }
   function releaseDraft(){
     const active=currentPane()==='draft',tiled=tiles.shown().length>1;
+    held.forget('draft');
     removeTab('draft');
     // The other panes stay.
     if(active)paintPane(tiled?tiles.active():'');
@@ -375,18 +383,21 @@ function createPanels(){
     changed:()=>host.remember?.(),
     tabOf:key=>panelTabs.get(key).tab,viewOf:key=>key==='draft'?document.querySelector('.dockwrap'):panelTabs.get(key).view,nameOf:key=>panelTabs.get(key).label,
     composerIcon,use:(key,quiet)=>quiet?paintPane(key):openPane(key),add:addTab,room:outer,widen,narrow});
-  const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,
-    // An older layout has the field `width`, from the time before the automatic width. The user wanted a fresh start, so nothing reads it.
-    look:()=>({open:!!currentPane(),expanded,userWidth,small,userSmall}),
-    show({open,expanded,...widths}){
-      ({userWidth,small,userSmall}=widths);
-      expand(expanded);
-      paintPane(open?tiles.active():'');
-      const editing=open&&tiles.shown().includes('draft');
-      if(editing!==document.body.matches('.side-edit'))applyDraftLayout(editing?'side':'bottom',false);
-      fitDraftToColumns();
-      reserveDraftSpace();
-    }});
+  // An older layout has the field `width`, from the time before the automatic width. The user wanted a fresh start, so nothing reads it.
+  const look=()=>({open:!!currentPane(),expanded,userWidth,small,userSmall});
+  function showLook({open,expanded,...widths}){
+    ({userWidth,small,userSmall}=widths);
+    widened=undefined;
+    expand(expanded);
+    paintPane(open?tiles.active():'');
+    const editing=open&&tiles.shown().includes('draft');
+    if(editing!==document.body.matches('.side-edit'))applyDraftLayout(editing?'side':'bottom',false);
+    fitDraftToColumns();
+    reserveDraftSpace();
+  }
+  held=require('panels/held')({tiles,tabs:panelTabs,look,show:showLook,close:removeTab,width:()=>Number(grip.getAttribute('aria-valuenow')),
+    isCompact:()=>workspace.classList.contains('compact-pane'),travel:(guest,open)=>window.demo.projects.takePanel(guest,open)});
+  const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,look,show:showLook,held});
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
   saved.returns('context',toggleUsage);
   saved.returns('text',({source,markdown},name)=>openArtifact(name,source,markdown));
@@ -415,7 +426,7 @@ function createPanels(){
     if(currentPane()&&workspace.classList.contains('compact-pane'))closePane();
   }
   return {
-    tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
+    held,tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),

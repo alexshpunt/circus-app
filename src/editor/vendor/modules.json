@@ -673,6 +673,9 @@
   "panels/saved-layout": [
     "../../panels/saved-layout.js"
   ],
+  "panels/held": [
+    "../../panels/held.js"
+  ],
   "panels/tile-styles": [
     "../../panels/tile-styles.js"
   ],

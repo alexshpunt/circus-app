@@ -164,6 +164,13 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
       inset = {key,height,bar};
       paint();
     },
+    /** Other panes take the place of these, which the caller keeps. */
+    swap(next) {
+      const before = space;
+      for (const key of before ? layout.chats(before) : []) clearView(viewOf(key));
+      space = next;
+      return before;
+    },
     snapshot:() => structuredClone(space),
     restore(next) {
       space = next;

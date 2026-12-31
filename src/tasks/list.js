@@ -31,7 +31,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
     const counts = parts ?? (isOpen(task) && task.steps?.[1] ? task.steps : undefined),count = counts?.join(' of ');
     const facts = [STATUSES[task.status].name,task.priority && PRIORITIES[task.priority].name + ' priority',isInEpic && !link ? 'Epic: ' + note : note,parts ? `Epic, ${count} tasks done` : count && count + ' steps done'];
     // A text without a progress takes the place of it.
-    const progress = counts || !note ? progressCell(counts,parts ? icon('epic') : '') : '';
+    const progress = counts || !note ? progressCell(counts,icon,!!parts) : '';
     const row = nodeOf(`<button type="button" class="view-row task-row${isOpen(task) ? '' : ' off'}" data-key="${link ? 'link' : 'row'}-${number}" title="${esc(number + ' ' + title + '\n' + facts.filter(Boolean).join(' · '))}">
       ${icon(look)}<span class="task-label"><span><span class="num">${number}</span>${esc(title)}</span>${fold ? `<span class="epic-fold" data-key="${fold.key}">${chevron()}</span>` : ''}</span>${note ? `<small>${isInEpic && !link ? icon('epic') : ''}<span>${esc(note)}</span></small>` : ''}${progress}</button>`);
     row.onclick = event => event.target.closest('.epic-fold') ? fold.turn() : openTask(number);

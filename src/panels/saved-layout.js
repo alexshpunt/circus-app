@@ -6,14 +6,14 @@ const layout = require('workspace/layout');
 /**
  * tiles: the panes, see tiles.js. tabs: {key: {label, comesBack}} as a Map. current(): the key of the tab in use.
  * look(): {open, expanded, userWidth, small, userSmall} of the panel, see panels.js. show(look): draws the panel after its tabs are there.
- * close(key): takes a tab away.
+ * close(key): takes a tab away. held: the tab that came along from another chat, see held.js. The layout is that of the own panel behind it.
  */
-module.exports = function createSavedLayout({tiles,tabs,current,look,show,close}) {
+module.exports = function createSavedLayout({tiles,tabs,current,look,show,close,held}) {
   const openers = new Map();
   // saved: what the chat came with. names: its keys and those of the opened tabs. built: the panes right after that.
   let saved, started = false, names = new Map(), built;
 
-  const panes = () => JSON.stringify(tiles.snapshot() ?? null);
+  const panes = () => JSON.stringify(held.own().space ?? null);
   const describe = ({label,comesBack:{by,state}}) => ({by,label,state:state?.()});
   const missing = () => Object.keys(saved?.tabs ?? {}).filter(key => !names.has(key));
 
@@ -54,7 +54,6 @@ module.exports = function createSavedLayout({tiles,tabs,current,look,show,close}
   }
   // An extension of the machine loads after the panel is there.
   function arrive() {
-    if (!missing().some(key => openers.has(saved.tabs[key].by))) return;
     if (panes() === built) return build();
     // The user already changed the panel, so the late tabs only join it.
     const before = current(), now = look();
@@ -67,23 +66,27 @@ module.exports = function createSavedLayout({tiles,tabs,current,look,show,close}
     returns(by, open) {
       openers.set(by,open);
       // The extension still builds its views.
-      if (started) setTimeout(arrive);
+      if (started) setTimeout(() => {
+        if (missing().some(key => openers.has(saved.tabs[key].by))) held.behind(arrive);
+      });
       return () => openers.delete(by);
     },
     restore(value) {
       started = true;
       saved = value;
       if (saved?.space) build();
+      if (saved?.held) held.hold(saved.held);
     },
     snapshot() {
       if (!started) return saved;
+      const own = held.own(),guest = held.snapshot(),withGuest = guest && {held:guest};
       // A tab whose extension is not there keeps its place until the user changes the panel.
       if (missing().length && panes() === built) {
-        const all = Object.entries(saved.tabs).map(([key,old]) => [key,names.has(key) ? describe(tabs.get(names.get(key))) : old]);
-        return {look:names.size ? look() : saved.look,space:saved.space,tabs:Object.fromEntries(all)};
+        const all = Object.entries(saved.tabs).map(([key,old]) => [key,names.has(key) ? describe(own.tabs.get(names.get(key))) : old]);
+        return {look:names.size ? own.look : saved.look,space:saved.space,tabs:Object.fromEntries(all),...withGuest};
       }
-      const kept = [...tabs].filter(([,{comesBack}]) => comesBack);
-      return {look:look(),space:tiles.snapshot(),tabs:Object.fromEntries(kept.map(([key,tab]) => [key,describe(tab)]))};
+      const kept = [...own.tabs].filter(([,{comesBack}]) => comesBack);
+      return {look:own.look,space:own.space,tabs:Object.fromEntries(kept.map(([key,tab]) => [key,describe(tab)])),...withGuest};
     }
   };
 };

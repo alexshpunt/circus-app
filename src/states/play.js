@@ -17,7 +17,7 @@ module.exports = async function play(id) {
   // A narrow state has the page in a part of its place.
   if (window.frameElement) frameElement.style.maxWidth = state.width ? state.width + 'px' : '';
   clearStorage();
-  for (const [key,value] of Object.entries(state.stored ?? {})) localStorage.setItem(key,JSON.stringify(value));
+  for (const [key,value] of Object.entries(state.stored ?? {})) localStorage.setItem(key,typeof value === 'string' ? value : JSON.stringify(value));
   Object.assign(given,{agents:world.agents(),talks:world.talks(),list:world.list(),selected:'retry',disks:{'':world.createDisk(world.SHOP,world.files)},extensions:[],pages:{}},
     typeof state.world === 'function' ? state.world(world) : state.world);
   window.answerDisk = async (machine, request) => {
