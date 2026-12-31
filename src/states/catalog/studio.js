@@ -1,4 +1,5 @@
 // Creative Studio: the page with the works of all projects, a chat that works in it, and a work in Files.
+const {fileState} = require('side-panel');
 const press = (...places) => async stage => {for (const place of places) await stage.press(place)};
 const then = (...steps) => async stage => {for (const step of steps) await step(stage)};
 const sees = (...place) => ({see}) => see(place);
@@ -27,8 +28,8 @@ const world = ({files = FEW,isReading,listFails,viewer,more} = {}) => tools => (
     if (op !== 'open_server') return;
     if (server === 'assets') return listFails ? {error:listFails} : {result:'data:text/event-stream,' + encodeURIComponent(isReading ? ': wait\n\n' : 'data: ' + JSON.stringify(works(files)) + '\n\n')};
     return viewer && viewer !== 'silent' ? {error:viewer} : {result:'https://viewer.example'};
-  }
-},...typeof more === 'function' ? more(tools) : more});
+  },...more?.fails && {fails:more.fails}
+},...typeof more === 'function' ? more(tools) : more?.fails ? {} : more});
 /** The frame of a work shows its picture in place of the server. marks: the places of its comments. */
 async function showWork({see,until,find}, tool, isSilent) {
   const frame = await see('.studio-stage iframe'),view = frame.ownerDocument.defaultView;
@@ -68,6 +69,11 @@ const comment = async ({see,type,press}, click) => {
   await see('.review-thread textarea');
   await type('.review-thread textarea','Make it bigger');
 };
+const waits = async (stage, click) => {
+  await comment(stage,click);
+  await stage.press(['.review-thread button','Add annotation']);
+  await stage.see(['.studio-send','Send 1 comment']);
+};
 /** The chat works in the studio. */
 const inChat = (name, open, given) => ({name:'Chat in the studio: ' + name,world:world(given),async open(stage) {
   await stage.see(['button','Creative Studio']);
@@ -76,6 +82,8 @@ const inChat = (name, open, given) => ({name:'Chat in the studio: ' + name,world
   await stage.press(['.sidebar-menu.show button','Work in Creative Studio']);
   await open(stage);
 }});
+
+const inFiles = fileState('Work is open in Files','art/oven.js','export const oven = {color:"blue"};\n',{sees:'.studio-stage iframe',last:stage => showWork(stage,'3d')});
 
 module.exports = {place:'Creative Studio',states:[
   page('No works yet',sees('.empty,.card-empty,#found','There are no assets'),{files:[]}),
@@ -102,6 +110,23 @@ module.exports = {place:'Creative Studio',states:[
   shown('Choice of the chat for a work',press(['.studio-work','Work in a chat'])),
   shown('Place of a work is marked',async ({see}, click) => {click({x:210,y:120});await see('.review-thread button')}),
   shown('Comment on a work is written',comment),
+  shown('Comment waits for the chat',waits),
+  shown('Comment is sent',async (stage, click) => {
+    await waits(stage,click);
+    await stage.press(['.studio-send','Send 1 comment']);
+    await stage.press(['.pop-row','Payment retries']);
+    await stage.see(['.studio-send','Sent to']);
+  }),
+  shown('Comment was not sent',async (stage, click) => {
+    await waits(stage,click);
+    await stage.press(['.studio-send','Send 1 comment']);
+    await stage.press(['.pop-row','Payment retries']);
+    await stage.see(['.studio-send','Not sent. Try again']);
+  },{more:{fails:'The agent is gone'}}),
+  {...inFiles,world(tools) {
+    const own = typeof inFiles.world === 'function' ? inFiles.world(tools) : inFiles.world;
+    return {...own,host:{...own.host,...world()(tools).host}};
+  }},
   inChat('a work is open',stage => showWork(stage,'anim')),
   inChat('menu of the chat',async stage => {
     await showWork(stage,'anim');

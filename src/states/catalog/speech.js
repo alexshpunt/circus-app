@@ -67,6 +67,11 @@ const said = (name, text, {state,more,...given} = {}, open) => ({name:'Spoken in
   await stage.see('.spoken');
   await open?.(stage);
 }});
+const speechMenu = words => async ({pressRight,until,find,pause}) => {
+  await pause(500);
+  await pressRight(['.row .primary','Payment retries']);
+  await until(() => find('.sidebar-menu.show button').some(one => one.textContent.includes(words)),words);
+};
 /** The settings of one chat, behind the three dots. */
 const card = (name, given, open) => ({name:'Voice of one chat: ' + name,world:{host:{runCommand:hc({speech:SPEAKS,show:ALL,...given})}},async open(stage) {
   await stage.press('#chatOptions');
@@ -118,6 +123,8 @@ module.exports = {place:'Speech',states:[
   said('it was not spoken','The tests passed.',{speak:{error:'The service has no money left.'}},({see}) => see(['.spoken-problem','no money left'])),
   said('voice used other words','I fix it in ten minutes.',{speak:{data:TONE,mimeType:'audio/wav',said:'I fix it in a couple of minutes.'}},({see}) => see(['.spoken','The voice used other words'])),
   said('very long message','The orders of the shop are all paid, and the update is ready. '.repeat(12)),
+  {name:'Speech of one chat: menu',world:{host:{runCommand:hc({speech:SPEAKS})}},open:speechMenu('Turn Off Speech')},
+  {name:'Speech of one chat: menu when it is off',world:{host:{runCommand:hc({speech:SPEAKS})}},open:then(speechMenu('Turn Off Speech'),press(['.sidebar-menu.show button','Turn Off Speech']),speechMenu('Turn On Speech'))},
   card('as in the settings'),
   card('speech is off',{speech:{...SPEAKS,isOn:false}},({see}) => see(['.chat-voice','Turn on in Settings…'])),
   card('nobody writes the text',{show:texts()},({see}) => see(['.chat-voice','Set up in Settings…'])),

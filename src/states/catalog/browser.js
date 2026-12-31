@@ -179,6 +179,13 @@ module.exports = {place:'Browser',states:[
     await key('ArrowDown','.browser .address');
     await key('ArrowDown','.browser .address');
   }),
+  typed('Suggestion was not removed','lam',{data:{fails:{'DELETE FROM visits WHERE page':FULL}}},async ({until,find,key,hold}) => {
+    await until(() => find('.address-list [role=option]').length > 2,'the visited pages');
+    await key('ArrowDown','.browser .address');
+    await key('ArrowDown','.browser .address');
+    await key('Shift+Delete','.browser .address');
+    await hold(['.toast,#toast','The page was not removed: ' + FULL]);
+  }),
   typed('Suggestions have only the search','how to repair a lamp',{data:{visits:[],saved:[]}}),
   empty('Page loads',{answer:() => null},stage => visit(stage,SHOP,false)),
   site('Page is open',DOCS),
