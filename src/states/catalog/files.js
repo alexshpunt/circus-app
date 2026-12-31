@@ -127,7 +127,7 @@ module.exports = {place:'Files',states:[
   }},
   {name:'Other computer is gone',world:remote(() => ({answer() {throw new Error(GONE)}})),async open(stage) {
     await openLink(stage,'README.md');
-    await stage.see(problem(GONE));
+    await stage.see(['div',GONE]);
   }},
   {name:'Tree of a computer that is gone',world:remote(() => ({answer() {throw new Error(GONE)}})),async open(stage) {
     await openView(stage,'Files');

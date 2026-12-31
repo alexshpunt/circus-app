@@ -92,9 +92,14 @@ async function drag(place, points, isHeld) {
   const element = await see(place),{left,top,width,height} = element.getBoundingClientRect();
   const at = ([x,y]) => ({clientX:left + width * x,clientY:top + height * y}),target = element.ownerDocument;
   const under = point => target.elementFromPoint(at(point).clientX,at(point).clientY) ?? element;
-  const first = under(points[0]),both = (to, name, point, fields) => {for (const type of ['pointer' + name,'mouse' + name]) send(to,type,{...at(point),...fields})};
+  let first = under(points[0]);
+  const both = (to, name, point, fields) => {for (const type of ['pointer' + name,'mouse' + name]) send(to,type,{...at(point),...fields})};
   both(first,'move',points[0]);
+  const holders = () => [...target.querySelectorAll('*')].filter(each => each.onpointermove && each.onpointerup),before = new Set(holders());
   both(first,'down',points[0],{buttons:1});
+  // A layer to draw on comes with the press and captures the pointer. An event that is not of a real mouse does not follow it.
+  const holder = holders().find(each => !before.has(each));
+  if (holder && !holder.contains(first)) first = holder;
   for (const point of points.slice(1)) {
     both(first,'move',point,{buttons:1});
     await pause(30);

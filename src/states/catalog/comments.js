@@ -104,7 +104,7 @@ module.exports = {place:'Comments and drawings',states:[
     await stage.press('#docFiles .draw-view');
     await stage.see('#docFiles .picture-bar');
     await stage.press(tool('Box'));
-    await stage.drag('#docFiles .review-page',[[.1,.3],[.2,.35],[.6,.45]]);
+    await stage.drag('#docFiles .review-page',[[.05,.075],[.2,.1],[.65,.13]]);
     await stage.see(box);
   }),
   text('Tools for a drawing on a text',async stage => {

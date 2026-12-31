@@ -63,7 +63,9 @@ module.exports = {place:'Side panel',states:[
     await stage.see('.panel-tiles .sash');
   }),
   panel('Two views side by side',['Files','Changes'],async stage => {
+    await stage.press(['button','Hide sidebar']);
     await stage.key('Home','#divider');
+    await stage.pause(400);
     await moveTab(stage,'Changes',[.96,.5]);
     await stage.see('.panel-tiles .sash');
   }),
