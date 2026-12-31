@@ -402,10 +402,68 @@ async function checkApp(page) {
   await plan.filter({hasText:'Water the plants'}).waitFor();
 }
 
+// Settings → Linear: the interval, the last round, what waits, a fault, and the way to send at once.
+async function checkCopy(page) {
+  const app = appOf(page),box = app.locator('.settings-linear'),facts = box.locator('dl'),send = box.locator('[data-do=send]');
+  const change = facts => page.evaluate(facts => {
+    const {sampleTasks} = window.runner;
+    if (facts) Object.assign(sampleTasks.copies[0],facts);
+    else sampleTasks.copies = [];
+    sampleTasks.changed();
+  },facts);
+  await app.locator('#projects .row').filter({has:page.locator('.name').getByText('Backend',{exact:true})}).first().locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:'Backend'}).waitFor();
+  await page.keyboard.press('Control+,');
+  const row = app.locator('#sections button').filter({hasText:/^\s*Linear\s*$/});
+  await row.click();
+  await facts.getByText('3 tasks wait').waitFor();
+  await shot(page,'copy');
+
+  await box.locator('[data-do=pick]').click();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await box.locator('.settings-value>span').first().filter({hasText:'Every hour'}).waitFor();
+  assert.equal(await page.evaluate(() => window.runner.sampleTasks.copies[0].rounds.minutes),60);
+
+  const rounds = {minutes:60,ended:'2026-12-30T08:06:00Z',fault:'Linear: Rate limit exceeded'};
+  await change({rounds,waits:1,refused:['DEV-12: somebody changed the status there. The copy left it as it is']});
+  await box.getByText('Linear takes no more requests for now.').waitFor();
+  await facts.getByText('1 task waits').waitFor();
+  await box.locator('.refused li').filter({hasText:'DEV-12'}).waitFor();
+  await shot(page,'copy-fault');
+  await page.setViewportSize({width:420,height:900});
+  assert.equal(await box.evaluate(element => element.scrollWidth > element.clientWidth + 1),false,'nothing is wider than the page');
+  await shot(page,'copy-narrow');
+  await page.setViewportSize({width:1500,height:1000});
+
+  // It says what it does, and the focus stays on the button.
+  await send.focus();
+  await page.keyboard.press('Enter');
+  await send.filter({hasText:'Sending…'}).waitFor();
+  assert.equal(await send.isDisabled(),true);
+  await facts.getByText('Nothing waits').waitFor();
+  await send.filter({hasText:'Send now'}).waitFor();
+  assert.equal(await box.locator('.settings-error').count(),0);
+  assert.equal(await send.evaluate(button => button === document.activeElement),true);
+
+  await page.evaluate(() => {window.runner.sampleTasks.status = 503});
+  await send.click();
+  await box.getByText('The changes were not sent: The sample has a fault').waitFor();
+  assert.equal(await send.isEnabled(),true);
+  await page.evaluate(() => {window.runner.sampleTasks.status = 200});
+  await send.click();
+  await box.locator('.settings-error').waitFor({state:'detached'});
+
+  // Without a project in Linear the page is not there.
+  await change();
+  await row.waitFor({state:'detached'});
+  await box.waitFor({state:'detached'});
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkRow,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkApp]]) {
+    for (const [check,address] of [[checkPrototype,PROTOTYPE],[checkRow,PROTOTYPE],[checkStart,PROTOTYPE],[checkPlaces,PROTOTYPE],[checkBeside,PROTOTYPE],[checkCopy,PROTOTYPE],[checkApp]]) {
       const page = await browser.newPage({viewport:{width:1500,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       // A page that checkApp removed can end a drawing, and its icons do not move any more.
