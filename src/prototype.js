@@ -678,7 +678,6 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
-chatOptions?.add(treeSide.section);
 chatOptions?.add(textWidth.section);
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
@@ -696,12 +695,12 @@ if(fileParts){
   changesReview=require('changes/index')({
     // A real chat shows all uncommitted changes of its folder. Here only the example with edits has some.
     ...disk?{disk}:{files:turns.some(turn=>turn.tools?.some(call=>stepActions(call).some(action=>action.after!==undefined)))?require('changes/example'):[]},
-    options:cfg,save,panels,contents,composerIcon,textIcon,openWith:openReal||openWith,
+    options:cfg,save,panels,contents,composerIcon,textIcon,openWith:openReal||openWith,treeMenu:treeSide?.open,
     steps:{editDiff,diffParts,diffText,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,counted,chevron,esc}
   });
   filesReview=require('files/index')({
     ...(system?{disk,shownFiles:()=>[...shownFiles].flatMap(list=>list()??[])}:{files:projectFiles,artifacts:turns.some(turn=>turn.pricing)?agentDocuments():undefined}),
-    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith,filters:fileFilters
+    viewers:fileViewers,options:cfg,save,panels,composerIcon,steps:{fileName,counted,chevron,esc},openWith:openReal||openWith,filters:fileFilters,treeMenu:treeSide?.open
   });
 }
 if(panels&&(cfg.synthetic||real)){

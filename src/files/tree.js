@@ -64,13 +64,15 @@ function rowHtml(row,{composerIcon,fileFate,esc,lookOf}) {
 // `show` gets one file, or nothing for all of them. Without `fileFate` the files have no sign of a change.
 // A row can bring its own `icon`, `title` and a note `within`. A folder with a `file` has a page, which
 // opens while opensFolders() says so.
+// menu(button) opens the settings of the tree. Without it the tree has no button for them.
 // `filters` are those of files/filters.js, and fileAt(path) gives the file for a path that they name.
 // With `source` the rows come from a disk (files/disk-tree.js): each folder when it opens, and a search as a list of its own.
-function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true,filters,fileAt}) {
-  element.innerHTML = `<div class="tree-head"><input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false"></div>
+function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,label = 'Changed files',folded = false,opensFolders = () => true,filters,fileAt,menu}) {
+  element.innerHTML = `<div class="tree-head"><input class="pop-filter" placeholder="Filter files…" aria-label="Filter files" spellcheck="false">${menu ? `<button type="button" class="tree-more" title="More" aria-label="More" aria-haspopup="menu">${require('more-icon')}</button>` : ''}</div>
     <div class="tree-rows" role="tree" aria-label="${label}"></div>
     <p class="tree-empty" hidden></p>`;
-  const [head,list,empty] = element.children,[filter] = head.children;
+  const [head,list,empty] = element.children,[filter,more] = head.children;
+  if (more) more.onclick = () => menu(more);
   // The page shows only the chosen file, or all of them. Then the current file is the one at its top.
   let currentFile, marked = false, chosenFile, countOf = () => 0;
   // The rows of a search on the disk stand in place of the tree.
@@ -133,7 +135,7 @@ function createTree({element,rows,source,show,leave,composerIcon,fileFate,esc,la
       button.setAttribute('aria-pressed',String(name === only));
       button.title = name === only ? 'Show all files' : `Show only ${name.toLowerCase()}`;
       button.setAttribute('aria-label',`Show only ${name.toLowerCase()}`);
-      if (!button.isConnected) head.append(button);
+      if (!button.isConnected) head.insertBefore(button,more ?? null);
     }
     filter.placeholder = `Filter ${used ? used.name.toLowerCase() : 'files'}…`;
     filter.setAttribute('aria-label',filter.placeholder.slice(0,-1));

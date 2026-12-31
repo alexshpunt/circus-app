@@ -10,19 +10,20 @@ module.exports = `
 }
 .tree-head {flex:none;display:flex;gap:4px}
 .tree-head .pop-filter {flex:1;min-width:0;width:auto}
-/* A filter of an extension. */
-.tree-only {flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px}
-.tree-only svg {display:block;width:var(--icon-size);height:var(--icon-size)}
-.tree-only:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
+/* A filter of an extension, and the settings of the tree. */
+:is(.tree-only,.tree-more) {flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:6px}
+:is(.tree-only,.tree-more) svg {display:block;width:var(--icon-size);height:var(--icon-size)}
+:is(.tree-only,.tree-more):is(:hover,.open,[aria-expanded=true]) {background:color-mix(in srgb,var(--text) 7%,transparent)}
 .tree-only[aria-pressed=true] {background:color-mix(in srgb,var(--panel-accent) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--panel-accent) 45%,transparent)}
-.tree-only:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+:is(.tree-only,.tree-more):focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
 .tree-rows {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tree-beside .tree-rows {padding-bottom:8px}
 /* The user can have the trees on the right, see tree-side.js. The button of the tree goes with it. */
 [data-tree-side=right] .tree-beside .changes-view {flex-direction:row-reverse}
 [data-tree-side=right] .tree-beside:not(.no-file) .file-tree {border-right:0;border-left:1px solid var(--rule)}
 [data-tree-side=right] :is(#docChanges,#docFiles,.tree-view):not(.tree-beside,.no-file) .file-tree {left:auto;right:4px}
-[data-tree-side=right] :is(#docChanges,#docFiles,.tree-view) .files-toggle {order:1;margin-inline:auto 0}
+[data-tree-side=right] :is(#docChanges,#docFiles,.tree-view) .files-toggle {order:1;margin-right:0}
+[data-tree-side=right] :is(#docChanges,.tree-view) .files-toggle {margin-left:auto}
 .tree-row {position:relative;display:flex;align-items:center;gap:7px;width:100%;height:28px;padding:0 8px 0 calc(8px + 16px*var(--level));border-radius:6px;text-align:left;white-space:nowrap}
 .tree-row[hidden],.tree-notes[hidden] {display:none}
 .tree-row:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}

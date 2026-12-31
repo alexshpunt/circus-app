@@ -14,7 +14,7 @@ const treeRoom = split => split ? 980 : 660;
 const PATIENCE_MS = 300;
 
 /** `files` are the changes of the sample project. A real chat has `disk` in their place, and the view follows it (changes/source.js). */
-module.exports = function startChanges({files = [],disk,options,save,panels,contents,composerIcon,textIcon,steps,openWith}) {
+module.exports = function startChanges({files = [],disk,options,save,panels,contents,composerIcon,textIcon,steps,openWith,treeMenu}) {
   const {editDiff,diffText,changeCount,fileName,counted,fileFate,chevron,esc} = steps;
   const layout = require('changes/layout')(steps);
 
@@ -70,7 +70,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   sheet.shots = drawing;
   const {annotations,show,close,refresh} = notes;
   const treeBox = find('.file-tree');
-  const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc});
+  const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc,menu:treeMenu});
   openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted',disk && (row => disk.find(row.path)));
   const docOf = element => docs.find(doc => doc.element === element?.closest('.changed-file'));
   const {rowsAt,place,noteAt,create} = require('changes/line-notes')({page,docOf,fileName,notes,anchor:{changes:true},pressed(event) {

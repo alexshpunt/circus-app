@@ -11,8 +11,8 @@ const FILTER_ROOM = 960;
 
 /** `viewers` is what files/viewer.js gives. `files` are those of the sample project. A real chat has `disk` in their place (files/disk.js).
  * `shownFiles()` gives the paths of the files that its answers show, the newest first. */
-module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith,filters}) {
-  const {fileName,counted,chevron,esc} = steps;
+module.exports = function startFiles({viewers,files = [],disk,shownFiles = () => [],artifacts,options,save,panels,composerIcon,steps,openWith,filters,treeMenu}) {
+  const {fileName,counted,esc} = steps;
   const styles = document.createElement('style');
   styles.textContent = require('files/styles');
   document.head.append(styles);
@@ -22,10 +22,11 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
   root.className = 'no-file';
   root.hidden = true;
   root.setAttribute('aria-label','Files');
-  root.innerHTML = viewers.markup(`<button class="files-toggle review-file" aria-expanded="false" title="Project files">${composerIcon('folder')}<span></span>${chevron()}</button>
+  root.innerHTML = viewers.markup(`<button type="button" class="files-toggle icon-button" aria-expanded="false" title="File tree" aria-label="File tree">${composerIcon('folder')}</button>
+    <div class="file-path"><span></span><span></span><span></span></div>
     <div class="open-with button-plate" role="group" aria-label="Open in another app"></div>`,'<nav class="file-tree" aria-label="Project files" hidden></nav>');
   const find = selector => root.querySelector(selector);
-  const toggle = find('.files-toggle'), treeBox = find('.file-tree');
+  const toggle = find('.files-toggle'), treeBox = find('.file-tree'), pathBox = find('.file-path');
 
   const made = (artifacts?.documents || []).map(({name,...file}) => ({path:name,...file}));
   const rows = [...artifactRows(made),...rowsOf(files,{all:false})];
@@ -49,7 +50,7 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     tree.setRows([...shownRows,...projectRows]);
   }});
   const tree = createTree({element:treeBox,rows,source,show:choose,leave:() => treePlace.leave(),composerIcon,esc,label:'Project files',folded:true,
-    filters,fileAt:disk ? fileAt : path => docAt(path)?.file});
+    filters,fileAt:disk ? fileAt : path => docAt(path)?.file,menu:treeMenu});
   filters.connect(() => {
     tree.readFilters();
     drawHead();
@@ -88,10 +89,16 @@ module.exports = function startFiles({viewers,files = [],disk,shownFiles = () =>
     const doc = viewer.current();
     root.classList.toggle('no-file',!doc);
     toggle.disabled = !doc;
-    toggle.children[1].textContent = doc ? filters.lookOf(doc.name)?.name ?? fileName(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file');
-    toggle.title = doc && shown(doc.name) || 'Project files';
+    drawPath(doc);
     paintOpen();
     treePlace.place();
+  }
+
+  function drawPath(doc) {
+    const path = doc ? shown(doc.name) : disk ? fileName(folder?.path ?? '') : counted(docs.length,'file'),within = doc ? shown(folderOf(doc.name)) : '';
+    const name = doc && filters.lookOf(doc.name)?.name || (doc ? fileName(doc.name) : path);
+    [within,within && path[within.length],name].forEach((text,index) => {pathBox.children[index].textContent = text});
+    pathBox.title = doc ? path : '';
   }
 
   // The comments from before, and the question that the example has.
