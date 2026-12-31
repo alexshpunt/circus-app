@@ -270,12 +270,22 @@ async function wayOfHelper(page, app) {
   await parts.filter({hasText:'Scout'}).waitFor();
   assert.deepEqual(await parts.allTextContents(),['Owner','Scout']);
   assert.match(await parts.last().getAttribute('title'),/Scout, the owner of this helper/);
+  assert.equal(await parts.locator('.harness').count(),2,'each name has the icon of its chat');
   await shot(page,'levels');
+  // With less room the outermost name shows only its icon, and its tooltip still has the name.
+  for (let width = 600; width > 390 && !await app.locator('#chatOrigin .is-bare:visible').count(); width -= 10) {
+    await page.setViewportSize({width,height:700});
+    await page.waitForTimeout(50);
+  }
+  assert.equal(await parts.first().innerText(),'');
+  assert.match(await parts.first().getAttribute('title'),/Owner/);
+  await shot(page,'levels-icon');
   await page.setViewportSize({width:390,height:700});
   await parts.filter({hasText:'…'}).waitFor();
   assert.ok(await names.evaluate(({scrollWidth,clientWidth}) => scrollWidth <= clientWidth),'the name of the chat is whole');
   await parts.first().click();
   assert.deepEqual((await app.locator('.pop .pop-row:visible').allInnerTexts()).map(text => text.trim()).slice(0,1),['Owner']);
+  assert.equal(await app.locator('.pop .pop-row:visible .harness').count(),2,'the list has the icons too');
   await shot(page,'levels-narrow');
   await page.keyboard.press('Escape');
   await page.setViewportSize(size);
