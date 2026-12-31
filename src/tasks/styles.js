@@ -89,6 +89,9 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-page .task-row>.task-label {display:flex;flex:1 1 0;align-items:center;gap:2px}
 .tasks-page .task-label>span:first-child {flex:0 1 auto}
 .tasks-page .task-label .num {flex:none}
+/* An open row has its whole title. */
+.tasks-page .task-row[aria-expanded=true] {height:auto;padding-block:8px;text-align:left}
+.tasks-page .task-row[aria-expanded=true] .task-label>span:first-child {white-space:normal;overflow-wrap:anywhere}
 .row-arrow {display:inline-grid;flex:none;place-items:center;width:16px;height:16px;margin-left:4px;vertical-align:middle}
 .tasks-page .task-label>.row-arrow.row-arrow {flex:none;overflow:visible}
 .row-arrow>.chevron {display:block;line-height:0}
@@ -124,6 +127,8 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 /* The titles are the content of a narrow list, so the number stands over its bar. The arrow tells which row is an epic. */
 @container (max-width:380px) {
   .row-inside {margin-left:12px}
+  .tasks-page .task-row.task-row {height:auto;padding-block:8px;text-align:left}
+  .tasks-page .task-row:not([aria-expanded=true]) .task-label>span:first-child {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}
   .tasks-page .task-row>.task-progress {grid-template-columns:52px;gap:3px}
   .tasks-page .task-progress>:is(svg,.ico) {display:none}
   .task-progress>.work-bar {grid-area:2/1}
