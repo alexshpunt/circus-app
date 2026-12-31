@@ -97,13 +97,14 @@ const agent = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','cha
   await failed.app.locator('#projects .row.topic.current .primary').press('F2');
   await failed.page.keyboard.type('Mugs of May');
   await failed.page.keyboard.press('Enter');
+  await failed.shot('renamed');
   await failed.newChat();
   await failed.set({});
   await failed.restart();
   await failed.app.locator('#projects #list .row .name').first().click();
   await failed.card.filter({hasText:'The program is broken'}).waitFor();
-  await failed.app.locator('#projects .row.topic.current',{hasText:'Mugs of May'}).waitFor();
   await failed.shot('failed');
+  await failed.app.locator('#projects .row.topic.current',{hasText:'Mugs of May'}).waitFor();
   assert.deepEqual(await failed.sent(),[]);
   await failed.card.getByRole('button',{name:'Retry'}).click();
   await failed.page.waitForFunction(() => window.prompts.length);
