@@ -151,6 +151,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     const isWork = message.op === 'list' && /^\/(tasks|todo|memory)/.test(message.request.path),number = isWork && message.request.path.match(/^\/tasks\/([^/?]+)$/)?.[1];
     if (isWork && window.isWorkSlow) return;
     if (window.fullTasks?.[number]) return send({op:'done',id:message.id,result:{status:200,body:window.fullTasks[number]}});
+    if (window.fullTasks && /-\d+$/.test(number)) return send({op:'done',id:message.id,result:{status:500,body:{error:'A fault'}}});
     if (message.op === 'list' && message.request.path === '/tasks/take') {
       (window.taken ??= []).push(message.request.body);
       send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});

@@ -154,7 +154,7 @@ async function checkPrototype(page) {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await row('DEV-15').waitFor();
-  assert.equal(await tab.locator('[data-key="open-DEV-15"]').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
+  assert.equal(await row('DEV-15').evaluate(element => element === document.activeElement),true,'the way back leads to the row');
 
   await filterTasks({page,tab,names,row,card,find});
 
