@@ -94,7 +94,7 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
     ofChat:({agent,session}) => session ? tasks.find(({chat}) => chat?.session === session && chat.agent === agent) : undefined,
     /** The steps of a chat that has no task. */
     async ownSteps({agent,session}) {
-      return state === 'here' && session ? (await request('/todo?' + new URLSearchParams({agent,session}))).todo : [];
+      return state === 'here' && session ? (await request('/todo?' + new URLSearchParams({agent,session}))).todo ?? [] : [];
     },
     /** Returns a function that stops it. */
     subscribe(listener) {
