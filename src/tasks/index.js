@@ -1,24 +1,32 @@
 // The tasks in one chat: the tab of the side panel, the button in the head of the chat and the steps above the message field.
 const createClient = require('tasks/client');
 const createView = require('tasks/view');
-const {planOf} = require('tasks/words');
+const {planOf,wholeOf} = require('tasks/words');
 
 /**
  * shared: an object that all chats of the window have in common. source(): where this chat has its tasks, {key, ask, watch},
- * see tasks/client.js. chat(): {name, agent, session, project, projectName, isFar, isClown} of this window. project: the ID of
- * the project in Circus Core. button: in the head of the chat. paintSteps(): draws the row above the message field again.
+ * see tasks/client.js. chat(): {name, agent, session, around, isFar, isClown} of this window. around: the projects around
+ * the chat as {id, name, isPrivate}, the nearest one first, with the IDs of Circus Core. The views get {project, projectName} of
+ * the one with the tasks of the chat in its place. button: in the head of the chat. paintSteps(): draws the row above the message field again.
  * kept: {get(), set(number)}, the last task of the chat. isHidden(): the user does not see this chat.
  * For the other needs see tasks/view.js.
  */
-module.exports = function startTasks({shared,source,chat,button,paintSteps,kept,isHidden,...needs}) {
-  const clients = shared.taskClients ??= new Map();
-  const listeners = new Set();
+module.exports = function startTasks({shared,source,chat:chatOfWindow,button,paintSteps,kept,isHidden,...needs}) {
+  const {clients,chats} = shared.tasks ??= {clients:new Map(),chats:new Set()};
+  const listeners = new Set(),made = new Set();
   let client,leave,own = [],askedFor,isLate = false,plan = '',lastPlace = '';
 
+  function chat() {
+    const {around,...me} = chatOfWindow(),whole = wholeOf(around);
+    return {...me,project:whole?.id,projectName:whole?.name};
+  }
   // The user can choose another machine before the first message.
   function connect() {
     const {key,...place} = source();
-    if (!clients.has(key)) clients.set(key,createClient(place));
+    if (!clients.has(key)) {
+      clients.set(key,createClient(place));
+      made.add(key);
+    }
     if (client === clients.get(key)) return;
     leave?.();
     client = clients.get(key);
@@ -74,9 +82,19 @@ module.exports = function startTasks({shared,source,chat,button,paintSteps,kept,
     tell();
   }
   connect();
+  chats.add(connect);
   const view = createView({...needs,chat,client:() => client,mine,ownSteps:() => own,subscribe:listener => listeners.add(listener)});
   button.onclick = () => view.show();
-  window.addEventListener('pagehide',() => leave());
+  window.addEventListener('pagehide',() => {
+    leave();
+    chats.delete(connect);
+    // The code of a closed chat stops, so another chat makes a new client.
+    for (const key of made) {
+      clients.get(key).stop();
+      clients.delete(key);
+    }
+    if (made.size) for (const run of chats) run();
+  });
   // The other parts of the page start after this one.
   setTimeout(changed);
   return {
@@ -88,6 +106,8 @@ module.exports = function startTasks({shared,source,chat,button,paintSteps,kept,
       connect();
       const place = JSON.stringify(chat());
       if (place === lastPlace) return;
+      // The projects around the tasks can be other ones too.
+      if (lastPlace) client.read();
       lastPlace = place;
       changed();
     },

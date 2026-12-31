@@ -684,10 +684,10 @@ if(panels&&(cfg.synthetic||real)){
     },
     chat(){
       const item=window.frameElement?.topic;
-      let place=item?.parent;
-      while(place&&place.type!=='group')place=place.parent;
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,
-        project:place&&(samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)),projectName:place?.name};
+      const around=[];
+      for(let place=item?.parent;place;place=place.parent)if(place.type==='group')around.push({name:place.name,isPrivate:!!place.private,
+        id:samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)});
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
       function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
     },

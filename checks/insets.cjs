@@ -135,7 +135,7 @@ function treeGaps(tree) {
     }
     await openView(app,'Changes');
     await look('changes');
-    await at('.files-toggle').click();
+    await at('#docChanges .files-toggle').click();
     await look('changes-tree');
 
     // A new page, because only the hash changes.

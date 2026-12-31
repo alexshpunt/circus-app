@@ -6,7 +6,7 @@ const steps = (...all) => all.map(([state,text], at) => ({number:at + 1,text,sta
 const entry = (hours, by, text) => ({time:ago(hours),by,text});
 
 /** facts: only what is not empty. The links are numbers. */
-const task = (number, title, status, priority, facts) => ({id:number,number,title,status,priority,project:'Development',project_id:'Development',chat:null,changed:ago(facts.hours ?? 1),
+const task = (number, title, status, priority, facts) => ({id:number,number,title,status,priority,project:'Development',project_id:'Development',shared_in:'Product launch',chat:null,changed:ago(facts.hours ?? 1),
   description:'',state:'',findings:'',deviations:'',verification:'',version:1,todo:[],blocks:[],blocked_by:[],related:[],log:[entry(24,'You','Made the task')],is_yours:false,...facts});
 
 const createTasks = () => [
@@ -36,8 +36,8 @@ const createTasks = () => [
   task('DEV-10','Checkout works with the keyboard alone','done','high',{hours:50,milestone:'Checkout 2.3',labels:['website'],description:'Each step of the checkout can be done without a mouse.',
     verification:'Went through the checkout with the keyboard in three browsers.',todo:steps(['done','Show the focus on all fields'],['done','Close the card dialog with Esc'])}),
   task('DEV-8','Emails about failed payments have a link to try again','done','medium',{hours:120,labels:['email']}),
-  task('KIT-1','Order the tiles for the wall behind the stove','next','medium',{project:'Kitchen',project_id:'Kitchen'}),
-  task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null})
+  task('KIT-1','Order the tiles for the wall behind the stove','next','medium',{project:'Kitchen',project_id:'Kitchen',shared_in:'Renovation'}),
+  task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null,shared_in:null})
 ];
 
 /** For the checks: `tasks` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. */
@@ -56,11 +56,14 @@ module.exports = function createSamples() {
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
       return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf))} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};
     },
-    watch:run => watchers.add(run),
+    watch(run) {
+      watchers.add(run);
+      return () => watchers.delete(run);
+    },
     /** facts: what is new in the task. */
     changed(number, facts) {
       if (number) Object.assign(find(number),{changed:new Date().toISOString()},facts);
-      for (const run of watchers) run();
+      for (const run of [...watchers]) run();
     }
   });
 };
