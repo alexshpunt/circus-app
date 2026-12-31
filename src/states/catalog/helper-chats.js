@@ -1,4 +1,4 @@
-const {row,rested,menu,choose,act,core,LONG,said} = require('sidebar'),{chat,project,newChat} = require('world');
+const {row,rested,menu,choose,act,insist,core,LONG,said} = require('sidebar'),{chat,project,newChat} = require('world');
 const TASKS = [['h1','Read the bank API'],['h2','Write the tests','claude'],['h3','Review the change','codex'],['h4','Check the refunds'],['h5','Measure the speed','claude'],['h6','Update the guide'],['h7','Look for other retries','codex'],['h8','Try it with a slow bank']];
 const helpers = (count, more) => TASKS.slice(0,count).map(([id,name,agent]) => chat(id,name,agent,more));
 const team = (children, more) => ({list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{children,...more}),chat('budget','Budget','claude')],{appearance:{icon:'Planet',color:'Violet'}})]});
@@ -9,11 +9,7 @@ const stack = world => () => {
 };
 const shown = name => ({see}) => see(row(name));
 /** The helpers do this. Their agents must be there first. */
-const doing = (name, world, states, last) => ({name,world,async open(stage) {
-  await stage.pause(3000);
-  act(stage,states);
-  await stage.see(last);
-}});
+const doing = (name, world, states, last) => ({name,world,open:stage => insist(stage,states,last)});
 const told = more => ({helpers:[{...said('h1'),folder:'/home/ada/shop',title:'Read the bank API',owner:said('retry'),with_user:false,...more}],closed:[],done:[]});
 const open = (name, host, last) => ({name,world:() => ({...team(helpers(1)),selected:'h1',host}),async open(stage) {
   await stage.see(['#ownerButton','Helper of Payment retries']);

@@ -34,6 +34,18 @@ function act({host,work,step}, states) {
     if (state === 'failed') host.tell(session,{sessionUpdate:'state_update',state:'idle',stopReason:'error',error:{code:-32603,message:'The model is overloaded.'}});
   }
 }
+/**
+ * The same for chats that show no × when their agents are there, such as folded ones and clowns: again and again until the place
+ * is on the screen, because a window reads nothing of an agent before it is connected.
+ */
+async function insist(stage, states, ...places) {
+  const isThere = () => places.every(place => stage.find(place).length);
+  for (let n = 0; n < 12 && !isThere(); n++) {
+    act(stage,states);
+    await stage.pause(1500);
+  }
+  for (const place of places) await stage.see(place);
+}
 /** A press that moves with the button down. to: [selector, text]. at: the place in the target from its top, 0 to 1. */
 async function drag({see,pause}, from, to, at = .5) {
   const source = await see(from),target = await see(to),nav = bar().querySelector('nav');
@@ -111,4 +123,4 @@ const busyDay = () => [newChat(),
   project('Shop',[chat('retry','Payment retries'),chat('budget','Budget','claude'),chat('import','Price import'),chat('search','Search of cakes','codex')],{appearance:{icon:'Planet',color:'Violet'}}),
   project('Website',[chat('landing','Landing page'),chat('fonts','Fonts','claude')],{appearance:{icon:'Megaphone',color:'Teal'}}),
   chat('tiles','Bathroom tiles','codex'),chat('tax','Tax return')];
-module.exports = {bar,row,rested,menu,choose,act,drag,core,LONG,said,busyDay};
+module.exports = {bar,row,rested,menu,choose,act,insist,drag,core,LONG,said,busyDay};
