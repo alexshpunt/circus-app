@@ -65,6 +65,7 @@ function useVoice() {
     if (!data.startsWith('UklGR')) return {error:'This is no recording'};
     transcribed++;
     await new Promise(resolve => setTimeout(resolve,400));
+    await window.held;
     return nextText.shift() ?? {text:'Look at the errors first'};
   };
 }
@@ -207,11 +208,14 @@ function useVoice() {
   await page.evaluate(() => {sessionStorage.setItem('transcripts','{}')});
   await hears(true);
   await next({error:'The service is away'});
+  // The chat can draw the message late, so the text must not come before the check saw that it is on its way.
+  await page.evaluate(() => {window.held = new Promise(resolve => {window.release = resolve})});
   const before = (await prompts()).length;
   await send();
   const heard = at('#chat .turn').nth(5);
   await heard.locator('audio').waitFor();
   await heard.getByText('Transcribing…').waitFor();
+  await page.evaluate(() => release());
   await heard.getByText('The service is away').waitFor();
   await shot('failed');
   await heard.locator('[data-transcribe]').click();
