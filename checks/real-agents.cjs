@@ -167,7 +167,7 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
-  async 'a clown moves its figure with a command'({page,app,chat,model,hc,hcIn}) {
+  async 'a clown moves its figure with a command'({page,app,chat,model,hc,hcIn,reload}) {
     model.answer('Count the mugs','There are twelve mugs.');
     const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
     await panel.locator('.group').hover();
@@ -185,6 +185,10 @@ const scenarios = {
     await pose('bow').waitFor();
     await pose('rest').waitFor();
     await assert.rejects(hcIn(address,'clown','move','fly'),/bow, juggle, glad/);
+    // An update of Circus loads the window again.
+    await reload();
+    await chat.answered('There are twelve mugs.');
+    await pose('rest').waitFor();
   },
 
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload}) {

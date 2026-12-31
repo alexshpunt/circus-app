@@ -425,6 +425,8 @@ dockObserver.observe($('status'));
 dockObserver.observe($('attach'));
 let clownChat;
 function paintClown(){
+  // A window that starts again has the clown only in the row of its list.
+  st.clown??=window.frameElement?.topic?.clown;
   if(!st.clown)return;
   clownChat??=createClownChat();
   // An extension and the checks move the figure too. The first paint can be before the page has its parts.

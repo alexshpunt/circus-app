@@ -227,6 +227,7 @@ module.exports = function createMotion() {
       return shown;
     },
     /** Wave again at the question. */
+    // No state: it comes some seconds after the question, with a blink.
     wave() {if (mode === 'ball' && state === 'ask' && !act && clocks.ask > WAVE) clocks.ask = 0},
     /** Nothing moves until the next change. */
     isStill() {
