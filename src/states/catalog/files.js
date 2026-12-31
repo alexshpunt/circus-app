@@ -11,6 +11,8 @@ const tree = (name, more, options, last, sees = '#docFiles .tree-row') => ({name
 }});
 const search = words => ({type}) => type('#docFiles .file-tree input',words);
 const note = words => ['#docFiles .tree-empty',words];
+// The page of a file is closed for the program around it, so nothing here can look into it.
+const PAGE = '#docFiles iframe',drawn = ({pause}) => pause(900);
 const problem = words => ['#docFiles .file-message',words];
 
 /** A chat on another computer. */
@@ -21,9 +23,9 @@ const GONE = 'The computer workstation does not answer';
 module.exports = {place:'Files',states:[
   tree('Files of the project'),
   tree('Folder is open',{},{},({press}) => press(['#docFiles .tree-row','src']),['#docFiles .tree-row','pay.js']),
-  tree('Folders in folders and long names',{['docs/' + LONG]:'','docs/a/very/deep/folder/with/one/file.md':'',['a-folder-with-a-long-name-that-does-not-fit-in-the-panel/plan.md']:''},{},async ({press}) => {
+  tree('Folders in folders and long names',{['docs/' + LONG]:'','docs/2026/12/29/morning/file.md':'',['a-folder-with-a-long-name-that-does-not-fit-in-the-panel/plan.md']:''},{},async ({press}) => {
     await press(['#docFiles .tree-row','docs']);
-    for (const name of ['a','very','deep','folder','with','one']) await press(['#docFiles .tree-row',name]);
+    for (const name of ['2026','12','29','morning']) await press(['#docFiles .tree-row',name]);
   },['#docFiles .tree-row','file.md']),
   tree('Many files in one folder',Object.fromEntries(many),{},async ({press}) => {
     await press(['#docFiles .tree-row','orders']);
@@ -71,9 +73,9 @@ module.exports = {place:'Files',states:[
   fileState('Markdown with a picture, a table and code','plan.md','# Plan\n\nBake **bread** every day, see [the prices](prices.csv).\n\n![The shop](media/shop.png)\n\n| Day | Loaves |\n| --- | ---: |\n| Monday | 40 |\n| Friday | 90 |\n\n```js\nawait bake(40);\n```\n\n> Order the flour first.\n\n- [x] Oven\n- [ ] Flour\n',
     {more:{'media/shop.png':picture()},sees:'#docFiles .md img[src]'}),
   fileState('Markdown names a picture that is gone','plan.md','# Plan\n\n![The shop](media/gone.png)\n\nThe picture of the shop is above.\n'),
-  fileState('Web page','index.html',undefined,{sees:['#docFiles h1,h1','Fresh bread']}),
-  fileState('Web page without its styles and picture','page.html','<!doctype html><link rel="stylesheet" href="gone.css"><h1>Bread</h1><img src="gone.png" alt="A loaf"><script src="gone.js"><\/script><p>Open from six.</p>',{sees:['p','Open from six.']}),
-  fileState('Web page with a script that fails','page.html','<!doctype html><h1>Bread</h1><p>Open from six.</p><button onclick="gone()">Order</button><script>document.querySelector("h1").append(" and cakes")<\/script>',{sees:['h1','Bread and cakes']}),
+  fileState('Web page','index.html',undefined,{sees:PAGE,last:drawn}),
+  fileState('Web page without its styles and picture','page.html','<!doctype html><link rel="stylesheet" href="gone.css"><h1>Bread</h1><img src="gone.png" alt="A loaf"><script src="gone.js"><\/script><p>Open from six.</p>',{sees:PAGE,last:drawn}),
+  fileState('Web page with a script that fails','page.html','<!doctype html><h1>Bread</h1><p>Open from six.</p><button onclick="gone()">Order</button><script>document.querySelector("h1").append(" and cakes")<\/script>',{sees:PAGE,last:drawn}),
   fileState('Picture','media/shop.png',picture(),{sees:'#docFiles .picture-frame img'}),
   fileState('Picture is larger than the panel','media/large.png',picture(3200,5000),{sees:'#docFiles .picture-frame img'}),
   fileState('Very wide and low picture','media/line.png',picture(2400,60),{sees:'#docFiles .picture-frame img'}),
@@ -96,7 +98,7 @@ module.exports = {place:'Files',states:[
   fileState('File still loads','plan.md','# Plan\n',{slow:['read'],sees:problem('Loading')}),
   {name:'Large file loads in parts',world:() => {
     const {disks,...world} = fileState('','media/large.wav',new Uint8Array(3 * 1024 * 1024)).world(),{answer} = disks[''];
-    return {...world,disks:{'':{answer:request => request.action === 'read' && request.from > 1024 * 1024 ? new Promise(() => {}) : answer(request)}}};
+    return {...world,disks:{'':{answer:request => request.action === 'read' ? new Promise(done => {if (request.from < 2 * 1024 * 1024) setTimeout(() => done(answer(request)),400)}) : answer(request)}}};
   },async open(stage) {
     await openLink(stage,'media/large.wav');
     await stage.see(problem('of 3.0 MB'));

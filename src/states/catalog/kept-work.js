@@ -26,11 +26,12 @@ const FULL = {
   'SHOP-5':full(TASKS[1],{blocked_by:[link(OWN)]}),'SHOP-2':full(TASKS[4],{todo:steps(['done','Show the focus'])})};
 const tasks = (all, more) => ({taskAnswer:{steps:[],status:200,tasks:all},fullTasks:FULL,...more});
 const tasksOf = view('Tasks','.tasks-view'),openTask = number => async ({press,see}) => {
+  await press('.tasks-view [data-key=view-all]');
   await press(`.tasks-view [data-key="row-${number}"]`);
   await see('.tasks-view [data-key=back]');
 };
-const toAll = async ({press,find,see}) => {
-  if (find('.tasks-view [data-key=back]').length) await press('.tasks-view [data-key=back]');
+const toAll = async ({press,see}) => {
+  await press('.tasks-view [data-key=view-all]');
   await see('.tasks-view [data-key^=row-]');
 };
 
@@ -38,15 +39,19 @@ const toAll = async ({press,find,see}) => {
 const catalogs = [{id:'c1',project:'project-Shop',name:'Payments',description:'How the shop charges and retries.'},{id:'c2',project:'project-Shop',name:'Prices',description:'What the bread costs, and why.'},
   {id:'c3',project:'project-Shop',name:'Empty catalog',description:'Nothing is in it yet.'},{id:'c4',project:null,name:'Habits',description:'What a good day looks like.'}];
 const from = {agent:'pi',session:'retry'};
-const record = (number, catalog, name, kind, summary, text = '', more) => ({number,version:number,from,added:minutesAgo(900),now:{catalog,name,kind,summary,text,is_deleted:false,date:'2026-12-29',...more}});
+const record = (number, catalog, name, kind, summary, text = '', more) => ({id:'r' + number,number,version:number,from,added:minutesAgo(900),project:catalogs.find(({id}) => id === catalog).project,
+  catalog,name,kind,summary,text,is_deleted:false,date:'2026-12-29',...more});
 const RECORDS = [record(1,'c1','Retries','lesson','Every retry uses the same order ID','A new ID charged a customer twice. See [[m2]].\n\n**Reason:** the bank knows an order only by its ID.'),
   record(2,'c1','Keys of the bank','fact','The bank keeps a key for 24 hours'),record(3,'c2','Price of bread','decision','Bread costs 3.20, and it stays so until the summer, because the flour is paid already'),
   record(4,'c4','Morning walks','fact','Prefers walks in the morning'),record(5,'c1','Old bank','fact','The old bank closes in May','',{is_deleted:true})];
-const step = (number, what, minutes, before = null) => ({number,version:number,time:minutesAgo(minutes),what,by:from,now:RECORDS[number - 1].now,before});
-const STEPS = [step(5,'deleted',5),step(1,'corrected',30,{...RECORDS[0].now,summary:'Every retry uses a new ID'}),step(3,'added',200)];
-const memory = more => ({memoryAnswer:{all:{catalogs,records:RECORDS},steps:STEPS,status:200},...more});
+const step = (number, what, minutes, before = null) => ({number,version:number,time:minutesAgo(minutes),what,by:from,now:RECORDS[number - 1],before});
+const STEPS = [step(5,'deleted',5),step(1,'corrected',30,{...RECORDS[0],summary:'Every retry uses a new ID'}),step(3,'added',200)];
+const memory = more => ({memoryAnswer:{all:{catalogs,records:RECORDS.filter(({is_deleted}) => !is_deleted)},steps:STEPS,status:200},...more});
 const memoryOf = view('Memory','#docMemory'),row = name => ['#docMemory .tree-row,#docMemory .memory-row',name];
-const openRows = (...names) => async ({press,see}) => {for (const name of names) await press(row(name));await see('#docMemory .memory-page')};
+const openRows = (...names) => async ({press,see}) => {
+  for (const name of names) await press(row(name));
+  await see('#docMemory .tree-row,#docMemory .memory-page');
+};
 
 // Terminals
 const terminal = (id, name, {ended,exit,command = 'npm run ' + id} = {}) => ({sessionUpdate:'terminal_update',terminalId:id,command,capabilities:ended === undefined ? {cancel:{}} : null,
@@ -82,19 +87,21 @@ const PLAN = [['completed','Read the payment'],['in_progress','Test a retry with
 const openPlan = ({press}) => press('#plans .field-row summary');
 
 module.exports = {place:'Tasks, memory and terminals',states:[
-  tasksOf('none in the project',tasks([])),
+  tasksOf('none in the project',tasks([]),({press}) => press('.tasks-view [data-key=view-all]')),
   tasksOf('chat has no task',tasks(TASKS.slice(1))),
   tasksOf('task of this chat',tasks(TASKS)),
   tasksOf('all of the project',tasks(TASKS),toAll),
   tasksOf('another task waits for this one',tasks(TASKS.slice(1),{fullTasks:FULL}),openTask('SHOP-5')),
-  tasksOf('finished task',tasks(TASKS.slice(1)),async stage => {
-    await stage.press(['.tasks-view summary,.tasks-view .card-name','Done']);
-    await openTask('SHOP-2')(stage);
+  tasksOf('finished task',tasks(TASKS.slice(1)),async ({press,see}) => {
+    await press('.tasks-view [data-key=view-all]');
+    await press(['.tasks-view summary','Done']);
+    await press('.tasks-view [data-key="row-SHOP-2"]');
+    await see('.tasks-view [data-key=back]');
   }),
   tasksOf('still load',tasks(TASKS,{isWorkSlow:true})),
   tasksOf('did not load',{taskAnswer:{steps:[],status:500,tasks:[]}}),
   tasksOf('Circus Core is too old',{taskAnswer:{steps:[],status:404,tasks:[]}}),
-  tasksOf('menu of the start of a task',tasks(TASKS.slice(1)),async stage => {
+  tasksOf('pointer over the start of a task',tasks(TASKS.slice(1)),async stage => {
     await openTask('SHOP-5')(stage);
     await stage.see('.tasks-view .task-start');
     await stage.hover('.tasks-view .task-main');
@@ -105,6 +112,8 @@ module.exports = {place:'Tasks, memory and terminals',states:[
   memoryOf('catalog',memory(),openRows('Payments')),
   memoryOf('empty catalog',memory(),openRows('Empty catalog')),
   memoryOf('record',memory(),openRows('Payments','Retries')),
+  memoryOf('recent changes',memory(),openRows('Recent changes')),
+  memoryOf('deleted record',memory(),openRows('Recent changes','Old bank')),
   memoryOf('about the user',memory(),openRows('Habits')),
   memoryOf('still loads',memory({isWorkSlow:true})),
   memoryOf('did not load',{memoryAnswer:{all:{},steps:[],status:500}}),

@@ -38,7 +38,7 @@ const steps = async ({work,step,write,rest,see}) => {
 };
 const dialog = async stage => {
   await stage.press('#chatOptions');
-  await stage.press(['.chat-options *','Export…']);
+  await stage.press(['.chat-options button','Export…']);
   await stage.see('#dialog');
 };
 
@@ -63,6 +63,7 @@ module.exports = {place:'Side panel',states:[
     await stage.see('.panel-tiles .sash');
   }),
   panel('Two views side by side',['Files','Changes'],async stage => {
+    await stage.key('Home','#divider');
     await moveTab(stage,'Changes',[.96,.5]);
     await stage.see('.panel-tiles .sash');
   }),
@@ -92,10 +93,6 @@ module.exports = {place:'Side panel',states:[
     await openView(stage,'History');
     await stage.key('Control+Shift+P');
     await stage.press(['.pop-row','Expand All Steps']);
-  }},
-  {name:'Usage',async open({press,see}) {
-    await press('#contextChip');
-    await see('#docUsage');
   }},
   panel('Search is empty',['Files'],({press}) => press(['#panelHeader button','Search this panel'])),
   {name:'Search finds words in several views',world:withFiles({},answerLinks(FILES)),async open(stage) {

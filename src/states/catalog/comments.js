@@ -62,6 +62,7 @@ module.exports = {place:'Comments and drawings',states:[
   code('Comment is open again',async stage => {
     await onLine(stage,5,'Why does it return here?');
     await onLine(stage,5);
+    await stage.press(act('comment'));
     await stage.see(field);
   }),
   code('Comments in the message',async stage => {
@@ -103,20 +104,16 @@ module.exports = {place:'Comments and drawings',states:[
     await stage.press('#docFiles .draw-view');
     await stage.see('#docFiles .picture-bar');
     await stage.press(tool('Box'));
-    await stage.drag('#docFiles .review-page',[[.05,.1],[.2,.15],[.6,.25]]);
+    await stage.drag('#docFiles .review-page',[[.1,.3],[.2,.35],[.6,.45]]);
     await stage.see(box);
   }),
   text('Tools for a drawing on a text',async stage => {
     await stage.press('#docFiles .draw-view');
     await stage.see('#docFiles .picture-bar');
   }),
-  fileState('Element of a web page is chosen','index.html',undefined,{sees:['h1','Fresh bread'],last:async stage => {
+  fileState('Element of a web page is chosen','index.html',undefined,{sees:'#docFiles iframe',last:async stage => {
+    await stage.pause(700);
     await stage.press('#docFiles .inspect');
-    await stage.hover(['h1','Fresh bread']);
-  }}),
-  fileState('Words of a web page','index.html',undefined,{sees:['h1','Fresh bread'],last:async stage => {
-    await stage.select(['h1','Fresh bread'],'Fresh');
-    await stage.see(box);
   }}),
   shop('Point of a picture',async stage => {
     await stage.drag(FRAME,[[.5,.5]]);

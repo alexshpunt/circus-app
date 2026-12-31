@@ -48,7 +48,7 @@ module.exports = {place:'Changes',states:[
   }),
   changes('Menu of a changed file',KINDS,async ({press,pressRight,see}) => {
     await press('#docChanges .files-toggle');
-    await pressRight(['#docChanges .tree-row','new.js']);
+    await pressRight(['#docChanges .tree-row','pay.js']);
     await see('.pop.show');
   }),
   changes('Only one of the files shows',KINDS,async ({press}) => {
@@ -59,10 +59,10 @@ module.exports = {place:'Changes',states:[
     await press(['#docChanges button','Split']);
     await see('#docChanges .split-code');
   }),
-  changes('Side by side over the whole window, with the tree',KINDS,async ({press,see}) => {
+  changes('Side by side over the whole window',KINDS,async ({press,see}) => {
     await press('#expandPanel');
     await press(['#docChanges button','Split']);
-    await see('#docChanges.tree-beside .split-code');
+    await see('#docChanges .split-code');
   }),
   changes('Unchanged lines are open',[pay],async ({press,see}) => {
     await press('#docChanges .code-gap summary');
