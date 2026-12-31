@@ -14,6 +14,7 @@ import {parseArgs} from 'node:util';
 import {assembleApp} from '../src/assemble.mjs';
 import {assembleStates} from '../src/states/assemble.mjs';
 import {createCoverage} from './lib/coverage.mjs';
+import {watchPage} from './lib/page-coverage.mjs';
 import {changesSince,drawing,isExcused,needsStates} from './lib/uncovered.mjs';
 
 const root = fileURLToPath(new URL('../',import.meta.url)),settings = root + '.local/checks.env';
@@ -29,6 +30,8 @@ const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf
 const html = assembleStates(read,assembleApp(read,undefined,0,{edition:'edition-prototype.js'}));
 const measures = values.missing || values.since || values.save,coverage = createCoverage();
 const LIMIT_MS = 60_000;
+// The page keeps the memory of its last states.
+const STATES_OF_PAGE = 5;
 
 /** Opens the states and collects which code ran. */
 async function openStates() {
@@ -53,33 +56,51 @@ async function openStates() {
   const count = queue.length,failed = [];
   if (values.shots) mkdirSync(values.shots,{recursive:true});
 
-  await Promise.all(Array.from({length:Number(values.jobs)},async () => {
-    for (let id; (id = queue.shift());) {
-      // A page for each state, as a crash of one must not stop the others.
-      const page = await newPage(),errors = [];
-      page.on('pageerror',({message,stack}) => errors.push(stack?.split('\n').slice(0,4).join('\n') ?? message));
-      page.on('console',message => message.type() === 'error' && errors.push(message.text()));
-      if (measures) await Promise.all([page.coverage.startJSCoverage({resetOnNavigation:false,reportAnonymousScripts:true}),page.coverage.startCSSCoverage({resetOnNavigation:false})]);
-      try {
-        await page.goto('https://runner.invalid/#' + id);
-        await page.waitForFunction(() => document.body.dataset.state !== 'opening',null,{timeout:LIMIT_MS});
-        const problem = await page.evaluate(() => document.getElementById('problem').textContent);
-        if (problem) errors.unshift(problem);
-        // The end of the last movement.
-        await page.waitForTimeout(250);
-        if (values.shots) await page.screenshot({path:join(values.shots,id.replaceAll('/','--') + '.png')});
-      } catch (error) {
-        errors.push(error.message);
+  /** A page for some states, one after the other, as the user opens them. show(id) gives the errors of the state. */
+  async function openPage() {
+    const page = await newPage();
+    let errors;
+    page.on('pageerror',({message,stack}) => errors.push(stack?.split('\n').slice(0,4).join('\n') ?? message));
+    page.on('console',message => message.type() === 'error' && errors.push(message.text()));
+    const watched = measures && await watchPage(page,coverage);
+    return {
+      async show(id) {
+        errors = [];
+        try {
+          // The page is there after its first state. Then only the end of the address changes.
+          await page.evaluate(() => {if (document.body) document.body.dataset.state = 'opening'});
+          await page.goto('https://runner.invalid/#' + id);
+          await page.waitForFunction(() => document.body.dataset.state !== 'opening',null,{timeout:LIMIT_MS});
+          const problem = await page.evaluate(() => document.getElementById('problem').textContent);
+          if (problem) errors.unshift(problem);
+          // The end of the last movement.
+          await page.waitForTimeout(250);
+          if (watched) await watched.takeStyles();
+          if (values.shots) await page.screenshot({path:join(values.shots,id.replaceAll('/','--') + '.png')});
+        } catch (error) {
+          errors.push(error.message);
+        }
+        return errors;
+      },
+      async close() {
+        if (watched) await watched.takeScripts();
+        await page.close();
       }
-      if (measures) {
-        coverage.addScripts(await page.coverage.stopJSCoverage());
-        coverage.addStyles(await page.coverage.stopCSSCoverage());
+    };
+  }
+  await Promise.all(Array.from({length:Number(values.jobs)},async () => {
+    while (queue.length) {
+      const page = await openPage();
+      for (let shown = 0,id; shown < STATES_OF_PAGE && (id = queue.shift()); shown++) {
+        const errors = await page.show(id);
+        if (!errors.length) continue;
+        failed.push(id);
+        // The page tells the problem of a state in the console too.
+        console.log(`FAIL ${id}\n  ${[...new Set(errors)].filter((error, index) => !index || !error.includes(errors[0])).join('\n  ')}`);
+        // What is broken in this page must not reach the next state.
+        break;
       }
       await page.close();
-      if (!errors.length) continue;
-      failed.push(id);
-      // The page tells the problem of a state in the console too.
-      console.log(`FAIL ${id}\n  ${[...new Set(errors)].filter((error, index) => !index || !error.includes(errors[0])).join('\n  ')}`);
     }
   }));
   await browser.close();
