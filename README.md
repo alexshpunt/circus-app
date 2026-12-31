@@ -11,11 +11,36 @@ Circus is a desktop window for coding agents. Choose a machine, a folder, an age
 - **[Creative Studio](https://github.com/alexshpunt/creative-studio)** shows the animations, 3D models, pictures and sounds that agents make as scripts.
 - **Extensions** can change everything in the window.
 
-> **This is early work.** Circus started as a prototype and still changes every day. It runs only on Windows with WSL, there is no ready build, and parts are missing. Do not rely on it for important work yet.
+> **This is early work.** Circus started as a prototype and still changes every day. It runs only on Windows, and [parts are missing](#what-is-missing). Do not rely on it for important work yet.
 
 ## Install
 
-Circus runs on Windows and starts the agents in WSL.
+Circus needs 64-bit Windows on an Intel or AMD processor. It needs no administrator and no WSL.
+
+1. Open PowerShell and run:
+
+   ```powershell
+   irm https://github.com/alexshpunt/circus-app/releases/latest/download/install.ps1 | iex
+   ```
+
+   This installs Circus and [Circus Core](https://github.com/alexshpunt/circus-core), and puts a shortcut on the desktop.
+2. Start Circus. Without an agent on the computer, a dialog offers Claude Code, Codex, Pi and OpenCode. Press **Install** next to one of them. Its own installer can ask you a question there.
+3. Log in. Claude Code and Codex have the button **Log in**. For Pi, run `pi` in a terminal and enter `/login`. For OpenCode, run `opencode auth login`.
+
+**Circus is not signed**, so Windows does not know who made it. If Smart App Control of Windows 11 is on, Windows blocks Circus. The command then says so and installs nothing. If Windows shows "Windows protected your PC", it warns about a program that it does not know. **More info** shows the name of the file and **Run anyway**.
+
+[The page of the releases](https://github.com/alexshpunt/circus-app/releases) tells how to go back to an older version.
+
+### What is missing
+
+- Creative Studio does not work without WSL.
+- The view of the changes needs [Git for Windows](https://git-scm.com/downloads/win).
+- There is no build for Windows on ARM, for macOS or for Linux.
+- We tested a whole chat without WSL with Pi and OpenCode. With Claude Code and Codex we tested the installation and the request for the login, but no answer yet.
+
+### With WSL
+
+If your projects and agents are in WSL, build Circus there. It then starts the agents in WSL.
 
 1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its command `hc` must be on the `PATH` of your login shell.
 
@@ -63,13 +88,13 @@ The start screen lists this computer and the machines of `hc machine ls`. Choose
 
 ### Updates
 
-Circus looks for a new version of `main` every minute, and Circus Dev sees each new commit of its checkout. A commit that changes only the interface shows at once. Another commit gets a new build, and then a button appears in the title bar.
+Circus from a release looks for a new one at its start and then each hour. A release comes at most once a night. A Circus that you built looks for a new version of `main` every minute, and Circus Dev sees each new commit of its checkout. A commit that changes only the interface shows at once. Another commit gets a new build, and then a button appears in the title bar.
 
 - **Click the button** to restart into the new version. If the restart loses something, such as the files of a draft, Circus asks first. The agents work on.
 - **Without a click**, Circus installs the update after a pause of 10 seconds, if only one window is open and nothing is lost. Otherwise it installs at the next start.
 - **Settings → Updates** shows the versions and the last error.
 
-If the new version does not start, the previous one comes back. Circus is in `%LOCALAPPDATA%\CircusStable` and Circus Dev in `%LOCALAPPDATA%\Circus`. Next to each folder is one with the packages, such as `CircusStable.feed`. The log of the last build is `~/.cache/circus/publish-CircusStable.log` or `publish-Circus.log`.
+If the new version does not start, the previous one comes back. Circus from a release is in `%LOCALAPPDATA%\Programs\Circus`. A Circus that you built is in `%LOCALAPPDATA%\CircusStable`, and Circus Dev in `%LOCALAPPDATA%\Circus`. Next to each of these two folders is one with the packages, such as `CircusStable.feed`. The log of the last build is `~/.cache/circus/publish-CircusStable.log` or `publish-Circus.log`.
 
 When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminals survive this.
 
