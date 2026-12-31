@@ -131,7 +131,7 @@ async function checkSidebar({page,app}) {
 async function checkSplit({page,app}) {
   const row = name => page.locator('#tree .row.topic').filter({has:page.getByText(name,{exact:true})}).locator('.name');
   const frames = page.locator('iframe:visible'),strips = page.locator('.chat-strip:visible');
-  const names = await page.locator('#tree .row.topic:has(.harness) .name').allTextContents();
+  const names = await page.locator('#tree .row.topic:has(.harness):not(#clowns *) .name').allTextContents();
   await row(names[2]).click();
   await page.locator('.chat-tab.current',{hasText:names[2]}).waitFor();
   const from = await row(names[1]).boundingBox(),area = await page.locator('.panes').boundingBox();

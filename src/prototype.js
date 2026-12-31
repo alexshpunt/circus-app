@@ -156,7 +156,7 @@ function showClownGreeting(){
   if(!watchesClown){watchesClown=true;window.addEventListener('pagehide',clowns.watch(()=>{if(home)showClownGreeting()}))}
   const greeting=clowns.greeting(projects.id());
   if(!greeting)return;
-  document.querySelector('.hello .greet').textContent=`Hi! I am ${greeting.name}.`;
+  document.querySelector('.hello .greet').textContent=`Hi! I am ${cfg.title||greeting.name}.`;
   $('clownWords').textContent=greeting.text;
 }
 function markHome(){
@@ -468,6 +468,7 @@ async function resetName(){
 }
 function keepName(){
   renderCaption();
+  if(home&&st.clown)showClownGreeting();
   save();
   host.changed(window);
 }

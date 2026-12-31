@@ -18,6 +18,10 @@ async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),clowns = tree.locator('#clowns'),dialog = tree.locator('dialog'),menu = app.locator('.sidebar-menu.show');
   const rowNamed = name => clowns.locator('.row').filter({has:page.locator('.name').getByText(name,{exact:true})});
   await tree.waitFor();
+  // The guide would take the room of the runs below the clown.
+  await rowNamed('Ringmaster').click({button:'right'});
+  await menu.getByRole('menuitem',{name:'Archive',exact:true}).click();
+  await clowns.waitFor({state:'hidden'});
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('Pip');
   await dialog.locator('#new-task').fill('Look after my shop');
