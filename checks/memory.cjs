@@ -6,6 +6,7 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {openView} = require('./lib/panel.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
+const {projectRow} = require('./lib/projects.cjs');
 const uneven = require('./lib/gaps.cjs');
 
 const PROTOTYPE = pathToFileURL('prototype.html').href + '#projects';
@@ -190,6 +191,24 @@ async function checkPermission(page) {
   await row('Personal').filter({hasText:'Not for this chat'}).waitFor();
 }
 
+/** A clown works for all projects, and its tab tells which of them are private. */
+async function checkClown(page) {
+  const {app,content,row,title} = partsOf(page),tree = app.locator('#projects');
+  await projectRow(tree,'Product launch').click({button:'right'});
+  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Private/}).click();
+  await tree.getByRole('button',{name:'New clown',exact:true}).click();
+  await tree.locator('dialog #new-name').fill('Pip');
+  await tree.locator('dialog #new-task').fill('Look after my notes');
+  await tree.locator('dialog').getByRole('button',{name:'Create'}).click();
+  await app.locator('#chat').getByText('Look after my notes').waitFor();
+  await openView(app,'Memory');
+  await row('Kitchen').filter({hasNotText:'Private'}).waitFor();
+  // It is inside the private one.
+  await row('Development').filter({hasText:'Private'}).click();
+  await title('Development').waitFor();
+  await content.getByText('This project is private').waitFor();
+}
+
 /** The app: no records, a clown with a part of its own, a core that is too old and one with a fault. */
 async function checkApp(page) {
   const {app,tab,content,tree,title,row,lead} = partsOf(page);
@@ -232,7 +251,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkPermission,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

@@ -710,7 +710,9 @@ if(panels&&(cfg.synthetic||real)){
     for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
     return found;
   };
-  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:false});
+  // A private project makes all projects inside it private.
+  const isPrivate=place=>!!place&&(!!place.private||isPrivate(place.parent));
+  const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:isPrivate(place)});
   const alone=()=>settingsSource.settings()?.personal_memory_without_project;
   const access={
     here(){
@@ -738,9 +740,8 @@ if(panels&&(cfg.synthetic||real)){
       return {key:machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
     },
     chat(){
-      const own=around();
       return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,
-        projects:own.map((place,at)=>({...describe(place),isPrivate:own.slice(at).some(place=>place.private)})),
+        projects:around().map(describe),
         allProjects:()=>projects()?.personalMemory.all().map(({project})=>describe(project))??[],clownIcon:id=>projects()?.clownIcon(id)};
     },
     isHidden:()=>!!window.frameElement?.hidden
