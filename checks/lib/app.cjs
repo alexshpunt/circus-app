@@ -14,4 +14,12 @@ function appOf(page) {
   return new Proxy(chat,{get: (frame,name) => parts[name] ?? (typeof frame[name] === 'function' ? frame[name].bind(frame) : frame[name])});
 }
 
-module.exports = {appOf};
+/** The guide is in each new list. A check of a list without clowns puts it away first. */
+async function putGuideAway(app) {
+  const clowns = app.locator('#clowns');
+  await clowns.locator('.children .row').filter({hasText:'Ringmaster'}).click({button:'right'});
+  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Archive',exact:true}).click();
+  await clowns.waitFor({state:'hidden'});
+}
+
+module.exports = {appOf,putGuideAway};

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 
 const errors = [];
 async function shot(page, name) {
@@ -19,9 +19,7 @@ async function check(page) {
   const rowNamed = name => clowns.locator('.row').filter({has:page.locator('.name').getByText(name,{exact:true})});
   await tree.waitFor();
   // The guide would take the room of the runs below the clown.
-  await rowNamed('Ringmaster').click({button:'right'});
-  await menu.getByRole('menuitem',{name:'Archive',exact:true}).click();
-  await clowns.waitFor({state:'hidden'});
+  await putGuideAway(app);
   await tree.getByRole('button',{name:'New clown',exact:true}).click();
   await dialog.locator('#new-name').fill('Pip');
   await dialog.locator('#new-task').fill('Look after my shop');

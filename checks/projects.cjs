@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,putGuideAway} = require('./lib/app.cjs');
 const {projectRow,chooseIn} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 const {followOperations,checkOperations} = require('./lib/operations.cjs');
@@ -35,6 +35,7 @@ async function check(browser, native) {
     } else await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await tree.waitFor();
     await followOperations(page);
+    await putGuideAway(app);
     const bar = at('#titlebar');
     const toggle = at('#sidebarToggle');
     const edge = tree.getByRole('separator',{name:'Sidebar width'});
@@ -93,7 +94,7 @@ async function check(browser, native) {
     await tree.waitFor({state:'hidden'});
     await toggle.click();
     const head = tree.locator('.sidebar-head');
-    assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New project','New chat']);
+    assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New clown','New project','New chat']);
     const actions = [head,tree.locator('.group').first(),row('Website').locator('..')];
     for (const container of actions) {
       const buttons = container.locator('.icon-button:visible');

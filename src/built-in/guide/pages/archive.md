@@ -3,11 +3,11 @@
 
 Put finished chats away, bring them back, and delete a chat for good.
 
-**Archive** in the menu of a chat stops the agent and moves the chat into the archive of its project. A chat that rests also has a cross in its row, which does the same. A press on a chat in the archive brings it back, and its next message wakes the agent.
+**Archive** in the menu of a chat stops the agent and moves the chat into the archive of its project. A chat that rests also has a cross in its row, which does the same. The archive is the row **Archive** at the end of the project in the sidebar. A press on a chat in it brings the chat back, and its next message wakes the agent.
 
 **Settings → Archive** turns the archive off. Then the cross and the menu delete the chat.
 
-A deleted chat leaves the sidebar, but its history stays. **Settings → History** lists the deleted chats:
+**Delete** is in the menu of a chat in both cases. A deleted chat leaves the sidebar, but its history stays. **Settings → History** lists the deleted chats:
 
 - **Open** shows the chat without a start of its agent.
 - **Restore** brings it back to the sidebar.

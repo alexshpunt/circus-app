@@ -87,6 +87,7 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await dialog.getByRole('button',{name:'Bring Back'}).click();
   await named('Bob').waitFor();
   await app.getByRole('heading',{name:'Hi! I am Bob.'}).waitFor();
+  await panel.locator('.history').hover();
   await create.click();
   assert.equal(await dialog.getByRole('button',{name:'Bring Back'}).count(),0);
   await page.keyboard.press('Escape');
