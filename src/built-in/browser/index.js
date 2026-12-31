@@ -7,7 +7,7 @@ module.exports = function startBrowser(circus) {
   let openPasswords;
   if (passwords) {
     circus.addStyles(require('./password-styles'));
-    openPasswords = circus.addSettings(require('./password-settings')({source:passwords,menu:kit.menu,esc:kit.esc})).open;
+    openPasswords = circus.addSettings(require('./password-settings')({source:passwords,menu:kit.menu,esc:kit.esc,settingsStep:kit.settingsStep})).open;
   }
   // The Windows app shows real pages. Everywhere else the browser draws a few of its own.
   if (circus.webPages) require('./site')(circus,{openPasswords});

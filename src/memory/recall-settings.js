@@ -12,7 +12,7 @@ const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your l
  * ask(): the function of the memory of this machine, see memory/client.js, or nothing before Circus Core is there.
  * settings(), turn(isOn): the switch, which keeps the model.
  */
-module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
+module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settingsStep}) {
   const box = create('div',{className:'memory-recall'});
   box.innerHTML = `<h3>Records with each message</h3>
     <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries. Messages between agents bring none: agents search with hc memory.</p>
@@ -26,7 +26,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
     <p class="settings-error" role="alert"></p>`;
   const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]'),power = find('.settings-switch');
   // What the machine told last, what the user waits for, and the service in the form.
-  let told,choosing,edited,isAsking = false,nextLook;
+  let told,choosing,finish,edited,isAsking = false,nextLook;
   const say = text => {find('.settings-error').textContent = text};
   const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? told.chosen : choosing));
 
@@ -96,6 +96,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
     }
   }
   function openForm(model) {
+    finish = settingsStep(box,`Key for ${model.by}`,closeForm);
     edited = model;
     form.hidden = false;
     form.innerHTML = `<label class="settings-field"><span>Key for ${esc(model.by)}</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${model.isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
@@ -113,6 +114,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
     say('');
     draw();
     pick.focus();
+    finish();
   }
   form.onclick = ({target}) => {if (target.closest('[data-cancel]')) closeForm()};
   form.onsubmit = async event => {
@@ -124,6 +126,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop}) {
     save.disabled = field.readOnly = true;
     save.textContent = 'Checking…';
     const works = await choose(edited.id,key);
+    if (!form.contains(field)) return;
     if (works) return closeForm();
     save.disabled = field.readOnly = false;
     save.textContent = 'Save';

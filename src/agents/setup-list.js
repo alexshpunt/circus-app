@@ -52,8 +52,9 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     const {value} = active ?? {},typed = had && active.matches('input') ? value : undefined;
     place.innerHTML = place.shown = html;
     if (!had) return;
-    const next = typed !== undefined ? place.querySelector('input') : place.querySelector(`[data-setup="${setup}"][data-agent="${agent}"]`) ?? place.querySelector(`[data-agent="${agent}"]`);
-    if (typed) next.value = typed;
+    const field = place.querySelector('input');
+    if (typed && field) field.value = typed;
+    const next = field ?? place.querySelector(`[data-setup="${setup}"][data-agent="${agent}"]`) ?? place.querySelector('[data-agent]');
     next?.focus({preventScroll:true});
   }
   const rowOf = id => rows.querySelector(`[data-row="${id}"]`);

@@ -65,17 +65,28 @@ section('navigation','Navigation','The window frame, the sidebar and the side pa
     return `<nav class="finding" style="width:300px;max-width:100%;height:auto;border:1px solid var(--rule);border-radius:6px;overflow:hidden"><div id="found"><div class="entry project" ${sidebar.projectStyle(sidebar.projectAppearance({appearance:{icon:'Planet',color:'Violet'}}))}><div class="row group plain">${sidebar.projectIcon(sidebar.projectAppearance({appearance:{icon:'Planet',color:'Violet'}}))}<span class="name">Product launch</span></div><div class="children">${
       found('Pricing page','codex','',quote('Agent','The <mark>trial</mark> buttons show the next step.')+quote('You','How long is the <mark>trial</mark>?')+'<button class="rest">3 more in this chat</button>')+found('Old prices','claude','Archive',quote('Step','grep <mark>trial</mark> prices.md'))}</div></div><div class="empty">This computer was not searched: The disk is full. <button class="again">Try again</button></div></div></nav>`;
   }},
-  {id:'breadcrumbs',name:'Breadcrumbs',note:'What a chat or a page belongs to, the outermost first. A press on a name goes there. The icon of Fork says that the next one is a copy. Without room the names get shorter, and then they go into the list behind the dots.',html:()=>row(
-    state('Helper','<div data-way="helper"></div>'),state('Copy','<div data-way="copy"></div>'),state('A place in Memory','<div data-way="memory"></div>'),state('Little room','<div data-way="narrow" style="width:90px"></div>')),
+  {id:'breadcrumbs',name:'Breadcrumbs',note:'What a chat or a page belongs to, the outermost first. Each one is a button with the icon of its kind, and a press goes there. The icon of Fork says that the next one is a copy. Without room the names get shorter, then the outermost ones show only their icon, and at last they go into the list behind the dots. The folders of a file have no icon.',html:()=>row(
+    state('Helper','<div data-way="helper"></div>'),state('Copy','<div data-way="copy"></div>'),state('A place in Memory','<div data-way="memory"></div>'),state('Folders of a file','<div data-way="folders"></div>'),state('Little room','<div data-way="icons" style="width:200px"></div>'),state('Hardly any room','<div data-way="narrow" style="width:130px"></div>')),
     setup:root=>{
-      const open=()=>{},ways={helper:[{name:'Backend'},{name:'Retry tests'}],copy:[{name:'Payments',copy:'Copy of Payments'}],memory:[{name:'Development'},{name:'Pricing'}],narrow:[{name:'Backend'},{name:'Retry tests'},{name:'Payment logs'}]};
+      const open=()=>{},levels=[{name:'Backend',icon:harness('claude')},{name:'Retry tests',icon:harness('codex')},{name:'Payment logs',icon:harness('pi')}];
+      const ways={helper:levels.slice(0,2),copy:[{name:'Payments',icon:harness('codex'),copy:'Copy of Payments'}],memory:[{name:'Development',icon:chatIcon('Code block')},{name:'Pricing',icon:composerIcon('folder')}],
+        folders:[{name:'api'},{name:'src'},{name:'payments'}],icons:levels,narrow:levels};
       for(const box of root.querySelectorAll('[data-way]')){
-        const kind=box.dataset.way,way=require('breadcrumbs').createBreadcrumbs({Pop:{open(){}},leads:kind!=='memory'});
+        const kind=box.dataset.way,way=require('breadcrumbs').createBreadcrumbs({Pop:{open(){}},leads:!['memory','folders'].includes(kind)});
         way.show(ways[kind].map(part=>({title:'Open '+part.name,open,...part})));
         box.append(way.element);
-        way.fit();
+        // The samples get their size after they are drawn.
+        new ResizeObserver(()=>way.fit()).observe(box);
       }
     }},
+  {id:'task-levels',name:'Epic and milestone',note:'A row of the tab Tasks that has others in it. The bar has two parts: what is done is dark, and what is in work is light. A small bar has only the first part. The arrow is a button of its own next to the row, because a press on the row opens the page.',html:()=>{
+    const {progressBar}=require('tasks/progress'),icon=composerIcon;
+    const row=(look,name,note,extra='')=>`<button type="button" class="view-row" title="${name}">${icon(look)}<span>${name}</span><small${extra?' class="has-epic"':''}>${extra}<span>${note}</span></small></button>`;
+    return `<div class="tasks-view" style="position:static;width:420px;max-width:100%"><div class="tasks-page" style="display:grid;gap:4px;padding:0">
+      <button type="button" class="view-row milestone-row" title="Open the milestone Checkout 2.4">${icon('flag')}<span class="milestone-name">Checkout 2.4</span><small>Due Jan 12</small><span class="milestone-words">A customer pays once and always sees what happened to the payment</span><span class="milestone-count">${progressBar({tasks:[28,48],working:3})}<span>28 of 48 done</span><span>3 in progress</span></span></button>
+      <div class="epic"><div class="epic-line">${row('priority2','Payments survive a bad connection','4 of 9',icon('epic')+progressBar({parts:[4,9]}))}<button type="button" class="epic-fold" aria-expanded="true" title="Hide the tasks" aria-label="Hide the tasks">${chevron()}</button></div>
+      <div class="epic-parts">${row('stepNow','A retry never charges a card twice','4 of 6')+row('stepNext','Remove the old queue of payments','')}</div></div></div></div>`;
+  },setup:root=>root.querySelector('.epic-fold').addEventListener('click',({currentTarget:fold})=>{const parts=root.querySelector('.epic-parts');parts.hidden=!parts.hidden;fold.setAttribute('aria-expanded',!parts.hidden)})},
   {id:'chat-card',name:'Chat in the sidebar',sheet:'sidebar',note:'Hover shows the cross: one press stops the agent and sends the chat to the archive of its project.',html:()=>nav(chat('Agent icon','claude')+chat('Own icon and color','pi',{look:'Lightbulb',tint:projectColors.Amber})+chat('Current chat','codex',{current:true})+chat('A long name that does not fit into the row of the sidebar','antigravity'))},
   {id:'chat-states',name:'States of an agent',sheet:'sidebar',note:'The card itself shows the state, with no marks next to it. Warm light calls you and blinks softly until you act. Red tells of a failure, blinks three times and stays lit. Green tells that the agent finished its task. A working icon performs, one that waits for you jumps with pauses, a silent one stands still and leans, a sleeping one is gray. A word appears only when you have to know something. Hover repeats every state in words.',html:()=>nav(
     chat('Working','codex',{state:'working'})+chat('Working too','pi',{state:'working'})+chat('Asks something','claude',{state:'needs'})+chat('Stopped with an error','claude',{state:'failed'})

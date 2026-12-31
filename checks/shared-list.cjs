@@ -8,7 +8,9 @@ const {projectRow,chooseIn} = require('./lib/projects.cjs');
 
 const LIMIT_MS = 15000;
 const rowsIn = page => page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows()
-  .map(({kind,parent,fields:{name,archived,harness}}) => ({kind,name,inside:!!parent,archived:!!archived,harness})));
+  .map(({kind,parent,fields:{name,archived,harness,clown}}) => ({kind,name,inside:!!parent,archived:!!archived,harness,isClown:!!clown})));
+// Circus Core has a clown from the start, which is a chat with Pi too.
+const isPiChat = ({kind,harness,isClown}) => kind === 'chat' && harness === 'pi' && !isClown;
 const projects = page => page.locator('#projects');
 /** Waits until the value of read() is the wanted one. */
 async function becomes(read, wanted, what) {
@@ -143,7 +145,7 @@ const askMugs = async ({chat,model,page}) => {
   await chat.answered('There are twelve mugs.');
   await becomes(async () => (await listOf({page})).rows.some(({fields}) => fields.session && fields.name === 'How many mugs?'),true,'the row in Core');
 };
-const chatNames = async window => (await rowsIn(window.page)).filter(({kind,harness}) => kind === 'chat' && harness === 'pi').map(({name,archived}) => name + (archived ? ' (archived)' : ''));
+const chatNames = async window => (await rowsIn(window.page)).filter(isPiChat).map(({name,archived}) => name + (archived ? ' (archived)' : ''));
 const hasMugs = ({app}) => app.locator('#chat .reply',{hasText:'There are twelve mugs.'}).waitFor();
 const newChat = window => projects(window.page).getByRole('button',{name:'New chat',exact:true}).first();
 
@@ -242,7 +244,7 @@ const scenarios = {
     await becomes(() => chatNames(next),[name + ' (archived)'],'the archived chat');
     assert.equal(await next.app.locator('#chat .reply').count(),0,'the archived chat is on the screen');
     // A chat of the archive can be deleted for good.
-    const {id} = await next.page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.harness === 'pi'));
+    const {id} = await next.page.evaluate(() => [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.session && fields.archived));
     await next.page.evaluate(id => runner.agents.on().list({method:'POST',path:'/list/changes',body:{id:crypto.randomUUID(),window:'check',name:'Delete',changes:[{op:'remove',id}]}}),id);
     await becomes(() => chatNames(next),[],'the end of the chat');
     await next.close();
@@ -265,8 +267,8 @@ const scenarios = {
     await chat.answered('There are twelve mugs.');
     const other = await circus.openApp();
     const rows = await isSame(circus,other);
-    assert.equal(rows.filter(({harness}) => harness === 'pi').length,1,JSON.stringify(rows));
-    const {name} = rows.find(({harness}) => harness === 'pi');
+    assert.equal(rows.filter(isPiChat).length,1,JSON.stringify(rows));
+    const {name} = rows.find(isPiChat);
     await select(other,name);
     await other.app.locator('#chat .reply',{hasText:'There are twelve mugs.'}).waitFor();
 

@@ -22,9 +22,9 @@ exports.create=({place,back,header,name,Pop,toast})=>{
   for(const element of [header,name])observer.observe(element);
   return ()=>{
     const owner=projects()?.ownerOf(),origins=projects()?.origins()??[];
-    crumbs.show(origins.map(({chat,isCopied,open},at)=>{
+    crumbs.show(origins.map(({chat,icon,isCopied,open},at)=>{
       const isNext=at===origins.length-1;
-      return {name:chat.name,open,copy:isCopied?'Copy of '+chat.name:'',
+      return {name:chat.name,icon,open,copy:isCopied?'Copy of '+chat.name:'',
         title:`Open ${chat.name}${!isNext?'':isCopied?', the source of this copy':projects().isRun()?', the clown of this routine':', the owner of this helper'}`};
     }));
     crumbs.fit();
@@ -34,7 +34,7 @@ exports.create=({place,back,header,name,Pop,toast})=>{
 };
 const css=`
 /* The name of the chat keeps its room, so the names before it are cut first. */
-#chatOrigin {flex-shrink:1000;margin-left:-7px}
+#chatOrigin {flex-shrink:1000;margin-left:-5px}
 #chatOrigin.is-folded {flex-shrink:0}
 #chatOrigin:not([hidden])+#paneTitle {margin-left:-2px}
 .tabbed #chatOrigin:not([hidden])+#paneTitle {flex:1 1 var(--chats-width,0)}

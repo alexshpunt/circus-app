@@ -78,9 +78,10 @@ function closeList() {
   if (hadFocus && !pageRows) focusItem(state.selected);
 }
 /** Closes what the sidebar shows over the tree. */
-function closeSections() {
+function closeSections(exit = false) {
   if (openList && !pageRows) closeList();
-  else chat().demo.pages.close();
+  else if (exit) chat().demo.pages.close();
+  else chat().demo.pages.back();
 }
 function chooseSection(id) {
   if (pageRows) return chat().demo.pages.choose(id);
@@ -93,6 +94,7 @@ function showSections(page) {
   const isNew = page && nav.getAttribute('aria-label') !== page.title;
   nav.classList.toggle('on-page',!!page);
   nav.setAttribute('aria-label',page ? page.title : 'Projects and chats');
+  $('.back').title = page?.backTitle ?? 'Back to the chats (Esc)';
   takeField(page);
   shownPage = page && filterRows(page);
   if (!page) return;

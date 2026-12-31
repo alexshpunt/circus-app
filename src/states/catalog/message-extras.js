@@ -50,9 +50,22 @@ const edits = (name, last, more) => ({name,...more,async open(stage) {
   await stage.see('.message-edit textarea');
   await last?.(stage);
 }});
+/** An agent changed a setting with `hc settings`, because the user asked for it. */
+const setting = (name, last, own = {}) => ({name:'Setting changed by the agent' + name,world:{host:own},async open(stage) {
+  await stage.see('#chat .turn');
+  await stage.pause(500);
+  stage.host.addEntry('retry','settings-request',{id:'s1',action:'set',name:'archive',value:'off'});
+  await stage.see(['#chat .setting-change','Setting changed']);
+  await last?.(stage);
+}});
 const LONG = 'Check each order of the last week and tell me which one was paid twice.';
 
 module.exports = {place:'Files, emoji and offers',states:[
+  setting(''),
+  setting(', then taken back',async ({press,see}) => {
+    await press(['#chat .setting-change button','Undo']);
+    await see(['#chat .setting-change','Change undone']);
+  }),
   attached('Picture is attached',[picture('chart.png')]),
   attached('Files of all kinds are attached',[picture('chart.png'),['plan.md','text/markdown','# Plan'],['orders 2026-12 (2).zip','application/zip',new Uint8Array(90_000)],['bell.wav','audio/wav',require('sound').tone()]],({type}) => type('#input','Look at these')),
   attached('More files than fit',Array.from({length:14},(_, index) => index % 2 ? ['a-long-name-of-a-file-' + index + '.csv','text/csv','a,b'] : picture(index + '.png'))),

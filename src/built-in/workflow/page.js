@@ -10,7 +10,7 @@ module.exports = function createPage(circus) {
       <div class="settings-actions"><button class="mainbtn" data-do="add" title="Describe a kind of helper">New profile</button></div></div>`;
   const find = query => box.querySelector(query),rows = find('ul'),note = find('[data-note]'),add = find('[data-do=add]');
   // The name of the profile in the form, null for a new one, and undefined while the list shows.
-  let edited,shown = '';
+  let edited,finish,shown = '';
   const editor = createEditor(circus,{leave:() => closeEditor(edited),isTaken,save});
   box.append(editor.form);
 
@@ -42,6 +42,7 @@ module.exports = function createPage(circus) {
     rows.hidden = !next;
   }
   function openEditor(profile) {
+    finish = circus.kit.settingsStep(box,profile ? `Edit ${profile.name}` : 'New profile',editor.cancel);
     edited = profile?.name ?? null;
     paint();
     editor.open(profile);
@@ -50,6 +51,7 @@ module.exports = function createPage(circus) {
     edited = undefined;
     say('');
     paint();
+    finish();
     focusOn('edit',name ? placeOf(name) : -1);
   }
   const focusOn = (action, index) => (rows.querySelector(`[data-${action}="${index}"]`) ?? add).focus();

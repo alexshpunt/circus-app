@@ -39,6 +39,15 @@ module.exports = {place:'Comments and drawings',states:[
     await stage.press(act('comment'));
     await stage.type(field,'Why does it return here?');
   }),
+  code('Comment cannot go, no connection',async stage => {
+    // The page and the frame of the chat each have a navigator.
+    for (const view of [window,...[...document.querySelectorAll('iframe')].map(frame => frame.contentWindow)]) Object.defineProperty(view.navigator,'onLine',{get:() => false,configurable:true});
+    await onLine(stage,5);
+    await stage.press(act('comment'));
+    await stage.type(field,'Why does it return here?');
+    await stage.key('Control+Enter',field);
+    await stage.see([box,'No connection']);
+  }),
   code('Very long comment is written',async stage => {
     await onLine(stage,5);
     await stage.press(act('comment'));

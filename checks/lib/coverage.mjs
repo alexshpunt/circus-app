@@ -47,7 +47,7 @@ export function createCoverage() {
      * @param {string} source The text of the file.
      */
     missing(source) {
-      const lines = source.split('\n'),found = [...texts.values()].filter(entry => holds(entry,lines)).map(entry => ({...entry,places:placesOf(lines,entry.text)})).filter(({places}) => places);
+      const lines = source.split('\n'),found = [...texts.values()].filter(entry => holds(entry,lines)).map(entry => ({...entry,places:placesOf(lines,entry)})).filter(({places}) => places);
       if (!found.length) return;
       return lines.flatMap((line, index) => {
         const here = found.filter(({places}) => places[index] >= 0),styles = here.filter(({isStyle}) => isStyle);
@@ -94,17 +94,17 @@ const isCode = line => line.trim() && !/^\s*(?:\/\/|\/?\*)/.test(line);
  * Where each line of the file begins in the text, or -1. undefined when the file is not there. A page can also hold a file in
  * a string, with \n and not with an end of the line. Such a copy runs in another page.
  */
-function placesOf(lines, code) {
-  const text = code + '\n';
+function placesOf(lines, entry) {
+  // Once for each text, because some have megabytes.
+  const text = entry.withEnd ??= entry.text + '\n';
   const known = lines.flatMap((line, index) => isCode(line) && line.trim().length > 12 ? [index] : []),count = lines.filter(isCode).length;
   let best;
   // Two lines together are in few other files. A page can have only a part of a file, such as its style sheet.
   for (let first = 0; first < Math.min(known.length,60) && (!best || best.found < count / 2); first++) {
+    if (!entry.lines.has(lines[known[first]])) continue;
     const [line,next] = known.slice(first,first + 2).map(index => lines[index] + '\n');
     for (let from = text.indexOf(line); from >= 0; from = text.indexOf(line,from + 1)) {
-      const then = next === undefined ? from : text.indexOf(next,from);
-      if (then < 0) break;
-      if (then - from > 4000) continue;
+      if (next !== undefined && !text.slice(from,from + 4000 + next.length).includes(next)) continue;
       const own = follow(lines,text,known[first],from);
       if (!best || own.found > best.found) best = own;
     }
@@ -117,9 +117,13 @@ function follow(lines, text, first, start) {
   let last = start,found = 0;
   for (let index = first; index < lines.length; index++) {
     if (!isCode(lines[index])) continue;
-    const place = text.indexOf(lines[index] + '\n',last);
+    const line = lines[index] + '\n';
+    // Not in the whole text: it has megabytes, and most lines that are not near are not there at all.
+    let place = text.slice(last,last + 4000 + line.length).indexOf(line);
+    if (place >= 0) place += last;
     // The build puts another text in the place of a line such as /*SLOT*/.
-    if (place < 0 || place - last > 4000 && !/\/\*[A-Z_]+\*\//.test(lines.slice(Math.max(0,index - 6),index).join())) continue;
+    else if (/\/\*[A-Z_]+\*\//.test(lines.slice(Math.max(0,index - 6),index).join())) place = text.indexOf(line,last);
+    if (place < 0) continue;
     places[index] = place;
     last = place + lines[index].length;
     found++;

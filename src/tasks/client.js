@@ -9,7 +9,7 @@ const OPEN = ['working','next','backlog'],GATHER_MS = 100,READERS = 6,TRIES = 8,
  */
 module.exports = function createTaskClient({ask,watch,addressOf}) {
   const listeners = new Set(),texts = new Map(),reading = new Map(),queue = [];
-  let tasks = [],byNumber = new Map(),state = 'waiting',error = '',running = 0,round = 0,timer;
+  let tasks = [],milestones,byNumber = new Map(),state = 'waiting',error = '',running = 0,round = 0,timer;
   const tell = () => {for (const listener of [...listeners]) listener()};
 
   async function request(path, body) {
@@ -20,16 +20,17 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
   async function read() {
     const mine = ++round;
     try {
-      const {tasks:found} = await request('/tasks');
+      const {tasks:found,milestones:levels} = await request('/tasks');
       if (mine !== round) return;
       tasks = found;
+      milestones = levels;
       byNumber = new Map(tasks.map(task => [task.number,task]));
       for (const number of texts.keys()) if (!byNumber.has(number)) texts.delete(number);
       [state,error] = ['here',''];
     } catch (fault) {
       if (mine !== round) return;
       // A Circus Core from before the tasks. It becomes newer while the window is open.
-      if (fault.status === 404) [tasks,byNumber,state,error] = [[],new Map(),'old',''];
+      if (fault.status === 404) [tasks,milestones,byNumber,state,error] = [[],undefined,new Map(),'old',''];
       else [state,error] = [state === 'here' ? 'here' : 'failed',fault.message];
     }
     tell();
@@ -87,6 +88,10 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
     state:() => state,
     error:() => error,
     all:() => tasks,
+    /** In the order of the user. */
+    milestones:() => milestones ?? [],
+    /** An older Circus Core has only the name of a milestone in a task. */
+    hasMilestones:() => !!milestones,
     get:number => byNumber.get(number),
     /** The texts, steps, links and log, or those from before the last change. */
     full:number => texts.get(number),
