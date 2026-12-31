@@ -138,12 +138,12 @@ async function checkStill(browser) {
   const looks = await figure.evaluate(async view => {
     const seen = new Set();
     for (let i = 0; i < 30; i++) {
-      seen.add(view.dataset.pose + view.querySelector('.head').getAttribute('transform'));
+      seen.add(view.dataset.pose + ' ' + view.querySelector('.head').getAttribute('transform'));
       await new Promise(requestAnimationFrame);
     }
-    return seen.size;
+    return [...seen];
   });
-  assert.ok(looks <= 2,'one picture for each state');
+  assert.equal(looks.length,new Set(looks.map(look => look.split(' ')[0])).size,'one picture for each state: ' + looks.join(' | '));
   await page.close();
 }
 
