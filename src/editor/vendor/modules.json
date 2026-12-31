@@ -813,6 +813,9 @@
   "files/tree-place": [
     "../../files/tree-place.js"
   ],
+  "files/filters": [
+    "../../files/filters.js"
+  ],
   "files/apps": [
     "../../files/apps.js"
   ],
@@ -872,6 +875,9 @@
   ],
   "files/samples/docx": [
     "../../files/samples/docx.js"
+  ],
+  "files/samples/scripts": [
+    "../../files/samples/scripts.js"
   ],
   "files/samples/pptx": [
     "../../files/samples/pptx.js"

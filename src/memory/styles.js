@@ -3,7 +3,7 @@ module.exports = `
 .memory-tab {outline:none;flex-direction:column;min-height:0}
 .memory-tab:not([hidden]) {display:flex}
 .memory-tab [hidden][hidden] {display:none}
-.memory-tab .files-toggle>.ico {flex:none}
+.memory-tab .files-toggle {margin-left:auto}
 .memory-tab .memory-page {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;box-sizing:border-box;height:100%;padding:12px;overflow:auto;outline:none}
 .memory-tab .memory-page:focus-visible {box-shadow:inset 0 0 0 2px var(--accent)}
 .memory-tab .memory-row,.memory-tab .memory-row *,.memory-tab small {font:var(--font-body)}
