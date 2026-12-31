@@ -160,6 +160,20 @@ const full = brief => ({...brief,description:'Text',state:'',findings:'',deviati
   window = await start();
   await window.until(window.tabs,['Files','Resources*'],'and after a restart');
 
+  // A draft in the panel of the chat stands at the bottom while the list is there, and goes back after it.
+  await window.choose('Two');
+  await window.at('#input').fill('Half a message\n'.repeat(12));
+  await window.at('#sideDraft').click();
+  await window.until(window.tabs,['Files','Resources','Draft*']);
+  await window.choose('One');
+  await window.jump('Two');
+  await window.until(window.tabs,['Tasks*']);
+  assert.ok(await window.at('#composer').getByText('Half a message').first().isVisible());
+  await window.dismiss('Tasks');
+  await window.until(window.tabs,['Files','Resources','Draft*']);
+  assert.ok(await window.at('#composer').getByText('Half a message').first().isVisible());
+  await window.dismiss('Draft');
+
   // Another window has its own panels.
   await window.choose('One');
   await window.jump('Two');
