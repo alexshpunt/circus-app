@@ -48,6 +48,9 @@ What the user said stands in italics below the player, because it is a reading o
 - **A plan in Markdown has no steps to count.** Its row has the first heading as its name, and opens the text.
 - **A finished plan stays until the next message.** It belongs to the answer above it. Few agents remove it, and it would stand there for good.
 - **The steps of `hc todo` take its place**, with the name **To-do**. An agent that keeps its steps in Circus has them after a restart and a compaction too, and two rows with the same work would only confuse.
+- **The row has the task of the chat on its right**, with the number and the title. A press opens its page in the tab **Tasks**. The row is there as soon as the chat has a task, also without steps, and a finished to-do stays while the chat has the task. Without a task the row says **Only this chat**, because nobody else finds these steps.
+- **A helper without a task shows that of its owner**, marked with **Owner’s**. The steps in the row are always those of the chat on the screen.
+- **A narrow row keeps its room for the step.** First the title of the task leaves, then the bar. The number always stays.
 
 ### The tasks of the agents
 
@@ -269,6 +272,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
+- The buttons that finish a card, a form or a dialog stand on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
@@ -481,6 +485,9 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
 - **A clown without a task introduces itself,** because an agent keeps no session without a message.
+- **What it sees** is in the settings of its chat. The list has the personal memory and each private project, also one in the archive. A project that is not private is not there, because all agents see it. A new clown sees everything. A project in a private project that is off is off too.
+- **The section says that it is no sandbox.** It limits what `hc` gives to the clown and to its routines. The clown can still open the files.
+- **If a change is not stored, the section tells the reason** and shows the choice that applies.
 
 ### Routines
 
@@ -510,11 +517,11 @@ A routine is work that a clown does by a schedule. The clown writes and changes 
 
 The user can comment on everything that the side panel or [an answer](#files-and-pages-in-an-answer) shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
-A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. The buttons say **Add annotation** and **Send now** over the chat and in each view, because **Save** next to **Send** did not say that the comment joins a list. Only for the answer to a question it is **Add to answer**. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
 **A comment can be a recording.** The microphone stands next to **Comment**, in the menu over a selection and in the window. It is there when the message field has one, except in a conversation, where the user talks already and [the finger](#a-conversation-without-buttons) has its place.
 
-- A recording is a file of the comment, so it takes the same keys and buttons: **Send** sends it at once, **Save** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
+- A recording is a file of the comment, so it takes the same keys and buttons: **Send now** sends it at once, **Add annotation** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
 - The agent gets it as a voice message, right after the words or the place that it is about. An agent that does not hear gets the text there. If nobody can make the text, nothing goes, and the window has the reason with **Try again**.
 - A press elsewhere does not close the window during a recording, so the user can scroll and look while speaking. When the chat leaves the screen, the recording ends and stays in its comment.
 - Several recordings in one message have their own text each, below its player, because each one is about another place.

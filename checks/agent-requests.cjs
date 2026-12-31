@@ -36,7 +36,10 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
 
   await ask('session/request_permission',{title:'Allow this command?',description:'It clears the old build.',options,subject:{type:'command',command:'rm -rf dist',cwd:'/srv/shop'}},'command');
   await card.getByText('rm -rf dist').waitFor();
-  assert.match(await card.innerText(),/^Allow this command\?\s+It clears the old build\.\s+In \/srv\/shop\s+rm -rf dist\s+Allow\s+Deny$/);
+  assert.match(await card.innerText(),/^Allow this command\?\s+It clears the old build\.\s+In \/srv\/shop\s+rm -rf dist\s+Deny\s+Allow$/);
+  // The buttons end where the text ends, and the main one is the last.
+  const [edge,allow] = await Promise.all([card.locator('pre'),card.getByRole('button',{name:'Allow'})].map(place => place.boundingBox()));
+  assert.ok(Math.abs(edge.x + edge.width - allow.x - allow.width) < 1,'the buttons do not stand on the right');
   assert.equal(await card.getAttribute('aria-label'),'The agent asks for permission');
   await looks('command');
   await card.getByRole('button',{name:'Allow'}).focus();

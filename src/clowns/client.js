@@ -72,13 +72,12 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
     return 'icon' in changes ? {...changes,chosen:!!row.icon && isChosen(row.icon)} : changes;
   }
-  async function tellOne(id) {
+  /** changesFrom(record): what must be different in it. */
+  async function store(id, changesFrom) {
     // The second try has the record that another window or the clown changed meanwhile.
     for (let isAgain = false;;) {
-      const row = rows().find(row => row.id === id),record = records.get(id);
-      if (!row || !record) return;
-      const changes = changesOf(row,record);
-      if (!Object.keys(changes).length) return;
+      const record = records.get(id),changes = record && changesFrom(record);
+      if (!changes || !Object.keys(changes).length) return;
       try {
         take(await request('PATCH',`${PATH}/${id}`,{version:record.version,changes}));
         return;
@@ -89,6 +88,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
       }
     }
   }
+  const tellOne = id => store(id,record => {
+    const row = rows().find(row => row.id === id);
+    return row && changesOf(row,record);
+  });
   /** Tells Circus Core what is different in the rows. Without a connection the next read() does it. */
   function tell() {
     for (const {id} of rows()) {
@@ -106,6 +109,18 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
   function expire() {
     for (const row of rows()) for (const key of OWN) isOutdated(row,key);
   }
+  let seeing = Promise.resolve();
+  /**
+   * The user opens or closes a private project or the personal memory for the clown. project: the ID of its row in Circus
+   * Core. Rejects with the reason.
+   */
+  function see(id, {project,isOpen}) {
+    // One after the other, because each change starts from the list of the one before it.
+    const change = seeing.then(() => store(id,({closed_projects:closed}) => project === undefined ? {personal_memory:isOpen}
+      : closed.includes(project) !== isOpen ? {} : {closed_projects:isOpen ? closed.filter(one => one !== project) : [...closed,project]}));
+    seeing = change.catch(() => {});
+    return change.finally(changed);
+  }
   /** The user deleted the clown. Its folder stays. */
   async function remove(id) {
     doomed.add(id);
@@ -118,7 +133,7 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,ch
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,expire,remove,isHere:() => isHere,records:() => [...records.values()],
+  return {read,tell,expire,see,remove,isHere:() => isHere,records:() => [...records.values()],
     async create(about) {
       const record = await request('POST',PATH,about);
       records.set(record.id,record);

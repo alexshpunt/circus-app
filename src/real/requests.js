@@ -70,7 +70,7 @@ function questionRequest(params, {id}) {
     waits() {
       // Nobody can fill in a form of a kind that we do not know.
       if (!['form','url'].includes(mode)) return {text:params.message,answers:['Cancel']};
-      if (!fields.length) return {text:[params.message,params.url].filter(Boolean).join(' '),answers:['Continue','Cancel']};
+      if (!fields.length) return {text:[params.message,params.url].filter(Boolean).join(' '),answers:['Cancel','Continue']};
       const {name,text,choices,long} = fields[at];
       // The ID tells a new question from the same one that is drawn again.
       return {text,answers:choices.map(({label}) => label),...(long && {field:{id:`${id}/${name}`,...long}})};

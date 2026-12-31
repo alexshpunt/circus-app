@@ -63,6 +63,20 @@ function showRoutines(clown, routine) {
   requestTopic(clown);
   inChat(clown,() => setTimeout(() => tellRoutines({show:clown.id,routine})));
 }
+/** The ID of a row in Circus Core. */
+const coreIdOf = id => state.root.shared?.pairs?.find(([own]) => own === id)?.[1] ?? id;
+/** The private projects of the list, also those in the archive. depth: how many private projects are around one. */
+const privateRows = (place = state.root, depth = 0) => place.children.filter(({type,gone}) => type !== 'topic' && !gone)
+  .flatMap(project => [...project.private ? [{project,depth}] : [],...privateRows(project,depth + !!project.private)]);
+/** Which private projects a clown sees, and if it sees the personal memory. Nothing with a Circus Core from before this choice. */
+function sightOf(item) {
+  const record = clowns?.records().find(({id}) => id === item?.clown);
+  if (!record?.closed_projects) return null;
+  const isClosed = project => record.closed_projects.includes(coreIdOf(project.id));
+  return {personal:record.personal_memory,projects:privateRows().map(({project,depth}) => ({id:project.id,name:project.name,depth,isOpen:!isClosed(project),
+    // Who does not see a project sees nothing in it.
+    around:ancestors(project).find(place => place.private && isClosed(place))?.name}))};
+}
 /** What the chat of a clown asks for. id: of its row. The actions reject with the reason. */
 const routineParts = {
   schedule:require('clowns/schedule'),isLive:createRoutines.isLive,liveRun:createRoutines.liveRun,changedParts:createRoutines.changedParts,
@@ -70,6 +84,9 @@ const routineParts = {
     const item = get(id);
     return item && isClown(item) ? {name:item.name,agent:item.harness,isAway:!!item.parked,routines:routinesOf(item)} : null;
   },
+  sight:id => sightOf(get(id)),
+  /** project: the ID of its row, or none for the personal memory. */
+  see:(id, project, isOpen) => clowns.see(get(id).clown,{project:project && coreIdOf(project),isOpen}),
   watch(run) {
     routineWatchers.add(run);
     return () => routineWatchers.delete(run);

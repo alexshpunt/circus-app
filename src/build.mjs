@@ -16,7 +16,8 @@ if (process.argv.includes('--check')) {
   if (other.length) throw new Error(`Open a dialog with src/modal.js, not with showModal(): ${other.join(', ')}`);
 } else {
   writeFileSync(output, html);
-  // The two Windows apps show these pages until the watcher gives the current one, see windows/Edition.cs.
+  // The Windows apps show these pages until the watcher gives the current one, see windows/Edition.cs.
   writeFileSync(new URL('../windows/app.html', import.meta.url), assembleApp(read));
   writeFileSync(new URL('../windows/app-development.html', import.meta.url), assembleApp(read, undefined, 0, {isDevelopment: true}));
+  writeFileSync(new URL('../windows/app-prototype.html', import.meta.url), assemble(read, JSON.parse(read('example.json')), 'demo', undefined, {isApp: true}));
 }

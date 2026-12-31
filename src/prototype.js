@@ -711,9 +711,11 @@ if(panels&&(cfg.synthetic||real)){
       const around=[];
       for(let place=item?.parent;place;place=place.parent)if(place.type==='group')around.push({name:place.name,isPrivate:!!place.private,
         id:samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)});
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
+      const owner=item&&window.demo.projects?.ownerOf();
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
-      function chatAgent(){return samples.tasks.find(({chat})=>chat?.session===item?.name)?.chat.agent??st.harness}
+      function holderOf(name){return samples.tasks.find(({chat})=>chat?.session===name)?.chat}
+      function chatAgent(){return holderOf(item?.name)?.agent??st.harness}
     },
     locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
     nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,

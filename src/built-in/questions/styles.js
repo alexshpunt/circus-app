@@ -54,4 +54,6 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-head small {color:var(--ink-secondary)}
 .reply-block .ask~* .ask-actions {margin-top:12px}
 .reply-block .launch-error {margin:12px 0}
+/* It stands in the place of Send. */
+.reply-block .launch-error .minibtn {justify-self:end;margin-right:0}
 `;

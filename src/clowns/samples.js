@@ -64,7 +64,7 @@ module.exports = ({changed,tell}) => {
     }
     const {task,...about} = method === 'POST' ? body : body.changes,known = clowns.get(id);
     const clown = known ? {...known,...about,version:known.version + 1}
-      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,...about};
+      : {id:crypto.randomUUID(),version:1,folder:'~/.circus/clowns/' + about.name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-'),archived:false,closed_projects:[],personal_memory:true,...about};
     clowns.set(clown.id,clown);
     if (!known) {
       addRoutines(clown);
