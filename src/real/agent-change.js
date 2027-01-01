@@ -32,7 +32,7 @@ module.exports = function createChat({state,former:stays = [],leaving,saved,fork
   const lineWatchers = new Set();
   const showLines = () => {for (const run of lineWatchers) run()};
   // now: the chat with the agent that has the conversation. next: one without a session, for the choice of the user.
-  // trial: {old, former, values, entry, isTaken, stop}, from the message for a new agent until it works. old: the chat before.
+  // trial: {old, former, values, entry, one, isTaken, stop}, from the message for a new agent until it works. old: the chat before.
   let now,next,trial,watchLogin,unwatchLogin;
 
   // values: the agent, its model and its level. more: what only this agent gets.
@@ -104,10 +104,10 @@ module.exports = function createChat({state,former:stays = [],leaving,saved,fork
   async function move(entry, choice) {
     const old = now,{chat} = old,stop = Promise.withResolvers();
     stop.promise.catch(() => {});
-    const own = trial = {old,former,entry,stop:() => stop.reject(Object.assign(new Error('You stopped the start'),{isStop:true}))};
+    const values = pickOwn(next.state),own = trial = {old,former,values,entry,stop:() => stop.reject(Object.assign(new Error('You stopped the start'),{isStop:true}))};
     // A fork has no session before its first message.
     if (!chat.session()) await chat.open();
-    const until = chat.hostTime(),values = own.values = pickOwn(next.state),stays = [...former,{...pickOwn(state),session:chat.session(),until}];
+    const until = chat.hostTime(),stays = [...former,{...pickOwn(state),session:chat.session(),until}];
     const start = async session => {
       if (trial !== own) return;
       const one = create({...values},{saved:session,comesBack:!!session,former:stays,loaded:chat.conversation.conversations(),offered:{time:until}});

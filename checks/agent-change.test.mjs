@@ -170,3 +170,19 @@ test('a fork gets stays of its own, so the chat that it comes from keeps its ses
   assert.deepEqual(chat.save().former.map(({session}) => session),['s9','x1']);
   assert.deepEqual(former.map(({session}) => session),['s1','x1']);
 });
+
+test('a page that starts again while a fork still gets its session keeps the chosen agent',async () => {
+  const copy = Promise.withResolvers();
+  const {chat} = openChat({fork:{session:'s1',cursor:'c1'}},{replay:HISTORY.s1,others:OTHERS,page:() => ({updates:HISTORY.s1}),
+    more:{'session/fork':() => copy.promise,'session/new':() => ({sessionId:'s2'}),'session/set_config_option':() => ({configOptions:[]})},
+    ui:{kept() {},agentChanged() {},notMoved() {}}});
+  await chat.restore({asleep:true});
+  chat.changeAgent('codex');
+  await settled();
+  const sent = chat.send('And cups?');
+  await settled();
+  assert.equal(chat.agent().next.harness,'codex');
+  copy.resolve({sessionId:'s9'});
+  await sent;
+  assert.deepEqual(chat.save().former.map(({session}) => session),['s9']);
+});

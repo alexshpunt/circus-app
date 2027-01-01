@@ -1,5 +1,5 @@
-// One chat with a real agent, see real/agent-change.js for a change of the agent. The conversation follows the journal of its session, and this part sends
-// what the user does: messages, answers, choices of a model, a stop and a restart.
+// One chat with a real agent. The conversation follows the journal of its session, and this part sends what the user does:
+// messages, answers, choices of a model, a stop and a restart. For a change of the agent, see real/agent-change.js.
 const attachTo = require('real/screens');
 const createConversation = require('real/conversation');
 const createFeed = require('real/feed');
