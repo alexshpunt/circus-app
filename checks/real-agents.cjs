@@ -239,7 +239,7 @@ const scenarios = {
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clown-two-agents.png'});
   },
 
-  async 'a chat becomes a clown and keeps its history'({page,app,chat,model,reload}) {
+  async 'a chat becomes a clown and keeps its history'({page,app,chat,model,hc,hcIn,reload}) {
     // The last request has the first message in it too, and the first answer that fits is the one that comes.
     model.answer('And spoons?','There are thirty spoons.');
     model.answer('Count the mugs','There are twelve mugs.');
@@ -269,11 +269,15 @@ const scenarios = {
     assert.equal(await tree.locator('.row.topic',{hasText:'Pip'}).count(),1);
     assert.equal(await tree.locator('#list .row.topic',{hasText:'Count the mugs'}).count(),0);
 
-    // A chat of a project stays in it, and the panel names the project.
+    // A chat of a project leaves it. What was closed in a private project stays closed outside of it.
+    const pip = (await hc('ls')).terminals.find(({turn}) => turn > 0).address;
     const garden = tree.locator('.row.group',{hasText:'Garden'});
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');
+    await garden.click({button:'right'});
+    await page.getByRole('menuitem',{name:/^Private/}).click();
+    await page.keyboard.press('Escape');
     await garden.hover();
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
     // Before that, the field of the chat on the screen would get the text.
@@ -283,8 +287,13 @@ const scenarios = {
     await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
     const bob = panel.locator('.row.topic',{hasText:'Bob'});
     await bob.waitFor();
-    assert.equal(await bob.locator('.of').innerText(),'Garden');
-    assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list');
+    assert.equal(await bob.locator('.of').count(),0,'it is not in Garden any more');
+    assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list, and Garden is empty');
+    await reload();
+    await bob.waitFor();
+    assert.equal(await bob.locator('.of').count(),0);
+    const found = JSON.stringify(await hcIn(pip,'history','search','mugs'));
+    assert.ok(found.includes('Pip') && !found.includes('Bob'),'the chat from the private project stays closed: ' + found);
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-make-clown.png'});
   },
 

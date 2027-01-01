@@ -1,5 +1,6 @@
 // The clowns: agents that stay. Each one is an ordinary chat with a record in Circus Core. It stands in a panel above the
-// projects, or in its project as each other chat there.
+// projects, or, when New Clown of a project made it, in that project as each other chat there. A chat that becomes a
+// clown leaves its project.
 const clownFaces = require('clowns/face');
 const builtInClowns = require('clowns/built-in');
 const LIST_WAIT_MS = 2000,FACES = 6,DELETED_CLOWNS = 'circus.deleted-clowns';
@@ -96,8 +97,14 @@ function showClownLook(id, look) {
  */
 function repairClowns(fresh) {
   if (!clowns.isHere() || shell.agents && !isSharing()) return;
-  if (isRepaired) return addClownsOfAgents(fresh);
-  isRepaired = true;
+  if (isRepaired) addClownsOfAgents(fresh);
+  else {
+    isRepaired = true;
+    addLostClowns();
+  }
+  takeOutOfProjects();
+}
+function addLostClowns() {
   const known = new Set(everyClown().map(({clown}) => clown)),lost = clowns.records().filter(({id}) => !known.has(id) && !get(id));
   if (!lost.length) return;
   operation('Find clowns');
@@ -108,6 +115,22 @@ function repairClowns(fresh) {
     else addClown(record);
   }
   render();
+}
+/** Also the clown that an earlier version left in the project of its chat, once its record says that it left. */
+function takeOutOfProjects() {
+  const free = new Set(clowns.records().filter(({project}) => project === null).map(({id}) => id));
+  const inside = everyClown().filter(item => free.has(item.clown) && item.parent !== state.root);
+  if (!inside.length) return;
+  operation('Move');
+  inside.forEach(takeOutOfProject);
+  render();
+}
+/** The project does not hold it any more, so the project can go without it. moveItem() moves no clown to the top. */
+function takeOutOfProject(item) {
+  const from = item.parent;
+  if (from === state.root) return;
+  from.children.splice(from.children.indexOf(item),1);
+  attach(state.root,item);
 }
 /** The chat that has the session of this record and is no clown yet. */
 const chatOfRecord = ({agent,session}) => {
@@ -297,8 +320,8 @@ function createClown(parent = state.root) {
   picker.connect();
 }
 /**
- * The chat of an agent becomes the chat of this clown. Its agent, its session, its place and its history stay. Circus Core tells the
- * agent that it is a clown with the next message.
+ * The chat of an agent becomes the chat of this clown. Its agent, its session and its history stay, and it leaves its
+ * project. Circus Core tells the agent that it is a clown with the next message.
  */
 function becomeClown(item, record) {
   delete item.hidden;
@@ -308,7 +331,9 @@ function becomeClown(item, record) {
 }
 /** The user keeps the agent of a chat as a clown. */
 function makeClown(item) {
-  const picker = lookPicker(item.harness),isAbove = item.parent === state.root;
+  const picker = lookPicker(item.harness);
+  // What was closed to other agents stays closed outside its project.
+  const isPrivate = ancestors(item).some(place => place.private);
   let isWaiting = false;
   showDialog('Make clown',`<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80" value="${esc(item.name)}"></label>
     ${picker.html}
@@ -323,7 +348,7 @@ function makeClown(item) {
     isWaiting = true;
     try {
       const record = await clowns.create({name,agent:item.harness,...picker.get(),works_in:folder,...(session && {session}),
-        ...(model && {model}),...(level && {level}),...(!isAbove && {project:coreIdOf(projectOf(item).id)})});
+        ...(model && {model}),...(level && {level}),...(isPrivate && {private:true})});
       dialog.close();
       operation('Make clown');
       delete state.root.clownsFolded;
@@ -333,6 +358,7 @@ function makeClown(item) {
         item.awake = true;
       }
       becomeClown(item,record);
+      takeOutOfProject(item);
       render();
     } catch (error) {
       isWaiting = false;
