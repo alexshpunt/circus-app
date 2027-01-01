@@ -14,12 +14,22 @@ button,select,input{font:inherit;background:#393b3e;color:white;border:1px solid
 </style><body>
 <main id="desktop"><button id="restore" hidden>Restore window</button></main>
 /*REVIEW_HTML*/
+<script type="text/plain" id="chatCode">/*CHAT_CODE*/</script>
 <script>
 /*CODE_LANGUAGES*/
-const html=/*FRAME*/, $=id=>document.getElementById(id),frames=new Map(),historyList=new Map(),cleared=new Set();let seq=0,active;
+const $=id=>document.getElementById(id),frames=new Map(),historyList=new Map(),cleared=new Set();let seq=0,active;
 // The hosts of the agents keep the extensions of the newest page that is open.
 const PAGE_VERSION=/*VERSION*/,APP_NAME=document.title;
 /*SANDBOX*/
+const chatPage=takeChatPage();
+// The chats share one file with their code, because it is long and a window has many chats. A chat in Plannotator has another
+// origin and cannot read this file.
+function takeChatPage(){
+  const part=$('chatCode'),code=part.textContent;
+  part.remove();
+  const own=()=>'>'+code,shared=()=>` src="${URL.createObjectURL(new Blob([code],{type:'text/javascript'}))}">`;
+  return /*FRAME*/.replace('/*CHAT_CODE*/>',isolated?own:shared);
+}
 const api=(f=active)=>isolated?f?.reviewAPI:f?.contentWindow?.demo;
 // A window with the sidebar is a box around the frames of its chats. The chats are not OS windows
 // or entries in the global session catalog.
@@ -203,7 +213,7 @@ open(session={},simulate,owner){
     if(simulate)api(frame)?.simulate(simulate);
     update();
   },{once:true});
-  frame.srcdoc=html;
+  frame.srcdoc=chatPage;
   if(frame.projectLayout&&!owner){
     frame.box=document.createElement('div');
     frame.box.className='window';

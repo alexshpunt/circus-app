@@ -2,14 +2,20 @@
 const { search } = new URL(import.meta.url);
 const { composeKit } = await import('../kit/compose.mjs' + search);
 const { joinModules, readModules } = await import('./modules.mjs' + search);
-const { bundleBuiltIn } = await import('./extensions/bundle.mjs' + search);
+const { bundleBuiltIn, builtInModule } = await import('./extensions/bundle.mjs' + search);
 const { standIns } = await import('./app/stand-ins.mjs' + search);
 
 // Text that can stand in a script of the page.
 const embedded = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 
+// Each chat runs its own copy of the code. Text with only ASCII takes half of the memory, and the browser reads it faster.
+const asciiOnly = source => source.replace(/\\[^]|[^\x00-\x7f]/g, found => {
+  const code = found.charCodeAt(found.length - 1);
+  return code < 128 ? found : '\\u' + code.toString(16).padStart(4, '0');
+});
+
 function editorRuntime(read) {
-  const builtIn = 'module.exports=' + embedded(bundleBuiltIn(read));
+  const builtIn = builtInModule(bundleBuiltIn(read), embedded, asciiOnly);
   return 'const require=' + joinModules([...readModules(read),['extensions/built-in',builtIn]]) + ';';
 }
 
@@ -99,11 +105,12 @@ function build(read, {samples, kitOf, validate, version = 0}) {
     DEMO: demo,
     SESSION: read('sandbox/session.js'),
   });
-  const frame = fill(session, {KIT: kitOf(session)});
+  const [before, script, after] = fill(session, {KIT: kitOf(session)}).split(/<script>([^]*)<\/script>/);
+  const code = asciiOnly(script);
   const desktop = fill(withoutComments(read('desktop.html')), {
     NAME: read('edition.js').match(/exports\.name = '(.*)'/)[1],
     CODE_LANGUAGES: read('steps/vendor/highlight-languages.js'),
-    FRAME: embedded(frame),
+    FRAME: embedded(before + '<script/*CHAT_CODE*/></script>' + after),
     VERSION: String(version),
     REVIEW_CSS: withoutComments(read('review/bar.css')),
     REVIEW_HTML: withoutComments(read('review/bar.html')),
@@ -112,7 +119,8 @@ function build(read, {samples, kitOf, validate, version = 0}) {
     WINDOWS: withoutComments(read('windows.js')),
     AGENTS: withoutClosingLines(withoutComments(read('real/link.js') + read('updates/link.js'))),
     SANDBOX: withoutComments(read('sandbox/desktop.js')),
+    CHAT_CODE: code,
   });
-  validate?.(frame, desktop);
+  validate?.(before + '<script>' + code + '</script>' + after, desktop);
   return desktop;
 }

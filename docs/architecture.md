@@ -193,6 +193,10 @@ An ID of a row is random and stays the same in all windows. If two windows added
 
 If the user sends the first message of one new chat in two apps within a second, the chat keeps one of the two sessions. The search still finds the other one.
 
+### All chats share one file with their code
+
+Each chat is a page of its own in a frame, so a fault in one chat does not touch the others. Its code has about 9 MB. In the HTML of each frame, this text took most of the time to open a chat. So [desktop.html](../src/desktop.html) puts the code into one blob, and each frame loads it from there. The build writes each character outside of ASCII as an escape, because then the browser keeps the text in half the memory and reads it faster. With both, a chat opens in about 0.4 s in place of 1.6 s. The prototype in Plannotator has the code in each frame, because a frame there has another origin.
+
 ### Only the chats on the screen draw
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.

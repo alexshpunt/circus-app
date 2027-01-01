@@ -2,13 +2,15 @@
 // runtime, so take it from this script. In the app the slot is empty.
 const kitPage=[/*KIT*/][0];
 function createKitView(){
-  const code=[...document.scripts].map(s=>s.textContent).join('\n');
-  const start=code.indexOf('const require=');
-  const runtime=code.slice(start,code.indexOf('function startSession(',start));
   const view=document.createElement('iframe');
   view.id='kitView';
   view.title='UI kit';
-  view.srcdoc=kitPage.replace('/*VENDOR*/',()=>runtime);
+  const codes=[...document.scripts].map(script=>script.src?fetch(script.src).then(answer=>answer.text()):script.textContent);
+  Promise.all(codes).then(parts=>{
+    const code=parts.join('\n'),start=code.indexOf('const require=');
+    const runtime=code.slice(start,code.indexOf('function startSession(',start));
+    view.srcdoc=kitPage.replace('/*VENDOR*/',()=>runtime);
+  });
   return view;
 }
 // A plain window has its caption in the chat. A window with the sidebar has one caption over all chats.

@@ -41,3 +41,18 @@ for(const script of ${JSON.stringify(scripts)})load(script,'')(circus);`;
       example: files.includes('example.js') ? sourceOf(['./example.js']) : undefined, instructions, packages, files: forCore};
   });
 }
+
+/**
+ * The module that gives the page this list. The scripts of an extension differ only in their last line, so the page has
+ * the files of each extension once.
+ */
+export function builtInModule(list, embedded, asciiOnly) {
+  const packed = list.map(({source, window, example, ...facts}) => {
+    const end = source.lastIndexOf('\n'),lines = {source,window,example};
+    for (const name in lines) lines[name] = lines[name]?.slice(end);
+    return [facts,asciiOnly(source.slice(0,end)),lines];
+  });
+  return `module.exports=${embedded(packed)}.map(([facts,files,lines])=>{
+for(const name in lines)facts[name]=files+lines[name];
+return facts});`;
+}
