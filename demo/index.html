@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; frame-src blob:; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>Try Circus · Payment retries</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; height:100dvh; display:flex; flex-direction:column; background:#282049; color:#fffaf0; font:14px/1.4 system-ui,sans-serif }
+header { display:flex; gap:14px; align-items:center; padding:10px 16px; flex-wrap:wrap }
+strong { font-size:16px }
+small { color:#ded6f5; font-size:13px }
+#caption { flex:1; min-width:190px; text-wrap:pretty }
+nav { display:flex; gap:8px; margin-left:auto }
+button { font:inherit; font-weight:600; padding:7px 12px; color:inherit; background:none; border:1px solid #a9a0c7; border-radius:7px; cursor:pointer }
+button:hover { background:#433766 }
+button:focus-visible { outline:2px solid white; outline-offset:2px }
+#take { color:#282049; background:#ffcf80; border-color:transparent }
+#take:hover { background:#ffe3b5 }
+iframe { display:block; flex:1; width:100%; min-height:0; border:0 }
+@media (max-width:760px) {
+  header { gap:7px; padding:8px 10px; font-size:13px }
+  button { padding:7px 9px }
+  #caption { order:1; flex-basis:100% }
+  small { display:block; font-size:12px }
+}
+</style>
+<header>
+  <div><strong>Try Circus</strong> <small>Scripted agents</small></div>
+  <span id="caption" role="status">Opening the sample shop…</span>
+  <nav>
+    <button id="take" title="Stop the tour and keep the shop open">Take control</button>
+    <button id="restart" title="Reset the shop and play the tour again">Restart</button>
+  </nav>
+</header>
+<iframe title="Circus with a sample shop" sandbox="allow-scripts allow-same-origin" allow="microphone 'none'; camera 'none'; geolocation 'none'"></iframe>
+<script>
+const take = document.getElementById('take');
+window.playing = true;
+function caption(text) {
+  document.getElementById('caption').textContent = text;
+}
+function takeOver() {
+  if (!window.playing) return;
+  window.playing = false;
+  take.hidden = true;
+  caption('You’re in control. Try asking about the bank or a lost receipt.');
+}
+function failed(error) {
+  if (!window.playing) return;
+  console.error(error);
+  takeOver();
+  caption('The tour stopped. Choose Restart to try again.');
+}
+take.onclick = takeOver;
+document.getElementById('restart').onclick = () => location.reload();
+async function start() {
+  const bytes = Uint8Array.from(atob('/*DESKTOP*/'),ch => ch.charCodeAt(0));
+  const html = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  document.querySelector('iframe').srcdoc = await new Response(html).text();
+}
+start().catch(failed);
+</script>
+</html>

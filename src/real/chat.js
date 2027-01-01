@@ -694,10 +694,10 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
     commandsNow:() => conversation.commandsNow(),
     entriesOf:type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data})),
-    /** Stores data of an extension in the history. It comes back as a line. */
-    async addEntry(type, data) {
+    /** Stores data of an extension in the history. It comes back as a line. extra: {context, note}, see Circus Core. */
+    async addEntry(type, data, extra) {
       if (!session) throw new Error('The chat has not started yet');
-      await link().addEntry(state.harness,session,type,data);
+      await link().addEntry(state.harness,session,type,data,extra);
     },
     /** Gives data to the half of an extension in the agent. An agent that sleeps or exited starts for it. */
     async sendData(name, type, data) {

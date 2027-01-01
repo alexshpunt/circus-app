@@ -1,8 +1,6 @@
 @font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
 #main {--part:6.6px}
-/* The paper of every panel, see "Panels" in docs/design.md: the chat with its side panel, a new chat and the pages
-   of the window. It is fixed to the window, so a bar that must cover what scrolls below it paints the same
-   --paper-fill and does not show. */
+/* The paper of every panel, fixed to the window, see "Panels" in docs/design.md. */
 :root {
   /* The white of the paper. A pure or a cold white looks blue next to the cream around it. */
   --chat-gradient-top: #fffdf9;

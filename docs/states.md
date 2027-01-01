@@ -44,3 +44,11 @@ node checks/states.mjs --since origin/develop # the same for the changed lines, 
 ```
 
 The browser tells which parts of the scripts and styles ran, and [coverage.mjs](../checks/lib/coverage.mjs) finds these parts in the files of `src/`. Code that draws nothing needs no state.
+
+## Try Circus in a browser
+
+The [shop demo](../demo/shop.js) uses the state player with one project instead of the catalogue. It opens the same desktop and chats as the prototype. The tour presses the controls until the visitor takes over. The host answers from a script. It does not start an agent. The sample files and chats live only in the page. Restart reloads the page.
+
+Run `node demo/build.mjs` and open `.local/try-circus/index.html`. The [builder](../demo/build.mjs) packs the app into that one file so it also works offline. With the [browser for the checks](./development.md), run `node checks/try-circus.cjs` to check both answers, a follow-up and the isolation of the page. Pass a URL to check a published copy instead.
+
+[Publish Try Circus](../.github/workflows/pages.yml) publishes only the generated page to GitHub Pages when the app, the kit, the demo or the publication workflow changes on `develop`. Do not commit the generated page.

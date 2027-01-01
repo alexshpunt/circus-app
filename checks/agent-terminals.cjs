@@ -346,7 +346,8 @@ let failed;
   };
   const colorOf = () => screen.first().evaluate(node => getComputedStyle(node).backgroundColor);
   await names.getByRole('tab',{name:'npm test'}).click();
-  assert.equal(await colorOf(),'rgb(255, 253, 249)');
+  // The theme Paper has the paper of the panels.
+  assert.match(await screen.first().evaluate(node => getComputedStyle(node).backgroundImage),/^linear-gradient/);
   await find('body').evaluate(() => window.demo.openSettings('terminals-terminals'));
   await find('.term-pair').waitFor();
   await looks('settings');

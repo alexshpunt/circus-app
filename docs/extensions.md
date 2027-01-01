@@ -27,7 +27,7 @@ The form of `ask_user` needs these calls:
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
 - `kit` has the elements of Circus: icons, the answer field, the content split and Markdown. An extension uses them and draws no own versions. `kit.answer(text, place)` draws a text of the agent with its pictures, files and pages, and `kit.file(path)` one file. Plain Markdown stays with `kit.markdown`.
 
-`kit.chevron()` is the sign of a button that opens a menu, and `kit.numberField({label, min, max, unit, change})` a field for a number. When a setting changes what the user sees, `kit.examples({label, place: 'chat', options: [{value, name, html}], choose})` shows all its values next to each other and returns `{box, show(value)}`, see [examples.js](../src/settings/examples.js). `kit.choose({anchor, label, groups, current, pick})` opens the menu for a choice from many, the one of the models. [choice-menu.js](../src/choice-menu.js) lists its options, such as a search, facts and a sample to hear. `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
+`kit.chevron()` is the sign of a button that opens a menu, `kit.cross` the cross of an icon button, and `kit.numberField({label, min, max, unit, change})` a field for a number. When a setting changes what the user sees, `kit.examples({label, place: 'chat', options: [{value, name, html}], choose})` shows all its values next to each other and returns `{box, show(value)}`, see [examples.js](../src/settings/examples.js). `kit.choose({anchor, label, groups, current, pick})` opens the menu for a choice from many, the one of the models. [choice-menu.js](../src/choice-menu.js) lists its options, such as a search, facts and a sample to hear. `kit.tabs` draws a row of tabs in a view, see [look.js](../src/tabs/look.js).
 
 The browser needs these calls:
 
@@ -105,7 +105,7 @@ The emoji, the GIFs and the voice messages added these on 2026-12-28:
 
 The reactions added these on 2026-12-28:
 
-- `chat.addEntry` stores data in the history of the chat, and `chat.entries` reads it. The agent host keeps it, so it works for each agent, and all windows get it. An entry never changes: the last one counts.
+- `chat.addEntry` stores data in the history of the chat, and `chat.entries` reads it. The agent host keeps it, so it works for each agent, and all windows get it. An entry never changes: the last one counts. Its third argument `{context, note}` goes to Circus Core: `context` is a text that the agent gets again after a compaction, and `note` goes with its next message without a turn.
 - `chat.tell` tells the agent something that the user did not write, and wakes it. It stands in the chat as a step, as a message of another agent does.
 - `addMessageFooter` puts something next to the buttons below each message.
 
@@ -216,6 +216,14 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **The core tries a key before it saves it.** The form empties its field and the page never gets the key back.
 - **The page shows what is left**, as those of the voice do. Not each service tells it. Then the row has only the link to its website.
 - **The prototype has samples** and no network.
+
+### The goal of a chat
+
+The agent proposes the goal with [`hc goal`](../src/built-in/goal/core.ts), and only the user confirms or clears it in the window. The port of the Goal tool of Pi, so that agents of all kinds have it.
+
+- **All facts are entries of the history.** [state.js](../src/built-in/goal/state.js) reads them in the same way for the window and for `hc`, so both agree after a restart.
+- **One check for each message of the user or press of Confirm.** The extension of the core hears that the agent rests and answers with the check. Without this limit a goal could keep an agent busy by itself.
+- **A plain decision does not wake the agent.** It goes with the next message as a note. A comment wakes it.
 
 ### Spoken messages
 

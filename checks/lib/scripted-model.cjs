@@ -6,19 +6,21 @@ const {json} = require('node:stream/consumers');
 const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? (part.image_url ? '[picture]' : '')).join('');
 
 /**
- * Returns {address, answer, asked, known, close}.
+ * Returns {address, answer, asked, known, systems, close}.
  * answer(prompt, ...parts): the answer to each message of the user with this text in it. A part is a text, or a promise
  * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
  * parts, which can be promises too. After the command the model says "Done". The part {refuse: text} fails the request with
  * this text, and the agent does not try it again. An answer to an unknown message is "Unknown".
  * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
  * known: all messages of the user and of the agent in each request.
+ * systems: the system prompt of each request.
  */
 async function startModel() {
-  const answers = [],asked = [],known = [];
+  const answers = [],asked = [],known = [],systems = [];
   const server = createServer(async (request,response) => {
     const {messages} = await json(request),prompt = textOf(messages.findLast(({role}) => role === 'user').content);
     asked.push(prompt);
+    systems.push(textOf(messages.find(({role}) => role === 'system' || role === 'developer')?.content ?? ''));
     known.push(messages.filter(({role,content}) => content && (role === 'user' || role === 'assistant')).map(({content}) => textOf(content)));
     const isAfterCall = messages.at(-1).role === 'tool';
     const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
@@ -51,6 +53,7 @@ async function startModel() {
     answer:(prompt, ...parts) => answers.push([prompt,parts]),
     asked,
     known,
+    systems,
     close() {
       server.close();
       server.closeAllConnections();

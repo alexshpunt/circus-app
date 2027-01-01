@@ -12,7 +12,9 @@ function uneven() {
     .find(style => style.content !== 'none' && style.boxShadow !== 'none' && style.position === 'absolute');
   const paints = el => {
     const style = getComputedStyle(el);
-    return isBar(el) || !clear(style.backgroundColor) || style.backgroundImage !== 'none' || style.boxShadow !== 'none';
+    // The paper of the chat is the page, and its fill makes no card. The side panel on it is an area with edges.
+    if (el.id === 'main') return false;
+    return isBar(el) || el.matches('#main:not(.tiled) #documents') || !clear(style.backgroundColor) || style.backgroundImage !== 'none' || style.boxShadow !== 'none';
   };
   const raised = el => plate(el) || getComputedStyle(el).boxShadow !== 'none';
   const inner = el => {

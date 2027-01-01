@@ -272,7 +272,7 @@ const extensions=require('extensions/index')({
   chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,readFile:async()=>null,terminals:terminalSamples,commands:()=>[],showStep,showPlace,loadOlder:async()=>false,answers,readOlderAnswers:async()=>({answers:[]}),showAnswer}:{
     isDemo:false,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],
-    addEntry:(type,data)=>real.addEntry(type,data),commands:()=>real?.commandsNow()??[],
+    addEntry:(type,data,extra)=>real.addEntry(type,data,extra),commands:()=>real?.commandsNow()??[],
     tell(from,text){agentTurn.wake();return real.tell(from,text)},
     send(name,type,data){agentTurn.wake(turns.at(-1));return real.sendData(name,type,data)},
     write:writeToAgent,
@@ -285,7 +285,7 @@ const extensions=require('extensions/index')({
     showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),chevron,answerField,
+    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),cross:require('cross').cross,chevron,answerField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
