@@ -210,6 +210,7 @@ dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
 .feedback textarea {display:block;resize:vertical}
 .feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none}
 .feedback .answer-field.receiving {outline:2px solid var(--focus)}
+.feedback .answer-field .attach {--plate-x:3px}
 .feedback .remove-image.icon-button {position:absolute}
 .feedback-preview {white-space:pre-wrap;user-select:text;max-height:12em;overflow:auto}
 .feedback-columns,.feedback .zip-file {display:flex;align-items:center;gap:var(--step);flex-wrap:wrap}
