@@ -797,3 +797,22 @@ test('work that the agent begins by itself shows while a message still waits',()
   update('user_message',{messageId:'u2',content:[text('Then this')]});
   assert.deepEqual(conversation.turns.map(({user,working}) => [user,working]),[['Start the build',false],['Then this',true]]);
 });
+
+test('an agent that the core puts to sleep rests, and its next start wakes it',() => {
+  const {conversation,page,agent,update} = chat();
+  const stop = () => conversation.take({time:'2026-01-01T11:00:00Z',direction:'host',text:'Exited: Circus Core stopped the terminal (session s1)'});
+  update('state_update',{state:'idle'});
+  stop();
+  assert.deepEqual([conversation.exited,conversation.rests,conversation.turns.at(-1)?.fault],[true,true,undefined]);
+  page({id:'r1',method:'session/resume',params:{}});
+  agent({id:'r1',result:{}});
+  assert.deepEqual([conversation.exited,conversation.rests],[false,false]);
+});
+
+test('an agent that the core stops at work does not rest',() => {
+  const {conversation,prompt,update} = chat();
+  prompt('p1','Go');
+  update('state_update',{state:'running'});
+  conversation.take({time:'2026-01-01T11:00:00Z',direction:'host',text:'Exited: Circus Core stopped the terminal (session s1)'});
+  assert.deepEqual([conversation.rests,conversation.turns.at(-1).fault],[undefined,'exit']);
+});

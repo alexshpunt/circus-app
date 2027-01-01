@@ -30,6 +30,7 @@ const WORK_PART = 'app.circus/workPart';
 const FOLDER = 'app.circus/folder';
 const AUDIO = 'app.circus/audio';
 const FROM_CORE = 'app.circus/fromCore';
+const CORE_STOPPED = 'Exited: Circus Core stopped the terminal';
 const TASK_AGAIN = 'app.circus/taskAgain';
 // The core writes with such an ID what a terminal sends to the agent.
 const TERMINAL = 'circus-terminal/';
@@ -661,6 +662,7 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (message.result?.availableCommands) session.commands = message.result.availableCommands;
     // The answer to a close comes after the exit. The next message has to resume the session.
     session.exited = request.method === 'session/close';
+    if (!session.exited) session.rests = false;
   }
   // The user ends the work and the agent.
   function close() {
@@ -717,7 +719,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     unanswered:() => [...prompts.values()].filter(entry => sent.includes(entry) && !entry.told || entry.command && entry.local),
     take({time,direction,message,text}) {
       now = Date.parse(time);
-      if (text?.startsWith('Exited')) exit();
+      if (text?.startsWith('Exited')) {
+        // Circus Core puts an agent to sleep that rests, and nothing else ends it then.
+        if (text.startsWith(CORE_STOPPED) && !isBusy()) session.rests = true;
+        exit();
+      }
       else if (text?.startsWith('Lost the connection')) lose();
       else if (direction === 'to_agent') fromPage(message);
       else if (message) fromAgent(message);

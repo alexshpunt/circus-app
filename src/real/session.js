@@ -499,8 +499,18 @@ function showReal(){
   const {conversation}=real;
   st.queue=conversation.queue;
   st.paused=conversation.paused;
+// Whether the core put the agent to sleep or another message woke it, until the row in the sidebar knows it.
+let rests;
+function followRest(conversation){
+  if(conversation.rests===undefined)return;
+  rests=conversation.rests;
+  conversation.rests=undefined;
+  if(agentTurn.asleep()!==rests)agentTurn.sleep(rests);
+}
+function takeRest(){const known=rests;rests=undefined;return known}
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
+  followRest(conversation);
   chooseAfterCompaction();
   if(conversation.title)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
