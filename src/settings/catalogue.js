@@ -39,7 +39,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
     // An older agent host has no parts.
     ...known().summaries?.part_size ? [{name:'summaries.calls',title:'Calls in a part of the work',about:'Long work gets a summary for each part with this number of calls.',values:PART_SIZES,
       get:() => String(known().summaries.part_size),set:value => change(({summaries}) => {summaries.part_size = Number(value)})}] : [],
-    ...known().provider_limits === undefined ? [] : [toggle({name:'limits',title:'Limits of the plan',about:'Pi asks the provider how much of the plan is used, and the tab Usage shows it.',
+    ...known().provider_limits === undefined ? [] : [toggle({name:'limits',title:'Limits of the plan',about:'Chats of Pi and OpenCode ask the provider how much of the plan is used, and the tab Usage shows it.',
       get:() => known().provider_limits,set:value => change(settings => {settings.provider_limits = value})})],
     // Without a model that picks the records there is nothing to turn on.
     // No state: the list is for `hc settings`, and the page of the memory shows the switch.

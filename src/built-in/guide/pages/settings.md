@@ -18,7 +18,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
 - **Clowns**: show a clown as a moving figure in its chat.
-- **Limits**: show the limits of the provider in chats with Pi.
+- **Limits**: show the limits of the provider in chats with Pi and OpenCode.
 - **Memory**: which model picks records for each message of the user, and a switch for it.
 - **Linear**: how often changed tasks go to Linear, the last round and what waits. Only with a project in Linear.
 - **Work summaries**: the short line above the finished steps of an agent.

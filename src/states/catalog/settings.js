@@ -161,7 +161,7 @@ module.exports = {place:'Settings',states:[
     await press(['.settings-history button','Restore Harbor plan to the sidebar']);
     await see(['div','Restored Harbor plan']);
   }),
-  page('Limits','Pi asks for the limits'),
+  page('Limits','Pi and OpenCode can ask the provider'),
   page('Limits','Pi does not ask',undefined,{keptSettings:{...SETTINGS,provider_limits:false}}),
   old('Limits'),
   page('Extensions','all are on'),
