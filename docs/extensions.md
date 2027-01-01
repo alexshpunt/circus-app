@@ -40,7 +40,7 @@ The browser needs these calls:
 - `addChatSettings({title, box, paint})` adds a part to the card **Settings of this chat**, under the three dots. `paint()` runs each time before the card opens. Call `place()` of the result when the height of the box changes.
 - `passwords` gives the sites and usernames of the saved passwords and fills one into a page. Its answers never have a password. But an extension can put a script into its page, and that script can read a filled field. So this call is no protection against an extension that the user does not trust.
 - `database` is a SQLite database of the extension, one file for all chats. The core does not know what is in it. An extension cannot reach the database of another one or another file. It is `null` outside the Windows app.
-- `kit` also has the menu, the short message, the row of a new tab and the time.
+- `kit` also has the menu, the short message, the row of a new tab and the time. `kit.soundControls()` is the time line with the buttons of a sound, see [sound-controls.js](../src/sound-controls.js).
 - `isSample` and `chat.isDemo` tell that the window shows samples and that no agent is there.
 
 For files and comments there are these calls:

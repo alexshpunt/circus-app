@@ -1,6 +1,6 @@
 // The views that have marks of their own. `steps` keeps the history of all marks.
 const documentPlayers=steps=>({
-  sound:require('document-review/sound')({textIcon,composerIcon,Pop,time:filmTime,steps}),
+  sound:require('document-review/sound')({composerIcon,soundControls,time:filmTime,steps}),
   model:require('document-review/model')({textIcon,steps,markedPicture})
 });
 // The documents that the agent made. Files shows them above the project.

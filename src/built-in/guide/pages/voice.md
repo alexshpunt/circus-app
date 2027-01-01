@@ -11,6 +11,6 @@ A conversation: when both are set up and the message field is empty, a wave take
 
 **Read aloud** below a finished answer reads what the agent answered since your message, in the voice of the chat. The texts between its steps, code, pictures and addresses are left out. **Stop reading** in the same place ends it. To hear only a part, select the text and press **Read aloud** in the buttons over it. It needs a voice from **Settings → Spoken messages**, but no conversation, and it also works when speech is off.
 
-While a voice speaks, also a spoken message of an agent, a player stands at the top of each chat. It has **Pause** and **Play**, the **Speed**, the time and a cross that ends it. A press on its words shows their chat. The time line moves to another place when the whole sound is ready.
+While a voice speaks, also a spoken message of an agent, a player stands at the top of each chat. It works as the player of a sound in Files: the time line, **Play** and **Pause**, steps back and forward, the **Volume** and the **Speed**. The cross ends it. A press on its words shows their chat. The time line and the steps work when the whole sound is ready. The volume stays for later messages.
 
 The three dots in the head of a chat choose another voice or another service only for this chat.

@@ -1,9 +1,9 @@
 // The player of what Circus says aloud, as a panel at the top of each chat: the text that the user reads aloud, or the
 // spoken message of an agent. It is there while something has the turn, also in another chat than the one of the text.
-const {SPEEDS,speedName} = require('./speeds');
+const {SPEEDS} = require('./speeds');
 
-// The arrows go this far.
-const JUMP = 5;
+// Back, Forward and the arrows go this far, in seconds. One second of a speech is less than a word.
+const JUMP = 5,FAR_JUMP = 15;
 const clockOf = seconds => `${Math.floor(seconds/60)}:${String(Math.floor(seconds%60)).padStart(2,'0')}`;
 
 /** Returns {meet(speaker)}: it comes from the half in the window. */
@@ -18,14 +18,25 @@ module.exports = function addPlayer(circus) {
   panel.innerHTML = `<div class="player-head">
       <span class="player-icon">${kit.textIcon('read-aloud')}</span>
       <button type="button" class="player-title" title="Show in the chat"></button>
-      <button type="button" class="icon-button" data-run="toggle"></button>
-      <button type="button" class="minibtn player-speed" data-run="speed" title="Speed" aria-haspopup="menu"></button>
-      <button type="button" class="icon-button" data-run="close" title="Stop and close" aria-label="Stop and close">${kit.cross}</button>
-    </div>
-    <div class="player-track"><span data-time></span><input class="slider" type="range" min="0" step="0.1" aria-label="Time"><span data-duration></span></div>`;
-  const find = selector => panel.querySelector(selector);
-  const title = find('.player-title'),toggle = find('[data-run=toggle]'),speed = find('[data-run=speed]'),slider = find('input');
+      <button type="button" class="icon-button player-close" title="Stop and close" aria-label="Stop and close">${kit.cross}</button>
+    </div>`;
+  const title = panel.querySelector('.player-title');
   const failed = what => error => kit.toast(`${what}: ${error.message}`);
+
+  const moveBy = seconds => {
+    const {time,duration} = speaker.playback();
+    if (duration !== undefined) speaker.seek(Math.min(duration,Math.max(0,time + seconds)));
+  };
+  const controls = kit.soundControls({time:clockOf,rates:SPEEDS,jump:JUMP,farJump:FAR_JUMP,run:{
+    toggle:() => speaker.toggle(),stop:() => speaker.rewind(),step:moveBy,seek:seconds => speaker.seek(seconds),
+    setRate:rate => speaker.setSpeed(rate).catch(failed('The speed did not change')),
+    setVolume:volume => speaker.setVolume(volume),mute:() => speaker.mute()
+  }});
+  panel.append(controls.bar);
+
+  // In a narrow chat the buttons take a second row.
+  const makeRoom = () => panel.closest('#main')?.style.setProperty('--player-room',`${panel.offsetHeight + 24}px`);
+  new ResizeObserver(() => {if (!panel.hidden) makeRoom()}).observe(panel);
 
   /** The chat keeps what the user reads in its place when the panel comes or goes. */
   function setHidden(isHidden) {
@@ -34,6 +45,7 @@ module.exports = function addPlayer(circus) {
     const roomOf = () => area ? parseFloat(getComputedStyle(area).paddingTop) : 0;
     const before = roomOf();
     panel.hidden = isHidden;
+    if (!isHidden) makeRoom();
     main?.classList.toggle('has-player',!isHidden);
     const added = roomOf() - before;
     if (added) area.scrollTop += added;
@@ -42,41 +54,21 @@ module.exports = function addPlayer(circus) {
     const playback = speaker?.playback();
     setHidden(!playback);
     if (!playback) return;
-    const {text,isPaused,time,duration,speed:rate} = playback;
+    const {text,isPaused,time,duration,speed:rate,volume} = playback;
     // No state: each message of a voice has words, this is only a guard.
     const words = text?.replace(/\s+/g,' ').trim().slice(0,200) || 'Spoken message';
     if (title.textContent !== words) title.textContent = words;
-    const action = isPaused ? 'Play' : 'Pause';
-    if (toggle.title !== action) {
-      toggle.title = action;
-      toggle.setAttribute('aria-label',action);
-      toggle.innerHTML = kit.textIcon(action.toLowerCase());
-    }
-    speed.textContent = speedName(rate);
-    const isWhole = duration !== undefined;
-    slider.disabled = !isWhole;
-    slider.max = isWhole ? duration : 1;
-    slider.value = isWhole ? time : 0;
-    slider.style.setProperty('--at',`${isWhole ? time/duration*100 : 0}%`);
-    slider.setAttribute('aria-valuetext',clockOf(time));
-    find('[data-time]').textContent = clockOf(time);
-    find('[data-duration]').textContent = isWhole ? clockOf(duration) : '…';
-    find('[data-duration]').title = isWhole ? '' : 'The rest of the sound is not there yet';
+    controls.show({at:time,end:duration,isPlaying:!isPaused});
+    controls.showRate(rate);
+    controls.showVolume(volume);
   }
   title.onclick = () => speaker.goTo().catch(failed('The chat did not open'));
-  toggle.onclick = () => speaker.toggle();
-  find('[data-run=close]').onclick = () => speaker.close();
-  speed.onclick = () => {
-    const current = speaker.playback()?.speed;
-    kit.menu({anchor:speed,align:'right',width:120,items:SPEEDS.map(rate => ({name:speedName(rate),current:rate === current,rate})),
-      onPick:({rate}) => speaker.setSpeed(rate).catch(failed('The speed did not change'))});
-  };
-  slider.oninput = () => speaker.seek(Number(slider.value));
-  slider.onkeydown = event => {
+  panel.querySelector('.player-close').onclick = () => speaker.close();
+  controls.slider.onkeydown = event => {
     const step = {ArrowLeft:-JUMP,ArrowDown:-JUMP,ArrowRight:JUMP,ArrowUp:JUMP}[event.key];
     if (!step) return;
     event.preventDefault();
-    speaker.seek(Math.max(0,speaker.playback().time + step));
+    moveBy(step);
   };
   circus.addView('top-of-chat',box => box.append(panel));
 
