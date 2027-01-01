@@ -219,6 +219,10 @@ The interface moves only as much as the action needs.
 
 A menu, a popup or a dialog has a shadow and lies above all other content, also above headers that stay at the top. This is true while the user scrolls and resizes the window. Check both what is painted on top and what gets the pointer.
 
+**Dim the area that a modal dialog blocks.** A shadow alone can make a dialog look like a window that the user can move aside. For example, **Feedback** dims the whole window. A dialog that blocks only one chat dims only that chat. Leave the background of a nonmodal menu or tooltip unchanged.
+
+All modal dialogs use the same `--modal-backdrop` from [the kit](../src/kit.css) through [dialog-styles.js](../src/dialog-styles.js). Check the result in both light and dark modes. The build check refuses a separate backdrop.
+
 **A press outside closes it and is a cancel**, as Escape is. The user need not aim at a button to leave. Nothing of a dialog is used then, also not a typed name.
 
 - The press must begin and end outside. So a selection of text that ends beside the dialog does not close it.
@@ -621,6 +625,8 @@ Circus, Light, Paper and the automatic accent keep the original warm paper and c
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 
+Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
+
 The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible. The same rule applies to the costumes in the greeting, the wait and the chat. The eyes and the mouth stay dark against the light face. In Minimal the moving figure uses the outline of its chat icon and keeps the same movements.
 
 The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
@@ -629,6 +635,6 @@ The app that shows each commit has the name Circus Dev, a teal tent and teal hea
 
 ### Panels
 
-**No panel is plain white.** Each large surface has the paper of the chat: the gradient with a touch of the color of the chat. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
+**No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
 
 A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with another theme than Paper.

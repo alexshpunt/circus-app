@@ -11,6 +11,8 @@ The window has three parts:
 - The chat is in the middle.
 - The side panel on the right shows files, a browser and more. Ctrl+J opens and closes it.
 
+When a dialog opens, Circus dims the area you cannot use until you close it. For example, **Feedback** dims the whole window. Press Esc to close it.
+
 To begin:
 
 1. Press **New chat** in the sidebar.

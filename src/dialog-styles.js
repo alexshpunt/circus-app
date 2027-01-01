@@ -3,7 +3,7 @@
 // In a card of settings, the class card-actions has the same buttons without a main one, because each acts on its own.
 module.exports=`
 dialog:has(>.prompt) {padding:20px;width:100%;max-width:min(420px,calc(100vw - 32px));border:0;border-radius:var(--corner,9px);background:var(--bg);color:var(--text);box-shadow:var(--shadow);font:var(--font-body);overflow-wrap:anywhere;overscroll-behavior:contain}
-dialog:has(>.prompt)::backdrop {background:#3624091c}
+dialog:modal::backdrop {background:var(--modal-backdrop)}
 .prompt {display:grid;gap:12px;margin:0}
 .prompt h2 {margin:0;font:var(--font-title)}
 .prompt :is(p,ul) {margin:0}

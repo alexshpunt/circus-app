@@ -4,6 +4,7 @@
 :root, [data-theme] {
   /* From a small raised button to every edge of its bar or popup: as the icon of a card to the edges of the card. */
   --edge-gap: 8px;
+  --modal-backdrop: light-dark(rgb(0 0 0 / 40%),rgb(0 0 0 / 60%));
   --flat-effect: initial; --flat-shade: initial; --button-lightness: .54; --send-lightness: .6; --message-paper: var(--sheet-light);
   --side-sheet: light-dark(#faf6ee,#302e2c); --side-grain: light-dark(#e7dfd1,#383531);
   --side-edge: light-dark(#a69e90,#928374); --side-ink: light-dark(#393530,#ebdbb2);
@@ -45,6 +46,7 @@
   --sunken-edge: inset 0 1px 2px var(--dent), inset 0 0 0 1px color-mix(in srgb, var(--ink-secondary) 9%, transparent),
     0 1px var(--rim);
   /* Layers are transparent and take the color of what is below. The share sets the accent. */
+  --strong-ink: light-dark(color-mix(in srgb,var(--text) 60%,black),white);
   --raised-fill: color-mix(in srgb, var(--sheet-light) 55%, transparent);
   --raised-hover: color-mix(in srgb, var(--sheet-light) 90%, transparent);
   --sunken-fill: color-mix(in srgb, var(--well) 7%, transparent);
@@ -74,6 +76,9 @@
   color-scheme: dark;
   /* Keep the contrast of muted text at 4.5:1 as the layers add up. */
   --card-limit: .382;
+  /* Black needs a larger share on dark paper, especially on a button in a recess. */
+  --quiet-fill: color-mix(in srgb,var(--well) 22%,transparent);
+  --sunken-fill: color-mix(in srgb,var(--well) 32%,transparent);
   --message-paper: var(--bubble);
   --sidebar-paper: #282828; --sidebar-rule: #504945; --panel-accent: var(--accent);
   --strip: #1d1d1d; --strip-in: #232323;

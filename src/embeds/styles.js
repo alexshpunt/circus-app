@@ -10,6 +10,16 @@ module.exports = `
 :is(.reply-embed.framed,.reply-block.reply-embed):last-child {margin-bottom:0}
 /* The bar is the one of Files, and the words stand 12px from its edge, as the text below them. */
 .embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:var(--font-body);color:var(--text)}
+/* A button must still stand out on the file surface when pressed or under the pointer. */
+:is([data-style=Minimal],[data-theme=ink]) .embed-head button:enabled:hover {color:var(--strong-ink)}
+[data-theme=ink][data-style=Circus] .embed-head {
+  --raised-hover:color-mix(in srgb,var(--sheet-light) 74%,transparent);
+  --sunken-fill:color-mix(in srgb,var(--well) 63%,transparent);
+}
+[data-style=Minimal] .embed-head {
+  --raised-hover:light-dark(var(--hover),color-mix(in srgb,var(--well) 45%,transparent));
+  --sunken-fill:light-dark(color-mix(in srgb,var(--well) 7%,transparent),color-mix(in srgb,var(--well) 32%,transparent));
+}
 .embed-top:last-child>.embed-head {border-bottom:0;border-radius:6.6px}
 /* The way back stays in view while the user reads a long content. */
 .is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--paper-fill,var(--bg)))}
@@ -41,6 +51,10 @@ a.embed-name:not(:hover) {text-decoration:none}
 }
 .embed-body:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
 .embed-text.md {padding:6px 12px}
+/* A code sample sits on the file, not on the chat paper. */
+[data-theme=paper]:is([data-palette=Mist],[data-palette=Sage]) .embed-text.md {--card-inner:color-mix(in srgb,var(--text) 5%,var(--chrome))}
+[data-theme=paper][data-style=Minimal] .embed-text.md {--bubble:var(--bg)}
+[data-theme=ink][data-style=Circus] .embed-text.md {--bubble:var(--raised-fill)}
 :is(#main,.window-page) .embed-text.code-rows {background:none}
 .embed-rows {content-visibility:auto;contain-intrinsic-height:auto calc(var(--rows) * 1lh)}
 .framed .embed-media {padding:8px 12px 12px}

@@ -200,6 +200,23 @@ const {appOf} = require('./lib/app.cjs');
     await openView(app,'History');
     assert.deepEqual(await shared(),{tints:1,paper:true,history:'rgba(0, 0, 0, 0)',document:'rgba(0, 0, 0, 0)'});
     await shot('history');
+    // A colored chat must not keep the white stop when another window switches to Dark.
+    const {change} = require('./lib/theme-contrast.cjs');
+    await change(page,{style:'Circus',mode:'Dark',palette:'Paper'});
+    await at('html[data-theme=ink]').waitFor();
+    assert.ok(await at('#main').evaluate(el => {
+      const {backgroundImage,backgroundAttachment} = getComputedStyle(el);
+      const first = backgroundImage.match(/^linear-gradient\((.*) 14%,/);
+      if (!first || backgroundAttachment !== 'fixed') return false;
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.fillStyle = first[1];
+      ctx.fillRect(0,0,1,1);
+      const [r,g,b] = ctx.getImageData(0,0,1,1).data;
+      return Math.max(r,g,b) < 128 && g > r;
+    }),'the top of the chat is not dark teal');
+    assert.equal((await shared()).history,'rgba(0, 0, 0, 0)');
+    await change(page,null);
+    await at('html[data-theme=paper]').waitFor();
     await at('#closePane').click();
     await at('#sidebarToggle').click();
     await title.click();

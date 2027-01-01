@@ -246,6 +246,8 @@ async function checkHeading(page,heading,theme) {
   await (await see(reply.locator('.embed-head a',{hasText:'pay.js'}))).click();
   await app.locator('#docFiles .review-page:not([hidden]) [data-row="2"]').waitFor();
   assert.deepEqual(errors,[]);
+  await page.close();
+  await require('./lib/file-contrast.cjs')(await browser.newPage({viewport:{width:1400,height:900},reducedMotion:'reduce'}));
   await browser.close();
   console.log('Files, pictures, HTML, pages and questions show in the answers.');
 })().catch(error => {
