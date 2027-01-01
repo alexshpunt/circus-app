@@ -60,6 +60,11 @@ async function goThroughAgents({page,app,chat,model,home,reload,killHost}, begin
   const both = [...asked,'What do you know?','I know of the twelve mugs.'];
   assert.deepEqual(await chat.texts(),both);
   await app.locator('.new-agent',{hasText:'OpenCode goes on from here'}).waitFor();
+  // A change with only the session would open the former agent with it in the other windows.
+  const moves = () => page.evaluate(() => messages.flatMap(({message}) => message?.op === 'list' ? message.request.body?.changes ?? [] : [])
+    .filter(({op,fields}) => op === 'set' && fields.former).map(({fields}) => fields.harness));
+  await untilThere(async () => (await moves()).length);
+  assert.deepEqual(await moves(),['opencode'],'the list gets the agent and its session together');
 
   // Pi goes on in its own session and gets only what it missed.
   await choose('Pi');

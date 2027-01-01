@@ -282,10 +282,11 @@ function hereFor(){
   const {next,...here}=snapshot();
   return here;
 }
-// What the change of a real agent needs in the page.
+// What the change of a real agent needs in the page. The row comes first: its change ends what waited for the list, and a save
+// before it would tell the other windows the new session with the former agent.
 function agentChanged(){
-  save();
   window.demo.projects?.changeAgent?.(st.harness);
+  save();
 }
 function agentNotMoved(name,error){
   const canLogIn=error.isLogin||require('real/login-needed').isLoginError(error),{harness}=picked();
