@@ -3,16 +3,18 @@
 // --check only tells whether the file is still the look of Circus.
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
+import {readModules} from '../src/modules.mjs';
 
 const isCheck = process.argv[2] === '--check',src = join(import.meta.dirname,'../src'),target = join(src,'built-in/creative-studio/server/parts/circus.css');
 const read = path => readFileSync(join(src,path),'utf8');
-const files = JSON.parse(read('editor/vendor/modules.json')),cache = {};
+const cache = {};
 
 /** A module of Circus by its name, as its own page loads it. */
 function load(name) {
   if (!cache[name]) {
     const module = cache[name] = {exports:{}};
-    new Function('module','exports','require',files[name].map(file => read(join('editor/vendor',file))).join(''))(module,module.exports,load);
+    const [[,source]] = readModules(read,[name]);
+    new Function('module','exports','require',source)(module,module.exports,load);
   }
   return cache[name].exports;
 }
