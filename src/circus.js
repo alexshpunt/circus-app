@@ -1,8 +1,17 @@
-// The tent and nose are the same drawing in the title bar and the first frame of the greeting.
+// windows/icon.py reads the two paths and the nose above logoOf for the Windows icon.
 const mark = `<path fill="#282049" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 30 29H24Q17 23 16 13Q15 23 8 29H2L4 21Z"/>
   <path fill="#f74230" d="M15 1Q20 4 26 2L22 7 15 6Z"/>`;
 const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
-const logo = `<svg viewBox="0 0 32 32" aria-hidden="true">${mark}${noseMark}</svg>`;
+const logoOf = tent => `<svg viewBox="0 0 32 32" aria-hidden="true"
+    style="color:light-dark(${tent},color-mix(in srgb,${tent} 35%,white))">
+  <g class="circus-tent" style="display:var(--circus-tent,inline)">${mark.replace('#282049','currentColor')}</g>
+  <g class="minimal-tent" style="display:var(--minimal-tent,none)">
+    <path fill="currentColor" d="M1 29L15 8V2H17V8L31 29H23L16 15L9 29Z"/>
+    <path fill="#f74230" d="M15 1L26 4L15 7Z"/>
+  </g>
+  ${noseMark}
+</svg>`;
+const logo = logoOf(require('edition').tent);
 exports.logo = logo;
 // Two quiet faces: one greets the user and one keeps watch during work.
 function minimalFace(busy) {
@@ -10,9 +19,8 @@ function minimalFace(busy) {
   return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
     <rect x="3" y="7" width="26" height="20" rx="8"/><path d="M16 7V3m-2 0h4"/><path stroke="var(--panel-accent)" d="${eyes}"/></svg>`;
 }
-exports.minimalFace = minimalFace;
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
-exports.brandOf = ({name,tent}) => `<span class="circus-brand">${logo.replace('#282049',tent)}<span>${name}</span></span>`;
+exports.brandOf = ({name,tent}) => `<span class="circus-brand">${logoOf(tent)}<span>${name}</span></span>`;
 exports.brand = exports.brandOf(require('edition'));
 
 function circusBall() {

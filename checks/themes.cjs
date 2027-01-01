@@ -82,6 +82,11 @@ async function check(profile) {
     const surface = root => root.evaluate(el => getComputedStyle(el).getPropertyValue('--bg'));
     assert.equal(await surface(shell),await surface(app.locator('html')));
   }
+  async function tent(root,style) {
+    const visible = root.locator('svg > g:visible');
+    assert.equal(await visible.getAttribute('class'),style.toLowerCase()+'-tent');
+    return visible.locator('path').first().evaluate(path => getComputedStyle(path).fill);
+  }
   const upload = content => app.locator('.settings-page input[type=file]').setInputFiles({
     name:'sample.json',mimeType:'application/json',buffer:Buffer.from(content)
   });
@@ -95,7 +100,7 @@ async function check(profile) {
     parseFloat(getComputedStyle(el).paddingLeft) > el.previousElementSibling.offsetLeft + el.previousElementSibling.offsetWidth));
   await picker('style').focus();
   for (const key of ['Enter','ArrowDown','Enter']) await page.keyboard.press(key);
-  await preview.locator('.minimal-face').waitFor();
+  await preview.locator('.minimal-tent').waitFor();
   await verify('Circus','paper','Paper');
   await button('cancel').click();
   assert.equal(await preview.getAttribute('data-style'),'Circus');
@@ -116,9 +121,13 @@ async function check(profile) {
   await open();
   await pick('palette','Mist');
   await app.locator('.theme-accent input[value=Teal]').click();
+  let lightFill;
   for (const style of ['Circus','Minimal']) for (const mode of ['Light','Dark']) {
     await pick('style',style);
     await pick('mode',mode);
+    const fill = await tent(preview.locator('.theme-logo'),style);
+    if (mode === 'Light') lightFill = fill;
+    else assert.notEqual(fill,lightFill);
     if (style === 'Minimal' && mode === 'Dark') await app.locator('#themeName').fill('Harbor');
     await button('apply').click();
     await verify(style,mode === 'Dark' ? 'ink' : 'paper','Mist');
@@ -129,6 +138,7 @@ async function check(profile) {
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await app.locator('#chat').waitFor();
+    assert.equal(await tent(app.locator('.circus-brand:visible'),style),fill);
     await shot(style+'-'+mode+'-chat');
     if (mode === 'Dark') {
       await require('./lib/panel.cjs').openView(app,'Files');
@@ -154,7 +164,7 @@ async function check(profile) {
   await app.locator('.settings-page .settings-error:not(:empty)').waitFor();
   await verify('Minimal','ink','Mist');
   await upload('{"style":"Circus","radius":0,"mascots":"Minimal"}');
-  await app.locator('.theme-preview[data-style=Circus] .minimal-face').waitFor();
+  await app.locator('.theme-preview[data-style=Circus] .minimal-tent').waitFor();
   await button('apply').click();
   await verify('Circus','paper','Paper');
   assert.equal(await shell.getAttribute('data-mascots'),'Minimal');

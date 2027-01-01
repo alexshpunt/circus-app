@@ -214,7 +214,7 @@ module.exports = {place:'Settings',states:[
     await key('Escape');
     await see('[data-theme=ink] #chat .bubble');
   }),
-  themeFile('only the corners and mascots','{"style":"Circus","radius":0,"mascots":"Minimal"}','.theme-preview .minimal-face'),
+  themeFile('only the corners and mascots','{"style":"Circus","radius":0,"mascots":"Minimal"}','.theme-preview .minimal-tent'),
   themeFile('not JSON','{',['.settings-error','Use a JSON theme file']),
   themeFile('missing base','{}',['.settings-error','Choose a base style']),
   themeFile('unknown option','{"style":"Circus","border":2}',['.settings-error','Unknown theme field']),

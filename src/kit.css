@@ -106,6 +106,8 @@
   --chosen: color-mix(in srgb,var(--accent) 21%,var(--bg)); --selected: var(--chosen);
   --chosen-ink: color-mix(in srgb,var(--accent) 45%,var(--text));
 }
+[data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
+[data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
 [data-style=Minimal] {
   --primary-shadow: none;
   --raised-edge: inset 0 0 0 1px var(--divider); --sunken-edge: var(--raised-edge);
