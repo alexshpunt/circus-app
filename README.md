@@ -63,7 +63,7 @@ These features remain available when you turn off all interface extensions. You 
 
 ### What you can switch on and off
 
-Circus enables all [12 built-in extensions](./src/built-in/index.json) by default. Choose which ones to keep in **Settings → Extensions**. The interface changes without a restart. An agent may need a new session to pick up changed instructions.
+Circus enables all [13 built-in extensions](./src/built-in/index.json) by default. Choose which ones to keep in **Settings → Extensions**. The interface changes without a restart. An agent may need a new session to pick up changed instructions.
 
 | Area | Extension | What it adds |
 | --- | --- | --- |
@@ -74,6 +74,7 @@ Circus enables all [12 built-in extensions](./src/built-in/index.json) by defaul
 | Workspace | [Browser](./src/built-in/browser) | Open sites and local previews in tabs next to a chat and save logins. |
 | Workspace | [Terminals](./src/built-in/terminals) | Watch output, stop background jobs or open your own terminal. Turning off the tab does not turn off Core's terminals. |
 | Workspace | [Creative Studio](./src/built-in/creative-studio) | Open scripts as animations, 3D models, pictures and sounds in **Files → Assets**. Inspect layers and tracks. Requires a local project and WSL. |
+| Delegation | [Goal](./src/built-in/goal) | Agree with an agent what its chat is for. After you confirm the goal, the agent checks it after it stops. |
 | Delegation | [Workflow](./src/built-in/workflow) | Define when to use a helper and which agent, model and reasoning level to use. |
 | Delegation | [Clown routines](./src/built-in/clown-routines) | Schedule recurring work for a clown and read the results. The computer must be on. |
 | Setup | [Settings by agents](./src/built-in/settings) | Ask an agent to change supported settings, such as the terminal font size. Press **Undo** in the chat to reverse the change. |
