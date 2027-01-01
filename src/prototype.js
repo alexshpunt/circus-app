@@ -432,7 +432,7 @@ function save(){
     }
   }
   cfg.asleep=agentTurn.asleep();
-  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
+  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level,next:st.next};
   host.save(window,cfg);
 }
 function interruptSession(){
