@@ -1,8 +1,11 @@
 // A question next to the row that it is about. The user can turn off each kind of question, but not one about work in progress
 // that would end.
 let confirming;
-const asks = key => !state.answered[key];
+// Unlike confirmations for this list, crash reports apply to all windows, including new ones.
+const [reportOffers,setReportOffers] = createLook('circus.feedback',['on','off']);
+const asks = key => key === 'feedback' ? reportOffers() === 'on' : !state.answered[key];
 function setAsks(key, value) {
+  if (key === 'feedback') return setReportOffers(value ? 'on' : 'off');
   state.answered[key] = !value;
 }
 function closeConfirm(back) {

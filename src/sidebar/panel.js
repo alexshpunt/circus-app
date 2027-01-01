@@ -22,7 +22,7 @@ function showPanel(visible) {
 }
 
 function restorePanel() {
-  showPanel(!overlayMode() && !collapsed);
+  showPanel(dialog.matches('[open]:has(.feedback)') || (!overlayMode() && !collapsed));
 }
 
 function togglePanel() {

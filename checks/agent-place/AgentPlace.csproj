@@ -10,6 +10,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../windows/AgentPlace.cs;../../windows/Build.cs;../../windows/InstallFolder.cs;../../windows/StartOptions.cs" />
+    <Compile Include="../../windows/AgentPlace.cs;../../windows/Build.cs;../../windows/CrashReport.cs;../../windows/InstallFolder.cs;../../windows/StartOptions.cs" />
   </ItemGroup>
 </Project>

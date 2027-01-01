@@ -457,7 +457,7 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 ## Settings
 
-**Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
+**Settings** and **Feedback** stay at the bottom of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. Feedback is always below Settings, so both stay in reach even with a long list. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
 
 **Instructions** starts empty. The user saves one text for all agents and helpers in Circus, so tools outside Circus do not get it. An explicit **Save** keeps an unfinished edit out of the next chat.
 

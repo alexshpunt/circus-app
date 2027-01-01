@@ -61,6 +61,11 @@ function ending(row) {
     };
 
     await page.goto(pathToFileURL('prototype.html').href+'#projects');
+    await tree.locator('#feedback').click();
+    await look('feedback');
+    await tree.locator('.feedback [value=bug]').click();
+    await look('report');
+    await tree.locator('.feedback [value=cancel]').click();
     await row('Budget').locator('.primary').click();
     await at('.ask').waitFor();
     for (const name of ['Marketing','Backend','Product name','Renovation','Tax return']) {

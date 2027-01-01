@@ -40,6 +40,7 @@ const chatFind=panels&&require('chat-find')({
 });
 require('chat-text-menu')({chat:$('chat'),copy,copyIcon:textIcon('copy'),find:chatFind});
 window.demo={
+  copyIcon:textIcon('copy'),version:()=>updates.state()?.version,
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update();paintClown()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()}),
   shortcutCommand:bindings.command,
   panelTabs:()=>panels?.closed,

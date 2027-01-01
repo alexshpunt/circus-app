@@ -67,7 +67,7 @@ async function check(profile) {
   const button = key => app.locator('[data-theme-action='+key+']');
   const picker = key => app.locator('[data-theme-pick='+key+']');
   const open = async () => {
-    await app.locator('#foot button').click();
+    await app.locator('#foot button[title^="Settings"]').click();
     await app.locator('#sections button',{hasText:'Themes'}).click();
     await preview.waitFor();
   };

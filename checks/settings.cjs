@@ -28,7 +28,7 @@ async function openFromRow({page,app}) {
   // The name of the app is only a name.
   await app.locator('.circus-brand').click();
   assert.equal(await app.locator('.row-menu.show').count(),0);
-  await app.locator('#foot button').focus();
+  await app.locator('#foot button[title^="Settings"]').focus();
   await page.keyboard.press('Enter');
   await app.locator('#settings').waitFor();
 }
@@ -87,7 +87,7 @@ async function checkSidebar({page,app}) {
     return box.scrollTop;
   });
   assert.deepEqual(await seen(),[true,false,false]);
-  // The last row of the sidebar opens the settings with the mouse and the keys, and stays at the edge while the list scrolls.
+  // The Settings row of the sidebar opens the settings with the mouse and the keys, and stays at the edge while the list scrolls.
   const foot = page.locator('#foot').getByRole('button',{name:'Settings'});
   assert.ok(await page.locator('#foot').evaluate(box => Math.abs(box.getBoundingClientRect().bottom - box.closest('nav').getBoundingClientRect().bottom) < 1));
   if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/settings-row.png'});
@@ -160,7 +160,7 @@ async function checkSplit({page,app}) {
 
 async function checkNarrow({page,app}) {
   await app.locator('#sidebarToggle').click();
-  await app.locator('#foot button').click();
+  await app.locator('#foot button[title^="Settings"]').click();
   await app.locator('#settings').waitFor();
   assert.equal(await app.locator('#projects').first().isVisible(),false,'the sidebar covers the settings');
   const page_ = app.locator('.settings-page');
@@ -458,7 +458,7 @@ async function useShortcuts({page,app}) {
   await draft.press('Control+Alt+z');
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
   // The sidebar forwards a key to the chat. An unused key reaches the window too.
-  const sidebar = app.locator('#foot button'),recent = app.locator('.pop.show input');
+  const sidebar = app.locator('#foot button[title^="Settings"]'),recent = app.locator('.pop.show input');
   await sidebar.dispatchEvent('keydown',{key:'r',code:'KeyR',ctrlKey:true});
   assert.equal(await recent.count(),0,'the window must not keep the old Open Recent shortcut');
   await sidebar.press('Control+Shift+r');

@@ -19,7 +19,7 @@ button {background:transparent;border:none;padding:0;min-height:var(--hit)}
 button:disabled {cursor:default;opacity:.65}
 button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
 :focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
-nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
+:host>nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
 #sidebarEdge {
   position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
   cursor:var(--cursor-column);touch-action:none;user-select:none;outline:none;
@@ -92,7 +92,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .entry:last-child {margin-bottom:0}
 .children {margin-top:var(--gap)}
 /* Settings keeps to the bottom edge, also below Hidden. */
-#foot {order:2;flex:none;padding:var(--edge-gap);border-top:1px solid var(--rule)}
+#foot {display:grid;gap:var(--gap);order:2;flex:none;padding:var(--edge-gap);border-top:1px solid var(--rule)}
 /* Hidden keeps to the bottom, above Settings. The list scrolls above it, and the notice of a move comes between them. */
 #shelf:not([hidden]) {order:1;flex:none;display:flex;max-height:50%;box-sizing:border-box;padding:var(--edge-gap);border-top:1px solid var(--rule)}
 #shelf>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
@@ -164,6 +164,32 @@ label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
 input[type=text]:focus {outline:none}
 ${require('dialog-styles')}
+${require('breadcrumbs').css}
+${require('cards').css}
+dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto)}
+.feedback-head {display:flex;align-items:center;gap:var(--gap)}
+.feedback-head .breadcrumbs {max-width:40%}
+.feedback-head [value=cancel] {margin-left:auto}
+.feedback h2,.feedback-options button {display:flex;align-items:center;gap:var(--step)}
+.feedback-options {display:grid;gap:var(--gap)}
+.feedback-options button {padding:8px 12px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge);text-align:left}
+.feedback-options button:hover {background:var(--raised-hover)}
+.feedback-options small {margin-left:auto;color:var(--muted)}
+.feedback .fold-card>summary {padding:2px 6px 2px 12px}
+.feedback .card-body {white-space:pre-wrap;user-select:text}
+.feedback textarea {display:block;width:100%;padding:0;border:0;background:transparent;resize:none}
+.feedback label {flex-wrap:nowrap}
+.feedback input {flex:none;margin:0}
+.feedback .feedback-error {color:var(--error)}
+@media (width < 430px) {
+  .feedback-head:has(.breadcrumbs) {display:grid;grid-template-columns:auto 1fr auto}
+  .feedback-head .breadcrumbs {max-width:100%}
+  .feedback-head:has(.breadcrumbs) h2 {grid-column:1/-1;grid-row:2}
+  .feedback-head:has(.breadcrumbs) [value=cancel] {grid-column:3;grid-row:1}
+  .feedback-options button {display:grid;grid-template-columns:auto 1fr auto;row-gap:0}
+  .feedback-options small {grid-area:2/2;margin:0}
+  .feedback-options .chevron {grid-area:1/3/3}
+}
 ${require('row-menu').css}
 ${require('folders/styles')}
 .default-folder {display:flex;align-items:center;gap:var(--step)}

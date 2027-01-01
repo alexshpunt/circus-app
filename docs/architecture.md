@@ -117,6 +117,12 @@ A user without WSL cannot build Circus. So each night a [release](../.github/wor
 
 The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.
 
+### Feedback goes through the browser
+
+Circus opens a public GitHub form only on request. The user reviews the same text that goes into the clipboard or issue URL. It comes from the edition, a numeric version and fixed component names and codes, never from an exception, log or chat. Discussions have no report. Windows confirms whether it could open the browser, not whether the user posted.
+
+Only a terminating exception or a crash of the app's WebView2 process leaves a local note with the version. The first window consumes it once, even if offers are off. An unfinished shutdown alone does not prove a crash. A failed command or connection is not an internal error of the interface.
+
 ### Real web pages lie over the interface
 
 A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. Only an element that lets the pointer through must be in its list.

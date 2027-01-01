@@ -37,6 +37,12 @@ internal sealed class Program : ApplicationContext
         // The installer starts this build to see whether it works, so it must not install anything itself.
         if (options.StartedEvent == null && Installer.InstallReady(options)) return;
 
+        if (!Edition.Current.IsPrototype)
+            AppDomain.CurrentDomain.UnhandledException += (_, failure) =>
+            {
+                if (failure.IsTerminating) CrashReport.Current.Record(Build.Current.Version);
+            };
+
         string? restartPlace;
         using (var app = new Program(options, place))
         {
@@ -101,7 +107,8 @@ internal sealed class Program : ApplicationContext
                         windows.Add(id, window);
                     }
                     saved.TryGetValue(id, out var snapshot);
-                    window.Start(id, snapshot.ValueKind == JsonValueKind.Object ? snapshot : null, simulate, open.Ids);
+                    window.Start(id, snapshot.ValueKind == JsonValueKind.Object ? snapshot : null, simulate, open.Ids,
+                        isStart && !Edition.Current.IsPrototype ? CrashReport.Current.Take() : null);
                     simulate = null;
                     open.Save();
                     Touch(id);

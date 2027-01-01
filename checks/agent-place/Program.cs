@@ -32,6 +32,18 @@ try
     Same(wsl, AgentPlace.InArguments("\"--live\" \"Ubuntu 26\" \"/home/mira/my circus\" \"--updates\" \"file:///x\""), "the arguments of a pin");
     Same(null, AgentPlace.InArguments(""), "a shortcut without arguments");
     Console.WriteLine("The app finds its agents where they were.");
+
+    var marker = Path.Combine(folder, "crash-version.txt");
+    var crash = new CrashReport(marker);
+    Same(null, crash.Take(), "a normal start");
+    crash.Record("1.2.3");
+    Same("1.2.3", File.ReadAllText(marker), "only the version of the crashed build");
+    Same("1.2.3", new CrashReport(marker).Take(), "the first restart after a crash");
+    Same(null, new CrashReport(marker).Take(), "the second restart");
+    File.WriteAllText(marker, "private text");
+    Same(null, crash.Take(), "a damaged crash note");
+    Same(false, File.Exists(marker), "a damaged note is gone");
+    Console.WriteLine("Only the first restart gets the version of a crashed build.");
     return 0;
 }
 catch (Exception error)

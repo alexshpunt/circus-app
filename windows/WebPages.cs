@@ -92,11 +92,20 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
         return filled;
     }
 
-    public static void OpenOutside(string? url)
+    public static bool OpenOutside(string? url)
     {
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var address)) return;
-        if (address.Scheme is not ("http" or "https" or "mailto")) return;
-        Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address)) return false;
+        if (address.Scheme is not ("http" or "https" or "mailto")) return false;
+        try
+        {
+            // A running browser can take the URL without starting a new process.
+            Process.Start(new ProcessStartInfo(address.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+            return true;
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     Page Add(int id, string? source)

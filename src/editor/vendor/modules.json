@@ -699,6 +699,7 @@
     "../../sidebar/chat-parts.js",
     "../../sidebar/shared-parts.js",
     "../../sidebar/sharing.js",
+    "../../sidebar/feedback.js",
     "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",
