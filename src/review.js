@@ -86,6 +86,9 @@ if(cfg.replay){
   delete cfg.replay;
   recordedTurn(0);
 }
-new MutationObserver(()=>{window.demo.perform(host.paused);host.changed(window)}).observe(document.body,{subtree:true,childList:true});
+const changes=new MutationObserver(()=>{window.demo.perform(host.paused);host.changed(window)});
+changes.observe(document.body,{subtree:true,childList:true});
+// What the other listeners of this event clear away is no news: the window cannot read a page that closes.
+window.addEventListener('pagehide',()=>changes.disconnect(),{capture:true});
 $('input').addEventListener('input',()=>host.changed(window));
 host.changed(window);
