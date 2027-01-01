@@ -612,6 +612,7 @@ const showOwner=panels&&require('origin').create({place:$('chatOrigin'),back:$('
 const chatLook={toggle:()=>titleSettings.toggle()};
 const toggleAct=panels?panels.toggle:classicActivity();
 const historyAction=panels?'Show in history':'Go to in Activity';
+require('far-turns')([$('chat'),$('activity')]);
 // The chat and the activity column follow independently.
 function atEnd(el){return el.scrollHeight-el.scrollTop-el.clientHeight<1.5}
 const reading=require('reading')({main:$('main'),chat:$('chat'),jump:$('jump'),panels,zoom:paneZoom,

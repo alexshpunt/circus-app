@@ -58,7 +58,7 @@ exports.css = `
 .tab.tab>.dismiss::before {content:none;position:absolute;inset:0;z-index:-1;border-radius:5px;background:color-mix(in srgb,currentColor 9%,transparent)}
 .tab.tab>.dismiss:hover::before {content:''}
 .tab>.dismiss svg {opacity:.4}
-.tab:is(:hover,:focus-within,${chosen})>.dismiss svg {opacity:.75}
+.tab:is(:hover,:focus-within)>.dismiss svg,.tab>[aria-selected=true]~.dismiss svg {opacity:.75}
 .tab>.dismiss:hover svg {opacity:1}
 .tab.tab>button:focus-visible {outline:1px solid var(--row-focus);outline-offset:-3px;border-radius:7px}
 .tab.dragged {opacity:.45}

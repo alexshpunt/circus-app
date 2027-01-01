@@ -30,6 +30,6 @@ const css = `
 .chat-line>.chat-button {justify-self:end;margin-right:5px;--plate-x:0px;--plate-y:0px}
 .chat-line>.chat-button .harness {display:block;width:16px;height:16px}
 /* The chat on the screen, as in the sidebar. */
-.chat-line.chat-line:has(>[aria-current=true])>:first-child {background:var(--chosen);color:var(--chosen-ink)}
+.chat-line.chat-line>:first-child:has(~[aria-current=true]) {background:var(--chosen);color:var(--chosen-ink)}
 `;
 module.exports = {chatButton,chatLine,css};

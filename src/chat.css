@@ -132,7 +132,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 /* While the agent restarts, the conversation stays in view and ends above the clown. */
 #restarting{flex:none;padding-bottom:12px;font:var(--font-body);pointer-events:none}
 #restarting .circus-stage{width:98px;height:64px;margin-bottom:4px}
-#main:has(#restarting:not([hidden])){--cutoff-fade:16px}
+#main:has(>.dockwrap>#restarting:not([hidden])){--cutoff-fade:16px}
 #main.opening #chat{visibility:hidden}
 #main.opening .dockwrap{animation:composer-out .2s .3s forwards}
 @keyframes opening-in{from{opacity:0}}
@@ -154,7 +154,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 #main :is(#jump.show,.reading-return.show .jump){display:inline-flex}
 .reading-layer {position:absolute;grid-area:2/1/3/2;inset:0;pointer-events:none}
 #main:not(.reading-wide) .reading-layer>*,.reading-return:not(.show) {display:none}
-#main:has(.reading-return.show) {--dock-space:calc(var(--draft-height,81px) + 56px)}
+#main:has(>.dockwrap>.reading-return.show) {--dock-space:calc(var(--draft-height,81px) + 56px)}
 .reading-return.show {display:flex;align-items:center;gap:4px;margin-bottom:10px}
 #main .reading-return .jump {margin:0}
 #main.reading-wide {--latest-head:42px}
@@ -211,4 +211,4 @@ body:not(.home,.editing) #main.reading-wide .dockwrap {
 }
 .clown-figure[data-place=field]{align-self:flex-end;width:80px;height:88px;margin:0 14px -2px 0;position:relative;z-index:1}
 .clown-figure[data-place=margin]{position:absolute;z-index:1;bottom:14px;width:var(--size);aspect-ratio:144/158}
-#main:has(.clown-figure[data-place=field]:not([hidden])){--cutoff-fade:16px}
+#main:has(>.dockwrap>.clown-figure[data-place=field]:not([hidden])){--cutoff-fade:16px}

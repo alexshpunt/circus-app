@@ -543,6 +543,9 @@
   "panels/column-grip": [
     "../../panels/column-grip.js"
   ],
+  "far-turns": [
+    "../../far-turns.js"
+  ],
   "reading-place": [
     "../../reading-place.js"
   ],

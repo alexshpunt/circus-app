@@ -73,7 +73,8 @@ function playAgent({SESSION,TURNS,PART}) {
     runner.openStored(frame.contentWindow,{title:'Long chat',real:{session:'long'},state:{harness:'pi',folder:'~'}});
   });
   const chat = await frameWith(page,'Question 29');
-  const questions = () => chat.locator('#chat .turn .u-wrap').allInnerTexts();
+  // The browser gives no innerText of a turn that it does not draw.
+  const questions = async () => (await chat.locator('#chat .turn .u-wrap').allTextContents()).map(text => text.trim());
   const numbers = (from, to) => Array.from({length:to - from},(_,n) => `Question ${from + n}`);
   const olderRequests = () => page.evaluate(() => asked.filter(({before}) => before).length);
   const has = count => chat.waitForFunction(count => document.querySelectorAll('#chat .turn').length === count,count);

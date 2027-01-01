@@ -204,6 +204,13 @@ All chats of a window share one thread, and many agents can work at the same tim
 
 An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.
 
+### Long chats
+
+A chat of 600 messages has about 150,000 elements. The browser must not look at all of them for each step of an agent, so two rules keep this fast:
+
+- **The browser leaves out the turns that are far from the view,** with `content-visibility`, see [far-turns.js](../src/far-turns.js). A turn is laid out once first. So its height is exact, and the chat does not move when older turns come or when the reader scrolls. `innerText` is empty in a turn that the browser left out, so code that reads a whole chat takes `textContent`.
+- **A style rule must not make the browser search the chat.** After each new element, `#main:has(.name)` reads the whole chat, and `.row:has(.icon)>:first-child` styles each row of the steps again, also if no such row is in the chat. One such rule took most of the time of a step. Write `#main:has(>.dockwrap>.name)` and `.row>:first-child:has(~.icon)`. [A check](../checks/style-rules.test.mjs) refuses the slow forms.
+
 ## Page of the app and prototype
 
 One set of sources gives two pages. The Windows app and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.
