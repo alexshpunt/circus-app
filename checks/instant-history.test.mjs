@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from './load-modules.mjs';
 
-const createRealChat = load('real/chat');
+const createRealChat = load('real/agent-change');
 const LIMIT_MS = 5000;
 const FOLDER = 'app.circus/folder';
 /** A message whose picture takes time to read. */

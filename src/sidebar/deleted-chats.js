@@ -21,7 +21,8 @@ async function keepDeleted(chats) {
     const now = used.filter(chat => !chat.main).map(chat => Object.assign(chat,{closed:true,parked:true,closedAt:new Date().toISOString()}));
     return closedOn.set(undefined,[...now,...closedOn.get(undefined) ?? []]);
   }
-  const real = used.flatMap(chat => (isClown(chat) ? sessionsOf(chat) : [shell.sessionOf(chat)].filter(Boolean)).map(place => ({title:chat.name,...place})));
+  // No state: nothing of it shows. Circus Core gets the list.
+  const real = used.flatMap(chat => sessionsOf(chat).map(place => ({title:chat.name,...place})));
   await Promise.all([...Map.groupBy(real,({machine}) => machine)].map(async ([machine,own]) => {
     try {
       await tellHost(machine,'POST','/chats/closed',own.map(({agent,session,title,folder}) => ({agent,session,title,folder})));

@@ -1,76 +1,114 @@
-// What the chat shows of several sessions as one conversation. A clown keeps its chat when it gets another agent. The new agent has
-// a session of its own, and the sessions of the agents before it stand above it, only to read.
+// What the chat shows of several sessions as one conversation. A chat can change its agent. The new one has a session of its own,
+// and an agent that comes back goes on in its former one. So a session can have several parts of the chat, here called stays.
 const createConversation = require('real/conversation');
 
 /**
- * own: the conversation of the session where the chat goes on. agent(): its agent.
- * former: the sessions before it, the oldest first: [{harness, session}]. options: what each conversation gets.
- * loadPart({harness, session}, before): resolves with a part of our history.
+ * own: the conversation of the session where the chat goes on. agent(): its agent. session(): its ID.
+ * former: the stays before this one, the oldest first: [{harness, session, until}]. until: when the chat left the session.
+ * options: what each conversation gets. loadPart({harness, session}, before): resolves with a part of our history.
+ * loaded: {conversations, first}, what conversations() gave in the chat with the agent before.
  * Returns the conversation with the turns of all sessions. Without former sessions it is as `own`.
  */
-module.exports = function createFeed({own,agent,former = [],options,loadPart}) {
+module.exports = function createFeed({own,agent,session,former = [],options,loadPart,loaded}) {
   // The chat holds this list, so it stays the same one.
   const turns = former.length ? [] : own.turns;
-  // The former sessions that are here, the oldest first: {at, conversation}. at: the place in `former`.
-  const parts = [];
-  // Between them and the own session is a gap as long as that one has an older part.
-  const shownParts = () => own.before ? [] : parts;
-  const partOf = turn => shownParts().find(({conversation}) => conversation.turns.includes(turn));
+  // The conversations of the former sessions that are here, by the session.
+  const others = new Map(loaded?.conversations);
+  let {first} = loaded ?? own;
+  const {toClock = at => at} = options;
 
-  // The place of a part in a former session: {at, before}. An own session has only the text of the host.
-  const endOf = at => at < 0 ? undefined : {at};
-  function nextPlace() {
-    const [first] = parts;
-    if (!first) return endOf(former.length - 1);
-    const {before} = first.conversation;
-    return before ? {at:first.at,before} : endOf(first.at - 1);
+  const isOwn = at => at === former.length || former[at].session === session();
+  const conversationOf = at => isOwn(at) ? own : others.get(former[at].session);
+  // Without a time the whole session belongs to its last stay.
+  const isBefore = (turn, {until}) => !!until && (turn.started ?? toClock(turn.at)) <= toClock(Date.parse(until));
+  // For the turns of the session of this stay: the stay that each one belongs to.
+  function staysOf(at) {
+    const isSame = isOwn(at) ? isOwn : other => !isOwn(other) && former[other].session === former[at].session;
+    const stays = [...former.keys(),former.length].filter(isSame);
+    return turn => stays.find(stay => stay < former.length && isBefore(turn,former[stay])) ?? stays.at(-1);
   }
+  // all: turns of its session. isWhole: some are from before the stay, so its start is there.
+  function partAt(at, all) {
+    const stayOf = staysOf(at);
+    return {turns:all.filter(turn => stayOf(turn) === at),isWhole:all.some(turn => stayOf(turn) < at)};
+  }
+
+  // The stays that are here without a gap, the oldest first, and the place of the part before them.
+  function look() {
+    const shown = [];
+    for (let at = former.length; at >= 0; at--) {
+      const conversation = conversationOf(at);
+      if (!conversation) return {shown,next:{at}};
+      const {before} = conversation,{turns,isWhole} = partAt(at,conversation.turns);
+      shown.unshift({at,conversation,turns});
+      if (before && !isWhole) return {shown,next:at === former.length ? before : {at,before}};
+    }
+    return {shown};
+  }
+  const partOf = turn => look().shown.find(part => part.turns.includes(turn));
   function sync() {
     if (!former.length) return;
-    const all = [...shownParts().flatMap(({conversation}) => conversation.turns),...own.turns];
+    const all = look().shown.flatMap(part => part.turns),at = all.indexOf(turns[0]);
+    // The others keep their numbers when older turns come in front.
+    if (at > 0) first -= at;
     if (all.length !== turns.length || all.some((turn, n) => turn !== turns[n])) turns.splice(0,Infinity,...all);
   }
 
   return Object.create(own,Object.getOwnPropertyDescriptors({
     turns,sync,
-    get before() { return own.before ?? nextPlace(); },
-    get first() { return own.first - shownParts().reduce((count, {conversation}) => count + conversation.turns.length,0); },
-    turnOf:id => own.turnOf(id) ?? shownParts().map(({conversation}) => conversation.turnOf(id)).find(Boolean),
-    /** Loads the part before all that is here when the own session has no older one. Resolves with it. */
+    get before() { return look().next; },
+    get first() { return former.length ? first : own.first; },
+    turnOf:id => own.turnOf(id) ?? [...others.values()].map(conversation => conversation.turnOf(id)).find(turn => turns.includes(turn)),
+    /** What is here, for the chat with the next agent. */
+    conversations() {
+      return {conversations:[...others,[session(),own]],first:former.length ? first : own.first};
+    },
+    /** The session is a copy of the one with the ID `source`, with all its stays. */
+    becomeCopy(source) {
+      for (const stay of former) if (stay.session === source) stay.session = session();
+    },
+    /** Loads the part before all that is here when it is not the end of the own session. Resolves with it. */
     async loadFormer() {
-      const {at,before} = nextPlace(),part = await loadPart(former[at],before);
-      if (before) parts[0].conversation.addOlder(part,before);
+      const {at,before} = look().next,part = await loadPart(former[at],before),{session} = former[at];
+      if (before) conversationOf(at).addOlder(part,before);
       else {
         const conversation = createConversation(options);
         conversation.takePage(part);
-        parts.unshift({at,conversation});
+        others.set(session,conversation);
       }
       sync();
       return part;
     },
     /** A part for who only reads: {turns, before}. load(before): a part of the own session. */
     async read(place, load) {
-      const isFormer = typeof place === 'object',page = await (isFormer ? loadPart(former[place.at],place.before) : load(place));
-      const before = page.before && (isFormer ? {at:place.at,before:page.before} : page.before);
-      return {turns:own.turnsOf(page),before:before || endOf((isFormer ? place.at : former.length) - 1)};
+      const isFormer = typeof place === 'object',at = isFormer ? place.at : former.length;
+      const page = await (isFormer ? loadPart(former[at],place.before) : load(place));
+      const {turns,isWhole} = partAt(at,own.turnsOf(page));
+      const before = !page.before || isWhole ? at > 0 ? {at:at - 1} : undefined : isFormer ? {at,before:page.before} : page.before;
+      return {turns,before};
     },
     /** The former sessions with a part that is not here, as the search of the host takes them. */
     unread() {
-      return former.flatMap(({harness,session}, at) => {
-        const part = shownParts().find(part => part.at === at),before = part?.conversation.before;
-        return part && !before ? [] : [{agent:harness,session,...(before && {before})}];
+      const sessions = new Map(former.flatMap(({harness,session}, at) => isOwn(at) ? [] : [[session,harness]]));
+      const {shown} = look();
+      return [...sessions].flatMap(([session,agent]) => {
+        const conversation = shown.find(part => former[part.at]?.session === session)?.conversation,before = conversation?.before;
+        return conversation && !before ? [] : [{agent,session,...(before && {before})}];
       });
     },
-    /** The former session of a turn: {harness, session, before, conversation}, or nothing. before: those before it. */
+    /** The former stay of a turn: {harness, session, before, conversation}, or nothing. before: those before it. */
     formerOf(turn) {
       const part = partOf(turn);
-      return part && {...former[part.at],before:former.slice(0,part.at),conversation:part.conversation};
+      return part && part.at < former.length ? {...former[part.at],before:former.slice(0,part.at),conversation:part.conversation} : undefined;
     },
     /** The agent that goes on with this turn after another one, or nothing. */
     newAgentAt(turn) {
-      if (turn === own.turns[0]) return former.length && !own.before ? agent() : undefined;
-      const part = partOf(turn);
-      return part?.at && turn === part.conversation.turns[0] && !part.conversation.before ? former[part.at].harness : undefined;
+      const {shown,next} = look(),at = shown.findIndex(part => part.turns[0] === turn);
+      const nameOf = at => at === former.length ? agent() : former[at].harness;
+      // The start of this stay can be in the part that is not here.
+      if (at < 0 || !shown[at].at || !at && next && (typeof next === 'string' || next.before)) return;
+      const last = shown.slice(0,at).findLast(part => part.turns.length)?.at ?? shown[at].at - 1;
+      return nameOf(last) === nameOf(shown[at].at) ? undefined : nameOf(shown[at].at);
     }
   }));
 };

@@ -35,7 +35,7 @@ test('the first message makes a session that follows the former ones, and the fe
   await chat.send('And cups?');
   await settled();
   assert.deepEqual(asked.filter(([method]) => method.startsWith('session/')),[['session/new',undefined],['session/prompt','s2']]);
-  assert.deepEqual(metas,[{'app.circus/clown':'mail','app.circus/follows':[{agent:'pi',session:'p1'},{agent:'codex',session:'x1'}]}]);
+  assert.deepEqual(metas,[{'app.circus/clown':'mail','app.circus/follows':[{agent:'pi',session:'p1',until:undefined},{agent:'codex',session:'x1',until:undefined}]}]);
   assert.deepEqual(texts(),['How many mugs?','Twelve.','And cups?']);
   assert.deepEqual(newAgents(chat),['codex','claude']);
   assert.equal(chat.save().session,'s2');
@@ -96,4 +96,48 @@ test('a former session without a history does not stop the older ones',async () 
   assert.deepEqual(texts(),[]);
   await chat.loadOlder();
   assert.deepEqual(texts(),['Hello','Hello from Pi.']);
+});
+
+// Pi (p1), then Codex (x1), then Pi again in the same session.
+const at = (minute, update) => ({...update,_meta:{'app.circus/time':`2026-05-01T10:${minute}:00.000Z`}});
+const BACK = {
+  p1:[at('01',user('u1','Hello')),at('01',answer('a1','Hello from Pi.')),at('21',user('u3','And cups?')),at('21',answer('a3','Nine.'))],
+  x1:[at('11',user('u2','How many mugs?')),at('11',answer('a2','Twelve.'))]
+};
+const STAYS = [{harness:'claude',session:'p1',until:'2026-05-01T10:10:00.000Z'},{harness:'codex',session:'x1',until:'2026-05-01T10:20:00.000Z'}];
+const ALL = ['Hello','Hello from Pi.','How many mugs?','Twelve.','And cups?','Nine.'];
+const openBack = page => open({session:'p1',former:STAYS},{page:page ?? ((before, session) => ({updates:BACK[session]}))});
+
+test('an agent that came back has two places in the chat, with the other agent between them',async () => {
+  const {chat,texts} = openBack();
+  await chat.restore({asleep:true});
+  assert.deepEqual(texts(),['And cups?','Nine.']);
+  await chat.loadOlder();
+  assert.deepEqual(texts(),ALL);
+  assert.equal(chat.conversation.before,undefined);
+  assert.equal(chat.conversation.first,-2);
+  assert.deepEqual(newAgents(chat),[undefined,'codex','claude']);
+  assert.match(chat.editPlace(chat.conversation.turns[0]).problem,/Another agent/);
+  assert.deepEqual(chat.forkPlace(chat.conversation.turns[2],'a3',true).problem,'The agent gave no place for a fork here');
+});
+
+test('the part before the end of a session that came back is read from its place',async () => {
+  const pages = (before, session) => session === 'x1' ? {updates:BACK.x1} : before ? {updates:BACK.p1.slice(0,2)} : {updates:BACK.p1.slice(2),before:'messageId/u3'};
+  const {chat,texts,asked} = openBack(pages);
+  await chat.restore({asleep:true});
+  while (await chat.loadOlder());
+  assert.deepEqual(texts(),ALL);
+  assert.equal(asked.filter(([method, session]) => method === 'page' && session === 'x1').length,1);
+});
+
+test('who only reads gets the parts of an agent that came back in their order',async () => {
+  const {chat} = openBack();
+  await chat.restore({asleep:true});
+  const users = [];
+  for (let {before} = chat.conversation; before;) {
+    const part = await chat.readOlder(before);
+    users.unshift(...part.turns.map(({user}) => user));
+    ({before} = part);
+  }
+  assert.deepEqual(users,['Hello','How many mugs?']);
 });

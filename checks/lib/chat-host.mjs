@@ -1,7 +1,7 @@
 // The code of a real chat with a host that answers from a list, for the tests without a browser.
 import { load } from '../load-modules.mjs';
 
-const createRealChat = load('real/chat');
+const createRealChat = load('real/agent-change');
 
 export const text = value => ({type:'text',text:value});
 export const user = (messageId, value) => ({sessionUpdate:'user_message',messageId,content:[text(value)]});
@@ -10,10 +10,10 @@ export const cursor = (cursorId, position, messageId, ability = 'fork') => ({ses
 /**
  * real: what the chat saved, {session, fork, former, unsent}, and `clown`: its ID. page(before): the updates of a part of the history. replay: what the
  * agent tells again. past: the lines of the journal from before. changed(): the chat has to be drawn. more: answers to other requests.
- * facts: what the agent can do. ui: more of what the chat calls. Returns what the chat did,
+ * facts: what the agent can do. others: more agents, {id, name, options}. ui: more of what the chat calls. Returns what the chat did,
  * say(direction, message) and sayIn(session, direction, message, time), which also speaks for a subagent.
  */
-export function openChat(real, {page,replay,more = {},facts = {},past = [],changed = () => {},ui = {}}) {
+export function openChat(real, {page,replay,more = {},facts = {},others = [],past = [],changed = () => {},ui = {}}) {
   const asked = [],failures = [],problems = [],metas = [],state = {harness:'claude',folder:'~',model:'',level:'',clown:real.clown},agent = {id:'claude',options:[],...facts};
   const listeners = new Map();
   let chat;
@@ -33,7 +33,7 @@ export function openChat(real, {page,replay,more = {},facts = {},past = [],chang
     ...more
   };
   const link = {
-    on:() => link,agents:() => [agent],home() {},onRestart() {},
+    on:() => link,agents:() => [agent,...others],home() {},onRestart() {},
     follow(harness, session, listen) {
       listeners.set(session,listen);
       return () => listeners.delete(session);
@@ -48,12 +48,12 @@ export function openChat(real, {page,replay,more = {},facts = {},past = [],chang
       await undefined;
       if (params._meta) metas.push(params._meta);
       asked.push([method,params.sessionId,...(params.cursorId ? [params.cursorId] : [])]);
-      return answers[method](params,say);
+      return answers[method](params,say,harness);
     }
   };
-  chat = createRealChat({links:link,saved:real.session,children:real.children,fork:real.fork,former:real.former,offered:real.offered,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
+  chat = createRealChat({links:link,saved:real.session,children:real.children,fork:real.fork,former:real.former,leaving:real.leaving,offered:real.offered,unsent:real.unsent,state,terminals:{get() {}},clock:Date,
     pictures:{toContent:async value => [text(value)]},
     ui:{changed,stored() {},terminals() {},commands() {},failed:problem => failures.push(problem),connected:error => error && problems.push(error.message),...ui}});
   const texts = () => chat.conversation.turns.flatMap(turn => [turn.user,...turn.responses.map(response => response.text)]);
-  return {chat,asked,metas,failures,problems,answers,texts,say,sayIn};
+  return {chat,state,asked,metas,failures,problems,answers,texts,say,sayIn};
 }

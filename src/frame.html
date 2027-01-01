@@ -53,7 +53,7 @@
 }
 .kit-open .hello .circus-stage { display:none; }
 
-.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello),body:not(.with-agent) #agent{display:none!important}
+.home #chat,.home #activity,.home #divider,.home #jump,body:not(.home,.greets) :is(.launcher,.hello){display:none!important}
 .home .dockwrap{top:0;justify-content:center;padding-bottom:12vh;gap:20px}
 .crow{flex-wrap:wrap}.chip{max-width:100%;overflow:hidden}
 #status{background:var(--bg);padding:10px}
@@ -288,6 +288,9 @@ const qs = new URLSearchParams(location.search);
 const st = { harness: qs.get("harness") || "pi", model: HARNESSES["laptop-wsl"][0].models[0] ?? "", level: "high", running: false, variant: "A", queue: [] };
 const HH = () => HARNESSES[st.machine].find(h => h.id === st.harness) || HARNESSES["laptop-wsl"][0];
 if (st.harness !== "pi") { st.model = HH().models[0]; st.level = HH().levels[0]; }
+// What the composer shows: the agent that the user chose for the next message, or the one that has the chat.
+const picked = () => st.next ?? st;
+const pickedAgent = () => HARNESSES[st.machine].find(h => h.id === picked().harness) || HH();
 const short = m => m.split("/").pop();
 /*CHAT_JS*/
 let turns = host.config(window).synthetic ? [] : attachMetadata(structuredClone(host.example));
@@ -464,7 +467,7 @@ const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
 const firstTurn=()=>real?.conversation.first??0;
-// A clown can get another agent in its chat. The line stands where that one goes on.
+// A chat can get another agent. The line stands where that one goes on.
 function newAgentHtml(turn){
   const id=real?real.conversation.newAgentAt(turn):sampleAgents.get(turns.indexOf(turn));
   return id?`<div class="new-agent" role="note"><span><b>${esc(agentName(id))}</b> goes on from here</span></div>`:'';
@@ -529,11 +532,11 @@ function render(keepScroll){
 function renderComposer() {
   messageParts.draftChanged();
   renderSessionInfo();
-  $("modelChip").innerHTML = `<span>${esc(real ? modelCatalog.find(st.model).id : short(st.model))}</span>`;
+  $("modelChip").innerHTML = `<span>${esc(real ? modelCatalog.find(picked().model).id : short(picked().model))}</span>`;
   $("modelChip").hidden = !$("modelChip").textContent;
   paintAgentChip();
-  $("levelChip").textContent = st.level;
-  $("levelChip").hidden = !st.level;
+  $("levelChip").textContent = picked().level;
+  $("levelChip").hidden = !picked().level;
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
   renderPrimary({
     canCall: messageTools.hasVoice() && canCall(),
@@ -558,20 +561,20 @@ function renderComposer() {
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clock.cancel(el._t); el._t = clock.after(() => el.style.display = "none", 1200); }
 /*PLAYBACK*/
 function pickModel() {
-  const agent = HH(), find = modelCatalog.find;
+  const agent = pickedAgent(), find = modelCatalog.find;
   Pop.open({ anchor: $("modelChip"), align: "right", view: modelPicker({
-    models: modelCatalog.list(agent), current: st.model, recent: recentModels().map(find),
-    used: home ? 0 : (contextReport().used ?? 0) / 1000, canCompact: sessionIdle(),
+    models: modelCatalog.list(agent), current: picked().model, recent: recentModels().map(find),
+    used: home || st.next ? 0 : (contextReport().used ?? 0) / 1000, canCompact: !st.next && sessionIdle(),
     pick(model) { remember(); chooseModel(model); },
     compactAndPick(model) { if (real) compactRealFor(model); else { compact(); if (compaction) compaction.next = model; } draftEditor.focus(); },
   }) });
 }
 function pickLevel() {
-  const agent = HH();
+  const agent = pickedAgent();
   Pop.open({ anchor: $("levelChip"), align: "right", view: levelPicker({
-    levels: levelsFor(agent, st.model), normal: defaultLevel(agent, st.model), level: st.level,
+    levels: levelsFor(agent, picked().model), normal: defaultLevel(agent, picked().model), level: picked().level,
     set(level) {
-      st.level = level;
+      picked().level = level;
       st.from = 'user';
       real?.choose('level',level);
       remember(); renderComposer(); save();

@@ -15,7 +15,7 @@ const SESSION = 's1';
 const LIMIT_MS = 10000;
 const link = readFileSync(new URL('../src/real/link.js',import.meta.url),'utf8');
 const connectAgents = new Function('window',link + ';return connectAgents')({});
-const createChat = load('real/chat');
+const createChat = load('real/agent-change');
 
 const root = mkdtempSync(join(tmpdir(),'circus-hosts-'));
 // The hosts and the pages of a test go on after it, so each test has its own machines.

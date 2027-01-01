@@ -260,8 +260,16 @@ async function remove({page,app,row,choose,question,current}) {
   assert.ok(await app.locator('#chatOrigin').isHidden(),'a deleted source is no place to go to');
 }
 async function archivedSource({app,row,choose,question}) {
+  const agent = app.locator('#agent');
+  await row('Payments').locator('.primary').click();
+  await app.locator('#paneTitle').filter({hasText:/^Payments$/}).waitFor();
+  const former = await agent.textContent();
+  await app.locator('#agent:enabled').click();
+  await app.locator('.pop.show .pop-row').filter({hasNotText:former}).first().click();
+  await agent.filter({hasNotText:former}).waitFor();
   await choose('Payments','Fork');
   await app.locator('#paneTitle').filter({hasText:/^Fork: Payments$/}).waitFor();
+  assert.equal(await agent.textContent(),former,'a fork does not get the agent that waits for the next message');
   await choose('Payments','Archive');
   // One of its helpers can still work.
   await row('Payments').or(question).first().waitFor();

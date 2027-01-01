@@ -170,6 +170,9 @@
   "real/learn-options": [
     "../../real/learn-options.js"
   ],
+  "real/agent-change": [
+    "../../real/agent-change.js"
+  ],
   "real/chat": [
     "../../real/chat.js"
   ],

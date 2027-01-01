@@ -80,7 +80,7 @@ let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = f
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
-  live:real&&{connecting:()=>real.connecting()&&!launch,answer:real.answer,restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},
+  live:real&&{connecting:()=>real.connecting()&&!launch,answer:text=>real.answer(text),restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
     time:()=>clock.date().toTimeString().slice(0,8),
@@ -164,7 +164,7 @@ function showConnection(){
   const machine=MACHINES.find(m=>m.id===st.machine);
   $('machine').innerHTML=textIcon('machine')+esc(machine.name);
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
-  $('agent').textContent=HH().name;
+  $('agent').textContent=pickedAgent().name;
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside()&&!require('panels/alone');
@@ -186,8 +186,6 @@ function markHome(){
   classList.toggle('greets',home&&windowPages.keepsChat());
   // A clown stays in its folder, so there is no place to choose.
   classList.toggle('of-clown',home&&!!st.clown);
-  // Only a clown can go on with another agent in the same chat.
-  classList.toggle('with-agent',isHome()||home&&windowPages.keepsChat()||!!st.clown);
   if(home&&st.clown)showClownGreeting();
   agentInstall?.hint.paint(home);
 }
@@ -211,27 +209,28 @@ function reportLaunch(){
 }
 const choices=new Map(), preference=new Map();
 function remember(){
-  choices.set(st.harness,st.model);
-  preference.set(st.harness+":"+st.model,st.level);
+  const {harness,model,level}=picked();
+  choices.set(harness,model);
+  preference.set(harness+":"+model,level);
   // The app keeps those of a real agent for all windows, see models/recent.js.
-  if(!real)recents.set(st.harness,recentModels());
+  if(!real)recents.set(harness,recentModels());
 }
 // The last models of the agent. The current one is the first.
 const recents=new Map();
 function recentModels(){
-  const old=recents.get(st.harness)??modelCatalog.recent(HH());
-  const offered=new Set(modelCatalog.list(HH()).map(({key})=>key));
-  return [st.model,...old.filter(key=>key!==st.model)].filter(key=>offered.has(key)).slice(0,4);
+  const {harness,model}=picked(),old=recents.get(harness)??modelCatalog.recent(pickedAgent());
+  const offered=new Set(modelCatalog.list(pickedAgent()).map(({key})=>key));
+  return [model,...old.filter(key=>key!==model)].filter(key=>offered.has(key)).slice(0,4);
 }
 function chooseModel(model,focus=true){
   st.from='user';
-  const next=levelsFor(HH(),model);
-  const preferred=preference.get(st.harness+":"+model)??st.level;
-  st.model=model;
-  st.level=next.includes(preferred)?preferred:defaultLevel(HH(),model);
+  const own=picked(),agent=pickedAgent(),next=levelsFor(agent,model);
+  const preferred=preference.get(own.harness+":"+model)??own.level;
+  own.model=model;
+  own.level=next.includes(preferred)?preferred:defaultLevel(agent,model);
   if(real){
     real.choose('model',model);
-    require('models/recent').use(st.harness,model);
+    require('models/recent').use(own.harness,model);
   }
   remember();renderComposer();save();if(focus)$("modelChip").focus();
 }
@@ -242,7 +241,7 @@ function chooseFolder(folder){
 function configure(h){
   st.from='user';
   if(real){real.changeAgent(h.id);return showRealAgents()}
-  remember();st.harness=h.id;
+  remember();picked().harness=h.id;
   chooseModel(choices.get(h.id)??(h.models.includes(st.model)?st.model:h.models[0]));
   context();
 }
@@ -253,15 +252,46 @@ $('folder').onclick=()=>{
   pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
     current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
 };
-$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===st.harness})),h=>home?configure(h):changeAgent(h));
-// The clown goes on with another agent below what stands in the chat. With a real one the chat opens again for it, see
-// changeAgent() in sidebar/clowns.js. sampleAgents: the agents in a chat of the samples, by the number of their first turn.
+$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===picked().harness})),h=>home?configure(h):changeAgent(h));
+// The agent gets the chat with the next message, so the user can still choose the former one again, see real/agent-change.js.
+// sampleAgents: the agents in a chat of the samples, by the number of their first turn.
 const sampleAgents=new Map();
 function changeAgent(agent){
-  if(agent.id===st.harness)return;
+  if(agent.id===picked().harness)return;
+  status('');
+  if(real)real.changeAgent(agent.id);
+  else{
+    const {model,level}=st;
+    delete st.next;
+    if(agent.id!==st.harness){st.next={harness:st.harness,model,level};configure(agent)}
+  }
+  if(real)showRealAgents();
+  context();save();
+}
+// The chosen agent of a sample takes the chat.
+function takeNext(){
+  if(!st.next)return;
+  const {next}=st;
+  delete st.next;
+  sampleAgents.set(turns.length,next.harness);
+  Object.assign(st,next);
+  window.demo.projects?.changeAgent?.(next.harness);
+}
+// What a new chat takes from this one. The agent that the user chose for the next message is only for this chat.
+function hereFor(){
+  const {next,...here}=snapshot();
+  return here;
+}
+// What the change of a real agent needs in the page. The row comes first: its change ends what waited for the list, and a save
+// before it would tell the other windows the new session with the former agent.
+function agentChanged(){
+  window.demo.projects?.changeAgent?.(st.harness);
   save();
-  if(!real){sampleAgents.set(turns.length,agent.id);configure(agent)}
-  window.demo.projects?.changeAgent?.(agent.id);
+}
+function agentNotMoved(name,error){
+  const canLogIn=error.isLogin||require('real/login-needed').isLoginError(error),{harness}=picked();
+  status(`${name} did not start: ${error.message.replace(/\.$/,'')}. Your message is in the field.`,
+    canLogIn?[['Log in',()=>appSettings.open('agent-'+harness)]]:[]);
 }
 const agentName=id=>HARNESSES[st.machine].find(agent=>agent.id===id)?.name??id;
 function paintAgentChip(){
@@ -403,7 +433,7 @@ function save(){
     }
   }
   cfg.asleep=agentTurn.asleep();
-  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
+  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level,next:st.next};
   host.save(window,cfg);
 }
 function interruptSession(){
@@ -819,14 +849,14 @@ if(panels&&(cfg.synthetic||real)){
       const around=(item?window.demo.projects?.around(item)??[]:[]).map(place=>({name:place.name,isPrivate:!!place.private,
         id:samples?place.name:(window.demo.projects.sharedId(place.id)??place.id)}));
       const owner=item&&window.demo.projects?.ownerOf();
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():real?.agent().harness??st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
       function holderOf(name){return samples.tasks.find(({chat})=>chat?.session===name)?.chat}
       function chatAgent(){return holderOf(item?.name)?.agent??st.harness}
     },
     locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
-    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,
-    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,snapshot()),
+    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),hereFor()).harness,
+    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,hereFor()),
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });
