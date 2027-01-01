@@ -269,7 +269,7 @@ const scenarios = {
     assert.equal(await tree.locator('.row.topic',{hasText:'Pip'}).count(),1);
     assert.equal(await tree.locator('#list .row.topic',{hasText:'Count the mugs'}).count(),0);
 
-    // A chat of a project stays there.
+    // A chat of a project stays in it, and the panel names the project.
     const garden = tree.locator('.row.group',{hasText:'Garden'});
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
@@ -281,9 +281,10 @@ const scenarios = {
     await chat.send('Count the mugs');
     await chat.answered('There are twelve mugs.');
     await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
-    const bob = tree.locator('#list .row.topic',{hasText:'Bob'});
+    const bob = panel.locator('.row.topic',{hasText:'Bob'});
     await bob.waitFor();
-    assert.equal(await bob.evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent),'Garden');
+    assert.equal(await bob.locator('.of').innerText(),'Garden');
+    assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list');
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-make-clown.png'});
   },
 
@@ -291,8 +292,8 @@ const scenarios = {
     model.answer('Count the mugs','There are twelve mugs.');
     model.answer('made you just now','I sweep the hall.');
     const tree = app.locator('#projects'),dialog = tree.locator('dialog'),garden = tree.locator('.row.group',{hasText:'Garden'});
-    const named = name => tree.locator('#list .row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})});
-    const placeOf = name => named(name).evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent);
+    const named = name => tree.locator('#clowns .row.topic').filter({has:page.locator('.name').getByText(name,{exact:true})});
+    const placeOf = name => named(name).locator('.of').innerText();
     await tree.locator('#clowns').waitFor();
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
