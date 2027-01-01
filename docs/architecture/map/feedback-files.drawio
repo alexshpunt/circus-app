@@ -31,7 +31,7 @@
 <mxCell id="ff-1A-1B" parent="1" source="ff-1A" target="ff-1B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ff-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1C · Review the files&lt;/b&gt;&lt;br&gt;&lt;br&gt;Inspect the picture, events.log and system.txt. Remove any item. A crash dump can contain passwords and private text. Inspect it locally and approve it separately." vertex="1">
+<mxCell id="ff-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1C · Choose what to include&lt;/b&gt;&lt;br&gt;&lt;br&gt;Select log and system fields. Preview the exact values and pictures. Remove any item. Later events stay out of this report unless you refresh the preview." vertex="1">
 <mxGeometry height="154" width="400" x="960" y="127" as="geometry" />
 </mxCell>
 <mxCell id="ff-1B-1C" parent="1" source="ff-1B" target="ff-1C" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
@@ -40,46 +40,46 @@
 <mxCell id="ff-section2" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="2 · Local diagnostics. Recording and sending are separate choices." vertex="1">
 <mxGeometry height="34" width="1320" x="40" y="297" as="geometry" />
 </mxCell>
-<mxCell id="ff-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2A · Diagnostics on&lt;/b&gt;&lt;br&gt;&lt;br&gt;When an error occurs, save recent events from a limited local history. Use times, component names and error codes, not chat text, paths or raw error messages." vertex="1">
+<mxCell id="ff-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2A · Keep a local log&lt;/b&gt;&lt;br&gt;&lt;br&gt;Keep a limited history of times, components and error codes. Save recent events when an error occurs. Never log chats, paths or raw error messages." vertex="1">
 <mxGeometry height="154" width="400" x="40" y="339" as="geometry" />
 </mxCell>
-<mxCell id="ff-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2B · System details&lt;/b&gt;&lt;br&gt;&lt;br&gt;Example: Windows 11, x64, 16 GB of RAM, Circus and WebView2 versions.&lt;br&gt;Show the exact fields before sharing. Omit account names and computer names." vertex="1">
+<mxCell id="ff-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2B · Choose system details&lt;/b&gt;&lt;br&gt;&lt;br&gt;Select Windows version, architecture, RAM, Circus version or WebView2 version. Omit account and computer names. Optional crash dumps stay local." vertex="1">
 <mxGeometry height="154" width="400" x="500" y="339" as="geometry" />
 </mxCell>
 <mxCell id="ff-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2C · Turn off all telemetry&lt;/b&gt;&lt;br&gt;&lt;br&gt;Stop diagnostic collection in all windows, including crash notes and dumps. Keep it off after a restart. Users can still write a report and add a picture." vertex="1">
 <mxGeometry height="154" width="400" x="960" y="339" as="geometry" />
 </mxCell>
-<mxCell id="ff-section3" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="3 · Private upload. A public link does not give access to the files." vertex="1">
+<mxCell id="ff-section3" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="3 · Alternative: store files on a private server for maintainers." vertex="1">
 <mxGeometry height="34" width="1320" x="40" y="509" as="geometry" />
 </mxCell>
-<mxCell id="ff-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3A · Send selected files&lt;/b&gt;&lt;br&gt;&lt;br&gt;Confirm the upload in Circus. Only the files you approved go to private storage. If the upload fails, retry or continue without files." vertex="1">
+<mxCell id="ff-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3A · Send selected files&lt;/b&gt;&lt;br&gt;&lt;br&gt;Confirm the upload in Circus. Only the files you approved go to private storage. If the upload fails, retry or continue without files." vertex="1">
 <mxGeometry height="154" width="400" x="40" y="551" as="geometry" />
 </mxCell>
-<mxCell id="ff-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3B · Open the GitHub draft&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus adds a link such as “Diagnostics for report R42” to the text. No log or local path goes into the public draft. Only signed-in maintainers with permission can open the link." vertex="1">
+<mxCell id="ff-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3B · Open the GitHub draft&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus adds a link such as “Diagnostics for report R42” to the text. No log or local path goes into the public draft. Only signed-in maintainers with permission can open the link." vertex="1">
 <mxGeometry height="154" width="400" x="500" y="551" as="geometry" />
 </mxCell>
 <mxCell id="ff-3A-3B" parent="1" source="ff-3A" target="ff-3B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ff-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3C · Publish on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Review the public text and press Create issue yourself. Closing the draft does not publish an issue." vertex="1">
+<mxCell id="ff-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3C · Publish on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Review the public text and press Create issue yourself. Closing the draft does not publish an issue." vertex="1">
 <mxGeometry height="154" width="400" x="960" y="551" as="geometry" />
 </mxCell>
 <mxCell id="ff-3B-3C" parent="1" source="ff-3B" target="ff-3C" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ff-section4" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="4 · Alternative: no upload service. Attach public files by hand." vertex="1">
+<mxCell id="ff-section4" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="4 · Attach one ZIP to a public issue. Circus does not upload files." vertex="1">
 <mxGeometry height="34" width="1320" x="40" y="721" as="geometry" />
 </mxCell>
-<mxCell id="ff-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4A · Open the local folder&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus opens the text draft and shows the files on this computer. Keep the crash dump out of the public attachments." vertex="1">
+<mxCell id="ff-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4A · Generate report&lt;/b&gt;&lt;br&gt;&lt;br&gt;Save report.zip on this computer with only the files from the preview. Show its size. Above 25 MB, let the user remove items and generate it again." vertex="1">
 <mxGeometry height="154" width="400" x="40" y="763" as="geometry" />
 </mxCell>
-<mxCell id="ff-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4B · Drag files into GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Drag search.png or a reviewed log into the draft. GitHub uploads each file immediately and adds a link to the text." vertex="1">
+<mxCell id="ff-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4B · Open on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open the issue with the reviewed text only. Keep Feedback open. Drag report.zip into the issue from Circus or use Show in folder and drag it from there." vertex="1">
 <mxGeometry height="154" width="400" x="500" y="763" as="geometry" />
 </mxCell>
 <mxCell id="ff-4A-4B" parent="1" source="ff-4A" target="ff-4B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ff-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4C · Anyone with the URL can read it&lt;/b&gt;&lt;br&gt;&lt;br&gt;The file is available without signing in, even before you press Create issue. Closing the draft does not undo the upload." vertex="1">
+<mxCell id="ff-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4C · GitHub uploads the ZIP on drop&lt;/b&gt;&lt;br&gt;&lt;br&gt;GitHub inserts a link. Anyone with the link can read the ZIP before you press Create issue. Closing the draft does not undo the upload." vertex="1">
 <mxGeometry height="154" width="400" x="960" y="763" as="geometry" />
 </mxCell>
 <mxCell id="ff-4B-4C" parent="1" source="ff-4B" target="ff-4C" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
