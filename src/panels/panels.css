@@ -71,7 +71,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 .tabbed #paneTitle {flex:1;margin-right:0}
 /* The first tab stands two gaps from the sidebar, for a chat and for a tab without an agent. A name before it or the
    toggle of a hidden sidebar has its own place. */
-.tabbed:not(.room-left) #chatOrigin[hidden] + #paneTitle {margin-left:calc(var(--edge-gap) - 5px)}
+.tabbed:not(.room-left) #chatOrigin[hidden] + #paneTitle,.tabbed.several-chats:not(.room-left) #chatOrigin + #paneTitle {margin-left:calc(var(--edge-gap) - 5px)}
 .home #main #chatHeader {display:flex;position:absolute;z-index:2;inset:0 0 auto}
 /* A new chat has no text yet, and here the panel takes the place of the text. */
 .home #main :is(#actToggle,#chatOptions,#findChat),#main.split.compact-pane :is(#chatOptions,#findChat,#restoreChat) {display:none}

@@ -311,6 +311,18 @@ async function tabsStay(page, app) {
   const [names,strip] = [await way.boundingBox(),await page.locator('.chat-strip:visible').boundingBox()];
   assert.ok(names.x >= strip.x + strip.width,'the breadcrumbs stand after the tabs');
   await shot(page,'levels-tabs');
+  // Without the sidebar too, and the row stays clear of the button that brings it back.
+  await page.keyboard.press('Control+Alt+b');
+  for (let tries = 0; tries < 50 && (await places())[0] > 60; tries++) await page.waitForTimeout(100);
+  await page.waitForTimeout(300);
+  const hidden = await places();
+  await tab('Owner').getByRole('tab').click();
+  await way.waitFor({state:'hidden'});
+  await page.waitForTimeout(300);
+  assert.deepEqual(await places(),hidden);
+  await tab('Deeper').getByRole('tab').click();
+  await page.keyboard.press('Control+Alt+b');
+  await way.getByText('Scout',{exact:true}).waitFor();
   // Only this chat stays, as before.
   await tab('Owner').locator('.dismiss').click();
   await tab('Owner').waitFor({state:'detached'});

@@ -30,8 +30,9 @@ function paintStrips(panes) {
     }
     const {scrollLeft} = strip;
     tellWidth(strip,pane.active);
-    fitStrip(pane.active);
+    // The old place comes back first: a row that gets another width scrolls to its shown tab after it.
     strip.scrollLeft = scrollLeft;
+    fitStrip(pane.active);
   }
 }
 // Over an expanded side panel the chat keeps only the room that its tabs need. The page of the chat cannot see them.
@@ -77,7 +78,8 @@ function paintTab(tab, pane, isSplit) {
 // The name in the chat knows about the side panel, the buttons of the window and the button of the sidebar.
 function fitStrip(id) {
   const frame = shell.frame(id),strip = tabOf(id)?.parentElement;
-  if (!strip) return;
+  // The page of a chat that left the screen still reports its last size, and the row is no longer its own.
+  if (!strip || strip.pane.active !== id) return;
   const {x,y,w} = strip.at;
   let left = 16,right = 138;
   if (frame && !frame.hidden) {
