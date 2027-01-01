@@ -125,6 +125,11 @@
   --chosen: color-mix(in srgb,var(--accent) 21%,var(--bg)); --selected: var(--chosen);
   --chosen-ink: color-mix(in srgb,var(--accent) 30%,var(--text));
 }
+:root, [data-theme], [data-accent] {
+  --field-mark: 1px solid color-mix(in srgb,var(--row-focus) 45%,transparent);
+  --field-outline: var(--field-mark);
+}
+.tab-focus, .tab-focus :is([data-theme],[data-accent]) { --field-outline: 2px solid var(--row-focus); }
 [data-theme=ink], [data-accent] { --button-lightness: .53; }
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
 [data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }

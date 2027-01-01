@@ -19,6 +19,17 @@ async function start(context,extras = {},width = 1160) {
   return page;
 }
 
+// The plain message is one textarea. With attachments, the shell owns the padding and the ring.
+async function checkField(input, width) {
+  assert.deepEqual(await input.evaluate(el => {
+    const field = el.closest('.draft-shell') ?? el,style = getComputedStyle(field);
+    return {
+      focused:el.matches(':focus'),innerRing:field !== el && getComputedStyle(el).outlineStyle !== 'none',
+      ring:style.outlineWidth,padding:[style.paddingTop,style.paddingRight,style.paddingBottom,style.paddingLeft]
+    };
+  }),{focused:true,innerRing:false,ring:width,padding:Array(4).fill('8px')});
+}
+
 async function manual(page) {
   const foot = page.locator('#foot'),dialog = page.locator('.feedback');
   assert.deepEqual(await foot.locator('button').allTextContents(),['Settings','Feedback']);
@@ -34,6 +45,7 @@ async function manual(page) {
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
       assert.equal(await dialog.locator('textarea').count(),1);
       assert.equal(await dialog.locator('input').count(),0);
+      if (!keys) await checkField(dialog.locator('textarea'),'1px');
       await press(button('back'));
       await press(button(kind));
       assert.equal((await requests(page)).length,before);
@@ -72,7 +84,14 @@ async function attachments(context) {
     system:{Windows:'11',Architecture:'X64',RAM:'8192 MB',WebView2:'130.0',Circus:'1.2.3',Computer:'private'}};
   await page.locator('#feedback').click();
   await get('[value=bug]').click();
+  await checkField(get('textarea'),'1px');
+  if (process.env.SHOTS) await get('.draft-shell').screenshot({path:process.env.SHOTS+'/feedback-focus.png'});
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await checkField(get('textarea'),'2px');
+  await get('textarea').click();
   await get('textarea').fill('Search closed');
+  await checkField(get('textarea'),'1px');
   assert.ok(await get('[value=open]').isDisabled());
   await get('.attach svg').waitFor();
   await page.waitForFunction(() => messages.some(m => m.op === 'snapshot'));

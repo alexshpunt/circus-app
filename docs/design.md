@@ -336,6 +336,8 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 
 ## Gaps and sizes
 
+- Leave 8px on each side of the text or placeholder in a field, and never less than 4px to the visible edge. In a field with buttons or attachments, draw the ring around the whole field, not the text inside. Use `--field-outline` for focus and the thin `--field-mark` for the last answer that takes comments. Only keyboard focus needs the stronger ring.
+
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.

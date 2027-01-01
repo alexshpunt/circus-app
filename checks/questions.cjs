@@ -330,6 +330,7 @@ let failed;
   await annotated(OLD,'1 annotation');
   assert.equal(await inMessage.count(),0,'the reaction is in both places');
   await looks('chosen');
+  assert.equal(await chosenField.evaluate(el => getComputedStyle(el,'::after').outlineWidth),'1px');
   // A comment stays in its place when the user goes to the message field.
   await find('#input').click();
   await chosenField.waitFor({state:'detached'});

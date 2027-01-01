@@ -42,7 +42,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-question {position:sticky;bottom:0;display:grid;gap:4px;padding:4px 10px 8px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text)}
 .setup-question>span {font:var(--font-code)}
 .setup-question input {height:28px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--bg);box-shadow:var(--sunken-edge);color:inherit;font:var(--font-code);outline:none}
-.setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
+.setup-question input:focus {outline:var(--field-outline);outline-offset:-1px}
 .setup-question small {color:var(--muted);font:var(--font-body)}
 .setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:var(--font-body);container-type:size;overflow:hidden}
 .setup-dialog[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}

@@ -188,7 +188,7 @@ h2 {font:inherit;font-weight:600}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
-input[type=text]:focus {outline:none}
+input[type=text]:focus,textarea:focus,.feedback .draft-shell:has(textarea:focus) {outline:var(--field-outline);outline-offset:-1px}
 ${require('dialog-styles')}
 ${require('breadcrumbs').css}
 ${require('cards').css}
@@ -208,8 +208,8 @@ dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
 .feedback .feedback-selection:empty,.feedback .feedback-files:not(:has(> :not([hidden]))) {display:none}
 .feedback :is(.draft-shell,textarea) {width:100%;padding:var(--step);border:0;border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .feedback textarea {display:block;resize:vertical}
-.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none}
-.feedback .answer-field.receiving {outline:2px solid var(--focus)}
+.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none;outline:none}
+.feedback .draft-shell:has(.receiving) {outline:2px solid var(--focus);outline-offset:-1px}
 .feedback .answer-field .attach {--plate-x:3px}
 .feedback .remove-image.icon-button {position:absolute}
 .feedback-preview {white-space:pre-wrap;user-select:text;max-height:12em;overflow:auto}

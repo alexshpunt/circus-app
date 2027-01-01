@@ -34,6 +34,17 @@ function uneven() {
   const round = value => Math.round(value*10)/10;
   let measured = 0;
   for (const el of all(document)) {
+    // A search or a draft can have a bare input inside a padded field. Count the space up to the visible ring.
+    if (el.matches('textarea,input:not([type]),input:is([type=text],[type=password],[type=search],[type=url],[type=email]),.ProseMirror[contenteditable=true]')
+        && el.checkVisibility({visibilityProperty:true,opacityProperty:true})) {
+      const style = getComputedStyle(el),zoom = el.currentCSSZoom ?? 1;
+      const field = style.outlineStyle === 'none' ? el.closest('.draft-shell,.number-field,.find-field') ?? el : el;
+      const edge = field.getBoundingClientRect(),box = el.getBoundingClientRect(),frame = getComputedStyle(field);
+      const inset = frame.outlineStyle === 'none' ? 0 : -px(frame.outlineOffset);
+      const left = (box.left-edge.left)/zoom+px(style.borderLeftWidth)+px(style.paddingLeft)-Math.max(inset,px(frame.borderLeftWidth));
+      const right = (edge.right-box.right)/zoom+px(style.borderRightWidth)+px(style.paddingRight)-Math.max(inset,px(frame.borderRightWidth));
+      if (Math.min(left,right) < 3.95) problems.push(`${name(el) || el.localName}: text has ${round(left)}px on the left and ${round(right)}px on the right`);
+    }
     // The icon before a name is as far from the left edge of its plate as from the top.
     if (el.matches('.head-name,#paneTitle,#updateButton:not(.icon-button),.chat-tab') && el.checkVisibility({visibilityProperty:true})) {
       const icon = el.querySelector('svg,img')?.getBoundingClientRect(),edge = painted(el);

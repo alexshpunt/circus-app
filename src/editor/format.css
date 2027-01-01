@@ -31,7 +31,7 @@
 [data-style=Minimal] .draft-shell{
   box-shadow:inset 0 0 0 1px var(--composer-border);
 }
-[data-style=Minimal] .draft-shell:focus-within{
+[data-style=Minimal] .draft-shell:not(.gets-comments):focus-within{
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--row-focus) 62%,var(--composer-border));
 }
 .draft-shell::after{
@@ -46,7 +46,7 @@
   outline-offset:-2px;
 }
 /* The comments go into this answer, also while the cursor is away. */
-.draft-shell.gets-comments::after{outline:2px solid var(--row-focus);outline-offset:-2px}
+.draft-shell.gets-comments::after{outline:var(--field-mark);outline-offset:-1px}
 @media (forced-colors:active){
   .draft-shell::after{border:1px solid CanvasText}
   .draft-shell:focus-within::after{outline:2px solid Highlight}

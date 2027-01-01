@@ -167,6 +167,9 @@
   "chat-button": [
     "../../chat-button.js"
   ],
+  "field-focus": [
+    "../../field-focus.js"
+  ],
   "number-field": [
     "../../number-field.js"
   ],

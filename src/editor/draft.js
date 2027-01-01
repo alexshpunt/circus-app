@@ -17,13 +17,7 @@ const draftEditor=(()=>{
   const {baseKeymap,chainCommands,toggleMark}=require('prosemirror-commands');
   const {splitListItem,liftListItem,sinkListItem}=require('prosemirror-schema-list');
   const input=$('input'), rich=$('rich');
-  // Text inputs also match :focus-visible after a click or autofocus.
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Tab') document.documentElement.classList.add('tab-focus');
-  }, true);
-  document.addEventListener('pointerdown', () => {
-    document.documentElement.classList.remove('tab-focus');
-  }, true);
+  require('field-focus')(document.documentElement);
   const assets=host.images;
   function attachmentId(){
     // Opaque review frames may not expose the secure-context randomUUID API.

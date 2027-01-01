@@ -43,6 +43,7 @@ function build() {
     </div>
     <div class="drag-ghost" hidden></div>`;
   body = root.querySelector('.shell');
+  require('field-focus')(body);
   area = root.querySelector('.panes');
   const bar = document.getElementById('titlebar').cloneNode(true);
   for (const id of ['menuBtn','menubar','caption']) bar.querySelector('#'+id).remove();
