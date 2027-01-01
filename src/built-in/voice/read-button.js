@@ -38,7 +38,7 @@ module.exports = function addReadButton(circus, openSettings) {
     if (hadFocus) button.focus();
     button.onclick = () => {
       const {id,last} = box.message;
-      if (speaker.isReading(id)) speaker.stopReading(id); else read(id,last,() => chat.showAnswer(id));
+      if (speaker.isReading(id)) speaker.stopReading(id); else read(id,last,() => chat.showAnswer(id,row => row.querySelector('.reply')));
     };
   });
   return {

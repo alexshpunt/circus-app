@@ -30,10 +30,11 @@ module.exports = function addPlayer(circus) {
   /** The chat keeps what the user reads in its place when the panel comes or goes. */
   function setHidden(isHidden) {
     if (panel.hidden === isHidden) return;
-    const area = panel.closest('#main')?.querySelector(':scope > #chat');
+    const main = panel.closest('#main'),area = main?.querySelector(':scope > #chat');
     const roomOf = () => area ? parseFloat(getComputedStyle(area).paddingTop) : 0;
     const before = roomOf();
     panel.hidden = isHidden;
+    main?.classList.toggle('has-player',!isHidden);
     const added = roomOf() - before;
     if (added) area.scrollTop += added;
   }
@@ -42,6 +43,7 @@ module.exports = function addPlayer(circus) {
     setHidden(!playback);
     if (!playback) return;
     const {text,isPaused,time,duration,speed:rate} = playback;
+    // No state: each message of a voice has words, this is only a guard.
     const words = text?.replace(/\s+/g,' ').trim().slice(0,200) || 'Spoken message';
     if (title.textContent !== words) title.textContent = words;
     const action = isPaused ? 'Play' : 'Pause';

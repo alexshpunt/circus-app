@@ -232,6 +232,11 @@ module.exports = {place:'Voice',states:[
     await stage.press(['.pop.show .pop-row','1.5×']);
     await stage.see(['.player button','1.5×']);
   }}),
+  reads('Player leads back to the answer',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Show in the chat']);
+    await stage.see('.player:not([hidden])');
+  }}),
   reads('Player below the search of the chat',{last:async stage => {
     await whole(stage);
     await stage.press(['button','Find in this chat']);
