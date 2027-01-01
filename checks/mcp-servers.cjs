@@ -80,15 +80,12 @@ async function check(browser, width, theme) {
     await field('address').fill(command);
     assert.equal(await field('name').inputValue(),'example');
   }
-  // The path above the page names the form, and Back closes only the form.
-  const head = app.locator('#settings .page-head');
-  assert.equal(await head.locator('h1').innerText(),'New server');
-  await head.locator('.page-back').click();
+  // The form unfolds above the list, and Cancel closes only the form.
+  await mcp.getByRole('button',{name:'Cancel'}).click();
   assert.equal(await mcp.locator('form').count(),0);
-  assert.ok(await mcp.isVisible(),'Back left the page of the servers');
-  await head.locator('h1').getByText('Settings',{exact:true}).waitFor();
+  assert.ok(await mcp.isVisible(),'Cancel left the page of the servers');
 
-  // A change of a server leaves the focus on the button below the list.
+  // A change of a server leaves the focus on the button above the list.
   const more = mcp.getByRole('button',{name:'Add a server…'});
   await row('playwright').getByRole('checkbox').first().click();
   await more.focus();
@@ -97,7 +94,7 @@ async function check(browser, width, theme) {
 
   // The servers of the agents, without those of the list.
   await mcp.getByRole('button',{name:'Add from agents (3)…'}).click();
-  assert.ok(await mcp.getByRole('checkbox',{name:/^notion/}).last().isDisabled());
+  assert.ok(await mcp.locator('form').getByRole('checkbox',{name:/^notion/}).isDisabled());
   await mcp.locator('form').getByRole('checkbox',{name:/linear/}).check();
   await mcp.locator('form').getByRole('checkbox',{name:/drawio/}).check();
   await shot('agents');

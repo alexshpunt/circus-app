@@ -135,7 +135,7 @@ function useVoice() {
   assert.equal(await at('#input').evaluate(() => top.creditAsked),2,'only the opening of the page and the new key ask for the credit');
   await setCredit({error:'The computer does not answer.'});
   await voice.locator('[data-edit=openai]').click();
-  await at('#settings .page-back').click();
+  await openai.getByRole('button',{name:'Cancel'}).click();
   await openai.getByText('The computer does not answer.').waitFor();
   await voice.locator('[data-download=small]').click();
   await voice.locator('[data-remove=small]').waitFor();

@@ -68,6 +68,13 @@ module.exports = function createEditor({save:keep,kit,speaks = false}, {leave}) 
     say(target.name,'');
     say('save','');
   };
+  // The form unfolds in the page, so Escape closes it and not the settings.
+  form.onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
   form.onclick = ({target}) => {
     if (target.closest('[data-do=cancel]')) return close();
     const anchor = target.closest('.settings-pick');

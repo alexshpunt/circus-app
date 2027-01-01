@@ -40,6 +40,7 @@ module.exports = `
 
 .term-call.view-row span:not(.ico) {flex:none}
 .term-call.view-row small {flex:1;min-width:0;overflow:hidden;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.settings-page .settings-card>.settings-block:has(>.term-pair) {padding-bottom:12px}
 .term-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px 16px}
 .term-side {display:grid;gap:6px;min-width:0}
 .term-side>div:first-child {display:flex;align-items:baseline;justify-content:space-between;gap:8px}

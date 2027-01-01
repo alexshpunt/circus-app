@@ -466,7 +466,7 @@ async function checkApp(page) {
 
 // Settings → Linear: the interval, the last round, what waits, a fault, and the way to send at once.
 async function checkCopy(page) {
-  const app = appOf(page),box = app.locator('.settings-linear'),facts = box.locator('dl'),send = box.locator('[data-do=send]');
+  const app = appOf(page),box = app.locator('.settings-linear'),facts = box.locator('.linear-state'),send = box.locator('[data-do=send]');
   const change = facts => page.evaluate(facts => {
     const {sampleTasks} = window.runner;
     if (facts) Object.assign(sampleTasks.copies[0],facts);

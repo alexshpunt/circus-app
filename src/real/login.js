@@ -25,6 +25,7 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession,op
   /** What the card shows besides the step. */
   function view() {
     const {browser,key,providers} = ways();
+    // No state: a chat with this card knows its agent.
     return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,providers:!!providers,...commandOf(agent()?.id),machine:machine()};
   }
   // needsStart: the process of the agent did not see the login.

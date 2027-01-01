@@ -34,6 +34,13 @@ module.exports = function createKeyForm({esc}, {save,leave}) {
   };
   box.oninput = () => say('');
   box.onclick = ({target}) => {if (target.closest('[data-do=cancel]')) close()};
+  // The form unfolds in the page, so Escape closes it and not the settings.
+  box.onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
   return {
     box,close,
     open(chosen) {

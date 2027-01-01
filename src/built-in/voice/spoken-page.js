@@ -47,6 +47,8 @@ module.exports = function createSpokenPage({kit,transcription}) {
   box.append(editor.form);
 
   const conversation = transcription && createConversationRows({kit,transcription,failed:text => say(text),setUp(judge) {
+    // One form at a time.
+    if (editor.form.childElementCount) editor.close();
     edited = judge;
     judgeEditor.open(judge);
     paint();
@@ -84,7 +86,6 @@ module.exports = function createSpokenPage({kit,transcription}) {
     return row(service,button('setup',service,label,hint),`<p>${ABOUT[service.id] ?? ''}</p>${credit.draw(service)}`);
   }
   function paint() {
-    find('.voice-sources').hidden = !!edited;
     for (const {form} of [editor,judgeEditor]) form.hidden = !edited || !form.childElementCount;
     if (conversation) conversation.box.hidden = true;
     if (!state()) return say(speech?.problem() ?? '');
@@ -136,6 +137,8 @@ module.exports = function createSpokenPage({kit,transcription}) {
     if (pick) menu({anchor:button,width:pick === 'model' ? 300 : 220,items:menus[pick](),onPick:({options,isHeard}) => change(options,isHeard)});
     else if (setup) {
       sample.stop();
+      if (judgeEditor.form.childElementCount) judgeEditor.close();
+      if (editor.form.childElementCount) editor.close();
       edited = state().services.find(({id}) => id === setup);
       fold(editor.form,box);
       paint();

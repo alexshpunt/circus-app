@@ -117,6 +117,13 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     pick.focus();
   }
   form.onclick = ({target}) => {if (target.closest('[data-cancel]')) closeForm()};
+  // The form unfolds in the page, so Escape closes it and not the settings.
+  form.onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeForm();
+  };
   form.onsubmit = async event => {
     event.preventDefault();
     const field = form.querySelector('input'),save = form.querySelector('.mainbtn'),key = field.value.trim();

@@ -100,17 +100,20 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 /* A row: what it is, then its controls, then what unfolds below them. */
 .settings-page .settings-row,.settings-page li.settings-line {display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:4px 12px;min-height:48px}
 .settings-row>:first-child,.settings-line>:first-child {flex:1 1 160px;min-width:0}
-.settings-row>:nth-child(2),.settings-line>:nth-child(2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;min-width:0;max-width:100%;margin-left:auto}
+.settings-row>:nth-child(2),.settings-line>:nth-child(2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0;max-width:100%;margin-left:auto}
 .settings-what {display:grid;min-width:0;overflow-wrap:anywhere}
 .settings-what small,.settings-note {color:var(--muted);font:var(--font-body)}
+/* The buttons of a row have one height, and each stands as far from the side of its card as from the bottom. */
+.settings-page :is(.settings-row,li.settings-line)>:nth-child(2)>:is(.minibtn,.mainbtn) {height:32px}
+.settings-page .settings-row:has(>:nth-child(2)>:is(.minibtn,.mainbtn):last-child),.settings-page li.settings-line:has(>:nth-child(2)>:is(.minibtn,.mainbtn):last-child) {padding-right:8px}
 .settings-block {display:grid;gap:8px}
 .settings-page label.settings-switch {min-height:48px}
 .settings-switch>.settings-what {flex:1}
 .settings-page .settings-more {flex:0 0 100%;display:grid;gap:8px;padding-block:4px}
-.settings-page .settings-more:empty,.settings-page .settings-line:has(>.settings-more form:not([hidden]))>:nth-child(2) {display:none}
+.settings-page .settings-more:not(:has(>:not([hidden]))),.settings-page .settings-line:has(>.settings-more form:not([hidden]))>:nth-child(2) {display:none}
 /* A login or a question inside its row is a part of the card and not a card of its own. */
 .settings-page :is(.settings-block,.settings-more) .launch-error {margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
-.settings-page :is(.settings-block,.settings-more) .launch-error div,.settings-page .settings-more form>div:last-child {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.settings-page :is(.settings-block,.settings-more) .launch-error div,.settings-page .settings-more form>div:last-child {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .settings-page .launch-error form {display:grid;gap:8px}
 .settings-page .launch-error input,.settings-page .settings-more input:not([type=checkbox]) {box-sizing:border-box;width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--corner,6px);background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
 `;

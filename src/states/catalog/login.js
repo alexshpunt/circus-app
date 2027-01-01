@@ -26,5 +26,11 @@ module.exports = {place:'Login of an agent',states:[
     await key('Enter','.login-card input');
   }),
   login('Agent has only a login in the terminal',undefined,{agent:{...codex,login:undefined}}),
-  login('Agent with many providers',undefined,{agent:{id:'pi',name:'Pi'}})
+  login('Agent with many providers',undefined,{agent:{id:'pi',name:'Pi'}}),
+  // Circus Core tells it after a login in the settings, and the message goes out to a new process.
+  login('Login in the settings lets the message go out',async stage => {
+    stage.host.needsLogin = false;
+    stage.host.tellNews('auth/status_update',{state:'authenticated'});
+    await stage.until(() => stage.host.prompts.some(text => text.includes('Move all dates')),'the message');
+  },{agent:{id:'pi',name:'Pi'}})
 ]};

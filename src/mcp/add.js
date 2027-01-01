@@ -1,4 +1,4 @@
-// Below the list of servers: a form for a new one, and the servers that the agents already have.
+// Above the list of servers: a form for a new one, and the servers that the agents already have.
 const COMMON_PARTS = ['mcp','www','api','com','app','dev','io','org','net'];
 const RUNNERS = /^(npx|uvx|node|docker|run|-.*)$/;
 
@@ -40,7 +40,7 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,added})
   };
   function draw(name, focus) {
     const count = servers.found().filter(offer => !offer.is_there).length;
-    // The actions of the list stand on the right of its heading. A form unfolds below it.
+    // The actions of the list stand on the right of its heading. A form unfolds under the heading, above the list.
     const actions = name ? '' : `${count
       ? `<button type="button" class="minibtn" data-form="import" title="Take servers from the settings of Claude Code, Codex and OpenCode">Add from agents (${count})…</button>` : ''}<button type="button" class="minibtn" data-form="new" title="Add a server by its address or command">Add a server…</button>`;
     const html = `<div class="settings-head"><h3>Servers</h3>${actions}</div>${name ? `<div class="settings-card"><div class="settings-block">${FORMS[name]()}</div></div>` : ''}`;
