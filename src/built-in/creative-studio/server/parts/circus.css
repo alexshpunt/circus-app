@@ -87,7 +87,7 @@
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
 /* Mist and Sage tint all surfaces from the page and the sidebar. Paper keeps the original colors. */
-[data-palette]:not([data-palette=Paper]) {
+[data-palette]:where(:not([data-palette=Paper])) {
   --message-paper: var(--bubble);
   --side-sheet: var(--composer); --side-grain: var(--sidebar-rule); --side-edge: var(--input);
   --side-ink: var(--text); --side-muted: var(--muted); --side-line: var(--ink-secondary);
@@ -110,10 +110,12 @@
 }
 [data-style=Minimal] {
   --primary-shadow: none;
-  --raised-edge: inset 0 0 0 1px var(--divider); --sunken-edge: var(--raised-edge); --quiet-edge: none;
+  --raised-edge: inset 0 0 0 1px var(--divider); --sunken-edge: var(--raised-edge);
+  /* A transparent layer keeps the other shadows of popups and task cards. "none" cancels the whole list. */
+  --quiet-edge: 0 0 transparent; --composer-shadow: 0 0 transparent;
   --raised-fill: var(--bg); --raised-hover: var(--hover);
   --sunken-fill: color-mix(in srgb,var(--text) 7%,var(--bg)); --quiet-fill: var(--card);
-  --shadow: 0 0 0 1px var(--divider), 0 4px 12px #0001; --composer-shadow: none;
+  --shadow: 0 0 0 1px var(--divider), 0 4px 12px #0001;
   --rim: transparent; --glint: transparent; --lift: transparent; --dent: transparent; --ambient: transparent;
 }
 * { box-sizing: border-box; }

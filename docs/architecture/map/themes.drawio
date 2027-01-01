@@ -37,10 +37,10 @@
 <mxCell id="try" parent="1" style="text;fontSize=18;fontStyle=1;align=left;verticalAlign=middle;html=1;fontColor=#222222;" value="2   Try a combination" vertex="1">
 <mxGeometry height="40" width="700" x="40" y="290" as="geometry" />
 </mxCell>
-<mxCell id="2A" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;arcSize=8;fontSize=15;align=left;spacingLeft=12;spacingRight=12;html=1;fontColor=#222222;" value="&lt;b&gt;2A · Example: Harbor&lt;/b&gt;&lt;br&gt;&lt;br&gt;Choose Minimal, Dark, the Slate palette and a teal accent." vertex="1">
+<mxCell id="2A" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;arcSize=8;fontSize=15;align=left;spacingLeft=12;spacingRight=12;html=1;fontColor=#222222;" value="&lt;b&gt;2A · Example: Harbor&lt;/b&gt;&lt;br&gt;&lt;br&gt;Choose Minimal, Dark, the Mist palette and a teal accent." vertex="1">
 <mxGeometry height="120" width="380" x="40" y="340" as="geometry" />
 </mxCell>
-<mxCell id="2B" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;arcSize=8;fontSize=15;align=left;spacingLeft=12;spacingRight=12;html=1;fontColor=#222222;" value="&lt;b&gt;2B · Preview&lt;/b&gt;&lt;br&gt;&lt;br&gt;See the chat, sidebar and a menu. Switch to Circus to compare shapes without losing the colors." vertex="1">
+<mxCell id="2B" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;arcSize=8;fontSize=15;align=left;spacingLeft=12;spacingRight=12;html=1;fontColor=#222222;" value="&lt;b&gt;2B · Preview&lt;/b&gt;&lt;br&gt;&lt;br&gt;See the chat, sidebar and buttons. Switch to Circus to compare shapes without losing the colors." vertex="1">
 <mxGeometry height="120" width="380" x="455" y="340" as="geometry" />
 </mxCell>
 <mxCell id="2C" parent="1" style="rounded=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;arcSize=8;fontSize=15;align=left;spacingLeft=12;spacingRight=12;html=1;fontColor=#222222;" value="&lt;b&gt;2C · Apply or cancel&lt;/b&gt;&lt;br&gt;&lt;br&gt;Apply keeps the choice after a restart. Cancel restores the previous look." vertex="1">
