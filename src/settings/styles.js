@@ -61,6 +61,7 @@ module.exports = `${require('settings/examples').css}${require('find-field')}
 #settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
 /* The page of one agent is built of parts, and the gaps of the page go through them. */
 .settings-agent-part,.settings-providers {display:contents}
+.settings-providers[hidden] {display:none}
 .settings-agent-page.is-adding>.settings-agent-part {display:none}
 .providers-view {display:grid;gap:12px}
 .provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}

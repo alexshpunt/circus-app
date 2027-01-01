@@ -1,5 +1,6 @@
 // The providers of an agent that has many, on its page in the settings: which have a login, and the way to one more.
 const {fits} = require('find-text');
+const {open} = require('links');
 const findIcon = require('find-icons').providers;
 const HOW = {subscription:'Subscription',key:'API key',config:'Key in its own settings file'};
 // A login of the user comes before what stands in a file or in the environment.
@@ -7,7 +8,8 @@ const ORDER = ['subscription','key','env','config'];
 const howOf = ({kind,name}) => kind === 'env' ? `Environment variable ${name}` : HOW[kind];
 
 /**
- * source: {providers(id), providerLogin(id, provider, way), providerAnswer(id, value), providerCancel(id), providerLogout(id, provider)}.
+ * source: {providers(id), providerRead(id), providerLogin(id, provider, way), providerAnswer(id, value), providerCancel(id),
+ * providerLogout(id, provider)}. providers(id): {state, list, reason, problem, flow}, see real/agent-providers.js.
  * working(): the names of the chats whose agent works now. See settings/agent-page.js for the rest.
  */
 module.exports = function createProviders({source,agent:{id,name},working,esc,settingsStep}) {
@@ -22,7 +24,10 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
   const card = (role, title, lines, actions, body = '') => `<div class="launch-error login-card" role="${role}">${title && `<strong>${title}</strong>`}${lines.filter(Boolean).map(line => `<span>${line}</span>`).join('')}${body}${actions ? `<div>${actions}</div>` : ''}</div>`;
   const cancel = button({flow:'cancel'},'Cancel','Stop this login (Esc)');
 
-  function connected({list}) {
+  const head = (add = '') => `<div class="settings-head"><h3>Providers</h3>${add}</div>`;
+  function connected({list,state,reason,problem}) {
+    if (state === 'asks' && !list.length) return `${head()}<p>Circus asks ${esc(name)} for its providers…</p>`;
+    if (state === 'failed') return `${head()}<p class="settings-error" role="alert">${esc(name)} did not answer when Circus asked for its providers: ${esc(reason)} ${button({flow:'again'},'Try again',`Ask ${name} again`)}</p>`;
     const here = list.filter(({connection}) => connection).sort((a, b) => ORDER.indexOf(a.connection.kind) - ORDER.indexOf(b.connection.kind));
     const question = provider => {
       const chats = working();
@@ -34,7 +39,7 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
       const {kind} = provider.connection,isOwn = kind === 'subscription' || kind === 'key',isAsked = asks === provider.id;
       return row(provider,howOf(provider.connection),isOwn && !isAsked ? button({out:provider.id},'Log out',`Log out of ${provider.name}`) : '',isAsked ? question(provider) : '');
     });
-    return `<div class="settings-head"><h3>Providers</h3>${button({screen:'add'},'Add a provider…',`Log in to one more provider of ${name}`)}</div>
+    return `${head(button({screen:'add'},'Add a provider…',`Log in to one more provider of ${name}`))}${problem ? `<p class="settings-error" role="alert">The logout did not work: ${esc(problem)}</p>` : ''}
       ${rows.length ? `<ul class="providers-list">${rows.join('')}</ul>` : `<p>No provider has a login yet, so ${esc(name)} has no model to work with.</p>`}`;
   }
   function matches({list,flow}) {
@@ -62,6 +67,7 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
       `<code class="provider-code">${esc(userCode)}</code>`);
     if (type === 'browser') return card('status','Waits for the login in your browser',[`The page of ${who} is open. Come back when you are done.`],isPasted ? '' : cancel,
       isPasted ? `<span>If the page shows a code or does not load, paste the code or its address here.</span>${field('type="text" placeholder="Code or address" aria-label="Code or address of the page" required','Continue')}` : '');
+    if (type === 'starts') return card('status',`Circus waits for ${esc(name)}…`,[],cancel);
     if (type === 'checks') return card('status',`${esc(name)} saves the login`,[],cancel);
     return card('alert','The login did not work',[esc(reason)],cancel + button({provider,way},'Try again',`Log in to ${who} again`));
   }
@@ -105,17 +111,19 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
   box.addEventListener('click',({target}) => {
     const pressed = target.closest('button');
     if (!pressed) return;
-    const {screen:to,out,provider,way,flow,choice,copy} = pressed.dataset;
+    const {screen:to,out,provider,way,flow,choice,copy,open:page} = pressed.dataset;
     if (to) return show(to,'input');
     if (provider) return source.providerLogin(id,provider,way);
     if (choice) return source.providerAnswer(id,choice);
     if (copy) return navigator.clipboard?.writeText(copy);
+    if (page) return open(source.providers(id).flow.question.url,true);
     if (out) {
       if (!working().length) return source.providerLogout(id,out);
       asks = out;
       return paint('[data-flow=stay]');
     }
     if (flow === 'cancel') return source.providerCancel(id);
+    if (flow === 'again') return source.providerRead(id);
     if (flow === 'stay' || flow === 'leave') {
       const provider = asks;
       asks = '';

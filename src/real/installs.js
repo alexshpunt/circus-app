@@ -2,6 +2,7 @@
 // of each agent for its system, so this module is the same for Windows, WSL and Linux. All chats of a window share it.
 const attachTo = require('real/screens');
 const createAgentLogins = require('real/agent-logins');
+const createAgentProviders = require('real/agent-providers');
 const {createAgentOptions} = require('real/agent-options');
 const learnOptions = require('real/learn-options');
 const createQuestions = require('real/agent-questions');
@@ -34,6 +35,7 @@ function connect(link) {
   const isBusy = id => ['waits','installing'].includes(states.get(id)?.step);
   const active = () => runs.find(({isOver}) => !isOver);
   const options = createAgentOptions(here),learning = createQuestions(tell),waiting = new Set();
+  const providers = createAgentProviders(link,tell);
   // The last one: it tells at once what the agents said about their login before.
   const logins = createAgentLogins(link,() => {
     tell();
@@ -221,9 +223,11 @@ function connect(link) {
     /** step, key: see real/agent-logins. */
     login:logins.login,
     logout:logins.logout,
+    providers:providers.of,providerRead:providers.read,providerLogin:providers.login,providerAnswer:providers.answer,providerCancel:providers.cancel,providerLogout:providers.logout,
     /** The user opened the page of the agent. This can start its process, so nobody asks before. */
     async open(id) {
       look(true);
+      providers.read(id);
       await logins.read(id);
       if (logins.of(id).isIn === false) waiting.add(id);
       else learn(id);

@@ -239,7 +239,53 @@ const {agent_options:_,...OLD} = NEW;
   await writes.shot('pi-options');
   await writes.page.close();
 
-  // Pi tells no login, so the page names the command. An older core keeps no options.
+  // Pi has many providers. Its page lists the logged in ones, and Circus Core asks what a new login needs.
+  const many = await open({id:'pi',name:'Pi',status:null});
+  await many.page.evaluate(() => {
+    window.providers = [{id:'anthropic',name:'Anthropic',ways:['browser','key']},{id:'deepseek',name:'DeepSeek',ways:['key'],connection:{kind:'key'}}];
+    window.given = [];
+    window.answerAgent = ({method,params}) => {
+      if (method === '_app.circus/providers/list') return {result:{providers:window.providers}};
+      if (method === '_app.circus/providers/answer') return window.given.push(params.value),{result:{}};
+      if (method !== '_app.circus/providers/logout') return;
+      window.providers.find(({id}) => id === params.provider).connection = undefined;
+      return {result:{}};
+    };
+  });
+  const asked = question => many.page.evaluate(question => window.tellNews('_app.circus/providers/question',{requestId:window.logins.at(-1).id,question}),question);
+  const started = count => many.page.waitForFunction(count => window.logins.length === count,count);
+  await many.show();
+  await many.says('DeepSeek','API key');
+  await many.app.locator('body').evaluate(() => {
+    window.opened = [];
+    window.open = url => window.opened.push(url);
+  });
+  await many.button('Add a provider…').click();
+  await many.button('Log in').click();
+  await started(1);
+  await asked({type:'browser',url:'https://example.com/login'});
+  await many.says('Waits for the login in your browser');
+  assert.deepEqual(await many.app.locator('body').evaluate(() => window.opened),['https://example.com/login']);
+  await many.shot('provider-browser');
+  await many.page.keyboard.press('Escape');
+  await many.button('Use an API key…').click();
+  await started(2);
+  assert.deepEqual((await many.logins()).at(-1),{provider:'anthropic',way:'key'});
+  await asked({type:'secret',message:'Enter the key'});
+  await many.box.locator('input[type=password]').fill(KEY);
+  await many.box.locator('input[type=password]').press('Enter');
+  await many.page.waitForFunction(() => window.given.length === 1);
+  await many.says('Pi saves the login');
+  await many.page.evaluate(() => {window.providers[0].connection = {kind:'key'}});
+  await many.end({result:{}});
+  await many.box.locator('[data-row=anthropic]').waitFor();
+  await many.says('Anthropic','DeepSeek');
+  assert.ok(!(await many.app.locator('html').innerHTML()).includes(KEY));
+  await many.box.locator('[data-row=anthropic]').getByRole('button',{name:'Log out'}).click();
+  await many.box.locator('[data-row=anthropic]').waitFor({state:'detached'});
+  await many.page.close();
+
+  // Pi tells no login, so the page names the command. An older core knows no providers and keeps no options.
   const pi = await open({id:'pi',name:'Pi',status:null,settings:OLD});
   await pi.show();
   await pi.says('Pi does not tell Circus if it has a login','run pi in a terminal and enter /login','This needs a newer Circus Core.');
