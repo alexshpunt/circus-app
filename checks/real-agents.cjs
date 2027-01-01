@@ -25,6 +25,61 @@ async function untilThere(ask) {
   }
 }
 
+/** Pi, OpenCode and Pi again in one chat. begin(): asks Pi to count the mugs. needsLogin: OpenCode has no login at first. */
+async function goThroughAgents({page,app,chat,model,home,reload,killHost}, begin, {needsLogin} = {}) {
+  // The last message to Pi has the first one in it too, and the first answer that fits is the one that comes.
+  model.answer('And spoons?','There are thirty spoons.');
+  model.answer('Count the mugs','There are twelve mugs.');
+  const program = path.join(home,'bin/opencode'),noLogin = program + '.no-login',button = app.locator('#agent');
+  copyFileSync(path.join(__dirname,'lib/second-agent.mjs'),program);
+  chmodSync(program,0o755);
+  if (needsLogin) writeFileSync(noLogin,'');
+  // The host looks for the agents when it starts.
+  killHost();
+  await reload();
+  const choose = async name => {
+    await app.locator('#agent:enabled').click();
+    await app.locator('.pop.show').getByText(name,{exact:true}).click();
+    await button.getByText(name,{exact:true}).waitFor();
+  };
+  await begin();
+  await chat.answered('There are twelve mugs.');
+
+  await choose('OpenCode');
+  const asked = ['Count the mugs','There are twelve mugs.'];
+  if (needsLogin) {
+    await chat.send('What do you know?');
+    await app.locator('#status',{hasText:'OpenCode did not start'}).waitFor();
+    await app.locator('#input',{hasText:'What do you know?'}).waitFor();
+    assert.deepEqual(await chat.texts(),asked);
+    rmSync(noLogin);
+    await page.keyboard.press('Control+A');
+  }
+  await chat.send('What do you know?');
+  await chat.answered('I know of the twelve mugs.');
+  const both = [...asked,'What do you know?','I know of the twelve mugs.'];
+  assert.deepEqual(await chat.texts(),both);
+  await app.locator('.new-agent',{hasText:'OpenCode goes on from here'}).waitFor();
+
+  // Pi goes on in its own session and gets only what it missed.
+  await choose('Pi');
+  await chat.send('And spoons?');
+  await chat.answered('There are thirty spoons.');
+  const last = JSON.stringify(model.asked.at(-1));
+  assert.ok(last.includes('I know of the twelve mugs.'),'the first agent hears what the other one said');
+  assert.equal(last.split('There are twelve mugs.').length - 1,1,'and nothing that it knows already');
+  const all = [...both,'And spoons?','There are thirty spoons.'];
+  assert.deepEqual(await chat.texts(),all);
+  await reload();
+  await chat.answered('There are thirty spoons.');
+  await app.locator('#chat').hover();
+  for (let tries = 0; (await chat.texts()).length < all.length && tries < 20; tries++) {
+    await page.mouse.wheel(0,-2000);
+    await page.waitForTimeout(300);
+  }
+  assert.deepEqual(await chat.texts(),all);
+  if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + (needsLogin ? '/real-two-agents.png' : '/real-clown-two-agents.png')});
+}
 const scenarios = {
   async 'a message gets its answer'({chat,model}) {
     model.answer('How many mugs?','There are ','twelve mugs.');
@@ -219,52 +274,24 @@ const scenarios = {
     await pose('rest').waitFor();
   },
 
-  async 'a clown goes on with another agent in one feed'({page,app,chat,model,home,reload,killHost}) {
-    // The last message to Pi has the first one in it too, and the first answer that fits is the one that comes.
-    model.answer('And spoons?','There are thirty spoons.');
-    model.answer('Count the mugs','There are twelve mugs.');
-    const program = path.join(home,'bin/opencode');
-    copyFileSync(path.join(__dirname,'lib/second-agent.mjs'),program);
-    chmodSync(program,0o755);
-    // The host looks for the agents when it starts.
-    killHost();
-    await reload();
-    const tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog'),button = app.locator('#agent');
-    const change = async name => {
-      await app.locator('#agent:enabled').click();
-      await app.locator('.pop.show').getByText(name,{exact:true}).click();
-      await button.getByText(name,{exact:true}).waitFor();
-    };
-    await panel.locator('.group').hover();
-    await panel.getByRole('button',{name:'New clown',exact:true}).click();
-    await dialog.locator('#new-name').fill('Pip');
-    await dialog.locator('.clown-agents label',{has:page.locator('[value=pi]')}).click();
-    await dialog.locator('#new-task').fill('Count the mugs');
-    await dialog.getByRole('button',{name:'Create'}).click();
-    await chat.answered('There are twelve mugs.');
+  async 'a clown goes on with another agent in one feed'({page,app,...rest}) {
+    await goThroughAgents({page,app,...rest},async () => {
+      const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
+      await panel.locator('.group').hover();
+      await panel.getByRole('button',{name:'New clown',exact:true}).click();
+      await dialog.locator('#new-name').fill('Pip');
+      await dialog.locator('.clown-agents label',{has:page.locator('[value=pi]')}).click();
+      await dialog.locator('#new-task').fill('Count the mugs');
+      await dialog.getByRole('button',{name:'Create'}).click();
+    });
+  },
 
-    await change('OpenCode');
-    await chat.answered('There are twelve mugs.');
-    await chat.send('What do you know?');
-    await chat.answered('I know of the twelve mugs.');
-    const both = ['Count the mugs','There are twelve mugs.','What do you know?','I know of the twelve mugs.'];
-    assert.deepEqual(await chat.texts(),both);
-    await app.locator('.new-agent',{hasText:'OpenCode goes on from here'}).waitFor();
-
-    // Back to the first agent: it gets a session of its own too.
-    await change('Pi');
-    await chat.send('And spoons?');
-    await chat.answered('There are thirty spoons.');
-    assert.ok(JSON.stringify(model.asked.at(-1)).includes('I know of the twelve mugs.'),'the new session has the conversation');
-    await reload();
-    await chat.answered('There are thirty spoons.');
-    await app.locator('#chat').hover();
-    for (let tries = 0; (await chat.texts()).length < 6 && tries < 20; tries++) {
-      await page.mouse.wheel(0,-2000);
-      await page.waitForTimeout(300);
-    }
-    assert.deepEqual(await chat.texts(),[...both,'And spoons?','There are thirty spoons.']);
-    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clown-two-agents.png'});
+  async 'a chat goes on with another agent and comes back to the first one'({app,chat,...rest}) {
+    await goThroughAgents({app,chat,...rest},async () => {
+      await chat.open();
+      await chat.send('Count the mugs');
+    },{needsLogin:true});
+    assert.equal(await app.locator('#projects #list .row.topic').filter({hasText:'Count the mugs'}).count(),1,'the chat keeps its name and its row');
   },
 
   async 'a chat becomes a clown and keeps its history'({page,app,chat,model,hc,hcIn,reload}) {

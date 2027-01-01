@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Speaks ACP v1 in the place of OpenCode, for a check that needs a second agent beside Pi. It answers with what it got before
-// the message of the user, so the check sees what Circus Core gave it.
+// the message of the user, so the check sees what Circus Core gave it. With a file .no-login next to it, it wants a login.
+import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 const send = message => console.log(JSON.stringify({jsonrpc:'2.0',...message}));
@@ -10,6 +11,7 @@ const say = (sessionId, role, text) => send({method:'session/update',params:{ses
 const answers = {
   initialize:() => ({protocolVersion:1,agentInfo:{name:'Second',version:'1'},agentCapabilities:{loadSession:true,sessionCapabilities:{close:{},resume:{}}},authMethods:[]}),
   'session/new'() {
+    if (existsSync(process.argv[1] + '.no-login')) throw Object.assign(new Error('Authentication required'),{code:-32000});
     const sessionId = 'second-' + process.pid + '-' + ++count;
     talks.set(sessionId,[]);
     return {sessionId,configOptions:[]};
@@ -27,6 +29,8 @@ const answers = {
 };
 createInterface({input:process.stdin}).on('line',line => {
   const {id,method,params} = JSON.parse(line);
-  if (id !== undefined && method) send({id,result:answers[method]?.(params) ?? {}});
+  if (id === undefined || !method) return;
+  try {send({id,result:answers[method]?.(params) ?? {}})}
+  catch ({code,message}) {send({id,error:{code,message}})}
 }).on('close',() => process.exit());
 if (process.argv[2] !== 'acp') process.exit();

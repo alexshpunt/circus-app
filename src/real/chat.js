@@ -693,8 +693,8 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       return waiting;
     },
     session:() => session,
-    /** The time of the host. */
-    hostTime:() => new Date(Date.now() - behind).toISOString(),
+    /** The end of the current second on the host. The core writes a fraction in another way, and then the lists would differ. */
+    hostTime:() => new Date(Math.ceil((Date.now() - behind) / 1000) * 1000).toISOString().replace('.000',''),
     goOn:() => goOn(),
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
