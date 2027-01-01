@@ -24,7 +24,7 @@ module.exports = function addReadButton(circus, openSettings) {
     const hadFocus = box.contains(document.activeElement);
     box.dataset.state = state;
     const title = isReading ? 'Stop reading' : 'Read aloud';
-    box.innerHTML = id ? `<button type="button" class="iconbtn" title="${title}" aria-label="${title}">${kit.textIcon(isReading ? 'stop' : 'volume')}</button>` : '';
+    box.innerHTML = id ? `<button type="button" class="iconbtn" title="${title}" aria-label="${title}">${kit.textIcon(isReading ? 'read-stop' : 'read-aloud')}</button>` : '';
     const button = box.querySelector('button');
     if (!button) return;
     if (hadFocus) button.focus();

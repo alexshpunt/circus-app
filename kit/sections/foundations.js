@@ -16,7 +16,7 @@ const swatchCss=`<style>
   .icons small {color:var(--muted);font-size:12px}</style>`;
 const icon=(name,svg)=>`<div>${svg}<small>${name}</small></div>`;
 const uiIcons=['task','epic','todo','document','place','verified','links','remarks','stepLater','priority1','priority2','priority3','priority4','panel','side','bottom','window','file','folder','newProject','newChat','newTab','clown','newClown','archive','trash','clear','resources','memory','home','calendar','picture','export','history','changes','browser','terminal','extension','skill','prompt','branch','timer','machine','reasoning','mic','find','lock','select','sleep','done','stepNow','stepNext','stepOff','address','star','smile','people','person','paw','food','planet','sport','lightbulb','heart','flag'];
-const textIcons=['copy','goto','quote','comment','file','skill','prompt','machine','folder','branch','reasoning','mic','side','bottom'];
+const textIcons=['copy','goto','quote','comment','file','skill','prompt','machine','folder','branch','reasoning','mic','read-aloud','read-stop','side','bottom'];
 const signs=['plus','close','expand','collapse','send','stop','wave','menu','attach','actHide','actShow','latest','spinner'];
 const lineIcon=name=>['copy','goto',...signs.slice(7)].includes(name)?ICONS[name]:textIcon(name);
 const iconGrid=(names,draw)=>'<div class="icons">'+names.map(n=>icon(n,draw(n))).join('')+'</div>';
