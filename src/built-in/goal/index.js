@@ -83,6 +83,7 @@ module.exports = function showGoal(circus) {
     row.onclick = () => {
       const card = document.querySelector(`[data-goal="${CSS.escape(shown.id)}"]`);
       if (card) chat.showPlace(card);
+      // No state: the card is missing only when the chat has loaded a part of its history.
       else kit.toast('The card of this goal is in an earlier part of the chat.');
     };
     const box = Object.assign(document.createElement('div'),{className:'goal-line'});

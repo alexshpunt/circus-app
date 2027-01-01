@@ -20,6 +20,23 @@ module.exports = {place:'Goal',states:[
   goal('The goal is active',[EXPORT,confirmed],['.goal-line','Export of the orders']),
   goal('The goal is blocked',[EXPORT,confirmed,entry({event:'blocked',title:'Export of the orders',reason:'The shop gives no sums for refunds without a new key.'})],['#chat .goal-note','Goal blocked']),
   goal('The goal is finished',[EXPORT,confirmed,entry({event:'finished',title:'Export of the orders'})],['#chat .goal-note','Goal finished']),
+  goal('A comment goes to the agent',[EXPORT],['#chat .goal-card','Confirm'],async ({type,key,see}) => {
+    await type('#chat .goal-card textarea','Name the payment too.');
+    await key('Control+Enter','#chat .goal-card textarea');
+    await see(['#chat .goal-card','Your comment']);
+  }),
+  goal('A rejected proposal keeps the goal',[EXPORT,confirmed,SHOP],['#chat .goal-card','Reject'],async ({press,see}) => {
+    await press(['#chat .goal-card button','Reject']);
+    await see(['#chat .goal-note','Proposed goal rejected']);
+  }),
+  goal('The goal is cleared',[EXPORT,confirmed],['.goal-line','Export of the orders'],async ({press,see}) => {
+    await press('[aria-label="Clear the goal"]');
+    await see(['#chat .goal-note','Goal cleared']);
+  }),
+  goal('Clearing the goal did not arrive',[EXPORT,confirmed],['.goal-line','Export of the orders'],async ({press,see}) => {
+    await press('[aria-label="Clear the goal"]');
+    await see(['body','The goal was not cleared']);
+  },{entryFails:'The connection to the agent host is gone.'}),
   goal('A decision did not arrive',[EXPORT],['#chat .goal-card','Confirm'],async ({press,see}) => {
     await press(['#chat .goal-card button','Confirm']);
     await see(['body','The goal was not changed']);
