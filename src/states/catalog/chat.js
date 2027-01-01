@@ -97,7 +97,7 @@ module.exports = {place:'Chat',states:[
   {name:'Very long message of the user',world:{talks:{retry:[said(5,true,Array(40).fill('Please check each order of the last week and tell me which one was paid twice.').join('\n')),said(4,false,'None.')]}}},
   {name:'Voice message',world:({files,SHOP,createDisk}) => ({disks:{'':createDisk(SHOP,{...files,'/home/ada/recordings/a (1).wav':tone()})},talks:{retry:[{...said(5,true,''),content:[{type:'resource_link',uri:'file:///home/ada/recordings/a%20(1).wav',name:'Voice message',mimeType:'audio/wav'}]},said(4,false,'I heard you.')]}})},
   {name:'Message of another agent',about:'Agents write to each other through circus.',async open({tell,host,world,write,rest,see}) {
-    host.tell('retry',{sessionUpdate:'user_message',messageId:'hc',content:world.text('<hc>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```</hc>')});
+    host.tell('retry',{sessionUpdate:'user_message',messageId:'hc',content:world.text('<circus>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```</circus>')});
     write('retry','Good, then I go on.');
     rest('retry');
     await see(['#chat','then I go on']);

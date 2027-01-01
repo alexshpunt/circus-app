@@ -6,7 +6,7 @@ const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
 const FOLDER = '/home/ada/shop',TYPE = 'emoji-reaction',NOTICE_MS = 3000;
 const ANSWER = 'The **shop** of `my_shop` is ready, see #12. Do I [publish](https://example.com) it?';
-const NOTICE = '<hc from="Reaction">The user reacted with 👍 to your message: “The shop of my_shop is ready, see #12. Do I [publish](https://example.com) it?”</hc>';
+const NOTICE = '<circus from="Reaction">The user reacted with 👍 to your message: “The shop of my_shop is ready, see #12. Do I [publish](https://example.com) it?”</circus>';
 
 /** How far the emoji is from the middle of its round end of the plate in px, from the pixels on the screen. The mark of who
     put it is in the middle of the other end. */
@@ -161,7 +161,7 @@ async function offCenter(page, plate) {
   await field.fill('thumbs up');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => window.prompts.length);
-  assert.deepEqual(await prompts(),['<hc from="Reaction">The user reacted with 👍 to your message: “Published. Do I order the mugs?”</hc>']);
+  assert.deepEqual(await prompts(),['<circus from="Reaction">The user reacted with 👍 to your message: “Published. Do I order the mugs?”</circus>']);
 
   // The switch takes away both halves and brings them back.
   async function turn(isOn) {

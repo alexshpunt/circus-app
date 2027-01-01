@@ -8,35 +8,35 @@ const createConversation = load('real/conversation');
 const createSenders = load('message/senders');
 
 test('a quote that ends in the middle of a message still tells who wrote it',() => {
-  assert.deepEqual(read.readQuote('[2026-12-28T10:00:00Z] <hc from="t7 Reviewer of pay">Look at the'),{name:'Reviewer of pay',text:'Look at the'});
-  assert.deepEqual(read.readQuote('<hc from="t7">Done</hc>'),{name:'Another agent',text:'Done'});
-  assert.deepEqual(read.readQuote('<hc>t7 is done.</hc>'),{name:'Circus Core',text:'t7 is done.'});
-  assert.equal(read.readQuote('What does <hc> mean?'),undefined);
+  assert.deepEqual(read.readQuote('[2026-12-28T10:00:00Z] <circus from="t7 Reviewer of pay">Look at the'),{name:'Reviewer of pay',text:'Look at the'});
+  assert.deepEqual(read.readQuote('<circus from="t7">Done</circus>'),{name:'Another agent',text:'Done'});
+  assert.deepEqual(read.readQuote('<circus>t7 is done.</circus>'),{name:'Circus Core',text:'t7 is done.'});
+  assert.equal(read.readQuote('What does <circus> mean?'),undefined);
 });
 
 test('a chat that is named after its first message has no tag in its name',() => {
-  assert.equal(read.readTitle('<hc from="t7 Reviewer" reach="circus send t7 when done or stuck">Paint the shop'),'Paint the shop');
-  assert.equal(read.readTitle('[2026-12-28T10:00:00Z] <hc from="t7">Paint</hc>'),'Paint');
+  assert.equal(read.readTitle('<circus from="t7 Reviewer" reach="circus send t7 when done or stuck">Paint the shop'),'Paint the shop');
+  assert.equal(read.readTitle('[2026-12-28T10:00:00Z] <circus from="t7">Paint</circus>'),'Paint');
   // The host cuts a long title anywhere.
-  assert.equal(read.readTitle('<hc from="t7">Paint the shop</h'),'Paint the shop');
-  assert.equal(read.readTitle('<hc from="t7 Reviewer of the pay'),undefined);
-  for (const title of ['Paint the shop','Why does <hc> show?','',undefined,null]) assert.equal(read.readTitle(title),title);
+  assert.equal(read.readTitle('<circus from="t7">Paint the shop</circ'),'Paint the shop');
+  assert.equal(read.readTitle('<circus from="t7 Reviewer of the pay'),undefined);
+  for (const title of ['Paint the shop','Why does <circus> show?','',undefined,null]) assert.equal(read.readTitle(title),title);
 });
 
 test('the tags of the core become a sender, what happened and the text',() => {
-  assert.deepEqual(read('<hc from="t7 Reviewer of pay">Look at **pay.js**\nand the test</hc>'),
+  assert.deepEqual(read('<circus from="t7 Reviewer of pay">Look at **pay.js**\nand the test</circus>'),
     [{address:'t7',name:'Reviewer of pay',text:'Look at **pay.js**\nand the test'}]);
-  assert.deepEqual(read('<hc>t7 finished its turn. Its answer:\nAll tests pass.\n\nSee: circus read t7</hc>'),
+  assert.deepEqual(read('<circus>t7 finished its turn. Its answer:\nAll tests pass.\n\nSee: circus read t7</circus>'),
     [{address:'t7',name:'',word:'finished',text:'All tests pass.'}]);
-  assert.deepEqual(read('[2026-01-01 10:00] <hc>box/t7 hit an error: no credit.</hc>'),
+  assert.deepEqual(read('[2026-01-01 10:00] <circus>box/t7 hit an error: no credit.</circus>'),
     [{address:'box/t7',name:'',word:'failed',bad:true,text:'no credit'}]);
-  assert.deepEqual(read('<hc from="nightly">Built</hc>'),[{name:'nightly',text:'Built'}]);
-  const both = read('<hc>t7 is done.</hc>\n<hc>t8 asks you. Its answer:\nWhich key?</hc>');
+  assert.deepEqual(read('<circus from="nightly">Built</circus>'),[{name:'nightly',text:'Built'}]);
+  const both = read('<circus>t7 is done.</circus>\n<circus>t8 asks you. Its answer:\nWhich key?</circus>');
   assert.deepEqual(both.map(({address,word,text}) => [address,word,text]),[['t7','finished',''],['t8','asks','Which key?']]);
 });
 
 test('a message of the user stays one, also when it is about the tags',() => {
-  for (const text of ['Fix the login','Why does <hc from="t7">text</hc> look so?','<hc from="t7">text</hc> looks bad','<hc from="t7">half']) {
+  for (const text of ['Fix the login','Why does <circus from="t7">text</circus> look so?','<circus from="t7">text</circus> looks bad','<circus from="t7">half']) {
     assert.equal(read(text),undefined,text);
   }
 });
@@ -55,7 +55,7 @@ function chat() {
     shown:() => conversation.turns.map(({user,messages}) => [user,messages.map(({text}) => text)])
   };
 }
-const from = text => `<hc from="t7 Reviewer">${text}</hc>`;
+const from = text => `<circus from="t7 Reviewer">${text}</circus>`;
 
 test('a message during the work is a part of it, and one after the reply starts a turn',() => {
   const {state,hear,call,reply,shown} = chat();
@@ -81,7 +81,7 @@ test('the task after a compaction is a step, also when it came inside a message 
   hear('u1','Start');
   state('running');
   call('c1');
-  hear('u2','<hc from="Task">\nYour context was compacted, so Circus gives you your task again. This is no new request.\n\n# Pay\n\nOnce</hc>');
+  hear('u2','<circus from="Task">\nYour context was compacted, so Circus gives you your task again. This is no new request.\n\n# Pay\n\nOnce</circus>');
   reply('a1','Done');
   state('idle');
   // Codex sends the parts of a message one by one.
@@ -91,7 +91,7 @@ test('the task after a compaction is a step, also when it came inside a message 
     update('user_message_chunk',{messageId:'u3',content:{type:'text',text:''},_meta:{'app.circus/taskAgain':'# Pay'}});
   }
   assert.deepEqual(steps(),[['Start',[[true,'# Pay\n\nOnce']]],['Go on',[[true,'# Pay']]]]);
-  assert.deepEqual(read('<hc from="Task">Look</hc>'),[{name:'Task',text:'Look'}],'a script can have this name');
+  assert.deepEqual(read('<circus from="Task">Look</circus>'),[{name:'Task',text:'Look'}],'a script can have this name');
 });
 
 test('a message after stopped work starts a turn',() => {
@@ -133,7 +133,7 @@ test('a chat learns a sender once and keeps its name',async () => {
 });
 
 test('a sender that was saved with the tag in its title shows without it',() => {
-  const known = {t7:{agent:'pi',session:'s7',title:'<hc from="t5">Paint the shop'},t8:{agent:'pi',session:'s8',title:'<hc from="t5 Own'}};
+  const known = {t7:{agent:'pi',session:'s7',title:'<circus from="t5">Paint the shop'},t8:{agent:'pi',session:'s8',title:'<circus from="t5 Own'}};
   const senders = createSenders({known,machine:() => undefined,projects:() => undefined});
   assert.equal(senders.of({address:'t7',name:''}).name,'Paint the shop');
   assert.equal(senders.of({address:'t8',name:''}).name,'t8');

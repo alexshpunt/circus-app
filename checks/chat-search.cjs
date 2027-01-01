@@ -13,7 +13,7 @@ const LONG = 'Harbor plan',SHORT = 'Ferry times',TURNS = 30,PART = 10;
 function playHost({TURNS,PART}) {
   const text = text => [{type:'text',text}];
   // Another agent writes while this one works on turn 28.
-  const BUOY = 'Content 28',FROM_AGENT = '<hc from="t7 Harbor master">The buoy needs paint</hc>';
+  const BUOY = 'Content 28',FROM_AGENT = '<circus from="t7 Harbor master">The buoy needs paint</circus>';
   const filler = Array.from({length:8},(_,n) => `Paragraph ${n}.`).join('\n\n');
   const longTurn = n => [`Question ${n}`,`Answer ${n}${n === 3 ? ' about the lighthouse keeper' : ''}${n === 27 ? ' about the **light**house door' : ''}\n\n${filler}`,n === 28 ? BUOY : `Content ${n}${n === 5 ? ' of the rope locker' : ''}`];
   const talks = {
