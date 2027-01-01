@@ -126,7 +126,7 @@ nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--shee
 .harness {width:var(--glyph);height:var(--glyph);flex:none}
 .harness + .name {font-weight:400}
 .status {margin-left:auto}
-.primary>.of {flex:0 4 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.85em;opacity:.65}
+.primary>.of {flex:0 4 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;opacity:.6}
 svg {flex:none;width:var(--glyph);height:var(--glyph);color:var(--line);stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 ${require('chevron').css}
 ${require('icon-button').css}
