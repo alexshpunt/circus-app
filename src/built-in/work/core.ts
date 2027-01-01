@@ -34,7 +34,7 @@ export default function addWork(core: Core) {
     description: "Tell what your chat works on. It takes effect at once, and what you leave out stays. Without arguments: show it",
     options: {
       goal: { value: "TEXT", description: "The result that the user wants, or none. Circus reminds you of it if you stop without a word" },
-      task: { value: "NUMBER", description: "Take this task. It gives the chat its name and its goal" },
+      task: { value: "NUMBER", description: "Take this task and show all of it. It gives the chat its name and its goal" },
     },
     async run({ title: words, goal: result, task: number }: { title?: string; goal?: string; task?: string }, context) {
       const own = await caller(context);
@@ -54,13 +54,17 @@ export default function addWork(core: Core) {
       const now = (await read(own.chat)).goal;
       const left = wanted ?? now;
       await add(own.chat, { event: "set", ...(title && { title }), ...(wanted !== undefined && { goal: wanted }) }, contextOf(left));
+      // The agent takes a task to begin with it, so it reads all of it at once. Only a newer Circus Core can do that.
+      const whole = number !== undefined && task ? await core.run?.(["tasks", "show", task.number], context) : undefined;
       const lines = [
         title && (await rename(own.terminal, title)),
-        task && `You work on ${nameOf(task)}. \`circus tasks show\` has all of it.`,
+        task && `You work on ${nameOf(task)}.${whole ? "" : " `circus tasks show` has all of it."}`,
         left && `Goal: ${left}`,
         left && goal === undefined && "This goal is from before. If it is over, take it away with `--goal none`.",
+        whole && `\n${whole.text}`,
       ];
-      return { text: lines.filter(Boolean).join("\n") || "The chat has no goal now.", json: { title, goal: left || null, task: task?.number ?? null } };
+      const json = { title, goal: left || null, task: task?.number ?? null, ...(whole && { whole_task: whole.json }) };
+      return { text: lines.filter(Boolean).join("\n") || "The chat has no goal now.", json };
     },
   });
 

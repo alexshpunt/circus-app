@@ -429,7 +429,7 @@ const scenarios = {
 
   async 'a result that the user read in one app is read in the other'(circus) {
     await startChat(circus,'Mugs');
-    circus.model.answer('Count them',{run:['sleep 4; circus agents done']});
+    circus.model.answer('Count them',{run:['sleep 4; circus work done']});
     const other = await circus.openApp();
     await select(other,'Mugs');
     await circus.chat.send('Count them');

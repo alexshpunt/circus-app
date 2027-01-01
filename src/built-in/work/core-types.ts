@@ -18,6 +18,7 @@ export type Core = {
   host(method: string, path: string, body?: unknown): Promise<any>;
   ownAgent(context: Context): Promise<string | null>;
   ownChat(context: Context): Promise<Chat | null>;
+  run?(argv: string[], context: Context): Promise<{ text: string; json: unknown }>;
   on?(event: "rest", hear: (rest: Rest) => Promise<{ from: string; text: string } | undefined>): void;
 };
 
