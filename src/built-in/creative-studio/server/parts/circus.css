@@ -1,9 +1,12 @@
 /* Made by tools/studio-look.mjs from the sources of Circus. */
 @layer circus {
 /* The tokens of the UI kit: the warm Paper palette, the sizes and the relief. */
+/* Pass a computed color down the tree, not a longer mix expression at each level. */
+@property --card-parent {syntax:"<color>";inherits:true;initial-value:transparent}
 :root, [data-theme] {
   /* From a small raised button to every edge of its bar or popup: as the icon of a card to the edges of the card. */
   --edge-gap: 8px;
+  --modal-backdrop: light-dark(rgb(0 0 0 / 40%),rgb(0 0 0 / 60%));
   --flat-effect: initial; --flat-shade: initial; --button-lightness: .54; --send-lightness: .6; --message-paper: var(--sheet-light);
   --side-sheet: light-dark(#faf6ee,#302e2c); --side-grain: light-dark(#e7dfd1,#383531);
   --side-edge: light-dark(#a69e90,#928374); --side-ink: light-dark(#393530,#ebdbb2);
@@ -45,6 +48,7 @@
   --sunken-edge: inset 0 1px 2px var(--dent), inset 0 0 0 1px color-mix(in srgb, var(--ink-secondary) 9%, transparent),
     0 1px var(--rim);
   /* Layers are transparent and take the color of what is below. The share sets the accent. */
+  --strong-ink: light-dark(color-mix(in srgb,var(--text) 60%,black),white);
   --raised-fill: color-mix(in srgb, var(--sheet-light) 55%, transparent);
   --raised-hover: color-mix(in srgb, var(--sheet-light) 90%, transparent);
   --sunken-fill: color-mix(in srgb, var(--well) 7%, transparent);
@@ -55,6 +59,7 @@
 }
 :root, [data-theme="paper"] {
   color-scheme: light;
+  --card-limit: .99;
   --sidebar-paper: #f5efe4; --sidebar-rule: #e4dccf; --panel-accent: #265cae;
   --strip: #efe7d9; --strip-in: #f8f3ea; /* rows of tabs: over a view, and inside it */
   --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule); /* the caption: over the sidebar, over a view */
@@ -71,6 +76,11 @@
 }
 [data-theme="ink"] {
   color-scheme: dark;
+  /* Keep the contrast of muted text at 4.5:1 as the layers add up. */
+  --card-limit: .382;
+  /* Black needs a larger share on dark paper, especially on a button in a recess. */
+  --quiet-fill: color-mix(in srgb,var(--well) 22%,transparent);
+  --sunken-fill: color-mix(in srgb,var(--well) 32%,transparent);
   --message-paper: var(--bubble);
   --sidebar-paper: #282828; --sidebar-rule: #504945; --panel-accent: var(--accent);
   --strip: #1d1d1d; --strip-in: #232323;
@@ -86,6 +96,9 @@
   --composer-shadow: 0 2px 6px #0003, 0 6px 26px #0005;
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
+/* The bottom of the gradient has the color of the sidebar. Keep the draft above it. */
+[data-theme=ink][data-style=Circus][data-palette=Paper] #main .draft-shell {--composer:#2d2b2a}
+[data-theme=ink]:is([data-palette=Mist],[data-palette=Sage]) {--card-limit:.397}
 /* Mist and Sage tint all surfaces from the page and the sidebar. Paper keeps the original colors. */
 [data-palette]:where(:not([data-palette=Paper])) {
   --message-paper: var(--bubble);

@@ -21,10 +21,8 @@ async function start(context,extras = {},width = 1160) {
   return page;
 }
 
-async function manual(page,width) {
-  await page.setViewportSize({width,height:760});
+async function manual(page) {
   const foot = page.locator('#foot'),dialog = page.locator('.feedback');
-  if (!await foot.isVisible()) await page.locator('#sidebarToggle').click();
   assert.deepEqual(await foot.locator('button').allTextContents(),['Settings','Feedback']);
   const button = value => dialog.locator('[value='+value+']');
   for (const keys of [false,true]) {
@@ -148,7 +146,11 @@ async function restart(context) {
     const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']});
     const page = await start(context);
     await appOf(page).locator('#input').fill('private message');
-    for (const width of [1160,360]) await manual(page,width);
+    await manual(page);
+    await page.setViewportSize({width:360,height:760});
+    await page.locator('#foot').waitFor({state:'hidden'});
+    await page.locator('#sidebarToggle').click();
+    await manual(page);
     await page.close();
     const failed = await start(context);
     await incidents(failed);
