@@ -198,13 +198,21 @@ module.exports = {place:'Settings',states:[
       await press(['.pop-row',value]);
     }
     await press('.theme-accent label[title=Teal]');
-    await see('.theme-preview[data-theme=ink][data-accent]');
+    await see('.theme-accent input[value=Teal]:checked');
+    await press('.theme-accent label[title="No color"]');
+    await see('.theme-accent input[value=""]:checked');
   }),
-  page('Themes','agent applies a preset and changes the mode',async ({host,see}) => {
+  page('Themes','agent applies a file',async ({host,see}) => {
     host.addEntry('retry','settings-request',{id:'preset',action:'set',name:'theme.preset',value:'{"style":"Minimal","palette":"Sage"}'});
     await see('.theme-preview[data-style=Minimal][data-palette=Sage]');
+  }),
+  page('Themes','agent chooses dark Minimal for the chat',async ({host,see,key}) => {
+    host.addEntry('retry','settings-request',{id:'style',action:'set',name:'theme.preset',value:'Minimal'});
+    await see('.theme-preview[data-style=Minimal]');
     host.addEntry('retry','settings-request',{id:'mode',action:'set',name:'theme.mode',value:'Dark'});
-    await see('.theme-preview[data-style=Minimal][data-theme=ink]');
+    await see('.theme-preview[data-theme=ink]');
+    await key('Escape');
+    await see('[data-theme=ink] #chat .bubble');
   }),
   themeFile('only the corners and mascots','{"style":"Circus","radius":0,"mascots":"Minimal"}','.theme-preview .minimal-face'),
   themeFile('not JSON','{',['.settings-error','Use a JSON theme file']),

@@ -274,7 +274,7 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 @keyframes blink { 50% { opacity: 0; } }
 
 /* Activity rows. */
-.a-card { background: var(--card); border-radius: var(--corner,6px); margin: 0 6px 10px 18px; padding: 10px; }
+.a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
 .k { color: var(--kw); font-weight: 600; } .s { color: var(--str); } .okc { color: var(--ok); } .errc { color: var(--err); }
 
 
