@@ -36,6 +36,8 @@ function connectReview(frame){
     },
     nextEvent:()=>send('step'),
     perform:paused=>send('perform',paused),
+    // The isolated preview cannot read the shortcuts of the chat.
+    shortcutCommand:e=>e.ctrlKey&&!e.altKey&&!e.shiftKey&&!e.metaKey&&e.code==='KeyR'?'recent':undefined,
     searchSessions:()=>send('search'),
     palette:()=>send('palette'),
     showRecents:()=>send('recents'),

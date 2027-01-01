@@ -436,7 +436,8 @@ async function changeShortcuts({page,app}) {
   await press('Disable');
   // The standalone preview uses F8 and F9 to pause and step through a scene.
   for (const [id,keys] of [
-    ['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F6']
+    ['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F6'],
+    ['recent','Control+Shift+r'],['zoomIn','Alt+z']
   ]) {
     await edit(id);
     await page.keyboard.press(keys);
@@ -456,6 +457,24 @@ async function useShortcuts({page,app}) {
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   await draft.press('Control+Alt+z');
   assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  // The sidebar forwards a key to the chat. An unused key reaches the window too.
+  const sidebar = app.locator('#foot button'),recent = app.locator('.pop.show input');
+  await sidebar.dispatchEvent('keydown',{key:'r',code:'KeyR',ctrlKey:true});
+  assert.equal(await recent.count(),0,'the window must not keep the old Open Recent shortcut');
+  await sidebar.press('Control+Shift+r');
+  await recent.waitFor();
+  await page.keyboard.press('Escape');
+  // The window can have focus outside the sidebar and the chat.
+  const body = page.locator('body');
+  await body.dispatchEvent('keydown',{key:'R',code:'KeyR',ctrlKey:true,shiftKey:true});
+  await recent.waitFor();
+  await page.keyboard.press('Escape');
+  await body.dispatchEvent('keydown',{key:'z',code:'KeyZ',altKey:true});
+  assert.equal(await app.locator('#zoomPanel output').innerText(),'110%');
+  await draft.press('Control+0');
+  assert.equal(await app.locator('#zoomPanel output').innerText(),'100%');
+  await draft.press('Escape');
+  await app.locator('#zoomPanel').waitFor({state:'hidden'});
   await draft.fill('');
   await page.keyboard.press('F7');
   const help = app.locator('#toolZoomText');
@@ -464,6 +483,7 @@ async function useShortcuts({page,app}) {
   assert.match(await help.innerText(),/Ctrl\+Shift\+Click: Write a comment/);
   assert.doesNotMatch(await help.innerText(),/Ctrl\+Click: Record/);
   await page.keyboard.press('Escape');
+  await help.waitFor({state:'hidden'});
   const panel = app.locator('#actToggle');
   await page.keyboard.press('Control+j');
   assert.match(await panel.getAttribute('title'),/Open.*Ctrl\+Shift\+J/);
