@@ -12,11 +12,11 @@ const FINAL = ['exited','killed','gone'];
  *   lost(isLost)        the connection broke or is back
  *   ended(reason)       nothing comes any more: the program 'exited' or was 'killed', or the terminal is 'gone'
  * isRunning(): the list of the chat says that the terminal runs.
- * Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the screen to the program, and
- * not the hand of the user.
+ * Returns {write(text, isAutomatic), resize(cols, rows), focus(isFocused), close()}. isAutomatic: an answer of the screen to
+ * the program, and not the hand of the user. focus(): the screen has the focus now or lost it.
  */
 module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost,ended}, isRunning) {
-  let id,isNew,isResized,isLost = false,consumed = 0,retry;
+  let id,isNew,isResized,isFocused = false,isLost = false,consumed = 0,retry;
   const tell = (does, more) => { if (id) link.terminal({does,id,...more}); };
   function leave() {
     link.leaveTerminal(id);
@@ -53,6 +53,8 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
       setLost(false);
       clear();
       if (isResized) tell('resize',{cols,rows});
+      // The core takes each new window as one that nobody looks at.
+      if (isFocused) tell('focus',{isFocused});
     }
     if (news.size) return size(news.size);
     const bytes = Uint8Array.from(atob(news.data),character => character.charCodeAt(0));
@@ -79,6 +81,11 @@ module.exports = function attach(link, terminal, {cols,rows,clear,show,size,lost
       // Before the first answer the terminal cannot take another size yet.
       if (isNew) isResized = true;
       else tell('resize',{cols,rows});
+    },
+    focus(next) {
+      if (isFocused === next) return;
+      isFocused = next;
+      if (!isNew) tell('focus',{isFocused});
     },
     close() {
       stopAsking();

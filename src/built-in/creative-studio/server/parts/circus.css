@@ -19,9 +19,11 @@
   --card-step: 1; --card-top: 1; --tint-share: 14%; --parent-share: 76%; --card-hover: var(--side-hover);
   /* The color of the main buttons, unless the chat has one of its own. */
   --main-tone: var(--chosen-ink);
+  /* The text on them, and the filled part of a progress bar. */
+  --main-ink: light-dark(var(--bg),white); --progress: #22918b;
   /* The colors of code. A part without a color of its own has the color of the text. */
   --code-word: var(--kw); --code-constant: var(--kw); --code-name: var(--kw); --code-property: var(--kw);
-  --code-string: var(--str); --code-key: var(--str); --code-note: var(--muted);
+  --code-string: var(--str); --code-key: var(--kw); --code-note: var(--muted);
   --code-number: currentColor; --code-call: currentColor; --code-type: currentColor;
   /* The top of the gradient in the dark. */
   --dark-paper: color-mix(in srgb,var(--bg) 94%,var(--well));
@@ -101,8 +103,8 @@
   --strip: #1d2021; --strip-in: #232424;
   --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule);
   --bg: #282828; --chrome: #32302f; --hairline: #504945;
-  --text: #faf6da; --muted: #bdae93; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
-  --ink-secondary: #d5c4a1; --chosen: #395457; --chosen-ink: #faf6da;
+  --text: #ebdbb2; --muted: #bdae93; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
+  --ink-secondary: #d5c4a1; --chosen: #395457; --chosen-ink: #ebdbb2;
   --rim: #ffffff12; --lift: #0005; --dent: #0007; --glint: #ffffff09; --ambient: #0002; --sheet-light: #ffffff1c; --well: #000; --row-focus: #93bdac;
   --bubble: #211f1e; --composer: #2e2c2b; --composer-border: #504945;
   --card: #2e2c2b; --card-inner: #353230; --code: #32302f; --divider: #504945;
@@ -117,6 +119,12 @@
   --card-limit:.43; --card-step:.068; --card-top:.32; --tint-share:32%; --parent-share:58%; --card-hover:#5d544d;
   --side-sheet:#35302c; --side-grain:#222526; --side-base:#1d2021; --side-panel:#32302f;
   --dark-paper:#292929;
+  /* White is colder and brighter than all colors of Gruvbox. Its brightest one is only for a name on a color. */
+  --strong-ink:#fbf1c7; --main-ink:#fbf1c7; --call-ink:#fabd2f; --progress:#689d6a;
+  --chosen:#2e484a; --button-lightness:.505;
+  /* The colors of projects and chats. Gruvbox has no violet, so this one only has its low saturation. */
+  --tone-slate:#a89984; --tone-violet:#a98bb8; --tone-blue:#83a598; --tone-teal:#8ec07c;
+  --tone-olive:#b8bb26; --tone-amber:#fabd2f; --tone-coral:#fe8019; --tone-rose:#d3869b;
   /* As in the Gruvbox theme of VS Code. Red and gray are one shade lighter, to stay legible on the lines of a diff. */
   --code-word:#fb7a68; --code-constant:#d3869b; --code-number:#d3869b; --code-string:#b8bb26; --code-key:#8ec07c;
   --code-call:#8ec07c; --code-name:#8ec07c; --code-type:#fabd2f; --code-property:#fe8019; --code-note:#a89984;
@@ -347,8 +355,6 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 .code-name { color: var(--code-name); } .code-property { color: var(--code-property); } .code-key { color: var(--code-key); }
 .code-call { color: var(--code-call); } .code-type { color: var(--code-type); } .code-note { color: var(--code-note); font-style: italic; }
 .md pre .k { font-weight: 400; }
-/* Only Gruvbox colors the code blocks of a Markdown text. */
-:root:not([data-theme=ink][data-palette=Paper]) .md pre code > span { color: inherit; font-style: inherit; }
 .okc { color: var(--ok); } .errc { color: var(--err); }
 
 
@@ -378,7 +384,7 @@ input[list]:hover::-webkit-calendar-picker-indicator {background:var(--icon-hove
 .mainbtn  { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
-  background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
+  background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: var(--main-ink); }
 .mainbtn:hover  { background: var(--fill-hover); }
 .mainbtn:active  { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }
 .film-track {position:relative;height:28px}

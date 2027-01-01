@@ -102,6 +102,7 @@ function build(read, {samples, kitOf, validate, version = 0}) {
   const frame = fill(session, {KIT: kitOf(session)});
   const desktop = fill(withoutComments(read('desktop.html')), {
     NAME: read('edition.js').match(/exports\.name = '(.*)'/)[1],
+    CODE_LANGUAGES: read('steps/vendor/highlight-languages.js'),
     FRAME: embedded(frame),
     VERSION: String(version),
     REVIEW_CSS: withoutComments(read('review/bar.css')),

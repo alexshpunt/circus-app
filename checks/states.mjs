@@ -35,7 +35,8 @@ const STATES_OF_PAGE = 5;
 
 /** Opens the states and collects which code ran. */
 async function openStates() {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+  // No person presses anything here, and without a press the browser refuses a sound at times, also a muted one.
+  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']});
   async function newPage() {
     const page = await browser.newPage({viewport:{width:Number(values.wide),height:900}});
     // Nothing goes out: each address gives the page itself.

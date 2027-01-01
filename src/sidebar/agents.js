@@ -197,6 +197,11 @@ function showCalls() {
 function updateAgent(session, item) {
   const next = session.demo.agent(),last = item.agent ?? {state:'idle'};
   windows.set(item,session);
+  const rests = session.demo.takeRest?.();
+  if (rests !== undefined && item.awake === rests) {
+    item.awake = !rests;
+    patchAgents();
+  }
   if (JSON.stringify(next) === JSON.stringify(last)) {
     // An agent that only connects moves in its chat, but it does no work.
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();

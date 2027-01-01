@@ -57,10 +57,12 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
   color:var(--fg);
 }
 :host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
-  color:color-mix(in srgb,var(--fault-ink) 80%,white);
+  color:color-mix(in srgb,var(--fault-ink) 80%,var(--ink));
 }
-/* Gruvbox has its own cream for names and its own text color for chats. */
-:host-context([data-theme=ink][data-palette=Paper]) #tree {--ink:var(--text);--fg:#ebdbb2}
+/* Gruvbox has the color of the text for names and its next darker shade for chats. */
+:host-context([data-theme=ink][data-palette=Paper]) #tree {
+  --ink:var(--text);--fg:var(--ink-secondary);--line:color-mix(in srgb,var(--side-line) 45%,var(--text));
+}
 /* On Sage the second violet card is too light even for white type. */
 :host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
 :host-context([data-theme=ink]:not([data-style=Minimal])) #tree .row.s-needs:not(.current)>.light {

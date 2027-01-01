@@ -680,11 +680,13 @@ Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium
 - **A color replaces the color below it more than in the light.** Violet and the warm brown of the paper, or olive in violet, cancel each other to a dirty gray. So a card takes a larger share of its own color, and its lightness comes only from its level.
 - **The pattern of the sidebar is almost invisible.** The cards let it through, and strong lines look like dirt there.
 
-Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. The other themes keep two colors for code and leave the code blocks of an answer plain. **Warm**, the dark theme of the terminals, has the same background and text.
+Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. The other themes have two colors for the same roles. **Warm**, the dark theme of the terminals, has the same background and text.
 
-The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green. The text is a little lighter than the cream of Gruvbox, to keep the contrast of Paper Light.
+The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green.
 
-The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
+The text is the cream of Gruvbox, `#ebdbb2`, and not a white. The second text, such as the name of a chat in the sidebar, is `#d5c4a1`, and the quiet text is `#bdae93`. A lighter cream had the contrast of Paper Light, but next to the other colors it looked white. So the contrast check asks less here: 7:1 for text, and 5.5:1 for a chat on the cards of the sidebar. The colors of projects and chats have the low saturation of Gruvbox too. It has no violet, so this one is ours.
+
+The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. Only the text of Paper Dark has a lower limit, as above. A change to Paper must not move the reference.
 
 Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. It also checks the message above the file and the draft field at the bottom, where the paper has almost the color of the sidebar. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
 

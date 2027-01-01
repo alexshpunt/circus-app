@@ -15,7 +15,7 @@ import { writeHc } from './lib/fake-hc.mjs';
 import { load } from './load-modules.mjs';
 
 const LIMIT_MS = 20000;
-const DATA = 0,CREDIT = 1,CLOSE = 2,RESIZE = 3,AUTOMATIC_INPUT = 6,SIZE_CONTROL = 7;
+const DATA = 0,CREDIT = 1,CLOSE = 2,RESIZE = 3,FOCUS = 4,AUTOMATIC_INPUT = 6,SIZE_CONTROL = 7;
 const link = readFileSync(new URL('../src/real/link.js',import.meta.url),'utf8');
 const {connectAgents,connectHost} = new Function('window',link + ';return {connectAgents,connectHost}')({});
 const attach = load('real/screens');
@@ -79,9 +79,11 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   assert.equal(paths[0],'/terminals/t%2F1/attach?cols=80&rows=24');
   assert.deepEqual(screen.sizes,['80x24']);
   for (const key of 'héllo') screen.line.write(key);
-  screen.line.write('\x1b[I',true);
+  screen.line.write('\x1b[0n',true);
   screen.line.resize(300,20);
-  const wanted = Buffer.concat([...[...'héllo'].map(key => frame(DATA,key)),frame(AUTOMATIC_INPUT,'\x1b[I'),frame(RESIZE,[44,1,20,0])]);
+  for (const isFocused of [true,true,false,true]) screen.line.focus(isFocused);
+  const wanted = Buffer.concat([...[...'héllo'].map(key => frame(DATA,key)),frame(AUTOMATIC_INPUT,'\x1b[0n'),frame(RESIZE,[44,1,20,0]),
+    frame(FOCUS,[1]),frame(FOCUS,[0]),frame(FOCUS,[1])]);
   await until(() => received.length === wanted.length);
   assert.deepEqual(Buffer.from(received),wanted);
 
@@ -93,12 +95,15 @@ test('the keys keep their order, the page takes a lot of output, and a lost conn
   assert.equal(credit.readUInt32LE(5),70006,'the page tells what it took');
 
   printed += 'more ';
+  received.length = 0;
   connection.close();
   await until(() => screen.losses === 1);
   screen.line.write('nobody expects this later');
   connection = await core.connect();
   await until(() => screen.text === 'ready more ');
   assert.match(paths.at(-1),/cols=300&rows=20/);
+  await until(() => received.length);
+  assert.deepEqual(Buffer.from(received),frame(FOCUS,[1]),'the new connection learns that the user looks at the terminal');
 
   // The watcher started again. It tells the page about the agents, and does not know the terminal.
   printed += 'again ';
@@ -131,10 +136,12 @@ test('a real terminal goes on after a restart of the core, without lost or doubl
   execFileSync('mkdir',['-p',home]);
   const hc = (...words) => JSON.parse(execFileSync(HC,['--json',...words]) || 'null');
   try {
-    const script = 'echo ready; while read line; do echo "got <$line>"; done',label = JSON.stringify({
-      session:'server',agent:'chat',background:true,started:'2026-01-01T00:00:00Z',command:script
-    });
-    const {address} = hc('run','--bg','--outlive-parent','--label','pi.shell=' + label,'sh','-c',script);
+    const start = (session, script) => hc('run','--bg','--outlive-parent','--label','pi.shell=' + JSON.stringify({
+      session,agent:'chat',background:true,started:'2026-01-01T00:00:00Z',command:script
+    }),'sh','-c',script);
+    const {address} = start('server','echo ready; while read line; do echo "got <$line>"; done');
+    // A program that wants to know the focus. It learns from the core that nobody looks at it.
+    start('editor',"stty raw -echo; printf '\\033[?1004hopen '; dd bs=1 count=6 2>/dev/null | od -An -c; sleep 60");
     const hosts = new AgentHosts({core:new Core({program:HC,version:''}),extensions:() => []});
     let take;
     const send = message => take(message);
@@ -149,6 +156,11 @@ test('a real terminal goes on after a restart of the core, without lost or doubl
     });
     const screen = createScreen(agents,'server');
     await until(() => screen.text.includes('ready'));
+    const editor = createScreen(agents,'editor');
+    await until(() => editor.text.includes('open'));
+    editor.line.focus(true);
+    await until(() => /033 +\[ +O +033 +\[ +I/.test(editor.text));
+    editor.line.close();
     screen.line.write('first\r');
     await until(() => screen.text.includes('got <first>'));
     hc('server','restart');

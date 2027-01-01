@@ -101,7 +101,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-page .task-progress>span:last-child {grid-column:3;justify-self:end;overflow:visible}
 .task-progress>* {grid-row:1}
 .work-bar {display:flex;flex:0 1 200px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
-.work-bar i {height:100%;background:#22918b}
+.work-bar i {height:100%;background:var(--progress)}
 .work-bar i+i {opacity:.4}
 .tasks-page .is-late {color:var(--err)}
 .row-fold {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}

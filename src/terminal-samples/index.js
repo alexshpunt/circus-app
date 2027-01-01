@@ -41,6 +41,7 @@ module.exports = function createTerminalSamples({title,clock,changed}) {
         return {
           write:data => { if (one.isRunning && !isLost) program.key(data); },
           resize(cols, rows) { Object.assign(io,{cols,rows}); if (one.isRunning) program.size?.(); },
+          focus() {},
           close:() => screens.delete(screen)
         };
       },

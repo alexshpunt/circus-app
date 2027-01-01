@@ -62,6 +62,7 @@ window.demo={
     stop();agentTurn.sleep(true);
     if(real)await sleepReal();
   },
+  takeRest,
   // The agent starts without a message, as after one.
   wake:()=>real&&wakeReal(),
   // The microphone stays with the chat on the screen. The agent works on, and what the user sent still arrives.

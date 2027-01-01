@@ -113,6 +113,15 @@
   "document-review/three": [
     "../../document-review/vendor/three.js"
   ],
+  "highlight": [
+    "../../steps/vendor/highlight.js"
+  ],
+  "highlight/names": [
+    "../../steps/vendor/highlight-names.js"
+  ],
+  "steps/languages": [
+    "../../steps/languages.js"
+  ],
   "steps/example": [
     "../../steps/example.js"
   ],

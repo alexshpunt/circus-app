@@ -2,7 +2,7 @@
 // The frames are those of `POST /terminals/<id>/attach` of the host.
 import { Refusal } from './core.mjs';
 
-const DATA = 0,CREDIT = 1,CLOSE = 2,RESIZE = 3,AUTOMATIC_INPUT = 6,SIZE_CONTROL = 7;
+const DATA = 0,CREDIT = 1,CLOSE = 2,RESIZE = 3,FOCUS = 4,AUTOMATIC_INPUT = 6,SIZE_CONTROL = 7;
 const HEAD_BYTES = 5;
 /** A page can go without a word. A hidden one tells that it is there at least once a minute. */
 const SILENCE_MS = 3 * 60_000;
@@ -84,6 +84,7 @@ export function createAttachments(exchange) {
   const told = {
     type:({data,isAutomatic}) => frame(isAutomatic ? AUTOMATIC_INPUT : DATA,Buffer.from(data)),
     resize:sizeFrame,
+    focus:({isFocused}) => frame(FOCUS,Buffer.of(isFocused ? 1 : 0)),
     consumed:({bytes}) => creditFrame(bytes),
     alive:() => undefined
   };

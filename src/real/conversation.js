@@ -6,7 +6,7 @@ const {join,handOver,hasOnlyNotices} = require('real/notices');
 const {withoutAddress,comparable} = require('speech/voice-text');
 
 // What the chat reads from the reader that it shows.
-const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors','plans'];
+const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','rests','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
 const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','login','quiet','pauses','starting'];
 // How a turn began.
@@ -217,6 +217,7 @@ module.exports = function createConversation(options) {
       current.paused = past.paused;
       held.push(...past.unanswered().filter(({isKept}) => !isKept));
       current.exited = past.exited;
+      current.rests = past.rests;
       current.heard = past.heard ?? current.heard;
       current.folder = past.folder;
       current.owed.push(...past.owed);

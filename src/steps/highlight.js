@@ -90,29 +90,23 @@ function templatePieces(text){
   return [...pieces,{text:text.slice(from),style:'s'}];
 }
 
-// The other languages need only a few marks. Each group of a pattern has one style.
-const codePatterns={
-  css:[/(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|'[^'\n]*'?)|(@[\w-]+|--?[\w-]+(?=\s*:)|\b[a-z][\w-]*(?=\s*:\s))/g,'code-note','s','code-property'],
-  html:[/(<!--[\s\S]*?(?:-->|$))|("[^"]*"|'[^'\n]*')|(<\/?[\w-]+)/g,'code-note','s','code-name'],
-  shell:[/((?:^|(?<=\s))#[^\n]*)|("(?:\\[\s\S]|[^"\\])*"?|'[^']*'?)|((?<=^\s*|[|&;(]\s*|\bdo\s+|\bthen\s+)[\w./-]+(?![\w=]))/g,'code-note','s','code-name'],
-};
-function codeLanguage(path=''){
-  const type=path.match(/\.(\w+)$/)?.[1]?.toLowerCase();
-  if(/^([cm]?[jt]sx?|json[cl]?)$/.test(type))return 'script';
-  if(/^(css|scss|less)$/.test(type))return 'css';
-  if(/^(html?|xml|svg|vue)$/.test(type))return 'html';
-  return /^(sh|bash|zsh)$/.test(type)?'shell':'';
-}
-function codePieces(text,language){
-  if(language==='script')return scriptPieces(text);
-  if(!codePatterns[language])return [{text,style:''}];
-  const [pattern,...styles]=codePatterns[language],pieces=[];let from=0;
-  for(const match of text.matchAll(pattern)){
+// A command is the first word of a line or after a mark such as a pipe. highlight.js does not know it.
+const shellMarks=/((?:^|(?<=\s))#[^\n]*)|("(?:\\[\s\S]|[^"\\])*"?|'[^']*'?)|((?<=^\s*|[|&;(]\s*|\bdo\s+|\bthen\s+)[\w./-]+(?![\w=]))/g;
+const shellStyles=['code-note','s','code-name'];
+function shellPieces(text){
+  const pieces=[];let from=0;
+  for(const match of text.matchAll(shellMarks)){
     if(!match[0])continue;
-    pieces.push({text:text.slice(from,match.index),style:''},{text:match[0],style:styles[match.slice(1).findIndex(Boolean)]});
+    pieces.push({text:text.slice(from,match.index),style:''},{text:match[0],style:shellStyles[match.slice(1).findIndex(Boolean)]});
     from=match.index+match[0].length;
   }
   return [...pieces,{text:text.slice(from),style:''}];
+}
+const codeLanguage=path=>require('steps/languages').languageOf(path);
+function codePieces(text,language){
+  if(language==='script')return scriptPieces(text);
+  if(language==='shell')return shellPieces(text);
+  return language?require('steps/languages').languagePieces(text,language):[{text,style:''}];
 }
 // The marked ranges of a line are what changed in it, or what a search found.
 function piecesHtml(pieces,ranges=[]){
@@ -130,9 +124,8 @@ function piecesHtml(pieces,ranges=[]){
 function codeHtml(text,language){return piecesHtml(codePieces(text,language))}
 // A code block of a Markdown text names its language, not a file. The page draws a growing answer again and again, so a
 // very long block stays without colors.
-const languageNames={javascript:'js',typescript:'ts',shell:'sh',console:'sh'};
 function blockHtml(text,name){
-  const language=text.length<20000&&codeLanguage('.'+(languageNames[name.toLowerCase()]??name));
+  const language=text.length<20000&&require('steps/languages').languageNamed(name);
   return language?codeHtml(text,language):'';
 }
 // A comment or a template can go over many lines, so the colors come from the whole text.
