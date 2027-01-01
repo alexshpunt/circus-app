@@ -12,7 +12,7 @@ module.exports = `
 .embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:var(--font-body);color:var(--text)}
 .embed-top:last-child>.embed-head {border-bottom:0;border-radius:6.6px}
 /* The way back stays in view while the user reads a long content. */
-.is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--bg))}
+.is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--paper-fill,var(--bg)))}
 .ask .reply-embed {--ground:color-mix(in srgb,var(--call) 13%,var(--bg))}
 .ask .embed-text pre {max-height:none}
 .embed-name.embed-name {flex:0 1 auto;min-width:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}

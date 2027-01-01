@@ -43,7 +43,7 @@ function play(tones) {
 /** Draws the work in place of its viewer. */
 function draw(box, {tool,name}, kit) {
   const stage = document.createElement('div');
-  stage.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--bg)';
+  stage.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--paper-fill,var(--bg))';
   if (tool === 'sound') {
     const button = Object.assign(document.createElement('button'),{type:'button',className:'minibtn',textContent:'Play ' + name,onclick:() => play(notes[name])});
     stage.append(button);

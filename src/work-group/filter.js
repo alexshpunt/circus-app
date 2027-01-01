@@ -97,7 +97,7 @@ module.exports = function createStepFilter({area,turns,actionsOf,hasFailed,toneO
 };
 // The bar is the one of Changes and Files. Here the steps scroll below it.
 module.exports.css = `
-#main .history-bar {position:sticky;top:-10px;z-index:4;margin:-10px -12px 6px;background:var(--bg)}
+#main .history-bar {position:sticky;top:-10px;z-index:4;margin:-10px -12px 6px;background:var(--paper-fill,var(--bg))}
 #main .history-bar[hidden] {display:none}
 #main .history-bar .history-count {overflow:hidden;white-space:nowrap;margin:0 4px 0 auto;color:var(--muted)}
 #main #activity>.history-bar~.a-turn :is(.call,.thought)[open]>summary {top:calc(var(--bar-height) - 10px)}

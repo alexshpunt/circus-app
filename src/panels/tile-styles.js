@@ -11,5 +11,5 @@ module.exports = `
 #main .pane-bar.beside:not(.inside) {box-shadow:-1px 0 var(--sidebar-rule)}
 #main.own-bars #panelHeader :is(#paneTabs,#addPane) {display:none}
 #main.tiled #documents {position:relative;background:none;pointer-events:none}
-#main.tiled #documents>* {pointer-events:auto;background-color:var(--bg)}
+#main.tiled #documents>* {pointer-events:auto;background:var(--paper-fill,var(--bg))}
 `;

@@ -1,20 +1,20 @@
 @font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
 #main {--part:6.6px}
-/* Paper chat background. It spans the chat and the side panel, outside their scroll and the composer mask.
-   History shows it. Document panels cover it. */
+/* The paper of every panel, see "Panels" in docs/design.md: the chat with its side panel, a new chat and the pages
+   of the window. It is fixed to the window, so a bar that must cover what scrolls below it paints the same
+   --paper-fill and does not show. */
 :root {
   /* The white of the paper. A pure or a cold white looks blue next to the cream around it. */
   --chat-gradient-top: #fffdf9;
   --chat-gradient-bottom: #f5efe4;
   --chat-gradient-start: 14%;
 }
-:where(:root:not([data-theme=ink])) body:not(.home) #main::before {
-  content: '';
-  grid-area: 2 / 1 / 3 / -1;
-  pointer-events: none;
-  background: linear-gradient(to bottom,
-    var(--chat-gradient-top) var(--chat-gradient-start), var(--chat-gradient-bottom) 100%);
+/* The color of the chat is on #main, so the fill is made there and on each page, and not on the root. */
+:where(:root:not([data-theme=ink])) :where(#main,.window-page) {
+  --paper-fill: linear-gradient(to bottom,
+    var(--chat-gradient-top) var(--chat-gradient-start), var(--chat-gradient-bottom) 100%) fixed;
 }
+#main {background:var(--paper-fill,var(--bg))}
 
 #chat,#activity,#main .notice,#projects {font:var(--font-body)}
 #main{--activity-inset:8px}

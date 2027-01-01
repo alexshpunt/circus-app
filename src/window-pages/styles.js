@@ -1,7 +1,7 @@
 module.exports = `
 .window-page {
   position:absolute;inset:33px 0 0;display:flex;flex-direction:column;container-type:inline-size;
-  background:var(--bg);color:var(--text);font:var(--font-body);outline:none;
+  background:var(--paper-fill,var(--bg));color:var(--text);font:var(--font-body);outline:none;
 }
 .window-page[hidden] {display:none}
 .tabbed .window-page {inset:0}

@@ -1,5 +1,5 @@
 module.exports = `
-.studio-view {position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}
+.studio-view {position:absolute;inset:0;display:flex;flex-direction:column;background:var(--paper-fill,var(--bg))}
 .tab-panes>.studio-view {inset:auto}
 .studio-stage {position:relative;flex:1;min-height:0;overflow:hidden}
 .studio-stage>iframe {display:block;width:100%;height:100%;border:0}

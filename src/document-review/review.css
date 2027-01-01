@@ -31,7 +31,7 @@
 /* Without comments the bar of a simple view has no buttons. The browser keeps its other bar, with the address. */
 .no-comments>.review-head:not(:has(>.review-bar:not(:empty))) {display:none}
 .review-head:has(>.picture-bar.over) {z-index:4}
-.picture-bar.over {position:absolute;inset:100% 0 auto;background:var(--bg);box-shadow:var(--shadow);clip-path:inset(0 0 -100vh)}
+.picture-bar.over {position:absolute;inset:100% 0 auto;background:var(--paper-fill,var(--bg));box-shadow:var(--shadow);clip-path:inset(0 0 -100vh)}
 .review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}
 .review-stage:has(.drawing) {overflow:clip}
 .review-list {max-height:24%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;border-bottom:1px solid var(--rule);padding:4px 12px}

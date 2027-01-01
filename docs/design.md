@@ -597,3 +597,9 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 The interface has one theme, Paper: a warm, light paper with a cream sidebar. The styles of a dark theme in the source are not finished, so Circus offers no switch.
 
 The app that shows each commit has the name Circus Dev, a teal tent and teal headers. The color of the headers shows also with a closed sidebar and in the preview of the taskbar. A badge on the icon would look like a number of new messages, and a plate in the header like a button.
+
+### Panels
+
+**No panel is plain white.** Each large surface has the paper of the chat: the gradient with a touch of the color of the chat. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
+
+A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with another theme than Paper.

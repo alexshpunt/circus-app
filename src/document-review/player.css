@@ -2,7 +2,7 @@
    In a very low window the player stays at the bottom. */
 .review-stage {container-type:size}
 .picture-frame canvas {max-height:max(160px,calc(100cqh - 148px))}
-.film-bar {position:sticky;bottom:-16px;z-index:2;max-width:100%;margin-inline:auto;background:var(--bg);text-align:left;cursor:default;user-select:none}
+.film-bar {position:sticky;bottom:-16px;z-index:2;max-width:100%;margin-inline:auto;background:var(--paper-fill,var(--bg));text-align:left;cursor:default;user-select:none}
 .film-track {position:relative;height:28px}
 /* The thumb covers a mark. The strip above the thumb is cut off the slider, so a mark there takes the click. */
 .film-track .slider {position:relative;z-index:1;width:100%;clip-path:inset(4px -8px -8px)}

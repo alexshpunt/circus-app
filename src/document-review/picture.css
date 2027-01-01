@@ -60,7 +60,7 @@
 @container (max-width:470px) {
   .in-row>.line-row:not([hidden]) {
     display:flex;position:absolute;inset:100% 0 auto;margin:0;padding:calc(var(--edge-gap) - 3px) var(--edge-gap);
-    background:var(--bg);box-shadow:var(--shadow);clip-path:inset(0 0 -100vh);
+    background:var(--paper-fill,var(--bg));box-shadow:var(--shadow);clip-path:inset(0 0 -100vh);
   }
   .review-head:has(.in-row>.line-row:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}
 }

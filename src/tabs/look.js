@@ -23,7 +23,7 @@ exports.css = `
 /* A name is whole while the row has room. Then the names of the others get shorter first, and this one after them. */
 .tab${chosen} {
   flex-shrink:1;border-color:var(--sidebar-rule);border-radius:8px 8px 0 0;
-  background:var(--tab-under,var(--bg));box-shadow:inset 0 1px var(--rim);color:var(--tab-ink,var(--text));
+  background:var(--tab-under,var(--paper-fill,var(--bg)));box-shadow:inset 0 1px var(--rim);color:var(--tab-ink,var(--text));
 }
 /* With several panes only one tab has the keys. */
 .tab.in-use {box-shadow:inset 0 2px var(--panel-accent)}

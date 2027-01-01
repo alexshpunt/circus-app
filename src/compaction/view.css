@@ -22,7 +22,7 @@
 #main .compact-label time{font-variant-numeric:tabular-nums;white-space:nowrap}
 #main .compact-icon{flex:none;width:12px;height:12px}
 #main .compact>summary:hover .compact-label{background:var(--hover);color:var(--text)}
-#main .compact-actions{position:absolute;right:0;display:flex;opacity:0;background:var(--bg)}
+#main .compact-actions{position:absolute;right:0;display:flex;opacity:0;background:var(--paper-fill,var(--bg))}
 #main .compact:is(:hover,:focus-within) .compact-actions{opacity:1}
 #main .compact .iconbtn{width:26.4px;height:26.4px;padding:0}
 #main .compact .iconbtn svg{width:14px;height:14px;stroke:currentColor}

@@ -12,7 +12,7 @@ module.exports = `
 .browser .review-bar button:disabled {color:var(--muted);opacity:.55}
 .browser .review-stage[aria-busy=true] .review-page {opacity:.5}
 /* It is opaque: a picture of the empty page can lie under it. */
-.browser-start:not([hidden]) {position:relative;background:var(--bg);display:flex;flex-direction:column;align-items:center;height:100%;padding:16px 12px;overflow:auto}
+.browser-start:not([hidden]) {position:relative;background:var(--paper-fill,var(--bg));display:flex;flex-direction:column;align-items:center;height:100%;padding:16px 12px;overflow:auto}
 .browser-start::before {content:'';flex:2}
 .browser-start::after {content:'';flex:3}
 .browser-start .view-rows:empty {display:none}

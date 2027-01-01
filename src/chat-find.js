@@ -3,7 +3,7 @@
 const icon = require('action-icons'),{cross} = require('cross'),{anyOf,phrase} = require('find-text'),{placesIn,unfold} = require('find-places');
 const {arrow,sliders} = require('find-icons');
 const css = require('find-field')+`
-#chatFind:not([hidden]) {grid-area:2/1;align-self:start;position:relative;z-index:3;padding:var(--edge-gap);border-bottom:1px solid var(--rule);background:var(--bg)}
+#chatFind:not([hidden]) {grid-area:2/1;align-self:start;position:relative;z-index:3;padding:var(--edge-gap);border-bottom:1px solid var(--rule);background:var(--paper-fill,var(--bg))}
 #main.finding #chat {margin-top:var(--find-height)}
 #chatFind .find-settings {top:calc(100% - 4px);right:var(--edge-gap);width:min(320px,100% - 2*var(--edge-gap))}
 #main:is(.expanded,.split.compact-pane) #chatFind {display:none}
