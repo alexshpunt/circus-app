@@ -11,6 +11,7 @@ const textOf = content => typeof content === 'string' ? content : content.map(pa
  * that holds the rest of the answer back. The part {run: [...parts of a command]} writes a call of the tool bash in these
  * parts, which can be promises too. After the command the model says "Done". The part {refuse: text} fails the request with
  * this text, and the agent does not try it again. An answer to an unknown message is "Unknown".
+ * The reminder of `circus work` comes after most answers. Without an answer of its own the model stays silent then.
  * asked: the messages of the user that the model got, the last one of each request. A picture is "[picture]".
  * known: all messages of the user and of the agent in each request.
  * systems: the system prompt of each request.
@@ -23,7 +24,7 @@ async function startModel() {
     systems.push(textOf(messages.find(({role}) => role === 'system' || role === 'developer')?.content ?? ''));
     known.push(messages.filter(({role,content}) => content && (role === 'user' || role === 'assistant')).map(({content}) => textOf(content)));
     const isAfterCall = messages.at(-1).role === 'tool';
-    const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,['Unknown']];
+    const [,parts] = isAfterCall ? [undefined,['Done']] : answers.find(([words]) => prompt.includes(words)) ?? [undefined,[prompt.includes('<hc from="Work">') ? '' : 'Unknown']];
     const {refuse} = parts.find(part => part?.refuse) ?? {};
     if (refuse) {
       response.writeHead(400,{'content-type':'application/json'});

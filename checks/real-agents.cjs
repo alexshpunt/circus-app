@@ -151,6 +151,32 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
+  async 'an agent that stops without a word gets one reminder'({page,app,chat,model,hcIn,agent}) {
+    model.answer('Keep the cart.','I changed the code.');
+    model.answer('And the sums?','I changed the sums.');
+    model.answer('does not know what this chat works on',{run:['circus work "Cart" --goal "Two cups after a reload"']});
+    model.answer('still open',{run:['circus work done']});
+    const reminders = () => model.asked.filter((prompt, index) => prompt.includes('<hc from="Work">') && prompt !== model.asked[index - 1]).length;
+    const untilWork = async isRight => {
+      const address = await agent();
+      for (let tries = 1; !isRight(await hcIn(address,'work').catch(() => ({}))); tries++) {
+        assert.ok(tries < 40,'the work of the chat did not change');
+        await page.waitForTimeout(250);
+      }
+    };
+    await chat.open();
+    await chat.send('Keep the cart.');
+    await untilWork(({goal}) => goal === 'Two cups after a reload');
+    await app.locator('#paneTitle').filter({hasText:'Cart'}).waitFor();
+    await chat.answered('Done');
+    await page.waitForTimeout(1500);
+    assert.equal(reminders(),1,'the stop after a reminder brings no other one');
+    await chat.send('And the sums?');
+    await untilWork(({title,goal}) => title === 'Cart' && goal === null);
+    assert.equal(reminders(),2);
+    assert.equal(await app.locator('#chat .bubble:visible').count(),2,'a reminder is no message of the user');
+  },
+
   async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
