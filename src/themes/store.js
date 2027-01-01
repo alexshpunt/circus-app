@@ -45,7 +45,6 @@ module.exports = function createThemes(page,changed) {
     state = next;
     changed();
   }
-  // No state: these descriptions and choices are for hc settings in the terminal.
   function settings() {
     const field = (key,title,about,values = choices[key],accepts) => ({
       name:'theme.'+key,title,about,values,accepts,get:() => state.current[key],set:value => apply({...state.current,[key]:value})

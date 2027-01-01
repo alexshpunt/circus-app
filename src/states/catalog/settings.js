@@ -197,7 +197,14 @@ module.exports = {place:'Settings',states:[
       await press('[data-theme-pick='+field+']');
       await press(['.pop-row',value]);
     }
-    await see('.theme-preview[data-theme=ink]');
+    await press('.theme-accent label[title=Teal]');
+    await see('.theme-preview[data-theme=ink][data-accent]');
+  }),
+  page('Themes','agent applies a preset and changes the mode',async ({host,see}) => {
+    host.addEntry('retry','settings-request',{id:'preset',action:'set',name:'theme.preset',value:'{"style":"Minimal","palette":"Sage"}'});
+    await see('.theme-preview[data-style=Minimal][data-palette=Sage]');
+    host.addEntry('retry','settings-request',{id:'mode',action:'set',name:'theme.mode',value:'Dark'});
+    await see('.theme-preview[data-style=Minimal][data-theme=ink]');
   }),
   themeFile('only the corners and mascots','{"style":"Circus","radius":0,"mascots":"Minimal"}','.theme-preview .minimal-face'),
   themeFile('not JSON','{',['.settings-error','Use a JSON theme file']),
