@@ -10,13 +10,23 @@ const feedback = (name,kind,after,width) => ({
     await after?.(stage);
   }
 });
-const copy = fail => async ({page,press,see}) => {
+const copy = (denied,retry) => async ({page,press,see}) => {
+  let fail = denied;
   Object.defineProperty(page.navigator,'clipboard',{value:{async writeText() {
     if (fail) throw new Error('No clipboard');
   }}});
   await press('.feedback .embed-copy');
-  await see(fail ? '.feedback textarea' : ['.feedback small','Copied']);
+  if (fail) await see('.feedback textarea');
+  if (retry) {
+    fail = false;
+    await press('.feedback .embed-copy');
+  }
+  if (!fail) await see(['.feedback small','Copied']);
 };
+async function browserFailure({press,see}) {
+  await press('.feedback [value=open]');
+  await see('.feedback-error');
+}
 
 module.exports = {place:'Feedback',states:[
   feedback('Choices'),
@@ -28,10 +38,9 @@ module.exports = {place:'Feedback',states:[
   feedback('Folded report','bug',({press}) => press('.feedback summary')),
   feedback('Report copied','bug',copy(false)),
   feedback('No clipboard access','bug',copy(true)),
-  feedback('Browser did not open','bug',async ({press,see}) => {
-    await press('.feedback [value=open]');
-    await see('.feedback-error');
-  }),
+  feedback('Copied after retry','bug',copy(true,true)),
+  feedback('Browser did not open','bug',browserFailure),
+  feedback('Discussions did not open','idea',browserFailure),
   {name:'After a crash',width:360,world:{start:{crash:'1.2.2'}},open:({see}) => see(['.feedback','WINDOW_EXIT'])},
   {name:'Internal error',async open({page,see}) {
     page.fromApp({type:'update',version:'1.2.3',commit:'aaaaaaaaaaaa'});

@@ -10,6 +10,11 @@ function sidebarHint() {
 }
 
 function showPanel(visible) {
+  // A chat can finish loading while the sidebar holds the crash dialog.
+  if (!visible && dialog.matches('[open]:has(.feedback)')) {
+    dialog.addEventListener('close',restorePanel,{once:true});
+    return;
+  }
   mount.hidden = !visible;
   const button = workspace.toggle;
   const label = visible ? 'Hide sidebar' : 'Show sidebar';
@@ -22,7 +27,7 @@ function showPanel(visible) {
 }
 
 function restorePanel() {
-  showPanel(dialog.matches('[open]:has(.feedback)') || (!overlayMode() && !collapsed));
+  showPanel(!overlayMode() && !collapsed);
 }
 
 function togglePanel() {

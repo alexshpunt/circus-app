@@ -68,17 +68,17 @@ function ending(row) {
     await tree.locator('.feedback [value=cancel]').click();
     await row('Budget').locator('.primary').click();
     await at('.ask').waitFor();
+    // The first card stands under the button of the header, as far from the edges as that button.
+    assert.deepEqual(await tree.locator('#list').evaluate(list => {
+      const box = list.getBoundingClientRect(),card = list.querySelector('.entry').getBoundingClientRect();
+      return [card.left-box.left,card.top-box.top,box.right-card.right];
+    }),[8,8,8],'The gap from the cards to the edges of the sidebar');
     for (const name of ['Marketing','Backend','Product name','Renovation','Tax return']) {
       await row(name).hover();
       await look('tree-'+name.toLowerCase().replace(' ','-'));
       const gaps = await tree.locator('#list').evaluate(treeGaps);
       assert.deepEqual(gaps,Object.fromEntries(Object.keys(gaps).map(key => [key,[4]])),name);
     }
-    // The first card stands under the button of the header, as far from the edges as that button.
-    assert.deepEqual(await tree.locator('#list').evaluate(list => {
-      const box = list.getBoundingClientRect(),card = list.querySelector('.entry').getBoundingClientRect();
-      return [card.left-box.left,card.top-box.top,box.right-card.right];
-    }),[8,8,8],'The gap from the cards to the edges of the sidebar');
     // The focus ring takes half of the gap, so it does not touch the next button.
     await row('Marketing').hover();
     for (const buttons of [row('Marketing').locator('.icon-button'),tree.locator('.sidebar-head .create .icon-button')]) {

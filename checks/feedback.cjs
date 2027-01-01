@@ -60,7 +60,7 @@ async function manual(page,width) {
 }
 
 async function incidents(page) {
-  const dialog = page.locator('.feedback'),open = dialog.locator('[value=open]');
+  const dialog = page.locator('dialog[open] .feedback'),open = dialog.locator('[value=open]');
   await page.evaluate(() => {
     dispatchEvent(new Event('error'));
     for (const reason of [new TypeError('Failed to fetch'),new Error('Command exited with code 1')]) {
@@ -127,6 +127,7 @@ async function restart(context) {
   await ask.check();
   await off.close();
   const next = await start(context,{crash:'1.2.2'},360);
+  await next.locator('.feedback').waitFor();
   assert.equal(await next.locator('.feedback .card-body').textContent(),'Version: Circus 1.2.2\nComponent: App window\nError code: WINDOW_EXIT');
   await next.keyboard.press('Escape');
   await next.locator('.feedback').waitFor({state:'hidden'});

@@ -169,6 +169,7 @@ ${require('cards').css}
 dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto)}
 .feedback-head {display:flex;align-items:center;gap:var(--gap)}
 .feedback-head .breadcrumbs {max-width:40%}
+.feedback-head [value=back] {--plate-x:0px}
 .feedback-head [value=cancel] {margin-left:auto}
 .feedback h2,.feedback-options button {display:flex;align-items:center;gap:var(--step)}
 .feedback-options {display:grid;gap:var(--gap)}
