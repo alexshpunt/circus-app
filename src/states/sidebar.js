@@ -16,7 +16,7 @@ const choose = async (stage, name, action) => {
   await stage.press(['.sidebar-menu.show button',action]);
 };
 
-/** What the agents of these sessions do: works, needs, failed, limited or silent. */
+/** What the agents of these sessions do: works, waits, needs, failed, limited or silent. */
 function act({host,work,step}, states) {
   for (const [session,state] of Object.entries(states)) {
     if (state === 'silent') {
@@ -28,6 +28,11 @@ function act({host,work,step}, states) {
       continue;
     }
     work(session);
+    if (state === 'waits') {
+      host.tell(session,{sessionUpdate:'terminal_update',terminalId:'build-' + session,command:'npm run build'});
+      host.tell(session,{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn',background:[{type:'terminal',terminalId:'build-' + session}]});
+      continue;
+    }
     step(session,{toolCallId:'c1',name:'bash',kind:'execute',status:'in_progress',rawInput:{command:'npm test'}});
     if (state === 'needs') host.ask(session,{id:'ask-' + session,method:'session/request_permission',params:{sessionId:session,title:'Allow this command?',
       options:[{optionId:'no',name:'Deny',kind:'reject_once'},{optionId:'yes',name:'Allow',kind:'allow_once'}],subject:{type:'command',command:'npm install left-pad'}}});

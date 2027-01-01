@@ -5,7 +5,7 @@ const createSteps = require('real/steps');
 const createCursors = require('real/cursors');
 const createPlans = require('real/plans');
 const createWaiting = require('real/waiting');
-const createSilence = require('real/silence');
+const {createSilence,isPause} = require('real/silence');
 const {isLoginError,needLogin} = require('real/login-needed');
 const {limitOf,quietUntil,waitFor} = require('limits/used-up');
 const {createNotices} = require('real/notices');
@@ -134,12 +134,11 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
     if (turn.working || turn.waits) return;
     if (dated) turn.started ??= toClock(now);
     turn.working = true;
-    for (const key of ['notice','fault','reason','failure','limit','login','quiet']) delete turn[key];
+    for (const key of ['notice','fault','reason','failure','limit','login','quiet','pauses']) delete turn[key];
   }
   function rest(turn) {
     turn.working = turn.streaming = turn.thinking = false;
-    delete turn.waits;
-    delete turn.quiet;
+    for (const key of ['waits','quiet','pauses']) delete turn[key];
   }
   // The chat shows a failure with its button only in the last turn.
   function leave(turn) {
@@ -551,22 +550,26 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
   }
 
   // Keeps in the last turn how long the agent is silent. now: on the clock of the journal. isAway: nobody hears the agent
-  // now. resetOf: tells when a used up limit is over, see limits/source. Returns whether this changed.
-  function markQuiet(now, isAway, resetOf = () => {}) {
+  // now. resetOf: tells when a used up limit is over, see limits/source. hasOthers: it waits for its subagents. Returns whether
+  // this changed.
+  function markQuiet(now, isAway, resetOf = () => {}, hasOthers = false) {
     const turn = last();
     if (!turn) return false;
     // A compaction has a line and a time of its own. An agent that starts has not heard of the work yet.
     const isHeard = isBusy() && !turn.waits && !session.compaction && !turn.starting && !turn.sending
       && !isAway && !session.exited && !session.lost && !session.closing;
-    const seen = () => JSON.stringify([turn.quiet,turn.notice,turn.fault]),before = seen();
+    const seen = () => JSON.stringify([turn.quiet,turn.pauses,turn.notice,turn.fault]),before = seen();
     const reset = isHeard && turn.notices?.some(isWaiting) && resetOf();
-    const quiet = reset ? quietUntil(reset,now,{continues:true}) : isHeard ? silence.quietAt(now,() => {
-      const step = turn.tools.findLast(({live,agentId}) => live && !steps.background.has({id:agentId}));
-      return step && steps.runningIn(step);
-    }) : isBusy() ? undefined : waitFor(turn,now,resetOf);
+    const quiet = reset ? quietUntil(reset,now,{continues:true}) : isHeard ? silence.quietAt(now,() => runningCall(turn)) : isBusy() ? undefined : waitFor(turn,now,resetOf);
     if (quiet) turn.quiet = quiet;
     else delete turn.quiet;
+    if (isBusy() && !turn.waits && (hasOthers || isHeard && isPause(runningCall(turn),now))) turn.pauses = true;
+    else delete turn.pauses;
     return seen() !== before;
+  }
+  function runningCall(turn) {
+    const step = turn.tools.findLast(({live,agentId}) => live && !steps.background.has({id:agentId}));
+    return step && steps.runningIn(step);
   }
 
   // The user takes the message out of the queue, here or in another window.

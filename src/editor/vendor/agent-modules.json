@@ -122,6 +122,9 @@
   "real/silence": [
     "../../real/silence.js"
   ],
+  "real/wait": [
+    "../../real/wait.js"
+  ],
   "real/payer": [
     "../../real/payer.js"
   ],

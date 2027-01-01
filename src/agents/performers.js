@@ -1,4 +1,4 @@
-// The acts of an agent that works or waits for the user. The icon that is already there performs, and nothing is added to the card.
+// The acts of an agent that works, waits for the user or waits for something else. The icon that is already there performs, and nothing is added to the card.
 // A pose: [moment, x, y, turn, width, height]. The icon turns around its middle and is squeezed at its feet.
 const poses = list => list.map(([offset,x = 0,y = 0,turn = 0,w = 1,h = 1]) => ({
   offset,easing:'ease-in-out',
@@ -29,6 +29,18 @@ const tricks = Object.keys(acts).filter(name => name !== 'hop');
 // An agent that waits for the user jumps straight up two times while its light dips once. Then it rests, again and again
 // until the user acts. All that wait do it at the same moment, so many of them are still one soft blink in three seconds.
 const call = {time:1400,rest:1600,poses:() => poses([[0],[.225,0,-4,0,.98,1.04],[.5],[.725,0,-4,0,.98,1.04],[1]])};
+// An agent that waits for a build, a helper or a service does these in turn. They are slow and have long rests, so that they look
+// neither like work nor like a call: it breathes, looks around, taps its foot and turns over like an hourglass.
+const pastimes = [
+  {time:3400,poses:() => poses([[0],[.42,0,0,0,1.07,1.13],[.52,0,0,0,1.07,1.13],[1]])},
+  {time:3600,poses:way => poses([
+    [0],[.1,-2.5 * way,0,0,.78],[.38,-2.5 * way,0,0,.78],[.52,2.5 * way,0,0,.78],[.84,2.5 * way,0,0,.78],[.95],[1]
+  ])},
+  {time:1300,poses:way => poses([[0],[.14,0,-1,12 * way],[.28],[.42,0,-1,12 * way],[.56],[.7,0,-1,12 * way],[.84],[1]])},
+  {time:3600,poses:way => poses([
+    [0],[.08,0,-3,90 * way],[.16,0,0,180 * way],[.84,0,0,180 * way],[.92,0,-3,270 * way],[1,0,0,360 * way]
+  ])}
+];
 const dip = [1,.15,1].map(opacity => ({opacity,easing:'ease-in-out'}));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -36,7 +48,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 // and the line in the chat.
 function createTroupe(stage) {
   const troupe = new Map();
-  let soloist = null,callers = new Set();
+  let soloist = null,callers = new Set(),idlers = new Set();
+  const moodOf = key => callers.has(key) ? 'calls' : idlers.has(key) ? 'idles' : 'works';
   const between = (from,to) => from + Math.floor(Math.random() * (to - from + 1));
   // Mostly small hops. A trick comes from time to time, never the same twice, and only one agent does it at once.
   function choose(performer) {
@@ -49,14 +62,19 @@ function createTroupe(stage) {
     performer.hops = between(2,4);
     return performer.last;
   }
+  function nextPastime(performer) {
+    performer.pastime = ((performer.pastime ?? between(0,pastimes.length - 1)) + 1) % pastimes.length;
+    return {...pastimes[performer.pastime],rest:between(900,1800)};
+  }
   function begin(key) {
     const performer = troupe.get(key);
     performer.motions.forEach(motion => motion.cancel());
     if (soloist === key) soloist = null;
-    const calls = callers.has(key),name = calls ? 'call' : choose(performer),act = calls ? call : acts[name];
+    const mood = moodOf(key),calls = mood === 'calls',name = mood === 'works' && choose(performer);
+    const act = calls ? call : mood === 'idles' ? nextPastime(performer) : acts[name];
     if (tricks.includes(name)) soloist = key;
     const now = performance.now(),length = act.time + (act.rest ?? between(80,400)),spent = calls ? now % length : 0;
-    Object.assign(performer,{calls,time:act.time,frames:act.poses(Math.random() < .5 ? -1 : 1),
+    Object.assign(performer,{mood,time:act.time,frames:act.poses(Math.random() < .5 ? -1 : 1),
       start:now - spent,motions:new Map()});
     clearTimeout(performer.timer);
     performer.timer = setTimeout(() => begin(key),length - spent);
@@ -86,14 +104,15 @@ function createTroupe(stage) {
     troupe.delete(key);
     if (soloist === key) soloist = null;
   }
-  /** working and waiting: the keys of the agents that work, and of those that wait for the user. */
-  return function perform(working, waiting = []) {
-    callers = new Set(waiting);
-    const keys = calm.matches ? new Set() : new Set([...working,...waiting]);
+  /** The keys of the agents: working, calling for those that wait for the user, and idling for those that wait for something else. */
+  return function perform(working, calling = [], idling = []) {
+    callers = new Set(calling);
+    idlers = new Set(idling);
+    const keys = calm.matches ? new Set() : new Set([...working,...calling,...idling]);
     for (const key of troupe.keys()) if (!keys.has(key)) leave(key);
     for (const key of keys) {
       if (!troupe.has(key)) troupe.set(key,{motions:new Map(),hops:between(1,3)});
-      if (troupe.get(key).calls === callers.has(key)) join(key);
+      if (troupe.get(key).mood === moodOf(key)) join(key);
       else begin(key);
     }
   };

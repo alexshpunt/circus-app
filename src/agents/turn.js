@@ -178,7 +178,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
     if (event.animationName === 'now-text') player.follow();
   });
 
-  const troupe = createTroupe(() => [...chat.querySelectorAll('.now.s-working .harness')]);
+  const troupe = createTroupe(() => [...chat.querySelectorAll('.now:is(.s-working,.s-waiting) .harness')]);
   return {
     ready,answer,form,
     asleep:() => asleep,
@@ -229,7 +229,10 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       if (line.textContent !== text) player.progress(turn);
     },
     // Without the tree the chat performs by itself.
-    perform(paused) { troupe(!paused && (this.connecting() || currentAgent().state === 'working') ? ['chat'] : []); },
+    perform(paused) {
+      const agent = currentAgent(),moves = !paused && (this.connecting() || agent.state === 'working');
+      troupe(moves && !agent.pauses ? ['chat'] : [],[],moves && agent.pauses ? ['chat'] : []);
+    },
     simulate(event) {
       const turn = last();
       if (event === 'work' && turn?.quiet) {

@@ -58,9 +58,42 @@ const talk = name => [{from_user:true,text:`Hello ${name}`,time},{from_user:fals
   await tell('baker',step('completed'));
   await row('Baker').and(page.locator('.s-working')).waitFor();
   await baker.locator('.now.s-working').waitFor();
+
+  // A pause in the work is a wait, in the list and in the chat. The icon moves.
+  const waits = row('Baker').and(page.locator('.s-waiting')),moving = () => row('Baker').locator('.harness').evaluate(icon => icon.getAnimations().length);
+  const moves = async () => {
+    for (let n = 0; n < 60; n++) {
+      if (await moving()) return true;
+      await page.clock.runFor(100);
+    }
+    return false;
+  };
+  await tell('baker',{...step('in_progress'),toolCallId:'c2',rawInput:{command:'sleep 60'}});
+  await waits.waitFor();
+  await baker.locator('.now.s-waiting').waitFor();
+  assert(await moves(),'the icon of an agent in a pause moves');
+  await tell('baker',{...step('completed'),toolCallId:'c2'});
+  await row('Baker').and(page.locator('.s-working')).waitFor();
+
+  // The agent stopped, and its build still runs.
+  const build = {sessionUpdate:'terminal_update',terminalId:'build',command:'npm run build'},idle = {sessionUpdate:'state_update',state:'idle',stopReason:'end_turn'};
+  await tell('baker',build,{...idle,background:[{type:'terminal',terminalId:'build'}]});
+  await waits.waitFor();
+  assert.match(await row('Baker').locator('.primary').getAttribute('title'),/Waits for npm run build/);
+  assert(await moves(),'the icon of an agent that waits for a build moves');
+  await shot('waits');
+  await tell('baker',{...build,exitStatus:{exitCode:0}},idle);
+  await page.locator('#projects .s-waiting').waitFor({state:'detached'});
+
+  // It told what it waits for, and then said that its task is done.
+  await page.evaluate(() => addEntry('baker','work',{event:'wait',reason:'The review of the release'}));
+  await waits.waitFor();
+  assert.match(await row('Baker').locator('.primary').getAttribute('title'),/Waits: The review of the release/);
+  await page.evaluate(() => addEntry('baker','work',{event:'done',ended:true}));
+  await page.locator('#projects .s-waiting').waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A chat shows that its agent is silent, also behind another one.');
+  console.log('A chat shows that its agent is silent or waits, also behind another one.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

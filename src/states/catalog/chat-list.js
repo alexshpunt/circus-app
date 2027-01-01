@@ -28,6 +28,7 @@ module.exports = {place:'List of chats',states:[
     await stage.see(['.row .word','Needs you']);
   },{world:() => ({list:busyDay(),host:{told:{done:[done('tax')]}}})}),
   day('Chat works',async stage => {act(stage,{budget:'works'});await stage.see('.row.s-working')}),
+  day('Chat waits for a build',async stage => {act(stage,{budget:'waits'});await stage.see('.row.s-waiting')}),
   word('Chat needs you',{budget:'needs'},'Needs you'),
   word('Chat failed',{budget:'failed'},'Failed'),
   word('Agent is silent for a long time',{import:'silent'},'Silent'),
