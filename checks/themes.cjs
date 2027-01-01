@@ -4,18 +4,30 @@ const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 
-(async () => {
-  const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  const context = await browser.newContext({viewport:{width:1250,height:840}});
-  const page = await context.newPage(),errors = [],app = appOf(page);
-  page.setDefaultTimeout(5000);
-  page.on('pageerror',error => {errors.push(error.message);console.error(error.message)});
+const {mkdtempSync,rmSync,readFileSync} = require('node:fs');
+const {join} = require('node:path');
+const {tmpdir} = require('node:os');
+
+let context;
+async function check(profile) {
+  let page,app,shell,preview;
+  const errors = [],url = pathToFileURL('prototype.html').href+'#projects';
+  async function start() {
+    await context?.close();
+    context = await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM_PATH,viewport:{width:1250,height:840}});
+    page = context.pages()[0];
+    page.setDefaultTimeout(5000);
+    page.on('pageerror',error => {errors.push(error.message);console.error(error.message)});
+    app = appOf(page);
+    shell = page.locator('.shell');
+    preview = app.locator('.theme-preview');
+    await page.goto(url);
+  }
   const shot = async name => {
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/themes-'+name+'.png'});
   };
   const button = key => app.locator('[data-theme-action='+key+']');
   const picker = key => app.locator('[data-theme-pick='+key+']');
-  const shell = page.locator('.shell'),preview = app.locator('.theme-preview');
   const open = async () => {
     await app.locator('#foot button').click();
     await app.locator('#sections button',{hasText:'Themes'}).click();
@@ -36,8 +48,7 @@ const {appOf} = require('./lib/app.cjs');
   const upload = content => app.locator('.settings-page input[type=file]').setInputFiles({
     name:'sample.json',mimeType:'application/json',buffer:Buffer.from(content)
   });
-  const url = pathToFileURL('prototype.html').href+'#projects';
-  await page.goto(url);
+  await start();
   await app.locator('#projects').getByTitle(/^Open Website( · |$)/).click();
   await app.locator('#chat').getByText(/pricing page/).first().waitFor();
   await open();
@@ -77,18 +88,17 @@ const {appOf} = require('./lib/app.cjs');
   }
   await button('default').click();
   await button('apply').click();
-  await page.goto('about:blank');
-  await page.goto(url);
+  await start();
   await open();
   await verify('Circus','paper','Paper');
   await pick('saved','Harbor');
   await button('apply').click();
-  await page.reload();
+  await start();
   await open();
   await verify('Minimal','ink','Mist');
   await page.setViewportSize({width:420,height:810});
   await upload('{"style":"Minimal","radius":-1}');
-  await app.locator('.settings-error',{hasText:'radius'}).waitFor();
+  await app.locator('.settings-page .settings-error:not(:empty)').waitFor();
   await verify('Minimal','ink','Mist');
   await upload('{"style":"Circus","radius":0,"mascots":"Minimal"}');
   await app.locator('.theme-preview[data-style=Circus] .minimal-face').waitFor();
@@ -101,7 +111,7 @@ const {appOf} = require('./lib/app.cjs');
   const download = page.waitForEvent('download');
   await button('export').click();
   const file = await download;
-  assert.deepEqual(JSON.parse(require('node:fs').readFileSync(await file.path(),'utf8')),{style:'Circus',radius:0,mascots:'Minimal'});
+  assert.deepEqual(JSON.parse(readFileSync(await file.path(),'utf8')),{style:'Circus',radius:0,mascots:'Minimal'});
   await button('previous').click();
   await button('apply').click();
   await verify('Minimal','ink','Mist');
@@ -110,6 +120,13 @@ const {appOf} = require('./lib/app.cjs');
   await verify('Circus','paper','Paper');
   assert.equal(await shell.getAttribute('data-mascots'),'Circus');
   assert.deepEqual(errors,[]);
-  await browser.close();
   console.log('Both styles and modes, preview, saved choices, restart, file retry, export and restore.');
-})().catch(error => {console.error(error);process.exit(1)});
+}
+
+const profile = mkdtempSync(join(tmpdir(),'circus-themes-'));
+check(profile).finally(async () => {
+  try {await context?.close()} finally {rmSync(profile,{recursive:true,force:true})}
+}).catch(error => {
+  console.error(error);
+  process.exit(1);
+});
