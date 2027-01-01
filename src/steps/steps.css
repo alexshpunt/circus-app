@@ -63,7 +63,6 @@
 #main .code-gap>summary {display:flex;align-items:center;gap:6px;min-height:24px;padding-inline:8.8px;color:var(--muted);font:var(--font-body)}
 #main .code-gap>summary:hover {background:var(--hover)}
 #main .call-content .k {font-weight:400}
-#main .code-note {color:var(--muted);font-style:italic}
 
 #main .work-list {container:steps / inline-size}
 

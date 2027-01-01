@@ -670,6 +670,8 @@ Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium
 - **A color replaces the color below it more than in the light.** Violet and the warm brown of the paper, or olive in violet, cancel each other to a dirty gray. So a card takes a larger share of its own color, and its lightness comes only from its level.
 - **The pattern of the sidebar is almost invisible.** The cards let it through, and strong lines look like dirt there.
 
+Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. The other themes keep two colors for code and leave the code blocks of an answer plain. **Warm**, the dark theme of the terminals, has the same background and text.
+
 The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green. The text is a little lighter than the cream of Gruvbox, to keep the contrast of Paper Light.
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.

@@ -60,8 +60,17 @@ const draftEditor=(()=>{
     const address=token.attrGet('src'),isKept=token.content===voiceText.NAME?require('links/names').isFull(decodeURIComponent(address)):isFilePlace(decodeURIComponent(address));
     return isKept&&require('embeds/markup').placeOf('span',{embed:'file',path:decodeURIComponent(address),words:token.content,attached:token.content!==voiceText.NAME},esc);
   }
+  // A growing answer draws its finished code blocks again with each word.
+  const coloredBlocks=require('embeds/memory').createCache({most:2_000_000,weigh:(html,key)=>html.length+key.length});
+  function codeColors(text,name){
+    const key=name+'\n'+text;
+    let html=coloredBlocks.get(key);
+    if(html===undefined)coloredBlocks.set(key,html=blockHtml(text,name));
+    return html;
+  }
   function dress(md,options){
     md.enable('table');
+    md.set({highlight:codeColors});
     md.renderer.rules.image=(tokens,i,options,env)=>env.image?.(tokens[i].attrGet('src'),tokens[i].content)||keptPlace(tokens[i])||assetView(tokens[i].attrGet('src')).outerHTML||esc(tokens[i].content||'[Image]');
     md.renderer.rules.link_open=(tokens,i)=>`<a href="${esc(tokens[i].attrGet('href'))}" target="_blank" rel="noopener noreferrer">`;
     require('copy-block').addTo(md,ICONS.copy,options);

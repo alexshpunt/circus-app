@@ -17,6 +17,10 @@
   --card-step: 1; --card-top: 1; --tint-share: 14%; --parent-share: 76%; --card-hover: var(--side-hover);
   /* The color of the main buttons, unless the chat has one of its own. */
   --main-tone: var(--chosen-ink);
+  /* The colors of code. A part without a color of its own has the color of the text. */
+  --code-word: var(--kw); --code-constant: var(--kw); --code-name: var(--kw); --code-property: var(--kw);
+  --code-string: var(--str); --code-key: var(--str); --code-note: var(--muted);
+  --code-number: currentColor; --code-call: currentColor; --code-type: currentColor;
   /* The top of the gradient in the dark. */
   --dark-paper: color-mix(in srgb,var(--bg) 94%,var(--well));
   /* The bars at the top: a plate of 26px with the gap above and below, and the line. Scripts read it, so it is a number. */
@@ -111,6 +115,9 @@
   --card-limit:.43; --card-step:.068; --card-top:.32; --tint-share:32%; --parent-share:58%; --card-hover:#5d544d;
   --side-sheet:#35302c; --side-grain:#222526; --side-base:#1d2021; --side-panel:#32302f;
   --dark-paper:#292929;
+  /* As in the Gruvbox theme of VS Code. Red and gray are one shade lighter, to stay legible on the lines of a diff. */
+  --code-word:#fb7a68; --code-constant:#d3869b; --code-number:#d3869b; --code-string:#b8bb26; --code-key:#8ec07c;
+  --code-call:#8ec07c; --code-name:#8ec07c; --code-type:#fabd2f; --code-property:#fe8019; --code-note:#a89984;
 }
 /* The cream of the text makes a swampy button. Another accent brings its own tone. */
 [data-theme=ink][data-palette=Paper]:not([data-accent]) {--main-tone:#458588; --send-lightness:.66}
@@ -333,4 +340,11 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 
 /* Activity rows. */
 .a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
-.k { color: var(--kw); font-weight: 600; } .s { color: var(--str); } .okc { color: var(--ok); } .errc { color: var(--err); }
+.k { color: var(--code-word); font-weight: 600; } .s { color: var(--code-string); }
+.code-constant { color: var(--code-constant); } .code-number { color: var(--code-number); }
+.code-name { color: var(--code-name); } .code-property { color: var(--code-property); } .code-key { color: var(--code-key); }
+.code-call { color: var(--code-call); } .code-type { color: var(--code-type); } .code-note { color: var(--code-note); font-style: italic; }
+.md pre .k { font-weight: 400; }
+/* Only Gruvbox colors the code blocks of a Markdown text. */
+:root:not([data-theme=ink][data-palette=Paper]) .md pre code > span { color: inherit; font-style: inherit; }
+.okc { color: var(--ok); } .errc { color: var(--err); }
