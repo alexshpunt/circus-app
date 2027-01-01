@@ -80,6 +80,9 @@
   "document-review/sound": [
     "../../document-review/sound.js"
   ],
+  "sound-controls": [
+    "../../sound-controls.js"
+  ],
   "document-review/sound-player": [
     "../../document-review/sound-player.js"
   ],

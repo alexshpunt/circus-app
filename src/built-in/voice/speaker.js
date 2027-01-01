@@ -6,7 +6,7 @@ const createReading = require('./reading');
 const readWrittenSpeech = require('./written-speech');
 const {split} = readWrittenSpeech;
 
-const MESSAGE = 'speech',STATE = 'speech-state',VOICES = 'voices',TURN = 'circus.speech';
+const MESSAGE = 'speech',STATE = 'speech-state',VOICES = 'voices',VOLUME = 'volume',TURN = 'circus.speech';
 // A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
 const LATE_MS = 5*60_000,PAUSE_MS = 500;
 // Of several windows, the one that shows the chat takes the message.
@@ -50,7 +50,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     changed();
   };
 
-  const voices = () => storage.get(VOICES) ?? {};
+  const voices = () => storage.get(VOICES) ?? {},volumeOf = () => storage.get(VOLUME) ?? 1;
+  let isMuted = false;
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
@@ -314,10 +315,17 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     player.pause();
     return Promise.resolve();
   }
-  /** The user can change the speed in the player, so only a new one gets it. */
+  function level() {
+    const player = now?.player;
+    if (player) Object.assign(player,{volume:volumeOf(),muted:isMuted});
+    changed();
+  }
+  /** The user can change the speed and the volume in the player, so only a new one gets them. */
   function adjust(player) {
     if (player.dataset.speed) return;
     player.dataset.speed = player.defaultPlaybackRate = player.playbackRate = speech.state()?.speed ?? 1;
+    player.volume = volumeOf();
+    if (isMuted) player.muted = true;
   }
   /** The message has no turn any more, and after a short pause the next one speaks. */
   function leave(message, pause = PAUSE_MS) {
@@ -483,7 +491,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       readingsChanged();
     },
     /**
-     * What has the turn now, or undefined: {chat, id, text, isPaused, time, duration, speed}. time and duration are in
+     * What has the turn now, or undefined: {chat, id, text, isPaused, time, duration, speed, volume}. time and duration are in
      * seconds, and duration is missing until all of the sound is there.
      */
     playback() {
@@ -492,7 +500,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       return {chat:message.chat,id:message.reading ?? message.id,text:message.text,isPaused:!!(isPaused || isHeld),
         time:(isWhole ? 0 : before ?? 0) + (player?.currentTime ?? 0),
         duration:isWhole && Number.isFinite(player?.duration) ? player.duration : undefined,
-        speed:player?.playbackRate ?? speech.state()?.speed ?? 1};
+        speed:player?.playbackRate ?? speech.state()?.speed ?? 1,volume:isMuted ? 0 : volumeOf()};
     },
     /** Pauses what sounds, or goes on with it. */
     toggle() {
@@ -505,6 +513,27 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (!now?.isWhole || !now.player) return;
       now.player.currentTime = seconds;
       changed();
+    },
+    /** Pauses what sounds at its start. */
+    rewind() {
+      if (!now?.isWhole || !now.player) return;
+      now.isPaused = true;
+      now.player.pause();
+      now.player.currentTime = 0;
+      changed();
+    },
+    /** For this sound and all later ones, also in the next window. */
+    setVolume(volume) {
+      storage.set(VOLUME,volume);
+      isMuted = false;
+      level();
+    },
+    /** Without a sound until the window closes, or back. A voice that is silent for good would look like a fault. */
+    mute() {
+      const isSilent = isMuted || !volumeOf();
+      if (isSilent && !volumeOf()) storage.set(VOLUME,1);
+      isMuted = !isSilent;
+      level();
     },
     /** Stops what has the turn. Other messages that wait come after it. */
     close() {

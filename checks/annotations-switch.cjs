@@ -256,9 +256,9 @@ const PARTS = '.feedback-popup,.review-count,.inspect,.draw-view,.review-list,.a
     }
     // The players play.
     await openFile(app,'Welcome.wav');
-    await at('.sound-bar [data-run=toggle]').click();
+    await at('.sound-page .sound-bar [data-run=toggle]').click();
     await page.waitForTimeout(500);
-    assert.notEqual(await at('.sound-bar b').innerText(),'0:00.0');
+    assert.notEqual(await at('.sound-page .sound-bar b').innerText(),'0:00.0');
     await openView(app,'Changes');
     await at('#docChanges .diff-page').waitFor();
     assert.deepEqual(await left(app),[],'Changes');

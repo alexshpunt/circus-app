@@ -20,20 +20,9 @@ module.exports=`
 .sound-frame .remove-line.flip{margin-left:-54px}
 .sound-frame .remove-line[hidden]{display:none}
 .sound-bar{margin-top:8px}
-/* The middle of the thumb is under the same time of the wave. So the slider is wider than its rail by a thumb. */
-.sound-bar .film-track::before{content:'';position:absolute;inset:11px 0;border-radius:3px;box-shadow:var(--sunken-edge);
-  background:linear-gradient(90deg,color-mix(in srgb,var(--chat-accent,var(--main-tone)) 70%,transparent) var(--done),transparent 0),var(--sunken-fill)}
-.sound-bar .film-track .slider{width:calc(100% + 16px);margin-inline:-8px}
-.sound-bar .film-track .slider::-webkit-slider-runnable-track{background:none;box-shadow:none}
 .sound-now{margin-left:10px}
-.sound-level{margin-left:auto}
-.film-bar.sound-bar .button-plate:last-child{margin-left:4px}
-.sound-bar .sound-volume{width:70px;margin-left:6px}
-.sound-bar .sound-now button,.sound-bar .sound-level button{min-width:28px;padding:0}
+.sound-bar .sound-now button{min-width:28px;padding:0}
 @container (max-width:460px){
-  :is(.sound-now,.sound-level,.sound-volume){order:2}
-  .sound-now{margin-inline:5px 4px}
-  .sound-bar .sound-volume{flex:1 1 40px;min-width:0;max-width:70px}
-  .film-bar.sound-bar .button-plate:last-child{margin-left:auto}
+  .sound-now{order:2;margin-inline:5px 4px}
 }
 `;

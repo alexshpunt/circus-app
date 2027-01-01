@@ -4,7 +4,7 @@ const accent='#2b6fd6',loud='#d92d2d';
 const hold=require('document-review/hold'),markHistory=require('document-review/mark-history'),{uses,fixed}=require('document-review/mark-uses');
 
 module.exports=tools=>{
-  const {time,composerIcon,Pop,steps}=tools;
+  const {time,composerIcon,steps}=tools;
   const style=document.createElement('style');
   style.textContent=require('document-review/sound-styles');document.head.append(style);
   const soundPlayer=require('document-review/sound-player')(tools);

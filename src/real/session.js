@@ -14,6 +14,8 @@ async function loadOlderPart(){
   for(const until=Date.now()+3000;!isStartDrawn()&&Date.now()<until;)await new Promise(requestAnimationFrame);
   return true;
 }
+// The chat and Files have the same controls for a sound.
+const soundControls=require('sound-controls')({textIcon,Pop});
 // The texts of the agent in these turns, in their order. A sample has no IDs.
 const answersIn=list=>list.flatMap((turn,at)=>(turn.responses??[]).map(({agentId,text,rt},index)=>({id:agentId??`sample-${at}-r${index}`,text,time:rt,turn})));
 const answers=()=>answersIn(turns);
@@ -302,6 +304,8 @@ const extensions=require('extensions/index')({
     tabs:require('tabs/look'),
     /** The address of a picture with the numbers of its comments: (picture, [{anchor:{number, x, y}}]), x and y as fractions. */
     markedPicture,
+    /** The time line and the buttons of a sound, as in Files, see sound-controls.js. */
+    soundControls,
     /** Opens a menu, see Pop in kit.js. place() finds its place again after its content changed. */
     menu(options){
       Pop.open(options);

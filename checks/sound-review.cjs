@@ -14,7 +14,7 @@ async function check(page, shot, narrow) {
   const open = name => openFile(app,name);
   await at('#docFiles').waitFor();
   await open('Welcome.wav');
-  const wave = at('.sound-frame'), bar = at('.sound-bar'), pins = at('.sound-frame .picture-pin'), parts = at('.sound-part:not(.moment)');
+  const wave = at('.sound-frame'), bar = at('.sound-page .sound-bar'), pins = at('.sound-frame .picture-pin'), parts = at('.sound-part:not(.moment)');
   const menu = at('.review-thread'), input = menu.locator('textarea'), comment = menu.locator('[data-act=comment]');
   const run = name => bar.locator(`[data-run=${name}]`);
   await wave.waitFor();
@@ -58,7 +58,7 @@ async function check(page, shot, narrow) {
   await key('ArrowRight');
   assert.equal(await now(), 1);
   // The slider is under the same times of the wave.
-  const rail = await at('.sound-bar .film-track').boundingBox();
+  const rail = await at('.sound-page .sound-bar .film-track').boundingBox();
   for (const time of [.4, 8]) {
     await page.mouse.click((await spot(time))[0], rail.y + rail.height / 2);
     assert.ok(Math.abs(await now() - time) < .06, `The slider shows ${await now()} under ${time}`);

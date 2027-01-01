@@ -99,7 +99,7 @@ const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'c
   await stage.see(['.chat-options','Transcribed by']);
   await last?.(stage);
 }});
-/** A muted sound plays also without a press of a person, which a state does not have. */
+/** Nobody wants to hear the states. */
 const silenceAll = view => {
   silencePlayers(view);
   for (const frame of Array.from(view)) silenceAll(frame);
@@ -107,6 +107,8 @@ const silenceAll = view => {
 /** The user wants to hear the last answer. last(stage): what comes after the press. */
 const reads = (name, {voice,host,answer,about,last} = {}) => ({name,about,
   world:{host:{...useVoice({keeps:false,...voice}),...host},...answer && {talks:{retry:[said(5,true,'What now?'),said(4,false,answer)]}}},async open(stage) {
+  // The button comes with the window that plays. Before it there is nothing to silence.
+  await stage.see(['#chat .acts button','Read aloud']);
   silenceAll(window);
   await stage.press(['#chat .acts button','Read aloud']);
   await last?.(stage);
@@ -231,6 +233,17 @@ module.exports = {place:'Voice',states:[
     await stage.press(['.player button','Speed']);
     await stage.press(['.pop.show .pop-row','1.5×']);
     await stage.see(['.player button','1.5×']);
+  }}),
+  reads('Player is silent',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Mute']);
+    await stage.see(['.player button','Unmute']);
+  }}),
+  reads('Player is at the start again',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Forward 5 seconds. Shift: 15 seconds']);
+    await stage.press(['.player button','Stop and go to the start']);
+    await stage.see(['.player button','Play']);
   }}),
   reads('Player leads back to the answer',{last:async stage => {
     await whole(stage);

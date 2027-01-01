@@ -175,7 +175,7 @@ test('the user can pause a reading, go anywhere in it and change its speed', {ti
   // The first piece gave its place to the whole sound.
   assert.equal(players.at(-1).paused,false);
   assert.equal(players.at(-1).src,'The tests passed. The shop is open.');
-  assert.deepEqual(speaker.playback(),{chat:'shop',id:'r1',text:'The tests passed. The shop is open.',isPaused:false,time:0,duration:8,speed:1});
+  assert.deepEqual(speaker.playback(),{chat:'shop',id:'r1',text:'The tests passed. The shop is open.',isPaused:false,time:0,duration:8,speed:1,volume:1});
   speaker.toggle();
   speaker.seek(5);
   assert.deepEqual([speaker.playback().isPaused,speaker.playback().time,players.at(-1).paused],[true,5,true]);
@@ -189,6 +189,30 @@ test('the user can pause a reading, go anywhere in it and change its speed', {ti
   speaker.close();
   assert.equal(speaker.playback(),undefined);
   assert.equal(made.filter(([words]) => words === 'The tests passed.').length,1);
+});
+
+test('the volume stays for all later sounds, and the stop button goes to the start', {timeout:5000}, async () => {
+  const {speaker,players,kept} = setup();
+  const read = async id => {
+    speaker.read({id,chat:'shop',text:`The tests passed. The shop ${id} is open.`});
+    for (let turns = 0; turns < 20; turns++) await turn();
+  };
+  await read('r1');
+  speaker.setVolume(.4);
+  assert.deepEqual([players.at(-1).volume,kept.get('volume')],[.4,.4]);
+  speaker.seek(5);
+  speaker.rewind();
+  assert.deepEqual([speaker.playback().isPaused,speaker.playback().time],[true,0]);
+  speaker.mute();
+  await read('r2');
+  assert.deepEqual([speaker.playback().volume,players.at(-1).muted],[0,true]);
+  speaker.mute();
+  assert.deepEqual([speaker.playback().volume,players.at(-1).muted],[.4,false]);
+  // A press on the sign of a volume that stands at zero must bring a sound.
+  speaker.setVolume(0);
+  speaker.mute();
+  assert.equal(speaker.playback().volume,1);
+  speaker.close();
 });
 
 test('a text whose sound is kept is not paid twice', {timeout:5000}, async () => {
