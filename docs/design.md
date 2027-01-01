@@ -265,6 +265,7 @@ In Circus, the relief of an element shows what it does. Minimal uses outlines an
 - **The main action is wider** than its neighbors, as Send in the message field and Play in the player. A group has one main action, or none if all are equal. Only the main action of the whole view has the fill color.
 - **One depth for every recess.** A field, a pushed button, a chosen row and code have the same shade and the same line.
 - **The accent is transparent.** A layer lets the color of its parent through. The share of transparency sets how much the element stands out.
+- **A nested card keeps the color of its parent.** A change in lightness shows the level. In dark mode the child must not be darker than the parent. Mix a color of its own with the parent color. Limit the change in lightness so the text stays readable.
 
 The tokens are in [kit.css](../src/kit.css).
 

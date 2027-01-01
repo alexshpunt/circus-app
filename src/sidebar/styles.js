@@ -19,7 +19,7 @@ button {background:transparent;border:none;padding:0;min-height:var(--hit)}
 button:disabled {cursor:default;opacity:.65}
 button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
 :focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
-:host>nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
+:host>nav {--card-parent:var(--paper);border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
 #sidebarEdge {
   position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
   cursor:var(--cursor-column);touch-action:none;user-select:none;outline:none;
@@ -47,6 +47,23 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines small {color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
+/* Nested cards get lighter in the dark. Keep names, line drawings and
+   status words at least as legible as on the same cards in Paper Light. */
+:host-context([data-theme=ink]) #tree {
+  --ink:white;
+  --fg:color-mix(in srgb,var(--ink-secondary) 40%,var(--text));
+  --muted:color-mix(in srgb,var(--side-muted) 85%,var(--text));
+  --line:color-mix(in srgb,var(--side-line) 60%,var(--text));
+  color:var(--fg);
+}
+:host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
+  color:color-mix(in srgb,var(--fault-ink) 80%,white);
+}
+/* On Sage the second violet card is too light even for white type. */
+:host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
+:host-context([data-theme=ink]) #tree .row.s-needs:not(.current)>.light {
+  background:color-mix(in srgb,var(--call) 8%,transparent);
+}
 #clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
 #clowns>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #clowns>.entry>.row {flex:none}
@@ -107,12 +124,21 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .row {min-height:var(--row);position:relative;gap:0}
 :is(#tree,#sections,#foot) .row,.empty {border-radius:var(--radius)}
 :where(.project,.row.topic,.row.history,.row.section,.empty) {
+  --local-tint:initial;
   --surface:var(--sheet);
+  --card-face:color-mix(in srgb,var(--surface) 50%,var(--card-parent));
   background-color:color-mix(in srgb,var(--surface) 50%,transparent);
   &:not(.empty) {
     box-shadow:var(--raised-edge);
   }
 }
+:where(.project) {--surface:color-mix(in srgb,var(--local-tint,var(--sheet)) 14%,var(--sheet))}
+.project>.children {--card-parent:var(--card-face)}
+.project :where(.project,.row.topic,.row.history,.row.section,.empty) {
+  ${require('cards').nested}
+  --hover:color-mix(in srgb,var(--card-face) 60%,var(--side-hover));
+}
+.project .row.topic:not(.current,.beside) {--chat-layer:none}
 .primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}
 .primary:hover:not(:disabled) {background:transparent}
 nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:var(--hover)}
@@ -179,6 +205,7 @@ dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto
 .feedback .fold-card>summary {padding:2px 6px 2px 12px}
 .feedback .card-body {white-space:pre-wrap;user-select:text}
 .feedback textarea {display:block;width:100%;padding:0;border:0;background:transparent;resize:none}
+.feedback .actions {min-height:0}
 .feedback label {flex-wrap:nowrap}
 .feedback input {flex:none;margin:0}
 .feedback .feedback-error {color:var(--error)}

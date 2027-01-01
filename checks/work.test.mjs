@@ -32,6 +32,7 @@ function chat() {
     ownAgent:async () => 't1',
     call:async () => ({terminals:[{address:'t1',parent:null,cwd:'/clowns/Pip',state:'live',status:'idle'},...world.terminals]}),
     host:async (method,path,body) => answers[`${method} ${path.split('?')[0]}`](body),
+    run:async argv => ({text:`All of ${argv.join(' ')}`,json:{number:argv[2]}}),
     on:(event,listener) => hear = listener,
   });
   return {
@@ -63,7 +64,9 @@ test('each part is optional, and a part that is left out stays',async () => {
 test('a task gives the name and the goal, and needs a verification at its end',async () => {
   const one = chat();
   await one.run('work',{goal:GOAL});
-  await one.run('work',{task:'SHOP-42'});
+  const taken = await one.run('work',{task:'SHOP-42'});
+  assert.match(taken.text,/All of tasks show SHOP-42/);
+  assert.deepEqual([taken.json.task,taken.json.whole_task],['SHOP-42',{number:'SHOP-42'}]);
   assert.deepEqual(one.names,['SHOP-42: Keep the cart']);
   assert.doesNotMatch((await one.run('work')).text,/Goal/);
   await assert.rejects(one.run('work',{goal:GOAL}),/the task is the goal/);

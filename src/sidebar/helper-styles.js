@@ -46,6 +46,7 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 .stacked {padding-bottom:calc(var(--edges)*6px)}
 .stacked>.row {z-index:1}
 :where(.stacked)>.row.topic:not(.current,.beside,:hover) {background-color:color-mix(in srgb,var(--sheet) 88%,var(--paper))}
+.project .stacked>.row.topic:not(.current,.beside,:hover) {background-color:var(--card-face)}
 .edge {
   position:absolute;left:calc(var(--depth)*7px);right:calc(var(--depth)*7px);bottom:calc((var(--edges) - var(--depth))*6px);
   height:20px;min-height:0;border-radius:var(--radius);overflow:hidden;background:color-mix(in srgb,var(--sheet) 70%,var(--paper));box-shadow:var(--raised-edge);

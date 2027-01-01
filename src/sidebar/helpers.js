@@ -30,7 +30,7 @@ const helperCount = count => count === 1 ? '1 helper' : count+' helpers';
 
 function ownerEntry(chat, helpers) {
   if (!chat.expanded) return foldedEntry(chat,helpers);
-  return `<div class="entry project owner">${topicRow(chat,{fold:foldButton(chat,helpers)})}<div class="children">${helpers.map(entry).join('')}</div></div>`;
+  return `<div class="entry project owner" ${projectStyle(chat.appearance ?? {})}>${topicRow(chat,{fold:foldButton(chat,helpers)})}<div class="children">${helpers.map(entry).join('')}</div></div>`;
 }
 
 // Each chat on the screen names its owner.

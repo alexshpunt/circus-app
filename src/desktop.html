@@ -1,5 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><title>/*NAME*/</title>
 <style>
+/* The kit of a window is in a shadow root. Register its inherited card color on the document too. */
+@property --card-parent {syntax:"<color>";inherits:true;initial-value:transparent}
 *{box-sizing:border-box}
 /* Without this, a touchpad pulls the whole app away from the edge of the window at the end of a scroll. */
 html{overscroll-behavior:none}

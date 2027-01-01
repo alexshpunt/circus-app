@@ -24,7 +24,7 @@ function chatPaper(color) {
   return `rgb(${[255,253,249].map((white,i) => Math.round(white*(1 - .02*(top - channels[i])/range))).join(' ')})`;
 }
 function chatFill({appearance}) {
-  return appearance?.color ? `background-image:${chatTint(appearance.color)}` : '';
+  return appearance?.color ? `--local-tint:${colorValue(appearance.color)};background-image:var(--chat-layer,${chatTint(appearance.color)})` : '';
 }
 const quickChatIcons = ['Star','Planet','Code block','Megaphone','Home','Food','Lightbulb','Heart'];
 // The header of a chat edits its own icon and color. Colors stay valid in every document.
@@ -41,7 +41,9 @@ const lookOf = item => ({
     workspace.paint();
     const row = tree.querySelector(`.row[data-id="${item.id}"]`);
     if (!row) return;
-    row.style.backgroundImage = item.appearance?.color ? chatTint(item.appearance.color) : '';
+    row.style.setProperty('--local-tint',colorValue(color));
+    row.style.backgroundImage = color ? `var(--chat-layer,${chatTint(color)})` : '';
+    if (row.parentElement.matches('.owner')) row.parentElement.style.setProperty('--local-tint',colorValue(color));
     if (redraw) row.querySelector('.harness').outerHTML = chatIcon(item);
   },
   tint:chatTint,

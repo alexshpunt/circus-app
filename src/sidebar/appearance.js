@@ -21,9 +21,8 @@ function projectIcon({icon}) {
 }
 // A color is a name from projectColors or '#rrggbb', for a chat too.
 const colorValue = color => color ? projectColors[color] ?? color : '';
-const projectSurface = ({color}) => color ? `color-mix(in srgb,${colorValue(color)} 14%,var(--sheet))` : '';
 function projectStyle(look) {
-  return look.color ? `style="--surface:${projectSurface(look)}"` : '';
+  return look.color ? `style="--local-tint:${colorValue(look.color)}"` : '';
 }
 // A new project has all choices in one window. The menu of a project opens them one at a time.
 const createIconPicker = require('icon-picker');

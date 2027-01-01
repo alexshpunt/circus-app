@@ -51,12 +51,15 @@ const PROJECT = 'My own project';
   assert.deepEqual(await page.evaluate(() => restartLosses()),[],'An update can restart the app with a text draft');
 
   // Files in a draft cannot be stored, but they do not stop the rest.
-  const deferred = await page.evaluate(() => {
-    const frame = document.querySelector('iframe'),draft = frame.contentWindow.demo.draft;
-    frame.contentWindow.demo.draft = () => ({...draft(),attached:['blob:picture']});
+  const file = 'invoice.pdf';
+  await appOf(page).locator('#file').setInputFiles({name:file,mimeType:'application/pdf',buffer:Buffer.from('test')});
+  const {deferred,losses,chat} = await page.evaluate(() => {
     localStorage.removeItem('circus.window');
-    return captureSession().deferred && restartLosses().length === 1;
+    return {deferred:captureSession().deferred,losses:restartLosses(),chat:document.querySelector('iframe').topic.name};
   });
+  assert.equal(losses.length,1);
+  assert.ok(chat && losses[0].includes(chat),JSON.stringify({chat,losses}));
+  assert.ok(losses[0].includes(file),losses[0]);
   assert.ok(deferred,'The app waits with a reload and an update while a draft has files');
   await page.close();
   page = await start();
@@ -95,6 +98,7 @@ const PROJECT = 'My own project';
   page.on('pageerror',error => errors.push(error.message));
   await openNative(page,{id:FIRST_WINDOW,agents:true});
   await input(page).waitFor();
+  assert.equal(await page.evaluate(() => restartLosses()),null,'A window that did not load cannot report losses');
   await page.evaluate(() => captureSession());
   assert.deepEqual(errors.splice(0),['Broken projects']);
   await page.evaluate(() => sessionStorage.setItem('works','yes'));

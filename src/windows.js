@@ -56,8 +56,14 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       }
     };
   }
-  const hasFiles=draft=>!!(draft?.attached.length||draft?.refs.length||draft?.fields?.hasFiles);
-  const hasAttachments=()=>[...frames.keys()].some(frame=>hasFiles(api(frame)?.draft())||api(frame)?.isSendingFiles());
+  const hasFiles=draft=>!!(draft?.attached?.length||draft?.refs?.length||draft?.fields?.hasFiles);
+  function* chatsWithFiles(){
+    for(const [frame,session] of frames){
+      const chat=api(frame),draft=chat?.draft(),sending=chat?.isSendingFiles();
+      if(hasFiles(draft)||sending)yield {name:frame.topic?.name||session.title||'New chat',draft,sending};
+    }
+  }
+  const hasAttachments=()=>!chatsWithFiles().next().done;
   const isKept=c=>!c.synthetic&&!c.review&&c.title&&(c.history||c.real);
   Object.assign(runner,{
     native:true,
@@ -120,7 +126,17 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(!loaded)return null;
     // An app from before 2026-12-28 brings back only the first window.
     if(!memory)return [`The window “${document.title}” closes and does not open again.`];
-    return hasAttachments()?['The files or quotes of a message that is not sent yet are lost.']:[];
+    const losses=[];
+    for(const {name,draft,sending} of chatsWithFiles()){
+      if(hasFiles(draft)){
+        const files=[...(draft.attached??[]),...(draft.refs??[]).map(ref=>ref.src)];
+        const names=files.map(src=>runner.images.get(src)?.name||'attachment');
+        if(draft.fields?.hasFiles)names.push('files in an extension');
+        losses.push(`The draft in “${name}” is lost, including ${names.join(', ')}.`);
+      }
+      if(sending)losses.push(`The message being sent in “${name}” loses its attachments.`);
+    }
+    return losses;
   };
   function captureWindow(){
     const w=main.contentWindow;
@@ -197,6 +213,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='catalog')catalog(data);
     if(data.type==='agents')takeAgentMessage(data.message);
     if(data.type==='update'||data.type==='update_losses')runner.updates.receive(data);
+    if(data.type==='update'&&data.deferred)api()?.toast(data.error);
     if(data.type==='page')runner.pages?.receive(data);
     if(data.type==='passwords')runner.passwords?.receive(data);
     if(data.type==='databases')runner.databases?.receive(data);

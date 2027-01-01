@@ -4,7 +4,7 @@
 /** The name of the chat and its first message. */
 const wordsOf = ({number,title,linear}) => ({name:number + ': ' + title,text:`Work on the task ${number}: ${title}${linear?.url ? ` (${linear.url})` : ''}
 
-Read it first: \`circus tasks take ${number}\` gives it to this chat and shows all of it. If its State or its steps tell of earlier work, go on from there.`});
+Read it first: \`circus work --task ${number}\` gives it to this chat and shows all of it. If its State or its steps tell of earlier work, go on from there.`});
 
 /**
  * client(): see tasks/client.js. machine(): the machine with the tasks. locks: see machine-locks.js. toast(text).
