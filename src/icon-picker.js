@@ -151,7 +151,8 @@ module.exports.css = `
 .icon-library {position:relative;display:grid;align-content:start;gap:8px;height:min(248px,40vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent}
 .icon-picker .find-field {margin-bottom:4px}
 /* Each square shows its part of one picture, see iconDrawing. */
-.library-icon {width:16px;height:16px;background-size:auto 16px}
+.library-icon,.library-icon > svg {display:block;width:16px;height:16px}
+.library-icon > svg {overflow:hidden}
 .icon-library p {margin:0 0 2px;color:var(--muted)}
 .icon-picker .icon-none {margin:24px 16px;text-align:center;overflow-wrap:anywhere}
 .icon-picker .icon-upload {justify-self:start;height:32px;padding:0 8px;border-radius:6px;color:var(--ink-secondary);cursor:pointer}

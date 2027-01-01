@@ -126,15 +126,8 @@ module.exports = name => {
   return pair(drawings[name],lines[name],'',`transform="${transform}"`);
 };
 
-// Some interface icons come from the library of chat pictures. Only those in the interface switch styles.
-const library = {
-  Bot:'bot',Chat:'chat',Board:'side',Laptop:'machine',History:'history',Clock:'timer',Wrench:'wrench',
-  'Paint brush':'palette',Folder:'folder','Document folder':'archive','Puzzle piece':'extension',
-  Apps:'apps',Agents:'people','Document text':'document',Shield:'verified',Share:'export',Notebook:'memory',
-  Send:'send','Code block':'terminal',Lock:'lock',Image:'picture',Cloud:'cloud','Link multiple':'links',Mic:'mic',
-  Globe:'browser',Org:'branch',Megaphone:'megaphone'
-};
-module.exports.library = (name,url,kind = '') => {
-  if (!url || !Object.hasOwn(library,name)) return;
-  return pair(`<image href="${url}" width="16" height="16"/>`,lines[library[name]],kind ? ' '+kind : '');
+// The picker passes a slice of one sheet. Other places use the individual color image.
+module.exports.library = (name,url,kind = '',{offset = 0,width = 16} = {}) => {
+  if (!url || !Object.hasOwn(lines.library,name)) return;
+  return pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],kind ? ' '+kind : '');
 };
