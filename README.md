@@ -1,24 +1,140 @@
 <p align="center">
   <img src="./docs/circus.svg" width="270" alt="Circus"><br>
-  Run and control coding agents in one window.
+  Run coding agents together. Extend the workspace with JavaScript.
 </p>
 
 <a href="https://raw.githubusercontent.com/alexshpunt/circus-app/develop/docs/footlights.svg">
   <img src="./docs/footlights.svg" width="100%" alt="Footlights: the tent opens and coding agents perform in the circus ring. Click to replay.">
 </a>
 
-Circus works with Codex, Claude Code, Pi and OpenCode. We plan to support any agent that uses the [Agent Client Protocol (ACP)](https://agentclientprotocol.com/).
+**Give one agent a bug, another the tests, and a third the review.** Circus brings Codex, Claude Code, Pi and OpenCode into one Windows app. Follow their work side by side, answer questions in one Inbox, and close the window without stopping the agents.
 
-- **Several chats in one window**, as tabs and next to each other, sorted into projects.
-- **The agents work on** when you close the window. They run in [Circus Core](https://github.com/alexshpunt/circus-core), our fork of Herdr Core.
-- **You see what an agent did**: the changes as a diff, the commands with their output, and one line about each finished piece of work.
-- **Comments on everything**: mark a text or draw on a web page, and the agent gets the exact place.
-- **An Inbox** collects the questions of the agents in all chats.
-- **Resources** lists the pictures, files, quotes, links and questions of a chat, and exports them.
-- **[Creative Studio](https://github.com/alexshpunt/creative-studio)** shows the animations, 3D models, pictures and sounds that agents make as scripts.
-- **Extensions** can change everything in the window.
+> Try this in a chat: “Find out why the checkout page scrolls sideways on a phone. Start a helper to write a regression test. Show me the page before you change the layout.”
 
-> **This is early work.** Circus started as a prototype and still changes every day. It runs only on Windows, and [parts are missing](#what-is-missing). Do not rely on it for important work yet.
+Open the helper's chat to see the test. Circle the button that sticks out in the browser and send the drawing to the agent. When the fix is ready, read the diff next to the page.
+
+**Keep the interface small or build on it.** The browser, drawing tools and Inbox in this example are all JavaScript extensions. Turn them off in **Settings → Extensions**, or write your own without rebuilding Circus.
+
+[Install on Windows](#install) · [Meet the agents](#agents-and-orchestration) · [Explore the features](#feature-map) · [Write an extension](#write-an-extension) · [Read the guide](./src/built-in/guide/pages)
+
+> **Early development.** This page describes the code on this branch. The [latest release](https://github.com/alexshpunt/circus-app/releases/latest) can be behind it. Check the [current limits](#what-is-missing) before you rely on Circus for important work.
+
+## Agents and orchestration
+
+[Circus Core](https://github.com/alexshpunt/circus-core) is our [fork](https://github.com/alexshpunt/circus-core/blob/develop/docs/FORK.md) of [Herdr Core](https://github.com/herdrdev/herdr-core). It keeps Herdr's persistent terminals and adds an agent host, recovery commands and extensions for the command line. The host runs the agents. The window lets you direct them.
+
+- **Delegate across agents.** A Pi chat can start a Codex helper. Open the helper under its parent, write to it to take over, then press **Give back** to return control. Agents can also read and message other chats by address.
+- **Leave and come back.** Close the window while the agents work. When you return, the sidebar shows who finished, failed or needs you. The host keeps the full chat history even after a model replaces old messages with a summary.
+- **Work on another machine.** Choose a machine and folder when you start a chat. The agent runs there with its files and tools. You work in the same window.
+
+The app and host use [Agent Client Protocol (ACP) v2 with Circus additions](https://github.com/alexshpunt/circus-core/blob/develop/crates/agent-host/protocol/README.md). The host connects to each agent in its own way:
+
+| Agent | How the host connects |
+| --- | --- |
+| Codex | ACP v2 through `codex-acp` |
+| Claude Code | ACP v2 through `claude-agent-acp` |
+| Pi | Pi's RPC mode (`pi --mode rpc`) |
+| OpenCode | ACP v1 through `opencode acp` |
+
+We want to support any ACP agent. **Today the host supports these four.** You can put your own Codex or Claude Code adapter on `PATH`. Adding a fifth agent still requires changes to Circus. A JavaScript extension cannot register one.
+
+## Feature map
+
+### What stays in the app
+
+These features remain available when you turn off all interface extensions. You can still add to them. For example, an extension can teach **Files** to open a new file format.
+
+| Area | What you can do |
+| --- | --- |
+| Projects and windows | Nest projects, set default folders, drag chats between projects, split tabs and work in several windows. Each chat remembers its side panel. |
+| Chats | Resume a terminal session, fork from an answer, restart or put an agent to sleep. Hide, archive and restore chats. Search across chats and export to Markdown, HTML or JSON. |
+| Messages | Save drafts, drop files, paste pictures, add prompts and skills. Steer a running agent or queue a follow-up where supported. Edit a sent message to rewind the chat, not the files on disk. |
+| Answers and files | Open a code quote at its source. Read Markdown, play audio and video, inspect images and run a live HTML example in an answer. Browse files on local and remote machines. |
+| Review | Inspect commands, output, work summaries and plans that agents report. **Changes** shows the Git diff since the last commit, including edits by other people and agents. |
+| Models and usage | Install agents, sign in, choose a model and reasoning level, inspect context and compact it. See costs and account limits when available. |
+| Tasks | Start a chat from a task, track steps, group tasks into epics and milestones, filter the list and explore dependencies on a graph. Optionally copy tasks to Linear. |
+| Memory | Share decisions within a project or across projects. Search records, remove them or choose a model to find relevant records for each message. |
+| [Clowns](./src/built-in/guide/pages/clowns.md) | Give a long-lived assistant a name and a chat of its own. Unlike an ordinary chat, a clown can change agents. |
+| Agent tools | Ask agents to use GitHub, Linear, web search, a browser or the Windows desktop. Some tools need an account. On Linux and WSL, scripts for Codex, Claude Code and OpenCode can also use shared MCP servers. |
+
+**Private projects** hide chats and memory from outside agents through Circus and exclude tasks from the Linear copy. They do not block access to files on disk or hide messages from the model provider. See [where your data goes](./src/built-in/guide/pages/data.md).
+
+### What you can switch on and off
+
+Circus enables all [12 built-in extensions](./src/built-in/index.json) by default. Choose which ones to keep in **Settings → Extensions**. The interface changes without a restart. An agent may need a new session to pick up changed instructions.
+
+| Area | Extension | What it adds |
+| --- | --- | --- |
+| Feedback | [Annotations](./src/built-in/annotations) | Comment on text or terminal output. Draw on pictures and web pages. The agent sees the exact place you marked. |
+| Feedback | [Questions, Inbox and Resources](./src/built-in/questions) | Answer forms in the chat. Let an agent continue while a question waits in the Inbox. Find and export files, pictures, links, quotes and questions. |
+| Feedback | [Voice messages and speech](./src/built-in/voice) | Dictate a message, hear replies or have a voice conversation. Choose local models or a voice service. |
+| Feedback | [Emoji and GIFs](./src/built-in/emoji) | You and the agent can react to messages and send GIFs. |
+| Workspace | [Browser](./src/built-in/browser) | Open sites and local previews in tabs next to a chat and save logins. |
+| Workspace | [Terminals](./src/built-in/terminals) | Watch output, stop background jobs or open your own terminal. Turning off the tab does not turn off Core's terminals. |
+| Workspace | [Creative Studio](./src/built-in/creative-studio) | Open scripts as animations, 3D models, pictures and sounds in **Files → Assets**. Inspect layers and tracks. Requires a local project and WSL. |
+| Delegation | [Workflow](./src/built-in/workflow) | Define when to use a helper and which agent, model and reasoning level to use. |
+| Delegation | [Clown routines](./src/built-in/clown-routines) | Schedule recurring work for a clown and read the results. The computer must be on. |
+| Setup | [Settings by agents](./src/built-in/settings) | Ask an agent to change supported settings, such as the terminal font size. Press **Undo** in the chat to reverse the change. |
+| Setup | [Web search](./src/built-in/web-search) | Choose search services and enter keys. The search commands themselves live in Core. |
+| Setup | [Guide for agents](./src/built-in/guide) | Teach agents what they can show in a reply and give them the user guide through `hc guide`. |
+
+### What you can build
+
+- **In a chat:** render a new kind of answer block, put controls below messages, add a side tab or a file viewer, and use the same comments and UI kit as the built-in tools.
+- **Across chats:** add a page to the sidebar, share state between chats, or add a settings page. A window script can start a local server. Chat scripts can share a SQLite database across windows.
+- **Between extensions:** one extension can store a result with `chat.addEntry`. Another can listen for `entries` and read it with `chat.entries`. Extensions also work together through the UI. For example, [Creative Studio](https://github.com/alexshpunt/creative-studio) supplies a viewer in **Files** and **Annotations** lets you mark what you see there.
+- **For agents:** add instructions with `circus.instructions`. To add a command that works even with the window closed, write a [TypeScript extension for Core](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md) in `~/.circus/extensions/<name>/core.ts`. Even `hc agents start` comes from a Core extension. Extensions that add only Core commands have no switch in the window.
+
+## Write an extension
+
+If you write extensions for Pi, the pattern will look familiar: export a function and register what it adds. Circus finds packages through Pi's package list, but gives the function its own [JavaScript API](./docs/extensions.md).
+
+For example, make a test report that shows only the first line until you expand it. Put these two files in a folder named `test-report`.
+
+**`package.json`**
+
+```json
+{
+  "name": "test-report",
+  "circus": {
+    "name": "test-report",
+    "extensions": ["./index.js"]
+  }
+}
+```
+
+**`index.js`**
+
+```js
+export default function (circus) {
+  circus.addBlock("test-report", (box, { source }) => {
+    const [title, ...lines] = source.trim().split("\n");
+    const report = document.createElement("details");
+    const summary = document.createElement("summary");
+    const log = document.createElement("pre");
+    summary.textContent = title;
+    log.textContent = lines.join("\n");
+    report.append(summary, log);
+    box.replaceChildren(report);
+  });
+}
+```
+
+Add the absolute path of the folder to the `packages` array in `~/.pi/agent/settings.json`. Keep any existing entries. Start Circus and ask an agent to reply with this fenced block:
+
+````markdown
+```test-report
+1 of 24 tests failed
+checkout.test.js:42
+Expected the button to fit on a 360 px screen.
+```
+````
+
+Expand the report to see the failure. Turn the extension off to see an ordinary code block again.
+
+**Extension switches apply to all projects on the same host.** The package list can point to a local folder or to packages installed by Pi from npm or Git. A local folder does not mean “only in this project”. Circus does not automatically load extensions from a repository you open.
+
+Only install code you trust. Extensions are not sandboxed, and the API can change. See the [extension guide](./docs/extensions.md) and [working examples](./src/built-in).
 
 ## Install
 
@@ -76,7 +192,7 @@ Open a new chat, choose the folder, the agent, the model and the level, and send
 
 - **During the work**, Enter sends a message into the current turn. With Pi and OpenCode, Alt+Enter waits for the end of the turn.
 - **Archive** in the menu of the right button on a chat stops the agent and moves the chat to the archive. A chat that rests also has × for it. A closed tab stops nothing.
-- **Ctrl+J** opens the side panel with History, files, the browser and the draft. **Ctrl+Shift+P** opens all commands, and **Ctrl+,** opens the settings.
+- **Ctrl+J** opens the side panel with History, Files and any tabs you enabled, such as Browser. **Ctrl+Shift+P** opens all commands, and **Ctrl+,** opens the settings.
 - **The right button** has a menu on a chat, a project, a tab, a link, a file and a picture.
 - A model that you choose for Pi also becomes the default of Pi itself, as in its own interface.
 - A picture over 1 MB goes to the agent as a JPEG of at most 2,000 pixels on the longer side.
@@ -91,7 +207,7 @@ A session that started in a terminal can go on in Circus.
 
 To continue the session in the other program, first choose **Archive** or **Sleep** in the menu of the chat in Circus.
 
-Circus keeps [its own history](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md#history) of each chat. So a message stays in the chat after the agent compacts or forgets it.
+Circus keeps [its own history](https://github.com/alexshpunt/circus-core/blob/develop/crates/agent-host/README.md#history) of each chat. So a message stays in the chat after the agent compacts or forgets it.
 
 ### Agents on another machine
 
@@ -113,16 +229,16 @@ When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminal
 
 ## What is missing
 
-- Changes, dictation and calls. The [prototype](./docs/prototype.md) simulates them.
-- Views for PDF, Office files and 3D models. **Files** shows text, code, Markdown, pictures, films, sounds and HTML.
-- Plans of an agent, and files other than pictures in a message.
-- Your own programs open only files of this computer. A file on another machine opens in **Files**.
-- Versions for macOS and Linux, and a dark theme.
+- The desktop app runs on Windows x64 only. There is no dark theme or Windows notification support.
+- **Files** has no built-in PDF or Office viewer. Creative Studio opens its own 3D projects, not arbitrary 3D files.
+- External programs on your computer can open local files only. Use **Files** for remote files.
+- There is no built-in Slack, Telegram or email integration. See [alternatives](./src/built-in/guide/pages/missing.md).
 
 ## Documentation
 
 | Page | Content |
 | --- | --- |
+| [User guide](./src/built-in/guide/pages) | How to use Circus, with examples and shortcuts |
 | [Design](./docs/design.md) | The principles of the interface with their reasons |
 | [Architecture](./docs/architecture.md) | The parts, and why they are split this way |
 | [Extensions](./docs/extensions.md) | How an extension changes the window |
