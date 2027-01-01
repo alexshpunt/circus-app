@@ -60,21 +60,20 @@ test('what the user changes in the row reaches the record',async () => {
   assert.deepEqual({name,session,model,archived,chosen},{name:'Pepe',session:'s1',model:'m1',archived:true,chosen:false});
   assert.equal(core.sent.length,1);
 });
-test('the project of a clown follows its row, and an older Circus Core never hears of it',async () => {
-  const core = createCore(),{row,client,faults} = createWindow(core);
+test('a clown is unbound when its project goes, and an older Circus Core knows no binding',async () => {
+  const core = createCore(),{client,faults} = createWindow(core);
   await client.read();
   assert.equal(client.hasProjects(),false);
-  row.project = 'shop';
-  client.tell();
-  await settle();
-  assert.deepEqual([core.sent,faults],[[],[]]);
   Object.assign(core.clowns.get('pip'),{project:'shop',version:2});
   assert.deepEqual(await client.read(),[],'this window knows the clown');
   assert.equal(client.hasProjects(),true);
-  row.project = 'web';
+  client.unbind('web',true);
   client.tell();
   await settle();
-  assert.equal(core.clowns.get('pip').project,'web');
+  assert.deepEqual([core.sent,faults],[[],[]]);
+  client.unbind('shop',true);
+  await settle();
+  assert.deepEqual([core.clowns.get('pip').project,core.clowns.get('pip').private],[null,true]);
   core.clowns.set('ada',{...core.clowns.get('pip'),id:'ada',name:'Ada'});
   assert.deepEqual((await client.read()).map(({id}) => id),['ada'],'an agent made this one');
 });
