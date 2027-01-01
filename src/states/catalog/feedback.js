@@ -47,9 +47,11 @@ async function picture({page,see},broken = false) {
   const input = (await see('.feedback')).querySelector('input[type=file]'),transfer = new page.DataTransfer();
   transfer.items.add(new page.File([await new Promise(done => canvas.toBlob(done))],'search.png',{type:broken ? 'text/plain' : 'image/png'}));
   input.dispatchEvent(new page.DragEvent('dragover',{bubbles:true,dataTransfer:transfer}));
-  input.dispatchEvent(new page.DragEvent('dragleave',{bubbles:true}));
-  input.files = transfer.files;
-  input.dispatchEvent(new page.Event('change'));
+  if (broken) {
+    input.dispatchEvent(new page.DragEvent('dragleave',{bubbles:true}));
+    input.files = transfer.files;
+    input.dispatchEvent(new page.Event('change'));
+  } else input.dispatchEvent(new page.DragEvent('drop',{bubbles:true,dataTransfer:transfer}));
   await see(broken ? '.feedback-picture-error' : '.feedback .thumbnail');
 }
 async function generated({press,see}) {
@@ -98,7 +100,8 @@ module.exports = {place:'Feedback',states:[
     await stage.type('.feedback textarea','Search closes');
     await picture(stage);
     await stage.press('.feedback .open-image');
-    await stage.press('#imageViewer .close-preview');
+    // A synthetic pointerdown outside Feedback dismisses it. Activate the preview button without one.
+    (await stage.see('#imageViewer .close-preview')).click();
     await stage.press('.feedback .remove-image');
     await picture(stage);
     await generated(stage);

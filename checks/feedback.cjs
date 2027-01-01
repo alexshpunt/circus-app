@@ -124,6 +124,8 @@ async function attachments(context) {
   await get('.open-image').last().press('Enter');
   await page.locator('#imageViewer[open]').waitFor();
   await page.keyboard.press('Escape');
+  await get('.open-image').first().click();
+  await page.locator('#imageViewer[open] .close-preview').click();
   await page.setViewportSize({width:360,height:760});
   assert.ok(await form.evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(!Buffer.from(preview.split(',')[1],'base64').includes('private'));
