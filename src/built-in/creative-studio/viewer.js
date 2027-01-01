@@ -16,6 +16,15 @@ function createView({comments,kit},file,{need,show,isShown,into,review}) {
 
   let address,wait,spots = {},bounds,isReady = false,fresh,waits = false,still = false,sought;
   const say = message => {if (isReady) frame.contentWindow.postMessage({annotations:1,...message},address)};
+  // A work can take time to load. Its controls follow the chat as soon as the page answers.
+  const page = document.documentElement;
+  function sendTheme() {
+    const {theme,style,palette} = page.dataset;
+    const tokens = ['corner','control-gap','ui-face','ok','err','bg','sidebar-paper','accent'];
+    const values = Object.fromEntries(tokens.map(key => [key,page.style.getPropertyValue('--'+key)]));
+    frame.contentWindow?.postMessage({annotations:1,type:'theme',theme,style,palette,accent:page.hasAttribute('data-accent'),values},address);
+  }
+  const changes = new MutationObserver(sendTheme);
   const doc = review?.doc ?? {name:file.path,label:file.name,page:stage,answer:false};
   // The places that the viewer makes a picture of now, or made one of.
   const asked = new Set(),keyOf = place => JSON.stringify(place);
@@ -127,7 +136,10 @@ function createView({comments,kit},file,{need,show,isShown,into,review}) {
     // The viewer is there. From now on it tells the user itself what is wrong.
     clearTimeout(wait);
     fault.remove();
-    if (data.type === 'ready') {
+    if (data.type === 'here') {
+      sendTheme();
+      changes.observe(page,{attributeFilter:['data-theme']});
+    } else if (data.type === 'ready') {
       isReady = true;
       if (review) paint();
       else adopt();
@@ -161,10 +173,11 @@ function createView({comments,kit},file,{need,show,isShown,into,review}) {
   const leave = need((found, error) => {
     clearTimeout(wait);
     isReady = false;
+    changes.disconnect();
     address = found;
     if (error) return complain('The viewer did not start: ' + error.message);
     fault.remove();
-    frame.src = `${address}/?studio=light&parts=here#${encodeURIComponent(file.name)}`;
+    frame.src = `${address}/?studio=${page.dataset.theme ?? 'paper'}&parts=here#${encodeURIComponent(file.name)}`;
     wait = setTimeout(() => complain('The viewer does not answer.'),WAIT);
   });
   window.addEventListener('pagehide',leave);
@@ -179,6 +192,7 @@ function createView({comments,kit},file,{need,show,isShown,into,review}) {
     content?.show();
     adopt();
   },remove() {
+    changes.disconnect();
     window.removeEventListener('message',hear);
     window.removeEventListener('pagehide',leave);
     leave();

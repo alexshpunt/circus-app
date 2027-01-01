@@ -1,4 +1,4 @@
-// The other side of frame-view.js: a viewer in an iframe answers the app around it. The viewer imports this file from that app.
+// The other side of viewer.js: a viewer in an iframe answers the app around it. The viewer imports this file from that app.
 // `thing` is what only the viewer knows. A place is an object of the viewer with a `name` for the user and `words` for the agent:
 //   spotOf(place)   {x,y,front,open,band} in pixels of the window, or null when the place is gone. `band` only for a place with a width.
 //   bounds()        the edges of the thing, or null when an open comment may cover it
@@ -23,7 +23,21 @@ export default function framePage(thing){
   addEventListener('message',async({source,origin:from,data})=>{
     if(source!==parent||from!==origin||data?.annotations!==1)return;
     const answer=value=>say({type:'answer',call:data.call,value});
-    if(data.type==='follow'){marks=data.marks;told='';thing.marked?.(marks);thing.open?.(marks.find(({open})=>open)?.place??null);drawn()}
+    if(data.type==='theme'){
+      const root=document.documentElement,{theme,style,palette,accent,values}=data;
+      Object.assign(root.dataset,{theme,style,palette});
+      root.toggleAttribute('data-accent',accent);
+      // Only theme values, never arbitrary CSS from a page that embeds this viewer.
+      for(const key of ['bg','sidebar-paper','accent','ok','err']){
+        const value=values[key];
+        root.style.setProperty('--'+key,/^#[a-f0-9]{6}$/i.test(value)?value:'');
+      }
+      for(const key of ['corner','control-gap']){
+        const value=values[key];
+        root.style.setProperty('--'+key,/^\d{1,2}px$/.test(value)?value:'');
+      }
+      root.style.setProperty('--ui-face',values['ui-face']==='system-ui, sans-serif'?values['ui-face']:'');
+    }else if(data.type==='follow'){marks=data.marks;told='';thing.marked?.(marks);thing.open?.(marks.find(({open})=>open)?.place??null);drawn()}
     else if(data.type==='look')thing.look(data.place);
     else if(data.type==='wheel')thing.wheel(new WheelEvent('wheel',{...data.wheel,bubbles:true,cancelable:true}));
     else if(data.type==='hit')answer(thing.under(data.x,data.y,data.change));
