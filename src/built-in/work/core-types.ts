@@ -4,7 +4,7 @@ export type Context = { folder: string; terminal?: string; caller: string };
 export type Rest = Chat & { byUser: boolean };
 export type Task = { number: string; title: string; verification: string; is_yours: boolean };
 export type Own = { task: Task | null; is_helper: boolean };
-export type Terminal = { address: string; parent: string | null; state: string; status: string | null };
+export type Terminal = { address: string; parent: string | null; cwd: string; state: string; status: string | null };
 type Option = { value?: string; description: string };
 type Command = {
   description: string;

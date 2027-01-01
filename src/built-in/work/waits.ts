@@ -14,13 +14,15 @@ type FindOwn = (terminal: string) => Promise<{ task: Task | null; isHelper: bool
 export async function findReason(core: Core, chat: Chat, work: Work, findOwn: FindOwn): Promise<Reason> {
   const isThis = ({ agent, session }: Chat) => agent === chat.agent && session === chat.session;
   const done: Chat[] = await core.host("GET", "/chats/done");
-  if (done.some(isThis) || (await isClown(core, chat))) return { isSilent: true };
+  if (done.some(isThis)) return { isSilent: true };
   const terminal: string = (await core.host("GET", `/sessions/${encodeURIComponent(chat.session)}/terminal`)).terminal;
   const { task, isHelper } = await findOwn(terminal);
   // The owner of a helper hears each stop of it. A chat with only a name is a talk, which has no end to tell.
   if (isHelper || (work.isTold && !work.goal && !task)) return { isSilent: true };
 
   const { terminals }: { terminals: Terminal[] } = await core.call("terminal.list", {});
+  const folder = terminals.find(({ address }) => address === terminal)?.cwd;
+  if (await isClown(core, chat, folder)) return { isSilent: true };
   const own = terminals.filter(({ parent, state }) => parent === terminal && state === "live");
   const programs = own.filter(({ status }) => !status).map(({ address }) => address);
   const waits =
@@ -30,9 +32,12 @@ export async function findReason(core: Core, chat: Chat, work: Work, findOwn: Fi
   return waits ? { programs } : { task };
 }
 
-async function isClown(core: Core, { session }: Chat): Promise<boolean> {
-  const clowns: { session?: string | null }[] = await core.host("GET", "/clowns");
-  return clowns.some((clown) => clown.session === session);
+/** Also a clown that does a routine, and one that has another agent since a moment: its record does not name the session yet. */
+async function isClown(core: Core, { session }: Chat, folder?: string): Promise<boolean> {
+  const clowns: { folder: string; session?: string | null }[] = await core.host("GET", "/clowns");
+  if (clowns.some((clown) => clown.session === session || clown.folder === folder)) return true;
+  const routines: { runs: { session?: string | null }[] }[] = await core.host("GET", "/routines");
+  return routines.some(({ runs }) => runs.some((run) => run.session === session));
 }
 
 /** Whether the last message with words about a question is one of the agent. */

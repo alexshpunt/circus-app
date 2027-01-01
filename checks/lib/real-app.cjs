@@ -235,11 +235,12 @@ async function startApp(browser, settings, other) {
       /** Waits for an answer with this text. */
       answered:text => app.locator('#chat .reply',{hasText:text}).waitFor(),
       /**
-       * The messages and the answers in their order, without notices and changes of the system prompt. An extension that starts
-       * later than the agent changes the prompt, and that can be at any time.
+       * The messages and the answers in their order, without notices, reminders of `circus work` and changes of the system prompt.
+       * An extension that starts later than the agent changes the prompt, and that can be at any time.
        */
-      texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => parts.map(part => [...part.querySelectorAll('.kept-notices')]
-        .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()))
+      texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => parts.map(part => [...part.querySelectorAll('.kept-notices,.hc')]
+        .filter(row => row.matches('.kept-notices') || row.querySelector('strong').innerText === 'Work')
+        .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()).filter(Boolean))
     },
     /** Kills the agent host as a crash does. Circus Core starts the next one. */
     killHost() {

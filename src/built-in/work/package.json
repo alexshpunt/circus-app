@@ -5,7 +5,9 @@
   "circus": {
     "name": "work",
     "title": "Work of a chat",
-    "extensions": [],
+    "extensions": [
+      "./index.js"
+    ],
     "core": "./core.ts",
     "instructions": [
       "Tell Circus what your chat works on with one command, `circus work`. It takes effect at once, and the user confirms nothing. Do it as soon as you understand what the user wants, and again when this changes.",
@@ -19,6 +21,7 @@
     ]
   },
   "files": [
+    "index.js",
     "core.ts",
     "core-types.ts",
     "record.ts",

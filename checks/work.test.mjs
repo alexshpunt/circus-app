@@ -1,14 +1,16 @@
 // What `circus work` tells Circus, and when an agent that stops gets a reminder.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createRequire} from 'node:module';
 import addWork from '../src/built-in/work/core.ts';
 
+const startWork = createRequire(import.meta.url)('../src/built-in/work/index.js');
 const CHAT = {agent:'pi',session:'s1'},SHOP = {number:'SHOP-42',title:'Keep the cart',verification:'',is_yours:true};
 
 /** The core with one chat in the terminal t1. world: what the host and the terminals tell now. */
 function chat() {
   const entries = [],commands = new Map(),names = [];
-  const world = {task:null,isHelper:false,isDone:false,terminals:[],messages:[],clowns:[]};
+  const world = {task:null,isHelper:false,isDone:false,terminals:[],messages:[],clowns:[],routines:[]};
   let hear;
   const answers = {
     'GET /entries':() => entries,
@@ -20,6 +22,7 @@ function chat() {
     'GET /chats/done':() => world.isDone ? [CHAT] : [],
     'POST /chats/done':() => world.isDone = true,
     'GET /clowns':() => world.clowns,
+    'GET /routines':() => world.routines,
     'GET /sessions/s1/terminal':() => ({terminal:'t1'}),
     'POST /blocks':() => world.messages.length ? [{messages:world.messages}] : [],
   };
@@ -27,7 +30,7 @@ function chat() {
     addCommand:(usage,command) => commands.set(usage.replace(/ ?[<[].*/,''),command),
     ownChat:async () => CHAT,
     ownAgent:async () => 't1',
-    call:async () => ({terminals:world.terminals}),
+    call:async () => ({terminals:[{address:'t1',parent:null,cwd:'/clowns/Pip',state:'live',status:'idle'},...world.terminals]}),
     host:async (method,path,body) => answers[`${method} ${path.split('?')[0]}`](body),
     on:(event,listener) => hear = listener,
   });
@@ -131,10 +134,34 @@ test('Circus sees a new program, a helper at work and an open question by itself
 });
 
 test('a helper and a clown get no reminder',async () => {
-  const helper = chat(),clown = chat();
+  const helper = chat(),clown = chat(),routine = chat(),moved = chat();
   // The task of its owner is not its own.
   Object.assign(helper.world,{isHelper:true,task:{...SHOP,is_yours:false}});
   clown.world.clowns = [{session:'s1'}];
   assert.equal(await helper.stop(),undefined);
-  assert.equal(await clown.stop(),undefined);
+  routine.world.routines = [{runs:[{session:null},{session:'s1'}]}];
+  // It has another agent since a moment, so only its home tells who it is.
+  moved.world.clowns = [{session:'former',folder:'/clowns/Pip'}];
+  for (const one of [clown,routine,moved]) assert.equal(await one.stop(),undefined);
+});
+
+test('a voice conversation gets no reminder, also not for a goal',async () => {
+  const one = chat(),handlers = new Map(),state = {isTalking:false};
+  startWork({
+    on:(event,run) => handlers.set(event,run),
+    message:{isTalking:() => state.isTalking},
+    chat:{addEntry:async (type,data) => {
+      if (state.isNew) throw new Error('The chat has not started yet');
+      one.entries.push({data});
+    }},
+  });
+  await one.run('work',{goal:GOAL});
+  Object.assign(state,{isTalking:true,isNew:true});
+  await handlers.get('conversation')();
+  state.isNew = false;
+  await new Promise(done => setTimeout(done,1200));
+  assert.equal(await one.stop(),undefined);
+  state.isTalking = false;
+  await handlers.get('conversation')();
+  assert.match((await one.stop()).text,/After a reload/);
 });

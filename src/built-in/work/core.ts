@@ -113,6 +113,8 @@ export default function addWork(core: Core) {
   core.on?.("rest", async ({ agent, session, byUser }: Rest) => {
     const chat = { agent, session };
     const work = await read(chat);
+    // It waits for the rest of a sentence, or the user listens to it.
+    if (work.isTalking) return;
     // One reminder for each message of the user, so it cannot keep an agent busy by itself. The end of a wait also counts.
     if (!byUser && work.last?.event !== "wait" && work.last?.event !== "rested") return;
     if (work.last?.event === "wait") return void (await add(chat, { event: "rested", programs: work.programs }));

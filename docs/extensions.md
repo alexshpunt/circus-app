@@ -226,6 +226,7 @@ An agent tells with [`circus work`](../src/built-in/work/core.ts) what its chat 
 - **Circus does not judge the work.** It only knows what the agent said. The green light means that the agent says it finished.
 - **Silence brings one reminder** for each message of the user, also if the agent told nothing at all. So a forgotten command costs a turn and not the work. Without this limit a goal could keep an agent busy by itself.
 - **Circus finds a wait by itself** where it can: a question to the user, a helper at work, and a program that started since the last stop. A program that ran at an earlier stop can be a server, so it does not count.
+- **A voice conversation gets no reminder.** The agent ends its turn there without a word while the user still speaks, and a reminder would part the sentence. Only the window knows of the conversation, so [its half](../src/built-in/work/index.js) stores the begin and the end in the history. If the window closes during a conversation, the end is missing, and the chat gets no reminder until the next conversation ends.
 - **A chat with only a name gets no reminder.** If the user asks for work there later and the agent sets no goal, nobody notices. A reminder after each answer of a talk would be worse.
 - **`circus agents rename`, `circus agents done` and `circus tasks done` go on working.** Agents know them from the manual of Circus Core.
 

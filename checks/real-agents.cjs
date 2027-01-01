@@ -156,7 +156,8 @@ const scenarios = {
     model.answer('And the sums?','I changed the sums.');
     model.answer('does not know what this chat works on',{run:['circus work "Cart" --goal "Two cups after a reload"']});
     model.answer('still open',{run:['circus work done']});
-    const reminders = () => model.asked.filter((prompt, index) => prompt.includes('<hc from="Work">') && prompt !== model.asked[index - 1]).length;
+    // The model gets a reminder again after the command that it runs.
+    const reminders = () => model.reminders.filter((prompt, index, all) => prompt !== all[index - 1]).length;
     const untilWork = async isRight => {
       const address = await agent();
       for (let tries = 1; !isRight(await hcIn(address,'work').catch(() => ({}))); tries++) {
