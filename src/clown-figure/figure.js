@@ -1,7 +1,7 @@
 // The figure of a clown, in the colors of its icon. Its head is the icon in layers, so the figure shows who it is.
 //
 // motion.js says where everything is, and this file draws it. At rest no picture is drawn: only a blink wakes the figure.
-const {circusBall,glove,shoe} = require('circus');
+const {circusBall,glove,shoe,costume} = require('circus');
 const createMotion = require('clown-figure/motion');
 const {BALL,GROUND,ARM,moves,states} = createMotion;
 const {sin,cos,PI,acos,atan2,hypot,min,max,abs} = Math;
@@ -16,10 +16,12 @@ const MOODS = {glad:'M-3 1.3Q0-3.6 3 1.3',fail:'M-2.3-2.3 2.3 2.3M2.3-2.3-2.3 2.
 const eyeOf = ({x,y,white = '',pupil,line = INK}) => '<g transform="translate(' + x + ' ' + y + ')"><g class="lid">' + white + '<g class="pupil">' + pupil + '</g></g>'
   + '<g class="mood" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="' + (line === INK ? '#fff' : INK) + '" stroke-width="3.6"/><path stroke="' + line + '" stroke-width="2"/></g></g>';
 // The head has the 32 units of the icon. Its foot stays in place when it stretches.
-function draw({look:{hat},bare,isPicture,eyes,nose,noseShape,hatShape}) {
-  const cloth = 'color-mix(in srgb,' + hat + ' 62%,' + INK + ')',dark = 'color-mix(in srgb,' + hat + ' 34%,' + INK + ')';
+function draw({look:{hat},bare,outline,isPicture,eyes,nose,noseShape,hatShape}) {
+  const cloth = share => costume(`color-mix(in srgb,${hat} ${share}%,${INK})`);
+  const dark = cloth(34);
+  const head = outline ? `<path class="outline" transform="scale(2)" d="${outline}"/>` : '';
   return '<svg aria-hidden="true" viewBox="-80 -6 144 158"><g class="behind"></g>' + circusBall() + limb('far',dark,5.6,glove) + limb('right',dark,8.4,shoe) + limb('left',dark,8.4,shoe)
-    + limb('near',cloth,5.6,glove) + '<g class="head"><g class="squash"><image href="' + bare.replaceAll('&','&amp;').replaceAll('"','&quot;') + '" width="32" height="32"' + (isPicture ? ' preserveAspectRatio="xMidYMid slice" style="clip-path:inset(0 round 7px)"' : '') + '/>'
+    + limb('near',cloth(62),5.6,glove) + '<g class="head"><g class="squash"><image href="' + bare.replaceAll('&','&amp;').replaceAll('"','&quot;') + '" width="32" height="32"' + (isPicture ? ' preserveAspectRatio="xMidYMid slice" style="clip-path:inset(0 round 7px)"' : '') + '/>' + head
     + '<ellipse class="mouth" cx="' + nose[0] + '" fill="#7d1531" stroke="#fff" stroke-width=".8"/>' + eyes.map(eyeOf).join('') + '<g class="nose">' + noseShape + '</g></g></g><g class="hat">' + hatShape + '</g>'
     + '<g class="extra"></g></svg>';
 }

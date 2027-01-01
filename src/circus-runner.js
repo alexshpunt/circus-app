@@ -1,5 +1,5 @@
 // The clown from the side: he runs in place and spins the ball under his feet.
-const { play, circusBall, glove, shoe } = require('circus');
+const { play, circusBall, glove, shoe, costume, suit } = require('circus');
 const { sin, cos, PI, asin, acos, atan2, hypot, min } = Math;
 const DEGREES = 180 / PI;
 const TAU = 2 * PI;
@@ -17,7 +17,7 @@ const LEAN = 9;
 const THIGH = 14, SHIN = 14, UPPER_ARM = 10.5, FOREARM = 10.5;
 
 const leg = side => `<g class="${side} leg">
-  <path class="trousers" fill="none" stroke="#282049" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>${shoe}
+  <path class="trousers" fill="none" stroke="${suit}" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>${shoe}
 </g>`;
 const arm = (side, color) => `<g class="${side} arm">
   <path class="sleeve" fill="none" stroke="${color}" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>${glove}
@@ -25,16 +25,16 @@ const arm = (side, color) => `<g class="${side} arm">
 
 const drawRunner = () => `<svg class="performance" aria-hidden="true" viewBox="-122 0 244 160">
   ${circusBall()}
-  ${arm('far', '#282049')}${leg('far')}${leg('near')}
+  ${arm('far', suit)}${leg('far')}${leg('near')}
   <g class="tent">
-    <path fill="#282049" d="M-1 19Q13 14 15 7V2H17V7Q18 13 28 17L26 21 25 28Q15 31 3 28L4.5 22Z"/>
+    <path fill="${suit}" d="M-1 19Q13 14 15 7V2H17V7Q18 13 28 17L26 21 25 28Q15 31 3 28L4.5 22Z"/>
     <path class="flag" fill="#f74230"/>
     <path fill="#fff4d9" d="M18 14Q20 17 24 18C28 19 29 26 25 29Q20 32 16 28C13 25 14 19 18 14"/>
     <ellipse class="eye" cx="23" rx="1" ry="1.65" fill="#282049"/>
     <path d="M20.5 27Q22.5 29.3 25 28" fill="none" stroke="#282049" stroke-width="1.1" stroke-linecap="round"/>
     <circle cx="28" cy="24" r="3.5" fill="#ef382d"/>
   </g>
-  ${arm('near', '#40366e')}
+  ${arm('near', costume('#40366e'))}
 </svg>`;
 
 const move = (node, value) => node.setAttribute('transform', value);

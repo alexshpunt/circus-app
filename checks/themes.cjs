@@ -91,6 +91,7 @@ async function check(profile) {
     name:'sample.json',mimeType:'application/json',buffer:Buffer.from(content)
   });
   await start();
+  await require('./lib/theme-contrast.cjs').mascots(page,app);
   await app.locator('#projects').getByTitle(/^Open Website( · |$)/).click();
   await app.locator('#chat').getByText(/pricing page/).first().waitFor();
   await open();

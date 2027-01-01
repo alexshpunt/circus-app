@@ -64,7 +64,7 @@ function faceOf({icon,color}) {
   const look = looks.find(look => look.color === color) ?? looks[0];
   if (isFace(icon)) {
     const drawn = decodeURIComponent(icon),agent = Object.keys(heads).find(agent => drawn.includes(heads[agent](look).body)) ?? 'other',head = headOf(agent,look);
-    return {...layersOf(head,look),bare:picture(head.body)};
+    return {...layersOf(head,look),bare:picture(head.body),outline:lineHeads[agent]};
   }
   return {...layersOf(ON_PICTURE,look),bare:icon,isPicture:true};
 }

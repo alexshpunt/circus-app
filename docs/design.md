@@ -619,7 +619,7 @@ Circus, Light, Paper and the automatic accent keep the original warm paper and c
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 
-The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible.
+The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible. The same rule applies to the costumes in the greeting, the wait and the chat. The eyes and the mouth stay dark against the light face. In Minimal the moving figure uses the outline of its chat icon and keeps the same movements.
 
 The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 

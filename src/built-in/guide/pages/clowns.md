@@ -15,7 +15,7 @@ The right button on a clown opens its menu. **New Clown Colors** changes its loo
 
 A clown can go on with another agent, such as Codex in place of Claude Code. The button with the agent stands left of the model under the message field of its chat. The conversation stays above, and the new agent gets what the one before it still had in its context, as far as half of its own context holds it. The button rests while the clown works.
 
-In its chat a clown stands on its ball as a small moving figure and shows what it does: it runs while it works, and it falls when something fails. Its head is its icon. **Settings → Clowns** turns the figure off. If the system of the user reduces motion, the figure stands still.
+In its chat a clown stands on its ball as a small moving figure and shows what it does: it runs while it works, and it falls when something fails. Its head is its icon. With Minimal mascots, the figure uses lines. A picture that you chose keeps its colors. **Settings → Clowns** turns the figure off. If the system of the user reduces motion, the figure stands still.
 
 A routine is work that a clown does by a schedule. Ask the clown for it, such as “Each morning at eight, tell me which builds failed”. The tab **Routines** in the side panel of the clown shows the results and the next starts. The user can start, turn off and delete a routine there. Routines run only while the computer is on, and each run uses the subscription of the agent.
 
