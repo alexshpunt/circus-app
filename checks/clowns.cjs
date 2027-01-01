@@ -74,7 +74,7 @@ async function checkAgent(page, app, row) {
   await chat.getByText('Look after my notes').waitFor();
   await shot(page,'new-agent');
 }
-/** A clown in a project stands in the panel with the name of the project, moves to another project and goes with it. */
+/** A clown of a project stands in the panel with the name of the project, and stays when the project goes. */
 async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   const project = projectRow(tree,'Development'),other = projectRow(tree,'Product launch');
   const named = {has:page.locator('.name').getByText('Nina',{exact:true})},nina = panel.locator('.row.topic').filter(named);
@@ -96,23 +96,28 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
 
   // The middle of the card is its chevron, so a drag begins at the name.
   await nina.locator('.name').dragTo(other);
-  assert.equal(await placeOf(),'Product launch');
-  await nina.locator('.name').dragTo(project);
-  assert.equal(await placeOf(),'Development');
+  assert.equal(await placeOf(),'Development','no drag changes its project');
+  assert.equal(await other.locator('xpath=..').locator('.row.topic').filter(named).count(),0);
 
   const confirm = tree.locator('.confirm');
   await choose(project,'Archive');
-  await confirm.getByText('do not start until you restore',{exact:false}).waitFor();
-  await confirm.getByRole('button',{name:/^(Stop and archive|Archive)$/}).click();
-  await nina.waitFor({state:'detached'});
-  await tree.locator('#notice').getByRole('button',{name:'Undo'}).click();
+  const archive = confirm.getByRole('button',{name:'Stop and archive'});
+  if (await archive.count()) await archive.click();
+  await project.waitFor({state:'detached'});
   await nina.waitFor();
+  await tree.locator('#notice').getByRole('button',{name:'Undo'}).click();
+  await project.waitFor();
   await choose(project,'Delete');
-  await confirm.getByText('Its clown Nina, which stands in Clowns, is deleted too.',{exact:false}).waitFor();
-  await confirm.getByText('The routines of its clowns go too.',{exact:false}).waitFor();
+  await confirm.getByText('Its files on the disk stay.',{exact:false}).waitFor();
+  assert.equal(await confirm.getByText('Nina').count(),0,'the deletion does not touch the clown');
   await shot(page,'project-delete');
   await confirm.getByRole('button',{name:'Delete',exact:true}).click();
-  await nina.waitFor({state:'detached'});
+  await project.waitFor({state:'detached'});
+  await nina.waitFor();
+  assert.equal(await nina.locator('.of').count(),0,'it is bound to no project now');
+  await choose(nina,'Delete');
+  await tree.getByRole('button',{name:'Delete',exact:true}).last().click();
+  await panel.waitFor({state:'hidden'});
 }
 async function check(page) {
   const app = appOf(page),tree = app.locator('#projects'),panel = tree.locator('#clowns'),dialog = tree.locator('dialog');

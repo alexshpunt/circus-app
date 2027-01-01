@@ -278,7 +278,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       return clown && (icon ? {icon:libraryIcons.get(icon) ?? icon,color:clown.appearance.color} : clownFaces.appearanceOf(clown.harness,clownFaces.looks[0]));
     },history:keptHistory,
     /** The ID of a row in Circus Core. */
-    sharedId:coreIdOf,
+    sharedId:coreIdOf,around:projectsAround,
     asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,startFor,startWork,
     select:requestTopic,takePanel:workspace.takePanel,

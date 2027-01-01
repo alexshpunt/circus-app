@@ -67,7 +67,7 @@ function archiveSection(parent) {
 function focusItem(item, action='open') {
   if (item === state.root && action === 'open') action = 'project';
   if (item?.type === 'topic') {
-    const project = projectOf(item);
+    const project = rowProjectOf(item);
     // A clown of the panel has its row there, so a folded project does not stand for it.
     const folded = isInPanel(item) ? undefined : ancestors(item).find(x => x.type !== 'topic' && !x.expanded),icon = folded && iconIn(folded,item);
     if (icon) return icon.focus();

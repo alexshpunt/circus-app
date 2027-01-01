@@ -1,7 +1,7 @@
 const notice = $('#notice');
 function accepts(parent,item) {
-  // A clown works above the projects or in one, and it stays so.
-  if (isClown(item) && parent === state.root) return false;
+  // A clown is no part of a project.
+  if (isClown(item)) return false;
   return parent && parent !== item && parent.type !== 'topic' && !ancestors(parent).includes(item);
 }
 let noticeTimer;

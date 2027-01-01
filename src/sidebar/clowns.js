@@ -1,26 +1,28 @@
 // The clowns: agents that stay. Each one is an ordinary chat with a record in Circus Core. It stands in a panel above the
-// projects, or, when New Clown of a project made it, in that project as each other chat there. A chat that becomes a
-// clown leaves its project.
+// projects and is no part of one. Its record can bind it to a project: it works there and stays when the project goes.
 const clownFaces = require('clowns/face');
 const builtInClowns = require('clowns/built-in');
 const LIST_WAIT_MS = 2000,FACES = 6,DELETED_CLOWNS = 'circus.deleted-clowns';
 const clownBox = $('#clowns');
 let clowns,clownAgents,isRepaired = false;
-// Clowns of agents whose project did not come with the list yet.
-const waitingClowns = new Set();
 const isClown = item => !!item.clown;
 const everyClown = () => descendants(state.root).filter(item => isClown(item) && !item.gone);
-/**
- * A clown stands in the panel, also when it belongs to a project. In the archive and in a hidden project it has its row there,
- * as each other chat.
- */
-const staysInPanel = item => isClown(item) && !item.parked && !isHidden(item) && !ancestors(item).some(isClosed);
+/** A clown in the archive has its row there, as each other chat. */
+const staysInPanel = item => isClown(item) && !item.parked && !isHidden(item);
 /** It, or the clown that it helps, stands in the panel. */
 const isInPanel = item => [item,...ancestors(item)].some(staysInPanel);
-/** A clown above the projects has no other place to move to. */
-const isFixed = item => isClown(item) && item.parent === state.root;
+/** A clown has no other place to move to. */
+const isFixed = isClown;
+/** The project to which the clown of this chat, or of a chat that it helps, is bound, if this window has it. */
+function boundProjectOf(item) {
+  const clown = [item,...ancestors(item)].find(isClown),id = clown && clowns?.records().find(record => record.id === clown.clown)?.project;
+  return id ? descendants(state.root).find(place => place.type === 'group' && coreIdOf(place.id) === id) : undefined;
+}
 /** The project of a clown, beside its name in the panel. */
-const placeLabel = item => staysInPanel(item) && item.parent !== state.root ? text('of',projectOf(item).name) : '';
+function placeLabel(item) {
+  const project = staysInPanel(item) && boundProjectOf(item);
+  return project ? text('of',project.name) : '';
+}
 const clownsInPanel = () => everyClown().filter(staysInPanel);
 
 // The panel has the element of a project, but it is no place: nothing moves into it, and it has no menu.
@@ -40,26 +42,23 @@ function drawClowns() {
 }
 
 const lookOfRecord = ({icon,color}) => icon || color ? {appearance:{icon:icon ?? undefined,color:color ?? undefined}} : {};
-/** The project of a clown, or undefined if this window does not have it. */
-const projectOfRecord = ({project}) => project ? descendants(state.root).find(item => item.type === 'group' && coreIdOf(item.id) === project) : state.root;
 /** A clown of an agent has no look. All windows give it the same one. */
 function withLook(record) {
   if (record.icon) return record;
   const looks = clownFaces.looks,sum = [...record.id].reduce((sum, letter) => sum + letter.charCodeAt(0),0);
   return {...record,...clownFaces.appearanceOf(record.agent,looks[sum % looks.length])};
 }
-function addClown(known, parent = projectOfRecord(known) ?? state.root) {
+function addClown(known) {
   const record = withLook({...known,folder:known.works_in ?? known.folder}),{id,name,folder,agent,archived} = record;
   // The row has the ID of the record, so two windows never add it twice.
-  return attach(parent,topic(name,folder,{id,clown:id,harness:agent,...lookOfRecord(record),parked:!!archived,awake:!archived,
+  return attach(state.root,topic(name,folder,{id,clown:id,harness:agent,...lookOfRecord(record),parked:!!archived,awake:!archived,
     stored:storedChat({...record,harness:agent,named:true,clown:id,model:record.model ?? undefined,level:record.level ?? undefined,session:record.session ?? undefined,
       former:record.former?.map(({agent,session}) => ({harness:agent,session}))})}));
 }
 const clownRows = () => everyClown().map(item => {
   const {session,former,model,level} = shell.placeOf(item),{icon,color} = item.appearance ?? {};
   return {id:item.clown,name:item.name,agent:item.harness ?? undefined,session:session ?? (former?.length ? null : undefined),
-    former:former?.map(({harness,session}) => ({agent:harness,session})),model,level,archived:!!item.parked,icon,color,
-    project:item.parent === state.root ? undefined : coreIdOf(projectOf(item).id)};
+    former:former?.map(({harness,session}) => ({agent:harness,session})),model,level,archived:!!item.parked,icon,color};
 });
 /**
  * The clown goes on with another agent in the same chat. The next message begins a session of its own, and Circus Core gives it what
@@ -116,16 +115,21 @@ function addLostClowns() {
   }
   render();
 }
-/** Also the clown that an earlier version left in the project of its chat, once its record says that it left. */
+/** An earlier version left a clown in a project. */
 function takeOutOfProjects() {
-  const free = new Set(clowns.records().filter(({project}) => project === null).map(({id}) => id));
-  const inside = everyClown().filter(item => free.has(item.clown) && item.parent !== state.root);
+  const inside = everyClown().filter(item => item.parent !== state.root && !ownerOf(item));
   if (!inside.length) return;
   operation('Move');
   inside.forEach(takeOutOfProject);
   render();
 }
-/** The project does not hold it any more, so the project can go without it. moveItem() moves no clown to the top. */
+/** A project that goes leaves the clowns that are bound to it. What it closed to other agents stays closed. */
+function unbindClowns(project) {
+  for (const place of [project,...descendants(project).filter(item => item.type === 'group')]) {
+    clowns?.unbind(coreIdOf(place.id),[place,...ancestors(place)].some(around => around.private));
+  }
+}
+/** The project does not hold it, so the project can go without it. moveItem() moves no clown. */
 function takeOutOfProject(item) {
   const from = item.parent;
   if (from === state.root) return;
@@ -138,11 +142,10 @@ const chatOfRecord = ({agent,session}) => {
   return chat && !isClown(chat) && shell.sessionOf(chat)?.session === session ? chat : undefined;
 };
 function addClownsOfAgents(fresh) {
-  for (const {id,project} of fresh) if (project) waitingClowns.add(id);
-  const there = clowns.records().filter(record => waitingClowns.has(record.id) && projectOfRecord(record));
-  for (const {id} of there) waitingClowns.delete(id);
-  // A chat that another window made a clown has its row. The list brings the rest of it.
-  const lost = there.filter(record => !get(record.id) && !everyClown().some(({clown}) => clown === record.id) && !chatOfRecord(record));
+  // An agent makes only clowns that are bound to a project. A chat that another window made a clown has its row, and the
+  // list brings the rest of it.
+  const lost = fresh.filter(record => record.project && !get(record.id) && !everyClown().some(({clown}) => clown === record.id)
+    && !chatOfRecord(record));
   if (!lost.length) return;
   // No state: only the name of a step for Undo, as after a clown of the user.
   operation('New clown');
@@ -262,9 +265,9 @@ function lookPicker(agent) {
       };
     }};
 }
-/** parent: the project of the clown, or the top level. */
-function createClown(parent = state.root) {
-  const isAbove = parent === state.root;
+/** project: the project to which New Clown of it binds the clown. */
+function createClown(project) {
+  const isAbove = !project;
   let isWaiting = false;
   const agents = clownAgents.list(),last = startOf(state.selected);
   const first = agents.find(({id}) => id === last.harness) ?? agents[0];
@@ -273,7 +276,7 @@ function createClown(parent = state.root) {
   const away = isAbove ? clownsAway() : [];
   const awayRows = away.map(({record,clown},n) => `<div class="clown-away">${chatIcon({clown,harness:record.agent,appearance:record.icon ? record : faceOfBuiltIn(clown,record.agent)})}
     <span class="lines"><span>${esc(record.name)}</span><small>${esc(clown.about)}</small></span><button type="button" class="clown-button" data-away="${n}" value="back">Bring Back</button></div>`).join('');
-  showDialog(creationLabel('New clown',parent),`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
+  showDialog(creationLabel('New clown',project ?? state.root),`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
     ${picker.html}
     <div class="clown-agents" role="radiogroup" aria-label="Agent">${agents.map(({id,name}) => `<label><input type="radio" name="clown-agent" value="${id}" ${id === agent ? 'checked' : ''}>
       ${harnessIcon(id)}<span>${esc(name)}</span></label>`).join('')}</div>
@@ -290,11 +293,11 @@ function createClown(parent = state.root) {
     isWaiting = true;
     try {
       const record = await clowns.create({name,agent,...look,...(task && {task}),...(model && {model}),...(level && {level}),
-        ...(!isAbove && {project:coreIdOf(parent.id),works_in:folderForClown(parent)})});
+        ...(!isAbove && {project:coreIdOf(project.id),works_in:folderForClown(project)})});
       dialog.close();
       operation('New clown');
       delete state.root.clownsFolded;
-      const clown = addClown(record,parent);
+      const clown = addClown(record);
       selectTopic(clown);
       // An agent keeps no session without a message, so a clown without a task says who it is.
       inChat(clown,demo => demo.begin(task || FIRST_WORDS));
@@ -320,8 +323,8 @@ function createClown(parent = state.root) {
   picker.connect();
 }
 /**
- * The chat of an agent becomes the chat of this clown. Its agent, its session and its history stay, and it leaves its
- * project. Circus Core tells the agent that it is a clown with the next message.
+ * The chat of an agent becomes the chat of this clown. Its agent, its session and its history stay. Circus Core tells the
+ * agent that it is a clown with the next message.
  */
 function becomeClown(item, record) {
   delete item.hidden;
@@ -332,8 +335,9 @@ function becomeClown(item, record) {
 /** The user keeps the agent of a chat as a clown. */
 function makeClown(item) {
   const picker = lookPicker(item.harness);
-  // What was closed to other agents stays closed outside its project.
-  const isPrivate = ancestors(item).some(place => place.private);
+  // The chat leaves its project, and the clown is bound to it. What was closed to other agents stays closed without it.
+  const isPrivate = ancestors(item).some(place => place.private),project = projectOf(item);
+  const isBound = project !== state.root && !machineOf(project) && clowns.hasProjects();
   let isWaiting = false;
   showDialog('Make clown',`<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80" value="${esc(item.name)}"></label>
     ${picker.html}
@@ -348,7 +352,8 @@ function makeClown(item) {
     isWaiting = true;
     try {
       const record = await clowns.create({name,agent:item.harness,...picker.get(),works_in:folder,...(session && {session}),
-        ...(model && {model}),...(level && {level}),...(isPrivate && {private:true})});
+        ...(model && {model}),...(level && {level}),...(isPrivate && {private:true}),
+        ...(isBound && {project:coreIdOf(project.id)})});
       dialog.close();
       operation('Make clown');
       delete state.root.clownsFolded;
@@ -382,7 +387,7 @@ const makeClownRow = item => {
 const folderForClown = project => project.path || automaticFolder(project);
 /** The row in the menu of a project. */
 const newClownRow = project => clowns?.hasProjects() && !project.parked ? [{name:'New Clown',icon:actionIcon('clown'),off:!!machineOf(project) || !clownAgents.list().length,
-  title:machineOf(project) ? 'A clown works only on this computer' : 'An agent that stays in this project and can work by a schedule',run:() => createClown(project)}] : [];
+  title:machineOf(project) ? 'A clown works only on this computer' : 'A clown that works in this project, by a schedule too',run:() => createClown(project)}] : [];
 function recolorClown(item) {
   const next = clownFaces.deal(2).find(({color}) => color !== item.appearance?.color);
   showClownLook(item.clown,clownFaces.appearanceOf(item.harness,next));

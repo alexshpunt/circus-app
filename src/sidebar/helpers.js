@@ -17,7 +17,14 @@ function originsOf(chat) {
   }
   return origins;
 }
-const projectOf = chat => ancestors(chat).findLast(place => place.type !== 'topic');
+const rowProjectOf = chat => ancestors(chat).findLast(place => place.type !== 'topic');
+/** The project in which a chat works. A clown stands apart from the projects and works in the one to which it is bound. */
+const projectOf = chat => boundProjectOf(chat) ?? rowProjectOf(chat);
+/** The project of a chat and those around it, the nearest one first. */
+function projectsAround(chat) {
+  const project = projectOf(chat);
+  return [project,...ancestors(project).reverse()].filter(place => place.type === 'group');
+}
 // The chats of a project with their helpers, without the projects inside it.
 const chatsOf = place => place.children.filter(child => child.type === 'topic').flatMap(chat => [chat,...chatsOf(chat)]);
 // A helper leaves its owner while only one of them is in the archive.

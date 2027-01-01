@@ -296,7 +296,7 @@ const scenarios = {
     assert.equal(await tree.locator('.row.topic',{hasText:'Pip'}).count(),1);
     assert.equal(await tree.locator('#list .row.topic',{hasText:'Count the mugs'}).count(),0);
 
-    // A chat of a project leaves it. What was closed in a private project stays closed outside of it.
+    // A chat of a project leaves it, and the clown is bound to it. What was closed in a private project stays closed.
     const pip = (await hc('ls')).terminals.find(({turn}) => turn > 0).address;
     const garden = tree.locator('.row.group',{hasText:'Garden'});
     await tree.getByTitle('New project',{exact:true}).click();
@@ -314,13 +314,26 @@ const scenarios = {
     await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
     const bob = panel.locator('.row.topic',{hasText:'Bob'});
     await bob.waitFor();
-    assert.equal(await bob.locator('.of').count(),0,'it is not in Garden any more');
+    assert.equal(await bob.locator('.of').innerText(),'Garden');
     assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list, and Garden is empty');
     await reload();
     await bob.waitFor();
+    const isClosedToPip = async () => {
+      const found = JSON.stringify(await hcIn(pip,'history','search','mugs'));
+      assert.ok(found.includes('Pip') && !found.includes('Bob'),'the chat from the private project stays closed: ' + found);
+    };
+    await isClosedToPip();
+
+    await garden.click({button:'right'});
+    await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
+    await tree.locator('.confirm').getByRole('button',{name:'Delete',exact:true}).click();
+    await garden.waitFor({state:'detached'});
+    await bob.waitFor();
+    assert.equal(await bob.locator('.of').count(),0,'the clown stays and is bound to no project');
+    await reload();
+    await bob.waitFor();
     assert.equal(await bob.locator('.of').count(),0);
-    const found = JSON.stringify(await hcIn(pip,'history','search','mugs'));
-    assert.ok(found.includes('Pip') && !found.includes('Bob'),'the chat from the private project stays closed: ' + found);
+    await isClosedToPip();
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-make-clown.png'});
   },
 

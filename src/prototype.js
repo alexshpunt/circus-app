@@ -813,9 +813,8 @@ if(panels&&(cfg.synthetic||real)){
     },
     chat(){
       const item=window.frameElement?.topic;
-      const around=[];
-      for(let place=item?.parent;place;place=place.parent)if(place.type==='group')around.push({name:place.name,isPrivate:!!place.private,
-        id:samples?place.name:(window.demo.projects?.sharedId(place.id)??place.id)});
+      const around=(item?window.demo.projects?.around(item)??[]:[]).map(place=>({name:place.name,isPrivate:!!place.private,
+        id:samples?place.name:(window.demo.projects.sharedId(place.id)??place.id)}));
       const owner=item&&window.demo.projects?.ownerOf();
       return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
@@ -835,11 +834,7 @@ if(panels&&(cfg.synthetic||real)){
   const projects=()=>window.demo.projects,machineOf=()=>host.agents.machineOf(st.machine),item=()=>window.frameElement?.topic;
   // A sample chat has no session, and a sample project no ID, so their names stand for them.
   const coreId=place=>samples?place.name:projects()?.sharedId(place.id)??place.id;
-  const around=()=>{
-    const found=[];
-    for(let place=item()?.parent;place;place=place.parent)if(place.type==='group')found.push(place);
-    return found;
-  };
+  const around=()=>item()?projects()?.around(item())??[]:[];
   // A private project makes all projects inside it private.
   const isPrivate=place=>!!place&&(!!place.private||isPrivate(place.parent));
   const describe=place=>({id:coreId(place),name:place.name,icon:projects()?.iconOf(place)??composerIcon('folder'),isPrivate:isPrivate(place)});

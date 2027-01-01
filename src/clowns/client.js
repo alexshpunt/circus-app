@@ -1,18 +1,17 @@
 // Keeps the records of the clowns in Circus Core and their rows in the list equal. A clown is a record with an ordinary chat.
 //
-// The row tells its name, its session, its model, its project and whether it is in the archive, because only the windows change them. The
+// The row tells its name, its session, its model and whether it is in the archive, because only the windows change them. The
 // look has two sides: the user changes it in a window, and the clown draws an icon for itself through Circus Core.
 
-const OWN = ['name','agent','session','model','level','archived','project','former'],LOOK = ['icon','color'];
+const OWN = ['name','agent','session','model','level','archived','former'],LOOK = ['icon','color'];
 const PATH = '/clowns';
 const asText = value => Array.isArray(value) ? value.map(({agent,session}) => agent+' '+session).join('\n') : value ?? null;
 const isOther = (row, record, key) => asText(row[key]) !== asText(record[key]);
 
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
- * rows(): the clowns of this window: [{id, name, agent, session, former, model, level, archived, project, icon, color}], id: that of the record.
+ * rows(): the clowns of this window: [{id, name, agent, session, former, model, level, archived, icon, color}], id: that of the record.
  *   former: the sessions of the agents before this one, the oldest first: [{agent, session}].
- *   project: its row in Circus Core, or undefined above the projects.
  * show(id, {icon, color}): the clown has another look now.
  * isChosen(icon): the user took this icon, so the clown must not change it.
  * deleted: {read(), write(ids)}: the clowns that the user deleted and that Circus Core still has, also for the next window.
@@ -86,10 +85,8 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       showLook(record);
       row = {...row,icon:record.icon,color:record.color};
     }
-    // A row does not know its session and its model before its chat starts. A clown that left its project never goes
-    // back, so a row that still stands there is an old one.
-    const isGone = key => key === 'project' && record.project === null;
-    const own = OWN.filter(key => row[key] !== undefined && key in record && !isGone(key) && !isOutdated(row,key) && isOther(row,record,key));
+    // A row does not know its session and its model before its chat starts.
+    const own = OWN.filter(key => row[key] !== undefined && key in record && !isOutdated(row,key) && isOther(row,record,key));
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
     return 'icon' in changes ? {...changes,chosen:!!row.icon && isChosen(row.icon)} : changes;
   }
@@ -148,10 +145,18 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       if (error.status) fault('The clown was not deleted:',error);
     }
   }
-  return {read,tell,expire,remove,isHere:() => isHere,
+  /** The project goes, so no clown stays bound to it. */
+  function unbind(project, isPrivate) {
+    for (const record of records.values()) {
+      if (record.project !== project) continue;
+      store(record.id,now => now.project === project ? {project:null,...(isPrivate && {private:true})} : {})
+        .catch(error => fault('The clown was not unbound:',error));
+    }
+  }
+  return {read,tell,expire,remove,unbind,isHere:() => isHere,
     /** Whether the user can make a clown. Before the first answer nothing speaks against it. */
     canCreate:() => !isOld,
-    /** Whether a clown can be in a project. An older Circus Core knows only clowns above them. */
+    /** Whether a clown can be bound to a project. An older Circus Core knows no binding. */
     hasProjects:() => !isOld && [...records.values()].every(record => 'project' in record),
     records:() => [...records.values()].filter(({id}) => !doomed.has(id)),
     /** Makes the clown that comes with Circus under this key, or gives the one that is there. Nothing with a Circus Core from before these clowns. */
