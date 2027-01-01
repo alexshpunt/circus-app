@@ -337,7 +337,7 @@ function makeClown(item) {
   const picker = lookPicker(item.harness);
   // The chat leaves its project, and the clown is bound to it. What was closed to other agents stays closed without it.
   const isPrivate = ancestors(item).some(place => place.private),project = projectOf(item);
-  const isBound = project !== state.root && !machineOf(project) && clowns.hasProjects();
+  const isBound = project !== state.root && !isFarProject(project) && clowns.hasProjects();
   let isWaiting = false;
   showDialog('Make clown',`<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80" value="${esc(item.name)}"></label>
     ${picker.html}
@@ -384,10 +384,12 @@ const makeClownRow = item => {
   return [{name:'Make Clown',icon:actionIcon('clown'),off:isFar || !!busyWith(item) || !!item.launching || !!shell.agents && !session,
     title:isFar ? 'A clown works only on this computer' : 'Keep this agent as a clown, with its chat',run:() => makeClown(item)}];
 }
+/** The list names the machine of a project, also this computer, which only the window knows. */
+const isFarProject = project => !!(shell.agents ? shell.agents.machineOf(machineOf(project)) : machineOf(project));
 const folderForClown = project => project.path || automaticFolder(project);
 /** The row in the menu of a project. */
-const newClownRow = project => clowns?.hasProjects() && !project.parked ? [{name:'New Clown',icon:actionIcon('clown'),off:!!machineOf(project) || !clownAgents.list().length,
-  title:machineOf(project) ? 'A clown works only on this computer' : 'A clown that works in this project, by a schedule too',run:() => createClown(project)}] : [];
+const newClownRow = project => clowns?.hasProjects() && !project.parked ? [{name:'New Clown',icon:actionIcon('clown'),off:isFarProject(project) || !clownAgents.list().length,
+  title:isFarProject(project) ? 'A clown works only on this computer' : 'A clown that works in this project, by a schedule too',run:() => createClown(project)}] : [];
 function recolorClown(item) {
   const next = clownFaces.deal(2).find(({color}) => color !== item.appearance?.color);
   showClownLook(item.clown,clownFaces.appearanceOf(item.harness,next));
