@@ -232,8 +232,8 @@ async function startApp(browser, settings, other) {
         await app.locator('#input').fill(text);
         await app.locator('#input').press('Enter');
       },
-      /** Waits for an answer with this text. */
-      answered:text => app.locator('#chat .reply',{hasText:text}).waitFor(),
+      /** Waits for an answer with this text, in the same case: a reminder of `circus work` has the words "circus work done". */
+      answered:text => app.locator('#chat .reply',{hasText:new RegExp(RegExp.escape(text))}).waitFor(),
       /**
        * The messages and the answers in their order, without notices, reminders of `circus work` and changes of the system prompt.
        * An extension that starts later than the agent changes the prompt, and that can be at any time.
