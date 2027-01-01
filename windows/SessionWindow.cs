@@ -269,6 +269,9 @@ internal sealed class SessionWindow : WindowFrame
             });
     }
 
+    /// <summary>Only the losses shown in this window can be confirmed there.</summary>
+    public string[]? UpdateLosses { get; set; }
+
     /// <summary>What a restart of the app would lose in this window, one line each. Null when the page does not answer.</summary>
     public async Task<string[]?> FindLosses()
     {

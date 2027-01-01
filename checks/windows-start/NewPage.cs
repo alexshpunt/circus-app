@@ -24,7 +24,20 @@ internal static partial class Check
         await Task.Delay(Quiet);
         if (!await IsTrue(port, $"{PageName} === 'first' && window.isSameWindow")) throw new InvalidOperationException("The window loaded the new page without a press.");
 
-        await Evaluate(port, "runner.updates.install()");
+        // A failed check is not a loss. Even a confirmed update must wait for an answer.
+        await Evaluate(port, "window.checkDrafts = window.restartLosses; window.restartLosses = () => ['Draft A']; runner.updates.install()");
+        await WaitFor(port, "runner.updates.state().losses?.[0] === 'Draft A'");
+        const string Dialog = "document.querySelector('.window').shadowRoot.querySelector('dialog[open]')";
+        const string Confirm = Dialog + ".querySelector('.actions button:last-child').click()";
+        await Evaluate(port, "window.restartLosses = () => ['Draft B']; " + Confirm);
+        await WaitFor(port, "runner.updates.state().losses?.[0] === 'Draft B'");
+        await Evaluate(port, "window.checks = 0; window.restartLosses = () => { window.checks++; return null }; " + Confirm);
+        await WaitFor(port, "window.checks === 2 && runner.updates.state().deferred && !runner.updates.state().restarting");
+        if (!await IsTrue(port, $"window.isSameWindow && runner.updates.state().ready && !{Dialog}"))
+            throw new InvalidOperationException("The update did not wait for another press.");
+
+        // One missed answer needs no extra press.
+        await Evaluate(port, "window.restartLosses = () => { window.restartLosses = window.checkDrafts; return null }; runner.updates.install()");
         await WaitFor(port, $"{PageName} === 'second' && !!runner.updates.state() && !runner.updates.state().ready");
     }
 

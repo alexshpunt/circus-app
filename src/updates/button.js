@@ -17,6 +17,8 @@ module.exports = function createUpdateButton({caption,root,updates,resized,focus
   const dialog = document.createElement('dialog');
   dialog.setAttribute('aria-labelledby','heading');
   dialog.onclose = () => {
+    // A changed list can open the same dialog before the previous close event arrives.
+    if (dialog.open) return;
     if (updates.state().losses) updates.keepRunning();
     // The browser returns the focus to a chat, but not to the button of the caption, which is disabled at this moment.
     if (dialog.ownerDocument.activeElement.tagName !== 'IFRAME') focusChat();
