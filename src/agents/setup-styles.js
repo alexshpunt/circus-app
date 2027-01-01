@@ -45,7 +45,6 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-question input:focus {outline:2px solid var(--row-focus);outline-offset:-1px}
 .setup-question small {color:var(--muted);font:var(--font-body)}
 .setup-dialog.setup-dialog {box-sizing:border-box;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:12px;border:0;background:none;color:var(--text);font:var(--font-body);container-type:size;overflow:hidden}
-.setup-dialog::backdrop {background:#3624091c}
 .setup-dialog[open] {display:flex;flex-direction:column;align-items:center;justify-content:center}
 /* The free space below is as high as the log and gives it its place, so the title and the rows stay. */
 .setup-dialog>* {--log:clamp(88px,26cqh,176px)}

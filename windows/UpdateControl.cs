@@ -54,21 +54,44 @@ internal sealed class UpdateControl : IDisposable
             return;
         }
 
-        var losses = message.GetProperty("confirmed").GetBoolean() ? [] : await FindLosses();
-        if (losses.Length > 0) window.Post(new { type = "update_losses", losses });
+        var confirmed = message.GetProperty("confirmed").GetBoolean() ? window.UpdateLosses : null;
+        window.UpdateLosses = null;
+        var losses = await FindLosses();
+        if (losses == null)
+        {
+            window.Post(updates.StateWith(preview.NextCommit, "Circus could not check all windows. Try Update again."));
+            return;
+        }
+        if (updates.IsReady && Installer.AnotherCopyRuns())
+        {
+            window.Post(updates.StateWith(preview.NextCommit, "Close the other copy of Circus and try Update again."));
+            return;
+        }
+        if (losses.Length > 0 && (confirmed == null || !losses.SequenceEqual(confirmed)))
+        {
+            window.UpdateLosses = losses;
+            window.Post(new { type = "update_losses", losses });
+        }
         else if (updates.IsReady) await Restart();
         // A new page alone needs no restart. The windows load it and get the state again.
         else preview.ShowNext();
     }
 
-    async Task<string[]> FindLosses()
+    async Task<string[]?> FindLosses()
     {
-        var losses = new List<string>();
-        foreach (var window in findWindows().ToArray())
-            losses.AddRange(await window.FindLosses() ?? [$"The window “{window.Text}” does not answer, so its drafts can be lost."]);
-        if (updates.IsReady && Installer.AnotherCopyRuns())
-            losses.Add("The update is not installed, because another copy of Circus is open. Close that copy first.");
-        return [.. losses];
+        // A window can still be loading. Check all of them again together, since the update affects them all.
+        var losses = await CheckWindows();
+        if (losses != null) return losses;
+        await Task.Delay(250);
+        return await CheckWindows();
+    }
+
+    async Task<string[]?> CheckWindows()
+    {
+        var windows = findWindows().ToArray();
+        var answers = await Task.WhenAll(windows.Select(window => window.FindLosses()));
+        if (!windows.SequenceEqual(findWindows()) || answers.Any(answer => answer == null)) return null;
+        return answers.SelectMany(answer => answer!).ToArray();
     }
 
     async Task Restart()

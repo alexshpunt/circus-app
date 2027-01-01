@@ -1,7 +1,7 @@
 // Where the updates come from. The Windows app gives them. Without it the chats of a page share a sample that finds
 // one update, so that the prototype shows every step.
 const SAMPLE_STEP_MS = 900;
-const SAMPLE_LOSS = 'Codex in “Website” stops in the middle of its work.';
+const SAMPLE_LOSS = 'The draft in “Website” is lost, including logo.svg.';
 
 function createSample() {
   let installed = {version:'0.1.412',commit:'1c2a5170b9d4'},ready = null;

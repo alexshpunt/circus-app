@@ -11,10 +11,17 @@ if (process.argv.includes('--check')) {
   if (/inset 0 1px [3-9]px|var\(--sunken-edge\),\s*0 0 0/.test(html)) throw new Error('Use only --sunken-edge of kit.css for a recess.');
   // One cross: another drawing or a letter in its place is refused.
   if (/>\s*[×✕✖]\s*<|content:\s*["'][×✕✖]|m0-[89]-[89] [89]|M6 6l12 12/.test(html.replaceAll('M4 4l8 8m0-8-8 8', ''))) throw new Error('Take the cross from src/cross.js.');
-  // One way to open a dialog, so that a press outside closes each of them.
-  const other = readdirSync(new URL('.', import.meta.url), {recursive: true}).filter(file => /\.(?:js|html)$/.test(file)
-    && !/(?:^|[\\/])vendor[\\/]/.test(file) && file !== 'modal.js' && read(file).includes('.showModal('));
-  if (other.length) throw new Error(`Open a dialog with src/modal.js, not with showModal(): ${other.join(', ')}`);
+  // Every modal has the same backdrop and the same behavior on a press outside.
+  for (const file of readdirSync(new URL('.', import.meta.url), {recursive: true})) {
+    if (!/\.(?:js|html|css)$/.test(file) || /(?:^|[\\/])vendor[\\/]/.test(file)) continue;
+    const source = read(file);
+    if (file !== 'modal.js' && source.includes('.showModal(')) {
+      throw new Error('Open a dialog with src/modal.js, not with showModal(): ' + file);
+    }
+    if (file !== 'dialog-styles.js' && source.includes('::backdrop')) {
+      throw new Error('Use the shared backdrop from src/dialog-styles.js: ' + file);
+    }
+  }
 } else {
   writeFileSync(output, html);
   // The Windows apps show these pages until the watcher gives the current one, see windows/Edition.cs.

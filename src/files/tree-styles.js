@@ -29,7 +29,7 @@ module.exports = `
 .tree-row[aria-current]:not([aria-selected=true])::before {content:'';position:absolute;inset:6px auto 6px 0;width:3px;border-radius:2px;background:var(--panel-accent)}
 .tree-row:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
 .tree-row bdi {overflow:hidden;text-overflow:ellipsis}
-.tree-row>.ico,.tree-row>.ico svg,.file-sign svg {display:block;flex:none;width:var(--icon-size);height:var(--icon-size)}
+.tree-row>:is(.ico,.color-icon),.tree-row>.ico svg,.file-sign svg {display:block;flex:none;width:var(--icon-size);height:var(--icon-size)}
 .file-sign {flex:none}
 .file-sign:not(.okc,.errc) {color:var(--muted)}
 .file-sign svg {fill:none;stroke:currentColor;stroke-width:1.300;stroke-linecap:round;stroke-linejoin:round}

@@ -94,9 +94,25 @@ async function checkApp(browser) {
   assert.match(await button(page).getAttribute('title'),/new interface.*agents work on/i);
   await button(page).click();
   assert.equal(await button(page).innerText(),'Updating…');
+  const error = 'Circus could not check all windows. Try Update again.';
+  await tell({ready:{version:'',commit:'cccccccccccc',isPage:true},deferred:true,error});
+  await app.locator('#toast',{hasText:error}).waitFor();
+  assert.equal(await dialog.count(),0);
+  assert.equal(await settings.getByRole('alert').innerText(),error);
+  assert.equal(await button(page).isEnabled(),true);
+  await button(page).press('Enter');
   await refuse(['Files are lost']);
   assert.match(await dialog.innerText(),/Update Circus now\?/);
   assert.doesNotMatch(await dialog.innerText(),/restart/i);
+  // A new warning can arrive before the first dialog gets its close event.
+  await dialog.evaluate(async element => {
+    const closed = new Promise(done => element.addEventListener('close',() => done(),{once:true}));
+    element.querySelector('.actions button:last-child').click();
+    await fromApp({type:'update_losses',losses:['A different draft']});
+    await closed;
+  });
+  assert.deepEqual(await page.evaluate(() => runner.updates.state().losses),['A different draft']);
+  assert.equal(await dialog.locator('li').innerText(),'A different draft');
   await dialog.getByRole('button',{name:'Update'}).click();
   assert.deepEqual((await asked()).at(-1),{do:'install',confirmed:true});
   await page.close();
@@ -120,6 +136,7 @@ async function checkSample(browser, width) {
   assert.equal(await button(page).innerText(),width < 960 ? '' : 'Update');
   if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/update-${width}.png`});
   await button(page).click();
+  assert.match(await page.locator('dialog[open] li').innerText(),/Website.*logo\.svg/);
   if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/update-${width}-losses.png`});
   await page.locator('dialog[open]').getByRole('button',{name:'Restart'}).click();
   await button(page).waitFor({state:'hidden'});

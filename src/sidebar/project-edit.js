@@ -89,7 +89,7 @@ function changeProjectColor(project) {
       project.appearance = {...projectAppearance(project),custom:true,color};
       // The color changes with each move in the picker. To draw the whole list each time would be slow.
       const card = tree.querySelector(`.row[data-id="${project.id}"]`)?.closest('.project');
-      card?.style.setProperty('--surface',projectSurface({color}));
+      card?.style.setProperty('--local-tint',colorValue(color));
     }});
   const box = openPiece(project,{label:'Change color',content:choice.element,undo:putBack(project)});
   box.querySelector('input:checked,.custom-color.chosen').focus();

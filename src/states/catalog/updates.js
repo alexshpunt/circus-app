@@ -18,7 +18,16 @@ const asks = (name, ready, losses) => update(name,{ready},async ({press,host,see
   host.fromApp({type:'update_losses',losses});
   await see('dialog[open]');
 });
-const LOSSES = ['Codex in “Bathroom tiles” stops in the middle of its work.','The terminal “npm run watch” in “Payment retries” ends.','A message that you did not send in “Budget” gets lost.'];
+const LOSSES = [
+  'The draft in “Bathroom tiles” is lost, including tile.png.',
+  'The message being sent in “Payment retries” loses its attachments.',
+  'The draft in “Budget” is lost, including invoice.pdf.'
+];
+const deferred = (name,error) => update(name,{ready:NEXT},async stage => {
+  await stage.press('#updateButton');
+  tell(stage,{ready:NEXT,deferred:true,error});
+  await stage.hold(['#toast',error]);
+});
 /** Circus Core did not update. */
 const coreFails = (name, problem, last) => ({name,async open(stage) {
   stage.host.fromApp({type:'agents',message:{op:'core_update',problem}});
@@ -41,8 +50,10 @@ module.exports = {place:'Updates',states:[
     await press('#updateButton');
     await see(['button','Updating…']);
   }),
-  asks('Restart stops the work of an agent',NEXT,LOSSES.slice(0,1)),
-  asks('Restart stops many things',NEXT,[...LOSSES,...LOSSES.map(loss => loss.replace(/“[^”]*”$/,'“Another chat”'))]),
+  deferred('A window did not answer','Circus could not check all windows. Try Update again.'),
+  deferred('Another copy is open','Close the other copy of Circus and try Update again.'),
+  asks('Restart loses a draft',NEXT,LOSSES.slice(0,1)),
+  asks('Restart loses several drafts',NEXT,[...LOSSES,...LOSSES.map(loss => loss.replace(/“[^”]*”/,'“Another chat”'))]),
   asks('New interface loses a message',NEW_PAGE,LOSSES.slice(2)),
   update('New version in a narrow window',{ready:NEXT},({see}) => see('#updateButton'),{width:420}),
   settings('Circus is up to date',{}),

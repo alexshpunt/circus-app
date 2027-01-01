@@ -255,8 +255,8 @@ async function savedWithTag(page) {
   await page.evaluate(() => playApp({op:'join'}));
   const {app,tree,row} = sidebarOf(page);
   await page.evaluate(() => runner.openStored(document.querySelector('iframe').contentWindow,
-    {title:'<hc from="t5 owner">Paint the shop',real:{session:'Painter'},state:{harness:'pi',folder:'~'}}));
-  await tree.locator('.row.topic.current',{hasText:'<hc from="t5 owner">Paint the shop'}).waitFor();
+    {title:'<circus from="t5 owner">Paint the shop',real:{session:'Painter'},state:{harness:'pi',folder:'~'}}));
+  await tree.locator('.row.topic.current',{hasText:'<circus from="t5 owner">Paint the shop'}).waitFor();
   await page.addInitScript(playAgent);
   await reloadNative(page);
   await row('Paint the shop').waitFor();
