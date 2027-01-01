@@ -622,7 +622,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
 
   // The user did not write it, so it stands in the chat as a message of another agent does.
   function tell(from, text) {
-    const message = `<hc from="${from}">${text}</hc>`;
+    const message = `<circus from="${from}">${text}</circus>`;
     return send(message,{told:readAgentMessages(message)});
   }
   // After a failure of the model. Until the agent has the request, the failed turn works. After that a new turn does.

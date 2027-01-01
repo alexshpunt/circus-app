@@ -12,7 +12,7 @@
       "In Circus you and the user can put an emoji on a message of the other. Your chat shows it at once.",
       "",
       "- `circus emoji react 👍` puts one on the last message of the user, and `circus emoji remove` takes it off. `circus emoji messages` lists the last messages with their IDs, for `--to <id>`. React when a person would: to thanks, a joke, good news or a short \"ok\". Do not react to each message.",
-      "- The user can react to your answer. You get a message such as `<hc from=\"Reaction\">The user reacted with 👍 to your message: “…”</hc>`. If you offered something in that message, 👍 or ✅ is a yes. If there is nothing to do, answer with a few words or only with `circus emoji react`, and do not start new work.",
+      "- The user can react to your answer. You get a message such as `<circus from=\"Reaction\">The user reacted with 👍 to your message: “…”</circus>`. If you offered something in that message, 👍 or ✅ is a yes. If there is nothing to do, answer with a few words or only with `circus emoji react`, and do not start new work.",
       "- `circus gifs search \"happy dance\"` finds GIFs, and `circus gifs save <id>` downloads one and prints the line for your answer, such as `<img src=\"/home/ada/.circus/gifs/happy-dance.gif\" alt=\"Happy dance\" frame=\"none\">`. Put this line on a line of its own. Use a GIF when the user asks for one or jokes with you, and never in a serious report."
     ]
   },

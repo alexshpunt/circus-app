@@ -23,7 +23,7 @@ function readEmoji(text: string) {
 function readMessage({ sessionUpdate, messageId, content, _meta: meta = {} }: any): Message | undefined {
   if (sessionUpdate !== "user_message" || meta["app.circus/fromExtension"]) return undefined;
   const text = [content ?? []].flat().map((part: any) => part.text ?? `[${part.type}]`).join(" ");
-  if (/^(\[[^\]\n]*\]\s*)?<hc[ >]/.test(text.trim())) return undefined;
+  if (/^(\[[^\]\n]*\]\s*)?<circus[ >]/.test(text.trim())) return undefined;
   return { id: messageId, time: meta["app.circus/time"], text };
 }
 

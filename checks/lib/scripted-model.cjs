@@ -3,7 +3,7 @@ const {createServer} = require('node:http');
 const {once} = require('node:events');
 const {json} = require('node:stream/consumers');
 
-const REMINDER = '<hc from="Work">';
+const REMINDER = '<circus from="Work">';
 const textOf = content => typeof content === 'string' ? content : content.map(part => part.text ?? (part.image_url ? '[picture]' : '')).join('');
 
 /**

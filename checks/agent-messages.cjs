@@ -19,13 +19,13 @@ function playAgent() {
   const call = (id,minute) => ({sessionUpdate:'tool_call_update',toolCallId:id,title:'npm test',kind:'execute',status:'completed',...at(minute)});
   const histories = {
     Backend:[user('u1',0,'Fix the retries'),call('c1',1),
-      user('u2',2,'<hc>t8 hit an error: no credit.</hc>'),call('c2',3),reply('a1',4,'I wait for the tests.'),
-      user('u3',5,'<hc>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```\n\nSee: circus read t7</hc>'),reply('a2',6,'Fixed.')],
-    'Retry tests':[user('u1',1,'<hc from="t5 owner">Write tests for the retries.</hc>'),reply('a1',4,'They pass.')]
+      user('u2',2,'<circus>t8 hit an error: no credit.</circus>'),call('c2',3),reply('a1',4,'I wait for the tests.'),
+      user('u3',5,'<circus>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```\n\nSee: circus read t7</circus>'),reply('a2',6,'Fixed.')],
+    'Retry tests':[user('u1',1,'<circus from="t5 owner">Write tests for the retries.</circus>'),reply('a1',4,'They pass.')]
   };
   const chats = {t5:'Backend',t7:'Retry tests'};
   // The host names a helper after its first message until the agent gives it a title.
-  const titleOf = session => session === 'Retry tests' ? '<hc from="t5 owner">Retry tests' : session;
+  const titleOf = session => session === 'Retry tests' ? '<circus from="t5 owner">Retry tests' : session;
   window.asked = [];
   const line = (session,message,direction = 'from_agent') =>
     send({op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction,message}});
@@ -94,7 +94,7 @@ async function theOwner(page) {
 
   // A message to the agent at work goes to its steps at once. The core sends it as a request, which the page hears first.
   await page.evaluate(() => {
-    const content = [{type:'text',text:'<hc from="t7 x">One more thing</hc>'}];
+    const content = [{type:'text',text:'<circus from="t7 x">One more thing</circus>'}];
     tell('Backend',{sessionUpdate:'user_message',messageId:'u4',content:[{type:'text',text:'Go on'}]});
     tell('Backend',{sessionUpdate:'state_update',state:'running'});
     ask('Backend',{id:'circus-terminal/1',method:'session/prompt',params:{sessionId:'Backend',prompt:content,_meta:{'app.circus/delivery':'steer','app.circus/fromCore':true}}});

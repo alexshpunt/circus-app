@@ -1,15 +1,14 @@
 // Circus Core types the messages of other agents into the agent, so they come as messages of the user. A tag marks
-// them: `<hc from="t7 reviewer">text</hc>` is from an agent or a script, and `<hc>t7 is done. …</hc>` is a note of the
-// core about a helper.
+// them: `<circus from="t7 reviewer">text</circus>` is from an agent or a script, and `<circus>t7 is done. …</circus>`
+// is a note of the core about a helper.
 
 /** The address of a terminal: t7, or vps/t7 on another machine. */
 const ADDRESS = /^(?:[^\s/"<>]+\/)?t[0-9a-z]+$/;
 // An extension of the agent can put the time before the message.
 const STAMP = /^\[\d{4}-\d\d-\d\d[^\]\n]*\]\s*/;
-const TAG = /^<hc(?: from="([^"]*)")?[^>]*>([^]*)<\/hc>$/;
+const TAG = /^<circus(?: from="([^"]*)")?[^>]*>([^]*)<\/circus>$/;
 // The command that the core offers the agent. The user has the button for it.
-/** Messages from before 2027 have the former name of the command, `hc`. */
-const COMMAND = /\s*(?:See|Read): (?:circus|hc) read \S+$/;
+const COMMAND = /\s*(?:See|Read): circus read \S+$/;
 // After a compaction the core gives the agent its task again. The first line of that message is only for the agent.
 const TASK_AGAIN = /^Your context was compacted, so Circus gives you your task again\.[^\n]*\n+/;
 // What the core says about a helper, and the word for it in the chat.
@@ -52,17 +51,23 @@ function readMarked(from, text) {
 function readAgentMessages(message) {
   const text = message.trim().replace(STAMP,'');
   // The core sends the notes that wait for the agent together.
-  const tags = text.split(/(?<=<\/hc>)\n(?=<hc[ >])/).map(part => TAG.exec(part));
+  const tags = text.split(/(?<=<\/circus>)\n(?=<circus[ >])/).map(part => TAG.exec(part));
   if (!tags.every(Boolean)) return undefined;
   return tags.map(([,from,body]) => from === undefined ? readNote(body.trim()) : readMarked(from,body.trim()));
 }
 
+/** A quote can end inside the closing tag. */
+function withoutEnd(text) {
+  const at = text.lastIndexOf('</');
+  return at >= 0 && '</circus>'.startsWith(text.slice(at)) ? text.slice(0,at) : text;
+}
+
 /** The start of such a message in a quote, which can end before the message does: {name, text}. Nothing for other text. */
 function readQuote(quote) {
-  const text = quote.replace(STAMP,''),tag = /^<hc(?: from="([^"]*)")?[^>]*>/.exec(text);
+  const text = quote.replace(STAMP,''),tag = /^<circus(?: from="([^"]*)")?[^>]*>/.exec(text);
   if (!tag) return undefined;
   const name = tag[1] === undefined ? 'Circus Core' : readSender(tag[1]).name || 'Another agent';
-  return {name,text:text.slice(tag[0].length).replace(/<\/(?:hc?>?)?$/,'').trim()};
+  return {name,text:withoutEnd(text.slice(tag[0].length)).trim()};
 }
 
 /**
@@ -70,7 +75,7 @@ function readQuote(quote) {
  * and cuts the name. Nothing if only the tag is left.
  */
 function readTitle(title) {
-  return /^<hc[ >]/.test(title?.replace(STAMP,'')) ? readQuote(title)?.text || undefined : title;
+  return /^<circus[ >]/.test(title?.replace(STAMP,'')) ? readQuote(title)?.text || undefined : title;
 }
 
 module.exports = Object.assign(readAgentMessages,{readQuote,readTitle,taskAgain,ADDRESS});

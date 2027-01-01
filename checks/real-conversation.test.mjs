@@ -223,7 +223,7 @@ test('a message during work waits until the agent takes it',() => {
 
 // Circus Core sends what other agents say as a request of its own, and the journal of an open chat has that request too.
 const fromCore = (id, value) => ({id,method:'session/prompt',params:{prompt:[text(value)],_meta:{'app.circus/delivery':'steer','app.circus/fromCore':true}}});
-const NOTE = '<hc>t7 finished its turn. Its answer:\nAll pass.\nSee: circus read t7</hc>';
+const NOTE = '<circus>t7 finished its turn. Its answer:\nAll pass.\nSee: circus read t7</circus>';
 
 test('a message of another agent that arrives during work is a step of this work',() => {
   const {conversation,page,agent,update,prompt} = chat();
@@ -231,12 +231,12 @@ test('a message of another agent that arrives during work is a step of this work
   update('user_message',{messageId:'u1',content:[text('First')]});
   update('tool_call_update',{toolCallId:'c1',title:'npm test',kind:'execute',status:'in_progress'});
   page(fromCore('circus-terminal/1',NOTE));
-  page(fromCore('circus-terminal/2','<hc from="t8 Reviewer">Look at pay.js</hc>'));
+  page(fromCore('circus-terminal/2','<circus from="t8 Reviewer">Look at pay.js</circus>'));
   assert.deepEqual(conversation.queue,[],'the user did not write it');
   // An extension of Pi can put the time before the text.
   update('user_message',{messageId:'u2',content:[text(`[2026-01-01T10:00:05Z] ${NOTE}`)]});
   agent({id:'circus-terminal/1',result:{messageId:'u2'}});
-  update('user_message',{messageId:'u3',content:[text('<hc from="t8 Reviewer">Look at pay.js</hc>')]});
+  update('user_message',{messageId:'u3',content:[text('<circus from="t8 Reviewer">Look at pay.js</circus>')]});
   agent({id:'circus-terminal/2',result:{messageId:'u3'}});
 
   assert.deepEqual(conversation.turns.map(({user,receipt}) => [user,receipt]),[['First',undefined]]);
@@ -291,7 +291,7 @@ test('a message comes back when its agent got lost before it showed the message'
 
 test('the task of a helper is never a message of the user',() => {
   const {conversation,page,agent,update} = chat();
-  const task = '<hc from="t7 Ideas">You are a helper now</hc>';
+  const task = '<circus from="t7 Ideas">You are a helper now</circus>';
   // The owner may write to its helper as the user does, so the core does not mark the request.
   page({id:'circus-terminal/1',method:'session/prompt',params:{prompt:[text(task)],_meta:{'app.circus/fromCore':false}}});
   page(resume);

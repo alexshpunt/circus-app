@@ -276,7 +276,7 @@ test('an extension tells the agent something, and the user did not write it',asy
   const {real,prompts,answers,failures} = chat({options:[MODEL]});
   await real.send('Hello');
   await real.tell('Reaction','The user reacted with 👍');
-  assert.deepEqual(prompts.at(-1),{text:'<hc from="Reaction">The user reacted with 👍</hc>',_meta:{'app.circus/fromCore':true}});
+  assert.deepEqual(prompts.at(-1),{text:'<circus from="Reaction">The user reacted with 👍</circus>',_meta:{'app.circus/fromCore':true}});
   const written = () => real.conversation.turns.map(({user}) => user).filter(Boolean);
   assert.deepEqual(written(),['Hello']);
 

@@ -35,6 +35,7 @@ module.exports = {place:'Chats of helpers',states:[
   {name:'Card of a folded helper',world:() => team(helpers(4),folded),async open({see,hover}) {await see('.crew .dot');await hover(['.crew .dot','Write the tests']);await see('.agent-tip')}},
   {name:'Very long names of helpers',world:() => team([chat('h1',LONG),chat('h2',LONG,'claude',{children:[chat('h3',LONG,'codex')]})]),open:({see}) => see('.owner')},
   {name:'Agent started a helper',world:() => ({...team([]),host:{told:told()}}),open:({see}) => see(['.fold','1 helper of Payment retries'])},
+  {name:'Helper with the start of its task as its name',about:'The host cuts the name, also inside the tag of the message.',world:() => ({...team([]),host:{told:told({title:'<circus from="t3 lead">Read the bank API</circ'})}}),async open({press,see}) {await press(['.fold','1 helper of Payment retries']);await see(row('Read the bank API'))}},
   {name:'Agent started a helper without a name',world:() => ({...team([]),host:{told:told({title:null})}}),async open({press,see}) {await press(['.fold','1 helper of Payment retries']);await see(row('New helper'))}},
   open('Helper is open'),
   {name:'Helper of a helper is open',about:'Its way leads over both owners.',world:() => ({...team([chat('h1','Read the bank API','pi',{children:[chat('h2','Read the errors','claude')]})]),selected:'h2'}),open:({see}) => see(['#chatOrigin button','Read the bank API'])},

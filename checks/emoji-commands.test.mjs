@@ -10,7 +10,7 @@ const CHAT = {agent:'pi',session:'one'};
 const user = (messageId,text,more) => ({sessionUpdate:'user_message',messageId,content:[{type:'text',text}],_meta:{'app.circus/time':'2026-12-28T10:00:00Z',...more}});
 const PARTS = {
   last:{before:'older',updates:[user('u2','Ship it'),{sessionUpdate:'agent_message',messageId:'a1',content:[{type:'text',text:'Done'}]},
-    user('x1','<hc from="t7 reviewer">Looks good</hc>'),user('x2','Approved',{'app.circus/fromExtension':'plan'})]},
+    user('x1','<circus from="t7 reviewer">Looks good</circus>'),user('x2','Approved',{'app.circus/fromExtension':'plan'})]},
   older:{before:null,updates:[user('u1','Hello\nthere')]}
 };
 

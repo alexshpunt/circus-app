@@ -477,7 +477,7 @@ const scenarios = {
       // Pi takes the message after this step.
       rest.resolve(' All is fine.');
       await app.locator('#chat').getByText('The user ended the voice conversation').first().waitFor();
-      await has('the end during the work','<hc from="Voice conversation">');
+      await has('the end during the work','<circus from="Voice conversation">');
       assert.equal(await app.locator('#chat').getByText('voice-conversation').count(),0,'the user sees the lines for the agent');
       // The chat opens again from what Pi and the agent host kept.
       const shown = await app.locator('#chat .bubble:visible').count();
