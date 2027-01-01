@@ -13,9 +13,9 @@ function creationLabel(label,parent) {
 }
 function creationActions(parent) {
   if (isClownsRow(parent)) return createClownButton();
-  return action('project',creationLabel('New project',parent))
-    + action('chat',creationLabel('New chat',parent))
-    + action('tab',creationLabel('New tab',parent));
+  return action('tab',creationLabel('New tab',parent))
+    + action('project',creationLabel('New project',parent))
+    + action('chat',creationLabel('New chat',parent));
 }
 const markerOf = item => isClownsRow(item) ? `<span class="project-icon">${actionIcon('clown')}</span>` : item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
 const rowLabel = item => markerOf(item) + text('name',item.name);
