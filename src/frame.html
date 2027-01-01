@@ -30,7 +30,7 @@
 .mainbtn { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
-  background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
+  background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: var(--main-ink); }
 .mainbtn:hover { background: var(--fill-hover); }
 .mainbtn:active { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }
 .toast { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 6px 12px; border-radius: 6px; z-index: 80; display: none; }

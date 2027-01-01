@@ -1,12 +1,13 @@
+// A theme can have shades of its own for the dark, see Paper in kit.css.
 const projectColors = {
-  Slate: 'light-dark(#66697b,#c0becf)',
-  Violet: 'light-dark(#7959b9,#bd9bf6)',
-  Blue: 'light-dark(#3e72bc,#86b7fa)',
-  Teal: 'light-dark(#208579,#6cd2bb)',
-  Olive: 'light-dark(#728037,#b4c97a)',
-  Amber: 'light-dark(#b37317,#f3c269)',
-  Coral: 'light-dark(#c45936,#fc9c7d)',
-  Rose: 'light-dark(#ba5076,#f096b0)'
+  Slate: 'light-dark(#66697b,var(--tone-slate,#c0becf))',
+  Violet: 'light-dark(#7959b9,var(--tone-violet,#bd9bf6))',
+  Blue: 'light-dark(#3e72bc,var(--tone-blue,#86b7fa))',
+  Teal: 'light-dark(#208579,var(--tone-teal,#6cd2bb))',
+  Olive: 'light-dark(#728037,var(--tone-olive,#b4c97a))',
+  Amber: 'light-dark(#b37317,var(--tone-amber,#f3c269))',
+  Coral: 'light-dark(#c45936,var(--tone-coral,#fc9c7d))',
+  Rose: 'light-dark(#ba5076,var(--tone-rose,#f096b0))'
 };
 const defaultAppearance = {icon:'Folder',color:''};
 // Projects from before the color icons: the icons had other names, and a color without a tint was only for the icon.

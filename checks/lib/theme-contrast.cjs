@@ -7,6 +7,9 @@ const reference = {
   message:13.30,success:4.97,error:5.09,focus:5.56,icon:5.04,primary:4.96
 };
 
+// Gruvbox has muted text on purpose. So in Paper Dark no text needs more than 7:1, the AAA level of WCAG.
+const required = (least,palette,mode,most = 7) => palette === 'Paper' && mode === 'Dark' ? Math.min(least,most) : least;
+
 function measure(root,mascots) {
   // Canvas resolves color-mix, light-dark, OKLCH and alpha in the same sRGB space as hex colors.
   const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
@@ -92,7 +95,8 @@ module.exports = async function checkContrast({app,pick,button}) {
           getComputedStyle(el).backgroundImage === 'none'),minimal,theme);
         assert.equal(await button('apply').evaluate(el => getComputedStyle(el).boxShadow === 'none'),minimal,theme);
         for (const [part,min] of Object.entries(reference)) {
-          if (!(ratios[part] >= min)) failures.push(theme+' '+part+': '+ratios[part]+' < '+min);
+          const least = required(min,palette,mode);
+          if (!(ratios[part] >= least)) failures.push(theme+' '+part+': '+ratios[part]+' < '+least);
         }
       }
     }
@@ -110,6 +114,7 @@ const change = (page,current) => page.evaluate(current => {
   window.dispatchEvent(new StorageEvent('storage',{key}));
 },current);
 module.exports.change = change;
+module.exports.required = required;
 
 // Each icon has one visible drawing, including after a change in another window.
 module.exports.drawings = async function drawings(locator,style,minimum = 1) {

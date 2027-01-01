@@ -87,6 +87,10 @@ module.exports = {place:'Chat',states:[
     '> A quote stands apart.','- A point\n- Another point\n  - A point in it','1. First\n2. Second','- [x] Done\n- [ ] Open','| Item | Budget |\n| --- | ---: |\n| Design | $900 |\n| Ads | $1,000 |',
     '---','```js\nexport const total = lines => lines.reduce((sum, { price }) => sum + price, 0);\n```','<details><summary>More</summary>Hidden until a press.</details>','Press <kbd>Ctrl</kbd> + <kbd>K</kbd>. This is <mark>marked</mark>.'].join('\n\n')),
   answer('Code: long block, diff and shell',['```js\n' + Array.from({length:45},(_, line) => `const line${line} = ${line};`).join('\n') + '\n```','```diff\n-  charge(order.total);\n+  charge(order.total, order.id);\n```','```sh\nnpm test -- --watch\n```'].join('\n\n')),
+  answer('Code in other languages',[
+    '```csharp\n[SerializeField] private int tries = 3;\n\n// Charges an order once.\npublic Receipt Pay(Order order) {\n  if (order.Paid) return null;\n  var client = new PaymentClient(tries);\n  return client.Send($"order-{order.Id}");\n}\n```',
+    '```python\n@app.route("/pay")\ndef pay(order: Order, tries=3):\n    print("total", order.total)\n    return None\n```',
+    '```yaml\non: push\njobs:\n  test:\n    timeout: 10 # minutes\n```','```dockerfile\nFROM node:24\nRUN npm ci\n```','```html\n<button class="main">Pay</button>\n```','```unknown\nlet it = stay "plain"\n```'].join('\n\n')),
   answer('Files in the answer: picture, code, table, page, Markdown',['![The logo](logo.svg)','![The payment](src/pay.js:3-8)','![Prices](prices.csv)','![Shop](index.html)','![Read me](README.md)'].join('\n\n')),
   answer('Sound and film in the answer','![Bell](bell.wav)\n\n![Oven](oven.mp4)',{files:{'bell.wav':tone(),'oven.mp4':new Uint8Array(400)}}),
   answer('File that is missing or too old for a view','![Plan](plans/none.md)\n\n![Archive](old.zip)\n\n[Gone](src/gone.js:3)',{files:{'old.zip':new Uint8Array([80,75,3,4])}}),

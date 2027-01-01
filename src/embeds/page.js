@@ -10,7 +10,7 @@ const START_MS = 1500; // a script that hangs does not hide its page
 const LOOK = `
   :where(html){color-scheme:light dark;--ground:#f7f2e9;fill:currentColor}
   @media (prefers-color-scheme:dark){:where(html){--ground:#282828}}
-  :where(body){margin:0;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:light-dark(#33312e,#fbf1c7)}
+  :where(body){margin:0;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:light-dark(#33312e,#ebdbb2)}
 `;
 
 /** The file of an address in a page of the answer. Such a page lies nowhere, and its addresses begin in the project. */

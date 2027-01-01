@@ -7,7 +7,7 @@ const done = require('plan/done');
 const css = done.css + `
 #plans {container-type:inline-size}
 .plan-bar {width:64px;height:5px;border-radius:3px;overflow:hidden;background:var(--quiet-fill);box-shadow:var(--quiet-edge)}
-.plan-bar i {display:block;height:100%;border-radius:3px;background:#22918b;transition:width .25s}
+.plan-bar i {display:block;height:100%;border-radius:3px;background:var(--progress);transition:width .25s}
 #plans .field-row-end>small {font-variant-numeric:tabular-nums}
 .plan-task {display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:42cqi;height:26px;margin-left:4px;padding:0 8px;color:var(--text)}
 /* The spans of a row grow, and those of this button do not. */

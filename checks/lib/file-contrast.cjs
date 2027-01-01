@@ -1,7 +1,7 @@
 // An open Markdown file has a fixed header, a transparent face and controls of its own.
 const assert = require('node:assert/strict');
 const {choices} = require('../../src/themes/model.js');
-const {change} = require('./theme-contrast.cjs');
+const {change,required} = require('./theme-contrast.cjs');
 const {appOf} = require('./app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./disk-app.cjs');
 
@@ -153,7 +153,8 @@ module.exports = async function fileContrast(page) {
       delete targets['#attach fill'];
       assert.equal(await main.locator('#attach').evaluate(el => getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     }
-    for (const [part,min] of Object.entries(targets)) {
+    for (const [part,least] of Object.entries(targets)) {
+      const min = required(least,palette,mode);
       if (!(values[part] >= min)) failures.push([style,palette,mode,part,values[part],'<',min].join(' '));
     }
   }

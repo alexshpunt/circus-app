@@ -178,8 +178,8 @@ body:not(.home,.editing) #main.reading-wide .dockwrap {
 #chat .delivery{justify-content:flex-end;margin-top:6.6px}
 #main .delivery svg{width:13.2px;height:13.2px;flex:none}
 #main .steer svg,#main #activity .steer{color:var(--accent)}
-#main .follow-up svg,#main #activity .follow-up{color:light-dark(#7244ac,#ce9ddb)}
-#main .delivered svg{color:light-dark(#287644,#83bf70)}
+#main .follow-up svg,#main #activity .follow-up{color:light-dark(#7244ac,#d3869b)}
+#main .delivered svg{color:light-dark(#287644,#8ec07c)}
 #activity .delivery{min-height:27px}
 #activity .delivery span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
