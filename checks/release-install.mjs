@@ -68,7 +68,7 @@ function stop() {
 // The .NET of this computer does not help.
 const env = {...process.env,DOTNET_ROOT:'C:\\no-dotnet'};
 function start(page) {
-  page.requests.length = 0;
+  page.requests = [];
   spawn(program,['--updates',`${page.address}/latest/download/manifest.json`],{env,detached:true,stdio:'ignore'}).unref();
 }
 const runs = async () => (await running()).length === 1;
@@ -90,7 +90,7 @@ async function checkNewInstallation(page) {
 async function checkOtherCores(page) {
   const own = targetOf(folder).core.version;
   for (const [version,isTaken] of [['0.1.1-fork.1.1',false],[own,false],['99.0.0',true]]) {
-    page.requests.length = 0;
+    page.requests = [];
     page.core = version;
     await install(page);
     assert.equal(page.requests.includes(CORE_PACKAGE),isTaken,`a release with Circus Core ${version} over ${own}`);
@@ -113,15 +113,20 @@ async function checkUpdate(page, isOlder) {
   page.latest = newest;
   if (isOlder) page.core = '99.0.0';
   start(page);
+  await until('the update is ready',UPDATE_MS,() => existsSync(`${app}.new.json`));
+  const {requests} = page;
+  // An open Circus waits for the button Update. The next start installs without it.
+  stop();
+  start(page);
   // The build before ends only after the new one showed its page.
   await until('the update is installed and runs alone',UPDATE_MS,async () => installed() === newest && await runs());
   page.core = null;
   assert.ok(!existsSync(`${app}.failed.json`),'the new build started');
-  assert.equal(page.requests.some(name => name.includes('dotnet')),old.runtime.list !== now.runtime.list,'.NET is downloaded only when it changed');
+  assert.equal(requests.some(name => name.includes('dotnet')),old.runtime.list !== now.runtime.list,'.NET is downloaded only when it changed');
   // A release from before the core was in it does not look for it.
-  assert.equal(page.requests.includes(CORE_PACKAGE),isOlder && !!old.core,'Circus Core is downloaded only when the installed one is older');
+  assert.equal(requests.includes(CORE_PACKAGE),isOlder && !!old.core,'Circus Core is downloaded only when the installed one is older');
   await until('Circus installs the core that came',UPDATE_MS,() => !existsSync(waiting));
-  console.log(`Updated to ${newest}. Downloaded: ${page.requests.filter(name => name !== 'manifest.json').join(', ')}`);
+  console.log(`Updated to ${newest}. Downloaded: ${requests.filter(name => name !== 'manifest.json').join(', ')}`);
   stop();
 }
 
