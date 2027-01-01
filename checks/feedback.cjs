@@ -61,6 +61,8 @@ async function manual(page) {
         expected.searchParams.set('body',kind === 'bug' ? description+'\n\nSteps to reproduce:\nPress /\n\n'+report : description);
         assert.equal(actual.pathname,expected.pathname);
         assert.equal(actual.origin,expected.origin);
+        actual.searchParams.sort();
+        expected.searchParams.sort();
         assert.deepEqual([...actual.searchParams],[...expected.searchParams]);
       } else assert.equal(request.url,url);
       assert.ok(await button('open').isDisabled());
@@ -170,6 +172,16 @@ async function writeReport(message) {
   const result = require('node:child_process').execFileSync(process.env.FEEDBACK_WRITER,['--report',folder],{input:JSON.stringify(message)});
   const {bytes,name} = JSON.parse(result),file = path.join(folder,name);
   assert.equal(statSync(file).size,bytes);
+  const contents = require('node:child_process').execFileSync('python3',['-c',`
+import base64, json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    print(json.dumps([[name, base64.b64encode(archive.read(name)).decode()] for name in archive.namelist()]))
+`,file]);
+  const text = value => Buffer.from(value).toString('base64');
+  assert.deepEqual(JSON.parse(contents),[
+    ['report.txt',text(message.report)],['events.log',text(message.events)],['system.txt',text(message.system)],
+    ['picture-1.png',message.pictures[0].split(',')[1]]
+  ]);
   return {bytes,name,path:file,folder};
 }
 async function dropReport(context,zip) {
