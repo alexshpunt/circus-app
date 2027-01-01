@@ -107,6 +107,8 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page :is(.settings-row,li.settings-line)>:nth-child(2)>:is(.minibtn,.mainbtn) {height:32px}
 .settings-page .settings-row:has(>:nth-child(2)>:is(.minibtn,.mainbtn):last-child),.settings-page li.settings-line:has(>:nth-child(2)>:is(.minibtn,.mainbtn):last-child) {padding-right:8px}
 .settings-block {display:grid;gap:8px}
+.settings-page .settings-block>.settings-actions>:is(.minibtn,.mainbtn) {height:32px}
+.settings-page .settings-card>.settings-block:has(>.settings-actions) {padding-right:var(--control-gap,8px)}
 .settings-page label.settings-switch {min-height:48px}
 .settings-switch>.settings-what {flex:1}
 .settings-page .settings-more {flex:0 0 100%;display:grid;gap:8px;padding-block:4px}
