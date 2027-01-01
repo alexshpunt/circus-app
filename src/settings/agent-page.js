@@ -2,6 +2,7 @@
 const {loginHtml} = require('agents/login-card');
 const {loginStepOf} = require('agents/setup-list');
 const pickValue = require('settings/pick');
+const createProviders = require('settings/providers');
 
 /**
  * agent: one of source.list(). menu(anchor, items, pick): opens a menu. openTools(): goes to Settings → Tools.
@@ -10,6 +11,11 @@ const pickValue = require('settings/pick');
 module.exports = function createAgentPage({source,agent:{id,name},menu,openTools,working,toast,esc,settingsStep}) {
   const box = document.createElement('div'),own = `As in ${name}`;
   box.className = 'settings-agent-page';
+  // An agent with many providers has their list in place of one login. The list keeps its own state between two paints.
+  const providers = source.providers?.(id) && createProviders({source,agent:{id,name},working:() => working(id),esc,settingsStep});
+  const head = document.createElement('div'),tail = document.createElement('div');
+  head.className = tail.className = 'settings-agent-part';
+  box.append(head,...providers ? [providers.box] : [],tail);
   const row = (label, control) => `<div class="settings-row"><span>${esc(label)}</span><div>${control}</div></div>`;
   const button = (action, label, title) => `<button type="button" class="minibtn" data-do="${action}" title="${esc(title)}">${label}</button>`;
   const now = () => source.list().find(agent => agent.id === id);
@@ -73,12 +79,17 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
         box.querySelector(`[data-do=${action}]`)?.focus({preventScroll:true});
       });
     }
-    const html = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
+    const top = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>${providers ? 'Providers' : 'Login'}</h3>${providers ? '' : loginPart(agent)}`;
+    const rest = `<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
       <p>Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
+    providers?.paint();
+    const html = top + rest;
     if (html === shown) return;
-    const active = box.contains(document.activeElement) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
+    const active = (head.contains(document.activeElement) || tail.contains(document.activeElement)) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
     const typed = active && active.matches('input') ? active.value : undefined;
-    box.innerHTML = shown = html;
+    head.innerHTML = top;
+    tail.innerHTML = rest;
+    shown = html;
     if (finish && !agent.loginStep && !asks) {
       finish();
       finish = undefined;

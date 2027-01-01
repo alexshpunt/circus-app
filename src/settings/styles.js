@@ -1,5 +1,5 @@
 // The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
-module.exports = `${require('settings/examples').css}
+module.exports = `${require('settings/examples').css}${require('find-field')}
 #settings .page-head.nested .page-back {display:grid}
 #settings .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #settings .page-head .breadcrumbs {max-width:65%}
@@ -64,6 +64,21 @@ module.exports = `${require('settings/examples').css}
 .settings-agent .minibtn[hidden] {display:none}
 .settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
 #settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
+/* The page of one agent is built of parts, and the gaps of the page go through them. */
+.settings-agent-part,.settings-providers {display:contents}
+.providers-view {display:grid;gap:12px}
+.providers-list {display:grid;padding:0}
+.providers-list>li {display:flex;align-items:center;gap:8px;min-height:44px;list-style:none}
+.providers-list>li+li {border-top:1px solid var(--divider)}
+.provider-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.provider-who {display:flex;flex:1;flex-wrap:wrap;align-items:baseline;gap:0 8px;min-width:0}
+.provider-who>.provider-name {flex:0 1 180px}
+.provider-note {color:var(--muted)}
+.provider-none {color:var(--muted)}
+.provider-code {font:var(--font-title);font-family:var(--code-family,monospace);letter-spacing:.08em;user-select:text}
+.providers-more {display:flex}
+/* The field shows the focus, not the input in it. */
+#settings .find-field input:focus-visible {outline:none}
 /* The place that the search of the sidebar found. */
 .settings-page .settings-found {border-radius:4px;background:#ffe39a80;box-shadow:0 0 0 4px #ffe39a80;transition:background .3s,box-shadow .3s}
 @container (max-width:680px) {

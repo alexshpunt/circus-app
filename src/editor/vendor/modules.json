@@ -440,6 +440,9 @@
   "settings/codemode": [
     "../../settings/codemode.js"
   ],
+  "settings/providers": [
+    "../../settings/providers.js"
+  ],
   "settings/agent-page": [
     "../../settings/agent-page.js"
   ],

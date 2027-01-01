@@ -46,6 +46,7 @@ export const standIns = {
   'updates/source.js':'module.exports=host=>host.updates??(host.noUpdates??=connectUpdates(()=>{}));',
   'passwords/source.js':'module.exports=host=>host.passwords??null;',
   'agents/setup-source.js':{file:'real/installs.js'},
+  'agents/provider-samples.js':'module.exports=()=>null;',
   'review/agent-setup.js':'module.exports=()=>{};',
   'settings/source.js':'module.exports=host=>host.agents;',
   // The review bar and the simulated desktop.

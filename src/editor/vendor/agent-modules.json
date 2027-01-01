@@ -189,6 +189,9 @@
   "agents/setup-log": [
     "../../agents/setup-log.js"
   ],
+  "agents/provider-samples": [
+    "../../agents/provider-samples.js"
+  ],
   "agents/setup-source": [
     "../../agents/setup-source.js"
   ],
