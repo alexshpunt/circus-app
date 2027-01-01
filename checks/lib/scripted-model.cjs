@@ -21,7 +21,7 @@ async function startModel() {
   const answers = [],asked = [],known = [],systems = [],reminders = [];
   const server = createServer(async (request,response) => {
     const {messages} = await json(request),prompt = textOf(messages.findLast(({role}) => role === 'user').content);
-    const isReminder = prompt.includes('<hc from="Work">');
+    const isReminder = prompt.includes('<circus from="Work">');
     (isReminder ? reminders : asked).push(prompt);
     systems.push(textOf(messages.find(({role}) => role === 'system' || role === 'developer')?.content ?? ''));
     if (!isReminder) known.push(messages.filter(({role,content}) => content && (role === 'user' || role === 'assistant')).map(({content}) => textOf(content)));
