@@ -18,19 +18,18 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
   box.className = 'settings-history';
   box.innerHTML = `<h2>History</h2>
     <p>Circus keeps all messages and steps of each chat. An agent can search them and open a step.</p>
-    <div class="settings-row"><span id="historyReads">Agents can read</span><div><button class="minibtn settings-pick" data-pick aria-labelledby="historyReads" aria-haspopup="menu" title="Which chats an agent can read"></button></div></div>
-    <p data-words></p>
-    <p data-private></p>
+    <div class="settings-card history-reads"><div class="settings-row"><span class="settings-what"><span id="historyReads">Agents can read</span><small data-words></small></span><div><button class="minibtn settings-pick" data-pick aria-labelledby="historyReads" aria-haspopup="menu" title="Which chats an agent can read"></button></div></div></div>
+    <p class="settings-foot" data-private></p>
     <p class="nowhere"></p>
-    <section data-kept><h3>Deleted chats</h3><p data-none>No deleted chats. A chat that you delete comes here, and its history stays.</p>
-    <p data-about>Their histories stay until you delete them here. The helpers that agents closed are here too.</p>
+    <section data-kept><h3>Deleted chats</h3><p class="settings-foot" data-none>No deleted chats. A chat that you delete comes here, and its history stays.</p>
+    <p class="settings-foot" data-about>Their histories stay until you delete them here. The helpers that agents closed are here too.</p>
     <p role="status" data-clearing></p>
     <ul class="settings-agents" data-chats></ul><button class="minibtn" data-more>Show more</button></section>
     <dialog aria-labelledby="heading"></dialog>`;
   const dialog = box.querySelector('dialog'),show = createDialog(dialog);
   const kept = () => sidebar()?.history;
   let limit = SHOWN,nextLook;
-  const $ = name => box.querySelector(`[data-${name}]`),row = box.querySelector('.settings-row');
+  const $ = name => box.querySelector(`[data-${name}]`),row = box.querySelector('.history-reads');
   const chosen = () => source.settings()?.agents_read;
 
   function paint() {
@@ -49,7 +48,7 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
   }
   function paintReads() {
     const reads = READS.find(({value}) => value === chosen());
-    row.hidden = $('words').hidden = !reads;
+    row.hidden = !reads;
     box.querySelector('.nowhere').textContent = reads ? '' : 'This needs a newer Circus Core.';
     $('private').hidden = reads?.value !== 'all';
     if (!reads) return;
@@ -147,10 +146,9 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
   return {id:'history',group:'Chat',name:'History',icon:'History',box,paint,known:() => !!source.settings() || !!kept()};
 };
 module.exports.css = `
-#settings .settings-history :is(p,h3,li,.settings-row,.minibtn) {font:var(--font-body)}
+#settings .settings-history :is(p,h3,li,.settings-row,small,.minibtn) {font:var(--font-body)}
 #settings .settings-history h2 {font:var(--font-title)}
 #settings .settings-history :is(h3,.who) {font-weight:600}
-#settings .settings-history .settings-row[hidden] {display:none}
 #settings .settings-history [data-kept]:not([hidden]) {display:contents}
 #settings .settings-history .kept {color:var(--muted)}
 `;

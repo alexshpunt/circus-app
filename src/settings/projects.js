@@ -15,7 +15,8 @@ module.exports = function createProjectSettings(sidebar) {
     sidebar().setProjectLook(value);
     paint();
   }});
-  box.append(looks.box);
+  box.insertAdjacentHTML('beforeend','<div class="settings-card"><div class="settings-block"></div></div>');
+  box.querySelector('.settings-block').append(looks.box);
   const paint = () => looks.show(sidebar().projectLook());
   return {id:'projects',group:'Sidebar',name:'Projects',icon:'Folder',box,paint};
 };

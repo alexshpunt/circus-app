@@ -18,43 +18,45 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
   // screen: '' for the list of connected ones, 'add' for all others. asks: the provider whose logout waits for a yes.
   let screen = '',search = '',asks = '',shown,finish,was,held = false;
   const button = (data, label, title, main) => `<button type="${data.type ?? 'button'}" class="${main ? 'mainbtn' : 'minibtn'}" ${Object.entries(data).filter(([key]) => key !== 'type').map(([key,value]) => `data-${key}="${esc(value)}"`).join(' ')} title="${esc(title)}">${label}</button>`;
-  const row = (provider, note, actions) => `<li data-row="${esc(provider.id)}"><span class="provider-who"><span class="provider-name">${esc(provider.name)}</span><span class="provider-note">${esc(note)}</span></span>${actions}</li>`;
-  const card = (role, title, lines, actions, body = '') => `<div class="launch-error login-card" role="${role}"><strong>${title}</strong>${lines.filter(Boolean).map(line => `<span>${line}</span>`).join('')}${body}${actions ? `<div>${actions}</div>` : ''}</div>`;
+  const row = (provider, note, actions, more = '') => `<li class="settings-line" data-row="${esc(provider.id)}"><span class="settings-what provider-who"><b class="provider-name">${esc(provider.name)}</b>${note && `<small>${esc(note)}</small>`}</span><div>${actions}</div>${more && `<div class="settings-more">${more}</div>`}</li>`;
+  const card = (role, title, lines, actions, body = '') => `<div class="launch-error login-card" role="${role}">${title && `<strong>${title}</strong>`}${lines.filter(Boolean).map(line => `<span>${line}</span>`).join('')}${body}${actions ? `<div>${actions}</div>` : ''}</div>`;
   const cancel = button({flow:'cancel'},'Cancel','Stop this login (Esc)');
 
   function connected({list}) {
     const here = list.filter(({connection}) => connection).sort((a, b) => ORDER.indexOf(a.connection.kind) - ORDER.indexOf(b.connection.kind));
+    const question = provider => {
+      const chats = working();
+      return card('alertdialog',`${chats.length === 1 ? '1 chat works' : `${chats.length} chats work`} with ${esc(name)} now`,
+        [`${chats.slice(0,3).map(chat => `“${esc(chat)}”`).join(', ')}. A chat with a model of ${esc(provider.name)} stops at the next step and asks for a login.`],
+        button({flow:'stay'},'Cancel','Stay logged in') + button({flow:'leave'},'Log out',`Log out of ${provider.name}`));
+    };
     const rows = here.map(provider => {
-      const {kind} = provider.connection,isOwn = kind === 'subscription' || kind === 'key';
-      return row(provider,howOf(provider.connection),isOwn ? button({out:provider.id},'Log out',`Log out of ${provider.name}`) : '');
+      const {kind} = provider.connection,isOwn = kind === 'subscription' || kind === 'key',isAsked = asks === provider.id;
+      return row(provider,howOf(provider.connection),isOwn && !isAsked ? button({out:provider.id},'Log out',`Log out of ${provider.name}`) : '',isAsked ? question(provider) : '');
     });
-    const chats = asks && working(),provider = asks && list.find(({id}) => id === asks);
-    const question = provider ? card('alertdialog',`${chats.length === 1 ? '1 chat works' : `${chats.length} chats work`} with ${esc(name)} now`,
-      [`${chats.slice(0,3).map(chat => `“${esc(chat)}”`).join(', ')}. A chat with a model of ${esc(provider.name)} stops at the next step and asks for a login.`],
-      button({flow:'stay'},'Cancel','Stay logged in') + button({flow:'leave'},'Log out',`Log out of ${provider.name}`)) : '';
-    return `${rows.length ? `<ul class="providers-list">${rows.join('')}</ul>` : `<p>No provider has a login yet, so ${esc(name)} has no model to work with.</p>`}
-      ${question}<div class="providers-more">${button({screen:'add'},'Add a provider…',`Log in to one more provider of ${name}`)}</div>`;
+    return `<div class="settings-head"><h3>Providers</h3>${button({screen:'add'},'Add a provider…',`Log in to one more provider of ${name}`)}</div>
+      ${rows.length ? `<ul class="providers-list">${rows.join('')}</ul>` : `<p>No provider has a login yet, so ${esc(name)} has no model to work with.</p>`}`;
   }
-  function matches({list}) {
-    const free = list.filter(provider => !provider.connection && fits(provider.name,search.toLowerCase().split(/\s+/).filter(Boolean)));
+  function matches({list,flow}) {
+    const free = list.filter(provider => !provider.connection && (provider.id === flow?.provider || fits(provider.name,search.toLowerCase().split(/\s+/).filter(Boolean))));
     // A login with a plan comes first: most users come for it.
     free.sort((a, b) => b.ways.includes('browser') - a.ways.includes('browser'));
-    return free.length ? free.map(provider => row(provider,'',
+    return free.length ? free.map(provider => flow?.provider === provider.id ? row(provider,'','',login({list,flow})) : row(provider,'',
       (provider.ways.includes('key') ? button({provider:provider.id,way:'key'},'Use an API key…',`Log in to ${provider.name} with an API key`) : '') +
       (provider.ways.includes('browser') ? button({provider:provider.id,way:'browser'},'Log in',`Log in to ${provider.name} in your browser`) : ''))).join('')
       : '<li class="provider-none">No provider has this name.</li>';
   }
-  const add = data => `<label class="find-field">${findIcon}<input type="text" data-search value="${esc(search)}" placeholder="Search providers…" aria-label="Search providers" spellcheck="false" autocomplete="off"></label>
+  const add = data => `<p>Log in to one more provider of ${esc(name)}. ${esc(name)} keeps the login, and Circus does not.</p><label class="find-field">${findIcon}<input type="text" data-search value="${esc(search)}" placeholder="Search providers…" aria-label="Search providers" spellcheck="false" autocomplete="off"></label>
     <ul class="providers-list">${matches(data)}</ul>`;
   function login({list,flow:{provider,way,question}}) {
     const who = esc(list.find(({id}) => id === provider).name);
     const field = (attributes, action) => `<form data-answer><input name="value" ${attributes} autocomplete="off" spellcheck="false"><div>${cancel}<button class="minibtn" title="${action}">${action}</button></div></form>`;
     const {type,message,options,placeholder,userCode,isPasted,isOptional,reason} = question;
-    if (type === 'secret') return card('group',`API key for ${who}`,[`Circus gives it to ${esc(name)} and does not keep it.`],'',
+    if (type === 'secret') return card('group','',[`Circus gives it to ${esc(name)} and does not keep it.`],'',
       field('type="password" placeholder="sk-…" aria-label="API key" required','Log in'));
-    if (type === 'text') return card('group',`Log in to ${who}`,[esc(message)],'',
+    if (type === 'text') return card('group','',[esc(message)],'',
       field(`type="text" placeholder="${esc(placeholder ?? '')}" aria-label="${esc(message)}"${isOptional ? '' : ' required'}`,'Continue'));
-    if (type === 'select') return card('group',`Log in to ${who}`,[esc(message)],cancel + options.map(({id,label}) => button({choice:id},esc(label),label)).join(''));
+    if (type === 'select') return card('group','',[esc(message)],cancel + options.map(({id,label}) => button({choice:id},esc(label),label)).join(''));
     if (type === 'code') return card('status',`Enter this code on the page of ${who}`,[],
       cancel + button({copy:userCode},'Copy code','Copy the code') + button({open:'page'},'Open the page','Open the page in your browser'),
       `<code class="provider-code">${esc(userCode)}</code>`);
@@ -81,7 +83,8 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
       if (source.providers(id).flow) source.providerCancel(id);
       show('','[data-screen=add]');
     });
-    const html = flow ? login(data) : screen ? add(data) : connected(data);
+    const html = isStep ? add(data) : connected(data);
+    box.parentElement?.classList.toggle('is-adding',isStep);
     if (html !== shown) {
       const active = box.contains(document.activeElement) ? document.activeElement : undefined;
       const typed = active?.matches('input:not([data-search])') ? active.value : undefined;

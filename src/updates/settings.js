@@ -11,10 +11,13 @@ module.exports = function createUpdateSettings({updates}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Updates</h2>
     <p>Circus looks for new versions by itself. It installs one only when you press Update, or when you start Circus the next time.</p>
-    <dl class="settings-facts"><dt>Installed</dt><dd data-fact="installed"></dd><dt>Ready to install</dt><dd data-fact="ready"></dd><dt>Last check</dt><dd data-fact="checked"></dd></dl>
-    <p role="status"></p>
-    <p class="settings-error" role="alert"></p>
-    <div class="settings-actions"><button class="minibtn" data-do="check">Check now</button><button class="mainbtn" data-do="install">Restart and update</button></div>`;
+    <div class="settings-card">
+      <div class="settings-row"><span>Installed</span><div data-fact="installed"></div></div>
+      <div class="settings-row"><span>Ready to install</span><div data-fact="ready"></div></div>
+      <div class="settings-row"><span class="settings-what">Last check <small data-fact="checked"></small></span><div><button class="minibtn" data-do="check">Check now</button></div></div>
+      <div class="settings-row"><span class="settings-what"><span role="status"></span></span><div><button class="mainbtn" data-do="install">Restart and update</button></div></div>
+    </div>
+    <p class="settings-error" role="alert"></p>`;
   const find = query => box.querySelector(query),fact = name => find(`[data-fact=${name}]`);
   const check = find('[data-do=check]'),install = find('[data-do=install]');
   check.onclick = () => updates.check();

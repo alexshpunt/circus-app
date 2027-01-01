@@ -15,7 +15,8 @@ module.exports = function createHelperSettings(sidebar) {
     sidebar().setHelperLook(value);
     paint();
   }});
-  box.append(looks.box);
+  box.insertAdjacentHTML('beforeend','<div class="settings-card"><div class="settings-block"></div></div>');
+  box.querySelector('.settings-block').append(looks.box);
   const paint = () => looks.show(sidebar().helperLook());
   return {id:'helpers',group:'Sidebar',name:'Helpers',icon:'Agents',box,paint};
 };

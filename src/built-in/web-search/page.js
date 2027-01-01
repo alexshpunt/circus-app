@@ -1,5 +1,5 @@
-// The choice of the service that searches, and the services with their keys below it. The form of a key takes the place of
-// all that.
+// The choice of the service that searches, and the services with their keys below it. The form of a key unfolds in the
+// row of its service.
 const createKeyForm = require('./key-form');
 const createCredit = require('./credit');
 
@@ -10,16 +10,16 @@ module.exports = function createPage({kit,run}) {
   box.innerHTML = `<h2>Web search</h2>
     <p>Your agents search the web and pictures with <code>hc websearch</code>. A search service answers them, with your own key.</p>
     <div class="search-services">
-      <div class="settings-row"><span id="searchWith">Search with</span><div><button class="minibtn settings-pick" aria-labelledby="searchWith" title="The service that searches"></button></div></div>
-      <p class="facts" data-note></p><p class="settings-error" role="alert"></p>
+      <div class="settings-card"><div class="settings-row"><span id="searchWith">Search with</span><div><button class="minibtn settings-pick" aria-labelledby="searchWith" title="The service that searches"></button></div></div></div>
+      <p class="settings-foot" data-note></p><p class="settings-error" role="alert"></p>
+      <div class="settings-head"><h3>Services</h3></div>
       <ul class="settings-agents"></ul>
     </div>`;
   const find = query => box.querySelector(query),chooser = find('.settings-pick'),list = find('ul'),parts = find('.search-services');
   // The answer of the core, and the service in the form.
-  let finish,state = {used:null,services:[]},edited = null;
+  let state = {used:null,services:[]},edited = null;
   const credit = createCredit(kit,{changed:() => paint()});
   const form = createKeyForm(kit,{save:async (id, key) => {state = await run('connect',id,'--key',key)},leave:closeForm});
-  box.append(form.box);
 
   const ready = () => state.services.filter(({isReady}) => isReady);
   const say = text => {find('.settings-error').textContent = text};
@@ -27,9 +27,10 @@ module.exports = function createPage({kit,run}) {
 
   function drawService(service) {
     const {name,about,isReady} = service;
-    return `<li><div class="settings-agent"><span class="who">${esc(name)}</span>${isReady
+    const actions = edited?.id === service.id ? '' : isReady
       ? button('edit',service,'Edit','Change the key of') + button('forget',service,'Remove','Forget the key of')
-      : button('edit',service,'Set up','Set up')}</div><p>${esc(about)}</p>${credit.draw(service)}</li>`;
+      : button('edit',service,'Set up','Set up');
+    return `<li class="settings-line" data-service="${service.id}"><span class="settings-what"><b>${esc(name)}</b><small>${esc(about)}</small>${credit.draw(service)}</span><div>${actions}</div></li>`;
   }
   function describeUse(used) {
     if (!state.services.length) return '';
@@ -40,8 +41,6 @@ module.exports = function createPage({kit,run}) {
   }
   function paint() {
     const used = ready().find(({id}) => id === state.used),names = ready().map(({name}) => esc(name));
-    parts.hidden = !!edited;
-    form.box.hidden = !edited;
     chooser.innerHTML = pickValue(esc(used?.name ?? 'Nobody'),used ? names : ['Nobody']);
     chooser.disabled = !used;
     const note = describeUse(used);
@@ -49,7 +48,16 @@ module.exports = function createPage({kit,run}) {
     find('[data-note]').hidden = !note;
     // A new list takes the focus from its button.
     const {edit,forget} = list.contains(document.activeElement) ? document.activeElement.dataset : {},focused = edit ?? forget;
+    // The form stays one element, so that what the user typed stays while the list draws again.
+    const typing = form.box.contains(document.activeElement) && document.activeElement;
     list.innerHTML = state.services.map(drawService).join('');
+    form.box.hidden = !edited;
+    if (edited) {
+      const more = Object.assign(document.createElement('div'),{className:'settings-more'});
+      more.append(form.box);
+      list.querySelector(`[data-service="${edited.id}"]`).append(more);
+      typing && typing.focus();
+    }
     if (focused) focus(focused);
   }
   const focus = id => list.querySelector(`[data-edit="${id}"]`)?.focus();
@@ -69,7 +77,6 @@ module.exports = function createPage({kit,run}) {
     paint();
     if (ready().length) loadCredit({isNew:true});
     focus(id);
-    finish();
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:ready().map(({id,name}) => ({name,current:id === state.used,id})),
     onPick:({id}) => change('use',id)});
@@ -78,7 +85,6 @@ module.exports = function createPage({kit,run}) {
     if (forget) change('forget',forget);
     if (!edit) return;
     edited = state.services.find(({id}) => id === edit);
-    finish = kit.settingsStep(box,edited.name,form.close);
     paint();
     form.open(edited);
   };

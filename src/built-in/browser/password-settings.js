@@ -7,10 +7,6 @@ module.exports = function createPasswordSettings({source,menu,esc,settingsStep})
   box.className = 'passwords';
   box.innerHTML = `<h2>Passwords</h2>
     <p>The key in the bar of a web page fills in an account that you choose. Circus never sends the form. The passwords stay on this computer, encrypted for your Windows user.</p>
-    <div class="password-import">
-      <p>To import, export the passwords from your browser or password manager to a CSV file.</p>
-      <div class="settings-actions"><button class="mainbtn" data-do="choose">Import passwords…</button></div>
-    </div>
     <div class="password-review" hidden>
       <h3></h3>
       <label class="settings-switch"><input type="checkbox" data-all><span></span></label>
@@ -20,7 +16,8 @@ module.exports = function createPasswordSettings({source,menu,esc,settingsStep})
     </div>
     <p role="status"></p>
     <p class="settings-error" role="alert"></p>
-    <div class="password-saved"><h3>Saved accounts</h3><p></p><ul class="password-list" aria-label="Saved accounts"></ul></div>`;
+    <div class="password-saved"><div class="settings-head"><h3>Saved accounts</h3><button class="minibtn" data-do="choose">Import passwords…</button></div><p></p><ul class="password-list" aria-label="Saved accounts"></ul>
+      <p class="settings-foot">To import, export the passwords from your browser or password manager to a CSV file.</p></div>`;
   const find = query => box.querySelector(query);
   const action = name => find(`[data-do=${name}]`);
   const [offer,saved] = box.querySelectorAll('.password-list');
@@ -38,7 +35,6 @@ ${file.file} still has its passwords as plain text. Delete it when you no longer
     `<span class="account"><span class="origin">${esc(siteOf(origin))}</span><span>${esc(nameOf(username))}${note}</span></span>`;
 
   function draw() {
-    find('.password-import').hidden = !!review;
     find('.password-review').hidden = !review;
     find('.password-saved').hidden = !!review;
     for (const button of box.querySelectorAll('[data-do]')) button.disabled = busy;

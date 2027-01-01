@@ -1,8 +1,8 @@
 // The choice of the one who writes the transcripts, with the models of this computer and the services below it.
-// The form of a service takes the place of all that.
+// The form of a service unfolds in its row.
 const createEditor = require('./editor');
 const createCredit = require('./credit');
-const createRows = require('./source-list'),{drawList} = createRows;
+const createRows = require('./source-list'),{drawList,unfold,fold} = createRows;
 const NOBODY = 'Nobody';
 const messageOf = text => `<div class="u-wrap"><div class="bubble md"><audio controls></audio>${text}</div></div>`;
 
@@ -12,8 +12,11 @@ module.exports = function createPage({transcription,kit}) {
   box.innerHTML = `<h2>Voice messages</h2>
     <p>Circus can turn each new voice message into text. You read it below the recording. An agent that cannot hear gets the text in place of the recording.</p>
     <div class="voice-sources">
-      <div class="settings-row"><span id="voiceBy">Transcribed by</span><div><button class="minibtn settings-pick" data-do="choose" aria-labelledby="voiceBy" title="Who writes the transcripts"></button></div></div>
-      <p data-note></p><p class="settings-error" role="alert"></p><div data-place="examples"></div>
+      <div class="settings-card">
+        <div class="settings-row"><span id="voiceBy">Transcribed by</span><div><button class="minibtn settings-pick" data-do="choose" aria-labelledby="voiceBy" title="Who writes the transcripts"></button></div></div>
+        <div class="settings-block"><div data-place="examples"></div></div>
+      </div>
+      <p class="settings-foot" data-note></p><p class="settings-error" role="alert"></p>
       <h3>On this computer</h3><p>Free. The recordings stay here.</p><ul class="settings-agents" data-list="models"></ul>
       <h3>Services</h3><p>With your own key. Each new recording goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
     </div>`;
@@ -24,7 +27,7 @@ module.exports = function createPage({transcription,kit}) {
   ]});
   find('[data-place=examples]').replaceWith(examples.box);
   // The service in the form.
-  let edited = null,finish;
+  let edited = null;
   const credit = createCredit(kit,{changed:() => paint()});
   const editor = createEditor({save:transcription.save,kit},{leave:() => closeEditor()});
   box.append(editor.form);
@@ -50,7 +53,6 @@ module.exports = function createPage({transcription,kit}) {
   }
   function paint() {
     const source = inUse(),names = [NOBODY,...ready().map(({name}) => name)].map(esc);
-    find('.voice-sources').hidden = !!edited;
     editor.form.hidden = !edited;
     chooser.innerHTML = pickValue(esc(source?.name ?? NOBODY),names);
     chooser.disabled = !ready().length;
@@ -59,6 +61,7 @@ module.exports = function createPage({transcription,kit}) {
     say(state().problem ?? '');
     drawList(find('[data-list=models]'),state().models.map(drawModel).join(''));
     drawList(find('[data-list=services]'),state().services.map(drawService).join(''));
+    if (edited) unfold(box.querySelector(`[data-source="${edited.id}"]`),editor.form);
   }
   async function run(action, id) {
     say('');
@@ -67,9 +70,9 @@ module.exports = function createPage({transcription,kit}) {
   function closeEditor() {
     const {id} = edited;
     edited = null;
+    fold(editor.form,box);
     paint();
     credit.load(transcription.credit,{isNew:true});
-    finish();
     find(`[data-edit="${id}"]`).focus({preventScroll:true});
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:[
@@ -80,7 +83,7 @@ module.exports = function createPage({transcription,kit}) {
     const {edit,...actions} = target.closest('li button')?.dataset ?? {},[[action,id] = []] = Object.entries(actions);
     if (edit) {
       edited = state().services.find(service => service.id === edit);
-      finish = kit.settingsStep(box,edited.name,editor.close);
+      fold(editor.form,box);
       paint();
       editor.open(edited);
     } else if (action) run(action,id);

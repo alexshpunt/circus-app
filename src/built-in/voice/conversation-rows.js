@@ -14,7 +14,7 @@ module.exports = function createConversationRows({kit,transcription,failed,setUp
   box.className = 'talk-rows';
   const row = (what, name) => `<div class="settings-row"><span id="talk-${what}">${name}</span><div><button class="minibtn settings-pick" data-talk="${what}" aria-labelledby="talk-${what}" title="${name}"></button></div></div>`;
   box.innerHTML = `<h3>Conversation</h3><p>Press the wave next to the empty message field and talk. The agent answers aloud.</p>
-    ${row('judge','My words go')}<p data-note></p>${row('chime','Sound when they go')}`;
+    <div class="settings-card">${row('judge','My words go')}${row('chime','Sound when they go')}</div><p class="settings-foot" data-note></p>`;
   const find = query => box.querySelector(query);
   let judges = [];
 

@@ -21,13 +21,13 @@ module.exports = function createSettings({look,kit}) {
 ${color(2,'✓')} total.test.ts ${color(8,'38ms')}
 ${color(1,'✗')} refuses a coupon ${color(8,'6ms')}
 ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>${pick(id,SIDES[id] + ' theme')}</div>`;
-  box.innerHTML = `<h2>Terminals</h2><h3>Theme</h3>
-    <label class="settings-switch"><input type="checkbox" data-follow>Follow the theme of Circus</label>
+  box.innerHTML = `<h2>Terminals</h2><p>The look of the terminals and who types in them.</p><h3>Theme</h3>
+    <div class="settings-card"><label class="settings-switch"><input type="checkbox" data-follow>Follow the theme of Circus</label>
     ${row('Theme in use',pick('always','Theme in use'))}
-    <div class="term-pair">${side('light')}${side('dark')}</div>
-    <h3>Text</h3>${row('Font',pick('font','Font'))}
-    <div class="settings-row"><span>Size</span><div class="term-size"></div></div>
-    <h3>Typing</h3><div data-place="typing"></div><p>After <b>Take over</b>, a stray key never reaches the program.</p>`;
+    <div class="settings-block"><div class="term-pair">${side('light')}${side('dark')}</div></div></div>
+    <h3>Text</h3><div class="settings-card">${row('Font',pick('font','Font'))}
+    <div class="settings-row"><span>Size</span><div class="term-size"></div></div></div>
+    <h3>Typing</h3><div class="settings-card"><div class="settings-block"><div data-place="typing"></div></div></div><p class="settings-foot">After <b>Take over</b>, a stray key never reaches the program.</p>`;
   const find = query => box.querySelector(query),button = name => find(`[data-pick=${name}]`);
   const follow = find('[data-follow]');
 

@@ -27,11 +27,10 @@ function startCopySettings({ask,watch,add,Pop,esc,toast}) {
   box.className = 'settings-linear';
   box.innerHTML = `<h2>Linear</h2>
     <p>Circus sends the changes of your tasks to Linear in rounds. A change that you make to such a task in Linear does not come back.</p>
-    <div class="settings-row"><span id="linearRounds">Send changes</span><div><button class="minibtn settings-pick" data-do="pick" aria-labelledby="linearRounds" aria-haspopup="menu" title="How often the changes go to Linear"></button></div></div>
-    <dl class="settings-facts"></dl>
+    <div class="settings-card"><div class="settings-row"><span id="linearRounds">Send changes</span><div><button class="minibtn settings-pick" data-do="pick" aria-labelledby="linearRounds" aria-haspopup="menu" title="How often the changes go to Linear"></button><button class="minibtn" data-do="send"></button></div></div></div>
+    <div class="settings-card linear-state"></div>
     <div role="alert"></div>
-    <div class="refused"></div>
-    <div class="settings-actions"><button class="minibtn" data-do="send"></button></div>`;
+    <div class="refused"></div>`;
   const find = query => box.querySelector(query),pick = find('[data-do=pick]'),send = find('[data-do=send]');
   const section = {id:'linear',group:'Chat',name:'Linear',icon:'Send',box,paint,known:() => true,shown:read};
   let copies = [],remove,isSending = false,failure = '',round = 0;
@@ -65,7 +64,8 @@ function startCopySettings({ask,watch,add,Pop,esc,toast}) {
     const {minutes,ended,fault} = copies[0].rounds,names = [...new Set([...MINUTES,minutes])].map(everyOf);
     pick.innerHTML = pickValue(everyOf(minutes),names);
     const waits = ({copies:isOn,waits:count}) => !isOn ? 'The copy is off' : count ? `${counted(count,'task')} ${count === 1 ? 'waits' : 'wait'}` : 'Nothing waits';
-    find('dl').innerHTML = `<dt>Last round</dt><dd>${ended ? timeOf(ended) : 'Not yet'}</dd>` + copies.map(copy => `<dt>${esc(copy.project)}</dt><dd>${waits(copy)}</dd>`).join('');
+    find('.linear-state').innerHTML = [['Last round',ended ? timeOf(ended) : 'Not yet'],...copies.map(copy => [esc(copy.project),waits(copy)])]
+      .map(([label,value]) => `<div class="settings-row"><span>${label}</span><div>${value}</div></div>`).join('');
     const alert = failure ? `<p class="settings-error">${esc(failure)}</p>`
       : fault ? `<p class="settings-error">The last round stopped early. ${reasonOf(fault)} The next round goes on.</p><p class="message">${esc(fault)}</p>` : '';
     // A new alert is read aloud, also when it says the same.
@@ -116,7 +116,7 @@ function startCopySettings({ask,watch,add,Pop,esc,toast}) {
 }
 module.exports = Object.assign(startCopySettings,{everyOf,reasonOf});
 module.exports.css = `
-#settings .settings-linear :is(p,h3,li,.settings-row,.minibtn,dl) {font:var(--font-body)}
+#settings .settings-linear :is(p,h3,li,.settings-row,.minibtn) {font:var(--font-body)}
 #settings .settings-linear h2 {font:var(--font-title)}
 #settings .settings-linear .refused h3 {margin:0 0 4px;font-weight:600}
 #settings .settings-linear ul {margin:0;padding-left:20px}

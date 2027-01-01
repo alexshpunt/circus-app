@@ -15,16 +15,16 @@ module.exports = function createCodemodeSettings({source,agents,stepHtml,harness
   box.innerHTML = `<h2>Tools</h2>
     <p>With scripts, an agent reads and changes files and runs commands with the same tool as Pi, and one step can do many things. Its own tools for this are off.</p>
     <ul class="settings-agents settings-codemode"></ul>
-    <div data-place="examples"></div>
-    <p>A change applies the next time an agent starts. An agent that works now keeps its tools. Scripts do not ask for permissions. If they do not work on this machine, the agent gets its own tools, and the chat tells why.</p>
+    <div class="settings-card codemode-looks"><div class="settings-block"><div data-place="examples"></div></div></div>
+    <p class="settings-foot">A change applies the next time an agent starts. An agent that works now keeps its tools. Scripts do not ask for permissions. If they do not work on this machine, the agent gets its own tools, and the chat tells why.</p>
     <p class="nowhere"></p>`;
-  const rows = box.querySelector('ul'),place = box.querySelector('[data-place]'),nowhere = box.querySelector('.nowhere');
+  const rows = box.querySelector('ul'),place = box.querySelector('.codemode-looks'),nowhere = box.querySelector('.nowhere');
   const steps = (name, list) => `<div class="work-list">${list.map((step,index) => stepHtml(step,'sample-'+name,index)).join('')}</div>`;
   const looks = createExamples({label:'The same work in the chat',place:'chat',width:400,options:() => [
     {value:false,name:'Own tools',html:steps('own',OWN)},
     {value:true,name:'Scripts',html:steps('script',SCRIPT)}
   ]});
-  place.append(looks.box);
+  box.querySelector('[data-place]').append(looks.box);
   rows.onchange = ({target}) => {
     const settings = structuredClone(source.settings()),others = settings.codemode_agents.filter(id => id !== target.dataset.agent);
     settings.codemode_agents = target.checked ? [...others,target.dataset.agent] : others;

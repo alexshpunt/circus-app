@@ -1,14 +1,15 @@
 // Settings → Voice messages and Spoken messages, the voice in the settings of a chat, and the spoken messages in the answers.
 module.exports = `
-.voice>:is(.voice-sources,form):not([hidden]) {display:grid;gap:12px}
+.voice>.voice-sources,.voice form:not([hidden]) {display:grid;gap:12px}
 .voice [hidden] {display:none}
-.voice h3+p {margin-top:-8px}
+.voice h3+p {margin-top:-8px;color:var(--muted)}
+.voice-card:not([hidden]) {padding:12px;border-radius:8px;background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .talk-rows:not([hidden]) {display:contents}
 .voice :is(.facts,small,[data-note]) {color:var(--muted)}
 .voice .facts a {color:var(--panel-accent);text-underline-offset:3px}
 .voice .credit-problem {color:var(--err)}
 .voice .who small {font-weight:400;font-variant-numeric:tabular-nums}
-.voice .settings-agents>li {gap:4px}
+.voice .settings-what>small {font:var(--font-body)}
 .voice .settings-error:empty {display:none}
 .voice progress {display:block;width:100%;height:4px;margin-block:4px;border:0;border-radius:2px;overflow:hidden;appearance:none;background:var(--divider)}
 .voice progress::-webkit-progress-bar {background:var(--divider)}

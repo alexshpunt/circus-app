@@ -39,8 +39,7 @@ module.exports = function createKeyForm({esc}, {save,leave}) {
     open(chosen) {
       service = {...chosen};
       const {name,keyPage,isReady} = service;
-      box.innerHTML = `<h3>${esc(name)}</h3>
-        <label class="settings-field"><span>Key</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
+      box.innerHTML = `<label class="settings-field"><span>Key for ${esc(name)}</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
         <p class="facts"><a href="${esc(keyPage)}" target="_blank" rel="noopener noreferrer">Get a key</a> · Encrypted on this computer.</p>
         <p class="settings-error" role="alert"></p>
         <div class="settings-actions"><button type="button" class="minibtn" data-do="cancel" title="Leave without a change">Cancel</button>

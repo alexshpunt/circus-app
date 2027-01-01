@@ -13,10 +13,9 @@ module.exports = function createEditor({save:keep,kit,speaks = false}, {leave}) 
 
   function draw() {
     const {name,isReady,address,keyPage,voices} = service,isServer = service.id === 'server';
-    form.innerHTML = `<h3>${esc(name)}</h3>
-      ${isServer ? field('address','Address',input('address','inputmode="url" placeholder="http://localhost:4000/v1"'),
+    form.innerHTML = `${isServer ? field('address','Address',input('address','inputmode="url" placeholder="http://localhost:4000/v1"'),
     `A server with the interface of OpenAI for ${speaks ? 'speech' : 'transcripts'}, such as LiteLLM, Speaches or LocalAI.`) : ''}
-      ${field('key',isServer ? 'Key, if the server needs one' : 'Key',input('key',`type="password" placeholder="${isReady ? 'Saved. Type a new one to replace it.' : ''}"`),
+      ${field('key',isServer ? 'Key, if the server needs one' : `Key for ${esc(name)}`,input('key',`type="password" placeholder="${isReady ? 'Saved. Type a new one to replace it.' : ''}"`),
     `${keyPage ? `You get it at ${esc(keyPage)}. ` : ''}Encrypted on this computer. Agents never see it.`)}
       ${isServer ? field('model','Model',input('model',`placeholder="${speaks ? 'tts-1' : 'whisper-1'}"`)) + (speaks ? field('voices','Voices',input('voices','placeholder="alloy, onyx"'),'The names that the server knows, with commas.') : '') : speaks ? '' :
     `<div class="settings-row"><span id="voiceModel">Model</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="voiceModel" title="Model"></button></div></div>`}
