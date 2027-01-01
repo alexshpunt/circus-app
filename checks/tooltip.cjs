@@ -11,7 +11,7 @@ const {openView} = require('./lib/panel.cjs');
   page.on('pageerror',error => errors.push(error.message));
   await page.goto(pathToFileURL('prototype.html').href + '#projects');
   const app = appOf(page),at = selector => app.locator(selector),tip = at('.tooltip:popover-open');
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await openView(app,'Browser');
   await page.keyboard.type('localhost:3000/checkout');
   await page.keyboard.press('Enter');

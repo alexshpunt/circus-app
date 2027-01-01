@@ -446,7 +446,7 @@ async function changeShortcuts({page,app}) {
 }
 
 async function useShortcuts({page,app}) {
-  await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await app.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await app.locator('#chat .response').first().waitFor();
   assert.deepEqual(errors,[]);
   const draft = app.locator('#input'),toggle = app.locator('#sidebarToggle');

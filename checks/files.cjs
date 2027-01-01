@@ -48,7 +48,7 @@ async function main() {
   const lastNote = () => files('.review-list .jump-note').last().evaluate(button => [button.children[0].textContent,button.children[1].textContent]);
 
   // Without a file the project fills the panel, with its folders folded.
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await openFiles();
   assert.deepEqual(await files('.tree-row:visible bdi').allInnerTexts(),['assets','docs','public','src/payments','test','package.json','README.md']);
   assert(await files('.files-toggle').isHidden());

@@ -29,7 +29,7 @@ const {openView} = require('./lib/panel.cjs');
     await menu.getByRole('button',{name:'Add annotation'}).click();
     await menu.waitFor({state:'hidden'});
   };
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
 
   // All marks on one screen share its picture, also after a small scroll. A drawing past its edge gets a new one.

@@ -71,7 +71,7 @@ const PAGE = `<!doctype html><title>Lantern Shop</title><style nonce="x">
     await site.mouse.move(box.x + 160,box.y + 12,{steps:5});
     await site.mouse.up();
   }
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
   await openView(app,'Browser');
   assert.ok(await shown('.inspect').isDisabled() && await shown('[data-tool=pen]').isDisabled(),'There is no page yet');

@@ -19,7 +19,7 @@ let failed;
     console.error(errors.join('\n'));
     await shot('failed');
   };
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#paneTitle:enabled').waitFor();
 
   // Two pictures next to the message: one plain color each.
