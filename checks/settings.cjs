@@ -430,7 +430,10 @@ async function changeShortcuts({page,app}) {
   await press('Apply');
   await edit('record');
   await press('Disable');
-  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F8']]) {
+  // The standalone preview uses F8 and F9 to pause and step through a scene.
+  for (const [id,keys] of [
+    ['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F6']
+  ]) {
     await edit(id);
     await page.keyboard.press(keys);
     await press('Apply');
@@ -499,8 +502,8 @@ async function useShortcuts({page,app}) {
   await page.goto(pathToFileURL('prototype.html').href+'#history');
   const menu = app.locator('#menuBtn');
   await menu.waitFor();
-  assert.equal(await menu.getAttribute('title'),'Main menu (F8)');
-  await app.locator('#input').press('F8');
+  assert.equal(await menu.getAttribute('title'),'Main menu (F6)');
+  await app.locator('#input').press('F6');
   await app.locator('#menuBtn[aria-expanded=true]').waitFor();
   await page.close();
 }
