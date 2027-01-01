@@ -77,22 +77,22 @@ function stripAt(x, y) {
   });
   return box && {pane:box.pane,strip:strips.get(box.pane.id)};
 }
-// Ctrl+F searches the chat in use and Ctrl+Shift+F all chats. In a side panel they search its tab and all its tabs. The place of the key counts, so they also work with a
-// Russian layout.
+// In a side panel, the same commands search one tab or the whole panel.
 function findKey(event) {
-  if (event.code !== 'KeyF' || !event.ctrlKey || event.altKey || event.metaKey) return;
+  const id = require('shortcuts').command(event),all = id === 'findAll';
+  if (!all && id !== 'find') return;
   const isIn = selector => event.composedPath().some(place => place.matches?.(selector));
   // The keys in a terminal belong to its program. Ctrl+Shift+F still searches, as in other terminals.
-  if (!event.shiftKey && isIn('.term-screen')) return;
+  if (!all && isIn('.term-screen')) return;
   event.preventDefault();
   event.stopPropagation();
   // A dialog is over everything, so nothing behind it opens.
   if (isIn('dialog')) return;
   const {demo} = shell.current(),{panelFind} = demo;
-  if (!isHidden() && panelFind?.holds(event.target)) return event.shiftKey ? panelFind.openAll() : panelFind.openTab();
+  if (!isHidden() && panelFind?.holds(event.target)) return all ? panelFind.openAll() : panelFind.openTab();
   // A page with a search of its own, such as the settings, lies over the chat.
-  if (!event.shiftKey && !isHidden() && demo.pages.find()) return;
-  if (event.shiftKey || isHidden() || demo.home()) chats.search('',isHidden() && !event.shiftKey);
+  if (!all && !isHidden() && demo.pages.find()) return;
+  if (all || isHidden() || demo.home()) chats.search('',isHidden() && !all);
   else demo.find?.open();
 }
 // The shortcuts of the chat also work while the sidebar or a tab has the focus.

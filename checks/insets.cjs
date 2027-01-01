@@ -119,6 +119,13 @@ function ending(row) {
     await at('#modelChip').click();
     await look('models');
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+,');
+    await at('#sections button').filter({hasText:'Shortcuts'}).click();
+    await at('[data-shortcut=record] button').first().click();
+    await look('shortcut');
+    assert.deepEqual(await at('[data-shortcut] .settings-actions').evaluate(ending),[8,0,'Apply'],'the shortcut form');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await openView(app,'History');
     await look('history');
     await at('#addPane').click();
@@ -145,6 +152,10 @@ function ending(row) {
     await look('changes');
     await at('#docChanges .files-toggle').click();
     await look('changes-tree');
+    await page.keyboard.press('Control+,');
+    await at('#sections button').filter({hasText:'Instructions'}).click();
+    await look('instructions');
+    assert.deepEqual(await at('.settings-page .settings-actions').evaluate(ending),[8,0,'Save'],'the instructions form');
 
     // A new page, because only the hash changes.
     await page.goto('about:blank');

@@ -107,6 +107,8 @@ A user without WSL cannot build Circus. So each night a [release](../.github/wor
 
 - **It is a third app**, in `%LOCALAPPDATA%\Programs\Circus`. It has no checkout: the page and the updates come from the release. The two apps from the source stay as they are.
 - **.NET is in it, in a file of its own.** The app has 7 MB and .NET 47 MB, but .NET changes only about once a month. An update takes it from the installed app if the hashes of all its files are the same.
+- **Circus Core is in it too, as the package of 20 MB that its own release has.** It is the version that the app asks for. Circus Core stays a repository of its own, because WSL and servers need it without the app. On a computer without it, the command runs the installer of Circus Core with this package before it installs the app. So a failed download leaves neither of the two.
+- **An older core waits for the start of Circus.** The command and the update only put the package into the folder of the app, as `wsl/core.zip`, and [core.mjs](../src/real/core.mjs) installs it while the terminals work on. Then it deletes the package. If the installed core is the same or newer, nobody downloads the package.
 - **Nobody sees half a release.** It is a draft until all files are there. The manifest names the files of its own release and not of the newest one, which can change during a download.
 - **An older release stays until the next one.** The user can go back with the same command. The app would bring the newest one back at once, so the command notes that the user left it.
 - **The program is not signed.** Smart App Control of Windows blocks it, so the command checks this first and says it.
@@ -122,6 +124,10 @@ A web page is a separate WebView2 above the page of the app. The scripts of a si
 ### Extensions run in the page
 
 An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
+
+### Instructions for all agents
+
+The agent host on this computer keeps the text from **Settings → Instructions**. Before a chat starts or resumes on another machine, the watcher sends the saved text with the extensions of Circus. That host keeps a copy with the extensions, not in its own settings. File access alone does not send the text. An empty text removes the previous rules from a running Pi.
 
 ### The open microphone
 
@@ -147,7 +153,7 @@ The functions of the sidebar change its tree in place. The list of projects and 
 
 ### Circus opens without the update of Circus Core
 
-The app names the version of Circus Core that it wants in [core.mjs](../src/real/core.mjs) and starts the update itself. A short fault of the network must not take the chats from the user, so an older core with the agent host is enough.
+The app names the version of Circus Core that it wants in [core.mjs](../src/real/core.mjs) and starts the update itself. It takes the package that came with a release of Circus, or else it downloads the core. A short fault of the network must not take the chats from the user, so an older core with the agent host is enough.
 
 - **The start waits ten seconds for the update.** Then the page connects to the core that is there, and the update goes on. The agents work on when the core restarts, and the page connects again.
 - **A failed update comes again by itself**, first after a minute and at last every half an hour. The line below the chat has the reason and **Try again**.

@@ -38,6 +38,12 @@
   "message/more": [
     "../../message/more.js"
   ],
+  "shortcuts": [
+    "../../shortcuts.js"
+  ],
+  "settings/shortcuts": [
+    "../../settings/shortcuts.js"
+  ],
   "settings/export": [
     "../../settings/export.js"
   ],
@@ -121,6 +127,9 @@
   ],
   "fit-picture": [
     "../../fit-picture.js"
+  ],
+  "minimal-icons": [
+    "../../minimal-icons.js"
   ],
   "action-icons": [
     "../../action-icons.js"
@@ -422,14 +431,8 @@
   "settings/codemode": [
     "../../settings/codemode.js"
   ],
-  "settings/providers": [
-    "../../settings/providers.js"
-  ],
   "review/agent-setup": [
     "../../review/agent-setup.js"
-  ],
-  "settings/limits": [
-    "../../settings/limits.js"
   ],
   "settings/questions": [
     "../../settings/questions.js"

@@ -1,0 +1,85 @@
+// Fixed reference: Circus, Paper Light, automatic accent. A change to Paper must not lower the bar.
+const assert = require('node:assert/strict');
+const {choices} = require('../../src/themes/model.js');
+
+const reference = {
+  text:13.09,secondary:7.83,muted:5.58,field:12.02,send:3.90,sidebar:11.62,composer:12.33,card:12.43,selection:7.30,
+  message:13.30,success:4.97,error:5.09,focus:5.56,icon:5.04,primary:4.96
+};
+
+function measure(root) {
+  // Canvas resolves color-mix, light-dark, OKLCH and alpha in the same sRGB space as hex colors.
+  const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+  function light(...layers) {
+    ctx.clearRect(0,0,1,1);
+    for (const layer of layers) {
+      ctx.fillStyle = layer;
+      ctx.fillRect(0,0,1,1);
+    }
+    const [r,g,b,a] = ctx.getImageData(0,0,1,1).data;
+    if (a !== 255) throw Error('Missing background for '+layers);
+    const linear = byte => {
+      const c = byte/255;
+      return c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4;
+    };
+    return .05 + .2126*linear(r) + .7152*linear(g) + .0722*linear(b);
+  }
+  function ratio(ink,...paper) {
+    const a = light(...paper),b = light(...paper,ink);
+    return +(Math.max(a,b)/Math.min(a,b)).toFixed(2);
+  }
+  const sample = document.createElement('span');
+  root.append(sample);
+  function color(key) {
+    sample.style.backgroundColor = 'var(--'+key+')';
+    return getComputedStyle(sample).backgroundColor;
+  }
+  const pair = (ink,paper = 'bg') => ratio(color(ink),color(paper));
+  const style = selector => getComputedStyle(document.querySelector(selector));
+  const primary = style('[data-theme-action=apply]'),message = style('#chat .bubble');
+  const field = style('#themeName'),card = style('.settings-card:has(#themeName)'),send = style('#send');
+  const results = {
+    field:ratio(field.color,color('bg'),card.backgroundColor,field.backgroundColor),
+    secondary:pair('ink-secondary'),send:ratio(send.color,send.backgroundColor),
+    text:pair('text'),muted:pair('muted'),sidebar:pair('text','sidebar-paper'),
+    composer:ratio(style('#input').color,style('.draft-shell').backgroundColor),
+    card:pair('text','card'),selection:pair('chosen-ink','chosen'),
+    message:ratio(message.color,color('bg'),message.backgroundColor),
+    success:pair('ok'),error:pair('err'),focus:pair('row-focus'),
+    icon:ratio(style('#attach').color,style('.draft-shell').backgroundColor,style('#attach').backgroundColor),
+    primary:ratio(primary.color,primary.backgroundColor)
+  };
+  sample.remove();
+  return results;
+}
+
+module.exports = async function checkContrast({app,pick,button}) {
+  const failures = [];
+  for (const style of choices.style) {
+    await pick('style',style);
+    for (const palette of choices.palette) {
+      await pick('palette',palette);
+      for (const mode of choices.mode) {
+        await pick('mode',mode);
+        if (await button('apply').isEnabled()) await button('apply').click();
+        await app.locator('h2').filter({hasText:'Themes'}).hover();
+        const theme = style+' '+palette+' '+mode;
+        const root = app.locator('html[data-style='+style+'][data-palette='+palette+'][data-theme='+(mode === 'Light' ? 'paper' : 'ink')+']');
+        const ratios = await root.evaluate(measure);
+        const minimal = style === 'Minimal';
+        const selected = app.locator('#sections .current .primary');
+        assert.equal(await selected.locator('svg.color-icon > g:visible').evaluate(g =>
+          g.getAttribute('stroke')),minimal ? 'currentColor' : 'none',theme);
+        assert.equal(await app.locator('#sections').evaluate(el =>
+          getComputedStyle(el).backgroundImage === 'none'),minimal,theme);
+        assert.equal(await button('apply').evaluate(el => getComputedStyle(el).boxShadow === 'none'),minimal,theme);
+        for (const [part,min] of Object.entries(reference)) {
+          if (!(ratios[part] >= min)) failures.push(theme+' '+part+': '+ratios[part]+' < '+min);
+        }
+      }
+    }
+  }
+  await button('default').click();
+  await button('apply').click();
+  assert.equal(failures.length,0,failures.join('\n'));
+};

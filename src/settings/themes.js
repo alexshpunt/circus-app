@@ -42,7 +42,7 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   let original,draft,request = 0;
   function showPreview() {
     if (!preview.childElementCount) {
-      preview.append(createExample('sidebar',tree(chat('Website','pi',{current:true})+chat('Release notes','codex'))));
+      preview.append(createExample('sidebar',tree(chat('Website','pi',{current:true})+chat('Release notes','codex',{icon:require('action-icons')('document')}))));
       const sample = createExample('chat','<div class="bubble">Ready?</div><div class="settings-actions" style="margin-top:8px"><button title="Edit" class="minibtn">Edit</button><button title="Publish" class="mainbtn">Publish</button></div>');
       const group = document.createElement('div');
       group.className = 'theme-chat';

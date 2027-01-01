@@ -17,9 +17,9 @@ function attachMenus() {
   });
 }
 nav.addEventListener('keydown',event => {
-  if (event.key !== 'F2' || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+  if (require('shortcuts').command(event) !== 'renameRow') return;
   const row = menuRow(event);
-  const rename = row && rowMenus[rowItem(row).type](rowItem(row))?.find(({key,off}) => key === 'F2' && !off);
+  const rename = row && rowMenus[rowItem(row).type](rowItem(row))?.find(({id,off}) => id === 'renameRow' && !off);
   if (!rename) return;
   event.preventDefault();
   event.stopPropagation();

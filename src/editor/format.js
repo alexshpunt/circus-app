@@ -1,7 +1,7 @@
   const {setBlockType,wrapIn,lift}=require('prosemirror-commands');
   const {wrapInList}=require('prosemirror-schema-list');
   const labels={strong:'Bold',em:'Italic',strike:'Strikethrough',code:'Inline code',link:'Link',paragraph:'Text',h1:'Heading 1',h2:'Heading 2',h3:'Heading 3',bullet_list:'Bullet list',ordered_list:'Numbered list',blockquote:'Quote',code_block:'Code block',clear:'Clear formatting',more:'More',undo:'Undo',redo:'Redo',cut:'Cut',copy:'Copy',paste:'Paste',remove:'Delete',all:'Select all',formats:'Formatting'};
-  const shortcuts={strong:'Ctrl+B',em:'Ctrl+I',strike:'Ctrl+Shift+X',code:'Ctrl+Shift+M',link:'Ctrl+K',clear:'Ctrl+\\',undo:'Ctrl+Z',redo:'Ctrl+Y',cut:'Ctrl+X',copy:'Ctrl+C',paste:'Ctrl+V',all:'Ctrl+A'};
+  const nativeKeys={undo:'Ctrl+Z',redo:'Ctrl+Y',cut:'Ctrl+X',copy:'Ctrl+C',paste:'Ctrl+V',all:'Ctrl+A'};
   const glyph={strong:'<b>B</b>',em:'<i>I</i>',strike:'<s>S</s>',code:'&lt;/&gt;',more:'•••',link:'<svg viewBox="0 0 24 24"><path d="M10 14l4-4M7 12l-2 2a4 4 0 1 0 5 6l4-4m3-4 2-2a4 4 0 1 0-5-6l-4 4"/></svg>'};
   const wraps={strong:'**',em:'*',strike:'~~',code:'`'};
   const blocks={h1:'# ',h2:'## ',h3:'### ',blockquote:'> ',bullet_list:'- ',ordered_list:'1. '};
@@ -53,7 +53,7 @@
   }
   function rows(ids,bar=false){return ids.split(' ').map(id=>{
     if(id==='|')return '<hr>';
-    const key=shortcuts[id],off=['cut','copy','remove'].includes(id)&&!selected()||id==='undo'&&!(active()?undo(view.state):back.length)||id==='redo'&&!(active()?redo(view.state):forward.length);
+    const key=nativeKeys[id]??(formats.split(' ').includes(id)?require('shortcuts').key(id):''),off=['cut','copy','remove'].includes(id)&&!selected()||id==='undo'&&!(active()?undo(view.state):back.length)||id==='redo'&&!(active()?redo(view.state):forward.length);
     return `<button type="button" data-id="${id}" ${off?'disabled':''} ${marked(id)?'class="chosen"':''} aria-label="${labels[id]}" title="${labels[id]}${key?' · '+key:''}">${bar?glyph[id]:`<span>${labels[id]}</span><kbd>${id==='formats'?chevron('right'):key||''}</kbd>`}</button>`;
   }).join('')}
   const formats='strong em strike code link | paragraph h1 h2 h3 | bullet_list ordered_list blockquote code_block | clear';
@@ -128,7 +128,6 @@
       e.preventDefault();e.stopImmediatePropagation();return;
     }
     if(!e.shiftKey||!e.key.startsWith('Arrow'))hide();
-    if(!(e.ctrlKey||e.metaKey)||e.altKey)return;
-    const id=(e.shiftKey?{KeyM:'code',KeyX:'strike'}:{KeyB:'strong',KeyI:'em',KeyK:'link',Backslash:'clear'})[e.code];
-    if(id){e.preventDefault();e.stopImmediatePropagation();act(id)}
+    const id=require('shortcuts').command(e);
+    if(id&&formats.split(' ').includes(id)){e.preventDefault();e.stopImmediatePropagation();act(id)}
   },true);

@@ -12,8 +12,10 @@ Inside a section, **Back** or Esc goes back one step. To go farther, press a nam
 The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the theme, the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
 
 - **All agents**: install agents, log in, and their options.
+- **Instructions**: write the rules for every agent and helper in Circus, including those on other machines. The field starts empty. Press **Save** and start a new chat. Pi also gets the change on its next turn. To remove the rules, clear the field and save. This does not change any `AGENTS.md` file.
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
+- **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
 - **Questions**: which questions Circus asks.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
@@ -37,7 +39,7 @@ A setting that is only for one chat is under the three dots in the head of that 
 
 ## Themes
 
-In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons and raised buttons. Minimal has line icons and flat buttons. Your chat and project pictures stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
 
 To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
 

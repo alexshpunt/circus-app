@@ -1,7 +1,7 @@
 // The same scope can be the window, a chat or a preview inside a chat.
 // Each scope sets its own values, even when it previews Circus inside Minimal.
 const palettes = {
-  Paper:['#fffdf9','#f5efe4','#3b82f6','#282828','#282828','#d8a657'],
+  Paper:['#fffdf9','#f5efe4','#3b82f6','#1d2021','#282828','#d8a657'],
   Mist:['#fbfcff','#e9eff8','#356cc7','#161b25','#212a39','#93baff'],
   Sage:['#fbfdf9','#e7efe6','#247664','#151e1c','#23312b','#80d7b6']
 };

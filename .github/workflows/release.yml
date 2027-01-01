@@ -116,8 +116,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release download --repo "$GITHUB_REPOSITORY" --dir before; then node checks/release-install.mjs release before
-          else node checks/release-install.mjs release; fi
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern '*' --dir before
+          node checks/release-install.mjs release before
 
   publish:
     needs: [plan, ci, windows, install]

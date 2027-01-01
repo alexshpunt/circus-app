@@ -14,6 +14,11 @@ async function check(browser,url,width) {
   assert.deepEqual(errors,[]);
   assert.ok(await page.locator('.kit-block').count() > 40);
 
+  // A decorative icon must not add text to the label or count next to it.
+  const icons = page.locator('#ui-icons .icons svg');
+  assert.ok(await icons.count());
+  assert.equal((await icons.allTextContents()).find(text => text !== ''),undefined);
+
   const wide = await page.evaluate(() => [...document.querySelectorAll('.kit-block')]
     .filter(el => el.scrollWidth > el.clientWidth+1).map(el => el.id));
   assert.deepEqual(wide,[],'Blocks wider than the page at '+width);

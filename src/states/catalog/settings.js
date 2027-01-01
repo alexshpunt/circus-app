@@ -2,7 +2,7 @@ const AGENTS = ['claude','codex','pi','opencode'].map(id => ({id,program:null,ve
 /** What the host found: these agents are on the computer. */
 const installed = (ids = ['claude','codex','pi'], more = {}) => ({list:AGENTS.map(agent => ids.includes(agent.id) ? {...agent,program:'/home/ada/bin/' + agent.id,version:'1.2.3',...more[agent.id]} : agent)});
 const small = model => ({model,effort:'low',prompt:null});
-const SETTINGS = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
+const SETTINGS = {instructions:'',summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
   profiles:[]};
 const OLD = {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
 const PROMPT = 'Write one short line about the finished work below, as the heading of its steps.\nSay what came out of it, not how it was done.';
@@ -104,6 +104,14 @@ module.exports = {place:'Settings',states:[
     await stage.key('Control+Alt+b');
     await stage.see(['.settings-body nav button','Questions']);
   }},
+  page('Instructions','no instructions'),
+  page('Instructions','saved rules',undefined,{keptSettings:{...SETTINGS,instructions:'Run the tests before you finish.'}}),
+  page('Instructions','change was not saved',async ({type,press,see}) => {
+    await type('.settings-page textarea','Check the result.');
+    await press('.settings-page .mainbtn');
+    await see(['.settings-error','The instructions were not saved: ' + FULL]);
+  },{settingsFail:FULL}),
+  old('Instructions'),
   page('Work summaries','on'),
   page('Work summaries','off',undefined,{keptSettings:{...SETTINGS,summaries:{...SETTINGS.summaries,enabled:false}}}),
   page('Work summaries','own prompts for all and for one agent',async ({see}) => (await see(['.settings-agents button','Use the common prompt'])).closest('li').nextElementSibling.scrollIntoView({block:'end'}),
@@ -190,6 +198,52 @@ module.exports = {place:'Settings',states:[
   page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
   page('Projects','second line'),
   page('Projects','name only',({press}) => press(['.settings-page label','Name only'])),
+  page('Shortcuts','keys and clicks'),
+  page('Shortcuts','the new key on the panel button',async ({press,key,see,hover}) => {
+    await press('[data-shortcut=panel] button');
+    await key('Control+Shift+j');
+    await press('[data-shortcut] .mainbtn');
+    await see(['[data-shortcut=panel] button','Ctrl+Shift+J']);
+    // The shortcut belongs to the chat. It must not open the panel under Settings.
+    await key('Control+Shift+j','#settings');
+    await key('Escape','#settings');
+    await key('Control+Shift+j','#input');
+    await see('#closePane');
+    await key('Control+Shift+j','#input');
+    await key('Escape','#input');
+    await hover('#actToggle');
+    await see(['.tooltip','Open side panel (Ctrl+Shift+J)']);
+  }),
+  page('Shortcuts','the new key on the sidebar button',async ({press,key,see,hover}) => {
+    await press('[data-shortcut=sidebar] button');
+    await key('Control+Alt+z');
+    await press('[data-shortcut] .mainbtn');
+    await key('Escape','#settings');
+    await see('#sidebarToggle[aria-keyshortcuts="Control+Alt+Z"]');
+    await hover('#sidebarToggle');
+    await see(['.tooltip','Ctrl+Alt+Z']);
+  }),
+  page('Shortcuts','a different click',async ({press,see}) => {
+    await press('[data-shortcut=comment] button');
+    await press('[data-shortcut=comment] input',{ctrlKey:true,shiftKey:true});
+    await see('[data-shortcut] .mainbtn:enabled');
+  }),
+  page('Shortcuts','Windows key and click',async ({press,see}) => {
+    await press('[data-shortcut=comment] button');
+    await press('[data-shortcut=comment] input',{metaKey:true});
+    await see(['[data-shortcut] [role=alert]','Windows']);
+  }),
+  ...[
+    ['a shortcut in use','panel','Control+f','Find in This Chat'],
+    ['a Windows shortcut','panel','Alt+F4','Windows'],
+    ['a text editing shortcut','panel','Control+c','Text editing'],
+    ['a letter without a modifier','panel','j','Use Ctrl'],
+    ['a key instead of a click','comment','Control+g','click the field']
+  ].map(([name,id,keys,reason]) => page('Shortcuts',name,async ({press,key,see}) => {
+    await press('[data-shortcut='+id+'] button');
+    await key(keys);
+    await see(['[data-shortcut] [role=alert]',reason]);
+  })),
   page('Themes','the current theme'),
   page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
   page('Themes','a dark preview',async ({press,see}) => {

@@ -44,6 +44,9 @@ const REPLY = `<p><a href="${ISSUE}" target="_blank">A-31</a> <a href="${MAP}" t
   if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/link-menu.png'});
   await pick('Open in your browser');
   assert.deepEqual(await outside(),[ISSUE]);
+  await link('A-31').click({modifiers:['Control']});
+  assert.deepEqual(await outside(),[ISSUE,ISSUE]);
+  assert.equal(await app.locator('.feedback-popup').isVisible(),false);
   assert.deepEqual(await sent('open'),[]);
   await link('A-31').click({button:'right'});
   await pick('Copy link');

@@ -49,7 +49,7 @@ function useVoice() {
   };
   const inChat = at('.feedback-popup:not(.review-thread)'),inFile = at('#docFiles .review-thread');
   const row = popup => popup.locator('.sound-row'),mic = popup => popup.locator('[data-act=voice]');
-  async function selectWord() {
+  async function selectWord(modifier) {
     // The user scrolls up, or else the chat goes on to its last message while the players load.
     const chat = await at('#chat').boundingBox();
     await page.mouse.move(chat.x + 20,chat.y + chat.height / 2);
@@ -60,7 +60,11 @@ function useVoice() {
       return top > 0 && isStill;
     },await words.elementHandle(),{polling:150});
     const box = await words.boundingBox();
-    await page.mouse.dblclick(box.x + 15,box.y + 12);
+    if (modifier) {
+      await page.keyboard.down(modifier);
+      await page.mouse.click(box.x + 15,box.y + 12);
+      await page.keyboard.up(modifier);
+    } else await page.mouse.dblclick(box.x + 15,box.y + 12);
     await inChat.waitFor();
   }
   async function record(popup) {
@@ -72,13 +76,59 @@ function useVoice() {
   await hears(true);
   await at('#dictate').waitFor();
   await at('#input').fill(DRAFT);
+  const field = inChat.locator('textarea'),write = inChat.locator('[data-act=comment]');
+  for (const width of [1400,680]) {
+    await page.setViewportSize({width,height:850});
+    await selectWord('Shift');
+    assert.ok(await field.evaluate(node => node === document.activeElement));
+    await page.keyboard.type('Keep this text');
+    await record(inChat);
+    await mic(inChat).click();
+    await inChat.locator('.attachment-shelf .thumbnail').waitFor();
+    assert.equal(await field.inputValue(),'Keep this text');
+    await page.keyboard.press('Escape');
+    await inChat.waitFor({state:'hidden'});
+    await selectWord('Control');
+    await row(inChat).locator('.time').getByText('0:01').waitFor();
+    await write.click();
+    await page.keyboard.type('Write while recording');
+    await mic(inChat).click();
+    await inChat.locator('.attachment-shelf .thumbnail').waitFor();
+    assert.equal(await field.inputValue(),'Write while recording');
+    await page.keyboard.press('Escape');
+    await inChat.waitFor({state:'hidden'});
+    assert.deepEqual(await prompts(),[]);
+  }
+  // Refusing the microphone leaves the comment open. The retry uses the real test device.
+  await words.evaluate(() => {
+    const devices = navigator.mediaDevices,open = devices.getUserMedia;
+    devices.getUserMedia = async () => {
+      devices.getUserMedia = open;
+      throw new DOMException('Denied','NotAllowedError');
+    };
+  });
+  await selectWord('Control');
+  await row(inChat).locator('.note',{hasText:'microphone'}).waitFor();
+  await row(inChat).getByRole('button',{name:'Try again'}).click();
+  await row(inChat).locator('.time').getByText('0:01').waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await inChat.waitFor({state:'hidden'});
+  assert.deepEqual(await prompts(),[]);
+  await page.setViewportSize({width:1400,height:850});
+  await selectWord();
+  const selection = () => words.evaluate(() => getSelection().toString().trim());
+  assert.equal(await selection(),'Yearly');
+  await words.click({position:{x:105,y:12},modifiers:['Shift']});
+  assert.ok((await selection()).startsWith('Yearly costs'));
+  assert.equal(await field.isVisible(),false);
+  await page.keyboard.press('Escape');
   await selectWord();
   await shot('menu');
   await record(inChat);
   await shot('recording');
   assert.equal(await mic(inChat).getAttribute('aria-pressed'),'true');
   // Who speaks sees no empty field. Comment opens and closes it, and the recording goes on.
-  const field = inChat.locator('textarea'),write = inChat.locator('[data-act=comment]');
   assert.equal(await field.isVisible(),false,'an empty field stands next to the recording');
   assert.equal(await write.getAttribute('aria-pressed'),null);
   await write.click();
@@ -103,8 +153,8 @@ function useVoice() {
   await shot('sent');
 
   // Escape discards only the recording. The second press of the microphone keeps it, next to a text.
-  await selectWord();
-  await record(inChat);
+  await selectWord('Control');
+  await row(inChat).locator('.time').getByText('0:01').waitFor();
   await page.keyboard.press('Escape');
   await row(inChat).waitFor({state:'hidden'});
   assert.ok(await field.isVisible(),'the discarded recording took the field away');

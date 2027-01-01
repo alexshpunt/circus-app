@@ -209,8 +209,10 @@ const draftEditor=(()=>{
   input.oninput=e=>{changed();if(!e.isComposing)reconcile()};
   input.addEventListener('compositionend',()=>queueMicrotask(reconcile));
   input.addEventListener('keydown',e=>{
-    if(!(e.ctrlKey||e.metaKey)||!['z','y'].includes(e.key.toLowerCase()))return;
-    const reversed=e.shiftKey||e.key.toLowerCase()==='y',from=reversed?forward:back;
+    const chord=require('shortcuts').chord(e);
+    const reversed=chord==='Ctrl+Shift+Z'||chord==='Ctrl+Y';
+    if(!reversed&&chord!=='Ctrl+Z')return;
+    const from=reversed?forward:back;
     e.preventDefault();if(!from.length)return;
     (reversed?back:forward).push(snapshot());restore(from.pop());
   });
@@ -275,8 +277,9 @@ const draftEditor=(()=>{
     inline(/\*\*([^*]+)\*\*$/,m.strong),inline(/(?<!\*)\*([^*]+)\*$/,m.em),inline(/`([^`]+)`$/,m.code),
     inline(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/,m.link,r=>({href:r[2]}))];
   const {Escape:selectParent,...textKeys}=baseKeymap;
-  const keys={Delete:replyQuote.remove(1),'Mod-z':undo,'Mod-y':redo,'Mod-Shift-z':redo,'Mod-b':toggleMark(m.strong),'Mod-i':toggleMark(m.em),Backspace:chainCommands(replyQuote.remove(-1),undoInputRule),
-    Tab:sinkListItem(n.list_item),'Shift-Tab':liftListItem(n.list_item),'Shift-Enter':chainCommands(splitListItem(n.list_item),baseKeymap.Enter)};
+  const keys={Delete:replyQuote.remove(1),'Mod-z':undo,'Mod-y':redo,'Mod-Shift-z':redo,Backspace:chainCommands(replyQuote.remove(-1),undoInputRule),
+    Tab:sinkListItem(n.list_item),'Shift-Tab':liftListItem(n.list_item)};
+  const newline=chainCommands(splitListItem(n.list_item),baseKeymap.Enter);
   function parse(value){
     const doc=parser.parse(value);
     if(!value.endsWith('\n'))return doc;
@@ -311,8 +314,10 @@ const draftEditor=(()=>{
           if(!expanded())return false;
           e.preventDefault();setDraftLayout("bottom");return true;
         }
-        if(e.key!=='Enter'||e.shiftKey||e.isComposing)return false;
-        e.preventDefault();home?begin():submit(e.altKey);return true;
+        const id=require('shortcuts').command(e);
+        if(id==='newline')return newline(v.state,v.dispatch,v);
+        if(id!=='send'&&id!=='follow')return false;
+        e.preventDefault();home?begin():submit(id==='follow');return true;
       },
       handlePaste(v,e){
         const text=e.clipboardData?.getData('text/plain');if(!text||v.state.selection.$from.parent.type===n.code_block)return false;

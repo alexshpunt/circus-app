@@ -12,9 +12,12 @@ const OPEN = {name:'Open tabs and terminals',icon:'panel'};
 module.exports = function createList({layer,esc,sources,openedTab,searchAll,leave,closed}) {
   const box = Object.assign(document.createElement('section'),{className:'panel-search',hidden:true});
   box.setAttribute('role','search');
-  box.innerHTML = `<div class="panel-search-head"><div class="find-field">${magnifier}<input type="text" placeholder="Search this panel…" aria-label="Search this panel" spellcheck="false"><kbd>Ctrl+Shift+F</kbd>
+  box.innerHTML = `<div class="panel-search-head"><div class="find-field">${magnifier}<input type="text" placeholder="Search this panel…" aria-label="Search this panel" spellcheck="false"><kbd></kbd>
     <button class="icon-button shut" title="Close (Esc)" aria-label="Close">${cross}</button></div></div><div class="panel-search-list"></div>`;
   layer.append(box);
+  const hint = () => box.querySelector('kbd').textContent = require('shortcuts').key('findAll');
+  hint();
+  require('shortcuts').watch(hint);
   const query = box.querySelector('input'),list = box.querySelector('.panel-search-list');
   // things: {…, lines}, those that are here. waiting: how many sources and texts still come. lost: the names of the others.
   let things = [],waiting = 0,lost = new Set(),run = 0,isPlanned = false;

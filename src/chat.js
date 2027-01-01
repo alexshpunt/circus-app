@@ -22,11 +22,6 @@ function attachMetadata(history){
   for(const turn of history)for(const call of turn.tools)call.t=stampFor(call.at);
   return history;
 }
-const inkTheme = {background:'#282828',foreground:'#d4be98',accent:'#d8a657'};
-function turnStyle(i){
-  const inkUser = nativeChat.rpcBubbleSurface(inkTheme,i+1,'user',display);
-  return `--ink-user:${inkUser}`;
-}
 function elapsed(ms){return ms<1000?ms+' ms':(ms/1000).toFixed(1)+' s'}
 const commentButton=()=>`<button data-comment-call title="Comment">${composerIcon('comment')}</button>`;
 // Where a step stands: in the chat (false), in History (true) or in the work of a subagent.

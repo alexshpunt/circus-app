@@ -2,7 +2,7 @@
 // The annotator does not read a place of the chat. A place is {turn, index} for an answer, {turn, own} for the message of the
 // user, or {turn, step, side, title} for a step, see step-places.js. With {from, to, quote} it is on words, with {whole} on a step.
 // A place in a target outside the message is plain data: {message, index}, with the ID of a message of its turn, see asData().
-const {offsetOf,rangeIn,selectedIn} = require('contents/text');
+const {offsetOf,rangeIn,selectedIn,wordAt} = require('contents/text');
 const sentences = new Intl.Segmenter(undefined,{granularity:'sentence'});
 
 module.exports = function createChatPlaces({chat,history,openStep}) {
@@ -44,12 +44,12 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
   }
 
   /** The place of the selected words. */
-  function selected() {
-    const start = getSelection().rangeCount && getSelection().getRangeAt(0).startContainer;
+  function selected(word) {
+    const start = word?.startContainer ?? (getSelection().rangeCount && getSelection().getRangeAt(0).startContainer);
     if (!start) return;
     const node = start.nodeType === 1 ? start : start.parentElement,step = node && steps.at(node);
     const root = step?.root || node?.closest('#chat .reply .response,#chat .turn>.u-wrap .bubble');
-    const range = root && selectedIn(root);
+    const range = root && (word || selectedIn(root));
     // A file in the answer has comments of its own. Three clicks on the paragraph before it end at its start.
     const embedOf = node => (node.closest ? node : node.parentElement).closest('.takes-comments');
     if (!range || root.contains(embedOf(start))) return;
@@ -120,6 +120,15 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
 
   return {
     columns:[chat,history],rowOf,rootOf,rangeOf,selected,quoteRuns,whole:steps.whole,
+    quickComment(event) {
+      const {target} = event;
+      if (event.button || !chat.contains(target) || target.isContentEditable ||
+          target.closest('a,button,input,textarea,select,summary,.takes-comments,[role=button]')) return;
+      const mode = require('shortcuts').click(event);
+      if (!mode) return;
+      const word = wordAt(chat,event),mark = word && selected(word);
+      if (mark) return {mode,mark};
+    },
     isIn:(mark,row) => rowOf(mark) === row,
     isSame:(a,b) => rowOf(a) === rowOf(b) && ['index','own','step','from','to'].every(name => a[name] === b[name]),
     /** The place of an answer without its turn, so that it can be stored and shown in another view of the chat. */

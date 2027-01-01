@@ -1,6 +1,14 @@
 // The search over all chats. Its results take the place of the tree and stay until the field is empty again. Over the
 // rows of a page that can be searched, such as the Inbox, the same field filters these rows.
 const finder = $('.finder'),found = $('#found'),query = $('.finder input'),clearButton = $('.finder .clear');
+function searchHint() {
+  const {title,key} = require('shortcuts');
+  finder.querySelector('kbd').textContent = key('findAll');
+  query.title = title('findAll',query.placeholder.replace('…',''));
+  query.setAttribute('aria-label',query.title);
+}
+searchHint();
+require('shortcuts').watch(searchHint);
 const settingsButton = $('.find-options'),settings = $('.find-settings'),settingsNote = $('.find-note');
 const PARTS = [['names','Names','Names of the chats'],['messages','Messages','What you and the agent wrote'],['steps','Steps','Commands, files and output of the agent']];
 const PLACES = [['archive','Archive','Also the closed chats'],['sessions','Agent sessions','Conversations that an agent has on disk and Circus does not, by name']];
@@ -163,8 +171,7 @@ function takeField(page) {
   if (had && !pageHasField()) query.value = kept;
   const name = page?.searches ?? 'Search chats…';
   query.placeholder = name;
-  query.title = name.replace('…','')+' (Ctrl+Shift+F)';
-  query.setAttribute('aria-label',query.title);
+  searchHint();
   drawFound();
 }
 /** The rows of the page that have the words of the field. */

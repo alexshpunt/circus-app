@@ -31,7 +31,7 @@
 <mxCell id="cw-1C" parent="1" style="rounded=1;arcSize=6;fillColor=#D5E8D4;strokeColor=#82B366;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1C · Notify the user&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent can turn on the green light when it stops. This does not close the task or check the goal." vertex="1">
 <mxGeometry x="840" y="120" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-section2" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="2 · Start with a task or a message. Keep only one copy of the expected result." vertex="1">
+<mxCell id="cw-section2" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="2 · Each working chat has one current task. A project is optional." vertex="1">
 <mxGeometry x="30" y="264" width="1200" height="32" as="geometry" />
 </mxCell>
 <mxCell id="cw-2A" parent="1" style="rounded=1;arcSize=6;fillColor=#D5E8D4;strokeColor=#82B366;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2A · Start work in Tasks&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open SHOP-42: Keep the cart after reload.&lt;br&gt;The new chat takes the task and gets its name from the task number and title." vertex="1">
@@ -40,19 +40,19 @@
 <mxCell id="cw-2B" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2B · Use the task as the goal&lt;/b&gt;&lt;br&gt;&lt;br&gt;Read the result from SHOP-42: “After reload, the cart still has two cups.” No second proposal. If the task lacks a result, clarify it there." vertex="1">
 <mxGeometry x="435" y="304" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-2C" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2C · Start in a chat instead&lt;/b&gt;&lt;br&gt;&lt;br&gt;Confirm one proposal with the same title and result. The task stays in this chat until you add it to Tasks. Its steps go with it." vertex="1">
+<mxCell id="cw-2C" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2C · Start with a message&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent sets the title and result together. The chat takes the title. Only this chat sees the task by default. Share it with a project without making a copy." vertex="1">
 <mxGeometry x="840" y="304" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-section3" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="3 · At each stop, account for the work before showing the green light." vertex="1">
+<mxCell id="cw-section3" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="3 · The agent reports its status. Circus records the report without judging the work." vertex="1">
 <mxGeometry x="30" y="448" width="1200" height="32" as="geometry" />
 </mxCell>
-<mxCell id="cw-3A" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3A · Still open&lt;/b&gt;&lt;br&gt;&lt;br&gt;“I changed the code” leaves the reload check open. Prompt the agent to run it. If it stops again without progress, show the gap instead of starting a loop." vertex="1">
+<mxCell id="cw-3A" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3A · The agent stops without a report&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus sends the same agent one reminder with its task: “If you finished, report done. If you need to wait, say why. Otherwise continue.”" vertex="1">
 <mxGeometry x="30" y="488" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-3B" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3B · Waiting or stopped&lt;/b&gt;&lt;br&gt;&lt;br&gt;Wait for the named build or question. Resume when the result or answer arrives. If you press Stop, do not restart. Keep the task open." vertex="1">
+<mxCell id="cw-3B" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3B · The agent reports a wait&lt;/b&gt;&lt;br&gt;&lt;br&gt;“Waiting for the build.” The task stays open. The build result wakes the agent. If you press Stop, Circus sends no reminder and does not restart the agent." vertex="1">
 <mxGeometry x="435" y="488" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-3C" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3C · Finished&lt;/b&gt;&lt;br&gt;&lt;br&gt;Expected: two cups after reload.&lt;br&gt;Observed: two cups after reload in the browser.&lt;br&gt;Save the check, close the task and notify the user in one action." vertex="1">
+<mxCell id="cw-3C" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3C · The agent reports done&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus closes the task and lights up the chat. The light means “The agent says it finished.” Circus does not decide whether the cart works." vertex="1">
 <mxGeometry x="840" y="488" width="385" height="124" as="geometry" />
 </mxCell>
 <mxCell id="cw-section4" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=17;" value="4 · Boundaries: the chat can outlive a task." vertex="1">
@@ -61,10 +61,10 @@
 <mxCell id="cw-4A" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4A · Rename the chat&lt;/b&gt;&lt;br&gt;&lt;br&gt;A name you set only changes the sidebar. Otherwise show the current task name, and keep the last name when the task ends." vertex="1">
 <mxGeometry x="30" y="672" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-4B" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4B · No finish line&lt;/b&gt;&lt;br&gt;&lt;br&gt;A quick question needs only a name. An ongoing direction, such as “Review shop changes”, can guide many tasks without closing with any one of them." vertex="1">
+<mxCell id="cw-4B" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4B · A short question is also a task&lt;/b&gt;&lt;br&gt;&lt;br&gt;“Why did the cart empty?” needs an explanation, not a fix. Keep it out of the project backlog by default. A follow-up can clarify the same task or start the next one." vertex="1">
 <mxGeometry x="435" y="672" width="385" height="124" as="geometry" />
 </mxCell>
-<mxCell id="cw-4C" parent="1" style="rounded=1;arcSize=6;fillColor=#F7F7F7;strokeColor=#999999;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4C · Independent check&lt;/b&gt;&lt;br&gt;&lt;br&gt;For a stronger guarantee, require a test result or a separate review before 3C. The agent’s own report alone cannot prove that the cart works." vertex="1">
+<mxCell id="cw-4C" parent="1" style="rounded=1;arcSize=6;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=10;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4C · No reply to the reminder&lt;/b&gt;&lt;br&gt;&lt;br&gt;If the agent stops again without a report, the task stays open. No green light, no repeated reminders. A new user message starts a new turn." vertex="1">
 <mxGeometry x="840" y="672" width="385" height="124" as="geometry" />
 </mxCell>
 </root>

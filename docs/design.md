@@ -250,7 +250,7 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 
 ## Relief
 
-The relief of an element shows what it does.
+In Circus, the relief of an element shows what it does. Minimal uses outlines and changes of fill instead. It keeps the same focus rings, hover and selection states. A thin outline separates a menu from the surface below it.
 
 | Element | Look |
 | --- | --- |
@@ -329,8 +329,8 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 
 ## Two sets of icons
 
-- **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
-- **Chats and projects take their icons from one library.** They are the same gradients of Fluent System Icons as in the interface. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
+- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing.
+- **Chats and projects take their icons from one library.** They keep the gradients of Fluent System Icons in both styles. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
 - **The panel of all icons shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
@@ -457,6 +457,10 @@ The buttons inside a search field are flat, because the field is a recess and a 
 ## Settings
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
+
+**Instructions** starts empty. The user saves one text for all agents and helpers in Circus, so tools outside Circus do not get it. An explicit **Save** keeps an unfinished edit out of the next chat.
+
+**Shortcuts** lists each Circus command, even one without a key. The command keeps its ID when its label changes. Settings, the keyboard, the menus, the palette and Help use the same list, so an old key cannot run one command and advertise another. A new binding replaces all defaults for the command on this computer. Check for conflicts before saving and again on reset. Use the physical key for letters so a change of keyboard layout does not move a shortcut. Keep text editing, dialog navigation and the keys of programs in a terminal local to those controls.
 
 **All pages have one layout,** so the user learns once where a thing is. Before this rule, each page had buttons in places of its own.
 
@@ -591,6 +595,8 @@ The user can comment on everything that the side panel or [an answer](#files-and
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. The buttons say **Add annotation** and **Send now** over the chat and in each view, because **Save** next to **Send** did not say that the comment joins a list. Only for the answer to a question it is **Add to answer**. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
 
+**One word needs one click.** In chat text, Shift+Click opens a comment with the caret in the field. Ctrl+Click starts its microphone, or opens the field if recording is unavailable. Use the word under the pointer, as in the menu of the right button. A drag, a link and Shift+Click to extend a selection keep their usual behavior. Do not use Alt+Shift: Windows can change the keyboard layout before the click.
+
 **A comment can be a recording.** The microphone stands next to **Comment**, in the menu over a selection and in the window. It is there when the message field has one, except in a conversation, where the user talks already and [the finger](#a-conversation-without-buttons) has its place.
 
 - A recording is a file of the comment, so it takes the same keys and buttons: **Send now** sends it at once, **Add annotation** keeps it for the next message, and the user can write next to it. The window then has no empty field: a press on **Comment** opens it. A second press of the microphone only ends the recording. Escape discards it.
@@ -608,7 +614,9 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 
 The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible.
 

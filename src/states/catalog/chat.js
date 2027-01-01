@@ -46,6 +46,10 @@ module.exports = {place:'Chat',states:[
   {name:'New chat',world:{selected:'new'}},
   {name:'First start, no chats yet',world:({newChat}) => ({selected:'new',list:[newChat()],talks:{}})},
   {name:'Conversation'},
+  answer('Comment on one word','The **oven** is ready.',{},async stage => {
+    await stage.press('#chat .reply strong',{shiftKey:true});
+    await stage.see('.feedback-popup textarea:focus');
+  }),
   answer('Chat text menu','The **oven** is ready.',{},async stage => {
     await stage.pressRight('#chat .reply strong');
     await stage.see('.chat-text-menu.show');
@@ -111,9 +115,23 @@ module.exports = {place:'Chat',states:[
   {name:'More actions of an answer',open:async ({find,press,until}) => press(await until(() => find('#chat [title^="More"]').at(-1),'More'))},
   {name:'Edit of a sent message',open:({press}) => press(['#chat button','Edit'])},
   {name:'Selected text, with the comment bar',open:({select}) => select('#chat .reply','Store the result of the payment')},
-  {name:'Search in the chat',async open({press,type}) {
+  {name:'Search in the chat',async open({press,type,key}) {
     await press(['button','Find in this chat']);
     await type('input:focus','order');
+    await key('F3');
+    await key('Shift+Enter');
+  }},
+  ...['Keyboard Shortcuts','About Circus'].map(name => ({name,async open({key,press,see}) {
+    await key('Control+Shift+P','#input');
+    await press(['.pop-row',name]);
+    await see(['#toolZoomName',name]);
+  }})),
+  {name:'Last reply copied',async open({key,press,see,hold}) {
+    const view = (await see('#input')).ownerDocument.defaultView;
+    Object.defineProperty(view.navigator,'clipboard',{value:{writeText:async () => {}}});
+    await key('Control+Shift+P','#input');
+    await press(['.pop-row','Copy Last Reply']);
+    await hold(['#toast','Copied']);
   }},
   {name:'Settings of the chat',open:({press}) => press(['button','Settings of this chat'])}
 ]};

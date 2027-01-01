@@ -25,16 +25,16 @@ module.exports = function listenToTabKeys({main,panels,blocked,covered}) {
 
   return {
     // The commands for the menu View and the command palette.
-    actions(item) {
+    actions() {
       const row = tabs();
       if (!row) return [];
-      const command = (label,key,name,by,off) => item(label,() => row.run({name,by}),key,off);
+      const command = (id,name,by,off) => require('shortcuts').action(id,() => row.run({name,by}),off);
       return [
-        command('New Tab','Ctrl+T','open'),
-        command('Close Tab','Ctrl+W','close',0,!row.canClose()),
-        command('Reopen Closed Tab','Ctrl+Shift+T','reopen',0,!row.canReopen()),
-        command('Next Tab','Ctrl+Tab','step',1),
-        command('Previous Tab','Ctrl+Shift+Tab','step',-1)
+        command('newTab','open'),
+        command('closeTab','close',0,!row.canClose()),
+        command('reopenTab','reopen',0,!row.canReopen()),
+        command('nextTab','step',1),
+        command('previousTab','step',-1)
       ];
     }
   };

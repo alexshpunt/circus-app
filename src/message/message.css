@@ -4,7 +4,6 @@
   max-width:72%;padding:8.8px 14px;border-radius:var(--corner,15px 15px 3px 15px);color:var(--text);background:var(--message-paper);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink-secondary) 16%,transparent);
 }
-[data-theme=ink]:is([data-palette=Paper],:not([data-palette])) #chat .bubble{background:var(--ink-user,var(--message-paper))}
 /* A light screenshot needs an edge on the white sheet. */
 #chat .bubble .history-shots img{box-shadow:0 0 0 1px var(--hairline)}
 @media(max-width:680px){#chat .bubble{max-width:88%}}

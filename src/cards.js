@@ -3,7 +3,7 @@ const {chevron} = require('chevron');
 
 /** The relief of a card that carries other cards. row: the height of its first line. */
 exports.carrier = row => `
-  background-image:linear-gradient(var(--glint),transparent ${row});
+  background-image:var(--flat-effect,linear-gradient(var(--glint),transparent ${row}));
   box-shadow:inset 0 1px var(--rim),0 1px 2px var(--lift),0 2px 6px var(--ambient);
 `;
 

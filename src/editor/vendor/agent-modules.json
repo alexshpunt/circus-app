@@ -234,11 +234,20 @@
   "agents/samples": [
     "../../agents/samples.js"
   ],
+  "settings/providers": [
+    "../../settings/providers.js"
+  ],
+  "settings/limits": [
+    "../../settings/limits.js"
+  ],
   "settings/agents": [
     "../../settings/agents.js"
   ],
   "settings/agent-menus": [
     "../../settings/agent-menus.js"
+  ],
+  "settings/instructions": [
+    "../../settings/instructions.js"
   ],
   "settings/profiles": [
     "../../settings/profiles.js"

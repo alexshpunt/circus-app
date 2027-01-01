@@ -55,18 +55,18 @@
   height:33px;
   border-radius:7px;
   /* One lightness for every color: black does not turn into a hole, and the white icon stays clear on yellow. */
-  --fill:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h);
+  --fill:oklch(from var(--chat-accent,var(--chosen-ink)) var(--send-lightness) calc(c * var(--send-lightness) / max(l,var(--send-lightness))) h);
   background:var(--fill);
   /* The raised edge of other buttons, for a dark fill. */
   --ring:0 0 0 1px color-mix(in srgb,var(--fill) 88%,black);
-  box-shadow:inset 0 1px #ffffff59,0 1px 2px color-mix(in srgb,var(--fill) 55%,transparent),var(--ring);
+  box-shadow:var(--flat-effect,inset 0 1px #ffffff59,0 1px 2px color-mix(in srgb,var(--fill) 55%,transparent),var(--ring));
   color:var(--bg);
   cursor:pointer;
 }
 #main .composer :is(#send,#sendTake,#endCall):hover:not(:disabled){background:color-mix(in srgb,var(--fill) 92%,white)}
 #main .composer :is(#send,#sendTake,#endCall):active:not(:disabled){
   background:color-mix(in srgb,var(--fill) 90%,black);
-  box-shadow:inset 0 1px 2px #0006,var(--ring);
+  box-shadow:var(--flat-effect,inset 0 1px 2px #0006,var(--ring));
 }
 #main .composer :is(#send,#sendTake,#endCall):disabled{
   background:color-mix(in srgb,var(--ink-secondary) 12%,var(--composer));
@@ -152,7 +152,7 @@ body:not(.markdown) .draft-layout,.home #sideDraft{display:none}
 #imageViewer>:is(.photo-stage,.review-frame){position:absolute;inset:52px min(56px,12vw) 36px}
 #imageViewer>.photo-stage:not([hidden]){display:flex;overflow:auto;overscroll-behavior:contain}
 #imageViewer>.review-frame{--panel-accent:#265cae;--rule:var(--sidebar-rule);height:auto;border-radius:8px;overflow:clip;background:var(--bg);color:var(--text)}
-#imageViewer>.photo-stage>img{flex:none;margin:auto;display:block;max-width:100%;max-height:100%;cursor:zoom-in;border-radius:5px;box-shadow:0 6px 25px #0004}
+#imageViewer>.photo-stage>img{flex:none;margin:auto;display:block;max-width:100%;max-height:100%;cursor:zoom-in;border-radius:5px;box-shadow:var(--flat-effect,0 6px 25px #0004)}
 #imageViewer .zoomed img{max-width:none;max-height:none;min-width:100%;cursor:zoom-out}
 /* The tabs of the chats and the buttons of the window lie over this strip and take its clicks. */
 .tabbed #imageViewer{--strip:calc(var(--bar-height)*var(--caption-scale,1))}

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -8,8 +7,9 @@ namespace Circus;
 
 /// <summary>
 /// Finds the next build and prepares it next to the app. <see cref="Installer"/> puts it in place. The manifest has the
-/// format { version, commit, targets: { "windows-x86_64": { url, sha256, runtime: { url, sha256, list } } } }.
-/// The runtime is .NET. Only a release has it, in a file of its own: see release.sh. list is the hash of runtime.json in it.
+/// format { version, commit, targets: { "windows-x86_64": { url, sha256, runtime: { url, sha256, list }, core: { version, url, sha256 } } } }.
+/// The runtime is .NET, and the core is Circus Core. Only a release has them, in files of their own: see release.sh.
+/// list is the hash of runtime.json in the runtime.
 /// </summary>
 internal sealed class Updates : IDisposable
 {
@@ -74,10 +74,10 @@ internal sealed class Updates : IDisposable
         {
             Show("checking");
             checkError = null;
-            if (await FindNewer() is var (build, package, runtime) && build != ready)
+            if (await FindNewer() is var (build, package, runtime, core) && build != ready)
             {
                 Show("downloading");
-                await Prepare(build, package, runtime);
+                await Prepare(build, package, runtime, core);
                 ready = build;
             }
             checkedAt = DateTimeOffset.Now;
@@ -126,7 +126,7 @@ internal sealed class Updates : IDisposable
         return $"Version {failed.Version} did not start, so version {Build.Current.Version} came back.";
     }
 
-    async Task<(Build Build, Package App, Runtime? Runtime)?> FindNewer()
+    async Task<(Build Build, Package App, Runtime? Runtime, Core? Core)?> FindNewer()
     {
         // Nothing is published yet.
         if (manifest.IsFile && !File.Exists(manifest.LocalPath)) return null;
@@ -135,7 +135,8 @@ internal sealed class Updates : IDisposable
         if (!build.Replaces(Build.Current) || build == InstallFolder.FailedBuild()) return null;
         var target = json.GetProperty("targets").GetProperty(Target);
         return (build, ReadPackage(target), target.TryGetProperty("runtime", out var runtime)
-            ? new Runtime(ReadPackage(runtime), runtime.GetProperty("list").GetString()!) : null);
+            ? new Runtime(ReadPackage(runtime), runtime.GetProperty("list").GetString()!) : null,
+            target.TryGetProperty("core", out var core) ? new Core(ReadPackage(core), core.GetProperty("version").GetString()!) : null);
     }
 
     Package ReadPackage(JsonElement json) =>
@@ -145,15 +146,18 @@ internal sealed class Updates : IDisposable
         address.IsFile ? await File.ReadAllBytesAsync(address.LocalPath) : await web.GetByteArrayAsync(address);
 
     // The build that already waits stays valid until this one is complete.
-    Task Prepare(Build build, Package app, Runtime? runtime) => Task.Run(async () =>
+    Task Prepare(Build build, Package app, Runtime? runtime, Core? core) => Task.Run(async () =>
     {
         var part = InstallFolder.Next + ".part";
         InstallFolder.DeleteFolder(part);
         Directory.CreateDirectory(part);
         await Unpack(app, part);
         if (runtime != null && !CopyRuntime(InstallFolder.App, part, runtime.List)) await Unpack(runtime.Package, part);
+        if (core != null && CoreProgram.IsOlderThan(core.Version))
+            await File.WriteAllBytesAsync(Path.Combine(part, CoreProgram.Package), await DownloadPackage(core.Package));
 
-        var found = Build.Parse(AskVersion(Path.Combine(part, "Circus.exe")));
+        var found = Build.Parse(ProgramVersion.Ask(Path.Combine(part, "Circus.exe"), ProbeLimit)
+            ?? throw new InvalidDataException("the new build does not run."));
         if (found != build) throw new InvalidDataException($"the package has build {found} instead of {build}.");
 
         InstallFolder.ForgetReady();
@@ -163,10 +167,14 @@ internal sealed class Updates : IDisposable
 
     async Task Unpack(Package package, string folder)
     {
-        var bytes = await Download(package.Address);
-        if (!HasHash(bytes, package.Hash)) throw new InvalidDataException("the package is damaged, its checksum is wrong.");
-        using var archive = new GZipStream(new MemoryStream(bytes), CompressionMode.Decompress);
+        using var archive = new GZipStream(new MemoryStream(await DownloadPackage(package)), CompressionMode.Decompress);
         TarFile.ExtractToDirectory(archive, folder, overwriteFiles: true);
+    }
+
+    async Task<byte[]> DownloadPackage(Package package)
+    {
+        var bytes = await Download(package.Address);
+        return HasHash(bytes, package.Hash) ? bytes : throw new InvalidDataException("the package is damaged, its checksum is wrong.");
     }
 
     /// <summary>Takes .NET from the installed app. Returns false when the app has another one or a damaged file.</summary>
@@ -191,20 +199,9 @@ internal sealed class Updates : IDisposable
     static bool HasHash(byte[] bytes, string hash) =>
         Convert.ToHexStringLower(SHA256.HashData(bytes)).Equals(hash, StringComparison.OrdinalIgnoreCase);
 
-    static string AskVersion(string program)
-    {
-        using var process = Process.Start(new ProcessStartInfo(program, "--version")
-        {
-            RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
-        })!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        if (process.WaitForExit(ProbeLimit)) return output.GetAwaiter().GetResult();
-        process.Kill();
-        throw new InvalidDataException("the new build does not run.");
-    }
-
     sealed record Package(Uri Address, string Hash);
     sealed record Runtime(Package Package, string List);
+    sealed record Core(Package Package, string Version);
 
     public void Dispose()
     {

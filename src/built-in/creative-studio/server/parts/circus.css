@@ -4,7 +4,7 @@
 :root, [data-theme] {
   /* From a small raised button to every edge of its bar or popup: as the icon of a card to the edges of the card. */
   --edge-gap: 8px;
-  --primary-shadow: initial; --message-paper: var(--sheet-light);
+  --flat-effect: initial; --flat-shade: initial; --button-lightness: .54; --send-lightness: .6; --message-paper: var(--sheet-light);
   --side-sheet: light-dark(#faf6ee,#302e2c); --side-grain: light-dark(#e7dfd1,#383531);
   --side-edge: light-dark(#a69e90,#928374); --side-ink: light-dark(#393530,#ebdbb2);
   --side-muted: light-dark(#726b62,#bdae93); --side-line: light-dark(#898176,#a89984);
@@ -75,14 +75,14 @@
   --sidebar-paper: #282828; --sidebar-rule: #504945; --panel-accent: var(--accent);
   --strip: #1d1d1d; --strip-in: #232323;
   --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule);
-  --bg: #282828; --chrome: #282828; --hairline: #504945;
-  --text: #d4be98; --muted: #a89984; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
-  --ink-secondary: #d4be98; --chosen: #454e54; --chosen-ink: #ebdbb2;
+  --bg: #1d2021; --chrome: #282828; --hairline: #504945;
+  --text: #fbf1c7; --muted: #bdae93; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
+  --ink-secondary: #d4be98; --chosen: #454e54; --chosen-ink: #fbf1c7;
   --rim: #ffffff12; --lift: #0005; --dent: #0007; --glint: #ffffff09; --ambient: #0002; --sheet-light: #ffffff1c; --well: #000; --row-focus: #83c1e6;
-  --bubble: #262626; --composer: #3c3836; --composer-border: #504945;
-  --card: #3c3836; --card-inner: #45403d; --code: #282828; --divider: #504945;
+  --bubble: #242322; --composer: #282828; --composer-border: #504945;
+  --card: #282828; --card-inner: #32302f; --code: #282828; --divider: #504945;
   --hover: #3c3836; --selected: #45403d; --accent: #d8a657; --input: #928374;
-  --ok: #b8bb26; --err: #fb4934; --call-ink: #ffc55c; --fault-ink: #ff9a8c; --dot: #a89984; --kw: #d3869b; --str: #83a598;
+  --ok: #b8bb26; --err: #fb8674; --call-ink: #ffc55c; --fault-ink: #ff9a8c; --dot: #a89984; --kw: #d3869b; --str: #83a598;
   --composer-shadow: 0 2px 6px #0003, 0 6px 26px #0005;
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
@@ -92,30 +92,36 @@
   --side-sheet: var(--composer); --side-grain: var(--sidebar-rule); --side-edge: var(--input);
   --side-ink: var(--text); --side-muted: var(--muted); --side-line: var(--ink-secondary);
   --side-hover: var(--hover); --side-error: var(--err); --side-base: var(--bg); --side-panel: var(--card);
-  --text: light-dark(#202934,#e3e9ee); --muted: light-dark(#576473,#aab6c2);
+  --ok: light-dark(#2b7b4c,#b8bb26); --err: light-dark(#c13838,#fb8674);
+  --text: light-dark(#202934,#f3f7fa); --muted: light-dark(#576473,#aab6c2);
   --ink-secondary: color-mix(in srgb,var(--text) 86%,var(--bg)); --icon-hover: var(--text);
   --sidebar-rule: color-mix(in srgb,var(--text) 15%,var(--sidebar-paper));
   --hairline: var(--sidebar-rule); --divider: var(--hairline); --input: var(--sidebar-rule);
   --chrome: var(--sidebar-paper); --strip: var(--chrome); --strip-in: var(--card);
   --card: color-mix(in srgb,var(--bg) 46%,var(--chrome)); --card-inner: var(--chrome);
-  --bubble: var(--chrome); --composer: var(--card); --composer-border: var(--hairline); --code: var(--chrome);
-  --hover: color-mix(in srgb,var(--text) 7%,var(--chrome)); --well: var(--text);
+  --bubble: color-mix(in srgb,var(--bg) 84%,var(--chrome)); --composer: var(--card); --composer-border: var(--hairline); --code: var(--chrome);
+  --hover: color-mix(in srgb,var(--text) 7%,var(--chrome)); --well: light-dark(var(--text),#000); --send-lightness: .59;
   --lift: #10182720; --dent: #10182720; --ambient: #1018270c;
   --composer-shadow: 0 2px 6px var(--lift);
 }
 [data-accent] {
   --panel-accent: color-mix(in srgb,var(--accent) 62%,var(--text)); --row-focus: var(--panel-accent);
   --chosen: color-mix(in srgb,var(--accent) 21%,var(--bg)); --selected: var(--chosen);
-  --chosen-ink: color-mix(in srgb,var(--accent) 45%,var(--text));
+  --chosen-ink: color-mix(in srgb,var(--accent) 30%,var(--text));
 }
+[data-theme=ink], [data-accent] { --button-lightness: .53; }
+[data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
+[data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
+[data-style=Circus] { --color-drawing: inline; --line-drawing: none; }
 [data-style=Minimal] {
-  --primary-shadow: none;
+  --color-drawing: none; --line-drawing: inline;
+  --flat-effect: none; --flat-shade: transparent; --side-line: var(--ink-secondary);
   --raised-edge: inset 0 0 0 1px var(--divider); --sunken-edge: var(--raised-edge);
   /* A transparent layer keeps the other shadows of popups and task cards. "none" cancels the whole list. */
   --quiet-edge: 0 0 transparent; --composer-shadow: 0 0 transparent;
   --raised-fill: var(--bg); --raised-hover: var(--hover);
-  --sunken-fill: color-mix(in srgb,var(--text) 7%,var(--bg)); --quiet-fill: var(--card);
-  --shadow: 0 0 0 1px var(--divider), 0 4px 12px #0001;
+  --sunken-fill: color-mix(in srgb,var(--text) 4%,var(--bg)); --quiet-fill: var(--card);
+  --shadow: 0 0 0 1px var(--divider);
   --rim: transparent; --glint: transparent; --lift: transparent; --dent: transparent; --ambient: transparent;
 }
 * { box-sizing: border-box; }
@@ -303,12 +309,12 @@ input[list]:hover::-webkit-calendar-picker-indicator {background:var(--icon-hove
 .minibtn  { height: 26px; padding: 0 8px; border-radius: var(--corner,6px); background: var(--raised-fill); box-shadow: var(--raised-edge); white-space: nowrap; }
 .minibtn:hover  { background: var(--raised-hover); }
 .minibtn:is(:active,[aria-pressed=true])  { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
-.mainbtn  { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) .54 calc(c * .54 / max(l, .54)) h);
+.mainbtn  { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
-  background: var(--fill); box-shadow: var(--primary-shadow,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
+  background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
 .mainbtn:hover  { background: var(--fill-hover); }
-.mainbtn:active  { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: inset 0 1px 2px #0006, var(--ring); }
+.mainbtn:active  { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }
 .film-track {position:relative;height:28px}
 .film-track .slider {position:relative;z-index:1;width:100%;clip-path:inset(4px -8px -8px)}
 .film-marks button {position:absolute;top:-6px;width:12px;height:16px;margin-left:-6px;padding:0;border-radius:4px;cursor:pointer}

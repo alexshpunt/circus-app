@@ -1,8 +1,10 @@
 // Runs the text of an HTML page in a frame. Its scripts work, but the frame has an origin of its own, so they reach
 // neither Circus nor its storage. The Windows app refuses all requests to the web from there.
 const source = require('live-page/source');
-// The tab keys of the app (src/tabs/keys.js) and Ctrl+F work in the page too, as in a site.
-const TAB_KEY = /^(t|w|Tab|PageUp|PageDown|F4|[1-9])$/i;
+const shortcuts = require('shortcuts');
+// Only search and tab keys can cross the boundary of an HTML document.
+const shared = shortcuts.commands.filter(({group,id}) => group === 'Tabs' || id === 'find' || id === 'findAll');
+const sharedKeys = () => shared.flatMap(({id}) => shortcuts.keys(id));
 // A script of the page can read all that stands in it. A WebSocket does not come to the Windows app, so the page itself has
 // to refuse the web. No rule covers calls to other computers, so connect() takes them away.
 const RULES = `default-src data: blob: 'unsafe-inline' 'unsafe-eval'; form-action 'none'`;
@@ -11,16 +13,22 @@ const RESTARTS = 3;
 
 // Runs in the frame, before the page has its first element. The scripts of the page can send messages too, but they do not
 // know the secret. They can also replace `parent` and play events.
-function connect(startInside,TAB_KEY,secret) {
+function connect(startInside,keyReader,keys,secret) {
+  const {chord} = keyReader();
   const app = parent;
   for (const name of ['RTCPeerConnection','webkitRTCPeerConnection']) delete window[name];
   const send = message => app.postMessage({circus:message,secret},'*');
   const {take,begin} = startInside({send});
-  addEventListener('message',event => {if (event.source === app && event.data?.circus) take(event.data.circus)});
+  addEventListener('message',event => {
+    if (event.source !== app || !event.data?.circus) return;
+    if (event.data.circus.keys) keys = event.data.circus.keys;
+    else take(event.data.circus);
+  });
   addEventListener('keydown',event => {
-    if (!event.isTrusted || event.defaultPrevented || !event.ctrlKey || event.altKey || !TAB_KEY.test(event.key) && event.code !== 'KeyF') return;
+    if (!event.isTrusted || event.defaultPrevented || !keys.includes(chord(event))) return;
     event.preventDefault();
-    send({shortcut:{key:event.key,code:event.code,shift:event.shiftKey}});
+    const {key,code,shiftKey,ctrlKey,altKey,repeat} = event;
+    send({shortcut:{key,code,shiftKey,ctrlKey,altKey,repeat}});
   });
   // The app shows where the link under the pointer or with the focus leads, and opens no other one.
   let pointed,focused,told = '';
@@ -87,7 +95,7 @@ function connect(startInside,TAB_KEY,secret) {
 }
 // The source also has to stand in a script of Circus itself. Only strict functions are hidden from the scripts of the
 // page: else a replaced JSON.stringify gets the function that called it, and with it the way to send.
-const script = secret => `(() => {'use strict';${source}(${connect})(startInside,${TAB_KEY},'${secret}')})()`.replaceAll('</script','<\\/script');
+const script = secret => `(() => {'use strict';${source}(${connect})(startInside,${shortcuts.keyReader},${JSON.stringify(sharedKeys())},'${secret}')})()`.replaceAll('</script','<\\/script');
 
 /** name: for a screen reader. onMessage(message) gets what the page tells. onLeave(): the page went to another address. */
 module.exports = function createFrame({name,onMessage,onLeave}) {
@@ -110,7 +118,9 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
       asked.get(picture.number)?.(/^data:image\//.test(picture.url) ? picture.url : '');
       asked.delete(picture.number);
     }
+    if (message.shortcut && !sharedKeys().includes(shortcuts.chord(message.shortcut))) return;
     if (message.hello) {
+      sendKeys();
       greeted = !late;
       late = clearTimeout(late);
     }
@@ -145,6 +155,8 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
     },HELLO_MS);
   };
   const tell = message => frame.contentWindow?.postMessage({circus:message},'*');
+  const sendKeys = () => tell({keys:sharedKeys()});
+  const stop = shortcuts.watch(sendKeys);
   return {
     element:frame,tell,
     /** Shows this document. A script of the app comes before all of its own. */
@@ -165,6 +177,7 @@ module.exports = function createFrame({name,onMessage,onLeave}) {
     focus:() => frame.focus({preventScroll:true}),
     leave() {if (document.activeElement === frame) frame.blur()},
     close() {
+      stop();
       clearTimeout(late);
       removeEventListener('message',listen);
       frame.remove();

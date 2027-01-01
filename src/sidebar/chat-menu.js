@@ -9,7 +9,7 @@ function chatMenu(item) {
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
     ...makeClownRow(item),
-    {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
+    {name:'Rename',id:'renameRow',key:require('shortcuts').key('renameRow'),icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
     {name:'Copy Address',icon:actionIcon('address'),off:noAddress,...(!noAddress && {later:() => shell.addressOf(item)}),run:() => copyAddress(item)},

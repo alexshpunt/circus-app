@@ -35,18 +35,18 @@ function createPanels(){
 
   // The commands of the panel are in the menu View and in the command palette. The panel has no menu of its own.
   function actions(){
-    const draft=currentPane()==='draft'?item('Move Draft to Bottom',()=>setDraftLayout('bottom')):
-      item('Move Draft to Side Panel',()=>setDraftLayout('side'),'',home||connecting||!!speechMode);
+    const draft=currentPane()==='draft'?action('draftBottom',()=>setDraftLayout('bottom')):
+      action('draftSide',()=>setDraftLayout('side'),home||connecting||!!speechMode);
     if(currentPane()!=='history')return [draft];
     const folds=[...$('activity').querySelectorAll('details.call,details.thought')];
     const blocks=[...$('activity').querySelectorAll('.work-block,.work-part')];
     const expand=[...folds,...blocks].some(row=>!row.open);
-    return [draft,item(expand?'Expand All Steps':'Collapse All Steps',()=>{
+    return [draft,action(expand?'expand':'collapse',()=>{
       folds.forEach(row=>row.open=expand);
       // Without a summary, a folded block says too little.
       for(const block of blocks)openWork(block,expand||!block.querySelector(':scope>summary>.work-summary'));
       $('activity').scrollTop=0;
-    },'',!folds.length)];
+    },!folds.length)];
   }
 
   // The views that a new tab offers. History comes last: the chat already shows the same work.
@@ -199,7 +199,7 @@ function createPanels(){
     workspace.dataset.pane=key;
     if(!key)expand(false);
     $('actToggle').setAttribute('aria-expanded',String(!!key));
-    $('actToggle').title=(key?'Close side panel':'Open side panel')+' (Ctrl+J)';
+    $('actToggle').title=require('shortcuts').title('panel',key?'Close side panel':'Open side panel');
     $('actToggle').setAttribute('aria-label',key?'Close side panel':'Open side panel');
     $('contextChip').classList.toggle('open',key==='docUsage');
     $('contextChip').setAttribute('aria-expanded',String(key==='docUsage'));

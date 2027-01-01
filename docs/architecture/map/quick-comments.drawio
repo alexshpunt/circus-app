@@ -1,0 +1,61 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="quick-comments" name="Quick comments">
+<mxGraphModel dx="1460" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="960" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="qc-title" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=24;" value="Comment on a word in a chat" vertex="1">
+<mxGeometry height="44" width="730" x="40" y="24" as="geometry" />
+</mxCell>
+<mxCell id="qc-legend0" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Exists" vertex="1">
+<mxGeometry height="34" width="125" x="830" y="30" as="geometry" />
+</mxCell>
+<mxCell id="qc-legend1" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Decided" vertex="1">
+<mxGeometry height="34" width="125" x="965" y="30" as="geometry" />
+</mxCell>
+<mxCell id="qc-legend2" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Proposed" vertex="1">
+<mxGeometry height="34" width="125" x="1100" y="30" as="geometry" />
+</mxCell>
+<mxCell id="qc-legend3" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Alternative" vertex="1">
+<mxGeometry height="34" width="125" x="1235" y="30" as="geometry" />
+</mxCell>
+<mxCell id="qc-section1" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=18;whiteSpace=wrap;html=1;fontColor=#222222;" value="1 · The agent writes “We ship on Friday.” Click the word “Friday”." vertex="1">
+<mxGeometry height="38" width="1320" x="40" y="85" as="geometry" />
+</mxCell>
+<mxCell id="qc-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1A · Double-click&lt;/b&gt;&lt;br&gt;&lt;br&gt;Select “Friday”. The menu offers actions such as Comment and Quote." vertex="1">
+<mxGeometry height="115" width="425" x="40" y="132" as="geometry" />
+</mxCell>
+<mxCell id="qc-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1B · Shift + click → Type&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open the comment for “Friday” with the cursor in the field. Type without another click." vertex="1">
+<mxGeometry height="115" width="425" x="485" y="132" as="geometry" />
+</mxCell>
+<mxCell id="qc-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1C · Ctrl + click → Speak&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open the same comment and start the microphone. Release Ctrl and speak." vertex="1">
+<mxGeometry height="115" width="430" x="930" y="132" as="geometry" />
+</mxCell>
+<mxCell id="qc-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1D · Keep selection and links&lt;/b&gt;&lt;br&gt;&lt;br&gt;Apply the shortcuts only to plain chat text. Drag to select. Shift + click extends an existing selection. Ctrl + click on a web link still opens the browser." vertex="1">
+<mxGeometry height="110" width="650" x="40" y="263" as="geometry" />
+</mxCell>
+<mxCell id="qc-1E" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1E · Leave Alt + Shift to Windows&lt;/b&gt;&lt;br&gt;&lt;br&gt;Windows can switch the input language before the click. Do not use Alt + Shift by default. Listen for clicks in the chat only." vertex="1">
+<mxGeometry height="110" width="650" x="710" y="263" as="geometry" />
+</mxCell>
+<mxCell id="qc-section2" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=18;whiteSpace=wrap;html=1;fontColor=#222222;" value="2 · Switch between typing and speaking in one comment. Stopping the microphone does not send it." vertex="1">
+<mxGeometry height="38" width="1320" x="40" y="395" as="geometry" />
+</mxCell>
+<mxCell id="qc-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2A · Insert editable text at the cursor&lt;/b&gt;&lt;br&gt;&lt;br&gt;Type “Move it to ”, say “Monday”, then type “, please.”&lt;br&gt;&lt;br&gt;The field reads “Move it to Monday, please.” You can change any word before you send the comment." vertex="1">
+<mxGeometry height="155" width="650" x="40" y="443" as="geometry" />
+</mxCell>
+<mxCell id="qc-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2B · Keep the current audio attachment&lt;/b&gt;&lt;br&gt;&lt;br&gt;Type “Move it to Monday.” Then record the reason.&lt;br&gt;&lt;br&gt;The comment has the typed text and an audio file. You can edit the text, but not the words in the recording." vertex="1">
+<mxGeometry height="155" width="650" x="710" y="443" as="geometry" />
+</mxCell>
+<mxCell id="qc-section3" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=18;whiteSpace=wrap;html=1;fontColor=#222222;" value="3 · Settings → Shortcuts. Change shortcuts for all Circus commands." vertex="1">
+<mxGeometry height="38" width="1320" x="40" y="625" as="geometry" />
+</mxCell>
+<mxCell id="qc-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3A · Start with the two comment shortcuts&lt;/b&gt;&lt;br&gt;&lt;br&gt;Type a comment: Shift + click. Speak a comment: Ctrl + click.&lt;br&gt;&lt;br&gt;Change, turn off or reset either shortcut. If both use the same click, show the conflict before saving." vertex="1">
+<mxGeometry height="150" width="650" x="40" y="674" as="geometry" />
+</mxCell>
+<mxCell id="qc-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3B · All Circus commands&lt;/b&gt;&lt;br&gt;&lt;br&gt;Assign, change, disable or reset shortcuts, including the two clicks.&lt;br&gt;&lt;br&gt;Check for conflicts across commands. Show the current keys in menus, the command palette and Help." vertex="1">
+<mxGeometry height="150" width="650" x="710" y="674" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

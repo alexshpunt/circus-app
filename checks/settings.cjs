@@ -1,5 +1,8 @@
 // The name of the app opens its menu. The settings take the place of the sidebar and of all chats, which stay as they were.
 const assert = require('node:assert/strict');
+const {mkdtempSync,rmSync} = require('node:fs');
+const {join} = require('node:path');
+const {tmpdir} = require('node:os');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -177,7 +180,7 @@ function playAgent() {
   const send = message => fromApp({type:'agents',message});
   const line = (direction, message) => send({op:'line',agent:'pi',session:'s1',line:{time:new Date().toISOString(),agent:'pi',direction,message}});
   const update = update => line('from_agent',{method:'session/update',params:{sessionId:'s1',update}});
-  let settings = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:{model:'small',effort:'low',prompt:null}}}};
+  let settings = {instructions:'',summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:{model:'small',effort:'low',prompt:null}}}};
   const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,defaultPrompt:'Name the work'});
   window.nameWork = text => update({sessionUpdate:'tool_call_update',toolCallId:'c2',_meta:{'app.circus/workLine':text}});
   const call = (toolCallId, fields) => update({sessionUpdate:'tool_call_update',toolCallId,...fields});
@@ -193,6 +196,10 @@ function playAgent() {
     if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
     if (message.op === 'history') send({op:'history',agent:'pi',session:'s1',lines:[]});
     if (message.op === 'change_settings') {
+      if (window.delaySave) {
+        window.refuseSave = () => send({op:'error',id:message.id,message:'Disk full'});
+        return;
+      }
       savedSettings.push(settings = message.settings);
       ready();
       send({op:'done',id:message.id});
@@ -247,7 +254,37 @@ async function checkRealChat(browser) {
   await page.waitForFunction(() => savedSettings.length >= 2);
   assert.deepEqual(await page.evaluate(() => savedSettings.map(({summaries}) => summaries.enabled)),[false,true]);
   await checkParts(page,app,summarize);
+  await checkInstructions(page,app);
   await page.close();
+}
+async function checkInstructions(page, app) {
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections button',{hasText:'Instructions'}).click();
+  const form = app.locator('.settings-page form'),field = form.locator('textarea'),save = form.locator('.mainbtn');
+  assert.equal(await field.inputValue(),'');
+  assert.ok(await save.isDisabled());
+  const rules = '# Checks\nRun the tests.\n';
+  await field.fill(rules);
+  await page.evaluate(() => {window.delaySave = true});
+  await save.click();
+  await page.waitForFunction(() => !!window.refuseSave);
+  assert.ok(await save.isDisabled());
+  assert.equal(await field.isEditable(),false);
+  await page.evaluate(() => {window.delaySave = false; refuseSave()});
+  await form.getByText('The instructions were not saved: Disk full').waitFor();
+  assert.equal(await field.inputValue(),rules);
+  await save.press('Enter');
+  await page.waitForFunction(text => savedSettings.at(-1)?.instructions === text,rules);
+  await form.locator('.mainbtn:disabled').waitFor();
+  await page.setViewportSize({width:420,height:800});
+  await field.fill('Discard this');
+  await form.getByText('Cancel').click();
+  assert.equal(await field.inputValue(),rules);
+  assert.ok(await form.evaluate(box => box.scrollWidth <= box.clientWidth));
+  await field.fill('');
+  await save.click();
+  await page.waitForFunction(() => savedSettings.at(-1).instructions === '');
+  assert.equal(await page.evaluate(() => savedSettings.at(-1).summaries.part_size),20);
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.
 async function checkExamples({page,app}) {
@@ -343,7 +380,136 @@ async function checkParts(page, app, summarize) {
   await page.keyboard.press('Escape');
 }
 
+async function checkShortcuts() {
+  const profile = mkdtempSync(join(tmpdir(),'circus-shortcuts-'));
+  let context;
+  async function start() {
+    if (context) await context.close();
+    context = await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM_PATH});
+    return openSample(context);
+  }
+  try {
+    await changeShortcuts(await start());
+    await useShortcuts(await start());
+  } finally {
+    await context?.close();
+    rmSync(profile,{recursive:true,force:true});
+  }
+}
+
+async function changeShortcuts({page,app}) {
+  await openFromRow({page,app});
+  await app.locator('#sections button',{hasText:'Shortcuts'}).click();
+  const row = id => app.locator('[data-shortcut="'+id+'"]');
+  const edit = id => row(id).locator('button').first().click();
+  const press = name => app.locator('[data-shortcut] form').getByRole('button',{name,exact:true}).click();
+  const conflict = app.locator('[data-shortcut] [role=alert]');
+  const ids = await app.locator('[data-shortcut]').evaluateAll(rows => rows.map(row => row.dataset.shortcut));
+  assert.deepEqual(ids,require('../src/shortcuts.js').commands.map(({id}) => id));
+  await edit('panel');
+  await page.keyboard.press('Control+f');
+  assert.match(await conflict.innerText(),/Find in This Chat/);
+  await page.keyboard.press('Alt+F4');
+  assert.match(await conflict.innerText(),/Windows/);
+  await page.keyboard.press('Control+Alt+Tab');
+  assert.ok(await row('panel').locator('.mainbtn').isDisabled());
+  await page.keyboard.press('Control+Shift+j');
+  await press('Apply');
+  await edit('help');
+  await page.keyboard.press('F7');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  assert.match(await row('help').innerText(),/Not set/);
+  await edit('help');
+  await page.keyboard.press('F7');
+  await press('Apply');
+  await edit('comment');
+  await row('comment').locator('input').click({modifiers:['Control']});
+  assert.match(await conflict.innerText(),/Record a comment/);
+  await row('comment').locator('input').click({modifiers:['Control','Shift']});
+  await press('Apply');
+  await edit('record');
+  await press('Disable');
+  // The standalone preview uses F8 and F9 to pause and step through a scene.
+  for (const [id,keys] of [
+    ['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F6']
+  ]) {
+    await edit(id);
+    await page.keyboard.press(keys);
+    await press('Apply');
+  }
+}
+
+async function useShortcuts({page,app}) {
+  await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await app.locator('#chat .response').first().waitFor();
+  assert.deepEqual(errors,[]);
+  const draft = app.locator('#input'),toggle = app.locator('#sidebarToggle');
+  await draft.pressSequentially('Keep this');
+  await draft.press('Control+Alt+z');
+  assert.equal(await draft.inputValue(),'Keep this');
+  assert.equal(await toggle.getAttribute('aria-keyshortcuts'),'Control+Alt+Z');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  await draft.press('Control+Alt+z');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await draft.fill('');
+  await page.keyboard.press('F7');
+  const help = app.locator('#toolZoomText');
+  await help.waitFor();
+  assert.match(await help.innerText(),/Ctrl\+Shift\+J: Toggle Side Panel/);
+  assert.match(await help.innerText(),/Ctrl\+Shift\+Click: Write a comment/);
+  assert.doesNotMatch(await help.innerText(),/Ctrl\+Click: Record/);
+  await page.keyboard.press('Escape');
+  const panel = app.locator('#actToggle');
+  await page.keyboard.press('Control+j');
+  assert.match(await panel.getAttribute('title'),/Open.*Ctrl\+Shift\+J/);
+  await app.locator('#input').dispatchEvent('keydown',{key:'О',code:'KeyJ',ctrlKey:true,shiftKey:true});
+  await app.locator('#actToggle[title^="Close"]').waitFor({state:'attached'});
+  await page.keyboard.press('Control+Shift+j');
+  assert.match(await panel.getAttribute('title'),/Open/);
+  await page.keyboard.press('Control+Shift+p');
+  const command = app.locator('.pop.show .pop-row',{hasText:'Toggle Side Panel'});
+  assert.match(await command.innerText(),/Ctrl\+Shift\+J/);
+  await page.keyboard.press('Escape');
+  const words = app.locator('#chat .response p').first();
+  await words.click({button:'right',position:{x:10,y:10}});
+  assert.match(await app.locator('.chat-text-menu.show').innerText(),/Ctrl\+G/);
+  await page.keyboard.press('Escape');
+  await words.evaluate(() => getSelection().removeAllRanges());
+  await words.click({modifiers:['Control','Shift'],position:{x:10,y:10}});
+  await app.locator('.feedback-popup textarea:focus').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:680,height:800});
+  const input = app.locator('#input'),rich = app.locator('.ProseMirror');
+  await input.fill('First line');
+  assert.match(await app.locator('#send').getAttribute('title'),/Ctrl\+Enter/);
+  await input.press('Control+Shift+Enter');
+  await rich.pressSequentially('Second line');
+  await rich.press('Enter');
+  assert.match(await input.inputValue(),/First line[\s\S]*Second line/);
+  await rich.press('Control+Enter');
+  await app.locator('#chat .bubble',{hasText:'Second line'}).waitFor();
+  await page.keyboard.press('Control+,');
+  await app.locator('#settings .settings-body>nav button',{hasText:'Shortcuts'}).click();
+  const panelRow = app.locator('[data-shortcut=panel]');
+  await panelRow.locator('button').first().click();
+  await panelRow.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.match(await panelRow.innerText(),/Ctrl\+J/);
+
+  // The main menu belongs to a standalone chat, not to the window with the sidebar.
+  await page.setViewportSize({width:600,height:800});
+  await page.goto('about:blank');
+  await page.goto(pathToFileURL('prototype.html').href+'#history');
+  const menu = app.locator('#menuBtn');
+  await menu.waitFor();
+  assert.equal(await menu.getAttribute('title'),'Main menu (F6)');
+  await app.locator('#input').press('F6');
+  await app.locator('#menuBtn[aria-expanded=true]').waitFor();
+  await page.close();
+}
+
 (async () => {
+  await checkShortcuts();
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
     const wide = await openSample(browser);

@@ -15,6 +15,7 @@ export class AgentHosts {
   /** By page without a connection, what starts its next try now. */
   #tries = new Map();
   #here;
+  #instructions;
   #far = new Map();
   #findExtensions;
   #extensions = [];
@@ -26,7 +27,10 @@ export class AgentHosts {
     this.#servers = servers;
     this.#core = core;
     this.#findExtensions = extensions;
-    this.#here = new AgentHost({core,programs,describe:() => this.#describeExtensions()});
+    this.#here = new AgentHost({core,programs,describe:() => this.#describeExtensions(),onInstructions:text => {
+      this.#instructions = text;
+      for (const host of this.#far.values()) host.shareInstructions(text);
+    }});
     core.watchUpdate(problem => this.#pages.forEach(send => send({op:'core_update',problem})));
   }
   #describeExtensions() {
@@ -116,7 +120,11 @@ export class AgentHosts {
 
   #hostOf(machine) {
     if (!machine) return this.#here;
-    if (!this.#far.has(machine)) this.#far.set(machine,new AgentHost({core:this.#core,machine}));
+    if (!this.#far.has(machine)) {
+      const host = new AgentHost({core:this.#core,machine});
+      host.shareInstructions(this.#instructions);
+      this.#far.set(machine,host);
+    }
     return this.#far.get(machine);
   }
 }

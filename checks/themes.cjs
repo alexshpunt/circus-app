@@ -37,7 +37,7 @@ async function checkViewer(page) {
   const before = await button.evaluate(() => performance.timeOrigin);
   await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Dark',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-style=Circus][data-theme=ink]:not([data-accent])').waitFor();
-  assert.deepEqual(await colors(),['#282828','#d8a657']);
+  assert.deepEqual(await colors(),['#1d2021','#d8a657']);
   assert.ok(await button.evaluate(el => getComputedStyle(el).getPropertyValue('--panel-accent').trim()));
   await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Light',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-theme=paper]').waitFor();
@@ -96,6 +96,10 @@ async function check(profile) {
   await open();
   await verify('Circus','paper','Paper');
   await shot('default');
+  const projectPicture = () => app.locator('#projects #list img.project-icon').first().getAttribute('src');
+  const picture = await projectPicture();
+  await require('./lib/theme-contrast.cjs')({app,pick,button});
+  assert.equal(await projectPicture(),picture);
   assert.ok(await preview.locator('.in-chat').evaluate(el =>
     parseFloat(getComputedStyle(el).paddingLeft) > el.previousElementSibling.offsetLeft + el.previousElementSibling.offsetWidth));
   await picker('style').focus();
@@ -107,10 +111,13 @@ async function check(profile) {
   await pick('style','Minimal');
   await button('apply').click();
   await page.keyboard.press('Escape');
+  assert.equal(await projectPicture(),picture);
   await app.locator('#chatOptions').click();
   const options = app.locator('.chat-options');
   await options.waitFor();
   await shot('Minimal-Paper-options');
+  // A thin outline separates the flat menu from the chat. No highlight or diffuse shadow.
+  assert.equal(await options.evaluate(el => getComputedStyle(el).backgroundImage),'none');
   assert.notEqual(await options.evaluate(el => getComputedStyle(el).boxShadow),'none');
   assert.ok(await options.evaluate(el =>
     CSS.supports('box-shadow',getComputedStyle(el).getPropertyValue('--quiet-edge')+',0 1px 2px #0002')));

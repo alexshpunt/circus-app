@@ -1,4 +1,4 @@
-// The color set, for the interface: files, folders, devices, panels, commands.
+// The interface set, with color drawings for Circus and lines for Minimal: files, folders, devices, panels, commands.
 // Copy, quote, comment and other tools for text use the line set in the color of the text, see kit.js and frame.html.
 // Signs without a body, such as arrows, plus and close, are plain in both sets.
 //
@@ -95,7 +95,7 @@ const drawings = {
   calendar:'<path fill="url(#ai-calendar-a)" d="M14 11.5v-6l-6-1-6 1v6A2.5 2.5 0 0 0 4.5 14h7a2.5 2.5 0 0 0 2.5-2.5"/><path fill="url(#ai-calendar-b)" d="M14 11.5v-6l-6-1-6 1v6A2.5 2.5 0 0 0 4.5 14h7a2.5 2.5 0 0 0 2.5-2.5"/><g><path fill="url(#ai-calendar-d)" d="M5.25 9a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5M6 10.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0M8 9a.75.75 0 1 0 0-1.5A.75.75 0 0 0 8 9m.75 1.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m2-1.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5"/></g><path fill="url(#ai-calendar-e)" d="M14 4.5A2.5 2.5 0 0 0 11.5 2h-7A2.5 2.5 0 0 0 2 4.5V6h12z"/><defs><linearGradient id="ai-calendar-a" x1="10.17" x2="6.67" y1="15.17" y2="5" gradientUnits="userSpaceOnUse"><stop stop-color="#b3e0ff"/><stop offset="1" stop-color="#b3e0ff"/></linearGradient><linearGradient id="ai-calendar-b" x1="9.29" x2="11.02" y1="8.39" y2="16.15" gradientUnits="userSpaceOnUse"><stop stop-color="#dcf8ff" stop-opacity="0"/><stop offset="1" stop-color="#ff6ce8" stop-opacity=".7"/></linearGradient><linearGradient id="ai-calendar-d" x1="7.36" x2="8.57" y1="7.04" y2="15.04" gradientUnits="userSpaceOnUse"><stop stop-color="#0078d4"/><stop offset="1" stop-color="#0067bf"/></linearGradient><linearGradient id="ai-calendar-e" x1="2" x2="12.55" y1="2" y2="-.84" gradientUnits="userSpaceOnUse"><stop stop-color="#0094f0"/><stop offset="1" stop-color="#2764e7"/></linearGradient></defs>',
 };
 
-// The visible part of each drawing: x, y, width, height. The view box follows it, so that every icon
+// The visible part of each drawing: x, y, width, height. We scale it to fit, so that every icon
 // shows at the same size, 15 of 16 px on the longer side, like the agent and chat icons.
 const ink = {
   clown:[1,1,30,30], newClown:[1,1,31,31],
@@ -109,11 +109,32 @@ const ink = {
   rename:[2.2,1.35,12.35,12.35], resetName:[1.65,2.15,12.45,12.7], restart:[2.25,1.05,11.5,12.7], stop:[2,2,12,12], address:[3,3,14,14], sleep:[2.08,2.4,11.52,11.52], clear:[1,1.45,13.55,12.65], settings:[2.2,1.8,11.6,12.4],
   smile:[2,2,12,12], people:[1.906,2.156,12.188,12.188], person:[2.141,1.891,11.719,11.719], paw:[1.203,1.203,13.594,13.594], food:[1.438,1.438,13.125,13.125], planet:[0.5,0.5,15,15], sport:[1.438,1.438,13.125,13.125], lightbulb:[2.365,2.375,11.25,11.25], heart:[2.376,2.546,11.278,11.278], flag:[2.635,2.375,11.25,11.25]
 };
-function viewBox(name) {
-  const [x,y,width,height] = ink[name], side = Math.max(width,height) * 16 / 15;
-  return [x + (width - side) / 2,y + (height - side) / 2,side,side].map(n => +n.toFixed(2)).join(' ');
+const lines = require('minimal-icons');
+// Keep both drawings in the same box. The style can change in a preview or a shadow tree without a redraw.
+function pair(color,line,classes = '',transform = '') {
+  return `<svg class="color-icon${classes}" viewBox="0 0 16 16" aria-hidden="true">` +
+    `<g style="display:var(--color-drawing,inline)" fill="none" stroke="none" ${transform}>${color}</g>` +
+    `<g style="display:var(--line-drawing,none)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${line}</g>` +
+    `</svg>`;
 }
-// The group keeps the strokes and fills that a parent sets for plain icons away from the drawing.
-// The package of an extension brings its own icon as an <svg> with the class color-icon.
-module.exports = name => name?.startsWith('<svg') ? name : drawings[name] &&
-  '<svg class="color-icon" viewBox="'+viewBox(name)+'" aria-hidden="true"><g fill="none" stroke="none">'+drawings[name]+'</g></svg>';
+module.exports = name => {
+  // A package can bring its own SVG.
+  if (name?.startsWith('<svg')) return name;
+  if (!Object.hasOwn(drawings,name)) return;
+  const [x,y,width,height] = ink[name];
+  const transform = `translate(8 8) scale(${15/Math.max(width,height)}) translate(${-x-width/2} ${-y-height/2})`;
+  return pair(drawings[name],lines[name],'',`transform="${transform}"`);
+};
+
+// Some interface icons come from the library of chat pictures. Only those in the interface switch styles.
+const library = {
+  Bot:'bot',Chat:'chat',Board:'side',Laptop:'machine',History:'history',Clock:'timer',Wrench:'wrench',
+  'Paint brush':'palette',Folder:'folder','Document folder':'archive','Puzzle piece':'extension',
+  Apps:'apps',Agents:'people','Document text':'document',Shield:'verified',Share:'export',Notebook:'memory',
+  Send:'send','Code block':'terminal',Lock:'lock',Image:'picture',Cloud:'cloud','Link multiple':'links',Mic:'mic',
+  Globe:'browser',Org:'branch',Megaphone:'megaphone'
+};
+module.exports.library = (name,url,kind = '') => {
+  if (!url || !Object.hasOwn(library,name)) return;
+  return pair(`<image href="${url}" width="16" height="16"/>`,lines[library[name]],kind ? ' '+kind : '');
+};

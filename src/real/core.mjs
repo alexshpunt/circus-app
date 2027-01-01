@@ -2,7 +2,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
-import { access, mkdtemp, rm } from 'node:fs/promises';
+import { access, copyFile, mkdtemp, rm } from 'node:fs/promises';
 import { connect } from 'node:http2';
 import { connect as connectSocket, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -10,10 +10,13 @@ import { basename, delimiter, join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
 import { setTimeout as pause } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
 export const VERSION = '0.1.23-fork.1568.4373';
+/** The Circus Core that came with a release of Circus: see Updates.cs and get.ps1. It is there until the core is up to date. */
+const BUNDLE = fileURLToPath(new URL('../../core.zip',import.meta.url));
 /** A core with an agent host names it among its features. */
 const FEATURE = 'agents';
 /** The label of a terminal with the session of the agent in it: {session}. The other agents have none. */
@@ -35,6 +38,7 @@ const run = promisify(execFile);
 export class Core {
   #program;
   #version;
+  #bundle;
   #ready;
   #patience;
   #repeat;
@@ -49,10 +53,12 @@ export class Core {
   /**
    * program: the file of Circus Core. Without it, the one of the user. version: older ones get an update.
    * patience: how long the start waits for the update, in ms. repeat: the pause after the first failed one.
+   * bundle: the archive with a core that the update takes first.
    */
-  constructor({program,version = VERSION,patience = PATIENCE_MS,repeat = REPEAT_MS} = {}) {
+  constructor({program,version = VERSION,bundle = BUNDLE,patience = PATIENCE_MS,repeat = REPEAT_MS} = {}) {
     this.#program = program;
     this.#version = version;
+    this.#bundle = bundle;
     this.#patience = patience;
     this.#repeat = repeat;
   }
@@ -153,10 +159,16 @@ export class Core {
   }
   /** Returns why the update failed, or undefined. The terminals and agents work on meanwhile. */
   #update(program) {
-    this.#updating ??= run(program,['update','--version',this.#version],{timeout:LIMIT_MS}).then(() => {},error =>
+    this.#updating ??= this.#bringVersion(program).then(() => {},error =>
       error.killed ? 'The download did not end in time' : reasonOf(error.stderr) || error.message
     ).finally(() => {this.#updating = undefined;});
     return this.#updating;
+  }
+  async #bringVersion(program) {
+    // It can be damaged or older than the core. Circus Core refuses both, and the download decides then.
+    if (await exists(this.#bundle)) await updateFrom(program,this.#bundle).catch(() => {});
+    await run(program,['update','--version',this.#version],{timeout:LIMIT_MS});
+    await rm(this.#bundle,{force:true});
   }
   /** Tries until the update works. update: the first try. */
   async #finishUpdate(program, update) {
@@ -180,6 +192,22 @@ export class Core {
 /** A core from before the agent host does not know this command. */
 function hasAgents(program) {
   return run(program,['agents','connect','--help']).then(() => true,() => false);
+}
+
+const exists = path => access(path).then(() => true,() => false);
+
+/** Updates the core from an archive with another one. The terminals and agents work on. */
+async function updateFrom(program, archive) {
+  const folder = await mkdtemp(join(tmpdir(),'circus-core-'));
+  try {
+    // The tar of Windows does not find each path of a user, so it gets only a name. Another tar can be first on PATH.
+    await copyFile(archive,join(folder,'core.zip'));
+    await run(IS_WINDOWS ? join(process.env.SystemRoot,'System32','tar.exe') : 'tar',['-xf','core.zip'],{cwd:folder});
+    await run(program,['update','--from',join(folder,PROGRAM)],{timeout:LIMIT_MS});
+  } finally {
+    // A virus scanner can hold a new program for a moment.
+    await rm(folder,{recursive:true,force:true,maxRetries:10});
+  }
 }
 
 /** Starts a command that reads and writes the socket itself. */
@@ -208,7 +236,7 @@ async function findOnWindows() {
   const folders = [join(process.env.LOCALAPPDATA,'Programs','herdr-core'),...process.env.PATH.split(delimiter).filter(Boolean)];
   for (const folder of folders) {
     const path = join(folder,PROGRAM);
-    if (await access(path).then(() => true,() => false)) return path;
+    if (await exists(path)) return path;
   }
   throw new Error(MISSING);
 }

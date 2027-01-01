@@ -15,7 +15,7 @@
 .picture-pin {
   /* The sharp corner is on the point, so the comment does not cover what it is about. */
   position:absolute;width:26px;height:26px;margin-top:-26px;padding:0;border-radius:50% 50% 50% 0;
-  background:#2b6fd6;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px #0006;
+  background:#2b6fd6;color:#fff;border:2px solid #fff;box-shadow:var(--flat-effect,0 1px 4px #0006);
   font:var(--font-body);font-weight:600;line-height:22px;font-variant-numeric:tabular-nums;cursor:grab;touch-action:none;
 }
 .picture-pin.flip {margin-left:-26px;border-radius:50% 50% 0 50%}

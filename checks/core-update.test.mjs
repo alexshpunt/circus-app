@@ -1,7 +1,8 @@
 // Circus Core gets no update, or this computer has no host at first. The chats open as soon as a host answers.
 // Run: node --test checks/core-update.test.mjs
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -63,6 +64,37 @@ test('the page works with the older core when the update fails, and the update c
   const count = countUpdates();
   await new Promise(done => setTimeout(done,300));
   assert.equal(countUpdates(),count,'an update after the one that worked');
+});
+
+/** The package that a release of Circus brings. The tar of Linux reads no ZIP, and the name tells it nothing. */
+function bringCore(text) {
+  const bundle = join(folder,'core.zip');
+  writeFileSync(join(folder,'herdr-core'),text);
+  execFileSync('tar',['-cf',bundle,'herdr-core'],{cwd:folder});
+  return bundle;
+}
+
+test('the core that came with Circus is installed once, before a look into the web',async () => {
+  await startHost();
+  const bundle = bringCore('newer'),agents = openPage({bundle});
+  await agents.opened;
+  assert.equal(readFileSync(join(folder,'brought'),'utf8'),'newer');
+  assert.equal(agents.updateProblem(),undefined);
+  assert.ok(!existsSync(bundle),'the package is not needed any more');
+});
+
+for (const [name,spoil] of [['older than the installed one',() => bringCore('older')],['damaged',() => {
+  const bundle = bringCore('newer');
+  writeFileSync(bundle,'half a file');
+  return bundle;
+}]]) test(`a core that came with Circus and is ${name} changes nothing`,async () => {
+  await startHost();
+  const bundle = spoil(),agents = openPage({bundle});
+  await agents.opened;
+  assert.ok(!existsSync(join(folder,'brought')));
+  assert.equal(countUpdates(),1);
+  assert.equal(agents.updateProblem(),undefined);
+  assert.ok(!existsSync(bundle));
 });
 
 test('the user starts the failed update again',async () => {

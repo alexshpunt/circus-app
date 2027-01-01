@@ -48,17 +48,20 @@ const gone = place => until(() => !find(place).length,'the end of ' + [place].fl
 function send(element, type, fields) {
   const {left,top,width,height} = element.getBoundingClientRect(),view = element.ownerDocument.defaultView;
   const Event = type.startsWith('pointer') ? view.PointerEvent : view.MouseEvent;
+  // A tooltip distinguishes a moving pointer from a button that moved under a still pointer.
+  const clientX = fields?.clientX ?? left + width / 2,clientY = fields?.clientY ?? top + height / 2;
   element.dispatchEvent(new Event(type,{bubbles:!/enter|leave/.test(type),cancelable:true,composed:true,view,detail:1,
-    clientX:left + width / 2,clientY:top + height / 2,pointerId:1,pointerType:'mouse',isPrimary:true,...fields}));
+    clientX,clientY,screenX:clientX,screenY:clientY,pointerId:1,pointerType:'mouse',isPrimary:true,...fields}));
 }
-async function press(place) {
+async function press(place, modifiers) {
   const element = await until(() => find(place).find(found => !found.disabled),'a control that works: ' + [place].flat().join(' with the text '));
   element.scrollIntoView({block:'nearest'});
   await hover(element);
-  for (const type of ['pointerdown','mousedown']) send(element,type,{buttons:1});
+  for (const type of ['pointerdown','mousedown']) send(element,type,{buttons:1,...modifiers});
   element.closest('button,a,input,textarea,select,summary,[tabindex],[contenteditable]')?.focus({preventScroll:true});
-  for (const type of ['pointerup','mouseup']) send(element,type);
-  element.click();
+  for (const type of ['pointerup','mouseup']) send(element,type,modifiers);
+  if (modifiers) send(element,'click',modifiers);
+  else element.click();
   return element;
 }
 async function pressRight(place) {
