@@ -28,6 +28,12 @@
   background:var(--composer);
   box-shadow:var(--raised-edge);
 }
+[data-style=Minimal] .draft-shell{
+  box-shadow:inset 0 0 0 1px var(--composer-border);
+}
+[data-style=Minimal] .draft-shell:focus-within{
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--row-focus) 62%,var(--composer-border));
+}
 .draft-shell::after{
   content:"";
   position:absolute;
@@ -82,19 +88,19 @@
 
 /* Draft layout. Rich editing and voice keep their own control row. */
 :is(#main,.window-page) .draft-shell .composer{border-radius:inherit;padding:21px 8px 8px 19px;gap:14.5px}
-#main .composer .crow{margin-left:-11px;gap:8px}
+#main .composer .crow{margin-left:-11px;gap:var(--flat-gap,8px)}
 :is(body:not(.markdown) #main .composer,body :is(#main,.window-page) .answer-field):not(.recording){
   display:grid;
-  grid-template-columns:33px minmax(0,1fr);
+  grid-template-columns:var(--flat-hit,33px) minmax(0,1fr);
   /* The other buttons follow in the order of the page. Some of them can be absent. */
   grid-auto-flow:column;
   grid-auto-columns:auto;
   align-items:center;
-  gap:8px;
+  gap:var(--flat-gap,8px);
   padding:8px;
 }
 #main #dictate[hidden],#messageTools:empty{display:none}
-#messageTools{display:flex;gap:8px}
+#messageTools{display:flex;gap:var(--flat-gap,8px)}
 :is(body:not(.markdown) .composer:not(.recording),.answer-field) .crow{display:contents}
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}

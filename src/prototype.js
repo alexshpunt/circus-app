@@ -49,6 +49,7 @@ const mcpServers=require('mcp/client')(mcpSamples||{
 mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
+const tips=require('tips')();
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
@@ -57,7 +58,7 @@ const appSettings=require('settings/index')({
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),require('settings/shortcuts')(),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),require('settings/shortcuts')(),require('settings/tips')({tips,textIcon}),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -885,3 +886,4 @@ if(agentSetup){
   window.addEventListener('pagehide',agentInstall.stop);
   if(cfg.agentSetup)require('review/agent-setup')(cfg.agentSetup,{setup:agentInstall,settings:appSettings});
 }
+require('tips/watch')({tips,openSettings:()=>appSettings.open('tips'),canSteer:()=>st.running&&steers(),isMenuOpen:()=>Pop.isOpen(),textIcon});

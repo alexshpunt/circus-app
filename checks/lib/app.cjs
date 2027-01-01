@@ -14,6 +14,12 @@ function appOf(page) {
   return new Proxy(chat,{get: (frame,name) => parts[name] ?? (typeof frame[name] === 'function' ? frame[name].bind(frame) : frame[name])});
 }
 
+/** The name, the icon and the color of the chat in use open from the menu of its tab. */
+async function openLook(page) {
+  await page.locator('.shell .chat-tab.current [role=tab]').click({button:'right'});
+  await page.locator('.shell .tab-menu').getByText('Name, Icon and Color').click();
+}
+
 /** The guide is in each new list. A check of a list without clowns puts it away first. */
 async function putGuideAway(app) {
   const clowns = app.locator('#projects #clowns');
@@ -22,4 +28,4 @@ async function putGuideAway(app) {
   await clowns.waitFor({state:'hidden'});
 }
 
-module.exports = {appOf,putGuideAway};
+module.exports = {appOf,putGuideAway,openLook};

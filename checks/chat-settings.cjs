@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {openView} = require('./lib/panel.cjs');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,openLook} = require('./lib/app.cjs');
 
 (async () => {
   const browser = await chromium.launch();
@@ -31,13 +31,11 @@ const {appOf} = require('./lib/app.cjs');
 
     await visit('Backend');
     assert.equal(await mark(title),await mark(row('Backend')));
-    // The title shows that it can be pressed, in the same way as the button next to it.
-    const plate = locator => locator.evaluate(el => getComputedStyle(el,'::before').boxShadow);
-    const raised = await plate(at('#actToggle'));
-    assert.notEqual(raised,'none');
-    assert.equal(await plate(title.locator('..')),raised);
-    await shot('header-before');
+    // The title is a tab, and a press on it does nothing more.
     await title.click();
+    assert.ok(await panel.isHidden());
+    await shot('header-before');
+    await openLook(page);
     assert.ok(await pick('Agent icon').isChecked());
     assert.equal(await at('#chatName').evaluate(el => el.value.slice(el.selectionStart,el.selectionEnd)),'Backend');
     await page.keyboard.type('Payments');
@@ -138,7 +136,7 @@ const {appOf} = require('./lib/app.cjs');
     const chosenFill = await fill('Payments');
 
     // Escape restores the name and icon without reaching the chat.
-    await title.click();
+    await openLook(page);
     await page.keyboard.type('Discard me');
     await pick('Food').click();
     await pick('Coral').click();
@@ -149,7 +147,7 @@ const {appOf} = require('./lib/app.cjs');
     assert.equal(await fill('Payments'),chosenFill);
 
     // An empty name keeps the old one. Clicking away keeps the changes.
-    await title.click();
+    await openLook(page);
     await at('#chatName').fill('');
     await at('#input').click();
     assert.ok(await panel.isHidden());
@@ -157,7 +155,7 @@ const {appOf} = require('./lib/app.cjs');
 
     // Reset shows the default name at once, Escape takes the reset back, and a new name goes on from there.
     const resetName = panel.getByRole('button',{name:'Reset to default name'});
-    await title.click();
+    await openLook(page);
     await resetName.click();
     await row('Backend').waitFor();
     assert.equal(await at('#chatName').inputValue(),'Backend');
@@ -165,12 +163,12 @@ const {appOf} = require('./lib/app.cjs');
     await shot('reset-name');
     await page.keyboard.press('Escape');
     await row('Payments').waitFor();
-    await title.click();
+    await openLook(page);
     await resetName.press('Enter');
     await page.keyboard.press('Enter');
     assert.ok(await panel.isHidden());
     assert.equal(await title.innerText(),'Backend');
-    await title.click();
+    await openLook(page);
     assert.ok(await resetName.isDisabled(),'the name is the default one already');
     await page.keyboard.type('Payments');
     assert.ok(await resetName.isEnabled());
@@ -219,7 +217,7 @@ const {appOf} = require('./lib/app.cjs');
     await at('html[data-theme=paper]').waitFor();
     await at('#closePane').click();
     await at('#sidebarToggle').click();
-    await title.click();
+    await openLook(page);
     await pick('Agent icon').click();
     await pick('No color').click();
     await page.keyboard.press('Enter');
@@ -237,7 +235,7 @@ const {appOf} = require('./lib/app.cjs');
     await shot('launched');
 
     await page.setViewportSize({width:360,height:700});
-    await title.click();
+    await openLook(page);
     const box = await panel.boundingBox();
     assert.ok(box.x >= 0 && box.x+box.width <= 360);
     await shot('narrow');

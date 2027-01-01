@@ -13,6 +13,10 @@ chromium.launch = async options => {
   // newPage() makes its context with this too.
   browser.newContext = async options => {
     const context = await newContext.call(browser,options);
+    // A tip comes after some presses and would stand in the way. A check of the tips sets its own counts.
+    await context.addInitScript(() => {
+      try {localStorage.getItem('circus.tips') ?? localStorage.setItem('circus.tips','{"isOn":false}')} catch {}
+    });
     context.on('page',page => {
       page.setDefaultNavigationTimeout(LOAD);
       if (SLOW > 1) slowDown(context,page);

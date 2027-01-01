@@ -115,7 +115,7 @@ const lines = require('minimal-icons');
 function pair(color,line,classes = '',transform = '') {
   return `<svg class="color-icon${classes}" viewBox="0 0 16 16" aria-hidden="true">` +
     `<g style="display:var(--color-drawing,inline)" fill="none" stroke="none" ${transform}>${color}</g>` +
-    `<g style="display:var(--line-drawing,none)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${line}</g>` +
+    `<g style="display:var(--line-drawing,none);stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g>` +
     `</svg>`;
 }
 module.exports = name => {

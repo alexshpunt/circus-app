@@ -18,17 +18,6 @@ module.exports = `
 .chat-strip:is([hidden],.covered) {display:none}
 .chat-tab .light {inset:var(--plate-top) 2px auto;height:var(--plate-height);z-index:-1;border-radius:6px}
 .chat-tab .harness {fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
-/* A chat alone has only its name, on the plate of a button: a press opens its settings. */
-.shell:not(.grouped) .chat-tab {
-  align-self:center;height:var(--action-hit);max-width:100%;margin-bottom:1px;padding:0;border:0;background:none;box-shadow:none;color:var(--text);
-}
-.shell:not(.grouped) .chat-tab::before {
-  content:'';position:absolute;inset:3px 2px;height:auto;z-index:-1;border-radius:var(--corner,6px);pointer-events:none;
-  background:var(--tab-fill,none) var(--raised-fill);box-shadow:var(--raised-edge);
-}
-.shell:not(.grouped) .chat-tab .light {inset:3px 2px;height:auto}
-.shell:not(.grouped) .chat-tab:hover::before {background:var(--tab-fill,none) var(--raised-hover)}
-.shell:not(.grouped) .chat-tab.open::before {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.shell:not(.grouped) .chat-tab [role=tab][role=tab] {gap:8px;padding:var(--named-padding)}
+/* A chat alone is a tab too. It has nothing to go back to, so it has no cross. */
 .shell:not(.grouped) .chat-tab .dismiss.dismiss {display:none}
 `;

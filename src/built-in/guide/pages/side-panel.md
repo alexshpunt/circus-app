@@ -13,6 +13,6 @@ Ctrl+J opens and closes the side panel. Each chat has a panel of its own, and it
 - **History** shows the steps of the agent.
 - **Usage** shows how full the memory of the model is, and the limits of the agent.
 
-**New tab** at the top of the sidebar or on a project opens a tab without an agent. Its page is only the panel, with the Tasks, Files, Browser, Terminals and Memory of that project. Its row stands in the sidebar with the name of its first view, and **Close** in its menu removes it.
+**New tab** at the top of the sidebar or on a project opens a tab without an agent. Its page is only the panel, with the Tasks, Files, Browser, Terminals and Memory of that project. Its row stands in the sidebar with the name of its first view, and **Close** in its menu removes it. A tab in which you opened no view goes by itself when you leave it.
 
 Drag a tab to the side to see two at the same time. Drag the edge of the panel to change its width. Ctrl+Shift+F with the focus in the panel searches all its tabs.

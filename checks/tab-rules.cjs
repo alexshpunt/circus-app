@@ -1,7 +1,7 @@
 // The same rules for every row of tabs, as in browsers and VS Code: the chats of the window and the side panel.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,openLook} = require('./lib/app.cjs');
 const {openNative} = require('./lib/native.cjs');
 const {openView} = require('./lib/panel.cjs');
 
@@ -36,7 +36,7 @@ async function longName(browser) {
   const {page,errors,until,shot,app} = await open(browser),title = app.locator('#paneTitle'),name = 'Epic: Circus shows everything that an agent sends to it';
   await app.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await title.filter({hasText:'Backend'}).waitFor();
-  await title.click();
+  await openLook(page);
   await page.keyboard.type(name);
   await page.keyboard.press('Enter');
   const isCut = () => title.locator('bdi').evaluate(label => label.scrollWidth > label.clientWidth);

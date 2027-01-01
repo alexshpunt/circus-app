@@ -42,6 +42,11 @@ module.exports = {place:'List of chats',states:[
   waits('Chat waits for a program without a name','waitsForUnknown','Waits for a program'),
   day('Chat told what it waits for',async stage => {stage.host.addEntry('budget','work',{event:'wait',reason:'The review of the release'});await seeWait(stage,'Waits: The review of the release')}),
   word('Chat needs you',{budget:'needs'},'Needs you'),
+  day('Chat needs you in dark Circus',async stage => {
+    act(stage,{budget:'needs'});
+    await stage.see('[data-style=Circus][data-theme=ink]');
+    await stage.see(['.row.s-needs:not(.current)','Budget']);
+  },{stored:{'circus.themes':{current:{style:'Circus',mode:'Dark'}}}}),
   word('Chat failed',{budget:'failed'},'Failed'),
   word('Agent is silent for a long time',{import:'silent'},'Silent'),
   {name:'Finished and not read',world:() => ({list:busyDay(),host:{told:{done:[done('tax')]}}}),open:({see}) => see('.row.unread')},

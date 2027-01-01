@@ -24,6 +24,9 @@ body>.ask-context {position:fixed;left:-900px;width:800px;height:600px;visibilit
 .ask-fact strong {font-weight:600;color:var(--text)}
 .ask-link {padding:0;border:0;background:none;color:var(--panel-accent);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ask-options {display:grid;gap:6px}
+.ask-head .ask-close {--plate-x:0px;--plate-y:0px;margin:-3px -5px -3px 0}
+.ask-call>.field-row-content {padding:4px}
+.ask-open {display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
 .ask-row.view-row {width:100%;height:auto;min-height:36px;padding-block:7px}
 .ask-row.view-row span:not(.ico) {white-space:normal;overflow-wrap:anywhere}
 .ask-row.view-row small {flex:0 1 auto;max-width:60%;text-align:right;overflow-wrap:anywhere}

@@ -14,6 +14,9 @@
   /* The bars at the top: a plate of 26px with the gap above and below, and the line. Scripts read it, so it is a number. */
   --bar-height: 43px;
   --action-hit: 32px;
+  /* A Circus preview inside Minimal must not inherit the compact controls. */
+  --flat-hit: initial; --flat-gap: initial; --tool-slot: initial;
+  --line-weight: initial; --tool-ink: initial;
   /* A raised button is 2px narrower: its plate of 26px has 2px at the sides, so two boxes touch and the plates stand 4px apart. */
   --action-width: 30px;
   /* In a button with an icon and a name the icon stands 5px from the left edge of the plate, as above and below it. */
@@ -126,14 +129,30 @@
 [data-style=Circus] { --color-drawing: inline; --line-drawing: none; }
 [data-style=Minimal] {
   --color-drawing: none; --line-drawing: inline;
-  --flat-effect: none; --flat-shade: transparent; --side-line: var(--ink-secondary);
+  --flat-effect: none; --flat-shade: transparent;
+  --line-weight: 1;
+  --tool-ink: color-mix(in srgb,var(--text) 66%,var(--bg));
+  --side-line: var(--tool-ink);
   --raised-edge: inset 0 0 0 1px var(--divider); --sunken-edge: var(--raised-edge);
   /* A transparent layer keeps the other shadows of popups and task cards. "none" cancels the whole list. */
   --quiet-edge: 0 0 transparent; --composer-shadow: 0 0 transparent;
+  --action-hover: color-mix(in srgb,var(--text) 8%,transparent);
+  --action-down: color-mix(in srgb,var(--text) 16%,transparent);
   --raised-fill: var(--bg); --raised-hover: var(--hover);
   --sunken-fill: color-mix(in srgb,var(--text) 4%,var(--bg)); --quiet-fill: var(--card);
   --shadow: 0 0 0 1px var(--divider);
   --rim: transparent; --glint: transparent; --lift: transparent; --dent: transparent; --ambient: transparent;
+}
+/* A flat action needs room for its focus ring, not an idle plate. */
+@media (pointer:fine) {
+  [data-style=Minimal] {
+    --flat-hit:24px;
+    --flat-gap:4px;
+    --tool-slot:calc(var(--flat-hit) + var(--flat-gap));
+  }
+}
+@media (pointer:coarse) {
+  [data-style=Minimal] {--flat-hit:44px;--tool-slot:44px}
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
