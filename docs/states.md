@@ -44,3 +44,26 @@ node checks/states.mjs --since origin/develop # the same for the changed lines, 
 ```
 
 The browser tells which parts of the scripts and styles ran, and [coverage.mjs](../checks/lib/coverage.mjs) finds these parts in the files of `src/`. Code that draws nothing needs no state.
+
+## Refresh the README demo
+
+GitHub supports `details` in a README but not an embedded app or its scripts. The [shop demo](../README.md#try-the-demo) uses two scenes from the catalogue. After a change to these views, run this from the repository root with the [browser for the checks](./development.md) and Pillow:
+
+```sh
+node checks/states.mjs --jobs 1 --wide 1370 --shots .local/readme-shop \
+  chats-of-helpers/many-helpers comments-and-drawings/comment-on-a-line-is-written
+python3 - <<'PY'
+from pathlib import Path
+from PIL import Image
+
+shots = Path('.local/readme-shop')
+for state, name, left, height in [
+    ('chats-of-helpers--many-helpers', 'team', 270, 482),
+    ('comments-and-drawings--comment-on-a-line-is-written', 'comment', 567, 370),
+]:
+    with Image.open(shots / (state + '.png')) as shot:
+        shot.crop((left, 0, shot.width, height)).save(f'docs/shop-{name}.png', optimize=True)
+PY
+```
+
+Check both crops before you commit them. The first leaves out the state list. The second also leaves out the project sidebar so the reader can see the comment on line 5. Use only these synthetic scenes, never a screenshot of a real session.

@@ -9,11 +9,31 @@
 
 **Give one agent a bug, another the tests, and a third the review.** Circus brings Codex, Claude Code, Pi and OpenCode into one Windows app. Follow their work side by side, answer questions in one Inbox, and close the window without stopping the agents.
 
-> Try this in a chat: “Find out why the checkout page scrolls sideways on a phone. Start a helper to write a regression test. Show me the page before you change the layout.”
+## Try the demo
 
-Open the helper's chat to see the test. Circle the button that sticks out in the browser and send the drawing to the agent. When the fix is ready, read the diff next to the page.
+A customer clicks **Pay** twice. Will the shop charge them twice? Pick a scene to find out.
 
-**Keep the interface small or build on it.** The browser, drawing tools and Inbox in this example are all JavaScript extensions. Turn them off in **Settings → Extensions**, or write your own without rebuilding Circus.
+<details name="circus-shop">
+<summary><strong>See how Pi splits the work among eight helpers</strong></summary>
+
+![Pi delegates tests to Claude Code and review to Codex. Each helper has a chat under Payment retries.](./docs/shop-team.png)
+
+</details>
+
+<details name="circus-shop">
+<summary><strong>Open src/pay.js and ask about line 5</strong></summary>
+
+![In Files, line 5 is selected. The comment asks why the function returns early.](./docs/shop-comment.png)
+
+<details>
+<summary><strong>Send now</strong> · See the sample reply</summary>
+
+> Line 5 skips the charge if the order is already marked as paid. But what if both clicks arrive before the first payment finishes? Test two simultaneous requests. If the bank supports idempotency keys, use the same key for both.
+
+</details>
+</details>
+
+**Make Circus your own.** The comment tool is a JavaScript extension. Turn it off in **Settings → Extensions**, or write your own without rebuilding Circus.
 
 [Install on Windows](#install) · [Meet the agents](#agents-and-orchestration) · [Explore the features](#feature-map) · [Write an extension](#write-an-extension) · [Read the guide](./src/built-in/guide/pages)
 
