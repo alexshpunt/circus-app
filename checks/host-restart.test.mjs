@@ -672,7 +672,10 @@ test('the host of each machine learns the extensions of Circus and finds the blo
   // No chat follows this session.
   far.say('a2','News');
   await until(() => heard.length);
-  assert.deepEqual(heard,[{...place,machine:'far'}]);
+  const [{message,...from}] = heard;
+  assert.equal(heard.length,1);
+  assert.deepEqual(from,{...place,machine:'far'});
+  assert.equal(message.params.update.content[0].text,'News');
 });
 
 test('only a machine with a chat gets the saved instructions and learns when the user clears them',async () => {
