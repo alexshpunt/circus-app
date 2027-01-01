@@ -1,6 +1,7 @@
 // The menu of a chat in the tree. Its rows also work on a chat that is not on the screen, and that chat stays there.
 function chatMenu(item) {
   // Nothing was sent from this chat yet, or it is still being made.
+  if (item.view) return tabMenu(item);
   if (isLauncher(item) || item.forking) return;
   const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
   const noProcess = !item.awake || item.parked || starts || stops,noAddress = noProcess || !shell.sessionOf(item);

@@ -166,6 +166,15 @@ Send becomes a wave while the message field is empty and the agent does not work
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
+### An answer read aloud
+
+**Read aloud** below a finished answer reads it in [the voice of its chat](./extensions.md#spoken-messages). An agent speaks only in a conversation, and this is the way to hear an answer outside of one.
+
+- **Only the last message sounds.** It is the result. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
+- **The button comes when the agent stopped**, because until then nobody knows which message is the last one.
+- **A voice gets words, not Markdown.** Code, pictures and addresses are left out.
+- **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once.
+
 ### A text from an extension
 
 An extension of Pi can write into the message field, or ask for a long text.
@@ -353,12 +362,15 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 | Needs an answer or a permission | Warm light. Until the user acts, the icon jumps and the light blinks, softly and with pauses | **Needs you** |
 | Failed | Red light, and the icon lies on its side | **Failed** |
 | The agent says that its task is done, and the user did not look yet | Green light and a semibold name | None |
-| Stopped without that, such as to wait for a build or a helper | The icon stands still | None |
+| Waits for a build, a helper or a service | The icon breathes, looks around, taps its foot and turns over like an hourglass, one after the other with long rests | None |
+| Stopped without any of that | The icon stands still | None |
 | No output for 3 minutes, or a used up limit | The icon leans and stands still | **Silent 8 min**, **Until 18:40** |
 | Asleep | Gray icon and name | None |
 
-- An icon moves only while its agent works or waits for the user. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
+- An icon moves only while its agent works or waits. So an icon that stands still means that nothing goes on. Before, an agent that waited for a build stood still too, and looked like one that forgot its work. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - **Only the agent knows that its task is done.** It says so with [`circus work done`](./extensions.md#the-work-of-a-chat) before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
+- **Circus knows a wait from facts, and the tooltip names it**, such as "Waits for npm test". The agent stopped, and one of its helpers works, a program runs that it started in its last turn, or it told the wait with `circus work wait`. An older program can be a server, which never ends, so it does not count, and nothing counts after `circus work done`. An agent that works waits too while it has a pause of 5 seconds or more, such as `sleep 60`, or while only its subagents work. A question to the user is no such wait: it calls.
+- **The motion of a wait is slow and stays low**, so nobody takes it for work or for a call. The four motions come in turn, because one alone gets dull in a long wait. A pendulum was a fifth one: it never rested, and at its turning point it looked like a silent agent.
 - **Silent means that nothing came from the agent, its model or its commands for 3 minutes.** What extensions and the host tell does not count, and neither does the output of a terminal in the background, because it goes on while the agent hangs. The first news ends the state. It is a fact and not a guess, so Circus does not say that the agent hangs.
 - **A wait that the agent told is not silence**: a question, a compaction, the pause before the next try, a tool that only waits, or a command that begins with `sleep`. After the end of such a pause, the silence counts from there.
 - **A used up limit is a wait and not a failure.** The row says **Until 18:40** and the chat "Limit until 18:40.", with the day if it is not today. The time comes from the error of the agent, or else from [its limits](#limits-of-an-agent). At this time the state goes away by itself, and the chat rests. If nobody knows the time, the chat shows the failure with the words of the agent. "Continues by itself." comes only after an agent said that it tries again, because Codex and Claude Code end their turn at a limit and need a new message.
@@ -440,6 +452,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
+- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel, without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. Closing it keeps nothing in the archive, and it asks only when terminals of the user run in it.
 - **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.

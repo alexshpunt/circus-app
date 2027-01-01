@@ -120,9 +120,13 @@ The interface is HTML, CSS and JavaScript, so a change needs no compilation. We 
 
 ### Feedback goes through the browser
 
-Circus opens a public GitHub form only on request. The user reviews the same text that goes into the clipboard or issue URL. It comes from the edition, a numeric version and fixed component names and codes, never from an exception, log or chat. Discussions have no report. Windows confirms whether it could open the browser, not whether the user posted.
+Circus opens a public GitHub form only on request. The URL contains the reviewed title and body. A bug can include a numeric version, a fixed component and an error code. Discussions have only the user's text. Windows confirms whether it could open the browser, not whether the user posted.
 
-Only a terminating exception or a crash of the app's WebView2 process leaves a local note with the version. The first window consumes it once, even if offers are off. An unfinished shutdown alone does not prove a crash. A failed command or connection is not an internal error of the interface.
+All windows share a local diagnostics setting. Two processes can share a profile, so each reads the setting under the same lock as the operation. Each new opt-in has a different ID so that a recording cannot resume if a second process turns collection off and on again. A separate opt-in permits a memory dump of the Windows process. A dump can contain secrets and never enters a report. Only a terminating exception or a WebView2 crash leaves a version for the first window at the next start. An unfinished shutdown does not prove a crash. A failed command or connection is not an internal error of the interface.
+
+The [log](../windows/FeedbackLog.cs) keeps two 4 KiB files each for recent events and a manual recording. On error it saves the last 100 events separately. Only UTC times and known codes enter the log. The page selects columns from a snapshot, not from changing files. Turning off telemetry clears selections in all windows and stops collection, including crash notes, even after restart.
+
+[Generate report](../windows/FeedbackFiles.cs) writes only the reviewed text and re-encoded pictures under fixed names. Windows never takes source paths from the page. It saves the ZIP in Downloads only if it fits in 25,000,000 bytes. Only this window's last generated ZIP can be dragged or shown. The user attaches it on GitHub because dropping the file already uploads it, even if the user never posts.
 
 ### Real web pages lie over the interface
 

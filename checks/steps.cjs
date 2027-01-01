@@ -39,7 +39,7 @@ async function main() {
     page.on('pageerror',error => errors.push(error.message));
     await page.goto(pathToFileURL('prototype.html').href + '#projects');
     const app = appOf(page);
-    await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+    await app.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
     await app.locator('#paneTitle:enabled').waitFor();
     if (!await app.locator('#activity').isVisible()) {
       await app.locator('#input').click();

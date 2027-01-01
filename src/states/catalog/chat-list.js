@@ -9,6 +9,15 @@ const word = (name, states, words) => day(name,async stage => {
   act(stage,states);
   await stage.see(['.row .word',words]);
 });
+const seeWait = async ({see,hover}, words) => {
+  await see('.row.s-waiting');
+  await hover(row('Budget'));
+  await see(['.agent-tip',words]);
+};
+const waits = (name, state, words) => day(name,async stage => {
+  act(stage,{budget:state});
+  await seeWait(stage,words);
+});
 const done = session => ({agent:'pi',session,time:minutesAgo(-1)});
 const question = (name, action, state, words) => day(name,async stage => {
   act(stage,{budget:state});
@@ -28,6 +37,10 @@ module.exports = {place:'List of chats',states:[
     await stage.see(['.row .word','Needs you']);
   },{world:() => ({list:busyDay(),host:{told:{done:[done('tax')]}}})}),
   day('Chat works',async stage => {act(stage,{budget:'works'});await stage.see('.row.s-working')}),
+  waits('Chat waits for a build','waits','Waits for npm run build'),
+  waits('Chat waits for two programs','waitsForTwo','Waits for 2 programs'),
+  waits('Chat waits for a program without a name','waitsForUnknown','Waits for a program'),
+  day('Chat told what it waits for',async stage => {stage.host.addEntry('budget','work',{event:'wait',reason:'The review of the release'});await seeWait(stage,'Waits: The review of the release')}),
   word('Chat needs you',{budget:'needs'},'Needs you'),
   word('Chat failed',{budget:'failed'},'Failed'),
   word('Agent is silent for a long time',{import:'silent'},'Silent'),

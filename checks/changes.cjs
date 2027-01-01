@@ -132,7 +132,7 @@ async function main() {
     await at('.diff-page').evaluate(element => {element.scrollTop = 0});
   }
 
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await openChanges();
   assert.equal(await at('.changed-file').count(),6);
   assert.equal(await at('#docChanges .files-count').innerText(),'6 files');

@@ -149,7 +149,7 @@ function connectChat(){
   document.querySelector('.compose-stack>.draft-shell').before(offeredRow.element);
   const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,former:cfg.real?.former,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
     changed:showReal,
-    stored:()=>extensions.emit('entries'),
+    stored(){extensions.emit('entries');host.changed(window)},
     kept:()=>save(),
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},

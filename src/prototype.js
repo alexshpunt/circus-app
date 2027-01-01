@@ -166,7 +166,7 @@ function showConnection(){
   $('agent').textContent=HH().name;
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
-const isHome=()=>home&&!windowPages.isBeside();
+const isHome=()=>home&&!windowPages.isBeside()&&!require('panels/alone');
 // A clown that comes with Circus says who it is before the first message, without its agent.
 let watchesClown=false;
 function showClownGreeting(){
@@ -296,7 +296,9 @@ const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, 
 // After a failed start, the line keeps the reason, see frame.html.
 function status(label,buttons=[]){if(startFault)return;$('status').hidden=!label;$('status').textContent=label;for(const [text,fn] of buttons){let b=document.createElement('button');b.className='minibtn';b.textContent=text;b.onclick=fn;$('status').append(' ',b)}}
 // A conversation goes on while its first message starts the agent.
-function busy(value){if(value&&speechMode&&!(launch&&speechMode==='voice'))leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();$('input').focus()}}
+// A chat can connect while the user is in the panel, for example at a question there. It does not take the focus then.
+const hasFocusHere=()=>!window.frameElement||window.parent.document.activeElement===window.frameElement;
+function busy(value){if(value&&speechMode&&!(launch&&speechMode==='voice'))leaveSpeech();connecting=value;renderSessionInfo();$('input').disabled=value;document.querySelectorAll('.crow button').forEach(b=>b.disabled=value);if(!value){renderComposer();if(hasFocusHere())$('input').focus()}}
 let launch=null, hintTimer;
 function clearLaunchTimers(){clock.cancel(hintTimer);clock.cancel(timer)}
 function restoreLauncher(){
@@ -383,7 +385,7 @@ function loadConversation(firstMessage){
   if(firstMessage?.trim())for(const el of [$('chat'),$('activity')]){el.follow=false;el.scrollTop=0}
 }
 // The tabs of the side panel belong to the chat.
-function keepLayout(){if(panels&&!home)cfg.layout=panels.snapshot()??cfg.layout}
+function keepLayout(){if(panels&&(!home||require('panels/alone')))cfg.layout=panels.snapshot()??cfg.layout}
 function save(){
   keepLayout();
   if(real)return saveReal();
@@ -865,7 +867,8 @@ if(panels&&(cfg.synthetic||real)){
     setTimeout(put);
   }
 }
-panels?.restore(home?undefined:cfg.layout);
+panels?.restore(home&&!require('panels/alone')?undefined:cfg.layout);
+panels?.start();
 if(agentSetup){
   let lackedAgent=false;
   agentInstall=require('agents/setup')({

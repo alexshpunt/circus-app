@@ -10,8 +10,8 @@ const NOW = Date.parse('2026-12-28T10:00:00Z'),MARINA = {model:'turbo',voice:'ma
 // The speaker holds its locks for minutes, and the check does not wait for them.
 mock.timers.enable({apis:['setTimeout']});
 
-/** kept: what an earlier window left in the storage. */
-function setup(kept = new Map()) {
+/** kept: what an earlier window left in the storage. make: another way to a sound than the one that only notes it. */
+function setup(kept = new Map(),{make} = {}) {
   const made = [],states = [],marks = {};
   let hear,changedOutside;
   const speaker = createSpeaker({
@@ -23,10 +23,10 @@ function setup(kept = new Map()) {
     storage:{get:key => kept.get(key),set:(key, value) => kept.set(key,value),watch(run) {changedOutside = run}},
     speech:{
       state:() => ({isOn:true,speed:1}),problem:() => '',read:async () => {},
-      async make(text, {who}) {
+      make:make ?? (async (text, {who}) => {
         made.push([text,who]);
         return {src:text};
-      }
+      })
     },
     locks:{isTaken:async () => false,request:async (name, ...given) => given.at(-1)({name})},
     createPlayer:() => Object.assign(new EventTarget(),{dataset:{},async play() {},pause() {}}),
@@ -132,4 +132,33 @@ test('the user hears a message at once on request, also while speaking', {timeou
   speaker.play({id:'old',chat:'shop',text:'Again.'});
   for (let turns = 0; turns < 20; turns++) await turn();
   assert.equal(speaker.message('old').state,'speaking');
+});
+
+test('an answer that the user wants to hear comes in pieces and leaves no history', {timeout:5000}, async () => {
+  const {speaker,made,states,marks} = setup(new Map([['voices',{shop:MARINA}]]));
+  const long = `${'It takes many words '.repeat(60).trim()}.`;
+  let changes = 0;
+  speaker.watchReadings(() => changes++);
+  speaker.read({id:'r1',chat:'shop',text:`The tests passed.\n${long}`});
+  assert.equal(speaker.isReading('r1'),true);
+  for (let turns = 0; turns < 20; turns++) await turn();
+  assert.equal(made[0][0],'The tests passed.');
+  assert.deepEqual(made[0][1],MARINA);
+  // A service takes at most 1,000 letters, and only the next piece is ready.
+  assert.equal(made.length,2);
+  assert.ok(made.every(([words]) => words.length <= 900));
+  assert.equal(marks.shop,'Speaking');
+  speaker.stopReading('r1');
+  assert.equal(speaker.isReading('r1'),false);
+  assert.equal(marks.shop,undefined);
+  assert.deepEqual(states,[]);
+  assert.ok(changes >= 2);
+});
+
+test('a reading that gets no sound tells why', {timeout:5000}, async () => {
+  const {speaker,states} = setup(new Map(),{make:async () => {throw new Error('no credit left')}});
+  const reason = await new Promise(failed => speaker.read({id:'r1',chat:'shop',text:'The tests passed.',failed}));
+  assert.equal(reason,'no credit left');
+  assert.equal(speaker.isReading('r1'),false);
+  assert.deepEqual(states,[]);
 });

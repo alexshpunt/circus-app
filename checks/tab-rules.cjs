@@ -34,7 +34,7 @@ const press = async (page,...keys) => {for (const key of keys) await page.keyboa
 // A name is whole while its row has room, and the window keeps the room for the buttons.
 async function longName(browser) {
   const {page,errors,until,shot,app} = await open(browser),title = app.locator('#paneTitle'),name = 'Epic: Circus shows everything that an agent sends to it';
-  await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await app.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await title.filter({hasText:'Backend'}).waitFor();
   await title.click();
   await page.keyboard.type(name);
@@ -58,7 +58,7 @@ async function panel(browser) {
   // The tab in use has a star. A number after Terminals counts those that run.
   const tabs = () => at('.pane-tab').evaluateAll(all => all.map(one => one.innerText.trim().replace(/^Terminals \d+$/,'Terminals') + (one.querySelector('[aria-selected=true]') ? '*' : '')));
   const menu = name => at('.tab-menu').getByRole('menuitem',{name});
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
   await page.keyboard.press('Control+j');
   await at('.view-row').filter({hasText:'23 files'}).click();
@@ -147,7 +147,7 @@ async function chats(browser) {
   const strips = () => page.locator('.chat-strip:visible').evaluateAll(all => all.map(strip =>
     [...strip.querySelectorAll('.chat-tab')].map(tab => tab.querySelector('bdi').textContent + (tab.matches('.current') ? '*' : ''))));
   const tab = name => page.locator('.chat-tab').filter({has:page.getByText(name,{exact:true})});
-  await page.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await page.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await until(strips,[['Backend*']]);
   // A new tab is an empty chat next to the others. The text can come before the chat is there.
   await press(page,'Control+t');

@@ -22,6 +22,7 @@ const {isLoginError} = require('real/login-needed');
 const readAgentMessages = require('real/agent-message');
 const {wrap} = require('speech/voice-text');
 const {hasOnlyNotices} = require('real/notices');
+const waitOf = require('real/wait');
 const {findForkPlace,findRewindPlace} = require('real/fork-place');
 
 const DELIVERY = 'app.circus/delivery';
@@ -102,6 +103,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
 
   // The entries of extensions by their ID, in the order of the session.
   const stored = new Map();
+  const timedEntries = type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data}));
   function keepEntries(entries) {
     if (!entries?.length) return;
     for (const entry of entries) stored.set(entry.id,entry);
@@ -148,7 +150,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   }
   // The agent is silent while it waits for its subagents.
   const waitsForOthers = () => subagents.working() > 0 && !conversation.turns.at(-1)?.tools.some(({live}) => live);
-  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting || waitsForOthers(),limits?.resetOf);
+  const markQuiet = () => conversation.markQuiet(Date.now() - behind,!!connecting || waitsForOthers(),limits?.resetOf,waitsForOthers());
   let shownTerminals = '[]';
   function showTerminals() {
     // Their times are on a clock that runs on, so they are not compared.
@@ -690,10 +692,12 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
       look:own.look,
       stop:id => own.has(id) ? own.stop(id) : stopInBackground(id)
     },
+    /** What the agent waits for after it stopped, in words. */
+    waitsFor:() => conversation.isBusy() ? undefined : waitOf({turn:conversation.turns.at(-1),entries:timedEntries('work'),programs:conversation.terminals()}),
     /** Returns the data that extensions stored in the session under this type. */
     entries:type => [...stored.values()].filter(({customType}) => customType === type).map(({data}) => data),
     commandsNow:() => conversation.commandsNow(),
-    entriesOf:type => [...stored.values()].filter(({customType}) => customType === type).map(({id,timestamp,data}) => ({id,time:Date.parse(timestamp),data})),
+    entriesOf:timedEntries,
     /** Stores data of an extension in the history. It comes back as a line. extra: {context, note}, see Circus Core. */
     async addEntry(type, data, extra) {
       if (!session) throw new Error('The chat has not started yet');

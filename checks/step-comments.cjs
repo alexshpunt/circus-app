@@ -15,7 +15,7 @@ let failed;
   page.on('pageerror',error => errors.push(error.stack));
   await page.goto(pathToFileURL('prototype.html').href+'#projects');
   const app = appOf(page),at = selector => app.locator(selector);
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#paneTitle:enabled').waitFor();
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/steps-${name}.png`})};
   failed = async () => {

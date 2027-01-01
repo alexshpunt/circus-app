@@ -206,7 +206,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
         if (saved?.history && !saved.history.some(turn => turn.pricing)) saved.history.push(pricing);
       }
       // The messages of a real agent are in its journal, so such a chat has a session instead of a history.
-      const started = (saved ?? item).history?.length || (saved ?? item.stored)?.real || draft?.waits;
+      const started = !item.view && ((saved ?? item).history?.length || (saved ?? item.stored)?.real || draft?.waits);
       item.harness = started
         ? saved?.state.harness ?? item.stored?.state.harness ?? item.harness ?? sample?.harness ?? 'pi'
         : isClown(item) ? item.harness : null;
@@ -239,6 +239,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   attachSearch();
   const extensions = connectExtensions(extensionSwitches);
   if (shell.openFeedback) watchErrors(shell.page);
+  if (shell.feedback) shell.feedback.changed = () => $('.feedback-diagnostics')?.sync();
   return {main,extensions,watchErrors,offerCrashReport,clowns:routineParts,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);
@@ -266,6 +267,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       showAgents();
     },
     chats:() => topics(state.root),
+    showsView,
     /** The names of the chats on this computer whose agent works, or can work already. */
     working:agent => topics(state.root).filter(chat => chat.harness === agent && !chat.agent?.login && workOf(chat) && !shell.agents?.machineOf(shell.sessionOf(chat)?.machine)).map(({name}) => name),
     // Where the chats of the user run on a machine. A helper is no choice of the user.

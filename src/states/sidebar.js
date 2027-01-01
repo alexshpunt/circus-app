@@ -16,7 +16,9 @@ const choose = async (stage, name, action) => {
   await stage.press(['.sidebar-menu.show button',action]);
 };
 
-/** What the agents of these sessions do: works, needs, failed, limited or silent. */
+// What an agent that stopped waits for, as the commands that still run. An agent can tell a terminal without its command.
+const WAITS = {waits:['npm run build'],waitsForTwo:['npm run build','npm test'],waitsForUnknown:['']};
+/** What the agents of these sessions do: works, needs, failed, limited, silent or one of WAITS. */
 function act({host,work,step}, states) {
   for (const [session,state] of Object.entries(states)) {
     if (state === 'silent') {
@@ -28,6 +30,12 @@ function act({host,work,step}, states) {
       continue;
     }
     work(session);
+    if (WAITS[state]) {
+      const background = WAITS[state].map((_, at) => ({type:'terminal',terminalId:`build-${session}-${at}`}));
+      for (const [at,command] of WAITS[state].entries()) host.tell(session,{sessionUpdate:'terminal_update',terminalId:background[at].terminalId,...(command && {command})});
+      host.tell(session,{sessionUpdate:'state_update',state:'idle',stopReason:'end_turn',background});
+      continue;
+    }
     step(session,{toolCallId:'c1',name:'bash',kind:'execute',status:'in_progress',rawInput:{command:'npm test'}});
     if (state === 'needs') host.ask(session,{id:'ask-' + session,method:'session/request_permission',params:{sessionId:session,title:'Allow this command?',
       options:[{optionId:'no',name:'Deny',kind:'reject_once'},{optionId:'yes',name:'Allow',kind:'allow_once'}],subject:{type:'command',command:'npm install left-pad'}}});

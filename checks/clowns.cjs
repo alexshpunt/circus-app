@@ -86,6 +86,12 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   await shot(page,'project-new');
   await dialog.getByRole('button',{name:'Create'}).click();
   await nina.waitFor();
+  // The chat of the new clown connects after the question opened. It must not take the focus and close it.
+  const question = tree.locator('.confirm');
+  await choose(project,'Delete');
+  await question.waitFor();
+  await app.locator('#input:not([disabled])').waitFor();
+  await question.getByRole('button',{name:'Cancel'}).click();
   const placeOf = () => nina.locator('.of').innerText();
   assert.equal(await placeOf(),'Development','the panel names its project');
   assert.equal(await tree.locator('#list .row.topic').filter(named).count(),0,'the project does not show it a second time');

@@ -87,7 +87,7 @@ const FILE = {
       return part('[role=status]').innerText();
     };
 
-    await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+    await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
     await at('#chat .bubble').first().waitFor();
 
     // The import: a look at the accounts first, then all or some of them.

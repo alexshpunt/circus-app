@@ -6,7 +6,7 @@ module.exports = `
 :is(.now,.pop-row,.settings-agent,.sender) svg.harness {stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 .now .doing {flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 /* A step is one line: a command can have thousands of characters, and the block below shows more of it. */
-.now.s-working .doing {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.now:is(.s-working,.s-waiting) .doing {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .now time {color:var(--muted);font-variant-numeric:tabular-nums}
 .now.s-frozen .harness {transform:rotate(-10deg);filter:saturate(.4)}
 /* The end of the text stays in view and the block never scrolls: the whole text is in the step later. */

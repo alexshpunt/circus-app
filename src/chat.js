@@ -139,8 +139,11 @@ function agentHtml(groups,turn,index){
     const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!standsAlone(part,turn))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
+    const shown=g.parts.slice(0,end),last=lastTexts(shown);
+    // The words of the last message, once the agent stopped. An extension can read them aloud.
+    const lastWords=turn.working&&n===groups.length-1?undefined:answerOf(shown.filter(({id})=>last.includes(id)),turn,index)[1];
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(g.parts.slice(0,end),turn,index))??''}${moreButton.markup(lastTexts(g.parts.slice(0,end)))}</div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(shown,turn,index),lastWords)??''}${moreButton.markup(last)}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');

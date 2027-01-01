@@ -36,16 +36,19 @@ function chooseFeedback(selected = 'bug') {
   options.querySelector(`[value="${selected}"]`).focus({preventScroll:true});
 }
 
-function feedbackReport(report) {
+function feedbackReport() {
+  let current = '';
   const {create,createCopyButton} = require('embeds/insert');
   const copy = createCopyButton(chat().demo.copyIcon,'Copy report',async () => {
+    const report = current;
     try {
       await shell.page.navigator.clipboard.writeText(report);
+      if (current !== report) return;
       if (card.body.querySelector('textarea')) card.body.textContent = report;
       card.note('Copied');
       setTimeout(() => card.note(''),2000);
     } catch {
-      if (!dialog.contains(copy)) return;
+      if (current !== report || !dialog.contains(copy)) return;
       const field = create('textarea',{readOnly:true,rows:report.split('\n').length,value:report});
       field.setAttribute('aria-label','Report details');
       const hint = create('p',{textContent:'Clipboard access is off. Copy the selected text manually.'});
@@ -58,12 +61,19 @@ function feedbackReport(report) {
   const lead = create('span',{innerHTML:actionIcon('document')}).firstElementChild;
   const card = require('cards').createCard({name:'Report',lead,actions:[copy],open:true,
     toggled:open => {if (open) reveal(card.element)}});
-  card.body.textContent = report;
+  card.body.classList.add('feedback-preview');
   card.element.querySelector('summary').addEventListener('click',() => {
     // Keep the header under the pointer while the dialog changes height.
     dialog.style.setProperty('--feedback-top',dialog.getBoundingClientRect().top + 'px');
   });
   dialog.querySelector('.feedback-report').replaceWith(card.element);
+  return report => {
+    if (report === current && report) return;
+    current = report;
+    card.note('');
+    card.element.hidden = !report;
+    card.body.textContent = report;
+  };
 }
 
 // Use the very same text for the card, clipboard and issue. No exception or session data goes into a draft.
@@ -77,35 +87,63 @@ function bugReport(incident) {
 
 function reviewFeedback(kind,incident) {
   const {name,icon,place} = feedbackKinds[kind];
-  const report = kind === 'bug' ? bugReport(incident) : '';
+  const bug = kind === 'bug',service = bug && shell.feedback;
   const parent = incident ? null : {name:'Feedback',icon:libraryMark('Comment'),title:'Back to Feedback',open:() => chooseFeedback(kind)};
   feedbackDialog(incident?.title ?? name,icon,`
-    <p class="feedback-error" role="alert" hidden>Could not open the browser. Try again${report ? ' or copy the report' : ''}.</p>
-    ${report ? '<div>Describe the bug on GitHub. You can edit this report before you post the public issue.</div><div class="feedback-report"></div>'
-      : `<div>Write your ${kind === 'idea' ? 'idea' : 'feedback'} in GitHub Discussions. Your post will be public. Circus sends no diagnostics.</div>`}
-    ${incident ? '<label><input type="checkbox">Don’t ask again after errors or crashes</label>' : ''}
+    <p>Your post on ${place} will be public. ${bug ? 'Check the text before you open it.' : 'Circus sends no diagnostics.'}</p>
+    <div class="feedback-fields">
+      <label>Title<input type="text" name="title"></label>
+      <label>Description<textarea name="description" rows="3"></textarea></label>
+      ${bug ? '<label>Steps to reproduce<textarea name="steps" rows="2"></textarea></label><div class="feedback-report"></div>' : ''}
+    </div>
+    ${service ? '<div class="feedback-diagnostics"></div><div class="feedback-files"></div>' : ''}
+    ${incident ? '<label><input name="stop" type="checkbox">Don’t ask again after errors or crashes</label>' : ''}
+    <p class="feedback-error" role="alert" hidden>Could not open the browser. Try again${bug ? ' or copy the report' : ''}.</p>
     <div class="actions">
+      ${service ? '<button value="generate" title="Save the reviewed files as a ZIP in Downloads">Generate report</button>' : ''}
       <button value="open" title="Open a draft in ${place}">Open on GitHub</button>
-    </div>`,async () => {
-    const button = dialog.querySelector('[value=open]');
-    button.disabled = true;
-    const project = 'https://github.com/alexshpunt/circus-app/';
-    const form = report ? 'issues/new?body=' + encodeURIComponent(report)
-      : 'discussions/new?category=' + (kind === 'idea' ? 'ideas' : 'general');
-    let opened;
-    try {opened = await shell.openFeedback?.(project + form)} catch {}
-    if (!dialog.open || !dialog.contains(button)) return;
-    if (opened) return dialog.close();
-    dialog.querySelector('.feedback-error').hidden = false;
-    button.textContent = 'Try again';
-    button.disabled = false;
-    button.focus();
-  },parent);
-  if (report) feedbackReport(report);
-  const stop = dialog.querySelector('input');
+    </div>`,value => {
+      if (value === 'open') openDraft();
+      if (value === 'generate') files.generate();
+    },parent);
+  const form = dialog.querySelector('.feedback'),get = selector => form.querySelector(selector);
+  const preview = bug && feedbackReport();
+  const button = get('[value=open]'),failure = get('.feedback-error');
+  const stop = get('[name=stop]');
   if (stop) stop.onchange = () => setAsks('feedback',!stop.checked);
+  function draft() {
+    const title = get('[name=title]').value,description = get('[name=description]').value;
+    const steps = get('[name=steps]')?.value;
+    const details = bug && service?.state.enabled !== false ? bugReport(incident) : '';
+    const body = [description,steps && 'Steps to reproduce:\n' + steps,details].filter(Boolean).join('\n\n');
+    return {title,body,report:[title,body].filter(Boolean).join('\n\n')};
+  }
+  async function openDraft() {
+    const {title,body} = draft();
+    const project = 'https://github.com/alexshpunt/circus-app/';
+    const path = bug ? 'issues/new' : 'discussions/new';
+    const query = bug ? [] : ['category=' + (kind === 'idea' ? 'ideas' : 'general')];
+    if (body) query.push('body=' + encodeURIComponent(body.toWellFormed()));
+    if (title) query.push('title=' + encodeURIComponent(title.toWellFormed()));
+    button.disabled = true;
+    let opened;
+    try {opened = await shell.openFeedback?.(project + path + (query.length ? '?' + query.join('&') : ''))} catch {}
+    if (!dialog.open || !dialog.contains(button)) return;
+    failure.hidden = !!opened;
+    button.textContent = opened ? 'Open on GitHub' : 'Try again';
+    button.disabled = false;
+    if (!opened) reveal(failure,button);
+  }
+  const diagnostics = service && feedbackDiagnostics(form,changed);
+  const files = service && feedbackFiles(form,() => ({report:draft().report,...diagnostics.selection()}));
+  function changed() {
+    if (bug) preview(draft().report);
+    if (files) files.invalidate();
+  }
+  get('.feedback-fields').oninput = changed;
+  changed();
   // An offer can arrive in the middle of typing. Enter must not send anything then.
-  dialog.querySelector(incident ? '[value=cancel]' : '[value=open]').focus({preventScroll:true});
+  (incident ? get('[value=cancel]') : get('[name=title]')).focus({preventScroll:true});
 }
 
 function offerReport(incident) {
@@ -124,7 +162,10 @@ function offerCrashReport(version) {
 // Only the app and its chats, not sites, embedded documents or agents. A rejected request alone is not a bug.
 function watchErrors(page) {
   const component = page === shell.page ? 'App window' : 'Chat';
-  const offer = () => offerReport({title:'An internal error occurred',component,code:'JS_ERROR'});
+  const offer = () => {
+    if (shell.feedback?.state.enabled) shell.feedback.ask('event',{code:page === shell.page ? 'JS_APP' : 'JS_CHAT'}).catch(() => {});
+    offerReport({title:'An internal error occurred',component,code:'JS_ERROR'});
+  };
   page.addEventListener('error',({error}) => {
     if (error instanceof page.Error) offer();
   });

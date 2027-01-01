@@ -94,6 +94,12 @@ const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'c
   await stage.see(['.chat-options','Transcribed by']);
   await last?.(stage);
 }});
+/** The user wants to hear the last answer. last(stage): what comes after the press. */
+const reads = (name, {voice,about,last} = {}) => ({name,about,world:{host:useVoice(voice)},async open(stage) {
+  silencePlayers(window);
+  await stage.press(['#chat .acts button','Read aloud']);
+  await last?.(stage);
+}});
 const pressField = name => ({press}) => press(['.chat-options button',name]);
 
 module.exports = {place:'Voice',states:[
@@ -187,6 +193,8 @@ module.exports = {place:'Voice',states:[
   speaks('Second message waits for the first',['The tests passed.','The bank answers late.'],{last:({see}) => see(['#chat .spoken','The bank answers late.'])}),
   speaks('Voice of a message is not ready yet',['The tests passed. I look at the bank now.'],{voice:{speak:never()},last:({pause}) => pause(600)}),
   speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),
+  reads('Answer is read aloud',{voice:{speak:never()},about:'The chat in the list shows it too.',last:({see}) => see(['#chat .acts button','Stop reading'])}),
+  reads('Answer is not read aloud',{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#toast','The message was not read: OpenRouter has no credit left'])}),
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
   spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),
@@ -206,6 +214,11 @@ module.exports = {place:'Voice',states:[
     await see(['.pop.show .foot','no credit left']);
   }}),
   card('Choice of the transcriber',{last:pressField('Transcribed by')}),
+  card('Choice of no transcriber',{last:async ({press,hover,see}) => {
+    await press(['.chat-options button','Transcribed by']);
+    await hover(['.pop.show .pop-row','Nobody']);
+    await see(['.pop.show .foot','stay without text']);
+  }}),
   {name:'Voice in an old Circus Core',about:'Circus Core does not know the commands of the voice.',world:{host:{runCommand:() => ({error:'Circus Core is too old for this.'})}},async open({press,see}) {
     await press(['button','Settings of this chat']);
     await see(['.chat-options','Voice']);

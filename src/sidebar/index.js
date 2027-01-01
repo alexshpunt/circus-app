@@ -39,7 +39,7 @@ function descendants(item) {
   return item.children.flatMap(child => [child, ...descendants(child)]);
 }
 function isLauncher(item) {
-  return item.type === 'topic' && !item.harness;
+  return item.type === 'topic' && !item.harness && !item.view;
 }
 // Nothing was sent from this chat. A reload breaks off a launch, and that chat keeps its row until the user opens it.
 function isDraft(item) {

@@ -44,7 +44,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
       tab:title => at('#paneTabs [aria-selected=true]').filter({hasText:title}).waitFor(),
       tabs:() => at('#paneTabs [role=tab]').count(),
       async openChat(project) {
-        await at('#projects').getByTitle(`Open ${project}`,{exact:true}).click();
+        await at('#projects').getByTitle(new RegExp(`^Open ${project}( · |$)`)).click();
         await at('#chat .bubble').first().waitFor();
       },
       async visit(url,title) {

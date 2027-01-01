@@ -27,7 +27,7 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
     }
     assert.fail('The page has another place: '+JSON.stringify(last));
   }
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
 
   // A new browser has its page over the whole area under the bar.
@@ -169,7 +169,7 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   // Another chat and a closed panel hide the page.
   await page.locator('.shell #projects').getByTitle('Open Website',{exact:true}).click();
   await placed(1,place => !place.box);
-  await page.locator('.shell #projects').getByTitle('Open Backend',{exact:true}).click();
+  await page.locator('.shell #projects').getByTitle(/^Open Backend( · |$)/).click();
   await placed(1,place => place.box);
   await page.keyboard.press('Control+J');
   await placed(1,place => !place.box);

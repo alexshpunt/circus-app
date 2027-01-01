@@ -24,7 +24,7 @@ const {openView,openFile} = require('./lib/panel.cjs');
   };
   const title = () => main.getAttribute('title');
 
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
   await openView(app,'Files');
   // Without a file the button is for the project.

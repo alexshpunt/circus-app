@@ -42,7 +42,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
       tabs:() => at('#paneTabs [role=tab]').count(),
       list:() => at('.address-list').isVisible(),
       openChat:async project => {
-        await at('#projects').getByTitle(`Open ${project}`,{exact:true}).click();
+        await at('#projects').getByTitle(new RegExp(`^Open ${project}( · |$)`)).click();
         await at('#chat .bubble').first().waitFor();
       },
       async expectNames(expected) {
@@ -344,7 +344,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   sample.on('pageerror',error => errors.push(error.stack));
   await openNative(sample,{});
   const inSample = appOf(sample);
-  await inSample.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await inSample.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await openView(inSample,'Browser');
   await inSample.locator('.browser:visible .address').click();
   await sample.keyboard.type('loc');

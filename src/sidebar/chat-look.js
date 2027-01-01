@@ -2,9 +2,11 @@
 // A chat keeps its harness mark and a neutral card until the user picks its own.
 // The icon is a name from icon-library.js, or an uploaded image as a data URL.
 // The color is a project color name or '#rrggbb'.
-function chatIcon({appearance,harness,clown}) {
+function chatIcon({appearance,harness,clown,view}) {
   const icon = knownIcon(appearance?.icon);
   if (clown) return clownFaces.iconHtml(harness,libraryIcons.get(icon) ?? icon,appearance?.color,libraryMark(icon));
+  // A tab without an agent has the icon of its view. An extension can name one that this set does not have.
+  if (!icon && view) return `<i class="library-icon harness">${actionIcon(view.icon) ?? actionIcon('window')}</i>`;
   if (!icon) return harnessIcon(harness);
   return libraryMark(icon,'harness') ?? `<img class="harness" draggable="false" alt="" src="${esc(icon)}">`;
 }
@@ -50,5 +52,5 @@ const lookOf = item => ({
   paper:chatPaper,
   // The main button of the composer sets its own lightness.
   accent:colorValue,
-  draw:icon => chatIcon({appearance:{icon},harness:item.harness})
+  draw:icon => chatIcon({appearance:{icon},harness:item.harness,view:item.view})
 });

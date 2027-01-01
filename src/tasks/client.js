@@ -96,7 +96,7 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
     /** The texts, steps, links and log, or those from before the last change. */
     full:number => texts.get(number),
     isOpen:task => OPEN.includes(task.status),
-    ofChat:({agent,session}) => session ? tasks.find(({chat}) => chat?.session === session && chat.agent === agent) : undefined,
+    ofChat:({agent,session}) => session ? tasks?.find(({chat}) => chat?.session === session && chat.agent === agent) : undefined,
     /** The steps of a chat that has no task. */
     async ownSteps({agent,session}) {
       return state === 'here' && session ? (await request('/todo?' + new URLSearchParams({agent,session}))).todo ?? [] : [];

@@ -2,6 +2,7 @@
 // while the user records. An agent hears what became of its message through an entry in the history of its chat.
 // It speaks sentence by sentence, and begins while the agent still writes the command, see early-speech.js.
 const createEarlySpeech = require('./early-speech');
+const createReading = require('./reading');
 const readWrittenSpeech = require('./written-speech');
 const {split} = readWrittenSpeech;
 
@@ -12,6 +13,9 @@ const LATE_MS = 5*60_000,PAUSE_MS = 500;
 const YIELD_MS = 300;
 // The message comes while its command runs. After that the same words are a new message.
 const EXPECTED_MS = 10_000;
+
+/** A short name for the kept sound of some words: 64 bits of FNV-1a. */
+const nameOf = words => [...words].reduce((hash, letter) => BigInt.asUintN(64,(hash ^ BigInt(letter.codePointAt(0))) * 0x100000001b3n),0xcbf29ce484222325n).toString(16);
 
 /** Resolves when the player can go to a time in its sound. A broken one tells its fault when it plays. */
 const opened = player => player.readyState ? undefined : new Promise(resolve => {
@@ -27,19 +31,23 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // All that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the
   // user wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid, toldState:
   // what is in the history. early: its sentences, if it has several or the page saw the command.
+  // An answer that the user reads aloud is not in here and has no id: {chat, reading, isAsked, early, failed}, see read().
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The same for what agents write now: {command/number: message}. isDraft: the message itself did not come yet, so it has no
   // id and no text. isStarted: it speaks without waiting for the message. isElsewhere: another window does that.
   const written = new Map();
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
+  const readingWatchers = new Set();
+  const readingsChanged = () => {for (const run of [...readingWatchers]) run()};
 
   const voices = () => storage.get(VOICES) ?? {};
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
     Object.assign(message,{state,reason:undefined,...more});
-    if (message.isDraft) return;
+    // No agent wrote a reading, so no history and no player hear of it.
+    if (message.isDraft || message.reading) return;
     tell(message.id);
     // The history does not get longer when the user hears an old message again.
     const {id,reason,said} = message;
@@ -72,7 +80,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     message.sound = undefined;
     unqueue(message);
     setState(message,'failed',{reason:error.message});
+    message.failed?.(error.message);
     leave(message);
+    readingsChanged();
   }
 
   const createSentences = chat => createEarlySpeech((text, id) => make(chat,text,{id}));
@@ -264,11 +274,18 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     player?.pause();
     chats.mark(message.chat);
     resolve();
+    readingsChanged();
     if (pause) setTimeout(next,pause); else next();
   }
   function stop(chat) {
     for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
     if (now && now.message.chat === chat) leave(now.message);
+    readingsChanged();
+  }
+  function stopReading(id) {
+    for (const message of queue.filter(message => message.reading === id)) unqueue(message);
+    if (now && now.message.reading === id) leave(now.message);
+    readingsChanged();
   }
   function record(page, isRecording) {
     if (isRecording) recording.add(page); else recording.delete(page);
@@ -383,6 +400,29 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       // A stop can end the turn before it began, and the player must come also then.
       makeSound(message).catch(error => fail(message,error));
       if (now) leave(now.message,0); else next();
+    },
+    /**
+     * The user wants to hear an answer that no agent said aloud. id: of its last message. text: the words to say, see
+     * spoken-words.js. failed(reason): nobody spoke. It takes the place of another answer that sounds or waits.
+     */
+    read({id,chat,text,failed}) {
+      const who = voices()[chat],{model,voice} = who ?? speech.state();
+      // The words of the same voice are paid once.
+      const early = createReading(text,words => speech.make(words,{id:`read-${nameOf(JSON.stringify([model,voice,words]))}`,who}));
+      const message = {chat,reading:id,early,failed,isAsked:true};
+      for (const other of queue.filter(other => other.reading)) unqueue(other);
+      early.begin();
+      queue.unshift(message);
+      if (now) leave(now.message,0); else next();
+      readingsChanged();
+    },
+    /** Whether the user hears this answer now or soon. */
+    isReading:id => now?.message.reading === id || queue.some(message => message.reading === id),
+    stopReading,
+    /** run() after each start and end of a reading. Returns the way back. */
+    watchReadings(run) {
+      readingWatchers.add(run);
+      return () => readingWatchers.delete(run);
     },
     /** The user pressed play in the player of a message. It takes the turn, and the player goes on. */
     took(id, player) {

@@ -9,8 +9,20 @@ let away = false, paused = false, notify;
 let calls = new Set();
 const asksInReply = item => calls.has(item.id) && !item.parked && !['needs','failed'].includes(item.agent?.state);
 function agentState(item) {
-  if (isLauncher(item)) return '';
-  return asksInReply(item) || pausedByFailures(item) && !item.parked ? 'needs' : shown(item.agent ?? {state:'idle'},item);
+  if (isLauncher(item) || item.view) return '';
+  return asksInReply(item) || pausedByFailures(item) && !item.parked ? 'needs' : shown(agentNow(item),item);
+}
+// An agent that stopped can wait for its helpers. Only the tree knows them. After it said that its task is done, what still
+// runs is only left there, such as a server.
+function agentNow(item) {
+  const {wait,...agent} = item.agent ?? {state:'idle'};
+  if (agent.state !== 'idle' || agent.stopped || item.done || item.parked) return agent;
+  return {...agent,wait:wait ?? helperWait(item)};
+}
+const HAS_WORK = ['needs','working','waiting','frozen'];
+function helperWait(item) {
+  const helpers = helpersOf(item).filter(helper => HAS_WORK.includes(agentState(helper)));
+  return helpers.length > 1 ? `Waits for ${helpers.length} helpers` : helpers.length ? 'Waits for '+helpers[0].name : undefined;
 }
 /** ids: all chats that have such a question now. */
 function callUser(ids) {
@@ -43,7 +55,7 @@ function stateMark(id, state, quiet) {
   };
 }
 // What the agent does, in words.
-const aboutOf = item => !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : pausedByFailures(item) ? `The routine ${pausedByFailures(item).name} is paused after its failures` : fact(item.agent ?? {state:'idle'},item)) || '';
+const aboutOf = item => !item.parked && !isLauncher(item) && !item.view && (asksInReply(item) ? ASKS : pausedByFailures(item) ? `The routine ${pausedByFailures(item).name} is paused after its failures` : fact(agentNow(item),item)) || '';
 function openTitle(item, about = aboutOf(item)) {
   const others = workspace.others(item.id).map(id => get(id).name).join(', ');
   return `${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`;
@@ -61,7 +73,7 @@ function groupState(item) {
   const chats = item.expanded || showsCrew(item) ? [] : topics(item).filter(chat => (isClownsRow(item) || !isInPanel(chat)) && (isHidden(item) || !isHidden(chat)) && (chat !== state.selected || agentState(chat) !== 'done'));
   const urgent = mostUrgent(chats.map(agentState));
   const about = {needs:'A chat needs you',failed:'A chat failed',done:'A chat has finished',
-    frozen:'A chat is silent',working:'A chat is working'}[urgent];
+    frozen:'A chat is silent',working:'A chat is working',waiting:'A chat waits for something'}[urgent];
   const {classes,word} = stateMark(item.id,urgent);
   if (item.parked) {
     const back = topics(item,true).filter(chat => chat.closedWith === item.id).length;
@@ -77,6 +89,7 @@ function rowAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
   if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
+  if (item.view) return action('park','Close '+item.name);
   if (item.type === 'group' || !rests(item)) return '';
   return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }
@@ -143,10 +156,10 @@ function patchRest(item) {
 }
 // The mark in the last line of a chat that is on the screen. While its page opens again with another session, there is none.
 const workMark = id => workspace.shown(id)
-  && shell.frame(id)?.contentDocument.querySelector('#chat .now.s-working .harness');
+  && shell.frame(id)?.contentDocument.querySelector('#chat .now:is(.s-working,.s-waiting) .harness');
 // The same agent moves alike in the tree, on its tab and in the chat. In a folded chat or project it moves the icon above it.
 function stage(id) {
-  const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs) > :is(.harness,.project-icon)`);
+  const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs,.s-waiting) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs,.s-waiting) > :is(.harness,.project-icon)`);
   const lights = tree.querySelectorAll(`:is(.row[data-id="${id}"],[data-moves="${id}"]).s-needs > .light`),here = workMark(id);
   return [...icons,...lights,...workspace.icons(id),...here ? [here] : []];
 }
@@ -161,10 +174,11 @@ function showAgents() {
   for (const {id} of topics(state.root)) if (!keys.includes(id) && workMark(id)) keys.push(id);
   workspace.paint();
   showOwners();
-  const waiting = [...announced.keys()].filter(id => announced.get(id) === 'needs');
+  const withState = name => [...announced.keys()].filter(id => announced.get(id) === name);
+  const idling = withState('waiting');
   if (paused) perform([]);
-  else perform(keys,waiting);
-  performs = new Set(keys);
+  else perform(keys,withState('needs'),idling);
+  performs = new Set([...keys,...idling.filter(id => get(id)?.agent?.state === 'working')]);
   showCalls();
 }
 // The button of a hidden tree glows when another chat needs the user.

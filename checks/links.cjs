@@ -17,7 +17,7 @@ const REPLY = `<p><a href="${ISSUE}" target="_blank">A-31</a> <a href="${MAP}" t
     page.on('pageerror',error => errors.push(error.message));
     await open(page);
     const app = appOf(page);
-    await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+    await app.locator('#projects').getByTitle(/^Open Backend( · |$)/).click();
     await app.locator('#chat .response').first().waitFor();
     await app.locator('#chat .response').first().evaluate((response,html) => response.insertAdjacentHTML('beforeend',html),REPLY);
     const link = name => app.locator('#chat .response a').filter({hasText:name});
