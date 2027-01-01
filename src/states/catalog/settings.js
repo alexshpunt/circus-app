@@ -214,6 +214,15 @@ module.exports = {place:'Settings',states:[
     await hover('#actToggle');
     await see(['.tooltip','Open side panel (Ctrl+Shift+J)']);
   }),
+  page('Shortcuts','the new key on the sidebar button',async ({press,key,see,hover}) => {
+    await press('[data-shortcut=sidebar] button');
+    await key('Control+Alt+z');
+    await press('[data-shortcut] .mainbtn');
+    await key('Escape','#settings');
+    await see('#sidebarToggle[aria-keyshortcuts="Control+Alt+Z"]');
+    await hover('#sidebarToggle');
+    await see(['.tooltip','Ctrl+Alt+Z']);
+  }),
   page('Shortcuts','a different click',async ({press,see}) => {
     await press('[data-shortcut=comment] button');
     await press('[data-shortcut=comment] input',{ctrlKey:true,shiftKey:true});

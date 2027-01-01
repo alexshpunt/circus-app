@@ -430,7 +430,7 @@ async function changeShortcuts({page,app}) {
   await press('Apply');
   await edit('record');
   await press('Disable');
-  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z']]) {
+  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z'],['menu','F8']]) {
     await edit(id);
     await page.keyboard.press(keys);
     await press('Apply');
@@ -492,6 +492,16 @@ async function useShortcuts({page,app}) {
   await panelRow.locator('button').first().click();
   await panelRow.getByRole('button',{name:'Reset',exact:true}).click();
   assert.match(await panelRow.innerText(),/Ctrl\+J/);
+
+  // The main menu belongs to a standalone chat, not to the window with the sidebar.
+  await page.setViewportSize({width:600,height:800});
+  await page.goto('about:blank');
+  await page.goto(pathToFileURL('prototype.html').href+'#history');
+  const menu = app.locator('#menuBtn');
+  await menu.waitFor();
+  assert.equal(await menu.getAttribute('title'),'Main menu (F8)');
+  await app.locator('#input').press('F8');
+  await app.locator('#menuBtn[aria-expanded=true]').waitFor();
   await page.close();
 }
 
