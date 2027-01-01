@@ -290,7 +290,8 @@ test('an extension keeps data in the history, and each window hears of it',async
   await assert.rejects(real.addEntry('mark',{at:1}),/has not started/);
   await real.send('Hello');
   await real.addEntry('mark',{at:1});
-  assert.deepEqual(entries,[['pi','s1','mark',{at:1}]]);
+  await real.addEntry('mark',{at:2},{context:'Remember this.'});
+  assert.deepEqual(entries,[['pi','s1','mark',{at:1},undefined],['pi','s1','mark',{at:2},{context:'Remember this.'}]]);
   tell({method:'_app.circus/entries',params:{sessionId:'s1',entries:[{id:'e1',customType:'mark',data:{at:1}},{id:'e2',customType:'other',data:{}}]}});
   assert.deepEqual(real.entries('mark'),[{at:1}]);
 });
