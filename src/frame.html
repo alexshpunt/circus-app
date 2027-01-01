@@ -219,7 +219,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
   <div class="divider" id="divider"><button class="iconbtn" id="actToggle" title="Hide Activity (Ctrl+J)"></button></div>
   <div class="col" id="activity"></div>
   <div class="dockwrap"><div class="hello"><div class="circus-stage"></div><h1 class="greet">Hi! What are we working on?</h1><p id="clownWords"></p></div><div id="status" hidden></div>
-    <button class="jump" id="jump">Jump to latest</button>
+    <button class="jump" id="jump" title="Jump to latest (Ctrl+End)">Jump to latest</button>
     <div class="compose-stack"><div id="plans"></div><div id="extensionErrors"></div><div id="extensionViews"></div><div id="extensionLines"></div><div id="ask"></div><div class="draft-shell"><section id="shelf" hidden></section><div class="composer" id="composer">
       <input type="file" id="file" hidden multiple>
       <div id="rich"></div>
@@ -483,6 +483,7 @@ function renderTurn(x,i){
     side.replaceChildren();
     drawTranscripts(main);
   }
+  reading.assign(main);
   const stack=main.querySelector(':scope>.agent-stack');
   const groups=markLastWork(agentGroups(x,workRows(x)),x);
   // The heading of stopped work already says it.
@@ -606,19 +607,22 @@ const toggleAct=panels?panels.toggle:classicActivity();
 const historyAction=panels?'Show in history':'Go to in Activity';
 // The chat and the activity column follow independently.
 function atEnd(el){return el.scrollHeight-el.scrollTop-el.clientHeight<1.5}
-function updateJump(){
-  const chat=$('chat');
-  $('jump').classList.toggle('show',chat.follow===false&&!atEnd(chat));
-}
+const reading=require('reading')({main:$('main'),chat:$('chat'),jump:$('jump'),panels,zoom:paneZoom,
+  atEnd,scrollToEnd,updateJump,running:()=>st.running});
+function updateJump(){reading.paint()}
 function scrollToEnd(el){
   el.scrollTop=el.scrollHeight;
   el.followTop=el.scrollTop;
 }
-function followLatest(el){el.follow=true;el.isHeld=false;scrollToEnd(el);updateJump()}
+function followLatest(el){
+  if(el===$('chat')&&reading.reading())return;
+  el.follow=true;el.isHeld=false;scrollToEnd(el);updateJump()
+}
 // The reader goes on at this place. A form that closes can bring the end into view, and the chat must not follow then:
 // only a scroll of the user lets it.
 function holdPlace(el){el.follow=false;el.isHeld=true;el.followTop=el.scrollTop;updateJump()}
 function followColumns(){
+  reading.follow();
   for(const el of [$('chat'),$('activity')]){
     if(el.follow!==false&&el.clientHeight)scrollToEnd(el);
   }
@@ -630,6 +634,7 @@ function trackScroll(event){
   if(el.revealing){
     el.followTop=el.scrollTop;updateJump();return;
   }
+  if(el===$('chat'))reading.scrolled();
   // Lazy images can move the browser's scroll anchor down before their load
   // events arrive. Only a move back up should detach a following column.
   if(atEnd(el)){if(!el.isHeld)el.follow=true;el.followTop=el.scrollTop}
@@ -638,6 +643,7 @@ function trackScroll(event){
 }
 $('main').addEventListener('scroll',trackScroll,true);
 $('main').addEventListener('wheel',e=>{
+  if(reading.inLatest(e))return;
   const el=e.target.closest('.col');
   if(el)el.isHeld=false;
   if(e.deltaY<0&&el?.scrollTop>0)el.follow=false;
@@ -650,7 +656,7 @@ $('main').addEventListener('keydown',({key,target})=>{
   if(el&&['PageUp','PageDown','Home','End','ArrowUp','ArrowDown',' '].includes(key))el.isHeld=false;
 });
 $('chat').addEventListener('load',e=>{if(e.target.matches('img,video'))followColumns()},true);
-$('jump').onclick=()=>followLatest($('chat'));
+$('jump').onclick=()=>reading.active()?reading.toLatest():followLatest($('chat'));
 new ResizeObserver(()=>{
   fitDraftToColumns();
   followColumns();

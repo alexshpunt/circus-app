@@ -28,17 +28,12 @@ module.exports = function createTextWidth({chat,fit,resetPanel,choose}) {
     });
   };
 
-  // The lines break in other places, so the text above the reader gets another height. What they read stays there.
-  function reading() {
-    const {top} = chat.getBoundingClientRect();
-    return [...chat.querySelectorAll('.bubble,.md>*,summary')].find(block => block.getBoundingClientRect().bottom > top);
-  }
   function keepPlace(change) {
-    const block = chat.follow === false && reading(),before = block && block.getBoundingClientRect().top;
+    const restore = chat.follow === false && require('reading-place')(chat);
     change();
     dataset.textWidth = now();
     fit();
-    if (block) chat.scrollTop += block.getBoundingClientRect().top - before;
+    if (restore) restore();
     paint();
   }
   function set(next) {

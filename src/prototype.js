@@ -638,7 +638,15 @@ require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
 const savedMarks=require('contents/kept')(cfg.annotations,turns);
 messageParts.add(savedMarks.part);
-const addAnnotator=require('contents/annotators')({contents,messageParts,marks:savedMarks.marks,
+const chatPlaces=require('contents/chat-places')({chat:$('chat'),history:$('activity'),
+  openStep(step){
+    if(step.id.startsWith('side-'))revealHistory();
+    else panels?.showChat();
+    const group=step.closest('.work-group,.work-block');
+    if(group)openWork(group,true);
+  },
+});
+const addAnnotator=require('contents/annotators')({contents,messageParts,chatPlaces,marks:savedMarks.marks,
   // The views with places of comments.
   views:{
     reveal(mark){
@@ -659,12 +667,6 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,marks:s
   prepareJump(){
     if(document.body.matches('.editing:not(.side-edit)'))setDraftLayout('bottom');
     reserveDraftSpace();
-  },
-  openStep(step){
-    if(step.id.startsWith('side-'))revealHistory();
-    else panels?.showChat();
-    const group=step.closest('.work-group,.work-block');
-    if(group)openWork(group,true);
   },
   chat:$('chat'),history:$('activity'),panels,keepSelection,updateJump,answer:pricingAnswer,
   draftEditor,clock,submit,sendMessage:messageParts.send,renderComposer,save,
@@ -714,6 +716,7 @@ if(panels&&(cfg.synthetic||real)){
   embeds.connect({disk,viewers:fileViewers,project:()=>st.folder,diskOf,openWith:()=>openReal||openWith,openWithOf});
 }
 const chatOptions=panels&&require('chat-options')({button:$('chatOptions'),isMenu:node=>!!Pop.el?.contains(node),closeMenus:()=>Pop.close(),rows:()=>[...[...menuRows.chat].flatMap(draw=>draw()??[]),{name:'Export…',run:exports.chat}]});
+chatOptions?.add(reading.section);
 chatOptions?.add(textWidth.section);
 if(panels&&(cfg.synthetic||real)){
   const item=()=>window.frameElement?.topic,machine=()=>cfg.synthetic?'':host.agents.machineOf(st.machine)??'';

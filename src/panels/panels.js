@@ -354,29 +354,7 @@ function createPanels(){
     fitPanel();
   }
   new ResizeObserver(fitPanel).observe(workspace);
-  grip.ondblclick=resetPanel;
-  grip.onkeydown=e=>{
-    const width=Number(grip.getAttribute('aria-valuenow'));
-    const max=Number(grip.getAttribute('aria-valuemax'));
-    const next={ArrowRight:width-16,ArrowLeft:width+16,Home:max,End:320,Enter:undefined};
-    if(!Object.hasOwn(next,e.key))return;
-    e.preventDefault();
-    e.key==='Enter'?resetPanel():resizePanel(next[e.key]);
-  };
-  grip.onpointerdown=e=>{
-    if(e.button!==0)return;
-    const start=e.clientX;
-    const width=Number(grip.getAttribute('aria-valuenow'));
-    let moved=false;
-    grip.setPointerCapture(e.pointerId);
-    grip.classList.add('drag');
-    grip.onpointermove=ev=>{
-      // A press alone sets no width.
-      moved||=ev.clientX!==start;
-      if(moved)resizePanel(width+(start-ev.clientX)/paneZoom());
-    };
-    grip.onlostpointercapture=()=>{grip.classList.remove('drag');grip.onpointermove=null};
-  };
+  require('panels/column-grip')(grip,{resize:resizePanel,reset:resetPanel,zoom:paneZoom});
   const outer=()=>workspace.classList.contains('compact-pane')?workspace.clientWidth:workspace.clientWidth-361;
   tiles=require('panels/tiles')({main:workspace,header:$('panelHeader'),first:$('paneTabs'),buttons:$('findPanel'),zoom:paneZoom,
     // The window stores the new places soon.

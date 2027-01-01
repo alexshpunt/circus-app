@@ -25,18 +25,45 @@ const answer = (name, words, more = {}, open) => ({name,open,world:({files,SHOP,
 })});
 const long = Array.from({length:14},(_, number) => `Paragraph ${number + 1}. The oven keeps its heat for an hour, so the second batch needs less time than the first one.`).join('\n\n');
 
+const history = {talks:{retry:[said(9,true,'Explain it'),said(8,false,long),said(7,true,'And then?'),said(6,false,long)]}};
+async function scrollUp({find,until,pause}) {
+  await pause(300);
+  const view = find('#chat')[0];
+  view.dispatchEvent(new view.ownerDocument.defaultView.WheelEvent('wheel',{deltaY:-900,bubbles:true}));
+  view.scrollTop = 0;
+  await until(() => view.scrollTop < 40,'the top of the chat');
+}
+async function commentAbove(stage) {
+  await scrollUp(stage);
+  await stage.select('#chat .reply','Paragraph 2');
+  await stage.press('.feedback-popup [data-act=comment]');
+  await stage.type('.feedback-popup textarea','How much less time?');
+  await stage.press('.feedback-popup [data-act=send]');
+  await stage.see('#jump');
+}
+
 module.exports = {place:'Chat',states:[
   {name:'New chat',world:{selected:'new'}},
   {name:'First start, no chats yet',world:({newChat}) => ({selected:'new',list:[newChat()],talks:{}})},
   {name:'Conversation'},
   {name:'Many older messages',about:'The chat loads older messages when the user scrolls up.',world:{part:6,talks:{retry:Array.from({length:40},(_, turn) => [
     said(400 - turn * 5,true,'Question ' + (turn + 1)),said(398 - turn * 5,false,'Answer ' + (turn + 1) + '\n\nThe order ID stays the same.')]).flat()}}},
-  {name:'Scrolled up, with the way back down',world:{talks:{retry:[said(9,true,'Explain it'),said(8,false,long),said(7,true,'And then?'),said(6,false,long)]}},async open({find,until,pause}) {
-    await pause(300);
-    const view = find('#chat')[0];
-    view.dispatchEvent(new view.ownerDocument.defaultView.WheelEvent('wheel',{deltaY:-900,bubbles:true}));
-    view.scrollTop = 0;
-    await until(() => view.scrollTop < 40,'the top of the chat');
+  {name:'Scrolled up, with the way back down',world:history,open:scrollUp},
+  {name:'Reading beside the latest messages',width:1440,world:history,async open(stage) {
+    await commentAbove(stage);
+    await stage.see('.latest-head');
+    stage.write('retry','The second batch takes five minutes less.');
+    await stage.see(['#chat [slot=latest]','five minutes less']);
+  }},
+  {name:'Return to reading after a comment',width:540,world:history,async open(stage) {
+    await commentAbove(stage);
+    await stage.press('#jump');
+    await stage.see('.reading-return');
+  }},
+  {name:'Continue reading with the latest messages closed',width:1440,world:history,async open(stage) {
+    await commentAbove(stage);
+    await stage.press('.latest-head button');
+    await stage.gone('.latest-head');
   }},
   answer('Text with all kinds of Markdown',['# Heading one','## Heading two','### Heading three','Words can be **bold**, *italic*, ~~struck~~ or `code`, and a [link](https://example.com) or a file such as [src/pay.js](src/pay.js:4).',
     '> A quote stands apart.','- A point\n- Another point\n  - A point in it','1. First\n2. Second','- [x] Done\n- [ ] Open','| Item | Budget |\n| --- | ---: |\n| Design | $900 |\n| Ads | $1,000 |',
