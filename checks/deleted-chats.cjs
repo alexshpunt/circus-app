@@ -106,9 +106,9 @@ const openSettings = async page => {
     const chats = () => settings.locator('[data-chat]'),names = () => settings.locator('.who').allInnerTexts();
     const chatOf = name => chats().filter({hasText:name}),press = (name, action) => chatOf(name).locator(`[data-do=${action}]`).click();
     const dialog = () => settings.locator('dialog');
-    await chatOf('Harbor plan').getByText('deleted Jan 9 · 4.8 MB').waitFor();
+    await chatOf('Harbor plan').getByText('deleted Jan 9, 2026 · 4.8 MB').waitFor();
     assert.deepEqual((await names()).slice(0,3).map(name => name.trim()),['Harbor plan','Lamp <b>shop</b>','Helper 0']);
-    await chatOf('Helper 0').getByText('closed Jan 2').waitFor();
+    await chatOf('Helper 0').getByText('closed Jan 2, 2026').waitFor();
     assert.equal(await chats().count(),20);
     await shoot(page,'list');
     await settings.locator('[data-more]').click();
@@ -178,7 +178,7 @@ const openSettings = async page => {
     await back();
     await page.evaluate(() => closeLate());
     settings = await openSettings(page);
-    await chatOf('Late helper').getByText('closed Jan 10 · 2.0 KB').waitFor();
+    await chatOf('Late helper').getByText('closed Jan 10, 2026 · 2.0 KB').waitFor();
 
     // Restore brings the row back, and its agent starts.
     await press('Kept chat','restore');
