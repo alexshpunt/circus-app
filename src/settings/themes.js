@@ -4,7 +4,7 @@ const {paint:showLook,palettes} = require('themes/look');
 const pick = require('settings/pick');
 const {createExample} = require('settings/examples');
 const {tree,chat} = require('sidebar/samples');
-const {minimalFace,logo} = require('circus');
+const {logo} = require('circus');
 const colors = {Blue:'#3474cd',Violet:'#8753c2',Rose:'#bf4775',Coral:'#c45c36',Gold:'#bc801e',Teal:'#188275'};
 const button = (action,name,title,kind = 'minibtn') =>
   `<button type="button" class="${kind}" data-theme-action="${action}" title="${title}">${name}</button>`;
@@ -39,20 +39,17 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   const accent = require('color-choice')({colors,choose:value => change({accent:colors[value] ?? (value || 'Auto')})});
   at('.theme-accent').append(accent.element);
   at('.theme-accent').onsubmit = event => event.preventDefault();
-  let original,draft,face,request = 0;
+  let original,draft,request = 0;
   function showPreview() {
-    if (!face) {
+    if (!preview.childElementCount) {
       preview.append(createExample('sidebar',tree(chat('Website','pi',{current:true})+chat('Release notes','codex'))));
-      face = document.createElement('div');
-      face.className = 'theme-face';
       const sample = createExample('chat','<div class="bubble">Ready?</div><div class="settings-actions" style="margin-top:8px"><button title="Edit" class="minibtn">Edit</button><button title="Publish" class="mainbtn">Publish</button></div>');
       const group = document.createElement('div');
       group.className = 'theme-chat';
-      group.append(face,sample);
+      group.innerHTML = `<div class="theme-logo">${logo}</div>`;
+      group.append(sample);
       preview.append(group);
     }
-    const simple = (draft.mascots ?? draft.style) === 'Minimal';
-    face.innerHTML = simple ? minimalFace(false) : logo;
     showLook(preview,draft);
   }
   function actions() {
@@ -131,7 +128,7 @@ module.exports.css = `
 .theme-preview .example {border-radius:var(--corner,8px)}
 .theme-chat {position:relative}
 .theme-preview .example.in-chat {padding-left:52px}
-.theme-face {position:absolute;z-index:1;left:12px;top:12px;width:28px}
+.theme-logo {position:absolute;z-index:1;left:12px;top:12px;width:28px}
 .theme-swatch {width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px var(--divider)}
 .settings-row .theme-accent {width:280px}
 .theme-accent fieldset {width:100%}
