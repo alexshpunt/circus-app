@@ -21,7 +21,11 @@ const withCommands = ({agents}) => ({agents:agents().map(agent => ({...agent,com
 
 module.exports = {place:'Message field',states:[
   {name:'Draft',async open({type,key}) {
+    const input = await type('#input','Run the tests.');
+    input.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertText',bubbles:true}));
     await type('#input','Run the tests and tell me what failed.');
+    await key('Control+z','#input');
+    await key('Control+Shift+z','#input');
     await key('Control+End','#input');
   }},
   {name:'Draft with Markdown',open:({type}) => type('#input','# Plan\n\n- Read the **payment**\n- Test a retry\n\n```js\nawait pay(order);\n```')},

@@ -20,7 +20,7 @@ group('View',[
   ['panel','Toggle Side Panel','Ctrl+J'],['draftSide','Move Draft to Side Panel'],['draftBottom','Move Draft to Bottom'],
   ['expand','Expand All Steps'],['collapse','Collapse All Steps'],['summaries','Work Summaries…'],
   ['settings','Settings…','Ctrl+,'],['zoomIn','Zoom In','Ctrl++'],['zoomOut','Zoom Out','Ctrl+-'],['zoomReset','Reset Zoom','Ctrl+0'],
-  ['menu','Open Menu','F10'],['renameRow','Rename Chat or Project','F2']
+  ['menu','Open Menu in a Standalone Chat','F10'],['renameRow','Rename Chat or Project','F2']
 ]);
 group('Search',[
   ['find','Find in This Chat or Tab','Ctrl+F'],['findAll','Search All Chats or Tabs','Ctrl+Shift+F'],
@@ -68,7 +68,7 @@ const {chord,modifiers} = keyReader();
 
 function invalid(command,value) {
   if (!value) return '';
-  if (/^(Win\+|Alt\+Shift\+|Alt\+(Tab|Esc|F4|Space)$|Ctrl\+(Shift\+)?Esc$|Ctrl\+Alt\+Delete$)/.test(value))
+  if (/^(Win\+|Alt\+Shift\+|Alt\+(Tab|Esc|F4|Space)$|Ctrl\+(Shift\+)?Esc$|Ctrl\+Alt\+(Delete|(Shift\+)?Tab)$)/.test(value))
     return 'Windows uses this shortcut.';
   if (command.group === 'Comments') return /^(Ctrl\+)?(Alt\+)?(Shift\+)?Click$/.test(value) && value !== 'Click' ? '' : 'Hold a modifier and click the field.';
   if (/^(Ctrl\+([ACVXYZ]|Shift\+[ZV])|Shift\+F10)$/.test(value)) return 'Text editing or the context menu uses this shortcut.';

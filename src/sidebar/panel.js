@@ -3,13 +3,19 @@ let collapsed = false;
 const edge = $('#sidebarEdge');
 const overlayMode = () => shell.box.clientWidth < 960;
 
+function sidebarHint() {
+  const button = workspace.toggle,{title,key} = require('shortcuts');
+  button.title = title('sidebar',button.getAttribute('aria-label'));
+  button.ariaKeyShortcuts = key('sidebar').replace('Ctrl+','Control+') || null;
+}
+
 function showPanel(visible) {
   mount.hidden = !visible;
   const button = workspace.toggle;
   const label = visible ? 'Hide sidebar' : 'Show sidebar';
   button.setAttribute('aria-label',label);
   button.setAttribute('aria-expanded',String(visible));
-  button.title = require('shortcuts').title('sidebar',label);
+  sidebarHint();
   showCalls();
   if (visible) measurePanel();
   workspace.place();
@@ -31,10 +37,7 @@ function togglePanel() {
 function attachPanel() {
   let narrow;
   workspace.body.prepend(mount);
-  require('shortcuts').watch(() => {
-    const button = workspace.toggle;
-    button.title = require('shortcuts').title('sidebar',button.getAttribute('aria-label'));
-  });
+  require('shortcuts').watch(sidebarHint);
   new shell.page.ResizeObserver(() => {
     if (!shell.box.clientWidth) return;
     if (narrow !== overlayMode()) {

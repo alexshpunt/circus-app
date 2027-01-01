@@ -1,5 +1,8 @@
 // The name of the app opens its menu. The settings take the place of the sidebar and of all chats, which stay as they were.
 const assert = require('node:assert/strict');
+const {mkdtempSync,rmSync} = require('node:fs');
+const {join} = require('node:path');
+const {tmpdir} = require('node:os');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -377,7 +380,24 @@ async function checkParts(page, app, summarize) {
   await page.keyboard.press('Escape');
 }
 
-async function checkShortcuts({page,app}) {
+async function checkShortcuts() {
+  const profile = mkdtempSync(join(tmpdir(),'circus-shortcuts-'));
+  let context;
+  async function start() {
+    if (context) await context.close();
+    context = await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM_PATH});
+    return openSample(context);
+  }
+  try {
+    await changeShortcuts(await start());
+    await useShortcuts(await start());
+  } finally {
+    await context?.close();
+    rmSync(profile,{recursive:true,force:true});
+  }
+}
+
+async function changeShortcuts({page,app}) {
   await openFromRow({page,app});
   await app.locator('#sections button',{hasText:'Shortcuts'}).click();
   const row = id => app.locator('[data-shortcut="'+id+'"]');
@@ -391,6 +411,8 @@ async function checkShortcuts({page,app}) {
   assert.match(await conflict.innerText(),/Find in This Chat/);
   await page.keyboard.press('Alt+F4');
   assert.match(await conflict.innerText(),/Windows/);
+  await page.keyboard.press('Control+Alt+Tab');
+  assert.ok(await row('panel').locator('.mainbtn').isDisabled());
   await page.keyboard.press('Control+Shift+j');
   await press('Apply');
   await edit('help');
@@ -408,16 +430,26 @@ async function checkShortcuts({page,app}) {
   await press('Apply');
   await edit('record');
   await press('Disable');
-  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g']]) {
+  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g'],['sidebar','Control+Alt+z']]) {
     await edit(id);
     await page.keyboard.press(keys);
     await press('Apply');
   }
-  await page.reload();
+}
+
+async function useShortcuts({page,app}) {
   await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
   await app.locator('#chat .response').first().waitFor();
   assert.deepEqual(errors,[]);
-  await app.locator('#input').focus();
+  const draft = app.locator('#input'),toggle = app.locator('#sidebarToggle');
+  await draft.pressSequentially('Keep this');
+  await draft.press('Control+Alt+z');
+  assert.equal(await draft.inputValue(),'Keep this');
+  assert.equal(await toggle.getAttribute('aria-keyshortcuts'),'Control+Alt+Z');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  await draft.press('Control+Alt+z');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+  await draft.fill('');
   await page.keyboard.press('F7');
   const help = app.locator('#toolZoomText');
   await help.waitFor();
@@ -456,16 +488,17 @@ async function checkShortcuts({page,app}) {
   await app.locator('#chat .bubble',{hasText:'Second line'}).waitFor();
   await page.keyboard.press('Control+,');
   await app.locator('#settings .settings-body>nav button',{hasText:'Shortcuts'}).click();
-  await edit('panel');
-  await press('Reset');
-  assert.match(await row('panel').innerText(),/Ctrl\+J/);
+  const panelRow = app.locator('[data-shortcut=panel]');
+  await panelRow.locator('button').first().click();
+  await panelRow.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.match(await panelRow.innerText(),/Ctrl\+J/);
   await page.close();
 }
 
 (async () => {
+  await checkShortcuts();
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
-    await checkShortcuts(await openSample(browser));
     const wide = await openSample(browser);
     await checkExamples(wide);
     await checkFind(await openSample(browser));

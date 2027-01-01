@@ -707,7 +707,7 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,chatPla
 contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
 function shortcutTitles(){
-  for(const [button,id] of Object.entries({openSession:'open',modelChip:'model',levelChip:'level',jump:'latest',
+  for(const [button,id] of Object.entries({menuBtn:'menu',openSession:'open',modelChip:'model',levelChip:'level',jump:'latest',
     actToggle:'panel',closePane:'panel',findChat:'find',findPanel:'findAll'})){
     const el=$(button);
     if(el)el.title=bindings.title(id,el.title.replace(/ \([^()]*\)$/,''));

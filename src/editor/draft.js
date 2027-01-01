@@ -209,8 +209,10 @@ const draftEditor=(()=>{
   input.oninput=e=>{changed();if(!e.isComposing)reconcile()};
   input.addEventListener('compositionend',()=>queueMicrotask(reconcile));
   input.addEventListener('keydown',e=>{
-    if(!(e.ctrlKey||e.metaKey)||!['z','y'].includes(e.key.toLowerCase()))return;
-    const reversed=e.shiftKey||e.key.toLowerCase()==='y',from=reversed?forward:back;
+    const chord=require('shortcuts').chord(e);
+    const reversed=chord==='Ctrl+Shift+Z'||chord==='Ctrl+Y';
+    if(!reversed&&chord!=='Ctrl+Z')return;
+    const from=reversed?forward:back;
     e.preventDefault();if(!from.length)return;
     (reversed?back:forward).push(snapshot());restore(from.pop());
   });
