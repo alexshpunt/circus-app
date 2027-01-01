@@ -605,7 +605,9 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-The interface has one theme, Paper: a warm, light paper with a cream sidebar. The styles of a dark theme in the source are not finished, so Circus offers no switch.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 
 The app that shows each commit has the name Circus Dev, a teal tent and teal headers. The color of the headers shows also with a closed sidebar and in the preview of the taskbar. A badge on the icon would look like a number of new messages, and a plate in the header like a button.
 

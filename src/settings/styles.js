@@ -2,7 +2,7 @@
 const CARDS = ':is(.settings-card,.settings-agents,.providers-list,.password-list,.mcp-list)';
 const ROW = ':not([hidden])';
 
-module.exports = `${require('settings/examples').css}${require('find-field')}
+module.exports = `${require('settings/themes').css}${require('settings/examples').css}${require('find-field')}
 #settings .page-head.nested .page-back {display:grid}
 #settings .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #settings .page-head .breadcrumbs {max-width:65%}
@@ -41,7 +41,7 @@ module.exports = `${require('settings/examples').css}${require('find-field')}
 .settings-field[hidden] {display:none}
 .settings-field>span {color:var(--muted)}
 .settings-field :is(textarea,input) {
-  display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
+  display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:var(--corner,6px);resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
 #settings :is(textarea,input,button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
@@ -91,9 +91,9 @@ module.exports = `${require('settings/examples').css}${require('find-field')}
 .settings-head {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:32px;margin-top:8px}
 .settings-page .settings-head h3 {flex:1;margin:0}
 .settings-page h3 {margin-top:8px}
-.settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:8px;background:var(--raised-fill);box-shadow:var(--raised-edge)}
+.settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:var(--corner,8px);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .settings-page ${CARDS}:not(:has(>${ROW})) {display:none}
-.settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:8px 12px}
+.settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:var(--control-gap,8px) 12px}
 .settings-page ${CARDS}>${ROW}~${ROW} {border-top:1px solid var(--divider)}
 .settings-page p.settings-foot {margin-top:-4px;color:var(--muted)}
 /* A row: what it is, then its controls, then what unfolds below them. */
@@ -111,5 +111,5 @@ module.exports = `${require('settings/examples').css}${require('find-field')}
 .settings-page :is(.settings-block,.settings-more) .launch-error {margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
 .settings-page :is(.settings-block,.settings-more) .launch-error div,.settings-page .settings-more form>div:last-child {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 .settings-page .launch-error form {display:grid;gap:8px}
-.settings-page .launch-error input,.settings-page .settings-more input:not([type=checkbox]) {box-sizing:border-box;width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
+.settings-page .launch-error input,.settings-page .settings-more input:not([type=checkbox]) {box-sizing:border-box;width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--corner,6px);background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
 `;

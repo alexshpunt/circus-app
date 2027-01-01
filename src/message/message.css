@@ -1,10 +1,10 @@
 /* The user's message: a white sheet that lies flat on the paper. The sharp corner says that it is speech: a shadow or four
    round corners would make it a button. The reply lies directly on the page. */
 #chat .bubble{
-  max-width:72%;padding:8.8px 14px;border-radius:15px 15px 3px 15px;color:var(--text);background:var(--sheet-light);
+  max-width:72%;padding:8.8px 14px;border-radius:var(--corner,15px 15px 3px 15px);color:var(--text);background:var(--message-paper);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink-secondary) 16%,transparent);
 }
-[data-theme=ink] #chat .bubble{background:var(--ink-user)}
+[data-theme=ink]:is([data-palette=Paper],:not([data-palette])) #chat .bubble{background:var(--ink-user,var(--message-paper))}
 /* A light screenshot needs an edge on the white sheet. */
 #chat .bubble .history-shots img{box-shadow:0 0 0 1px var(--hairline)}
 @media(max-width:680px){#chat .bubble{max-width:88%}}

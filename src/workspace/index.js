@@ -14,7 +14,20 @@ const typeAhead = require('workspace/type-ahead')();
 let going, along;
 // The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
-let update, textWidth;
+let update, textWidth, themes;
+const {paint:paintTheme} = require('themes/look');
+
+function showTheme() {
+  paintTheme(body,themes.current);
+  paintTheme(shell.page.document.documentElement,themes.current);
+  for (const frame of shell.frames()) {
+    const chat = frame.contentWindow;
+    if (!chat?.demo) continue;
+    paintTheme(chat.document.documentElement,themes.current);
+    chat.demo.paintSettings?.();
+  }
+  if (space) place();
+}
 
 function build() {
   typeAhead.listen(shell.page.document);
@@ -51,6 +64,8 @@ function build() {
   drop = require('workspace/drop')({area,root,page:shell.page,least,current:() => space,stripAt,idOf});
   sashes = require('workspace/sashes')({area,least,place});
   listenToTabs();
+  themes = require('themes/store')(shell.page,showTheme);
+  showTheme();
   textWidth = require('workspace/text-width')({page:shell.page,changed() {if (space) place()}});
 }
 // The bar over a chat belongs to its tabs, also next to them.
@@ -185,6 +200,8 @@ function loaded(id) {
   };
   chat.demo.look.isFront = () => space?.active === id;
   chat.demo.look.searchPage = () => chats.search('',true);
+  chat.demo.themes = themes;
+  paintTheme(doc.documentElement,themes.current);
   chat.demo.chooseTextWidth = textWidth.set;
   chat.demo.look.focus = () => tabOf(id)?.querySelector('[role=tab]').focus();
   new chat.ResizeObserver(() => fitStrip(id)).observe(doc.getElementById('paneTitle'));
@@ -285,7 +302,7 @@ module.exports = function createWorkspace(options) {
   build();
   return {
     body:root.querySelector('.shell-body'),
-    toggle:root.getElementById('sidebarToggle'),textWidth,
+    toggle:root.getElementById('sidebarToggle'),textWidth,themes,
     show,takePanel,loaded,drop:dropChat,join,hint:drop.hint,clearHint:drop.clearHint,ghost:drop.ghost,
     place() {if (space) place()},
     paint() {if (space) paintStrips(boxes().panes)},

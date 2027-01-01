@@ -38,7 +38,7 @@ const FOLDER = '/home/ada/shop';
   const rows = app.locator('#chat .setting-change');
 
   const {settings} = await ask({action:'list'}),names = settings.map(({name}) => name);
-  for (const name of ['archive','sidebar.helpers','ask.delete','text.width','summaries','terminals.size','extension.terminals']) assert.ok(names.includes(name),name);
+  for (const name of ['archive','theme.preset','sidebar.helpers','ask.delete','text.width','summaries','terminals.size','extension.terminals']) assert.ok(names.includes(name),name);
   assert.ok(!names.includes('extension.settings'));
   assert.ok(!names.some(name => /private|read|password|key/.test(name)),names.join());
   assert.equal(await rows.count(),0,'a look at the settings has a row');
@@ -72,6 +72,13 @@ const FOLDER = '/home/ada/shop';
   assert.match((await set('text.width','huge')).hint,/wide, medium, narrow/);
   assert.match((await set('extension.settings','off')).error,/Only the user/);
   assert.equal(await rows.count(),1);
+
+  // The same bridge can apply a file and recover the exact choice from before it.
+  const preset = '{"style":"Minimal","mode":"Dark","radius":2}';
+  assert.equal((await set('theme.preset',preset)).changed.to,preset);
+  await page.locator('.shell[data-style=Minimal][data-theme=ink]').waitFor();
+  await rows.filter({hasText:'Theme,'}).getByRole('button',{name:'Undo'}).click();
+  await page.locator('.shell[data-style=Circus][data-theme=paper]').waitFor();
 
   // The settings of an extension, of the workspace and of the host.
   for (const [name,value] of [['terminals.size','18'],['terminals.theme','dark'],['text.width','narrow'],['summaries','on'],['extension.emoji','off']]) {

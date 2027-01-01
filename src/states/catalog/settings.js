@@ -26,6 +26,15 @@ const sees = (...places) => async ({see}) => {
   for (const place of places) await see(place);
 };
 const old = section => page(section,'Circus Core is too old',sees(['.settings-page','newer Circus Core']),{keptSettings:OLD});
+/** A file returned by the system picker. */
+const themeFile = (name,content,result) => page('Themes',name,async ({see}) => {
+  const box = await see('.theme-preview'),file = box.parentNode.querySelector('[type=file]');
+  const view = file.ownerDocument.defaultView,data = new view.DataTransfer();
+  data.items.add(new view.File([content],'sample.json',{type:'application/json'}));
+  file.files = data.files;
+  file.dispatchEvent(new view.Event('change'));
+  await see(result);
+});
 const FULL = 'The disk is full';
 const withCodemode = codemode => ({agents}) => ({agents:agents().map(agent => ({...agent,codemode}))});
 
@@ -181,6 +190,43 @@ module.exports = {place:'Settings',states:[
   page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
   page('Projects','second line'),
   page('Projects','name only',({press}) => press(['.settings-page label','Name only'])),
+  page('Themes','the current theme'),
+  page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
+  page('Themes','a dark preview',async ({press,see}) => {
+    for (const [field,value] of [['style','Minimal'],['mode','Dark'],['palette','Mist']]) {
+      await press('[data-theme-pick='+field+']');
+      await press(['.pop-row',value]);
+    }
+    await see('.theme-preview[data-theme=ink]');
+  }),
+  themeFile('only the corners and mascots','{"style":"Circus","radius":0,"mascots":"Minimal"}','.theme-preview .minimal-face'),
+  themeFile('not JSON','{',['.settings-error','Use a JSON theme file']),
+  themeFile('missing base','{}',['.settings-error','Choose a base style']),
+  themeFile('unknown option','{"style":"Circus","border":2}',['.settings-error','Unknown theme field']),
+  themeFile('wrong palette','{"style":"Circus","palette":"Sea"}',['.settings-error','For palette']),
+  themeFile('wrong accent','{"style":"Circus","accent":"red"}',['.settings-error','For accent']),
+  themeFile('wrong corners','{"style":"Circus","radius":40}',['.settings-error','corner radius']),
+  page('Themes','saved choices',async ({type,press,see}) => {
+    await press('[data-theme-pick=style]');
+    await press(['.pop-row','Minimal']);
+    await type('#themeName','Harbor');
+    await press('[data-theme-action=apply]');
+    await press('[data-theme-action=previous]');
+    await press('[data-theme-pick=saved]');
+    await see(['.pop-row','Harbor']);
+  }),
+  page('Themes','name in use',async ({type,press,see}) => {
+    await type('#themeName','Harbor');
+    await press('[data-theme-action=apply]');
+    await type('#themeName','Harbor');
+    await press('[data-theme-action=apply]');
+    await see(['.settings-error','That name is in use']);
+  }),
+  page('Themes','reserved name',async ({type,press,see}) => {
+    await type('#themeName','Circus');
+    await press('[data-theme-action=apply]');
+    await see(['.settings-error','Use a new name']);
+  }),
   page('Helpers','second line'),
   page('Helpers','stack of cards',({press}) => press(['.settings-page label','Stack of cards'])),
   exportPage('saves into Downloads'),

@@ -1,20 +1,13 @@
 module.exports=`
 :host {
-  color-scheme: light;
-  --paper:var(--sidebar-paper); --grain:#e7dfd1; --sheet:#faf6ee; --select:var(--chosen); --edge:#a69e90;
-  --fg:var(--ink-secondary); --ink:#393530; --muted:#726b62; --line:#898176;
-  --on-select:var(--chosen-ink); --hover:#ebe3d5; --focus:var(--row-focus); --error:#a62626;
-  --base:#fffdf9; --panel:#faf7f1; --rule:var(--sidebar-rule); --shade:#3624091c;
+  color-scheme: inherit;
+  --paper:var(--sidebar-paper); --grain:var(--side-grain); --sheet:var(--side-sheet); --select:var(--chosen); --edge:var(--side-edge);
+  --fg:var(--ink-secondary); --ink:var(--side-ink); --muted:var(--side-muted); --line:var(--side-line);
+  --on-select:var(--chosen-ink); --hover:var(--side-hover); --focus:var(--row-focus); --error:var(--side-error);
+  --base:var(--side-base); --panel:var(--side-panel); --rule:var(--sidebar-rule); --shade:light-dark(#3624091c,#0006);
   /* One gap between cards, and between a card and its buttons. 4px stays whole at 125%, 150% and 175% scaling, 3px does not. */
   --gap:4px; --row:34px; --indent:24px;
-  --inset:24px; --hit:var(--action-hit); --glyph:16px; --step:8px; --radius:6px;
-}
-:host-context([data-theme=ink]) {
-  color-scheme: dark;
-  --sheet:#302e2c; --grain:#383531; --edge:#928374;
-  --ink:#ebdbb2; --muted:#bdae93; --line:#a89984;
-  --hover:#3c3836; --error:#fb8674;
-  --base:#222; --panel:#302e2c; --shade:#0006;
+  --inset:24px; --hit:var(--action-hit); --glyph:16px; --step:8px; --radius:var(--corner,6px);
 }
 * {box-sizing:border-box;min-width:0}
 h2,p {margin:0;padding:0}

@@ -10,13 +10,13 @@ exports.css=`
 .icon-button.icon-button {
   box-sizing:border-box;flex:none;display:grid;place-items:center;
   width:calc(26px + 2*var(--plate-x,2px));height:calc(26px + 2*var(--plate-y,3px));min-height:0;
-  padding:0;border:0;border-radius:6px;color:var(--text);cursor:pointer;
+  padding:0;border:0;border-radius:var(--corner,6px);color:var(--text);cursor:pointer;
 }
 .icon-button.icon-button:is(:hover,:active) {background:none}
 .icon-button.icon-button :is(.ico,svg) {display:block;width:16px;height:16px;color:inherit}
 ${raised} {position:relative;isolation:isolate}
 ${raised}::before {
-  content:'';position:absolute;inset:var(--plate-y,3px) var(--plate-x,2px);z-index:-1;border-radius:6px;
+  content:'';position:absolute;inset:var(--plate-y,3px) var(--plate-x,2px);z-index:-1;border-radius:var(--corner,6px);
   background:var(--raised-fill);box-shadow:var(--raised-edge);
 }
 ${raised}:hover::before {background:var(--raised-hover)}
