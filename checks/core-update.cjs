@@ -111,7 +111,7 @@ const scenarios = {
     const circus = await startApp(browser,{},{core:OLDER_CORE,variables:{HERDR_RELEASES_URL:releases.address}});
     circus.page.on('pageerror',error => errors.push(error.stack));
     try {
-      await play(hc,releases,VERSION);
+      await play(circus,releases,VERSION);
       assert.deepEqual(errors,[]);
       console.log(name);
     } catch (error) {
