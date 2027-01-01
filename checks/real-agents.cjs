@@ -271,9 +271,21 @@ const scenarios = {
     model.answer('And spoons?','There are thirty spoons.');
     model.answer('Count the mugs','There are twelve mugs.');
     const tree = app.locator('#projects'),dialog = tree.locator('dialog'),panel = tree.locator('#clowns');
-    const make = async (row, name) => {
-      await row.click({button:'right'});
-      await page.getByRole('menuitem',{name:'Make Clown',exact:true}).click();
+    const item = page.getByRole('menuitem',{name:'Make Clown',exact:true});
+    // The reminder of `circus work` brings one more turn after the answer, and an agent at work cannot become a clown.
+    const make = async (row, name, reminders) => {
+      for (let tries = 0; model.reminders.length < reminders; tries++) {
+        assert.ok(tries < 100,'no reminder came');
+        await page.waitForTimeout(100);
+      }
+      for (let tries = 0; ; tries++) {
+        await row.click({button:'right'});
+        if (await item.isEnabled()) break;
+        assert.ok(tries < 50,'the agent works on');
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(200);
+      }
+      await item.click();
       await dialog.locator('#new-name').fill(name);
       await dialog.getByRole('button',{name:'Make Clown',exact:true}).click();
       await dialog.waitFor({state:'hidden'});
@@ -282,7 +294,7 @@ const scenarios = {
     await chat.open();
     await chat.send('Count the mugs');
     await chat.answered('There are twelve mugs.');
-    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Pip');
+    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Pip',1);
     await panel.locator('.row.topic',{hasText:'Pip'}).waitFor();
     await chat.answered('There are twelve mugs.');
     await chat.send('And spoons?');
@@ -311,7 +323,7 @@ const scenarios = {
     await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
     await chat.send('Count the mugs');
     await chat.answered('There are twelve mugs.');
-    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
+    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob',2);
     const bob = panel.locator('.row.topic',{hasText:'Bob'});
     await bob.waitFor();
     assert.equal(await bob.locator('.of').innerText(),'Garden');
