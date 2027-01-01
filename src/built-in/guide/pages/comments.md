@@ -1,4 +1,4 @@
-<!-- Describes: src/built-in/annotations, src/built-in/emoji/reactions.js -->
+<!-- Describes: src/built-in/annotations, src/reading.js, src/built-in/emoji/reactions.js -->
 # Comments and drawings
 
 Point at a place in an answer, a file or a web page and say what is wrong with it.
@@ -8,6 +8,12 @@ The user can comment on almost everything that Circus shows: an answer, a file, 
 1. Select words, or press **Comment** and choose a place.
 2. Write the comment.
 3. Press Enter to send it with the next message, or **Send now** or Ctrl+Enter to send it at once.
+
+A comment sent from earlier in the chat keeps the text in view. The latest messages and the message field appear on the right. Drag the divider to change the width. Press the cross to keep reading, or scroll to the end on the left or press **Jump to latest** to return to one column at the end.
+
+In a narrow chat, press **Jump to latest** to see the reply. Press **Back to reading** to return, or the cross to stay at the end.
+
+To go to the end after each comment instead, open the three dots of the chat and choose **After a chat annotation** → **Jump to latest**. This applies to all chats.
 
 The user can also draw on a picture or a page. The agent gets the place, the comment and a picture of the drawing.
 

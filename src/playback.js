@@ -124,11 +124,11 @@ function send(text,existing,receipt,marks,plan){
   if(ask){
     ask=false;status('');
     turn.waits={text:'Which part should I review?',answers:['Chat','Activity']};render();
-    if(marks)messageParts.shown();
+    if(marks&&!reading.active())messageParts.shown();
     return;
   }
   turn.working=true;turn.starting=starts;render();
-  if(marks)messageParts.shown();
+  if(marks&&!reading.active())messageParts.shown();
   if(!starts)return reply(turn,text,marks,plan);
   later(900,()=>{delete turn.starting;reply(turn,text,marks,plan)});
 }
@@ -160,6 +160,7 @@ function submit(alt,batch){
   const value=batch?.value??draftEditor.markdown().trim();
   if(!value){stop();return}
   if(draftEditor.expanded())setDraftLayout('bottom');
+  if(batch?.marks)reading.start(batch.marks,chatPlaces);
   if(!batch?.keepDraft){messageParts.leaving(value);draftEditor.clear()}
   restoreChat();
   if(agentTurn.waiting()?.answers)return agentTurn.answer(value,batch?.marks);

@@ -5,9 +5,10 @@ const {waysOf,commandOf,browserLogin,keyLogin,REQUEST_CANCELLED} = require('real
 /**
  * goOn(after, turn, needsStart): goes on with what waits, see turn.login, if needed with a new process of the agent. agent(): {id, name, login} of the chat, with the facts of real/index.
  * link(): the connection to its host. machine(): the machine of the agent, or nothing for this computer.
+ * openProviders(id): shows the providers of the agent in the settings.
  * hasSession(): the agent keeps the chat.
  */
-function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) {
+function createLogin({conversation,link,agent,machine,changed,goOn,hasSession,openProviders}) {
   // going: the turn that goes on already. The user can press twice.
   let running,known,draft,going;
   const waiting = () => {
@@ -23,8 +24,8 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
   const ways = () => waysOf(agent()?.id,agent()?.login,!!machine());
   /** What the card shows besides the step. */
   function view() {
-    const {browser,key} = ways();
-    return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,...commandOf(agent()?.id),machine:machine()};
+    const {browser,key,providers} = ways();
+    return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,providers:!!providers,...commandOf(agent()?.id),machine:machine()};
   }
   // needsStart: the process of the agent did not see the login.
   async function proceed(needsStart = false) {
@@ -56,8 +57,10 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
   function heard(state) {
     const before = known;
     known = state;
-    // An agent also says "authenticated" with a login that does not work any more, so only a change counts.
-    if (before === 'unauthenticated' && state === 'authenticated') proceed();
+    // An agent also says "authenticated" with a login that does not work any more, so only a change counts. For an agent
+    // with many providers, Circus Core says it after a login in the settings, and a running process did not see that one.
+    const {providers} = ways();
+    if (state === 'authenticated' && (before === 'unauthenticated' || providers)) proceed(providers);
   }
   return {
     view,heard,
@@ -75,11 +78,12 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession}) 
     watch:watchNews => watchNews('auth/status_update',news => {
       if (news.agent === agent()?.id && news.machine === machine()) heard(news.params.state);
     }),
-    /** The steps of the card: begin, enter-key, send-key with the key, cancel and again. */
+    /** The steps of the card: begin, providers, enter-key, send-key with the key, cancel and again. */
     act(action, key) {
       if (!waiting()) return;
       if (action === 'begin') return logIn(browserLogin(ways().browser),'wait');
       if (action === 'enter-key') return show('key');
+      if (action === 'providers') return openProviders(agent().id);
       if (action === 'send-key') return key && logIn(keyLogin(ways().key,key),'send');
       if (action === 'again') return proceed(true);
       const own = running;

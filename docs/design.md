@@ -209,6 +209,9 @@ The interface moves only as much as the action needs.
 - A block that opens scrolls into view by the smallest distance. [reveal.js](../src/reveal.js) does this for all blocks.
 - An update during the work keeps the scroll position, the selection, the draft and the blocks that the user opened.
 - The chat follows new text until the user scrolls up. **Jump to latest** follows it again.
+- **A comment sent while reading earlier messages keeps the place.** The new turns, from that comment on, have their own scroll and the message field on the right. The reader can drag the divider. The side panel keeps its view and width. **Jump to latest** or a scroll to the end on the left brings the columns together at the end. The cross brings them together at the reading place.
+- When there is room for only one column, **Jump to latest** shows the new replies and **Back to reading** returns. The cross keeps the end. A resize keeps both places, and the last column in use stays in view. An answer that ends does not close either view.
+- This starts only for a comment in the chat, not a plain message or a comment in a side panel. **After a chat annotation** under the three dots can set all chats to jump instead.
 - **An answer moves the chat only when it was the last one.** While other questions of the chat are open, it stays, also when the agent begins to write. The user goes from question to question, and each jump to the end took them away from the next one. After the last answer the chat goes to its end, as after a message. A question does not count here when the user wrote something else after it, or one old question would hold the chat for ever.
 - A list does not grow or fold while the user reads it.
 

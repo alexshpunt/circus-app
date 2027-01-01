@@ -49,7 +49,7 @@ const shots = process.env.SHOTS;
   await page.waitForFunction(() => choices.length === 1);
   await choose.click();
   await own.getByText('The folder dialog did not open').waitFor();
-  assert.equal(await own.locator('dd').innerText(),'D:\\Exports');
+  assert.equal(await own.locator('.export-path').innerText(),'D:\\Exports');
   await page.setViewportSize({width:420,height:700});
   if (shots) await page.screenshot({path:`${shots}/export-folder-narrow.png`});
   await reset.click();

@@ -152,6 +152,15 @@ test('an agent that reads the account only at its start gets a new process',asyn
   assert.deepEqual(prompts,['Count the mugs','And the plates']);
 });
 
+test('a login in the settings lets the message go out to a new process',async () => {
+  const {real,closed,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
+  await real.send('Count the mugs');
+  account.isThere = true;
+  real.login.heard('authenticated');
+  await settled();
+  assert.deepEqual([closed,prompts],[['s1'],['Count the mugs']]);
+});
+
 test('a message from the start of the new process is not lost',async () => {
   const {real,prompts,account} = chat({id:'pi',methods:[],refuses:'prompt'});
   await real.send('Count the mugs');
@@ -191,7 +200,9 @@ for (const [name,facts,expected] of [
   ['an agent with both ways',{},['enter-key','begin']],
   ['an older Circus Core that would log the key',{keepsSecret:false},['begin']],
   ['an agent on another machine, whose browser the user does not see',{machine:'workstation'},['enter-key']],
-  ['an agent without a login over ACP',{id:'pi',methods:[]},['again']],
+  ['an agent without a login over ACP',{id:'claude',methods:[]},['again']],
+  ['an agent with many providers, whose logins are in the settings',{id:'pi',methods:[]},['providers']],
+  ['an agent with many providers on another machine',{id:'opencode',methods:[],machine:'workstation'},['again']],
   ['an unknown agent',{id:'other',methods:['own']},['again']]
 ]) test(`the card offers what works: ${name}`,async () => {
   const {real,card} = chat(facts);

@@ -234,7 +234,9 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       known.options = window.laterOptions;
       introduce();
     }
-    if (method === 'auth/login') return window.logins.push({id,params});
+    if (['auth/login','_app.circus/providers/login'].includes(method)) return window.logins.push({id,params});
+    // window.answerAgent gives the providers of an agent that has many. Without it, the host is an older one.
+    if (method.startsWith('_app.circus/providers/')) return line(session,'from_agent',{id,error:{code:-32601,message:'Method not found'}});
     // window.loginStatus: what the agent tells about its login. window.logoutFails: a text, and then no logout works.
     if (method === 'auth/status') return line(session,'from_agent',{id,...(window.loginStatus ? {result:window.loginStatus} : {error:{code:-32601,message:'Method not found'}})});
     if (method === 'auth/logout') {

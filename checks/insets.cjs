@@ -130,6 +130,12 @@ function ending(row) {
     await page.keyboard.press('Control+0');
     await at('#sidebarToggle').click();
     await row('Backend').locator('.primary').click();
+    await page.setViewportSize({width:1370,height:480});
+    await require('./lib/reading.cjs')(page,app);
+    await at('.latest-head').waitFor();
+    await look('latest-messages');
+    await at('.latest-head button').click();
+    await page.setViewportSize({width:1370,height:860});
     await openView(app,'Browser');
     await look('browser');
     await page.keyboard.type('localhost:3000/checkout');

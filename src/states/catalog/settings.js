@@ -70,7 +70,7 @@ const erase = last => async stage => {
 const fork = (session, title, closed) => ({agent:'pi',session,title,closed});
 
 const exportPage = (name, folder = {path:'C:\\Users\\ada\\Downloads',chosen:false}, open) => page('Export',name,async stage => {
-  await stage.see(['.settings-page dd',folder.path]);
+  await stage.see(['.settings-page .export-path',folder.path]);
   await open?.(stage);
 },{},{start:{exportFolder:true},services:{exportFolder({op}) {
   if (op === 'choose') throw new Error('The folder dialog did not open');

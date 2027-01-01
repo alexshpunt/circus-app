@@ -248,12 +248,6 @@
   "extension-lines/menu": [
     "../../extension-lines/menu.js"
   ],
-  "subagents/list": [
-    "../../subagents/list.js"
-  ],
-  "subagents/view": [
-    "../../subagents/view.js"
-  ],
   "extension-lines/widgets": [
     "../../extension-lines/widgets.js"
   ],
@@ -602,6 +596,15 @@
   ],
   "workspace/text-width": [
     "../../workspace/text-width.js"
+  ],
+  "panels/column-grip": [
+    "../../panels/column-grip.js"
+  ],
+  "reading-place": [
+    "../../reading-place.js"
+  ],
+  "reading": [
+    "../../reading.js"
   ],
   "text-width": [
     "../../text-width.js"

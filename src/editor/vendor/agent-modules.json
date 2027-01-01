@@ -20,6 +20,12 @@
   "real/context": [
     "../../real/context.js"
   ],
+  "subagents/list": [
+    "../../subagents/list.js"
+  ],
+  "subagents/view": [
+    "../../subagents/view.js"
+  ],
   "real/subagents": [
     "../../real/subagents.js"
   ],
@@ -94,6 +100,9 @@
   ],
   "real/agent-logins": [
     "../../real/agent-logins.js"
+  ],
+  "real/agent-providers": [
+    "../../real/agent-providers.js"
   ],
   "real/agent-questions": [
     "../../real/agent-questions.js"

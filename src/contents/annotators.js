@@ -12,10 +12,9 @@ const {contentOf,sameContent,hasFrame,visibleBox,overlap} = require('snapshots/c
 module.exports = ({contents,messageParts,...chat}) => function add(create) {
   // Before the second one starts: it would put the comments into the message once more.
   contents.checkFree();
-  const chatPlaces = require('contents/chat-places')(chat);
   const ending = new AbortController();
   const {ownerOf,chatMarks,inFields,chosen} = contents;
-  const made = create({...chat,chatPlaces,signal:ending.signal,
+  const made = create({...chat,signal:ending.signal,
     // The places of the comments outside the message, and the one that gets a new comment.
     ownerOf,chatMarks,inFields,chosen,
     // How the contents tell about their places.

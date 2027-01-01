@@ -41,7 +41,7 @@ async function checkSample(browser) {
   assert.deepEqual(await names(),['Coder','Scout','Reviewer']);
   assert.match(await row('Coder').locator('.runs').innerText(),/^Pi · gpt-6\.2-sol · high\s+Fallback: Claude Code · claude-sonnet-5-5 · medium$/);
 
-  await press('New profile');
+  await press('New profile…');
   assert.ok(await hasFocus(field('name')));
   await press('Save');
   assert.notEqual(await error('name'),'');
@@ -85,7 +85,7 @@ async function checkSample(browser) {
   assert.equal(await field('instructions').inputValue(),'','a cancelled change stays');
   await page.keyboard.press('Escape');
   assert.ok(await hasFocus(row('Scout').locator('[data-edit]')));
-  await press('New profile');
+  await press('New profile…');
   await appOf(page).locator('.back').click();
   assert.ok(await hasFocus(box.locator('[data-do=add]')));
 

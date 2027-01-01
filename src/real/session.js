@@ -154,6 +154,7 @@ function connectChat(){
     commands:()=>extensions.emit('commands'),
     terminals(){extensions.emit('terminals');host.changed(window)},
     failed:text=>toast(text),
+    openAgent:id=>appSettings.open('agent-'+id),
     // An agent that is not on this computer tells no models. The window offers to install it.
     async unprepared(text){if(!await agentSetup?.lacks(st.machine,st.harness))toast(text)},
     linesAround:linesOfTalk,talkOf,

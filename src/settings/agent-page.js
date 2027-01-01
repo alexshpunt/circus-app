@@ -74,10 +74,13 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     const agent = now();
     // The agents that work can end while the question is open.
     if (asks && !(agent.isIn && working(id).length)) asks = false;
-    const top = `<h2>${esc(name)}</h2><p>${providers ? `${esc(name)} works with the models of the providers that you log in to.` : `One login of ${esc(name)} serves all its chats.`}</p>${
-      providers ? '' : group('Account',card(loginPart(agent)))}`;
+    // An older Circus Core does not know the providers, and the page has the one login.
+    const isList = !!providers && source.providers(id).state !== 'old';
+    if (providers) providers.box.hidden = !isList;
+    const top = `<h2>${esc(name)}</h2><p>${isList ? `${esc(name)} works with the models of the providers that you log in to.` : `One login of ${esc(name)} serves all its chats.`}</p>${
+      isList ? '' : group('Account',card(loginPart(agent)))}`;
     const rest = optionsPart(agent) + factsPart(agent);
-    providers?.paint();
+    if (isList) providers.paint();
     const html = top + rest;
     if (html === shown) return;
     const active = (head.contains(document.activeElement) || tail.contains(document.activeElement)) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
